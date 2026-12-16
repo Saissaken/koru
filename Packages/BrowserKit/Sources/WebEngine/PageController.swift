@@ -118,7 +118,7 @@ public final class PageController: NSObject {
     /// Shows Koru's own page for a failure, keeping the failed address in the address bar.
     public func showError(_ kind: PageFailure, for url: URL?) {
         let text = Self.text(for: kind)
-        let html = ErrorPage.html(text, url: url, symbol: Self.symbol(for: kind), retriesWhenOnline: kind.retriesWhenOnline)
+        let html = ErrorPage.html(text, url: url, symbol: kind.symbol, retriesWhenOnline: kind.retriesWhenOnline)
         failure = (kind, url)
         guard let pageURL = url ?? URL(string: "about:blank"),
               let response = HTTPURLResponse(url: pageURL, statusCode: 200, httpVersion: "HTTP/1.1",
@@ -155,14 +155,6 @@ public final class PageController: NSObject {
                 guard let self, case .success(let value) = result, value as? Bool == true, self.webView.url == url else { return }
                 self.showError(.httpStatus(status), for: url)
             }
-        }
-    }
-
-    private static func symbol(for kind: PageFailure) -> String {
-        switch kind {
-        case .offline: "⌁"
-        case .crashed: "☹︎"
-        default: "⚠︎"
         }
     }
 

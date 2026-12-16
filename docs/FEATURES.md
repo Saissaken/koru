@@ -18,6 +18,17 @@ Every feature is also a set of [commands](COMMANDS.md).
 - ⌘Q asks before quitting, with "Don't ask again" (Settings › General, `settings.confirmQuit`).
   Quitting from the Dock, at logout or for an update doesn't ask.
 - Two-finger swipe goes back and forward; Settings › General turns it off (`settings.swipeNavigation`).
+- In the ⌘Q prompt, ⌘Q again quits, like Safari; Return quits too and Escape cancels.
+- Menus show only what can run now: Back and Forward follow the page, split view items need a
+  split, Tab 1–8 need that many tabs. Profiles › Profile 1–9 show each profile's name, with a
+  checkmark on the active one. View › Show Sidebar / Hide Sidebar says what it will do.
+- History menu: Back, Forward, Reopen Closed Tab (⇧⌘T) and Clear History…, which asks first.
+  Tabs menu: Copy Link (⇧⌘C).
+- Help › Search Commands… opens the command bar; macOS adds its menu search field to Help.
+- Window › Bring All to Front.
+- About Koru shows the build number once, with the copyright and license.
+- The Dock icon's menu has New Tab and each profile by name (the active one checked); picking one
+  runs the same command as the menu bar.
 
 ## Settings
 
@@ -63,6 +74,10 @@ Every feature is also a set of [commands](COMMANDS.md).
 - No blank tab is created until you pick something.
 - It also finds pages you visited before (history), leaving out the ones already open.
 - Ranking: [COMMANDS.md › Command bar](COMMANDS.md#command-bar-t).
+- A command picked in ⌘T says what it did in a short toast over the page when its answer is one
+  short sentence (like "History cleared."); lists and data stay quiet.
+- A command that can't run, from ⌘T, a menu, a shortcut or a button, says why in a toast with a
+  warning sign instead of beeping. Agents, MCP and the `koru` CLI still get the error as before.
 
 ## History
 
@@ -294,12 +309,15 @@ Every feature is also a set of [commands](COMMANDS.md).
   camera or microphone.
 - Invalid certificates are always refused; there's no way to continue anyway.
 - Agents get the same facts from `site.info`, and can only open `http` and `https` addresses.
+- The popover lists its sections plainly, separated by lines, and shows the site's permissions
+  (Ask, Allow or Block), like Settings › Websites. Clearing data says what it cleared.
 
 ## Site permissions
 
 - Sites ask before using the camera, microphone or location (location on macOS 27 and later) or
   showing notifications. Koru shows a sheet on the page: **Allow** or **Don't Allow**, with
   **Remember for this website** on by default. A choice that isn't remembered lasts until Koru quits.
+- Esc answers **Don't Allow**, as in Safari.
 - Choices belong to the profile. Settings › Websites lists the current site and every site with
   a choice, each with Ask, Allow or Block. ⌘T **Allow Camera on example.com** (`permissions.set`)
   and **Reset Permissions for This Site** (`permissions.reset`) do the same.
@@ -327,6 +345,10 @@ Every feature is also a set of [commands](COMMANDS.md).
 - When a page can't load, Koru shows a native error page (offline, site not found, can't
   connect, timed out, invalid certificate, redirect loop, an empty error from the server)
   with Try Again. Offline pages retry by themselves when the Mac is back online.
+- The error page looks like the rest of macOS: a small line drawing (Wi-Fi with a slash, a warning
+  triangle or a torn page), a pill-shaped Try Again in the accent color with a hover and a keyboard
+  focus ring, full-strength text with Increase Contrast, and a short fade-in unless Reduce Motion
+  is on. It loads nothing from the network.
 - A page whose web process crashes reloads by itself; if it crashes 3 times in 10 minutes, Koru
   stops and says so. A tab in the background whose process ends goes to sleep instead and reloads
   when opened, so heavy sites aren't asked for the page again and again. Links to other apps (mailto:, zoommtg:...) open those apps.

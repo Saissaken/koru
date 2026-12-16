@@ -439,7 +439,7 @@ public final class BrowserModel {
         case .search(let query):
             if let url = settings.searchEngine.url(for: query) { session.open(url, inNewTab: newTab) }
         case .command(let entry):
-            perform(entry.invocation)
+            perform(entry.invocation, showsResult: true)
         }
     }
 

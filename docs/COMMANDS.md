@@ -118,7 +118,7 @@ forgotten and every request gets 404, even if `cloudflared` still runs (Control-
 - Agent tabs have a ✦ in the sidebar. While an agent works, a line above the profiles shows
   **Follow** and **Stop**.
 - **Follow** (`agents.follow`) shows the agent's tab and keeps showing it as it moves.
-- **Stop** (`agents.stop`) refuses every agent command until you **Resume**.
+- **Pause Agents** (`agents.stop`, also the bar's **Stop**) refuses every agent command until you **Resume**.
 - Agents work in the active profile, with your sign-ins, unless you give them a profile of their
   own: Settings › Agents › **Agents work in**, or ⌘T **New Profile for Agents** /
   **Agents Work in …** (`agents.profile`). There they have their own tabs, cookies and sign-ins,
@@ -274,7 +274,7 @@ koru shortcuts.reset                                                 # every com
 | `page.screenshot` | `id?` | JPEG of what the tab shows, without bringing it to the front (agents) |
 | `agents.status` | | Whether an agent is working, paused or followed (agents) |
 | `agents.follow` | | Shows the agent's tab live; again to stop following |
-| `agents.stop` | | Pauses agents until you resume |
+| `agents.stop` | | Pause Agents: refuses agent commands until you resume |
 | `agents.resume` | | Lets agents run again |
 | `agents.connect` | `client` | Connects `claudeDesktop`, `claudeCode`, `codex` or `chatgpt` (through a tunnel, for an hour) |
 | `agents.disconnect` | | Revokes every agent and turns MCP off |
