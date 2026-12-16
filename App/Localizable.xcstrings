@@ -1174,6 +1174,9 @@
         }
       }
     },
+    "%lld tabs" : {
+
+    },
     "1 cookie" : {
       "localizations" : {
         "de" : {
@@ -8614,7 +8617,16 @@
     "Closed · %@" : {
 
     },
+    "Collapse Folder" : {
+
+    },
+    "Collapse or Expand Folder" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
     "Collapsed" : {
+
+    },
+    "Collapsed, %lld tabs" : {
 
     },
     "Command Bar" : {
@@ -10346,6 +10358,9 @@
         }
       }
     },
+    "Delete Folder" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
     "Delete Profile" : {
       "localizations" : {
         "de" : {
@@ -11660,6 +11675,9 @@
     "Every page visited in this profile is forgotten. This can't be undone." : {
 
     },
+    "Expand Folder" : {
+
+    },
     "Expanded" : {
 
     },
@@ -12602,6 +12620,12 @@
           }
         }
       }
+    },
+    "Folder collapsed." : {
+
+    },
+    "Folder expanded." : {
+
     },
     "Follow" : {
       "localizations" : {
@@ -17854,6 +17878,9 @@
         }
       }
     },
+    "Move Tab to Folder" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
     "Move Up" : {
       "localizations" : {
         "de" : {
@@ -17923,6 +17950,9 @@
           }
         }
       }
+    },
+    "Move to Folder" : {
+
     },
     "Mute Tab" : {
 
@@ -18227,6 +18257,12 @@
           }
         }
       }
+    },
+    "New Folder" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "New Folder with Tab" : {
+
     },
     "New Private Window" : {
       "comment" : "A command's name in menus and the command bar.",
@@ -23456,6 +23492,9 @@
         }
       }
     },
+    "Remove from Folder" : {
+
+    },
     "Removed the search shortcut %@ for %@." : {
       "localizations" : {
         "en" : {
@@ -23465,6 +23504,12 @@
           }
         }
       }
+    },
+    "Rename Folder" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Rename Folder…" : {
+
     },
     "Rename Tab" : {
       "comment" : "A command's name in menus and the command bar."
