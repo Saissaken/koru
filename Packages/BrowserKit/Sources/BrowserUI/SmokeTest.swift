@@ -403,6 +403,12 @@ enum SmokeTest {
                 return controller.window?.isVisible == true && controller.navigation.pane == pane
             }
         }
+        guard let navigation = settings()?.navigation else { return try expect(false, "Settings is open") }
+        navigation.goBack()
+        try expect(navigation.pane == SettingsPane.allCases.dropLast().last, "Settings › Back returns to the previous pane")
+        navigation.goForward()
+        try expect(navigation.pane == SettingsPane.allCases.last, "Settings › Forward goes ahead again")
+        try checkSystemLook()
         guard let window = settings()?.window, let screen = window.screen ?? NSScreen.main else { return try expect(false, "Settings is open") }
         try expect(window.frame.height <= screen.visibleFrame.height, "Settings fits on the screen")
         do {
@@ -410,6 +416,13 @@ enum SmokeTest {
             try expect(false, "an unknown pane fails")
         } catch is CommandError {}
         window.close()
+    }
+
+    /// Built with the macOS 26 SDK, so a Mac on macOS 26 or later draws Liquid Glass instead of the older look.
+    private static func checkSystemLook() throws {
+        let sdk = Bundle.main.infoDictionary?["DTSDKName"] as? String ?? ""
+        let major = Int(sdk.drop(while: { !$0.isNumber }).prefix(while: \.isNumber)) ?? 0
+        try expect(major >= 26, "built with the macOS 26 SDK or later (found \(sdk.isEmpty ? "none" : sdk))")
     }
 
     private static func checkWhatsNew(model: BrowserModel) throws {

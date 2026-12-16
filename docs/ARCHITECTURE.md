@@ -1,6 +1,6 @@
 # Architecture
 
-See also: [FEATURES.md](FEATURES.md) (what exists), [COMMANDS.md](COMMANDS.md) (every action), [BACKLOG.md](BACKLOG.md) (what's next).
+See also: [DESIGN.md](DESIGN.md) (look and feel), [FEATURES.md](FEATURES.md) (what exists), [COMMANDS.md](COMMANDS.md) (every action), [BACKLOG.md](BACKLOG.md) (what's next).
 
 A fast, minimal and secure browser for Mac. This document is the reference for anyone, person or agent, writing code here.
 

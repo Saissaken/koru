@@ -34,8 +34,8 @@ together.
 | 21 | Clicking the lock shows the connection, the certificate and the site's permissions and settings | Site info | Planned |
 | 22 | Clicking the lock must not select the whole page | Site info | Planned |
 | 23 | Site permissions like other browsers: camera, microphone, location, notifications, screen sharing, pop-ups, autoplay; ask, remember per site, change later | Site info | Planned |
-| 24 | Everything looks like current macOS: System Settings layout, Liquid Glass materials, SF Symbols in colored tiles, checked against Apple's own screenshots | Design | Planned |
-| 25 | Design guide in the repo (`docs/DESIGN.md`): spacing, materials, motion, haptics, so every feature looks and feels the same | Design | Planned |
+| 24 | Everything looks like current macOS: System Settings layout, Liquid Glass materials, SF Symbols in colored tiles, checked against Apple's own screenshots | Design | Done |
+| 25 | Design guide in the repo (`docs/DESIGN.md`): spacing, materials, motion, haptics, so every feature looks and feels the same | Design | Done |
 | 26 | How Arc, Dia, Zen and Safari handle the window, the sidebar and these features: written down before building | Design | Planned |
 | 27 | Modern web features audit: push notifications, downloads, print, find in page, picture in picture, file uploads, WebAuthn, clipboard, full screen video, DRM; what works, what's missing | Production readiness | Planned |
 | 28 | What a complete browser needs before a public 1.0, as a checklist in `docs/RELEASE_CHECKLIST.md` | Production readiness | Planned |
@@ -52,6 +52,9 @@ together.
 
 ## Later
 
+- Liquid Glass in the main window sidebar: glass address pill, favorites and profile buttons
+  (`GlassEffectContainer`), tab drag feedback with haptics.
+
 - Chrome extensions (`WKWebExtensionController`).
 - Apple Passwords and passkeys. Needs an Apple Developer account and Apple's browser
   entitlement; blocked until then.
@@ -64,6 +67,8 @@ together.
 
 ## Done
 
+- Liquid Glass: built with the macOS 26 SDK, glass command bar, Settings back and forward.
+- Design guide ([DESIGN.md](DESIGN.md)) and how Arc, Dia, Zen and Safari do it ([research/BROWSERS.md](research/BROWSERS.md)).
 - Window without a title bar: window buttons in the sidebar's top row on either side, New Tab
   above the tab list, ⌘Q asks first (`settings.confirmQuit`), swipe setting (`settings.swipeNavigation`), hidden sidebar shows when the pointer reaches the edge.
 - History per profile, in ⌘T, `history.search`, `history.clear`.
