@@ -43,6 +43,9 @@ jobs:
   dependencies:
     name: Dependency review
     if: github.event_name == 'pull_request'
+    # Needs "Dependency graph" on in the repository's Settings › Code security. Until then it
+    # reports instead of failing, so it doesn't block every PR.
+    continue-on-error: true
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

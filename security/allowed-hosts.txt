@@ -4,3 +4,4 @@ github.com          # update feed, releases and release notes for this repositor
 easylist.to         # ad blocker filter lists (EasyList, EasyPrivacy), when enabled
 google.com          # search engine choice and its suggestions
 duckduckgo.com      # search engine choice
+raw.githubusercontent.com  # Sparkle update feed (appcast branch of this repository)

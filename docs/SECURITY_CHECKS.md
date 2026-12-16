@@ -53,6 +53,8 @@ It also warns when a package with remote dependencies has no `Package.resolved`.
 
 ## Open items
 
+- Turn on **Dependency graph** in Settings › Code security (repository owner). Until then the
+  dependency review job reports instead of failing, and Dependabot can't raise security alerts.
 - Commit `Package.resolved` for `Packages/BrowserKit`, so Sparkle can't change version
   without a reviewed PR (today `from: "2.6.0"` floats). Then the privacy check fails without one.
 - Agent pairing can be started by any local process (AR-14 in
