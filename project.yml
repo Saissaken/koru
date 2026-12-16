@@ -21,7 +21,13 @@ targets:
     type: application
     platform: macOS
     sources:
-      - App
+      - path: App
+        excludes: [AppIcon.icon]
+      # The app icon, an Icon Composer file (see docs/BRAND.md). Xcode renders the
+      # Liquid Glass icon for macOS 26+ and flat images for older systems from it.
+      - path: App/AppIcon.icon
+        type: file
+        buildPhase: resources
       # Shown in the app as "What's New" after an update.
       - path: RELEASE_NOTES.md
         buildPhase: resources
@@ -100,6 +106,7 @@ targets:
       base:
         PRODUCT_NAME: Koru
         PRODUCT_BUNDLE_IDENTIFIER: com.saissaken.koru
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ENABLE_HARDENED_RUNTIME: YES
         CODE_SIGN_STYLE: Manual
         CODE_SIGN_IDENTITY: "-"
