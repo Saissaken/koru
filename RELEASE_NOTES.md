@@ -7,6 +7,18 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 41
+
+- New: Crash reports stay on your Mac. ⌘T Report a Crash opens one as a GitHub issue for you to read and send.
+
+## 39
+
+- Improved: Agents' background tabs load and respond faster.
+
+## 38
+
+- New: Koru has its own icon: a fern frond unfolding, in Liquid Glass on macOS 26 and later.
+
 ## 37
 
 - New: ⇧⌘C copies the page address and shows "Link Copied".
