@@ -18407,6 +18407,9 @@
         }
       }
     },
+    "Next Tab Used" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
     "Nightly" : {
       "localizations" : {
         "de" : {
@@ -21312,6 +21315,9 @@
         }
       }
     },
+    "Previous Tab Used" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
     "Print…" : {
       "comment" : "A command's name in menus and the command bar.",
       "localizations" : {
@@ -22323,6 +22329,9 @@
       }
     },
     "Reading the page…" : {
+
+    },
+    "Recent Tabs" : {
 
     },
     "Redo" : {
