@@ -53,9 +53,11 @@ change is on screen: one run loop turn, a display pass, another turn. Each sampl
 recorded with Instruments' Points of Interest and os_signpost instruments.
 
 ```sh
-Koru.app/Contents/MacOS/Koru -Benchmark YES -BenchmarkOutput /tmp/app.json \
-  -BenchmarkBaseline benchmarks/app-macos.json -BenchmarkSummary /tmp/app.md
+Koru.app/Contents/MacOS/Koru -Benchmark YES -BenchmarkBaseline64 "$(base64 < benchmarks/app-macos.json)"
 ```
+
+The app is sandboxed, so the baseline goes in as base64 and the report and summary are written to
+the app's temporary folder, printed at the end as `BENCHMARK FILES: <folder>`.
 
 Both write the same JSON report (`PerformanceReport` in `BrowserCore/Performance.swift`).
 

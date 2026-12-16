@@ -9,8 +9,7 @@ import os
 /// Launch with `-Benchmark YES` to time the main flows of docs/PERFORMANCE.md in the real app,
 /// then exit with 0, or 1 when a flow got slower than `-BenchmarkBaseline`.
 ///
-///     Koru -Benchmark YES -BenchmarkOutput report.json -BenchmarkBaseline benchmarks/app-macos.json \
-///          -BenchmarkSummary summary.md
+///     Koru -Benchmark YES -BenchmarkBaseline64 "$(base64 < benchmarks/app-macos.json)"
 ///
 /// Pages come from a small server on 127.0.0.1, so the network never adds noise. Each sample is
 /// also an os_signpost interval (subsystem com.saissaken.koru, category Benchmark), so the same
@@ -277,23 +276,27 @@ enum PerformanceRun {
     }
 
     /// Writes the report and summary, compares with the baseline and says whether the run passed.
+    /// The app is sandboxed, so the baseline comes in base64 as `-BenchmarkBaseline64`, and the
+    /// files go to the app's temporary folder, printed as `BENCHMARK FILES: <folder>` for CI to copy.
     private static func finish(_ report: PerformanceReport) -> Bool {
         let defaults = UserDefaults.standard
-        if let path = defaults.string(forKey: "BenchmarkOutput"), let data = try? report.encoded() {
-            try? data.write(to: URL(fileURLWithPath: path), options: .atomic)
-        }
-        let baseline = defaults.string(forKey: "BenchmarkBaseline")
-            .flatMap { FileManager.default.contents(atPath: $0) }
+        let baseline = defaults.string(forKey: "BenchmarkBaseline64")
+            .flatMap { Data(base64Encoded: $0) }
             .flatMap { try? PerformanceBaseline.decode($0) } ?? PerformanceBaseline()
         let comparison = PerformanceComparison(report: report, baseline: baseline, tolerance: tolerance)
         let table = comparison.markdown(title: "Performance: app (macOS, Debug build)")
-        if let path = defaults.string(forKey: "BenchmarkSummary") {
-            try? Data(table.utf8).write(to: URL(fileURLWithPath: path), options: .atomic)
-        }
+
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("Benchmark", isDirectory: true)
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        if let data = try? report.encoded() { try? data.write(to: folder.appendingPathComponent("report.json"), options: .atomic) }
+        try? Data(table.utf8).write(to: folder.appendingPathComponent("summary.md"), options: .atomic)
+
         SmokeTest.say(table)
+        SmokeTest.say("Baseline: \(baseline.metrics.count) flows")
         for row in comparison.regressions {
             SmokeTest.say("::error::\(row.metric.name) got slower: \(row.metric.median) \(row.metric.unit.rawValue), baseline \(row.baseline ?? 0)")
         }
+        SmokeTest.say("BENCHMARK FILES: \(folder.path)")
         SmokeTest.say(comparison.passed ? "BENCHMARK OK" : "BENCHMARK FAILED")
         return comparison.passed
     }

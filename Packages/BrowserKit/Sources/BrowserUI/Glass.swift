@@ -28,8 +28,26 @@ enum CornerRadius {
     static var floatingPanel: CGFloat { isGlassAvailable ? 22 : 14 }
     static var card: CGFloat { isGlassAvailable ? 18 : 12 }
     static var row: CGFloat { isGlassAvailable ? 10 : 8 }
+    static var tile: CGFloat { isGlassAvailable ? 12 : 10 }
 
     static var isGlassAvailable: Bool {
         if #available(macOS 26.0, *) { true } else { false }
+    }
+}
+
+extension View {
+    /// Glass for small controls in the sidebar: the address pill, favorite tiles, the active profile.
+    /// Interactive glass reacts to the pointer and to clicks. Before macOS 26, `fallback` fills the shape.
+    @ViewBuilder
+    func controlGlass<S: Shape>(in shape: S, tint: Color? = nil, fallback: some ShapeStyle) -> some View {
+        #if compiler(>=6.2)
+        if #available(macOS 26.0, *) {
+            glassEffect(Glass.regular.tint(tint).interactive(), in: shape)
+        } else {
+            background(fallback, in: shape)
+        }
+        #else
+        background(fallback, in: shape)
+        #endif
     }
 }

@@ -8,6 +8,8 @@ on:
   schedule:
     - cron: '17 6 * * *'     # daily: core benchmarks, lint and tests on main, to catch drift
     - cron: '23 6 * * 1'     # Mondays: also the macOS build, smoke test and app benchmarks
+  # The merge bot runs CI this way after it brings a branch up to date (pushes it makes don't
+  # start workflows by themselves).
   workflow_dispatch:
 
 concurrency:
@@ -77,6 +79,7 @@ jobs:
 
   changes:
     name: Detect Mac changes
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -88,6 +91,7 @@ jobs:
       - uses: dorny/paths-filter@v4
         id: filter
         with:
+          base: main
           filters: |
             mac:
               - 'App/**'
@@ -100,9 +104,11 @@ jobs:
     name: Build app (macOS)
     needs: [core, changes]
     # On main, release.yml builds the nightly instead, so the Mac build isn't paid twice.
+    # Scheduled runs have no diff to filter, so the weekly one always builds.
     if: >-
-      (github.event_name == 'pull_request' && needs.changes.outputs.mac == 'true')
-      || github.event.schedule == '23 6 * * 1' || github.event_name == 'workflow_dispatch'
+      always() && needs.core.result == 'success' && (
+        ((github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch') && needs.changes.outputs.mac == 'true')
+        || github.event.schedule == '23 6 * * 1')
     runs-on: macos-26
     timeout-minutes: 30
     steps:
@@ -134,10 +140,12 @@ jobs:
       - name: Benchmarks (runs the real app, compares with benchmarks/app-macos.json)
         timeout-minutes: 5
         run: |
+          # The app is sandboxed: the baseline goes in as an argument, results come out of its container.
           build/Build/Products/Debug/Koru.app/Contents/MacOS/Koru -Benchmark YES \
-            -BenchmarkOutput "$PWD/app-report.json" \
-            -BenchmarkBaseline "$PWD/benchmarks/app-macos.json" \
-            -BenchmarkSummary "$PWD/app-summary.md"
+            -BenchmarkBaseline64 "$(base64 < benchmarks/app-macos.json | tr -d '\n')" | tee benchmark.log
+          DIR=$(sed -n 's/^BENCHMARK FILES: //p' benchmark.log | tail -1)
+          cp "$DIR/report.json" app-report.json && cp "$DIR/summary.md" app-summary.md
+          grep -q "^BENCHMARK OK" benchmark.log
       - name: Benchmark summary
         if: always()
         run: cat app-summary.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true

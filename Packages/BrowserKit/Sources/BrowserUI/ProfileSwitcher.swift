@@ -50,7 +50,7 @@ private struct ProfileButton: View {
                 .font(.system(size: 13, weight: isActive ? .semibold : .regular))
                 .foregroundStyle(isActive ? .primary : .secondary)
                 .frame(width: 28, height: 26)
-                .background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(.primary.opacity(isActive ? 0.1 : (hovering ? 0.06 : 0))))
+                .modifier(ProfileBackground(isActive: isActive, hovering: hovering))
                 .overlay(alignment: .topTrailing) {
                     if isAgentProfile && symbol != Profile.agentSymbol {
                         Image(systemName: "sparkle").font(.system(size: 7, weight: .bold)).foregroundStyle(Color.accentColor).offset(x: -2, y: 2)
@@ -66,5 +66,20 @@ private struct ProfileButton: View {
 
     private func filled(_ symbol: String) -> String {
         symbol == "plus" || symbol == Profile.agentSymbol ? symbol : symbol + ".fill"
+    }
+}
+
+/// The active profile sits on glass; the others show a light fill on hover.
+private struct ProfileBackground: ViewModifier {
+    let isActive: Bool
+    let hovering: Bool
+
+    func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: CornerRadius.row, style: .continuous)
+        if isActive {
+            content.controlGlass(in: shape, fallback: .primary.opacity(0.1))
+        } else {
+            content.background(shape.fill(.primary.opacity(hovering ? 0.06 : 0)))
+        }
     }
 }
