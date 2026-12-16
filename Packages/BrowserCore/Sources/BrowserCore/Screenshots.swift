@@ -106,8 +106,9 @@ public enum ScreenshotGeometry {
     public static let maxPixels = 48_000_000.0
 
     /// The rectangle a drag covers, whichever way it went, kept inside the view. Nil for a click.
-    public static func dragRect(fromX: Double, fromY: Double, toX: Double, toY: Double,
+    public static func dragRect(from: (x: Double, y: Double), to: (x: Double, y: Double),
                                 viewWidth: Double, viewHeight: Double) -> ScreenshotRect? {
+        let fromX = from.x, fromY = from.y, toX = to.x, toY = to.y
         let left = max(0, min(fromX, toX)), right = min(viewWidth, max(fromX, toX))
         let top = max(0, min(fromY, toY)), bottom = min(viewHeight, max(fromY, toY))
         guard right - left >= minimumDrag, bottom - top >= minimumDrag else { return nil }

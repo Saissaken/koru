@@ -104,7 +104,7 @@ final class ScreenshotOverlay: NSView {
             dragStart = nil
             let from = web.convert(start, from: self)
             let to = web.convert(convert(event.locationInWindow, from: nil), from: self)
-            guard let rect = ScreenshotGeometry.dragRect(fromX: from.x, fromY: from.y, toX: to.x, toY: to.y,
+            guard let rect = ScreenshotGeometry.dragRect(from: (x: Double(from.x), y: Double(from.y)), to: (x: Double(to.x), y: Double(to.y)),
                                                          viewWidth: web.bounds.width, viewHeight: web.bounds.height) else {
                 dragRect = nil
                 needsDisplay = true

@@ -56,11 +56,11 @@ import Testing
     }
 
     @Test func dragGoesAnyWayAndStaysInTheView() throws {
-        let rect = try #require(ScreenshotGeometry.dragRect(fromX: 300, fromY: 200, toX: 100, toY: 50, viewWidth: 1000, viewHeight: 800))
+        let rect = try #require(ScreenshotGeometry.dragRect(from: (x: 300, y: 200), to: (x: 100, y: 50), viewWidth: 1000, viewHeight: 800))
         #expect(rect == ScreenshotRect(x: 100, y: 50, width: 200, height: 150))
-        let clamped = try #require(ScreenshotGeometry.dragRect(fromX: 900, fromY: 700, toX: 1200, toY: 900, viewWidth: 1000, viewHeight: 800))
+        let clamped = try #require(ScreenshotGeometry.dragRect(from: (x: 900, y: 700), to: (x: 1200, y: 900), viewWidth: 1000, viewHeight: 800))
         #expect(clamped == ScreenshotRect(x: 900, y: 700, width: 100, height: 100))
-        #expect(ScreenshotGeometry.dragRect(fromX: 10, fromY: 10, toX: 12, toY: 40, viewWidth: 1000, viewHeight: 800) == nil)
+        #expect(ScreenshotGeometry.dragRect(from: (x: 10, y: 10), to: (x: 12, y: 40), viewWidth: 1000, viewHeight: 800) == nil)
     }
 
     @Test func cssPixelsBecomeViewPoints() throws {
