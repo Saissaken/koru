@@ -262,6 +262,8 @@ together.
   every page, IndexNow after each deploy, and a weekly AI visibility benchmark ([GROWTH.md](GROWTH.md)).
 - Agents read pages cheaply and safely: `page.snapshot` outline with refs, `page.read` in slices
   (`maxChars`, `offset`), hidden text left out, page content marked untrusted, MCP tool hints.
+- Journal on autopilot: a post a day from a 30-day calendar refreshed with that day's news, in
+  one voice for one audience (`website/editorial/`), checked by `website/scripts/journal-check.mjs`.
 
 ## Not planned
 
