@@ -33,7 +33,8 @@ let arguments = Array(CommandLine.arguments.dropFirst())
 switch arguments.first {
 case "run":
     let filter = option("--filter", in: arguments)
-    var metrics: [PerformanceMetric] = []
+    var metrics = [PerformanceCalibration.measure(suite: "core")]
+    print("core.calibration: median \(metrics[0].median) ms")
     for benchmark in CoreBenchmarks.all where filter.map { benchmark.name.contains($0) } ?? true {
         let metric = benchmark.run()
         metrics.append(metric)

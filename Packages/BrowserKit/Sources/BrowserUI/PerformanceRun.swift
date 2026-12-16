@@ -52,6 +52,7 @@ enum PerformanceRun {
 
     private static func measure(model: BrowserModel, launched: Double?) async throws -> PerformanceReport {
         let recorder = Recorder()
+        recorder.record("app.calibration", Stopwatch.milliseconds(iterations: 15, warmup: 3, PerformanceCalibration.work))
         // Cold launch: process start to the window on screen, then to the first frame drawn.
         if let launched { recorder.record("app.launch.toWindow", [launched]) }
         await settle()

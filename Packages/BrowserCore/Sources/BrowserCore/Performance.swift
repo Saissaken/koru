@@ -131,23 +131,40 @@ public struct PerformanceComparison: Sendable, Equatable {
     public var regressions: [Row] { rows.filter { $0.status == .regressed } }
     public var passed: Bool { regressions.isEmpty }
 
+    /// How much slower this machine is than the one that made the baseline, from the
+    /// `*.calibration` metric both measured. 1 when either lacks it. Applies to timings only.
+    public var machineFactor: Double
+
     /// - Parameter tolerance: allowed slowdown when the baseline sets none (CI runners are noisy).
     public init(report: PerformanceReport, baseline: PerformanceBaseline, tolerance: Double = 1.5) {
+        let calibration = report.metrics.first { $0.name.hasSuffix(PerformanceCalibration.suffix) }
+        let reference = calibration.flatMap { baseline.metrics[$0.name] }
+        let factor = calibration.flatMap { current in
+            reference.flatMap { $0.median > 0 ? current.median / $0.median : nil }
+        } ?? 1
+        // A runner several times faster or slower is a broken measurement, not a fast machine.
+        let machine = Swift.min(Swift.max(factor, 1.0 / 3), 3)
+        machineFactor = machine
+
         rows = report.metrics.map { metric in
             guard let budget = baseline.metrics[metric.name], budget.unit == metric.unit else {
                 return Row(metric: metric, baseline: nil, status: .new)
             }
+            let isCalibration = metric.name.hasSuffix(PerformanceCalibration.suffix)
+            let expected = budget.median * (metric.unit == .milliseconds && !isCalibration ? machine : 1)
             let allowed = budget.tolerance ?? tolerance
-            let delta = metric.median - budget.median
+            let delta = metric.median - expected
             let status: Status
-            if metric.median > budget.median * allowed && delta > metric.unit.noiseFloor {
+            if isCalibration {
+                status = .ok
+            } else if metric.median > expected * allowed && delta > metric.unit.noiseFloor {
                 status = .regressed
-            } else if metric.median * allowed < budget.median && -delta > metric.unit.noiseFloor {
+            } else if metric.median * allowed < expected && -delta > metric.unit.noiseFloor {
                 status = .improved
             } else {
                 status = .ok
             }
-            return Row(metric: metric, baseline: budget.median, status: status)
+            return Row(metric: metric, baseline: expected, status: status)
         }
         let measured = Set(report.metrics.map(\.name))
         missing = baseline.metrics.keys.filter { !measured.contains($0) }.sorted()
@@ -155,7 +172,11 @@ public struct PerformanceComparison: Sendable, Equatable {
 
     /// A GitHub-flavored table for the job summary.
     public func markdown(title: String) -> String {
-        var lines = ["### \(title)", "", "| Flow | Median | p95 | Baseline | Change | |", "|---|---:|---:|---:|---:|---|"]
+        var lines = ["### \(title)", ""]
+        if machineFactor != 1 {
+            lines += [String(format: "This machine is %.2f× the baseline machine; timing baselines are scaled by that.", machineFactor), ""]
+        }
+        lines += ["| Flow | Median | p95 | Baseline | Change | |", "|---|---:|---:|---:|---:|---|"]
         for row in rows {
             let unit = row.metric.unit.rawValue
             let baseline = row.baseline.map { "\(Self.format($0)) \(unit)" } ?? "–"
@@ -178,6 +199,39 @@ public struct PerformanceComparison: Sendable, Equatable {
     /// Short numbers for tables and logs: 3 significant digits or so.
     public static func format(_ value: Double) -> String {
         value >= 100 ? String(format: "%.0f", value) : value >= 10 ? String(format: "%.1f", value) : String(format: "%.2f", value)
+    }
+}
+
+/// A fixed piece of work, timed in every run next to the real flows, so a slower or faster CI
+/// machine doesn't read as a regression or an improvement. It mixes what the app's hot paths do:
+/// string folding, sorting, hashing and JSON.
+public enum PerformanceCalibration {
+    /// Metric names ending in this are the calibration, like `core.calibration`.
+    public static let suffix = ".calibration"
+
+    private struct Item: Codable {
+        var id: Int
+        var title: String
+        var tags: [String]
+    }
+
+    public static func work() {
+        var items: [Item] = []
+        items.reserveCapacity(2000)
+        for i in 0..<2000 {
+            let title = "Élément \(i * 7919 % 2003) — Résumé \(i)"
+            items.append(Item(id: i, title: title.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil), tags: ["t\(i % 13)", "u\(i % 7)"]))
+        }
+        items.sort { $0.title < $1.title }
+        var counts: [String: Int] = [:]
+        for item in items { for tag in item.tags { counts[tag, default: 0] += 1 } }
+        if let data = try? JSONEncoder().encode(items) { _ = try? JSONDecoder().decode([Item].self, from: data) }
+        precondition(counts.count == 20)
+    }
+
+    /// The calibration metric for a suite, like `core.calibration`.
+    public static func measure(suite: String) -> PerformanceMetric {
+        PerformanceMetric(name: suite + suffix, values: Stopwatch.milliseconds(iterations: 15, warmup: 3, work))
     }
 }
 

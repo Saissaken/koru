@@ -59,6 +59,37 @@ import Testing
         #expect(decoded.metrics.first?.name == "a")
     }
 
+    @Test func slowerMachineScalesTimingBaselines() {
+        let baseline = PerformanceBaseline(metrics: [
+            "core.calibration": .init(median: 10),
+            "flow": .init(median: 100),
+            "mem": .init(median: 100, unit: .megabytes),
+        ])
+        // The whole machine is 1.5x slower: the flow at 1.5x is fine, the memory isn't scaled.
+        let slower = PerformanceComparison(
+            report: report(("core.calibration", 15, .milliseconds), ("flow", 160, .milliseconds), ("mem", 160, .megabytes)),
+            baseline: baseline
+        )
+        #expect(slower.machineFactor == 1.5)
+        #expect(slower.rows.map(\.status) == [.ok, .ok, .regressed])
+        #expect(slower.rows[1].baseline == 150)
+        #expect(slower.markdown(title: "t").contains("1.50×"))
+
+        // Same machine, slower code: fails.
+        let regressed = PerformanceComparison(report: report(("core.calibration", 10, .milliseconds), ("flow", 160, .milliseconds)), baseline: baseline)
+        #expect(regressed.machineFactor == 1)
+        #expect(regressed.rows.map(\.status) == [.ok, .regressed])
+
+        // A wildly different runner is clamped, so it can't hide everything.
+        let wild = PerformanceComparison(report: report(("core.calibration", 100, .milliseconds)), baseline: baseline)
+        #expect(wild.machineFactor == 3)
+    }
+
+    @Test func calibrationWorkRuns() {
+        let metric = PerformanceCalibration.measure(suite: "test")
+        #expect(metric.name == "test.calibration" && metric.samples == 15)
+    }
+
     @Test func stopwatchTimesEveryIteration() {
         var calls = 0
         let values = Stopwatch.milliseconds(iterations: 4, warmup: 1) { calls += 1 }
