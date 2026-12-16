@@ -160,7 +160,8 @@ enum Walkthrough {
             hero(.page)
             try await model.run(CommandInvocation(.pageType, ["text": .string("Koru"), "selector": .string("input[name=search]")]), from: agent)
             try await pause(1.5)
-            try await model.run(CommandInvocation(.pagePress, ["key": .string("Enter")]), from: agent)
+            // By selector: the field's ref goes stale once the page's suggestions redraw it.
+            try await model.run(CommandInvocation(.pagePress, ["key": .string("Enter"), "selector": .string("input[name=search]")]), from: agent)
             try await pause(3)
             let text = try await model.run(CommandInvocation(.pageRead), from: agent).text
             try SmokeTest.expect(text.contains("Koru"), "the agent searched and read the page")
@@ -199,7 +200,7 @@ enum Walkthrough {
             }
             try SmokeTest.expect(!model.whatsNew.isEmpty, "What's New shows the newest build's lines")
             try await pause(0.5)
-            hero(.window)
+            hero(.sidebarFoot)
             try await pause(3.5)
             model.dismissWhatsNew()
             try await pause(1)
@@ -211,6 +212,8 @@ enum Walkthrough {
     /// Where on the window a scene's feature shows, for the promo cut to zoom in on.
     enum Focus: String {
         case window, page, commandBar, sidebar, address
+        /// The bottom of the sidebar, where What's New and downloads sit.
+        case sidebarFoot
     }
 
     static func hero(_ focus: Focus) {
