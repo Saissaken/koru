@@ -161,7 +161,7 @@ enum HiddenPage {
         guard !page.state.isLoading, page.state.failure == nil else { throw LoadFailed() }
         // Pages that draw prices with scripts need a moment after the load.
         try await Task.sleep(for: .seconds(2))
-        let text = await page.visibleText(limit: 100_000)
+        let text = String(await page.agentContent(.text).prefix(100_000))
         guard !text.isEmpty else { throw LoadFailed() }
         return Read(title: page.state.title, text: text)
     }
