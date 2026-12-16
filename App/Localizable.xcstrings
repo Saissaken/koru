@@ -19169,6 +19169,9 @@
     "No tab is open." : {
 
     },
+    "No video on this page." : {
+
+    },
     "Not Private" : {
       "localizations" : {
         "de" : {
@@ -20930,6 +20933,12 @@
       }
     },
     "Pick a search engine and start. \"Welcome to Koru\" in %@ shows this tour again." : {
+
+    },
+    "Picture in Picture" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Picture in Picture closed." : {
 
     },
     "Pink" : {
@@ -31871,6 +31880,9 @@
         }
       }
     },
+    "This site doesn't allow Picture in Picture." : {
+
+    },
     "To connect %@, Koru adds itself to its settings in this folder. Click Allow." : {
       "localizations" : {
         "de" : {
@@ -33845,6 +33857,9 @@
           }
         }
       }
+    },
+    "Video in Picture in Picture." : {
+
     },
     "View" : {
       "localizations" : {
