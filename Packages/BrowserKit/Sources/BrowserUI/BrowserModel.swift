@@ -552,6 +552,10 @@ public final class BrowserModel {
 
     /// Opens what the user typed in the selected tab, or in a new one if there is none.
     public func go(to text: String) {
+        if let url = settings.searchShortcuts.url(for: text) {
+            if !openInRuleProfile(url) { session.open(url, inNewTab: false) }
+            return
+        }
         guard let url = AddressInput.url(for: text, searchEngine: settings.searchEngine) else { return }
         // Searches stay in this profile, even when the search engine's site has a rule.
         if url != settings.searchEngine.url(for: text), openInRuleProfile(url) { return }
@@ -605,11 +609,12 @@ public final class BrowserModel {
         if text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             return CommandBarSearch.suggestions(for: text, tabs: tabList.tabs, excluding: tabList.selectedID, history: session.history, closed: closed)
         }
+        let shortcuts = settings.searchShortcuts
         // Without the bar open (agents, the smoke test) there's no typing to reuse the folded text for.
         var results = commandBar == nil
             ? CommandBarSearch.suggestions(for: text, tabs: tabList.tabs, excluding: tabList.selectedID, commands: commandEntries,
-                                           history: session.history, closed: closed, archived: archived)
-            : CommandBarSearch.suggestions(for: text, in: currentCommandBarIndex(), closed: closed, archived: archived)
+                                           history: session.history, closed: closed, archived: archived, shortcuts: shortcuts)
+            : CommandBarSearch.suggestions(for: text, in: currentCommandBarIndex(), closed: closed, archived: archived, shortcuts: shortcuts)
         // Typed a question: offer to ask the page, right after the best match.
         if AssistantQuestion.looksLikeQuestion(text), commandEntries.contains(where: { $0.invocation.id == .aiAsk }),
            let ask = AssistantQuestion.suggestion(for: text, in: commands) {
@@ -659,6 +664,10 @@ public final class BrowserModel {
             }
         case .search(let query):
             if let url = settings.searchEngine.url(for: query) { session.open(url, inNewTab: newTab) }
+        case .searchSite(let shortcut, let query):
+            // A site's own search is a visit to that site, so its profile rule applies.
+            guard let url = shortcut.url(for: query), !openInRuleProfile(url) else { return }
+            session.open(url, inNewTab: newTab)
         case .command(let entry):
             perform(entry.invocation, showsResult: true)
         case .ask:

@@ -90,6 +90,10 @@ extension CommandID {
     public static let settingsConfirmQuit: CommandID = "settings.confirmQuit"
     public static let settingsSwipeNavigation: CommandID = "settings.swipeNavigation"
     public static let settingsHTTPSUpgrade: CommandID = "settings.httpsUpgrade"
+    // Search shortcuts: "yt cats" in ⌘T
+    public static let searchShortcutsAdd: CommandID = "searchShortcuts.add"
+    public static let searchShortcutsRemove: CommandID = "searchShortcuts.remove"
+    public static let searchShortcutsList: CommandID = "searchShortcuts.list"
     // Welcome
     public static let onboardingShow: CommandID = "onboarding.show"
     public static let featuresList: CommandID = "features.list"
@@ -462,6 +466,22 @@ extension CommandCatalog {
               symbol: "gearshape", availableToAgents: false),
         .init(.settingsSearchEngine, title: "Search With", summary: "Chooses the search engine.", keywords: ["search engine", "google", "duckduckgo"],
               arguments: [.init("engine", summary: "google or duckduckgo.")], symbol: "magnifyingglass", availableToAgents: false),
+        // Search shortcuts
+        .init(.searchShortcutsAdd, title: "Add Search Shortcut",
+              summary: "Adds a keyword that searches one site from the command bar, like \"yt cats\" for YouTube, or changes the one with that keyword. Without arguments it opens Settings, where the shortcuts are.",
+              keywords: ["search shortcut", "keyword", "bang", "custom search", "site search", "yt", "gh"],
+              arguments: [.init("keyword", required: false, summary: "What you type before the search, without spaces, like \"yt\"."),
+                          .init("url", required: false, summary: "The search address, with %s where the search goes, like https://www.youtube.com/results?search_query=%s. Without %s the search goes at the end."),
+                          .init("name", required: false, summary: "The site's name, shown as \"Search <name>\". Default: the address's site.")],
+              symbol: "magnifyingglass.circle", availableToAgents: false),
+        .init(.searchShortcutsRemove, title: "Remove Search Shortcut",
+              summary: "Removes a search shortcut, built-in or your own.",
+              keywords: ["search shortcut", "keyword", "delete"],
+              arguments: [.init("keyword", summary: "The shortcut's keyword, like \"yt\".")],
+              symbol: "minus.magnifyingglass", availableToAgents: false),
+        .init(.searchShortcutsList, title: "List Search Shortcuts",
+              summary: "Every search shortcut with its keyword, name and address, as JSON.",
+              symbol: "list.bullet", showsInCommandBar: false),
         .init(.settingsHibernation, title: "Sleep Tabs After", summary: "Minutes before an unused tab sleeps; 0 means never.",
               keywords: ["hibernate", "memory", "performance"],
               arguments: [.init("minutes", .integer, summary: "0, 5, 15, 30 or 60.")], symbol: "moon.zzz", availableToAgents: false),

@@ -164,6 +164,7 @@ private struct SettingsPaneView: View {
             } footer: {
                 Footer("Used when what you type in the command bar isn't an address.")
             }
+            SearchShortcutsSection(model: model)
             NaturalLanguageSection(model: model)
             Section {
                 if model.isDefaultBrowser {

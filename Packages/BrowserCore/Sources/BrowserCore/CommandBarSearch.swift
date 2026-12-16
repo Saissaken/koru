@@ -14,13 +14,15 @@ public enum CommandSuggestion: Equatable, Sendable, Identifiable {
     case reopenTab(Tab.ID, title: String, url: URL?)
     /// A tab from the Archive, opened again (`tabs.restoreArchived` with its id).
     case restoreArchived(Tab.ID, title: String, url: URL?)
+    /// Search one site with a keyword: "yt cats" searches YouTube for "cats".
+    case searchSite(SearchShortcut, query: String)
 
     /// The page this line opens or shows, if it's a page.
     public var pageURL: URL? {
         switch self {
         case .open(let url), .history(let url, _), .related(let url, _, _): url
         case .switchToTab(_, _, let url), .reopenTab(_, _, let url), .restoreArchived(_, _, let url): url
-        case .search, .command, .ask: nil
+        case .search, .command, .ask, .searchSite: nil
         }
     }
     /// Do what the sentence asks, with the on-device model (CommandIntent).
@@ -37,6 +39,7 @@ public enum CommandSuggestion: Equatable, Sendable, Identifiable {
         case .reopenTab(let id, _, _): "closed:\(id.uuidString)"
         case .restoreArchived(let id, _, _): "archived:\(id.uuidString)"
         case .ask(let text): "ask:\(text)"
+        case .searchSite(let shortcut, let query): "shortcut:\(shortcut.keyword):\(query)"
         }
     }
 }
@@ -60,7 +63,8 @@ public enum CommandBarSearch {
     /// While the user types, build a `CommandBarIndex` once and call `suggestions(for:in:)` instead.
     public static func suggestions(
         for raw: String, tabs: [Tab], excluding current: Tab.ID? = nil, commands: [CommandEntry] = [],
-        history: BrowsingHistory = BrowsingHistory(), closed: [Tab] = [], archived: [Tab] = []
+        history: BrowsingHistory = BrowsingHistory(), closed: [Tab] = [], archived: [Tab] = [],
+        shortcuts: SearchShortcutSettings = SearchShortcutSettings()
     ) -> [CommandSuggestion] {
         // Nothing typed lists recent tabs, recently closed ones and frequent pages: there's no text to fold.
         guard !isBlank(raw) else {
@@ -71,7 +75,8 @@ public enum CommandBarSearch {
             let shown = open.union(reopen.compactMap(\.pageURL))
             return recent + frequentPages(history.entries.lazy.filter { !shown.contains($0.url) })
         }
-        return suggestions(for: raw, in: CommandBarIndex(tabs: tabs, excluding: current, commands: commands, history: history), closed: closed, archived: archived)
+        let index = CommandBarIndex(tabs: tabs, excluding: current, commands: commands, history: history)
+        return suggestions(for: raw, in: index, closed: closed, archived: archived, shortcuts: shortcuts)
     }
 
     /// The `tabs.recentlyClosed` list: every closed tab, latest first, or those matching the text.
@@ -91,7 +96,11 @@ public enum CommandBarSearch {
     /// Suggestions from text folded once in `index`, so a keystroke only compares strings.
     /// - Parameter closed: tabs closed recently, latest first. Few, so they're folded per keystroke.
     /// - Parameter archived: the Archive, latest first. Found only while typing.
-    public static func suggestions(for raw: String, in index: CommandBarIndex, closed: [Tab] = [], archived: [Tab] = []) -> [CommandSuggestion] {
+    /// - Parameter shortcuts: text that starts with one of their keywords searches that site first.
+    public static func suggestions(
+        for raw: String, in index: CommandBarIndex, closed: [Tab] = [], archived: [Tab] = [],
+        shortcuts: SearchShortcutSettings = SearchShortcutSettings()
+    ) -> [CommandSuggestion] {
         let text = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         let open = Set(index.tabs.compactMap(\.url))
         guard !text.isEmpty else {
@@ -132,7 +141,9 @@ public enum CommandBarSearch {
         let strong: [CommandSuggestion] = stableSortedByScore(strongScored).map(\.suggestion)
         let all: [CommandSuggestion] = (tabScored + closedScored + archivedScored + commandScored + historyMatches).map(\.suggestion)
         let rest = all.filter { !strong.contains($0) }
-        return strong + results + rest
+        // A keyword was typed on purpose: its site's search comes before everything else.
+        guard let (shortcut, query) = shortcuts.match(text) else { return strong + results + rest }
+        return [.searchSite(shortcut, query: query)] + strong + results + rest
     }
 
     private static func isBlank(_ raw: String) -> Bool {

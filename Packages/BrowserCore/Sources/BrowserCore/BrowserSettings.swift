@@ -18,6 +18,8 @@ public struct BrowserSettings: Codable, Sendable, Equatable {
         didSet { sidebarWidth = Self.clampedSidebarWidth(sidebarWidth) }
     }
     public var searchEngine: SearchEngine = .google
+    /// Keywords that search one site from ⌘T, like "yt cats".
+    public var searchShortcuts = SearchShortcutSettings()
     public var updateChannel: UpdateChannel = .stable
     /// Minutes before an unused tab goes to sleep. 0 means never.
     public var hibernateAfterMinutes: Int = 15
@@ -62,6 +64,7 @@ public struct BrowserSettings: Codable, Sendable, Equatable {
         isSidebarVisible = (try? c.decodeIfPresent(Bool.self, forKey: .isSidebarVisible)) ?? d.isSidebarVisible
         sidebarWidth = Self.clampedSidebarWidth((try? c.decodeIfPresent(Double.self, forKey: .sidebarWidth)) ?? d.sidebarWidth)
         searchEngine = (try? c.decodeIfPresent(SearchEngine.self, forKey: .searchEngine)) ?? d.searchEngine
+        searchShortcuts = (try? c.decodeIfPresent(SearchShortcutSettings.self, forKey: .searchShortcuts)) ?? d.searchShortcuts
         updateChannel = (try? c.decodeIfPresent(UpdateChannel.self, forKey: .updateChannel)) ?? d.updateChannel
         hibernateAfterMinutes = (try? c.decodeIfPresent(Int.self, forKey: .hibernateAfterMinutes)) ?? d.hibernateAfterMinutes
         archiveAfter = (try? c.decodeIfPresent(ArchiveAfter.self, forKey: .archiveAfter)) ?? d.archiveAfter

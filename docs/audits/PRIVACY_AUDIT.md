@@ -46,6 +46,7 @@ yours. `scripts/privacy-check.py` fails the build when code names a host that is
 | Filter lists | `easylist.to` (EasyList, EasyPrivacy) | first launch, then every 4 days, while the ad blocker is on (default on) | IP, user agent `Koru` | `AdBlockFeature.swift` |
 | Site icons | the site you opened | once per site, cached on disk | Before PR "Tracking protection": CFNetwork user agent, shared cache. After: Safari's user agent, no cookies, no shared cache, nothing kept from private windows | `FaviconStore.swift` |
 | Search | the engine you chose (Google by default, or DuckDuckGo) | only when you press Return | the query, as a normal page load | `SearchEngine.swift` |
+| Search shortcuts | the site of the keyword you typed ("yt cats": YouTube) | only when you press Return | the query, as a normal page load | `SearchShortcuts.swift` |
 | Safe Browsing | Apple's Safe Browsing service (through WebKit) | while pages load | hash prefixes of addresses, as Safari does (**not verified** which provider macOS uses for third-party apps) | `isFraudulentWebsiteWarningEnabled` in `WebEngine.swift` |
 | Crash reports | none | never by itself | Reports stay on the Mac. "Report" opens a GitHub issue form filled with the redacted report, which you read and send yourself. | `CrashReports.swift`, `CrashReporter.swift` |
 | Chrome Web Store | `clients2.google.com`, `googleusercontent.com` | arrives with #42, when you install an extension | extension id, Chrome-like version | #42 |
