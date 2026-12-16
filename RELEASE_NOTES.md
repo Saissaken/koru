@@ -7,6 +7,13 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 117
+_2026-12-16_
+
+- Fixed: Tabs that wake up from sleep stay signed in on sites like Microsoft 365, and a tab with text you haven't sent never goes to sleep.
+- Improved: ⌘T scrolls long result lists and shows site icons, Esc first clears what you typed, the Downloads panel slides in and out, and toasts stay longer for longer messages.
+- Improved: The sidebar feels more polished: buttons respond when pressed, Reload turns into Stop, middle-click closes a tab, favorites show when their tab is open, the hidden sidebar peeks only when you rest at the edge, and the loading line finishes before it fades.
+
 ## 116
 _2026-12-16_
 
