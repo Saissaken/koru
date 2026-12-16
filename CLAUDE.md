@@ -10,6 +10,7 @@ Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) first.
 - UI strings in English through `String(localized:)` / `LocalizedStringKey`; translations come from a String Catalog.
 - No new third-party dependency without a reason written in the PR.
 - **Everything is a command.** Every action is declared once in `BrowserCore` (`BuiltInCommands.swift`) and runs through `BrowserModel.run(_:)`. The command bar, menus, MCP and the `koru` CLI all use it. Nothing may be reachable only by clicking. See [docs/COMMANDS.md](docs/COMMANDS.md).
+- **Release notes in the same PR.** Anything a person would notice gets one line under `## Unreleased` in `RELEASE_NOTES.md`, starting with `New:`, `Improved:` or `Fixed:`. Short and plain: the app shows these lines after an update. A stable release renames Unreleased to its version first.
 - **Docs stay current in the same PR.** New or changed command: its row in `docs/COMMANDS.md` (a test checks). New or changed behavior: `docs/FEATURES.md`. Started, finished or new work: `docs/BACKLOG.md`.
 - Features live in `Packages/BrowserKit/Sources/<Name>`, conform to `FeatureKit.BrowserFeature`, and are listed in `App/Features.swift`. Bundled third-party code keeps its license file next to it.
 

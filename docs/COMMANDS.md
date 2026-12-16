@@ -166,4 +166,5 @@ background too.
 | `agents.resume` | | Lets agents run again |
 | `agents.connect` | `client` | Connects `claudeDesktop`, `claudeCode` or `codex` |
 | `agents.disconnect` | | Revokes every agent and turns MCP off |
+| `app.whatsNew` | | Shows this version's release notes |
 | `commands.list` | | Every command with its argument schema (agents) |

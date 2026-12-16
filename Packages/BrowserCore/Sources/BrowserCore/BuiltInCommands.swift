@@ -54,6 +54,8 @@ extension CommandID {
     public static let agentsResume: CommandID = "agents.resume"
     public static let agentsConnect: CommandID = "agents.connect"
     public static let agentsDisconnect: CommandID = "agents.disconnect"
+    // App
+    public static let appWhatsNew: CommandID = "app.whatsNew"
     // Help
     public static let commandsList: CommandID = "commands.list"
 }
@@ -155,6 +157,9 @@ extension CommandCatalog {
               arguments: [.init("client", summary: "claudeDesktop, claudeCode or codex.")], symbol: "link.badge.plus", availableToAgents: false),
         .init(.agentsDisconnect, title: "Disconnect Agents", summary: "Revokes every agent's access and turns the MCP server off.",
               keywords: ["revoke", "mcp", "ai"], symbol: "link.badge.minus", availableToAgents: false),
+        // App
+        .init(.appWhatsNew, title: "What's New", summary: "Shows what this version of Koru brings, and returns it as text.",
+              keywords: ["release notes", "changelog", "version", "update"], symbol: "sparkles.rectangle.stack"),
         // Help
         .init(.commandsList, title: "List Commands", summary: "Lists every command with its arguments.", symbol: "command",
               showsInCommandBar: false),

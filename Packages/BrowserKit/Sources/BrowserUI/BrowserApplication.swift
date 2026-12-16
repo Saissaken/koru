@@ -36,6 +36,7 @@ public final class BrowserApplication: NSObject, NSApplicationDelegate {
         self.model = model
         NSApp.mainMenu = MainMenu.make(appName: Self.appName)
         registerCommands(model: model)
+        model.loadReleaseNotes(Self.bundledReleaseNotes, version: Self.version, channel: Self.channel)
         showMainWindow()
         NSApp.activate()
         let agentServer = AgentServer(model: model)
@@ -137,6 +138,15 @@ public final class BrowserApplication: NSObject, NSApplicationDelegate {
         controller.showWindow(sender)
         controller.window?.makeKeyAndOrderFront(sender)
     }
+
+    static var bundledReleaseNotes: ReleaseNotes {
+        let url = Bundle.main.url(forResource: "RELEASE_NOTES", withExtension: "md")
+        return ReleaseNotes(markdown: url.flatMap { try? String(contentsOf: $0, encoding: .utf8) } ?? "")
+    }
+
+    static var version: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0" }
+    /// nightly, stable or dev, from the release workflow.
+    static var channel: String { Bundle.main.object(forInfoDictionaryKey: "KoruChannel") as? String ?? "dev" }
 
     static var appName: String {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String

@@ -33,6 +33,12 @@ public final class BrowserModel {
         didSet { if agentAccess != oldValue { try? agentAccessStore.save(agentAccess) } }
     }
     @ObservationIgnored private let agentAccessStore: JSONFileStore<AgentAccess>
+    /// "What's new" lines on screen, after an update or from ⌘T. Empty when hidden.
+    public internal(set) var whatsNew: [ReleaseNotes.Item] = []
+    /// The release page for this build, linked from "What's new".
+    @ObservationIgnored public internal(set) var releaseURL: URL?
+    @ObservationIgnored var currentNotes: [ReleaseNotes.Item] = []
+    @ObservationIgnored let seenNotesStore: JSONFileStore<[String]>
 
     @ObservationIgnored private var sessions: [Profile.ID: ProfileSession] = [:]
     @ObservationIgnored private let directory: URL
@@ -48,6 +54,7 @@ public final class BrowserModel {
         settings = settingsStore.load() ?? BrowserSettings()
         agentAccessStore = JSONFileStore(url: storageDirectory.appendingPathComponent("Agents.json"))
         agentAccess = agentAccessStore.load() ?? AgentAccess()
+        seenNotesStore = JSONFileStore(url: storageDirectory.appendingPathComponent("SeenReleaseNotes.json"))
         let loaded = profilesStore.load()
         profiles = loaded ?? ProfileList()
         if loaded == nil {

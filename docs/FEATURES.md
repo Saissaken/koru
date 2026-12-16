@@ -74,6 +74,9 @@ Every feature is also a set of [commands](COMMANDS.md).
 
 - Sparkle checks every hour and installs in the background. Updates are verified with an
   EdDSA signature.
+- After an update, a small "What's New in Koru" card shows the new lines from
+  `RELEASE_NOTES.md` for 20 seconds, with a link to the release. ⌘T "What's New" shows it again.
+  The same lines are the body of each GitHub release.
 - Settings › Updates chooses **Stable** (tagged releases) or **Nightly** (every change on main).
 - Without an Apple Developer ID the app is signed ad-hoc; the release re-signs Sparkle the same
   way and launches the published zip before publishing it.

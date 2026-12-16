@@ -40,6 +40,8 @@ extension BrowserModel {
             return try agentOpen(favorite.url.absoluteString, inNewTab: true)
         case .favoritesToggle:
             throw CommandError.unavailable("Favorites are the user's choice.")
+        case .appWhatsNew:
+            return showWhatsNew(onScreen: false)
         default:
             return nil
         }
