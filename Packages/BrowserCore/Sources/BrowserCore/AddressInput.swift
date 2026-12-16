@@ -12,7 +12,34 @@ public enum AddressInput {
     public static func resolve(_ raw: String) -> Resolution? {
         let text = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return nil }
+        // An address pasted from an email or a document still opens: quotes or angle brackets
+        // around it, or wrapped over lines. Only when what's left is an address, so a search
+        // for "an exact phrase" keeps its quotes.
+        let unwrapped = unwrapped(text)
+        if unwrapped != text, case .url(let url)? = resolveTrimmed(unwrapped) { return .url(url) }
+        return resolveTrimmed(text)
+    }
 
+    private static let wrappingPairs: [(Character, Character)] = [
+        ("<", ">"), ("\"", "\""), ("'", "'"), ("\u{201C}", "\u{201D}"), ("\u{2018}", "\u{2019}"), ("\u{00AB}", "\u{00BB}"),
+    ]
+
+    /// Strips quotes and angle brackets around the text and joins an http(s) address that was
+    /// wrapped over several lines.
+    static func unwrapped(_ text: String) -> String {
+        var text = text
+        while text.count >= 2, let first = text.first, let last = text.last,
+              wrappingPairs.contains(where: { $0.0 == first && $0.1 == last }) {
+            text = String(text.dropFirst().dropLast()).trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+        guard text.contains(where: \.isNewline) else { return text }
+        let joined = text.split(whereSeparator: \.isNewline).map { $0.trimmingCharacters(in: .whitespaces) }.joined()
+        let lower = joined.lowercased()
+        guard lower.hasPrefix("http://") || lower.hasPrefix("https://"), !joined.contains(where: \.isWhitespace) else { return text }
+        return joined
+    }
+
+    private static func resolveTrimmed(_ text: String) -> Resolution? {
         let lower = text.lowercased()
         if explicitSchemes.contains(where: { lower.hasPrefix($0) }) {
             return URL(string: text).map(Resolution.url) ?? .search(text)

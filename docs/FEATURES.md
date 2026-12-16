@@ -63,6 +63,11 @@ Every feature is also a set of [commands](COMMANDS.md).
 - No blank tab is created until you pick something.
 - It also finds pages you visited before (history), leaving out the ones already open.
 - Ranking: [COMMANDS.md › Command bar](COMMANDS.md#command-bar-t).
+- Close ⌘T by mistake (Esc or a click outside) and open it again within a minute: what you typed
+  is back, selected, so typing replaces it.
+- An address pasted from an email or a document opens even with quotes or angle brackets around
+  it, or wrapped over several lines. A search for "an exact phrase" keeps its quotes.
+- No autocorrect in the field.
 
 ## History
 
@@ -82,6 +87,11 @@ Every feature is also a set of [commands](COMMANDS.md).
   in the profile's `TabHistory/` folder (WebKit's own saved state, at most 512 KB a tab). Only
   tabs whose page changed are written, off the main thread, and a tab's file is read when its
   page is first shown. An older `TabHistory.json` is moved to the folder once.
+- Links opened from a page (⌘-click or a new window) go right below it, in the order you
+  opened them. Close one you went to straight away and you're back on the page that opened it;
+  after using another tab, closing picks the tab you used last.
+- ⌘⇧T puts the tab back where it was in the list. ⌘Z does it too (Edit › Undo Close Tab) when
+  nothing typed in the page is waiting to be undone, like Safari. Agents' closes aren't undoable.
 
 ## Split view
 
@@ -111,6 +121,9 @@ Every feature is also a set of [commands](COMMANDS.md).
   Their downloads don't open the panel. Opening or revealing files is user-only.
 - Only the page itself can download: a hidden frame can't drop files on you. macOS quarantines
   downloaded files, so Gatekeeper checks apps before they first open.
+- Like Safari: Finder shows where a finished file came from (Get Info › Where from; the web
+  address without any user name or password; never for private browsing), the Dock's Downloads stack bounces, and the Koru
+  icon in the Dock shows a progress bar while files download.
 
 ## Favorites
 
@@ -218,6 +231,9 @@ Every feature is also a set of [commands](COMMANDS.md).
   Those tabs, and the popups they open, run at full speed while off screen; your own background
   tabs stay throttled by WebKit to save battery.
 - **Follow** shows what the agent does, live. **Stop** pauses it until you resume.
+- **Several agents at once.** Each connection gets its own tab, so Claude Code and Codex (or two
+  Claude Code windows) work side by side without stepping on each other. The line above the
+  profiles says "2 agents working"; **Follow** shows the one that acted last; **Stop** pauses all.
 - **Agent profile.** Settings › Agents › **Agents work in** (or ⌘T **New Profile for Agents**)
   gives agents a profile of their own: their tabs, cookies and sign-ins stay there, and yours
   stay out of reach. It keeps a ✦ in the profile switcher; **Follow** switches to it. Default:
@@ -233,12 +249,17 @@ Every feature is also a set of [commands](COMMANDS.md).
   you can share or stop sharing; no command returns cookie values. Only cookies are copied: local
   storage and IndexedDB aren't, so a few sites that keep their sign-in there won't carry over.
   The list lives in `SharedSignIns.json`; deleting a profile drops the sites shared from it.
-- Agents can find, click, type into and scroll page elements, and take screenshots, in their
+- Agents can find, click, type into and scroll page elements, press keys (Enter, Tab, arrows,
+  shortcuts like cmd+a), wait for something to show or go away, and take screenshots, in their
   background tabs, without taking focus or moving your view. They reach inside iframes, also
   from other sites (like cookie banners), and inside web components' open shadow roots.
 - Clicks and typing are real input where WebKit takes it, so sites that ignore made-up events
   respond. Koru checks each one landed, and falls back to events made in the page otherwise.
 - Agents never see what a password field holds.
+- Agents see a page as a short outline with refs to act on (`page.snapshot`) or its text
+  (`page.read`), a slice at a time, so a long page doesn't fill their context. Text a person
+  can't see, where instructions hidden for agents tend to be, is left out, and what the page
+  says comes marked as the website's, not yours.
 - Local only, one token per app, revocable. Details: [COMMANDS.md › MCP server](COMMANDS.md#mcp-server).
 - **ChatGPT** connects from ⌘T **Connect ChatGPT** through a Cloudflare quick tunnel you start
   in Terminal (`cloudflared`, no account). Koru copies the connector address, with a secret in
@@ -257,10 +278,17 @@ Every feature is also a set of [commands](COMMANDS.md).
   EdDSA signature.
 - A downloaded update installs when you quit. Koru never restarts on its own and shows no
   dialog: a quiet "Restart to Update" line appears above the profiles (⌘T "Restart to Update").
-- After an update, a small "What's New in Koru" card at the bottom of the sidebar shows the
-  new lines from `RELEASE_NOTES.md` until you close it, with a link to the release. The
-  sidebar is where Koru tells you things; nothing covers the page. ⌘T "What's New" shows it again.
-  The same lines are the body of each GitHub release.
+- The first time Koru opens after an update, confetti bursts from the bottom corners of the
+  window and falls away in a few seconds. Never on a first install or a relaunch of the same
+  build, never in the way of a click, and not at all with Reduce Motion on.
+- After an update, a "What's New" glass card at the bottom of the sidebar shows the new lines
+  from `RELEASE_NOTES.md` until you close it: the build and its date, then the lines grouped
+  under New, Improved and Fixed, each in full width. The sidebar is where Koru tells you
+  things; nothing covers the page. ⌘T "What's New" shows it again.
+- "All Release Notes" on the card, or ⌘T "Release Notes", opens every build's notes in a
+  glass panel, newest first, with a link to GitHub. Esc or a click outside closes it.
+  The same lines are the body of each GitHub release; each build's section carries the day it
+  shipped (`_2026-12-16_` under the heading).
 - One number per build, and it is the version: Koru 21, Koru 22… Nightly gets every build;
   Stable gets the builds we promote after testing them, the very same files.
 - Settings › Updates chooses **Stable** or **Nightly**.
@@ -332,6 +360,27 @@ Every feature is also a set of [commands](COMMANDS.md).
 - They work while the site's tab is open, even in the background. Push messages with the tab closed
   need service worker push, which WebKit doesn't offer to other apps. See [FEATURE_GAPS.md](FEATURE_GAPS.md).
 - The first site you allow makes macOS ask once whether Koru may show notifications.
+
+## Watched pages
+
+- Koru checks a page for you and sends a macOS notification when something you asked for happens:
+  ⌘T "Watch This Page for Changes", or type "watch" and a condition, like "watch price below 80",
+  "watch back in stock", "notify me when it says 'Tickets on sale'" (`watch.add`). Without a
+  condition, any change counts. Clicking the notification opens the page.
+- Clear conditions are read by rules, with no AI: a price that drops, rises, changes, or goes below
+  or above an amount (in $, €, £, ¥ and other currencies, either decimal style), back in stock, or
+  text that appears. Anything else, like "a new episode is out", is judged by Apple's on-device
+  model (macOS 26 with Apple Intelligence), only when the page changed; the page text is never sent
+  anywhere. Without the model, any change counts for those.
+- A watch with a condition stops once it's met; one without keeps telling you about changes.
+  `watch.list` says when each page was last checked; ⌘T "Stop Watching …" ends one; "Check Watched
+  Pages Now" (`watch.check`) doesn't wait.
+- Light on the battery: macOS schedules the checks (every 15 minutes at most, later on battery or
+  when the Mac is busy). Each page is checked every hour by default (`everyMinutes`, 15 to 1440),
+  loads once in a hidden, silent web view with the profile's sign-ins, gives up after 30 seconds and
+  is thrown away. Pages that fail are retried less often. Clocks and "5 minutes ago" lines don't
+  count as changes. Checks run only while Koru is open. At most 50 watches.
+- Agents can watch pages too (`watch.*`), in the agent profile. Private windows can't watch pages.
 
 ## Private browsing
 
