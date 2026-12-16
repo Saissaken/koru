@@ -83,6 +83,8 @@ All of it inside the sandbox container `~/Library/Containers/<bundle id>/Data/Li
 | Data | File | Per profile | Cleared by |
 |---|---|---|---|
 | Cookies, local storage, cache | `WebKit/WebsiteDataStore/<profile id>/` | Yes (`WKWebsiteDataStore(forIdentifier:)`) | Deleting the profile; `privacy.clearWebsiteData`, Settings › Websites |
+| A container's cookies, local storage, cache | `WebKit/WebsiteDataStore/<container id>/` | Yes, one store per container | `containers.remove`; deleting the profile; `privacy.clearWebsiteData` |
+| Containers (names, colors) | `Containers.json` | Yes | `containers.remove` |
 | History (up to 5,000 pages) | `Application Support/<bundle id>/Profiles/<id>/History.json` | Yes | `history.clear` |
 | Open tabs and their back/forward lists | `Session.json`, `TabHistory/<tab id>.bin` | Yes | Closing tabs |
 | Favorites, pinned tabs, folders | `Library.json` | Yes | |

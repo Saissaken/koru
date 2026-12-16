@@ -102,6 +102,7 @@ struct SidebarView: View {
         let agentTabs = model.agent.tabs
         let folderNames = model.tabs.allFolders.map(\.name)
         let tabSelection = model.session.tabSelection
+        let containers = model.session.containers
         let pickedCount = tabSelection.ids(in: model.listedTabs.map(\.id)).count
         // Private tabs stay in the private window.
         let otherProfiles = model.isPrivate ? [] : model.profiles.profiles.filter { $0.id != model.profiles.activeID }
@@ -144,7 +145,8 @@ struct SidebarView: View {
                             run(.tabsSelect, ["id": .string(tab.id.uuidString), (pick == .range ? "range" : "add"): .boolean(true)])
                         },
                         run: run
-                    )
+                    ),
+                    container: containers.container(tab.containerID)
                 )
                 .id(tab.id)
                 // Over the favorites, the row fades: the tile under the pointer is the tab now.

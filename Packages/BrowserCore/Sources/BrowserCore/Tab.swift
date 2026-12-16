@@ -12,10 +12,12 @@ public struct Tab: Identifiable, Hashable, Codable, Sendable {
     public var openerID: UUID?
     /// The name the person gave the tab (`tabs.rename`). Wins over the page's title; nil keeps it.
     public var customTitle: String?
+    /// The container whose sign-ins it uses (`tabs.openInContainer`). Nil: the profile's own.
+    public var containerID: UUID?
 
     public init(
         id: UUID = UUID(), url: URL? = nil, title: String = "", lastActiveAt: Date = Date(), folder: String? = nil, openerID: UUID? = nil,
-        customTitle: String? = nil
+        customTitle: String? = nil, containerID: UUID? = nil
     ) {
         self.id = id
         self.url = url
@@ -24,6 +26,7 @@ public struct Tab: Identifiable, Hashable, Codable, Sendable {
         self.folder = folder
         self.openerID = openerID
         self.customTitle = TabMenu.tabName(customTitle)
+        self.containerID = containerID
     }
 
     /// Title to show: the name the person gave it, else the page's title, else the host.

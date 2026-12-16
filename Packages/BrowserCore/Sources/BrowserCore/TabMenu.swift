@@ -14,10 +14,10 @@ public enum TabMenu {
         return Array(listed[(index + 1)...])
     }
 
-    /// Duplicate Tab: a new tab on the same page, with its title and folder. Nil for a blank tab.
+    /// Duplicate Tab: a new tab on the same page, with its title, folder and container. Nil for a blank tab.
     public static func duplicate(of tab: Tab, at date: Date = Date()) -> Tab? {
         guard let url = tab.url else { return nil }
-        return Tab(url: url, title: tab.title, lastActiveAt: date, folder: tab.folder)
+        return Tab(url: url, title: tab.title, lastActiveAt: date, folder: tab.folder, containerID: tab.containerID)
     }
 
     /// The longest name Rename Tab keeps; a pasted paragraph is cut there.

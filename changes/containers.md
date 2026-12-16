@@ -1,0 +1,1 @@
+- New: Containers. Open a tab with sign-ins of its own, so two accounts of the same site sit side by side in one profile (⌘T › Open in New Container).

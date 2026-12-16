@@ -20,6 +20,10 @@ extension CommandID {
     public static let tabsCloseOthers: CommandID = "tabs.closeOthers"
     public static let tabsCloseBelow: CommandID = "tabs.closeBelow"
     public static let tabsRename: CommandID = "tabs.rename"
+    // Containers
+    public static let tabsOpenInContainer: CommandID = "tabs.openInContainer"
+    public static let containersList: CommandID = "containers.list"
+    public static let containersRemove: CommandID = "containers.remove"
     // Folders
     public static let foldersCreate: CommandID = "folders.create"
     public static let foldersRename: CommandID = "folders.rename"
@@ -334,6 +338,19 @@ extension CommandCatalog {
               arguments: [.init("id", required: false, summary: "The tab id. Default: the current tab."),
                           .init("title", required: false, summary: "The new name. Empty: back to the page's title.")],
               symbol: "pencil"),
+        // Containers
+        .init(.tabsOpenInContainer, title: "Open in New Container",
+              summary: "Opens a page in a tab with sign-ins of its own, apart from the rest of the profile, so a second account of the same site fits beside the first. Default: the current page in a new container.",
+              keywords: ["container", "account", "sign in", "second account", "isolate", "cookies", "session"],
+              arguments: [.init("text", required: false, summary: "An address or a search. Default: the current tab's page."),
+                          .init("container", required: false, summary: "A container's id or name, or new. A name nobody has yet makes that container. Default: new.")],
+              symbol: "square.stack.3d.up"),
+        .init(.containersList, title: "List Containers", summary: "The active profile's containers, each with its id, name, color and how many tabs use it.",
+              keywords: ["container", "accounts"], symbol: "square.stack.3d.up", showsInCommandBar: false),
+        .init(.containersRemove, title: "Remove Container", summary: "Closes a container's tabs and deletes its cookies and website data. The rest of the profile keeps its sign-ins.",
+              keywords: ["container", "delete", "sign out"],
+              arguments: [.init("container", summary: "The container's id or name.")],
+              symbol: "square.stack.3d.up.slash", availableToAgents: false, isDestructive: true),
         // Folders
         .init(.foldersCreate, title: "New Folder", summary: "Adds a folder to the sidebar. With a tab id, puts that tab in it.",
               keywords: ["folder", "group", "organize"],
