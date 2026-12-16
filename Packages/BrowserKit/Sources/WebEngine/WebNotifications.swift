@@ -20,7 +20,10 @@ public struct WebNotification: Sendable, Equatable {
 /// push, which WebKit doesn't offer to other apps.
 @MainActor
 public final class NotificationBridge: NSObject, WKScriptMessageHandlerWithReply {
-    public static let handlerName = "koruNotifications"
+    /// Random per launch, like the page function below: the page world can see both, so fixed
+    /// names would tell sites you use Koru.
+    public static let handlerName = PageScriptName.random()
+    static let eventFunctionName = PageScriptName.random()
 
     /// The site's permission right now.
     public var permission: (_ site: String) -> PermissionDecision = { _ in .ask }
@@ -41,7 +44,8 @@ public final class NotificationBridge: NSObject, WKScriptMessageHandlerWithReply
 
     /// Tells the page a notification was clicked or went away, so its `onclick` or `onclose` runs.
     public static func deliver(_ event: String, for id: String, in page: PageController) async {
-        _ = await page.pageValue("window.__koruNotificationEvent && window.__koruNotificationEvent(id, type); return true", arguments: ["id": id, "type": event])
+        let function = "window[\(PageScriptName.literal(eventFunctionName))]"
+        _ = await page.pageValue("\(function) && \(function)(id, type); return true", arguments: ["id": id, "type": event])
     }
 
     public func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) async -> (Any?, String?) {
@@ -96,11 +100,19 @@ public final class NotificationBridge: NSObject, WKScriptMessageHandlerWithReply
 
     private static let script = """
     (() => {
-      const bridge = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.\(handlerName);
+      const bridge = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers[\(PageScriptName.literal(handlerName))];
       if (!bridge || !window.isSecureContext) return;
       const post = (message) => bridge.postMessage(message);
       const live = new Map();
       let permission = 'default';
+      // Kept outside the objects, so the page sees no Koru names on a notification.
+      const ids = new WeakMap();
+      const fire = (notification, type) => {
+        const event = new Event(type, { cancelable: type === 'click' });
+        const handler = notification['on' + type];
+        if (typeof handler === 'function') handler.call(notification, event);
+        notification.dispatchEvent(event);
+      };
       post({ type: 'state' }).then((state) => { permission = state; }, () => {});
 
       class Notification extends EventTarget {
@@ -119,22 +131,16 @@ public final class NotificationBridge: NSObject, WKScriptMessageHandlerWithReply
           this.lang = options.lang || '';
           this.onclick = this.onshow = this.onclose = this.onerror = null;
           const id = (crypto.randomUUID && crypto.randomUUID()) || String(Math.random()).slice(2);
-          Object.defineProperty(this, '_koruID', { value: id });
+          ids.set(this, id);
           live.set(id, this);
           post({ type: 'show', id, title: this.title, body: this.body, tag: this.tag, silent: this.silent })
-            .then((shown) => { if (!shown) live.delete(id); this._koruFire(shown ? 'show' : 'error'); },
-                  () => { live.delete(id); this._koruFire('error'); });
+            .then((shown) => { if (!shown) live.delete(id); fire(this, shown ? 'show' : 'error'); },
+                  () => { live.delete(id); fire(this, 'error'); });
         }
         close() {
-          if (!live.delete(this._koruID)) return;
-          post({ type: 'close', id: this._koruID }).catch(() => {});
-          this._koruFire('close');
-        }
-        _koruFire(type) {
-          const event = new Event(type, { cancelable: type === 'click' });
-          const handler = this['on' + type];
-          if (typeof handler === 'function') handler.call(this, event);
-          this.dispatchEvent(event);
+          if (!live.delete(ids.get(this))) return;
+          post({ type: 'close', id: ids.get(this) }).catch(() => {});
+          fire(this, 'close');
         }
         static get permission() { return permission; }
         static get maxActions() { return 0; }
@@ -145,13 +151,13 @@ public final class NotificationBridge: NSObject, WKScriptMessageHandlerWithReply
         }
       }
       Object.defineProperty(window, 'Notification', { value: Notification, writable: true, configurable: true });
-      Object.defineProperty(window, '__koruNotificationEvent', {
+      Object.defineProperty(window, \(PageScriptName.literal(eventFunctionName)), {
         value: (id, type) => {
           const notification = live.get(id);
           if (!notification) return;
           if (type !== 'click') live.delete(id);
           if (type === 'click') window.focus();
-          notification._koruFire(type);
+          fire(notification, type);
         }
       });
 
