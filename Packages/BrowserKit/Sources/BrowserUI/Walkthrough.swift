@@ -55,8 +55,8 @@ enum Walkthrough {
         Scene(title: "Start with ⌘T", detail: "One bar for addresses, searches, tabs and commands") { model in
             try SmokeTest.expect(model.commandBar != nil, "first launch opens the command bar")
             try await pause(1.5)
-            try await typeInCommandBar(model, "wikipedia.org")
-            try await waitForPage(model, titled: "Wikipedia")
+            try await typeInCommandBar(model, "en.wikipedia.org/wiki/Koru")
+            try await waitForPage(model, titled: "Koru")
             try await scroll(model)
         },
         Scene(title: "Search as you type", detail: "Your search engine, without leaving the keyboard") { model in
@@ -241,8 +241,12 @@ enum Walkthrough {
         NSApp.sendAction(#selector(NSResponder.performTextFinderAction(_:)), to: nil, from: item)
     }
 
+    /// Settings is the only other titled window the tour opens; its title is the pane's name.
     static func closeSettings() {
-        NSApp.windows.first { $0.isVisible && !($0.windowController is BrowserWindowController) && $0.title.localizedCaseInsensitiveContains("settings") }?.close()
+        for window in NSApp.windows where window.isVisible && window.styleMask.contains(.titled)
+            && !(window.windowController is BrowserWindowController) {
+            window.close()
+        }
     }
 }
 #endif
