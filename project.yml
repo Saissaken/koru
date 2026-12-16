@@ -57,6 +57,8 @@ targets:
         product: PageAssistant
       - package: BrowserKit
         product: WebRTCProtection
+      - package: BrowserKit
+        product: HideElements
       # The command line and MCP bridge, at Koru.app/Contents/Helpers/koru.
       - target: KoruCLI
         embed: true
