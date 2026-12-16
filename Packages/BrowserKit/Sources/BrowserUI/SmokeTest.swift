@@ -140,10 +140,12 @@ enum SmokeTest {
     private static func checkFeatures(model: BrowserModel) async throws {
         guard let dark = model.features.first(where: { $0.id == "dark-pages" }) else { return try expect(false, "dark pages is built in") }
         try await waitUntil("enabled features install their scripts") { model.installedScriptCount > 0 }
+        // Other features (the ad blocker's counter) keep their scripts, so compare with the count before.
+        let installed = model.installedScriptCount
         model.setEnabled(dark, false)
-        try await waitUntil("turning a feature off removes its scripts") { model.installedScriptCount == 0 }
+        try await waitUntil("turning a feature off removes its scripts") { model.installedScriptCount < installed }
         model.setEnabled(dark, true)
-        try await waitUntil("turning it back on reinstalls them") { model.installedScriptCount > 0 }
+        try await waitUntil("turning it back on reinstalls them") { model.installedScriptCount == installed }
         // Reported, not checked: whether a page holds an article depends on the page.
         do {
             let result = try await model.run(CommandInvocation(.readerToggle))
