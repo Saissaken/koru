@@ -63,6 +63,7 @@ enum SmokeTest {
         try expect(model.tabs.tabs.count == 2, "⌘⇧T reopens the tab")
 
         try await checkFeatures(model: model)
+        try await checkAdBlock(model: model)
         try await checkCommands(model: model)
         try await checkFavoritesAndSleep(model: model)
         try await checkProfiles(model: model)
@@ -75,6 +76,38 @@ enum SmokeTest {
         try await waitUntil("turning a feature off removes its scripts") { model.installedScriptCount == 0 }
         model.setEnabled(dark, true)
         try await waitUntil("turning it back on reinstalls them") { model.installedScriptCount > 0 }
+    }
+
+    /// Downloads EasyList and EasyPrivacy, has WebKit compile them, and turns blocking off and on for a site.
+    private static func checkAdBlock(model: BrowserModel) async throws {
+        struct Status: Decodable {
+            var isEnabled: Bool
+            var state: String
+            var ruleCount: Int
+            var allowedSites: [String]
+        }
+        func status() async throws -> Status {
+            try JSONDecoder().decode(Status.self, from: Data(try await model.run(CommandInvocation(.adblockStatus)).text.utf8))
+        }
+        try expect(model.features.contains { $0.id == "adblock" }, "the ad blocker is built in")
+        let initial = try await status()
+        try expect(initial.isEnabled, "the ad blocker is on by default")
+        let deadline = ContinuousClock.now + .seconds(180)
+        var current = try await status()
+        while current.state == "loading", ContinuousClock.now < deadline {
+            try await Task.sleep(for: .seconds(1))
+            current = try await status()
+        }
+        try expect(current.state == "ready", "filter lists download and compile (state: \(current.state))")
+        try expect(current.ruleCount > 10_000, "filter lists hold thousands of rules (\(current.ruleCount))")
+
+        try await model.run(CommandInvocation(.adblockToggleForSite, ["site": .string("www.example.com"), "enabled": .boolean(false)]))
+        let allowed = try await status()
+        try expect(allowed.allowedSites == ["example.com"], "adblock.toggleForSite allows a site")
+        try await model.run(CommandInvocation(.adblockToggleForSite, ["site": .string("example.com")]))
+        let after = try await status()
+        try expect(after.allowedSites.isEmpty && after.state == "ready", "running it again blocks ads there again")
+        try expect(model.suggestions(for: "ads").contains { $0.id.hasPrefix("command:adblock.toggleForSite") }, "⌘T finds the ad blocker")
     }
 
     /// The same commands agents use over MCP, and the command bar running them.

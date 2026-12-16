@@ -6,6 +6,7 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+- New: Ad blocker, on by default. If a site breaks, ⌘T "Block or Allow Ads on This Site".
 - New: Release notes. After an update Koru shows what changed; ⌘T "What's New" shows it again.
 
 ## 0.1.0
