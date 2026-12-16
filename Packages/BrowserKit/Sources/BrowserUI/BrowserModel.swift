@@ -350,7 +350,12 @@ public final class BrowserModel {
     public func addProfile() {
         guard !isPrivate else { return }
         commandBar = nil
-        profiles.add(Profile(name: profiles.suggestedName(base: String(localized: "Profile")), symbol: Profile.symbols[profiles.profiles.count % Profile.symbols.count]))
+        // Each new profile gets a color no other profile has, so the sidebar tells them apart.
+        profiles.add(Profile(
+            name: profiles.suggestedName(base: String(localized: "Profile")),
+            symbol: Profile.symbols[profiles.profiles.count % Profile.symbols.count],
+            color: ProfileColor.suggested(avoiding: profiles.profiles.map(\.color))
+        ))
         if tabs.isEmpty { openCommandBar(.newTab) }
     }
 

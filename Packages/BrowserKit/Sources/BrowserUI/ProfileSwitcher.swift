@@ -93,6 +93,8 @@ private struct ProfileButton: View {
     let help: String
     var isActive = false
     var isAgentProfile = false
+    /// The profile's color: a dot under inactive icons, a tint on the active one's glass.
+    var tint: Color?
     let action: () -> Void
     @State private var hovering = false
 
@@ -108,6 +110,7 @@ private struct ProfileButton: View {
         let help = isAgentProfile ? String(localized: "\(name) · agents work here", comment: "Tooltip of the profile agents use") : name
         self.init(symbol: profile.symbol, help: ProfileSwitcher.withKeys(help, keys), isActive: isActive, action: action)
         self.isAgentProfile = isAgentProfile
+        tint = profile.color?.color
     }
 
     var body: some View {
@@ -118,7 +121,12 @@ private struct ProfileButton: View {
             .foregroundStyle(isActive ? .primary : .secondary)
             // At least 32 × 28 points, so the icons are easy to hit.
             .frame(width: 32, height: 28)
-            .modifier(ProfileBackground(isActive: isActive, hovering: hovering))
+            .modifier(ProfileBackground(isActive: isActive, hovering: hovering, tint: tint))
+            .overlay(alignment: .bottom) {
+                if let tint, !isActive {
+                    Circle().fill(tint).frame(width: 4, height: 4).offset(y: -2)
+                }
+            }
             .overlay(alignment: .topTrailing) {
                 if isAgentProfile && symbol != Profile.agentSymbol {
                     Image(systemName: "sparkle").font(.system(size: 7, weight: .bold)).foregroundStyle(Color.accentColor).offset(x: -2, y: 2)
@@ -141,15 +149,16 @@ private struct ProfileButton: View {
     }
 }
 
-/// The active profile sits on glass; the others show a light fill on hover.
+/// The active profile sits on glass, tinted with its color; the others show a light fill on hover.
 private struct ProfileBackground: ViewModifier {
     let isActive: Bool
     let hovering: Bool
+    var tint: Color?
 
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: CornerRadius.row, style: .continuous)
         if isActive {
-            content.controlGlass(in: shape, fallback: .primary.opacity(0.1))
+            content.controlGlass(in: shape, tint: tint?.opacity(0.35), fallback: (tint ?? .primary).opacity(0.14))
         } else {
             content.background { RowHighlight(isSelected: false, hovering: hovering) }
         }

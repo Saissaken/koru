@@ -978,6 +978,10 @@ enum SmokeTest {
         try expect(model.activeProfile.id == profiles[1], "⌃1 follows the new order")
         model.moveProfile(profiles[1], to: 1)
         model.switchProfile(to: startProfile)
+        _ = try await run(.profilesSetColor, ["color": .string("teal")])
+        try expect(model.activeProfile.color == .teal, "profiles.setColor tints the active profile")
+        _ = try await run(.profilesSetColor, ["color": .string("none")])
+        try expect(model.activeProfile.color == nil, "profiles.setColor none removes the tint")
     }
 
     private static func checkProfiles(model: BrowserModel) async throws {

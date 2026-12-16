@@ -72,6 +72,7 @@ extension CommandID {
     public static let profilesImport: CommandID = "profiles.import"
     public static let profilesSwitchPosition: CommandID = "profiles.switchPosition"
     public static let profilesMove: CommandID = "profiles.move"
+    public static let profilesSetColor: CommandID = "profiles.setColor"
     public static let profilesNext: CommandID = "profiles.next"
     public static let profilesPrevious: CommandID = "profiles.previous"
     // Sites that always open in a profile
@@ -420,6 +421,11 @@ extension CommandCatalog {
               keywords: ["reorder", "drag", "order"],
               arguments: [.init("profile", summary: "The profile id or name."), .init("index", .integer, summary: "The new position, from 0.")],
               symbol: "arrow.left.arrow.right", showsInCommandBar: false),
+        .init(.profilesSetColor, title: "Profile Color", summary: "Tints the sidebar with a color while a profile is on screen, or none to remove it. Default: the active profile.",
+              keywords: ["color", "colour", "tint", "theme", "glass"],
+              arguments: [.init("color", summary: "blue, purple, pink, red, orange, yellow, green, mint, teal, indigo, brown, gray or none."),
+                          .init("profile", required: false, summary: "The profile id or name. Default: the active profile.")],
+              symbol: "paintpalette", availableToAgents: false),
         .init(.profilesNext, title: "Next Profile", summary: "Switches to the profile after the active one (⌥⌘→). In the sidebar, swipe left with two fingers.",
               keywords: ["space", "swipe", "right"], symbol: "chevron.right", availableToAgents: false),
         .init(.profilesPrevious, title: "Previous Profile", summary: "Switches to the profile before the active one (⌥⌘←). In the sidebar, swipe right with two fingers.",
