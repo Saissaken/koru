@@ -7,6 +7,11 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 115
+_2026-12-16_
+
+- Improved: Heavy pages use less battery on ProMotion displays: they draw at 60 fps while scrolling stays smooth at 120 Hz.
+
 ## 114
 _2026-12-16_
 
