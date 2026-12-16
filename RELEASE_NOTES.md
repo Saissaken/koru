@@ -7,6 +7,23 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 48
+
+- Fixed: ⇧⌘D works on a page that was already open when Koru started or when Dark pages was turned on.
+
+## 47
+
+- Improved: Typing in the command bar (⌘T) is about five times faster with many tabs open.
+- New: Dark pages only darkens pages that are light, and you can turn that off in Settings › Features. ⇧⌘D makes the site you're on dark, or not, and remembers it.
+- New: Send Feedback. ⌘T "Send Feedback" or Help › Send Feedback… reports a bug or suggests an idea on GitHub, with a screenshot if you want.
+- New: Import from Arc. Your spaces, pinned tabs and folders, favorites, history and sign-ins come over in one click, from the sidebar or ⌘T.
+- New: Import from Chrome and Safari: history, bookmarks and sign-ins.
+- New: Tracking parameters like fbclid, gclid and utm_ are removed from links before they load.
+- New: Clear Cookies and Website Data, for one site or all, in ⌘T and Settings › Websites.
+- New: Koru sends Global Privacy Control on macOS 27, asking sites not to sell or share your data.
+- Improved: Site icons load without cookies or a shared cache, and Clear History forgets them.
+- New: Koru has a website with downloads, full documentation for every feature and command, release notes and a Journal: saissaken.github.io/koru
+
 ## 41
 
 - New: Crash reports stay on your Mac. ⌘T Report a Crash opens one as a GitHub issue for you to read and send.

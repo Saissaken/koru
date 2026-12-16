@@ -5,9 +5,11 @@ import WebEngine
 struct FaviconView: View {
     let url: URL?
     var size: CGFloat = 16
+    /// False for private tabs: their icons never reach the disk.
+    var keepsOnDisk = true
 
     var body: some View {
-        if let image = FaviconStore.shared.image(for: url) {
+        if let image = FaviconStore.shared.image(for: url, keepsOnDisk: keepsOnDisk) {
             Image(nsImage: image)
                 .resizable()
                 .interpolation(.high)

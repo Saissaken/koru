@@ -21,6 +21,10 @@ extension CommandID {
     public static let pageZoomIn: CommandID = "page.zoomIn"
     public static let pageZoomOut: CommandID = "page.zoomOut"
     public static let pageActualSize: CommandID = "page.actualSize"
+    public static let pageInspect: CommandID = "page.inspect"
+    public static let pageConsole: CommandID = "page.console"
+    public static let devShowConsole: CommandID = "dev.showConsole"
+    public static let devEmptyCaches: CommandID = "dev.emptyCaches"
     // Favorites
     public static let favoritesToggle: CommandID = "favorites.toggle"
     public static let favoritesList: CommandID = "favorites.list"
@@ -57,6 +61,7 @@ extension CommandID {
     public static let settingsHibernation: CommandID = "settings.hibernation"
     public static let settingsConfirmQuit: CommandID = "settings.confirmQuit"
     public static let settingsSwipeNavigation: CommandID = "settings.swipeNavigation"
+    public static let settingsHTTPSUpgrade: CommandID = "settings.httpsUpgrade"
     public static let featuresList: CommandID = "features.list"
     public static let featuresToggle: CommandID = "features.toggle"
     // Updates
@@ -91,6 +96,7 @@ extension CommandID {
     public static let agentsSyncSignIns: CommandID = "agents.syncSignIns"
     // App
     public static let appWhatsNew: CommandID = "app.whatsNew"
+    public static let appMakeDefaultBrowser: CommandID = "app.makeDefaultBrowser"
     public static let appFeedback: CommandID = "app.feedback"
     // Ad blocker
     public static let adblockToggleForSite: CommandID = "adblock.toggleForSite"
@@ -141,6 +147,15 @@ extension CommandID {
     public static let importSafari: CommandID = "import.safari"
     // Help
     public static let commandsList: CommandID = "commands.list"
+    // Find, print and save as PDF
+    public static let pageFindText: CommandID = "page.findText"
+    public static let pageFindNext: CommandID = "page.findNext"
+    public static let pageFindPrevious: CommandID = "page.findPrevious"
+    public static let pagePrint: CommandID = "page.print"
+    public static let pageSavePDF: CommandID = "page.savePDF"
+    // Private browsing
+    public static let privateOpen: CommandID = "private.open"
+    public static let privateClose: CommandID = "private.close"
 }
 
 extension CommandCatalog {
@@ -181,6 +196,18 @@ extension CommandCatalog {
         .init(.pageZoomIn, title: "Zoom In", summary: "Makes the page bigger.", keywords: ["bigger", "larger"], symbol: "plus.magnifyingglass"),
         .init(.pageZoomOut, title: "Zoom Out", summary: "Makes the page smaller.", keywords: ["smaller"], symbol: "minus.magnifyingglass"),
         .init(.pageActualSize, title: "Actual Size", summary: "Resets the page zoom.", keywords: ["zoom", "reset"], symbol: "1.magnifyingglass"),
+        .init(.pageInspect, title: "Inspect Element", summary: "Opens the Web Inspector for the current page: elements, console, network, sources.",
+              keywords: ["inspector", "developer", "devtools", "console", "view source", "html"], symbol: "hammer", availableToAgents: false),
+        .init(.pageConsole, title: "Page Console", summary: "The latest lines a tab wrote to its JavaScript console, with uncaught errors, oldest first, as JSON. Default: the agent's current tab.",
+              arguments: [.init("id", required: false, summary: "The tab id."),
+                          .init("level", required: false, summary: "Only this level and worse: debug, log, warn or error."),
+                          .init("limit", .integer, required: false, summary: "At most this many lines. Default 50, at most 300."),
+                          .init("clear", .boolean, required: false, summary: "Forget the lines after reading them. Default false.")],
+              symbol: "terminal", showsInCommandBar: false),
+        .init(.devShowConsole, title: "Show JavaScript Console", summary: "Opens the Web Inspector at its console for the current page.",
+              keywords: ["console", "javascript", "developer", "devtools", "errors", "log"], symbol: "terminal", availableToAgents: false),
+        .init(.devEmptyCaches, title: "Empty Caches", summary: "Removes cached pages, images and scripts of the active profile. Cookies and sign-ins stay.",
+              keywords: ["cache", "developer", "reload", "clear", "stale"], symbol: "trash", availableToAgents: false),
         // Favorites
         .init(.favoritesToggle, title: "Add or Remove Favorite", summary: "Adds the current site to favorites, or removes it.",
               keywords: ["bookmark", "pin", "star"], symbol: "star"),
@@ -270,6 +297,10 @@ extension CommandCatalog {
               keywords: ["swipe", "gesture", "trackpad", "back", "forward"],
               arguments: [.init("enabled", .boolean, required: false, summary: "On or off. Default: the opposite of now.")],
               symbol: "hand.draw", availableToAgents: false),
+        .init(.settingsHTTPSUpgrade, title: "Upgrade to HTTPS", summary: "Whether http:// addresses are tried over HTTPS first, falling back to HTTP only when the site has no HTTPS.",
+              keywords: ["https", "http", "secure", "encrypted", "upgrade", "https only"],
+              arguments: [.init("enabled", .boolean, required: false, summary: "On or off. Default: the opposite of now.")],
+              symbol: "lock.shield", availableToAgents: false),
         .init(.featuresList, title: "List Features", summary: "Lists optional features and whether each is on.",
               symbol: "puzzlepiece", showsInCommandBar: false),
         .init(.featuresToggle, title: "Turn Feature On or Off", summary: "Turns an optional feature on or off.", keywords: ["feature", "enable", "disable"],
@@ -370,6 +401,8 @@ extension CommandCatalog {
         // App
         .init(.appWhatsNew, title: "What's New", summary: "Shows what this version of Koru brings, and returns it as text.",
               keywords: ["release notes", "changelog", "version", "update"], symbol: "sparkles.rectangle.stack"),
+        .init(.appMakeDefaultBrowser, title: "Make Koru the Default Browser", summary: "Asks macOS to open web links in Koru. Answers whether Koru is the default browser.",
+              keywords: ["default", "browser", "links", "open with"], symbol: "star.circle", availableToAgents: false),
         .init(.appFeedback, title: "Send Feedback",
               summary: "Reports a bug or suggests an idea on Koru's GitHub. Without text, shows the feedback form. With text, opens the GitHub page filled in (agents get its address). Adds only Koru's and macOS's versions.",
               keywords: ["feedback", "bug", "report", "problem", "idea", "suggest", "feature request", "issue", "contact"],
@@ -522,5 +555,27 @@ extension CommandCatalog {
         .init(.commandsList,
  title: "List Commands", summary: "Lists every command with its arguments.", symbol: "command",
               showsInCommandBar: false),
+        // Find, print and save as PDF
+        .init(.pageFindText, title: "Find in Page", summary: "Shows the find bar for the current page. With text, looks for it and answers whether the page contains it; agents look in their own tab.",
+              keywords: ["search", "find", "text", "word"],
+              arguments: [.init("text", required: false, summary: "Words to look for. Without it, the find bar opens empty."),
+                          .init("id", required: false, summary: "The tab id. Default: the current tab (an agent's own tab).")],
+              symbol: "text.magnifyingglass"),
+        .init(.pageFindNext, title: "Find Next", summary: "Goes to the next match of the find bar.", keywords: ["search", "again"],
+              symbol: "chevron.down", availableToAgents: false),
+        .init(.pageFindPrevious, title: "Find Previous", summary: "Goes to the previous match of the find bar.", keywords: ["search", "back"],
+              symbol: "chevron.up", availableToAgents: false),
+        .init(.pagePrint, title: "Print…", summary: "Prints the current page.", keywords: ["printer", "paper"],
+              symbol: "printer", availableToAgents: false),
+        .init(.pageSavePDF, title: "Save as PDF…", summary: "Saves the page as a PDF file. Without a path you choose where; agents save in the Downloads folder only, by default under the page's title.",
+              keywords: ["pdf", "export", "save", "document"],
+              arguments: [.init("path", required: false, summary: "A file name or path inside Downloads; .pdf is added if missing."),
+                          .init("id", required: false, summary: "The tab id. Default: the current tab (an agent's own tab).")],
+              symbol: "doc.richtext"),
+        // Private browsing
+        .init(.privateOpen, title: "New Private Window", summary: "Turns the window private: tabs, history and site data stay in memory and are discarded when you leave. Agents can't see it.",
+              keywords: ["private", "incognito", "privacy", "secret"], symbol: "eye.slash", availableToAgents: false),
+        .init(.privateClose, title: "Close Private Window", summary: "Leaves private browsing and discards its tabs, cookies and site data.",
+              keywords: ["private", "incognito", "leave", "exit"], symbol: "eye", availableToAgents: false),
     ]
 }

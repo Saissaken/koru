@@ -1,0 +1,2 @@
+- New: Make Koru the default browser from Settings › General or ⌘T.
+- New: Inspect Element (⌥⌘I or right-click) opens the Web Inspector.

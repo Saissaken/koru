@@ -41,6 +41,8 @@ extension BrowserModel {
     }
 
     private func addWatch(_ invocation: CommandInvocation, from source: CommandSource) async throws -> CommandResult {
+        // A private window leaves no trace, so it can't leave a page being checked either.
+        if !source.isAgent, isPrivate { throw CommandError.unavailable("Private windows can't watch pages.") }
         let profileID = source.isAgent ? profiles.agentWorkspaceID : profiles.activeID
         let workspace = session(for: profileID)
         let focus = source.isAgent ? agent.focus : workspace.tabs.selectedID
@@ -77,7 +79,7 @@ extension BrowserModel {
     /// ⌘T "watch price below 80" or "notify me when it's back in stock": one line that watches
     /// the current page for what was typed.
     func typedWatchSuggestion(for text: String) -> CommandSuggestion? {
-        guard let condition = PageWatchRequest.condition(fromTyped: text),
+        guard !isPrivate, let condition = PageWatchRequest.condition(fromTyped: text),
               let url = tabs.selected?.url, ["http", "https"].contains(url.scheme?.lowercased() ?? ""),
               let descriptor = commands.descriptor(.watchAdd) else { return nil }
         return .command(CommandEntry(
@@ -98,11 +100,16 @@ extension BrowserModel {
     /// A watch notification was clicked: its page, in its profile, in a tab already showing it if there is one.
     private func openWatchedPage(_ url: URL, in profile: Profile.ID) {
         guard profiles.profile(profile) != nil else { return }
-        if profiles.activeID != profile { switchProfile(to: profile) }
-        if let tab = tabs.tabs.first(where: { $0.url == url }) {
-            select(tab.id)
+        // In a private window, the page waits in its profile for when you leave it.
+        if isPrivate {
+            session(for: profile).open(url, inNewTab: true)
         } else {
-            session.open(url, inNewTab: true)
+            if profiles.activeID != profile { switchProfile(to: profile) }
+            if let tab = tabs.tabs.first(where: { $0.url == url }) {
+                select(tab.id)
+            } else {
+                session.open(url, inNewTab: true)
+            }
         }
         NSApp.activate()
         NSApp.windows.first { $0.isVisible && $0.canBecomeMain }?.makeKeyAndOrderFront(nil)
