@@ -47,6 +47,31 @@ benchmark tool) and `project.yml`, and fails the build when:
 
 It also warns when a package with remote dependencies has no `Package.resolved`.
 
+## Fuzz tests
+
+`Packages/BrowserCore/Tests/BrowserCoreTests/Fuzz/` fuzzes every parser in `BrowserCore` that reads
+untrusted input: the remote MCP server's HTTP parser, MCP JSON-RPC, command arguments from agents
+and the command line, typed addresses, local-host and same-site checks, HTTPS first, tracking
+parameters, download names, keyboard shortcuts, page watches, frame answers, filter lists, cookie
+banner rules, files imported from Safari and Chromium browsers, crash reports, release notes and
+error pages. Each test checks invariants, not only that nothing crashes: a download name never
+holds a `/`, starts with a dot or hides control or bidi characters; an error page has one script;
+a request framed two ways is refused; typed text without a scheme only opens http or https.
+
+Inputs come from a seeded generator (SplitMix64), so every run of CI checks the same cases. A
+failure says how to run that case again. Inputs a fuzz test found stay as fixed tests in
+`FuzzRegressionTests.swift`.
+
+```sh
+cd Packages/BrowserCore
+swift test --filter Fuzz                                  # 300 cases per parser, as CI runs it
+FUZZ_ITERATIONS=100000 swift test --filter Fuzz           # a long run, before a release or after a parser change
+FUZZ_SEED=7 FUZZ_ITERATIONS=100000 swift test --filter Fuzz   # other inputs
+```
+
+A broken invariant is a bug: fix the parser, add the input to `FuzzRegressionTests.swift`, and
+never loosen the invariant to make the test pass.
+
 ## Rules for changes
 
 - Never commit a secret. CI secrets live in GitHub (`SPARKLE_ED_PRIVATE_KEY`). If one leaks,
@@ -66,4 +91,3 @@ It also warns when a package with remote dependencies has no `Package.resolved`.
   without a reviewed PR (today `from: "2.6.0"` floats). Then the privacy check fails without one.
 - Agent pairing can be started by any local process (AR-14 in
   [ARCHITECTURE_REVIEW.md](ARCHITECTURE_REVIEW.md)).
-- A fuzz test for `FilterListConverter` and the MCP parser, which read untrusted input.

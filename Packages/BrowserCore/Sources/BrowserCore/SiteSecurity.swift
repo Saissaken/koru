@@ -139,7 +139,13 @@ public enum SiteAddress {
     public static func isLocalHost(_ host: String?) -> Bool {
         guard let host = host?.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: "[]")), !host.isEmpty else { return false }
         return host == "localhost" || host.hasSuffix(".localhost") || host.hasSuffix(".local")
-            || host == "::1" || host.hasPrefix("127.")
+            || host == "::1" || isLoopbackIPv4(host)
+    }
+
+    /// 127.0.0.1 to 127.255.255.255. Not "127.0.0.1.example.com", which any site can be.
+    static func isLoopbackIPv4(_ host: String) -> Bool {
+        let parts = host.split(separator: ".", omittingEmptySubsequences: false)
+        return parts.count == 4 && parts[0] == "127" && parts.allSatisfy { !$0.isEmpty && $0.allSatisfy(\.isASCII) && UInt8($0) != nil }
     }
 
     /// Whether a cookie domain (".example.com" or "example.com") belongs to `host`'s site,

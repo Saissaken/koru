@@ -184,15 +184,26 @@ public enum DownloadNaming {
     /// A name that can't escape the folder or hide itself: no slashes, colons, control characters or leading dots.
     public static func sanitized(_ suggested: String) -> String {
         var name = suggested.components(separatedBy: CharacterSet(charactersIn: "/\\:").union(.controlCharacters)).joined(separator: "-")
-        name = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        while name.hasPrefix(".") { name.removeFirst() }
-        name = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        if name.count > 200 {
+        name = withoutLeadingDots(name)
+        if name.count > 200 || name.utf8.count > maxNameBytes {
+            // A long "extension" is only the end of a long name: it's cut like the rest.
             let ext = (name as NSString).pathExtension
-            let base = String((name as NSString).deletingPathExtension.prefix(200 - ext.count - 1))
-            name = ext.isEmpty ? base : "\(base).\(ext)"
+            let suffix = !ext.isEmpty && ext.utf8.count <= 32 ? "." + ext : ""
+            var base = String((suffix.isEmpty ? name : (name as NSString).deletingPathExtension).prefix(200 - suffix.count))
+            while !base.isEmpty, base.utf8.count + suffix.utf8.count > maxNameBytes { base.removeLast() }
+            name = withoutLeadingDots(base + suffix)
         }
         return name.isEmpty ? "Download" : name
+    }
+
+    /// The longest file name macOS takes, in UTF-8 bytes.
+    static let maxNameBytes = 255
+
+    /// Without spaces around it and without leading dots, even when spaces and dots alternate (". .profile").
+    private static func withoutLeadingDots(_ text: String) -> String {
+        var name = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        while let first = name.first, first == "." || first.isWhitespace { name.removeFirst() }
+        return name.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     /// "report.pdf", then "report 2.pdf", "report 3.pdf", like Finder. `taken` says whether a name is used.
