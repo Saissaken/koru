@@ -63,20 +63,35 @@ public enum CommandBarSearch {
 
         // History, leaving out pages already open in a tab.
         let open = Set(tabs.compactMap(\.url))
-        let historyMatches = history.search(text, limit: maxHistoryResults, excluding: open).map { entry in
-            (suggestion: CommandSuggestion.history(entry.url, title: entry.title),
-             score: score(title: entry.title, url: entry.url, query: text) ?? 0)
+        let historyMatches: [Scored] = history.search(text, limit: maxHistoryResults, excluding: open).map { entry in
+            Scored(suggestion: .history(entry.url, title: entry.title), score: score(title: entry.title, url: entry.url, query: text) ?? 0)
         }
+        let tabScored: [Scored] = tabMatches.map { Scored(suggestion: $0.suggestion, score: $0.score) }
+        let commandScored: [Scored] = commandMatches.map { Scored(suggestion: $0.suggestion, score: $0.score) }
 
         // Strong matches (the text starts a host, a title or a command) beat the generic open or search, like Arc.
-        // Among them a tab wins a tie, then a command, then history.
-        let strong = (Array(tabMatches.prefix(1)) + commandMatches + Array(historyMatches.prefix(1))).filter { $0.score >= 100 }
-            .enumerated()
-            .sorted { $0.element.score != $1.element.score ? $0.element.score > $1.element.score : $0.offset < $1.offset }
-            .map(\.element.suggestion)
-        let rest = (tabMatches.map(\.suggestion) + commandMatches.map(\.suggestion) + historyMatches.map(\.suggestion))
-            .filter { !strong.contains($0) }
+        // Among them a tab wins a tie, then a command, then history (a stable sort keeps that order).
+        var candidatesForTop: [Scored] = Array(tabScored.prefix(1))
+        candidatesForTop += commandScored
+        candidatesForTop += historyMatches.prefix(1)
+        let strongScored = candidatesForTop.filter { $0.score >= 100 }
+        let strong: [CommandSuggestion] = stableSortedByScore(strongScored).map(\.suggestion)
+        let all: [CommandSuggestion] = (tabScored + commandScored + historyMatches).map(\.suggestion)
+        let rest = all.filter { !strong.contains($0) }
         return strong + results + rest
+    }
+
+    private struct Scored {
+        var suggestion: CommandSuggestion
+        var score: Int
+    }
+
+    private static func stableSortedByScore(_ items: [Scored]) -> [Scored] {
+        let indexed: [(offset: Int, element: Scored)] = Array(items.enumerated())
+        let sorted = indexed.sorted { a, b in
+            a.element.score != b.element.score ? a.element.score > b.element.score : a.offset < b.offset
+        }
+        return sorted.map(\.element)
     }
 
     /// Higher is better; nil means no match. Short text only matches the start of a word.
