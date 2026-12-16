@@ -52,8 +52,9 @@ public final class BrowserModel {
         directory = storageDirectory
         profilesStore = JSONFileStore(url: storageDirectory.appendingPathComponent("Profiles.json"))
         settingsStore = JSONFileStore(url: storageDirectory.appendingPathComponent("Settings.json"))
-        settings = settingsStore.load() ?? BrowserSettings()
-        WebEngine.userAgentRules = settings.userAgents
+        let loadedSettings = settingsStore.load() ?? BrowserSettings()
+        settings = loadedSettings
+        WebEngine.userAgentRules = loadedSettings.userAgents
 
         agentAccessStore = JSONFileStore(url: storageDirectory.appendingPathComponent("Agents.json"))
         agentAccess = agentAccessStore.load() ?? AgentAccess()

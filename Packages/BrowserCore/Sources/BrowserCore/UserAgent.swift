@@ -62,10 +62,10 @@ public enum UserAgent {
     public static func chromeMajor(on date: Date) -> Int { major(from: chromeAnchor, on: date) }
     public static func firefoxMajor(on date: Date) -> Int { major(from: firefoxAnchor, on: date) }
 
-    /// Chrome 143 reached stable on 2 December 2025.
-    static let chromeAnchor = Anchor(major: 143, date: Date(timeIntervalSince1970: 1_764_633_600))
-    /// Firefox 146 reached release on 9 December 2025.
-    static let firefoxAnchor = Anchor(major: 146, date: Date(timeIntervalSince1970: 1_765_238_400))
+    /// Chrome 144 reached stable on 13 January 2026, after the longer holiday gap.
+    static let chromeAnchor = Anchor(major: 144, date: Date(timeIntervalSince1970: 1_768_262_400))
+    /// Firefox 147 reached release on 13 January 2026.
+    static let firefoxAnchor = Anchor(major: 147, date: Date(timeIntervalSince1970: 1_768_262_400))
 
     struct Anchor {
         var major: Int

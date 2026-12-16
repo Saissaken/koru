@@ -3,6 +3,7 @@ import AppKit
 import BrowserCore
 import Foundation
 import Network
+import WebEngine
 
 /// Launch with `-SmokeTest YES` to drive the real app end to end and exit with 0 or 1.
 /// CI uses it so every change is checked in a running browser, not only compiled.
@@ -22,6 +23,7 @@ enum SmokeTest {
                 try await checkAgentProfile(model: model)
                 try checkWhatsNew(model: model)
                 try await checkPageTools(model: model)
+                try await checkWebCompatibility(model: model)
                 say("SMOKE OK")
                 exit(0)
             } catch {
@@ -454,7 +456,56 @@ enum SmokeTest {
         }
     }
 
+    /// Safari's user agent by default, Chrome on one site, native error pages, and Back after a nap.
+    private static func checkWebCompatibility(model: BrowserModel) async throws {
+        func userAgent(_ id: Tab.ID) async -> String {
+            await withCheckedContinuation { (continuation: CheckedContinuation<String, Never>) in
+                model.page(for: id).webView.evaluateJavaScript("navigator.userAgent") { result, _ in
+                    continuation.resume(returning: result as? String ?? "")
+                }
+            }
+        }
+        model.openInNewTab(URL(string: "https://example.com/")!)
+        guard let id = model.tabs.selectedID else { return try expect(false, "a tab opens") }
+        try await waitUntil("example.com loads") { model.state(of: id)?.title == "Example Domain" && model.state(of: id)?.isLoading == false }
+        let safari = await userAgent(id)
+        try expect(safari.hasSuffix("Version/\(WebEngine.safariVersion) Safari/605.1.15"), "sites see this Mac's Safari: \(safari)")
+
+        try await model.run(CommandInvocation(.userAgentSetForSite, ["identity": .string("chrome")]))
+        try await waitUntil("presenting as Chrome reloads the page") { model.state(of: id)?.isLoading == false && model.state(of: id)?.title == "Example Domain" }
+        try await Task.sleep(for: .milliseconds(500))
+        let chrome = await userAgent(id)
+        try expect(chrome.contains("Chrome/") && !chrome.contains("Version/"), "userAgent.setForSite presents as Chrome on the site: \(chrome)")
+        let status = try await model.run(CommandInvocation(.userAgentStatus)).text
+        try expect(status.contains("\"currentIdentity\" : \"chrome\"") && status.contains("example.com"), "userAgent.status shows the site's choice")
+        try expect(model.suggestions(for: "present as").contains { $0.id.hasPrefix("command:userAgent.") }, "⌘T finds Present As")
+        try await model.run(CommandInvocation(.userAgentSetForSite, ["identity": .string("default"), "site": .string("example.com")]))
+        try expect(model.settings.userAgents.sites.isEmpty, "default removes the site's choice")
+
+        // Back history survives the tab going to sleep.
+        try await waitUntil("the page settles") { model.state(of: id)?.isLoading == false }
+        model.go(to: "https://example.com/?second")
+        try await waitUntil("a second page loads, Back is possible") { model.state(of: id)?.canGoBack == true && model.state(of: id)?.isLoading == false }
+        model.openInNewTab(URL(string: "http://127.0.0.1:9/")!)
+        guard let failing = model.tabs.selectedID else { return try expect(false, "a tab opens") }
+        try await waitUntil("a site that refuses the connection shows an error page") { model.state(of: failing)?.failure == "cannotConnect" }
+        try expect(model.state(of: failing)?.url?.port == 9, "the error page keeps the address that failed")
+        model.page(for: failing).reload()
+        try await waitUntil("Try Again shows the error again, still on the address") {
+            model.state(of: failing)?.failure == "cannotConnect" && model.state(of: failing)?.isLoading == false
+        }
+
+        await model.hibernateIdleTabs(now: Date().addingTimeInterval(24 * 3600))
+        try expect(!model.isAwake(id), "the first tab went to sleep")
+        model.select(id)
+        try await waitUntil("after waking, Back still works") { model.state(of: id)?.canGoBack == true && model.state(of: id)?.isLoading == false }
+        try expect(model.state(of: id)?.url?.query == "second", "it wakes on the page it was on")
+        model.close(failing)
+        model.close(id)
+    }
+
     private static func expect(_ condition: Bool, _ what: String) throws {
+
         say(condition ? "  ✓ \(what)" : "  ✗ \(what)")
         if !condition { throw Failure(description: what) }
     }

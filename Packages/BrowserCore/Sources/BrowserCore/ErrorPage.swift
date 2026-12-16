@@ -33,7 +33,7 @@ public enum PageFailure: Equatable, Sendable {
     public init?(domain: String, code: Int) {
         guard !Self.isIgnorable(domain: domain, code: code) else { return nil }
         switch (domain, code) {
-        case ("NSURLErrorDomain", -1009), ("NSURLErrorDomain", -1005), ("NSURLErrorDomain", -1020), ("NSURLErrorDomain", -1018):
+        case ("NSURLErrorDomain", -1009), ("NSURLErrorDomain", -1005), ("NSURLErrorDomain", -1020), ("NSURLErrorDomain", -1018), ("NSURLErrorDomain", -2000):
             self = .offline
         case ("NSURLErrorDomain", -1003), ("NSURLErrorDomain", -1006):
             self = .hostNotFound
@@ -41,7 +41,7 @@ public enum PageFailure: Equatable, Sendable {
             self = .cannotConnect
         case ("NSURLErrorDomain", -1001):
             self = .timedOut
-        case ("NSURLErrorDomain", -1206...(-1200)), ("NSURLErrorDomain", -2000):
+        case ("NSURLErrorDomain", -1206...(-1200)):
             self = .insecureConnection
         case ("NSURLErrorDomain", -1000), ("NSURLErrorDomain", -1002), ("WebKitErrorDomain", 101), ("WebKitErrorDomain", 103):
             self = .badAddress

@@ -28,18 +28,18 @@ import Testing
 
     @Test func chromeAndFirefoxVersionsMoveWithTheCalendar() {
         let day: TimeInterval = 86_400
-        #expect(UserAgent.chromeMajor(on: UserAgent.chromeAnchor.date) == 143)
-        #expect(UserAgent.chromeMajor(on: UserAgent.chromeAnchor.date.addingTimeInterval(27 * day)) == 143)
-        #expect(UserAgent.chromeMajor(on: UserAgent.chromeAnchor.date.addingTimeInterval(28 * day)) == 144)
-        #expect(UserAgent.chromeMajor(on: UserAgent.chromeAnchor.date.addingTimeInterval(-400 * day)) == 143)
-        #expect(UserAgent.firefoxMajor(on: UserAgent.firefoxAnchor.date.addingTimeInterval(56 * day)) == 148)
+        #expect(UserAgent.chromeMajor(on: UserAgent.chromeAnchor.date) == 144)
+        #expect(UserAgent.chromeMajor(on: UserAgent.chromeAnchor.date.addingTimeInterval(27 * day)) == 144)
+        #expect(UserAgent.chromeMajor(on: UserAgent.chromeAnchor.date.addingTimeInterval(28 * day)) == 145)
+        #expect(UserAgent.chromeMajor(on: UserAgent.chromeAnchor.date.addingTimeInterval(-400 * day)) == 144)
+        #expect(UserAgent.firefoxMajor(on: UserAgent.firefoxAnchor.date.addingTimeInterval(56 * day)) == 149)
     }
 
     @Test func chromeAndFirefoxStrings() {
         #expect(UserAgent.chrome(major: 150) == "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/150.0.0.0 Safari/537.36")
         #expect(UserAgent.firefox(major: 152) == "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:152.0) Gecko/20100101 Firefox/152.0")
         let date = UserAgent.chromeAnchor.date
-        #expect(UserAgent.string(for: .chrome, safariVersion: "26.2", on: date).contains("Chrome/143.0.0.0"))
+        #expect(UserAgent.string(for: .chrome, safariVersion: "26.2", on: date).contains("Chrome/144.0.0.0"))
         #expect(UserAgent.string(for: .safari, safariVersion: "26.2", on: date).contains("Version/26.2"))
     }
 
@@ -119,7 +119,7 @@ import Testing
         let literal = ErrorPage.javaScriptString("</script><script>alert(1)</script>\"\\\n")
         #expect(!literal.contains("<"))
         #expect(!literal.contains(">"))
-        #expect(literal == #""</script><script>alert(1)</script>\"\\\n""#)
+        #expect(literal == #""\u003C/script\u003E\u003Cscript\u003Ealert(1)\u003C/script\u003E\"\\\n""#)
     }
 
     @Test func crashPolicyStopsALoop() {
