@@ -556,14 +556,18 @@ enum SmokeTest {
         try await waitUntil("the page settles") { model.state(of: id)?.isLoading == false }
         model.go(to: "https://example.com/?second")
         try await waitUntil("a second page loads, Back is possible") { model.state(of: id)?.canGoBack == true && model.state(of: id)?.isLoading == false }
-        model.openInNewTab(URL(string: "http://127.0.0.1:9/")!)
+        // .invalid never resolves (RFC 2606), so this fails fast and the same everywhere.
+        model.openInNewTab(URL(string: "https://koru-smoke-test.invalid/")!)
         guard let failing = model.tabs.selectedID else { return try expect(false, "a tab opens") }
-        try await waitUntil("a site that refuses the connection shows an error page") { model.state(of: failing)?.failure == "cannotConnect" }
-        try expect(model.state(of: failing)?.url?.port == 9, "the error page keeps the address that failed")
+        try await waitUntil("a site that doesn't exist shows an error page", timeout: .seconds(60)) { model.state(of: failing)?.failure != nil }
+        let failure = model.state(of: failing)?.failure ?? ""
+        try expect(failure == "hostNotFound", "the error page says the site wasn't found (\(failure))")
+        try expect(model.state(of: failing)?.url?.host == "koru-smoke-test.invalid", "the error page keeps the address that failed")
         model.page(for: failing).reload()
-        try await waitUntil("Try Again shows the error again, still on the address") {
-            model.state(of: failing)?.failure == "cannotConnect" && model.state(of: failing)?.isLoading == false
+        try await waitUntil("Try Again shows the error again, still on the address", timeout: .seconds(60)) {
+            model.state(of: failing)?.failure == "hostNotFound" && model.state(of: failing)?.isLoading == false
         }
+
 
         await model.hibernateIdleTabs(now: Date().addingTimeInterval(24 * 3600))
         try expect(!model.isAwake(id), "the first tab went to sleep")
