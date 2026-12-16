@@ -10,6 +10,8 @@ final class ConfettiView: NSView {
     static var isAllowed: Bool { !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
 
     private var waiting = false
+    /// Bursts played since launch, for the smoke test.
+    private(set) static var bursts = 0
 
     override init(frame: NSRect) {
         super.init(frame: frame)
@@ -49,7 +51,9 @@ final class ConfettiView: NSView {
         let size = bounds.size
         let scale = window?.backingScaleFactor ?? 2
         let speed = max(620, size.height * 1.2)
-        let start = CACurrentMediaTime()
+        // In the host layer's own time, or the emitters could start in its future and never pop.
+        let start = host.convertTime(CACurrentMediaTime(), from: nil)
+        Self.bursts += 1
 
         // Bottom corners, aimed up and in. Layer coordinates have y up.
         let cannons: [(x: CGFloat, angle: CGFloat)] = [(0, .pi / 2 - 0.42), (size.width, .pi / 2 + 0.42)]
