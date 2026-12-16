@@ -232,6 +232,7 @@ public final class PageController: NSObject {
         let answers = await everyFrame(PageAction.readInput)
         return String(PageFrames.text(main: main, answers: answers).prefix(limit))
     }
+
     // MARK: Agents
 
     /// Agents' scripts run here, apart from the page and from features.
