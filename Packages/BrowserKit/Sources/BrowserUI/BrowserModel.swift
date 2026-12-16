@@ -17,6 +17,7 @@ public final class BrowserModel {
             guard settings != oldValue else { return }
             try? settingsStore.save(settings)
             if settings.features != oldValue.features { applyFeatures() }
+            WebEngine.userAgentRules = settings.userAgents
         }
     }
     /// Every optional feature the app was built with, on or off.
@@ -68,7 +69,10 @@ public final class BrowserModel {
         directory = storageDirectory
         profilesStore = JSONFileStore(url: storageDirectory.appendingPathComponent("Profiles.json"))
         settingsStore = JSONFileStore(url: storageDirectory.appendingPathComponent("Settings.json"))
-        settings = settingsStore.load() ?? BrowserSettings()
+        let loadedSettings = settingsStore.load() ?? BrowserSettings()
+        settings = loadedSettings
+        WebEngine.userAgentRules = loadedSettings.userAgents
+
         agentAccessStore = JSONFileStore(url: storageDirectory.appendingPathComponent("Agents.json"))
         agentAccess = agentAccessStore.load() ?? AgentAccess()
         seenNotesStore = JSONFileStore(url: storageDirectory.appendingPathComponent("SeenReleaseNotes.json"))

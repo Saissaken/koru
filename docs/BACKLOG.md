@@ -52,6 +52,9 @@ together.
 
 ## Later
 
+- Liquid Glass in the main window sidebar: glass address pill, favorites and profile buttons
+  (`GlassEffectContainer`), tab drag feedback with haptics.
+
 - Chrome extensions (`WKWebExtensionController`).
 - Apple Passwords and passkeys. Needs an Apple Developer account and Apple's browser
   entitlement; blocked until then.
@@ -63,6 +66,8 @@ together.
 
 ## Done
 
+- Liquid Glass: built with the macOS 26 SDK, glass command bar, Settings back and forward.
+- Design guide ([DESIGN.md](DESIGN.md)) and how Arc, Dia, Zen and Safari do it ([research/BROWSERS.md](research/BROWSERS.md)).
 - Window without a title bar: window buttons in the sidebar's top row on either side, New Tab
   above the tab list, ⌘Q asks first (`settings.confirmQuit`), swipe setting (`settings.swipeNavigation`), hidden sidebar shows when the pointer reaches the edge.
 - History per profile, in ⌘T, `history.search`, `history.clear`.
