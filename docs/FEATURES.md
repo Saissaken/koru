@@ -53,6 +53,21 @@ Every feature is also a set of [commands](COMMANDS.md).
 - In the sidebar, the address pill, favorite tiles, the active profile and Restart to Update sit
   on interactive glass; the open favorite is tinted with the accent color. What's New is a glass
   card.
+- Downloads, the command bar, toasts and What's New are glass cards; nearby glass (favorite tiles,
+  the controls at the foot of the sidebar) is grouped in a `GlassEffectContainer`.
+- Motion comes from one place (`BrowserUI/Motion.swift`): short springs (0.2–0.3 s, little
+  bounce). New tabs grow in, closed ones fade out and the rest slide up; the selection glides
+  between tabs, ⌘T results and profiles; ⌘T rises into place and sinks away; cards and bars slide
+  in at the foot of the sidebar; toasts drop in from the top. With Reduce Motion on, everything
+  fades in place and the sidebar appears without sliding.
+- A 2 pt accent line runs along the top of the page while it loads, with or without the sidebar.
+- With no tabs, the page card says "No Open Tabs" with the key for ⌘T and a New Tab button.
+- Accessibility: every icon button has a name; tab rows read their state (loading, asleep, opened
+  by an agent) and have Close Tab and Favorite actions; ⌘T results are buttons and the selected one
+  is read as the arrows move; the hidden sidebar is out of VoiceOver's and Tab's reach; selected
+  rows get an edge with Increase Contrast. Tooltips show the person's own shortcuts.
+- `-UXScreenshots YES` (debug builds) saves every main screen in Light and Dark; CI uploads them as
+  `ux-screenshots`. Findings and their status: [audits/UX_AUDIT.md](audits/UX_AUDIT.md).
 - The app icon is an Icon Composer file (`App/AppIcon.icon`): a fern frond unfolding, which
   macOS renders in Liquid Glass with dark, clear and tinted versions. See [BRAND.md](BRAND.md).
 

@@ -14,12 +14,12 @@ struct ToastView: View {
                     .padding(.horizontal, 14)
                     .padding(.vertical, 8)
                     .floatingGlass(in: Capsule())
-                    .transition(.opacity.combined(with: .scale(scale: 0.9)))
+                    .transition(.card(from: .top))
                     .id(toast.id)
             }
         }
         .padding(4)
-        .animation(.spring(duration: 0.3, bounce: 0.2), value: model.toast)
+        .motion(Motion.standard, value: model.toast)
     }
 }
 

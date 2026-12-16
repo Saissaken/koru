@@ -13,16 +13,20 @@ struct ProfileSwitcher: View {
                 ForEach(Array(model.profiles.profiles.enumerated()), id: \.element.id) { index, profile in
                     ProfileButton(
                         profile: profile,
-                        shortcut: index < 9 ? index + 1 : nil,
+                        keys: model.shortcuts.chords(for: CommandInvocation(.profilesSwitchPosition, ["position": .integer(index + 1)])).first?.symbols,
                         isActive: profile.id == model.profiles.activeID,
                         isAgentProfile: profile.id == model.profiles.agentProfileID
                     ) { model.switchProfile(to: profile.id) }
                     .reorderable(profile.id, in: order, state: reorder, space: "profiles") { id, index in
                         model.moveProfile(id, to: index)
                     }
+                    .transition(.tile)
                 }
             }
             .coordinateSpace(.named("profiles"))
+            .motion(Motion.standard, value: order)
+            // The glass moves to the profile you picked.
+            .motion(Motion.quick, value: model.profiles.activeID)
             Spacer(minLength: 0)
             ProfileButton(symbol: "plus", help: String(localized: "New Profile")) { model.addProfile() }
         }
@@ -45,8 +49,8 @@ private struct ProfileButton: View {
         self.action = action
     }
 
-    init(profile: Profile, shortcut: Int?, isActive: Bool, isAgentProfile: Bool, action: @escaping () -> Void) {
-        let suffix = shortcut.map { " (⌃\($0))" } ?? ""
+    init(profile: Profile, keys: String?, isActive: Bool, isAgentProfile: Bool, action: @escaping () -> Void) {
+        let suffix = keys.map { " (\($0))" } ?? ""
         let role = isAgentProfile ? String(localized: " · agents work here") : ""
         self.init(symbol: profile.symbol, help: profile.name + role + suffix, isActive: isActive, action: action)
         self.isAgentProfile = isAgentProfile
@@ -55,6 +59,7 @@ private struct ProfileButton: View {
     var body: some View {
         // A tap, not a Button, so letting go after a drag doesn't switch profile.
         Image(systemName: isActive ? filled(symbol) : symbol)
+            .contentTransition(.symbolEffect(.replace))
             .font(.system(size: 13, weight: isActive ? .semibold : .regular))
             .foregroundStyle(isActive ? .primary : .secondary)
             .frame(width: 28, height: 26)

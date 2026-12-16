@@ -55,6 +55,7 @@ public final class BrowserApplication: NSObject, NSApplicationDelegate {
         self.agentServer = agentServer
         #if DEBUG
         if PerformanceRun.isRequested { PerformanceRun.run(model: model); return }
+        if UXScreenshots.isRequested { UXScreenshots.run(model: model); return }
         if SmokeTest.isRequested { SmokeTest.run(model: model, agentServer: agentServer); return }
         #endif
         startUpdater(model: model)

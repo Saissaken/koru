@@ -21,9 +21,12 @@ struct FavoritesGrid: View {
                     .reorderable(favorite.id, in: order, state: reorder, space: "favorites") { id, index in
                         model.moveFavorite(id, to: index)
                     }
+                    .transition(.tile)
                 }
             }
             .coordinateSpace(.named("favorites"))
+            .motion(Motion.standard, value: order)
+            .glassContainer(spacing: 6)
         }
     }
 }
