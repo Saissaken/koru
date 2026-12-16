@@ -28,9 +28,27 @@ Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) first.
 - **Stuck work** (`stuck-work.yml`, every 6 hours): one issue lists PRs open more than two hours,
   failing or conflicting PRs, backlog Now rows still Planned with nobody on them, and how fast
   PRs went from opened to merged in the last 7 days.
-- Shared files take lines, not edits: release notes go in `changes/<feature>.md`; add rows to
-  `docs/COMMANDS.md` and commands to `BuiltInCommands.swift` inside your own feature's group;
-  `docs/BACKLOG.md`'s Now table is updated by the release owner when a PR merges.
+- Shared files take lines, not edits: see "Working in parallel" below. `docs/BACKLOG.md`'s Now
+  table is updated by the release owner when a PR merges.
+
+## Working in parallel
+
+Many changes are built at the same time. Two PRs that add lines at the same spot conflict, and
+a conflicting PR waits until someone merges main into it. So new work goes in **files of its
+own**, and shared files only get small edits:
+
+- Release notes: `changes/<feature>.md`. Feature docs: `docs/features/<feature>.md`. Command
+  rows: `docs/commands/<group>.md`. Never add to `docs/BACKLOG.md`'s Done list.
+- A new command area: its own `Commands/<Group>Commands.swift`, `BrowserModel+<Group>Commands.swift`
+  and `SmokeTest+<Group>.swift`, joined to their lists with one sorted line each
+  ([COMMANDS.md](docs/COMMANDS.md#adding-a-command)). New model code goes in a
+  `BrowserModel+<Feature>.swift` extension, not in `BrowserModel.swift`.
+- `.github/hotspots.txt` lists the files many PRs edit; the "Parallel work" check fails a PR that
+  grows one past its limit. Label `hotspot-ok` only for a change to the process itself, and say
+  why in the PR.
+- Don't move or reformat code other open PRs edit, unless that is the whole PR and it merges first.
+- One PR per area at a time when you can: before starting, look at the open PRs touching the same
+  files and build on top of the area's owner instead of beside it.
 
 ## Checks
 

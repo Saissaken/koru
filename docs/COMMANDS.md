@@ -225,13 +225,17 @@ koru shortcuts.reset                                                 # every com
 3. Smoke checks, if it touches the page: `SmokeTest+<Group>.swift` with
    `static func check<Group>(model:)` in an `extension SmokeTest`, called on its own line, sorted,
    from `checkFeatureFiles` in `SmokeTest+FeatureChecks.swift`.
-4. A row in the table below, and a test in `BrowserCoreTests`.
+4. Its rows in a new `docs/commands/<group>.md` (same columns as the table below; see
+   [commands/README.md](commands/README.md)), and a test in `BrowserCoreTests`.
 
 **A command in an existing area** stays where that area is: edit the group's files, or for the
 older areas `BuiltInCommands.swift` (inside its own group of lines) and `runBuiltIn` in
 `BrowserModel+Commands.swift`. Don't move existing commands; open changes depend on where they are.
 
 ## All commands
+
+Newer areas keep their rows in [docs/commands/](commands/), one file each; the website and
+the docs test read both.
 
 | Id | Arguments | What it does |
 |---|---|---|

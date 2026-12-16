@@ -118,13 +118,17 @@ import Testing
 }
 
 @Suite struct CommandDocsTests {
-    /// docs/COMMANDS.md is the reference for agents and people; it must list every command.
+    /// docs/COMMANDS.md and the files in docs/commands/ are the reference for agents and people;
+    /// together they must list every command.
     @Test func everyCommandIsDocumented() throws {
         let repo = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
             .deletingLastPathComponent().deletingLastPathComponent()
-        let docs = try String(contentsOf: repo.appendingPathComponent("docs/COMMANDS.md"), encoding: .utf8)
+        let folder = repo.appendingPathComponent("docs/commands")
+        let groups = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
+        let files = [repo.appendingPathComponent("docs/COMMANDS.md")] + groups.filter { $0.pathExtension == "md" }
+        let docs = try files.map { try String(contentsOf: $0, encoding: .utf8) }.joined(separator: "\n")
         let missing = CommandCatalog.builtIn.map(\.id.rawValue).filter { !docs.contains("| `\($0)` |") }
-        #expect(missing.isEmpty, "Add these to docs/COMMANDS.md: \(missing)")
+        #expect(missing.isEmpty, "Add these to docs/commands/<area>.md: \(missing)")
     }
 }

@@ -1,0 +1,14 @@
+# Files that many pull requests edit at the same time. A pull request may grow each one by at
+# most the number of lines given here; new work goes in files of its own instead (see
+# CLAUDE.md, "Working in parallel"). scripts/hotspot_check.py enforces it on every pull request.
+# Lower a limit when you can; never raise one to fit a change.
+#
+# path                                                              max net lines added
+docs/FEATURES.md                                                    8
+docs/COMMANDS.md                                                    6
+docs/BACKLOG.md                                                     6
+Packages/BrowserCore/Sources/BrowserCore/BuiltInCommands.swift      12
+Packages/BrowserKit/Sources/BrowserUI/BrowserModel+Commands.swift   12
+Packages/BrowserKit/Sources/BrowserUI/BrowserModel.swift            10
+Packages/BrowserKit/Sources/BrowserUI/ProfileSession.swift          10
+Packages/BrowserKit/Sources/BrowserUI/SmokeTest.swift               15

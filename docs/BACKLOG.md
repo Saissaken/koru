@@ -173,6 +173,8 @@ together.
 
 ## Done
 
+Frozen: don't add lines here. What shipped is in `changes/` and then `RELEASE_NOTES.md`.
+
 - Develop menu: Show JavaScript Console (`dev.showConsole`), Empty Caches (`dev.emptyCaches`), user
   agent for this site; `page.console` for agents.
 
