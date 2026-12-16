@@ -13085,6 +13085,9 @@
     "Green" : {
 
     },
+    "Handoff to iPhone and iPad" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
     "Hang" : {
 
     },
@@ -31541,6 +31544,9 @@
           }
         }
       }
+    },
+    "The tab in front shows up on your iPhone and iPad, to open there. Private windows never do." : {
+
     },
     "Thinking…" : {
 
