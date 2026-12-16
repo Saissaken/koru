@@ -62,7 +62,7 @@ final class WebNotificationCenter: NSObject {
         guard deliversToSystem else { return nil }
         let settings = await center.notificationSettings()
         switch settings.authorizationStatus {
-        case .authorized, .provisional, .ephemeral: return true
+        case .authorized, .provisional: return true
         case .denied: return false
         default: return nil
         }

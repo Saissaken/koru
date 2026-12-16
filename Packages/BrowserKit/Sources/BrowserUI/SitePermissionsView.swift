@@ -36,6 +36,11 @@ struct WebsitesSettingsSection: View {
     @State private var systemAllowsNotifications: Bool?
 
     var body: some View {
+        Group { sections }
+            .task { systemAllowsNotifications = await WebNotificationCenter.shared.systemAllows() }
+    }
+
+    @ViewBuilder private var sections: some View {
         if let site = model.currentSite {
             Section {
                 SitePermissionsList(model: model, host: site)
@@ -89,7 +94,5 @@ struct WebsitesSettingsSection: View {
                 }
             }
         }
-        Color.clear.frame(height: 0)
-            .task { systemAllowsNotifications = await WebNotificationCenter.shared.systemAllows() }
     }
 }
