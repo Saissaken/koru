@@ -83,9 +83,13 @@ public struct CrashReport: Identifiable, Codable, Hashable, Sendable {
 
     private static func describe(_ value: JSONValue) -> String? {
         switch value {
-        case .string(let s): s
-        case .number(let n): n.rounded() == n ? String(Int(n)) : String(n)
-        default: nil
+        case .string(let s):
+            return s
+        case .number(let n):
+            if n.rounded() == n { return String(Int(n)) }
+            return String(n)
+        default:
+            return nil
         }
     }
 
