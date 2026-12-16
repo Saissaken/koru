@@ -24,7 +24,7 @@ public final class ProfileSession {
     public private(set) var history: BrowsingHistory
 
     @ObservationIgnored private var pages: [Tab.ID: PageController] = [:]
-    @ObservationIgnored private var recentlyClosed: [Tab] = []
+    @ObservationIgnored private var recentlyClosed: [ClosedTab] = []
     @ObservationIgnored let dataStore: WKWebsiteDataStore
     /// Shared by every page of the profile, so features apply to all of them.
     @ObservationIgnored let userContentController = WKUserContentController()
@@ -130,7 +130,7 @@ public final class ProfileSession {
             let tab = Tab()
             adopt(newPage, for: tab.id)
             let selecting = selectsOpenedPage?(tab.id, id) ?? true
-            tabs.open(tab, after: id, selecting: !inBackground && selecting)
+            tabs.open(tab, openedBy: id, selecting: !inBackground && selecting)
             scheduleSave()
         }
     }
@@ -189,7 +189,9 @@ public final class ProfileSession {
 
     func open(_ url: URL, inNewTab: Bool) {
         if inNewTab || tabs.selectedID == nil {
-            tabs.open(Tab(url: url), after: tabs.selectedID)
+            let id = tabs.open(Tab(url: url), after: tabs.selectedID)
+            // Start loading now, not when the window next lays out the new tab.
+            _ = page(for: id)
         } else if let id = tabs.selectedID {
             tabs.update(id) { $0.url = url }
             page(for: id).load(url)
@@ -211,18 +213,27 @@ public final class ProfileSession {
         scheduleSave()
     }
 
-    func close(_ id: Tab.ID) {
-        guard let tab = tabs.close(id) else { return }
+    @discardableResult
+    func close(_ id: Tab.ID) -> Bool {
+        guard let closed = tabs.closeRemembering(id) else { return false }
         library.unbind(id)
         discardPage(id)
-        recentlyClosed.append(tab)
+        recentlyClosed.append(closed)
         if recentlyClosed.count > 25 { recentlyClosed.removeFirst() }
         scheduleSave()
+        return true
     }
 
     func reopenClosedTab() {
-        guard let tab = recentlyClosed.popLast() else { return }
-        tabs.open(tab)
+        guard let closed = recentlyClosed.popLast() else { return }
+        tabs.restore(closed)
+        scheduleSave()
+    }
+
+    /// Reopens one closed tab, for Edit › Undo. Nothing if it was already reopened.
+    func reopenClosedTab(_ id: Tab.ID) {
+        guard let index = recentlyClosed.lastIndex(where: { $0.tab.id == id }) else { return }
+        tabs.restore(recentlyClosed.remove(at: index))
         scheduleSave()
     }
 
@@ -249,6 +260,7 @@ public final class ProfileSession {
         case .open(let url):
             let id = tabs.open(Tab(url: url, title: favorite.title), after: tabs.tabs.last?.id)
             library.bind(favorite.id, to: id)
+            _ = page(for: id)
         case nil:
             return
         }
@@ -414,7 +426,7 @@ public final class ProfileSession {
         for (id, page) in pages {
             if let saved = page.sessionState { tabHistories[id] = saved }
         }
-        tabHistories.keep(only: Set(tabs.tabs.map(\.id)).union(recentlyClosed.map(\.id)))
+        tabHistories.keep(only: Set(tabs.tabs.map(\.id)).union(recentlyClosed.map(\.tab.id)))
         try? tabHistoryStore.save(tabHistories)
         if historySaveTask != nil {
             historySaveTask?.cancel()

@@ -54,6 +54,8 @@ struct CommandBarView: View {
                     .textFieldStyle(.plain)
                     .font(.system(size: 18))
                     .focused($focused)
+                    // Addresses and searches: no autocorrect, as in Safari's address field.
+                    .autocorrectionDisabled()
                     .onSubmit { submit(items) }
                     .onKeyPress(.downArrow) { move(1, in: items); return .handled }
                     .onKeyPress(.upArrow) { move(-1, in: items); return .handled }
@@ -91,7 +93,10 @@ struct CommandBarView: View {
             // Select the prefilled address so typing replaces it, as in Safari and Arc.
             if !state.initialText.isEmpty { NSApp.sendAction(#selector(NSText.selectAll(_:)), to: nil, from: nil) }
         }
-        .onChange(of: text) { _, _ in selection = 0 }
+        .onChange(of: text) { _, new in
+            selection = 0
+            model.commandBarTextChanged(new)
+        }
         .onChange(of: selection) { _, index in announce(items, index) }
         .accessibilityElement(children: .contain)
         .accessibilityAddTraits(.isModal)

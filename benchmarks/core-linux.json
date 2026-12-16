@@ -24,8 +24,20 @@
       "median": 0.0525,
       "unit": "ms"
     },
+    "core.commands.entries.100": {
+      "median": 0.06,
+      "unit": "ms"
+    },
+    "core.commands.validate.10000": {
+      "median": 8.67,
+      "unit": "ms"
+    },
     "core.hibernation.pick.500tabs": {
       "median": 0.0357,
+      "unit": "ms"
+    },
+    "core.mcp.toolsList.100": {
+      "median": 5.75,
       "unit": "ms"
     },
     "core.session.load.500tabs": {
