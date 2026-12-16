@@ -324,6 +324,8 @@ jobs:
           scripts/sign-adhoc.sh build/Build/Products/Debug/Koru.app
           codesign -dv build/Build/Products/Debug/Koru.app/Contents/Frameworks/Sparkle.framework 2>&1 | grep -E "Signature|TeamIdentifier"
           scripts/launch-check.sh build/Build/Products/Debug/Koru.app
+      - name: The signed app carries only the entitlements in security/entitlements.txt
+        run: python3 -I scripts/built_entitlements.py build/Build/Products/Debug/Koru.app
       - name: Command line helper is inside the app
         run: |
           KORU=build/Build/Products/Debug/Koru.app/Contents/Helpers/koru

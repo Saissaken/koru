@@ -11,6 +11,7 @@ the same way [PERFORMANCE.md](PERFORMANCE.md) keeps the app fast. How to report 
 |---|---|---|---|
 | Secrets in code and history | gitleaks (`.gitleaks.toml`) | every push and PR, daily | a token, key or password is committed: a PR scans its own commits, main and the daily run all of main's history |
 | Privacy and entitlements | `scripts/privacy-check.py` | every push and PR, daily | see below |
+| Entitlements of the built app | `scripts/built_entitlements.py` | pull requests that change Mac code, after signing | the signed app or a helper inside it carries an entitlement not in `security/entitlements.txt` |
 | Repository scripts | pyflakes in `security.yml` | every push and PR, daily | a script under `scripts/` defines a name twice or uses one that doesn't exist |
 | Everything in English | `scripts/english-check.py` | every push and PR, daily | a tracked file has Spanish text (Spanish-only letters, punctuation or words); translations belong in String Catalogs |
 | Dependency review | GitHub dependency review | every PR | a dependency added or updated has a known vulnerability (moderate or worse) |
