@@ -5,8 +5,9 @@ name: Pages
 # are generated from the repo on every build, so the site follows main by itself.
 #
 # Pull requests that touch the site or the docs it reads only build it, as a check.
-# The release workflow commits each build's notes with [skip ci], which starts no workflow, so
-# the site is also rebuilt when a release run finishes.
+# The merge bot merges with the workflow token, and pushes made with it start no workflow, so the
+# push trigger only fires for people's own pushes. The site is rebuilt when a release run finishes,
+# whether or not the release succeeded: a failed release must not hold back the website.
 on:
   push:
     branches: [main]
@@ -36,22 +37,15 @@ on:
 permissions:
   contents: read
 
-# One deploy at a time. GitHub keeps only the newest waiting run in a group and cancels the one
-# before it, so a run that will skip itself (a release that didn't succeed) gets a group of its
-# own: otherwise it cancels the real deploy waiting behind the current one and nothing ships.
+# One deploy at a time; a newer waiting run replaces an older one, which is fine because every
+# deploy builds the latest main.
 concurrency:
-  group: >-
-    pages-${{
-      github.event_name == 'pull_request' && github.ref ||
-      (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion != 'success') && format('skip-{0}', github.run_id) ||
-      'deploy'
-    }}
+  group: pages-${{ github.event_name == 'pull_request' && github.ref || 'deploy' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build:
     name: Build website
-    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
