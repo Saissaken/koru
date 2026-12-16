@@ -35,6 +35,8 @@ public final class BrowserModel {
     /// Every command the app can run. The command bar, the menus and agents all go through it.
     @ObservationIgnored public private(set) var commands = CommandCatalog()
     @ObservationIgnored var commandHandlers: [CommandID: CommandHandler] = [:]
+    /// The last command that started, for freeze reports (see `MainThreadWatchdog`).
+    @ObservationIgnored var lastCommand: CommandID?
     /// What agents are doing, for the indicator and the Follow and Stop buttons.
     public internal(set) var agent = AgentActivity()
     /// Apps allowed to control Koru over MCP.
