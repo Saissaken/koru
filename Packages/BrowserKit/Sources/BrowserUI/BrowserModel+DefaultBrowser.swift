@@ -6,7 +6,7 @@ import Foundation
 extension BrowserModel {
     /// Whether web links open in this copy of Koru.
     public var isDefaultBrowser: Bool {
-        guard let probe = URL(string: "https://example.com"),
+        guard let probe = URL(string: "https:"),
               let handler = NSWorkspace.shared.urlForApplication(toOpen: probe) else { return false }
         return handler.standardizedFileURL == Bundle.main.bundleURL.standardizedFileURL
     }
