@@ -6,11 +6,6 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
-- Improved: Koru presents as the Safari on your Mac, so sites no longer call it outdated.
-- New: Present as Chrome, Firefox or Edge, everywhere or on one site, for sites that only accept those: ⌘T "Present as".
-- New: Native error pages when a site can't load, instead of a blank tab. Offline pages retry when you're back online.
-- Fixed: Back and Forward keep working after Koru restarts or a tab sleeps.
-- Fixed: A page that kept crashing in the background reloaded without end, so sites like GitHub could block Koru for too many requests.
 - New: Downloads. Files go to your Downloads folder; ⌥⌘L or ⌘T "Downloads" shows them.
 - Improved: No title bar. The window buttons share the sidebar's top row with back, forward, reload and a sidebar button, on either side.
 - Improved: New Tab sits above the tab list, always in reach.
