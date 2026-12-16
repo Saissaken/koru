@@ -1,0 +1,125 @@
+name: Walkthrough video
+
+# Records the real app touring its main features (`-Walkthrough YES`) and puts the video on the
+# build's release, before it goes stable. It is also an end to end test: the job fails when a
+# scene fails, after the video is uploaded. Run it by hand; it takes a macOS runner ~15 minutes:
+#   gh api -X POST repos/Saissaken/koru/actions/workflows/walkthrough.yml/dispatches -f ref=main -f 'inputs[build]=59'
+on:
+  workflow_dispatch:
+    inputs:
+      build:
+        description: 'Build number to record, like 59 (its tag vN must exist). Empty: the newest release.'
+        required: false
+        default: ''
+      ref:
+        description: 'Build this branch or tag instead of the build tag, like main (the video still goes on the release above).'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+concurrency:
+  group: walkthrough
+  cancel-in-progress: false
+
+jobs:
+  record:
+    name: Record the walkthrough (macOS)
+    runs-on: macos-26
+    timeout-minutes: 40
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Pick the build
+        id: pick
+        env:
+          BUILD: ${{ inputs.build }}
+        run: |
+          if [[ -z "$BUILD" ]]; then
+            BUILD=$(gh api "repos/$GH_REPO/releases?per_page=30" --jq '[.[] | select(.tag_name | test("^v[0-9]+$")) | .tag_name[1:] | tonumber] | max')
+          fi
+          [[ "$BUILD" =~ ^[0-9]+$ ]] || { echo "::error::Give a build number, like 59."; exit 1; }
+          gh release view "v$BUILD" >/dev/null || { echo "::error::There is no release v$BUILD."; exit 1; }
+          echo "build=$BUILD" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || format('v{0}', steps.pick.outputs.build) }}
+      - name: Install XcodeGen and ffmpeg
+        run: HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1 brew install xcodegen ffmpeg
+      - name: Build
+        run: |
+          set -o pipefail
+          xcodegen generate
+          xcodebuild build -project Koru.xcodeproj -scheme Koru -configuration Debug -destination 'platform=macOS' \
+            -derivedDataPath build -skipPackagePluginValidation COMPILER_INDEX_STORE_ENABLE=NO \
+            | tee build.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true
+          grep -q "BUILD SUCCEEDED" build.log || { tail -60 build.log; exit 1; }
+          grep -q "Walkthrough" Packages/BrowserKit/Sources/BrowserUI/BrowserApplication.swift \
+            || { echo "::error::Build ${{ steps.pick.outputs.build }} is older than the walkthrough."; exit 1; }
+      - name: Set up the screen
+        run: |
+          # Animations as people see them, and no Dock over the browser. Best effort.
+          defaults write com.apple.universalaccess reduceMotion -bool false || true
+          defaults write com.apple.dock autohide -bool true && killall Dock || true
+      - name: Record the walkthrough
+        id: tour
+        timeout-minutes: 12
+        run: |
+          mkdir -p out
+          ffmpeg -hide_banner -f avfoundation -list_devices true -i "" 2>&1 | tee devices.txt || true
+          SCREEN=$(sed -nE 's/.*\[([0-9]+)\] Capture screen 0.*/\1/p' devices.txt | head -1)
+          [[ -n "$SCREEN" ]] || { echo "::error::No screen to record (screen recording permission?)"; exit 1; }
+          ffmpeg -hide_banner -y -f avfoundation -capture_cursor 0 -framerate 30 -i "$SCREEN:none" \
+            -c:v h264_videotoolbox -b:v 16M -pix_fmt yuv420p raw.mov > ffmpeg.log 2>&1 &
+          RECORDER=$!
+          for i in $(seq 1 40); do [[ -s raw.mov ]] && break; sleep 0.25; done
+          START=$(python3 -c 'import time; print(time.time())')
+          set +e
+          build/Build/Products/Debug/Koru.app/Contents/MacOS/Koru -Walkthrough YES | tee walkthrough.log
+          RESULT=${PIPESTATUS[0]}
+          set -e
+          sleep 1
+          kill -INT "$RECORDER"; wait "$RECORDER" || true
+          tail -5 ffmpeg.log
+          echo "start=$START" >> "$GITHUB_OUTPUT"
+          echo "result=$RESULT" >> "$GITHUB_OUTPUT"
+      - name: Titles, chapters and the final cut
+        run: |
+          BUILD=${{ steps.pick.outputs.build }}
+          python3 -I scripts/walkthrough/titles.py walkthrough.log "${{ steps.tour.outputs.start }}" out
+          read -r FROM LENGTH < out/trim.txt
+          # One cut with titles and chapters to watch, one clean for editing.
+          ffmpeg -hide_banner -loglevel error -y -ss "$FROM" -t "$LENGTH" -i raw.mov -i out/chapters.txt -map 0:v -map_metadata 1 \
+            -vf "scale=1920:-2,subtitles=out/titles.ass" -c:v libx264 -crf 21 -preset medium -pix_fmt yuv420p -movflags +faststart \
+            "out/Koru-$BUILD-walkthrough.mp4"
+          ffmpeg -hide_banner -loglevel error -y -ss "$FROM" -t "$LENGTH" -i raw.mov -map 0:v \
+            -c:v libx264 -crf 16 -preset medium -pix_fmt yuv420p -movflags +faststart \
+            "out/Koru-$BUILD-walkthrough-clean.mp4"
+          cp out/chapters.json "out/Koru-$BUILD-walkthrough-chapters.json"
+          ls -l out
+      - name: Put the video on the release
+        run: |
+          BUILD=${{ steps.pick.outputs.build }}
+          gh release upload "v$BUILD" --clobber \
+            "out/Koru-$BUILD-walkthrough.mp4" "out/Koru-$BUILD-walkthrough-clean.mp4" "out/Koru-$BUILD-walkthrough-chapters.json"
+          URL="https://github.com/$GH_REPO/releases/download/v$BUILD/Koru-$BUILD-walkthrough.mp4"
+          { echo "### Walkthrough of Koru $BUILD"; echo; echo "[Watch the video]($URL)"; echo;
+            grep -E "WALKTHROUGH (OK|FAILED)" walkthrough.log || echo "The tour didn't finish."; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Walkthrough result
+        if: steps.tour.outputs.result != '0'
+        run: |
+          grep -E "✗|WALKTHROUGH FAILED" walkthrough.log || true
+          echo "::error::Some scenes failed: see the log above. The video is on the release anyway."
+          exit 1
+      - name: Upload the log on failure
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: walkthrough-log
+          path: |
+            walkthrough.log
+            ffmpeg.log
+            devices.txt
+          if-no-files-found: ignore

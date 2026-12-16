@@ -147,8 +147,8 @@ private struct TopRow: View {
         HStack(spacing: 2) {
             IconButton(symbol: sidebarSymbol, help: model.settings.isSidebarVisible ? "Hide Sidebar" : "Show Sidebar", keys: model.shortcutSymbols(for: .sidebarToggle)) { run(.sidebarToggle) }
             Spacer()
-            IconButton(symbol: "chevron.left", help: "Back", keys: model.shortcutSymbols(for: .pageBack), enabled: state?.canGoBack == true) { run(.pageBack) }
-            IconButton(symbol: "chevron.right", help: "Forward", keys: model.shortcutSymbols(for: .pageForward), enabled: state?.canGoForward == true) { run(.pageForward) }
+            HistoryButton(model: model, direction: .back, state: state)
+            HistoryButton(model: model, direction: .forward, state: state)
             if state?.isLoading == true {
                 IconButton(symbol: "xmark", help: "Stop") { model.selectedPage?.stopLoading() }
             } else {

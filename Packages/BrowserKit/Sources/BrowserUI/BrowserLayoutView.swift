@@ -32,6 +32,10 @@ final class BrowserLayoutView: NSView {
     private var hostedWebViews: [NSView?] = [nil, nil]
     /// The tab shown in each card, so a click on a card can select it.
     private var shownTabs: [Tab.ID?] = [nil, nil]
+    /// The page in each card, which tells its card's link preview what the pointer is on.
+    private var hostedPages: [PageController?] = [nil, nil]
+    /// The address of the link under the pointer, at the bottom of each card.
+    private let linkPreviews = [LinkPreviewLabel(), LinkPreviewLabel()]
     /// Each web view's top constraint, which the find bar moves down.
     private var webViewTops: [NSLayoutConstraint?] = [nil, nil]
     /// ⌘F: the system find bar for the focused page.
@@ -49,6 +53,9 @@ final class BrowserLayoutView: NSView {
     private var shownCelebrations = 0
     /// A short confirmation over the page, like "Copied". Never takes clicks.
     private let toast: ToastHostingView
+    /// A feature's card over the page, like an on-device AI answer. Only the card takes clicks.
+    private let featureCardHost: FeatureCardHostingView
+    private var cardHideTask: Task<Void, Never>?
     private var layoutConstraints: [NSLayoutConstraint] = []
     private var commandBarOpen = false
     private var onboardingOpen = false
@@ -66,7 +73,12 @@ final class BrowserLayoutView: NSView {
         toast = ToastHostingView(rootView: ToastView(model: model))
         emptyState = NSHostingView(rootView: EmptyPageView(model: model))
         loadingBar = PassThroughHostingView(rootView: LoadingBar(model: model))
+        let cardHost = FeatureCardHostingView(rootView: FeatureCardOverlay(model: model, onFrame: { _ in }))
+        featureCardHost = cardHost
         super.init(frame: .zero)
+        cardHost.rootView = FeatureCardOverlay(model: model) { [weak cardHost] frame in cardHost?.cardFrame = frame }
+        cardHost.sizingOptions = []
+        cardHost.isHidden = true
 
         background.material = .sidebar
         background.blendingMode = .behindWindow
@@ -96,11 +108,12 @@ final class BrowserLayoutView: NSView {
         updateColors()
 
         // The sidebar is above the page so it can float over it when it peeks.
-        for view in [background, card, loadingBar, peekBackground, sidebar, downloadsPanel, toast, releaseNotesPanel, commandBar, confetti, onboarding] as [NSView] {
+        for view in [background, card, loadingBar, featureCardHost, peekBackground, sidebar, downloadsPanel, toast, releaseNotesPanel, commandBar, confetti, onboarding] as [NSView] {
             view.translatesAutoresizingMaskIntoConstraints = false
             addSubview(view)
         }
         embed(emptyState, in: card.cards[0])
+        for (preview, container) in zip(linkPreviews, card.cards) { preview.place(in: container) }
 
         NSLayoutConstraint.activate([
             background.leadingAnchor.constraint(equalTo: leadingAnchor),
@@ -137,6 +150,11 @@ final class BrowserLayoutView: NSView {
             loadingBar.trailingAnchor.constraint(equalTo: card.trailingAnchor),
             loadingBar.topAnchor.constraint(equalTo: card.topAnchor),
             loadingBar.heightAnchor.constraint(equalToConstant: LoadingBar.height),
+            // A strip down the page's side, as wide as the card and its glow. Hidden without a card.
+            featureCardHost.widthAnchor.constraint(equalToConstant: FeatureCardView.width + 48),
+            featureCardHost.trailingAnchor.constraint(equalTo: card.trailingAnchor),
+            featureCardHost.topAnchor.constraint(equalTo: card.topAnchor),
+            featureCardHost.bottomAnchor.constraint(equalTo: card.bottomAnchor),
             toast.centerXAnchor.constraint(equalTo: card.centerXAnchor),
             toast.topAnchor.constraint(equalTo: card.topAnchor, constant: 14),
         ])
@@ -167,6 +185,8 @@ final class BrowserLayoutView: NSView {
             showCommandBar(model.commandBar != nil)
             showOnboarding(model.onboarding != nil)
             downloadsPanel.isHidden = !model.isShowingDownloads
+            showFeatureCard(model.featureCard != nil)
+            focusCardIfComposing(model.featureCard?.phase == .composing)
             showReleaseNotes(model.isReleaseNotesShown)
             celebrate(model.celebrations)
         } onChange: {
@@ -233,12 +253,14 @@ final class BrowserLayoutView: NSView {
     private func showPages(_ tabs: TabList) {
         let split = tabs.visibleSplit
         let ids: [Tab.ID?] = split.map { [$0.leading, $0.trailing] } ?? [tabs.selectedID, nil]
-        let webViews = ids.map { id in id.map { model.page(for: $0).webView as NSView } }
+        let pages = ids.map { id in id.map { model.page(for: $0) } }
+        let webViews = pages.map { $0?.webView as NSView? }
         for (index, webView) in webViews.enumerated() where webView !== hostedWebViews[index] {
             if let old = hostedWebViews[index], old.superview === card.cards[index] { old.removeFromSuperview() }
             webViewTops[index] = webView.map { embed($0, in: card.cards[index]) }
             hostedWebViews[index] = webView
         }
+        showLinkPreviews(for: pages)
         let selectionChanged = shownTabs[card.focusedCard] != tabs.selectedID
         shownTabs = ids
         card.splitFraction = split?.fraction
@@ -323,6 +345,26 @@ final class BrowserLayoutView: NSView {
         model.select(id)
     }
 
+    /// Shown with a card, hidden a moment after it goes, once its closing animation has played.
+    private func showFeatureCard(_ shown: Bool) {
+        cardHideTask?.cancel()
+        if shown {
+            featureCardHost.isHidden = false
+        } else if !featureCardHost.isHidden {
+            cardHideTask = Task { @MainActor [weak self] in
+                try? await Task.sleep(for: .milliseconds(600))
+                guard let self, !Task.isCancelled, self.model.featureCard == nil else { return }
+                self.featureCardHost.isHidden = true
+            }
+        }
+    }
+
+    /// A card waiting for a question takes the keyboard from the page, so typing goes to its field.
+    private func focusCardIfComposing(_ composing: Bool) {
+        guard composing, model.commandBar == nil else { return }
+        window?.makeFirstResponder(featureCardHost)
+    }
+
     private func showReleaseNotes(_ open: Bool) {
         guard releaseNotesPanel.isHidden == open else { return }
         releaseNotesPanel.isHidden = !open
@@ -372,6 +414,16 @@ final class BrowserLayoutView: NSView {
                 guard let self, !self.onboardingOpen else { return }
                 self.onboarding.isHidden = true
             }
+        }
+    }
+
+    /// Each card's page reports the link under the pointer to that card's preview.
+    private func showLinkPreviews(for pages: [PageController?]) {
+        for (index, page) in pages.enumerated() where page !== hostedPages[index] {
+            hostedPages[index]?.onLinkHover = nil
+            linkPreviews[index].reset()
+            page?.onLinkHover = { [weak preview = linkPreviews[index]] url in preview?.hover(url) }
+            hostedPages[index] = page
         }
     }
 

@@ -9,7 +9,7 @@ enum MainMenu {
     static func make(appName: String) -> NSMenu {
         let main = NSMenu()
         main.addItem(submenu(verbatim(appName), [
-            item("About \(appName)", #selector(NSApplication.orderFrontStandardAboutPanel(_:))),
+            item("About \(appName)", #selector(BrowserApplication.showAboutPanel(_:))),
             command("Check for Updates…", #selector(BrowserApplication.checkForUpdates(_:)), .updatesCheck),
             command("Make Koru the Default Browser", #selector(BrowserWindowController.makeDefaultBrowser(_:)), .appMakeDefaultBrowser),
             .separator(),
@@ -27,7 +27,6 @@ enum MainMenu {
             command("New Tab", #selector(BrowserWindowController.newTab(_:)), .tabsNew),
             command("New Private Window", #selector(BrowserWindowController.newPrivateWindow(_:)), .privateOpen),
             command("Open Location…", #selector(BrowserWindowController.focusAddressBar(_:)), .tabsEditAddress),
-            command("Reopen Closed Tab", #selector(BrowserWindowController.reopenClosedTab(_:)), .tabsReopen),
             command("Add to Favorites", #selector(BrowserWindowController.toggleFavorite(_:)), .favoritesToggle),
             .separator(),
             command("Save as PDF…", #selector(BrowserWindowController.savePageAsPDF(_:)), .pageSavePDF),
@@ -74,6 +73,10 @@ enum MainMenu {
         main.addItem(submenu("History", [
             command("Back", #selector(BrowserWindowController.goBackPage(_:)), .pageBack),
             command("Forward", #selector(BrowserWindowController.goForwardPage(_:)), .pageForward),
+            .separator(),
+            command("Reopen Closed Tab", #selector(BrowserWindowController.reopenClosedTab(_:)), .tabsReopen),
+            .separator(),
+            command("Clear History…", #selector(BrowserWindowController.clearHistory(_:)), .historyClear),
         ]))
         main.addItem(developMenu())
         main.addItem(tabsMenu())
@@ -81,10 +84,15 @@ enum MainMenu {
         let window = submenu("Window", [
             item("Minimize", #selector(NSWindow.performMiniaturize(_:)), "m"),
             item("Zoom", #selector(NSWindow.performZoom(_:))),
+            .separator(),
+            item("Bring All to Front", #selector(NSApplication.arrangeInFront(_:))),
         ])
         NSApp.windowsMenu = window.submenu
         main.addItem(window)
         let help = submenu("Help", [
+            // Opens the command bar, as New Tab does. No key here: ⌘T stays on New Tab.
+            item("Search Commands…", #selector(BrowserWindowController.newTab(_:))),
+            .separator(),
             command("Send Feedback…", #selector(BrowserWindowController.sendFeedback(_:)), .appFeedback),
             command("What's New", #selector(BrowserWindowController.showReleaseNotes(_:)), .appWhatsNew),
         ])
@@ -119,6 +127,8 @@ enum MainMenu {
         var items: [NSMenuItem] = [
             command("Next Tab", #selector(BrowserWindowController.selectNextTab(_:)), .tabsNext),
             command("Previous Tab", #selector(BrowserWindowController.selectPreviousTab(_:)), .tabsPrevious),
+            .separator(),
+            command("Copy Link", #selector(BrowserWindowController.copyLink(_:)), .tabsCopyLink),
             .separator(),
         ]
         for position in 0..<9 {

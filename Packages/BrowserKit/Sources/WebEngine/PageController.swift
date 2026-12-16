@@ -25,6 +25,8 @@ public struct PageState: Equatable, Sendable {
     }
     /// Set while Koru shows its own error page instead of the page: `PageFailure.identifier`.
     public var failure: String?
+    /// The page is playing something you can hear (muted videos don't count).
+    public var isPlayingSound = false
 }
 
 /// Owns one WKWebView: one tab. Knows nothing about tabs or windows.
@@ -68,6 +70,11 @@ public final class PageController: NSObject {
     /// The page's frames that agents' tools can reach, numbered from 1 as they appear (0 is the page itself).
     var agentFrames: [AgentFrame] = []
     var nextAgentFrame = 1
+    /// The pointer moved onto a link (its address) or off every link (nil). See PageController+Signals.swift.
+    public var onLinkHover: ((URL?) -> Void)?
+    /// Whether the page makes sound, and the frame that played last, so Play can resume it there.
+    var playingSound = false { didSet { if playingSound != oldValue { refreshState() } } }
+    var soundFrame: WKFrameInfo?
 
     public init(configuration: WKWebViewConfiguration) {
         webView = WKWebView(frame: .zero, configuration: configuration)
@@ -139,7 +146,7 @@ public final class PageController: NSObject {
     /// Shows Koru's own page for a failure, keeping the failed address in the address bar.
     public func showError(_ kind: PageFailure, for url: URL?) {
         let text = Self.text(for: kind)
-        let html = ErrorPage.html(text, url: url, symbol: Self.symbol(for: kind), retriesWhenOnline: kind.retriesWhenOnline)
+        let html = ErrorPage.html(text, url: url, symbol: kind.symbol, retriesWhenOnline: kind.retriesWhenOnline)
         failure = (kind, url)
         guard let pageURL = url ?? URL(string: "about:blank"),
               let response = HTTPURLResponse(url: pageURL, statusCode: 200, httpVersion: "HTTP/1.1",
@@ -187,14 +194,6 @@ public final class PageController: NSObject {
                 guard let self, case .success(let value) = result, value as? Bool == true, self.webView.url == url else { return }
                 self.showError(.httpStatus(status), for: url)
             }
-        }
-    }
-
-    private static func symbol(for kind: PageFailure) -> String {
-        switch kind {
-        case .offline: "⌁"
-        case .crashed: "☹︎"
-        default: "⚠︎"
         }
     }
 
@@ -470,7 +469,8 @@ public final class PageController: NSObject {
             hasOnlySecureContent: webView.hasOnlySecureContent,
             certificateProblem: certificateFailure?.problem,
             certificateProblemURL: certificateFailure?.url,
-            failure: failure?.kind.identifier
+            failure: failure?.kind.identifier,
+            isPlayingSound: playingSound
         )
         guard next != state else { return }
         state = next

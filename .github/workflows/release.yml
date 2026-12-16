@@ -86,18 +86,34 @@ jobs:
             exit 1
           fi
       - uses: actions/checkout@v4
+      # The last nightly's build folder (packages, objects, products), so only what changed since
+      # that build compiles again. Saved under a new key every run, restored from the newest.
+      - name: Restore the last nightly's build
+        id: build-cache
+        uses: actions/cache@v4
+        with:
+          path: build
+          key: release-build-${{ runner.os }}-${{ github.run_id }}
+          restore-keys: release-build-${{ runner.os }}-
+      # A checkout gives every file a new modification time, which makes Xcode compile everything.
+      # Give unchanged files an old time and keep the files changed since the cached build new.
+      - name: Keep unchanged files older than the cached build
+        run: |
+          OLD=$(cat build/.koru-commit 2>/dev/null || true)
+          if [[ -n "$OLD" ]] && git fetch -q --depth 1 origin "$OLD" 2>/dev/null; then
+            git ls-files -z | xargs -0 touch -h -t 202001010000
+            git diff --name-only "$OLD" HEAD | while IFS= read -r f; do [[ -e "$f" ]] && touch "$f"; done
+            echo "Incremental build from $OLD: $(git diff --name-only "$OLD" HEAD | wc -l | tr -d ' ') files changed."
+          else
+            echo "No usable cached build: building everything."
+            rm -rf build/Build build/Intermediates.noindex
+          fi
       - name: Release notes for this build
         run: |
           # The lines this build ships, and the bundled notes with them under its number.
           python3 -I scripts/release_notes.py lines RELEASE_NOTES.md > shipped.txt
           python3 -I scripts/release_notes.py stamp RELEASE_NOTES.md "${{ github.run_number }}" shipped.txt
           cat shipped.txt
-      - name: Cache Swift packages
-        uses: actions/cache@v4
-        with:
-          path: build/SourcePackages
-          key: spm-${{ runner.os }}-${{ hashFiles('Packages/**/Package.swift', 'Packages/**/Package.resolved', 'project.yml') }}
-          restore-keys: spm-${{ runner.os }}-
       - name: Install XcodeGen
         run: HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1 brew install xcodegen
       - name: Generate project
@@ -105,7 +121,14 @@ jobs:
       - name: List command titles for translation (docs/LOCALIZATION.md)
         run: python3 -I scripts/runtime-strings.py
       - name: Build, sign and launch the zip (nightlies are Apple silicon only)
-        run: scripts/build-release.sh "${{ github.run_number }}" arm64
+        run: |
+          # If the incremental build fails, build everything once before calling it a failure.
+          if ! scripts/build-release.sh "${{ github.run_number }}" arm64; then
+            echo "::warning::The incremental build failed; building everything."
+            rm -rf build/Build build/Intermediates.noindex
+            scripts/build-release.sh "${{ github.run_number }}" arm64
+          fi
+          git rev-parse HEAD > build/.koru-commit
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}

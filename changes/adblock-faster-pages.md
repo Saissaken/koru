@@ -1,1 +1,0 @@
-- Improved: Pages that change a lot, like web apps, run faster with the ad blocker on.
