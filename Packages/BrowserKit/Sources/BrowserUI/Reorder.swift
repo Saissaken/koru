@@ -23,8 +23,13 @@ final class ReorderState<ID: Hashable> {
     /// so the item follows it without taking a new place here.
     func changed(_ id: ID, translation: CGSize, order: [ID], paused: Bool = false, move: (ID, Int) -> Void) {
         if dragging != id {
-            guard let measured = ReorderSlots.fill(order.map { frames[$0] }), let index = order.firstIndex(of: id) else { return }
-            slots = measured
+            let rects = order.map { frames[$0] }
+            guard let model = rects.lazy.compactMap({ $0 }).first,
+                  let tops = ReorderSlots.fill(rects.map { $0.map { Double($0.minY) } }, fallbackPitch: Double(model.height)),
+                  let index = order.firstIndex(of: id) else { return }
+            slots = zip(rects, tops).map { rect, top in
+                rect ?? CGRect(x: model.minX, y: CGFloat(top), width: model.width, height: model.height)
+            }
             start = index
             current = index
             dragging = id

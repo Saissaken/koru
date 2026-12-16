@@ -18,17 +18,13 @@ import Testing
         #expect(list.tabs.map(\.id) == [b, c, a])
     }
 
-    @Test func rowsALazyListNeverLaidOutGetPlacesFromTheirNeighbors() throws {
-        let row = { (y: CGFloat) in CGRect(x: 0, y: y, width: 200, height: 30) }
-        let filled = try #require(ReorderSlots.fill([nil, row(32), row(64), nil, nil]))
-        #expect(filled.map(\.minY) == [0, 32, 64, 96, 128])
-        #expect(filled.allSatisfy { $0.height == 30 && $0.width == 200 })
+    @Test func rowsALazyListNeverLaidOutGetPlacesFromTheirNeighbors() {
+        #expect(ReorderSlots.fill([nil, 32, 64, nil, nil], fallbackPitch: 30) == [0, 32, 64, 96, 128])
         // All measured: unchanged, even with a folder header making one gap larger.
-        let all = [row(0), row(32), row(90)]
-        #expect(ReorderSlots.fill(all) == all)
-        #expect(ReorderSlots.fill([nil, nil]) == nil)
-        // One measured row and no neighbor: its own height is the step.
-        #expect(ReorderSlots.fill([row(10), nil])?.last?.minY == 40)
+        #expect(ReorderSlots.fill([0, 32, 90], fallbackPitch: 30) == [0, 32, 90])
+        #expect(ReorderSlots.fill([nil, nil], fallbackPitch: 30) == nil)
+        // One measured row and no neighbor: the fallback is the step.
+        #expect(ReorderSlots.fill([10, nil], fallbackPitch: 30) == [10, 40])
     }
 
     @Test func moveFavoriteBeforeAnother() {
