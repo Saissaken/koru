@@ -24,7 +24,7 @@ Every feature is also a set of [commands](COMMANDS.md).
 - Laid out like System Settings: a sidebar of panes with colored icons and a search field, and a
   scrolling grouped form, so every pane fits on small screens. The window resizes and remembers
   its size.
-- Panes: General (search engine), Appearance, Profiles, Performance, Features, Agents, Updates.
+- Panes: General (search engine, downloads), Appearance, Profiles, Performance, Features, Agents, Updates.
 - ⌘, opens it; `settings.open pane=agents` (or ⌘T **Settings**) jumps to a pane.
 - Back and forward in the toolbar (⌘[ and ⌘]) move through the panes you visited.
 
@@ -86,6 +86,15 @@ Every feature is also a set of [commands](COMMANDS.md).
   interrupted. Clearing the list never deletes files.
 - Agents can start, list and cancel downloads (`downloads.start` uses the profile's sign-ins).
   Their downloads don't open the panel. Opening or revealing files is user-only.
+- A failed or cancelled download shows a Resume button (⌘T "Resume Download", `downloads.resume`).
+  It continues where it stopped when WebKit kept the partial download in this launch, and
+  otherwise starts again from its address.
+- Settings › General › Download folder chooses where files go (`settings.downloadFolder`).
+  The folder picked in the panel stays allowed across launches (a security-scoped bookmark); a
+  path given by command works only where the sandbox already lets Koru write, and is refused
+  with an explanation otherwise. If the folder goes away, files go to Downloads.
+- "Ask where to save each file" (`settings.askWhereToSave`) opens a save panel for every download,
+  starting in the download folder. Agents' downloads never ask.
 - Only the page itself can download: a hidden frame can't drop files on you. macOS quarantines
   downloaded files, so Gatekeeper checks apps before they first open.
 

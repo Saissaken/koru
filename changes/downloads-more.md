@@ -1,0 +1,1 @@
+- New: Resume failed or cancelled downloads, choose the download folder, and optionally pick where to save each file.

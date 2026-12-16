@@ -214,4 +214,7 @@ background too.
 | `reader.toggle` | | Shows the page as a clean article, or the original again (⇧⌘R) |
 | `screenshot.capture` | `mode?`, `selector?`, `x?`, `y?`, `width?`, `height?`, `id?` | PNG to the clipboard (⇧⌘2): without `mode`, drag over an area or click an element; `area` (a rectangle in CSS pixels, or what's on screen), `element` (a CSS `selector`) or `page` |
 | `screenshot.copyPage` | `id?` | PNG of the whole scrolling page to the clipboard |
+| `downloads.resume` | `id` | Starts a failed or cancelled download again, from where it stopped when possible |
+| `settings.downloadFolder` | `path?` | The folder downloads go to; without `path`, a folder panel. A typed path must be one Koru may write to |
+| `settings.askWhereToSave` | `enabled?` | Whether each download asks where to save; toggles without `enabled` |
 | `commands.list` | | Every command with its argument schema (agents) |

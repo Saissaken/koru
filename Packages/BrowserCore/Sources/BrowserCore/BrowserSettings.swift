@@ -25,6 +25,10 @@ public struct BrowserSettings: Codable, Sendable, Equatable {
     public var confirmsQuit: Bool = true
     /// Two-finger swipe on the trackpad goes back and forward.
     public var swipesBetweenPages: Bool = true
+    /// Where downloads go. Nil means the Downloads folder.
+    public var downloadLocation: DownloadLocation?
+    /// Each download asks where to save its file, starting in the download folder.
+    public var asksWhereToSave: Bool = false
 
     public init() {}
 
@@ -40,5 +44,7 @@ public struct BrowserSettings: Codable, Sendable, Equatable {
         userAgents = (try? c.decodeIfPresent(UserAgentRules.self, forKey: .userAgents)) ?? d.userAgents
         confirmsQuit = (try? c.decodeIfPresent(Bool.self, forKey: .confirmsQuit)) ?? d.confirmsQuit
         swipesBetweenPages = (try? c.decodeIfPresent(Bool.self, forKey: .swipesBetweenPages)) ?? d.swipesBetweenPages
+        downloadLocation = (try? c.decodeIfPresent(DownloadLocation.self, forKey: .downloadLocation)) ?? d.downloadLocation
+        asksWhereToSave = (try? c.decodeIfPresent(Bool.self, forKey: .asksWhereToSave)) ?? d.asksWhereToSave
     }
 }

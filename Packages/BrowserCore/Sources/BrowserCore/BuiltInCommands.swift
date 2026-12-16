@@ -92,6 +92,10 @@ extension CommandID {
     // Screenshots
     public static let screenshotCapture: CommandID = "screenshot.capture"
     public static let screenshotCopyPage: CommandID = "screenshot.copyPage"
+    // Downloads: resume, and where files go
+    public static let downloadsResume: CommandID = "downloads.resume"
+    public static let settingsDownloadFolder: CommandID = "settings.downloadFolder"
+    public static let settingsAskWhereToSave: CommandID = "settings.askWhereToSave"
     // Help
     public static let commandsList: CommandID = "commands.list"
 }
@@ -318,6 +322,18 @@ extension CommandCatalog {
               keywords: ["screenshot", "capture", "full page", "whole page", "long", "scrolling", "picture", "image", "clipboard"],
               arguments: [.init("id", required: false, summary: "The tab id. Default: the current tab (an agent's own tab for agents).")],
               symbol: "doc.on.clipboard"),
+        // Downloads: resume, and where files go
+        .init(.downloadsResume, title: "Resume Download", summary: "Starts a failed or cancelled download again, from where it stopped when possible, otherwise from the start.",
+              keywords: ["retry", "restart", "continue", "again"],
+              arguments: [.init("id", summary: "The download id from downloads.list.")], symbol: "arrow.clockwise.circle"),
+        .init(.settingsDownloadFolder, title: "Download Folder…", summary: "Chooses the folder downloads are saved in. Without a path, asks with a folder panel.",
+              keywords: ["downloads", "folder", "save", "location", "destination"],
+              arguments: [.init("path", required: false, summary: "An absolute folder path, or ~/… . Default: choose in a panel.")],
+              symbol: "folder.badge.gearshape", availableToAgents: false),
+        .init(.settingsAskWhereToSave, title: "Ask Where to Save Downloads", summary: "Whether each download asks where to save its file.",
+              keywords: ["downloads", "save as", "ask", "location", "destination"],
+              arguments: [.init("enabled", .boolean, required: false, summary: "On or off. Default: the opposite of now.")],
+              symbol: "questionmark.folder", availableToAgents: false),
         // Help
         .init(.commandsList,
  title: "List Commands", summary: "Lists every command with its arguments.", symbol: "command",

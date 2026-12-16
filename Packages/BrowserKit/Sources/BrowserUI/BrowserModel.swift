@@ -18,6 +18,8 @@ public final class BrowserModel {
             try? settingsStore.save(settings)
             if settings.features != oldValue.features { applyFeatures() }
             WebEngine.userAgentRules = settings.userAgents
+            if settings.downloadLocation != oldValue.downloadLocation { applyDownloadLocation() }
+            downloadManager.asksWhereToSave = settings.asksWhereToSave
         }
     }
     /// Every optional feature the app was built with, on or off.
@@ -64,6 +66,8 @@ public final class BrowserModel {
 
     /// Numbers features show by a tab's address, by tab and feature.
     public internal(set) var pageBadges: [Tab.ID: [String: PageBadge]] = [:]
+    /// The chosen download folder while Koru holds its security-scoped access.
+    @ObservationIgnored var downloadFolderAccess: URL?
 
     @ObservationIgnored private var sessions: [Profile.ID: ProfileSession] = [:]
     @ObservationIgnored let directory: URL
@@ -98,6 +102,9 @@ public final class BrowserModel {
         }
         startHibernation()
         downloadManager.onChange = { [weak self] list in self?.downloadsDidChange(list) }
+        downloadManager.chooseDestination = { [weak self] suggested in await self?.askWhereToSave(suggested) }
+        downloadManager.asksWhereToSave = settings.asksWhereToSave
+        applyDownloadLocation()
         for feature in features { feature.attach(to: self) }
     }
 

@@ -60,7 +60,6 @@ together.
   entitlement; blocked until then.
 - Cookie banner rejection, per-site settings.
 - Trusted (native) input events for page tools, for sites that check `isTrusted`.
-- Downloads: resume a failed download, ask where to save, a setting for the folder.
 
 ## Done
 
@@ -89,6 +88,8 @@ together.
 - Website on GitHub Pages (`site/`, built with the release notes by `scripts/build-site.sh`).
 - Reader mode with Readability (`reader.toggle`, ⇧⌘R).
 - Ad blocker: about how many requests were blocked on the page, by the address (`adblock.status` `blockedOnPage`).
+- Downloads: resume (`downloads.resume`), a download folder (`settings.downloadFolder`) and
+  "Ask where to save each file" (`settings.askWhereToSave`).
 
 ## Not planned
 

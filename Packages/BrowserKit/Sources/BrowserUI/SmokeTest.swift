@@ -234,6 +234,23 @@ enum SmokeTest {
         try await model.run(CommandInvocation(.downloadsClear))
         try expect(model.downloads.items.isEmpty && FileManager.default.fileExists(atPath: page.path), "downloads.clear empties the list and keeps the files")
         model.showDownloads(false)
+
+        // Where files go: a folder Koru may write to works by path, a relative one is refused, the default resets.
+        let chosen = model.directory.appendingPathComponent("Chosen Downloads", isDirectory: true)
+        try FileManager.default.createDirectory(at: chosen, withIntermediateDirectories: true)
+        try await model.run(CommandInvocation(.settingsDownloadFolder, ["path": .string(chosen.path)]))
+        try expect(model.settings.downloadLocation != nil, "settings.downloadFolder sets a folder")
+        do {
+            try await model.run(CommandInvocation(.settingsDownloadFolder, ["path": .string("relative/folder")]))
+            try expect(false, "a relative download folder is refused")
+        } catch is CommandError {}
+        try await model.run(CommandInvocation(.settingsDownloadFolder, ["path": .string(model.downloadManager.defaultFolder.path)]))
+        try expect(model.settings.downloadLocation == nil, "the Downloads folder is the default again")
+        let asks = model.settings.asksWhereToSave
+        try await model.run(CommandInvocation(.settingsAskWhereToSave))
+        try expect(model.settings.asksWhereToSave != asks, "settings.askWhereToSave toggles")
+        try await model.run(CommandInvocation(.settingsAskWhereToSave, ["enabled": .boolean(false)]))
+        try expect(!model.settings.asksWhereToSave, "settings.askWhereToSave enabled=false turns it off")
     }
 
     /// The same commands agents use over MCP, and the command bar running them.
