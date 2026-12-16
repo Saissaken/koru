@@ -155,6 +155,18 @@ Every feature is also a set of [commands](COMMANDS.md).
 - Filters WebKit can't express (scriptlets, extended CSS, regex filters) are skipped. If WebKit
   refuses a rule, the part of the list holding it is dropped and the rest still blocks.
 
+## Cookie banners
+
+- Optional feature, on by default (Settings › Features, `features.toggle cookie-banners`).
+- Rejects cookie consent banners with [DuckDuckGo Autoconsent](https://github.com/duckduckgo/autoconsent)
+  (MPL-2.0, bundled with its license; rebuilt by `scripts/update-autoconsent.sh`). It clicks the
+  "reject" path when the banner has one and hides the banner when it doesn't. Also inside frames.
+- Runs in its own script world. Some consent tools can only be answered through their own page
+  API; for those Autoconsent asks Koru to run one of its fixed snippets in the page.
+- ⌘T **Reject or Allow Cookie Banners on This Site** (`cookieBanners.toggleForSite`) leaves a site
+  and its subdomains alone, for every profile, and reloads the page. `cookieBanners.status` lists
+  what was rejected since launch.
+
 ## Agents (MCP)
 
 - Claude, Claude Code and Codex connect from Settings › Agents or ⌘T **Connect …**, and then
@@ -165,11 +177,29 @@ Every feature is also a set of [commands](COMMANDS.md).
   gives agents a profile of their own: their tabs, cookies and sign-ins stay there, and yours
   stay out of reach. It keeps a ✦ in the profile switcher; **Follow** switches to it. Default:
   the active profile.
+- **Shared sign-ins.** Nothing is shared by default. Settings › Agents › **Sign-ins agents can
+  use** (or ⌘T **Share Sign-In with Agents** on the site, `agents.shareSignIn`) picks sites whose
+  cookies are copied from one of your profiles into the agents' profile, so agents are signed in
+  there and see nothing else. A site covers its subdomains (`github.com` covers `api.github.com`),
+  but not its parent domain: when a sign-in lives on the parent (Google's on `google.com`), share
+  that. The copy is refreshed when agents start working, when their profile changes and with
+  **Sync Now** (`agents.syncSignIns`); signing out in your profile signs them out at the next sync.
+  **Stop Sharing** (`agents.unshareSignIn`) deletes those cookies from the agents' profile. Only
+  you can share or stop sharing; no command returns cookie values. Only cookies are copied: local
+  storage and IndexedDB aren't, so a few sites that keep their sign-in there won't carry over.
+  The list lives in `SharedSignIns.json`; deleting a profile drops the sites shared from it.
 - Agents can find, click, type into and scroll page elements, and take screenshots, in their
-  background tabs, without taking focus or moving your view.
-- Agents never see what a password field holds. A few sites that reject synthetic clicks may not
-  respond to them, and content inside iframes is out of reach for now.
+  background tabs, without taking focus or moving your view. They reach inside iframes, also
+  from other sites (like cookie banners), and inside web components' open shadow roots.
+- Clicks and typing are real input where WebKit takes it, so sites that ignore made-up events
+  respond. Koru checks each one landed, and falls back to events made in the page otherwise.
+- Agents never see what a password field holds.
 - Local only, one token per app, revocable. Details: [COMMANDS.md › MCP server](COMMANDS.md#mcp-server).
+- **ChatGPT** connects from ⌘T **Connect ChatGPT** through a Cloudflare quick tunnel you start
+  in Terminal (`cloudflared`, no account). Koru copies the connector address, with a secret in
+  it, and Settings › Agents shows it with a warning: anyone with the address can control the
+  agent profile. Off by default; turns off after an hour, on quit, or with **Disconnect ChatGPT**.
+  Details: [COMMANDS.md › ChatGPT](COMMANDS.md#chatgpt).
 
 ## Command line
 
@@ -191,6 +221,21 @@ Every feature is also a set of [commands](COMMANDS.md).
 - Settings › Updates chooses **Stable** or **Nightly**.
 - Without an Apple Developer ID the app is signed ad-hoc; the release re-signs Sparkle the same
   way and launches the published zip before publishing it.
+
+## Site information (the lock)
+
+- The lock before the address shows the site's information; a click no longer opens the
+  address for editing. ⌘T "Site Information" (`site.info`) does the same.
+- The lock tells the connection apart: secure (HTTPS), partly secure (HTTPS page with HTTP
+  parts), **Not Secure** (plain HTTP, in orange) and **Not Private** (a certificate WebKit
+  refused, in red). Pages on this Mac or the local network show no warning.
+- The popover shows who the certificate was issued to and by, and until when; "Show
+  Certificate" opens the system certificate viewer (`site.certificate`).
+- It counts the site's cookies in this profile and clears its cookies and data after asking
+  (`site.clearData`). It switches the ad blocker for the site and shows when the site uses the
+  camera or microphone.
+- Invalid certificates are always refused; there's no way to continue anyway.
+- Agents get the same facts from `site.info`, and can only open `http` and `https` addresses.
 
 ## Site permissions
 
@@ -229,6 +274,8 @@ Every feature is also a set of [commands](COMMANDS.md).
   when opened, so heavy sites aren't asked for the page again and again. Links to other apps (mailto:, zoommtg:...) open those apps.
 
 ## Privacy and security
+
+- How the app is protected, and what's missing: [SECURITY.md](SECURITY.md).
 
 - App Sandbox and hardened runtime. No telemetry, no account, no server of our own.
 - Pages can't open windows without a click; non-web content isn't displayed.

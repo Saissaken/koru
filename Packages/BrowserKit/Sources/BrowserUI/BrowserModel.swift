@@ -34,11 +34,15 @@ public final class BrowserModel {
         didSet { if agentAccess != oldValue { try? agentAccessStore.save(agentAccess) } }
     }
     @ObservationIgnored private let agentAccessStore: JSONFileStore<AgentAccess>
+    /// ChatGPT's access over the internet. Never saved, so quitting turns it off.
+    public internal(set) var remoteAccess = RemoteAccess()
     /// The version of a downloaded update waiting for a restart; nil when there is none.
     public internal(set) var updateReady: String?
     @ObservationIgnored var restartToUpdate: (@MainActor () -> Void)?
     /// "What's new" lines on screen, after an update or from ⌘T. Empty when hidden.
     public internal(set) var whatsNew: [ReleaseNotes.Item] = []
+    /// The site information popover by the lock, open from a click or ⌘T "Site Information".
+    public var isSiteInfoShown = false
     /// The release page for this build, linked from "What's new".
     @ObservationIgnored public internal(set) var releaseURL: URL?
     @ObservationIgnored var currentNotes: [ReleaseNotes.Item] = []
@@ -62,6 +66,11 @@ public final class BrowserModel {
     @ObservationIgnored private let shortcutsStore: JSONFileStore<Shortcuts>
     /// Called when shortcuts change, so the menus can show the new keys.
     @ObservationIgnored var shortcutsDidChange: (@MainActor (Shortcuts) -> Void)?
+    /// Sites whose sign-ins are copied into the agent profile. Empty until the user shares one.
+    public internal(set) var sharedSignIns: SharedSignIns {
+        didSet { if sharedSignIns != oldValue { try? sharedSignInsStore.save(sharedSignIns) } }
+    }
+    @ObservationIgnored private let sharedSignInsStore: JSONFileStore<SharedSignIns>
 
     /// Every download, newest first, for the panel and `downloads.list`.
     public internal(set) var downloads = DownloadList()
@@ -98,6 +107,8 @@ public final class BrowserModel {
         siteRules = siteRulesStore.load() ?? SiteProfileRules()
         shortcutsStore = JSONFileStore(url: storageDirectory.appendingPathComponent("Shortcuts.json"))
         shortcuts = shortcutsStore.load() ?? Shortcuts()
+        sharedSignInsStore = JSONFileStore(url: storageDirectory.appendingPathComponent("SharedSignIns.json"))
+        sharedSignIns = sharedSignInsStore.load() ?? SharedSignIns()
         let loaded = profilesStore.load()
         profiles = loaded ?? ProfileList()
         if loaded == nil {
@@ -255,6 +266,7 @@ public final class BrowserModel {
         }
         profiles.remove(id)
         siteRules.removeRules(for: id)
+        sharedSignIns.removeSites(from: id)
         try? FileManager.default.removeItem(at: profileDirectory(id))
         try? await WKWebsiteDataStore.remove(forIdentifier: id)
     }

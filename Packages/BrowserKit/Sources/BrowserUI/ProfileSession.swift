@@ -69,6 +69,7 @@ public final class ProfileSession {
         if initial != nil { scheduleSave() }
         if let initialLibrary { try? libraryStore.save(initialLibrary) }
         connectNotifications()
+        PageController.installAgentTools(in: userContentController)
     }
 
     // MARK: Pages
@@ -333,13 +334,17 @@ public final class ProfileSession {
     func install(_ features: [any BrowserFeature]) async {
         userContentController.removeAllUserScripts()
         userContentController.removeAllContentRuleLists()
+        userContentController.removeAllScriptMessageHandlers()
+        // Koru's own notifications bridge goes back first, then each feature's.
+        notifications.installHandler(in: userContentController)
         userContentController.addUserScript(NotificationBridge.userScript)
         for feature in features { await feature.install(in: userContentController) }
+        PageController.installAgentTools(in: userContentController)
     }
 
-    /// Scripts features installed, not counting Koru's own notifications script.
+    /// Scripts features installed, not counting Koru's own notifications script or the one agents' page tools use.
     var installedScriptCount: Int {
-        userContentController.userScripts.filter { $0.source != NotificationBridge.userScript.source }.count
+        userContentController.userScripts.filter { $0.source != NotificationBridge.userScript.source && !PageController.isAgentScript($0) }.count
     }
 
     /// Releases every page. Used before the profile's data is deleted.

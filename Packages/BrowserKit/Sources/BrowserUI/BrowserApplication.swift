@@ -11,6 +11,7 @@ public final class BrowserApplication: NSObject, NSApplicationDelegate {
     private var settingsController: SettingsWindowController?
     private var updater: Updater?
     private var agentServer: AgentServer?
+    private var remoteAgentServer: RemoteAgentServer?
     private var lastChannel: UpdateChannel?
 
     private let features: [any BrowserFeature]
@@ -38,6 +39,7 @@ public final class BrowserApplication: NSObject, NSApplicationDelegate {
         #endif
         let model = BrowserModel(storageDirectory: storage, features: features, downloadsFolder: downloadsFolder)
         self.model = model
+        remoteAgentServer = RemoteAgentServer(model: model)
         NSApp.mainMenu = MainMenu.make(appName: Self.appName)
         MainMenu.apply(model.shortcuts, to: NSApp.mainMenu)
         model.shortcutsDidChange = { MainMenu.apply($0, to: NSApp.mainMenu) }
@@ -145,6 +147,10 @@ public final class BrowserApplication: NSObject, NSApplicationDelegate {
         model.handle(.agentsConnect) { [weak self] invocation in
             let raw = invocation.string("client") ?? ""
             guard let kind = AgentClientKind(rawValue: raw) else { throw CommandError.invalidValue("client", raw) }
+            if kind == .chatGPT {
+                guard let remote = self?.remoteAgentServer else { throw CommandError.unavailable("ChatGPT can't connect in this build.") }
+                return await remote.connect(window: self?.windowController?.window)
+            }
             return try await AgentConnect.connect(kind, model: model, window: self?.windowController?.window)
         }
         model.handle(.updatesCheck) { [weak self] _ in

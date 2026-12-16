@@ -42,8 +42,14 @@ jobs:
           python3 -I scripts/release_notes.py lines RELEASE_NOTES.md > shipped.txt
           python3 -I scripts/release_notes.py stamp RELEASE_NOTES.md "${{ github.run_number }}" shipped.txt
           cat shipped.txt
+      - name: Cache Swift packages
+        uses: actions/cache@v4
+        with:
+          path: build/SourcePackages
+          key: spm-${{ runner.os }}-${{ hashFiles('Packages/**/Package.swift', 'Packages/**/Package.resolved', 'project.yml') }}
+          restore-keys: spm-${{ runner.os }}-
       - name: Install XcodeGen
-        run: brew install xcodegen
+        run: HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1 brew install xcodegen
       - name: Generate project
         run: xcodegen generate
       - name: Build Release
