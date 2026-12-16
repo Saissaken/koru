@@ -570,9 +570,18 @@ enum SmokeTest {
         try expect(model.celebrations == before + 1, "the first launch after an update throws confetti")
         try expect(model.whatsNew.count == 4, "the update's lines show in What's New")
         try expect(model.currentRelease?.date == "2026-12-16", "What's New knows the build's date")
+        try await Task.sleep(for: .milliseconds(300))
+        if ConfettiView.isAllowed {
+            try expect(ConfettiView.bursts == 1, "the window plays the confetti")
+        } else {
+            try expect(ConfettiView.bursts == 0, "with Reduce Motion on, no confetti")
+            // Play it anyway, only here, so the screenshot shows it.
+            ConfettiView.playsWithReduceMotion = true
+            model.celebrate()
+            try await waitUntil("the window plays the confetti") { ConfettiView.bursts == 1 }
+            ConfettiView.playsWithReduceMotion = false
+        }
         try await Task.sleep(for: .milliseconds(900))
-        say("    Reduce Motion is \(ConfettiView.isAllowed ? "off" : "on")")
-        try expect(ConfettiView.bursts == 1 || !ConfettiView.isAllowed, "the window plays the confetti")
         screenshot("whats-new-confetti")
         try await Task.sleep(for: .milliseconds(3500))
         screenshot("whats-new-card")

@@ -7,7 +7,9 @@ import QuartzCore
 @MainActor
 final class ConfettiView: NSView {
     /// When the system asks for less motion, nothing plays.
-    static var isAllowed: Bool { !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
+    static var isAllowed: Bool { playsWithReduceMotion || !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
+    /// The smoke test turns this on to picture the confetti on a Mac that has Reduce Motion on.
+    static var playsWithReduceMotion = false
 
     private var waiting = false
     /// Bursts played since launch, for the smoke test.
