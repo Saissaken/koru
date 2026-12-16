@@ -7,6 +7,12 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 149
+_2026-12-16_
+
+- New: Picture in Picture. Press ⌃⌘P, or find it in ⌘T, to float the video you're watching in its own window. Press it again to put it back.
+- New: Search shortcuts in ⌘T: type "yt cats" to search YouTube or "gh koru" for GitHub. Add your own in Settings › General.
+
 ## 148
 _2026-12-16_
 
