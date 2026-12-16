@@ -45,7 +45,7 @@ final class ReorderState<ID: Hashable> {
     func ended() {
         guard dragging != nil else { return }
         Haptics.tap(.levelChange)
-        withAnimation(Self.motion(.spring(duration: 0.25, bounce: 0.2))) {
+        withAnimation(Self.motion(Motion.standard)) {
             dragging = nil
             offset = .zero
         }
@@ -112,7 +112,7 @@ private struct Reorderable<ID: Hashable>: ViewModifier {
         content
             .scaleEffect(lifted ? 1.03 : 1)
             .shadow(color: .black.opacity(lifted ? 0.16 : 0), radius: lifted ? 6 : 0, y: lifted ? 2 : 0)
-            .animation(.spring(duration: 0.25, bounce: 0.3), value: lifted)
+            .motion(Motion.quick, value: lifted)
             .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(space)) } action: { state.frames[id] = $0 }
             .offset(lifted ? state.offset : .zero)
             .zIndex(lifted ? 1 : 0)

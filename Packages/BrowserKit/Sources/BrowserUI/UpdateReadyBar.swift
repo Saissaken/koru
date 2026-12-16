@@ -29,7 +29,7 @@ struct UpdateReadyBar: View {
             }
             .buttonStyle(.plain)
             .help("Koru installs the update when you quit. Click to restart now.")
-            .transition(.opacity)
+            .transition(.card(from: .bottom))
         }
     }
 }
