@@ -1,7 +1,9 @@
 # Benchmarks: Koru against other Mac browsers
 
 Koru against every browser reviews compare (Safari, Chrome, Firefox, Edge, Brave, Arc, Dia, Zen,
-Helium, Orion, Vivaldi, Opera and DuckDuckGo), measured the way reviews measure them: Speedometer 3.1,
+Helium, Orion, Vivaldi, Opera and DuckDuckGo) and the small Mac browsers people try instead of
+Arc (Search, Crest, Nook, Cra, Ardia, Zigzag, YAB, Phi and Meridian), measured the way reviews
+measure them: Speedometer 3.1,
 JetStream 3, MotionMark 1.3, memory with 40 tabs, and battery. A scheduled workflow runs them every
 week on the same macOS machine and publishes the numbers here and on the
 [website](https://saissaken.github.io/koru/docs/browser-benchmarks/).
@@ -70,8 +72,9 @@ can open one by hand in any browser; the score prints in Terminal.
 - **Every Sunday at 05:37 UTC** and by hand (Actions › Browser benchmarks › Run workflow). One
   job per browser, at most 4 at a time, about 25 minutes each. Each job installs one browser:
   the latest Koru build from Releases, the others with Homebrew (`bench.py install`). A last job
-  merges the reports (`bench.py merge`). The browsers are the tier 1 list in `bench.py`
-  (`bench.py list`); smaller Mac browsers (tier 2) and AI browsers (tier 3) come next.
+  merges the reports (`bench.py merge`). The browsers are tiers 1 and 2 in `bench.py`
+  (`bench.py list --tier 2`): what reviews compare, then small Mac browsers. AI browsers (tier 3)
+  come next. An app whose name isn't the browser's is found through its Homebrew cask.
 - It commits the results to this file and `benchmarks/browsers.json` (`[skip ci]`), then
   starts the website's Pages workflow, which builds its page from this file.
 - **Never on pull requests.** It holds macOS runners for about an hour and a half, and releases
