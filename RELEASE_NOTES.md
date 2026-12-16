@@ -7,6 +7,13 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 162
+_2026-12-16_
+
+- New: Containers. Open a tab with sign-ins of its own, so two accounts of the same site sit side by side in one profile (⌘T › Open in New Container).
+- New: When Koru blocks a pop-up, an icon by the address lets you open it or always allow pop-ups on that site.
+- Improved: Choosing a file to upload shows only the kinds of files the site accepts.
+
 ## 161
 _2026-12-16_
 
