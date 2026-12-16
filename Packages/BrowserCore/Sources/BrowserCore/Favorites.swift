@@ -27,19 +27,59 @@ public struct Favorite: Identifiable, Hashable, Codable, Sendable {
     }
 }
 
+/// A saved page with its folder, brought over from another browser.
+public struct Bookmark: Identifiable, Hashable, Codable, Sendable {
+    public var url: URL
+    public var title: String
+    /// Like "Bookmarks Bar / Recipes". Nil at the top level.
+    public var folder: String?
+    public var addedAt: Date?
+
+    public var id: String { (folder ?? "") + "\n" + url.absoluteString }
+
+    public init(url: URL, title: String, folder: String? = nil, addedAt: Date? = nil) {
+        self.url = url
+        self.title = title
+        self.folder = folder
+        self.addedAt = addedAt
+    }
+}
+
 /// What a profile keeps besides its open tabs.
 public struct ProfileLibrary: Codable, Sendable, Equatable {
     public static let maxFavorites = 12
+    public static let maxBookmarks = 20_000
 
     public private(set) var favorites: [Favorite] = []
+    public private(set) var bookmarks: [Bookmark] = []
 
-    public init(favorites: [Favorite] = []) {
+    public init(favorites: [Favorite] = [], bookmarks: [Bookmark] = []) {
         self.favorites = Array(favorites.prefix(Self.maxFavorites))
+        addBookmarks(bookmarks)
     }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        self.init(favorites: (try? c.decodeIfPresent([Favorite].self, forKey: .favorites)) ?? [])
+        self.init(favorites: (try? c.decodeIfPresent([Favorite].self, forKey: .favorites)) ?? [],
+                  bookmarks: (try? c.decodeIfPresent([Bookmark].self, forKey: .bookmarks)) ?? [])
+    }
+
+    /// Adds bookmarks in order, skipping any already there (same folder and address).
+    public mutating func addBookmarks(_ new: [Bookmark]) {
+        var known = Set(bookmarks.map(\.id))
+        for bookmark in new where bookmarks.count < Self.maxBookmarks && known.insert(bookmark.id).inserted {
+            bookmarks.append(bookmark)
+        }
+    }
+
+    /// Bookmarks whose title, address or folder contain the text; all of them for empty text.
+    public func searchBookmarks(_ query: String, limit: Int = 50) -> [Bookmark] {
+        let text = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else { return Array(bookmarks.prefix(limit)) }
+        let matches = { (field: String) in field.range(of: text, options: [.caseInsensitive, .diacriticInsensitive]) != nil }
+        return Array(bookmarks.lazy.filter { bookmark in
+            matches(bookmark.title) || matches(bookmark.url.absoluteString) || matches(bookmark.folder ?? "")
+        }.prefix(limit))
     }
 
     public func isFavorite(_ url: URL?) -> Bool { favorites.contains { $0.matches(url) } }

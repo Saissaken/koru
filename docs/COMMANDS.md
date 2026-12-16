@@ -293,8 +293,13 @@ koru shortcuts.reset                                                 # every com
 | `page.console` | `id?`, `level?`, `limit?`, `clear?` | A tab's latest console lines and uncaught errors as JSON (agents: their own tab) |
 | `dev.showConsole` | | Opens the Web Inspector at its console (⌥⌘C, you only) |
 | `dev.emptyCaches` | | Removes the profile's cached pages and files; cookies stay (⌥⌘E, you only) |
+| `app.feedback` | `kind?`, `text?`, `title?` | Without text, shows the feedback form; with text, opens GitHub filled in: `bug` an issue, `idea` or `other` a discussion. Agents get the address as JSON |
 | `adblock.toggleForSite` | `site?`, `enabled?` | Blocks or allows ads on a site; default the current one |
 | `adblock.status` | | Lists, rule count, current site and allowed sites (agents) |
+| `darkPages.toggleForSite` | `site?`, `enabled?` | Draws a site dark or as it is from now on; default the current one, the opposite of now (⇧⌘D) |
+| `darkPages.resetSite` | `site?` | Forgets a site's choice, so the automatic setting decides again |
+| `darkPages.auto` | `enabled?` | Turns automatic darkening of light pages on or off |
+| `darkPages.status` | | Whether the page is dark and why, the setting and every site's choice (agents) |
 | `permissions.list` | | Sites of the active profile and what each may use (agents) |
 | `permissions.set` | `permission`, `decision?`, `site?` | Allows, blocks (`deny`) or resets (`ask`) `camera`, `microphone`, `location` or `notifications` for a site; default the current one, toggled |
 | `permissions.reset` | `site?` | Forgets every choice for a site, so it asks again |
@@ -318,6 +323,10 @@ koru shortcuts.reset                                                 # every com
 | `site.clearData` | | Deletes the current site's cookies and data in this profile, then reloads |
 | `cookieBanners.toggleForSite` | `site?`, `enabled?` | Rejects or leaves cookie banners on a site; default the current one |
 | `cookieBanners.status` | | Recent banners, current site and skipped sites (agents) |
+| `import.sources` | | Browsers on this Mac to import from (Arc, Chrome, Safari), with spaces and profiles, as JSON (you only) |
+| `import.arc` | `spacesAs?`, `signIns?` | Arc's spaces as profiles (or `spacesAs=folders`), pinned tabs with folders, open tabs, favorites, history, bookmarks and sign-ins (you only) |
+| `import.chrome` | `signIns?` | Each Chrome profile as a Koru profile with history, bookmarks and sign-ins (you only) |
+| `import.safari` | `signIns?` | Safari's history, bookmarks, Reading List and sign-ins as a profile; needs Full Disk Access (you only) |
 | `commands.list` | | Every command with its argument schema (agents) |
 | `page.findText` | `text?`, `id?` | Shows the find bar (⌘F); with `text`, answers whether the page has it (agents: in their tab, no find bar) |
 | `page.findNext` | | Next match of the find bar (⌘G) |

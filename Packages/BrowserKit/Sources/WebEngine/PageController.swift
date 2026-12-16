@@ -242,11 +242,11 @@ public final class PageController: NSObject {
         }
     }
 
-    /// Runs a script in the page's own world and returns its result as text. For page features
+    /// Runs a script in the page's own world, or another one, and returns its result as text. For page features
     /// like notifications, which must talk to the page's scripts, and for tests.
-    public func pageValue(_ script: String, arguments: [String: String] = [:]) async -> String? {
+    public func pageValue(_ script: String, arguments: [String: String] = [:], in world: WKContentWorld = .page) async -> String? {
         await withCheckedContinuation { (continuation: CheckedContinuation<String?, Never>) in
-            webView.callAsyncJavaScript(script, arguments: arguments, in: nil, in: .page) { result in
+            webView.callAsyncJavaScript(script, arguments: arguments, in: nil, in: world) { result in
                 MainActor.assumeIsolated {
                     switch result {
                     case .success(let value): continuation.resume(returning: value is NSNull ? nil : "\(value)")

@@ -19,7 +19,11 @@ struct SidebarView: View {
                 let listed = model.listedTabs
                 let order = listed.map(\.id)
                 VStack(spacing: 2) {
-                    ForEach(listed) { tab in
+                    ForEach(Array(listed.enumerated()), id: \.element.id) { index, tab in
+                        // Tabs brought over from Arc keep their folders: a header above each group.
+                        if let folder = tab.folder, index == 0 || listed[index - 1].folder != folder {
+                            TabFolderHeader(title: folder)
+                        }
                         TabRow(
                             tab: tab,
                             state: model.state(of: tab.id),
@@ -47,6 +51,7 @@ struct SidebarView: View {
             .scrollIndicators(.never)
             // Koru talks to you here, at the bottom of the sidebar, never over the page.
             WhatsNewCard(model: model)
+            ImportCard(model: model)
             AgentStatusBar(model: model)
             UpdateReadyBar(model: model)
             ProfileSwitcher(model: model)
@@ -59,6 +64,7 @@ struct SidebarView: View {
         .background { if model.isPrivate { Color.indigo.opacity(0.1).ignoresSafeArea() } }
         .animation(.spring(duration: 0.35, bounce: 0.15), value: model.whatsNew)
         .animation(.spring(duration: 0.35, bounce: 0.15), value: model.updateReady)
+        .animation(.spring(duration: 0.35, bounce: 0.15), value: model.importOffer)
     }
 }
 

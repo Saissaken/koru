@@ -67,6 +67,8 @@ enum MainMenu {
             command("Zoom Out", #selector(BrowserWindowController.zoomOutPage(_:)), .pageZoomOut),
             command("Actual Size", #selector(BrowserWindowController.actualSizePage(_:)), .pageActualSize),
             .separator(),
+            command("Dark Mode for This Site", #selector(BrowserWindowController.toggleDarkModeForSite(_:)), .darkPagesToggleForSite),
+            .separator(),
             item("Enter Full Screen", #selector(NSWindow.toggleFullScreen(_:)), "f", [.command, .control]),
         ]))
         main.addItem(submenu("History", [
@@ -82,6 +84,12 @@ enum MainMenu {
         ])
         NSApp.windowsMenu = window.submenu
         main.addItem(window)
+        let help = submenu("Help", [
+            command("Send Feedback…", #selector(BrowserWindowController.sendFeedback(_:)), .appFeedback),
+            command("What's New", #selector(BrowserWindowController.showReleaseNotes(_:)), .appWhatsNew),
+        ])
+        NSApp.helpMenu = help.submenu
+        main.addItem(help)
         return main
     }
 

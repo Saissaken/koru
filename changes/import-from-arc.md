@@ -1,0 +1,2 @@
+- New: Import from Arc. Your spaces, pinned tabs and folders, favorites, history and sign-ins come over in one click, from the sidebar or ⌘T.
+- New: Import from Chrome and Safari: history, bookmarks and sign-ins.

@@ -140,9 +140,24 @@ jobs:
             grep -v -E "^\s*(cd |export |/Applications/Xcode|builtin-|CompileSwift|SwiftDriver|Ld |CodeSign|ProcessInfoPlistFile|CopySwiftLibs)" build.log | tail -60
             exit 1
           fi
+      - name: Serve a bad certificate on this Mac (the smoke test must not depend on the internet for it)
+        run: |
+          mkdir -p "$RUNNER_TEMP/badcert" && cd "$RUNNER_TEMP/badcert"
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj "/CN=127.0.0.1" -keyout key.pem -out cert.pem 2>/dev/null
+          cat > serve.py <<'PY'
+          import http.server, ssl
+          server = http.server.HTTPServer(("127.0.0.1", 8443), http.server.SimpleHTTPRequestHandler)
+          context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+          context.load_cert_chain("cert.pem", "key.pem")
+          server.socket = context.wrap_socket(server.socket, server_side=True)
+          server.serve_forever()
+          PY
+          nohup python3 -I serve.py > serve.log 2>&1 &
+          for i in $(seq 1 20); do nc -z 127.0.0.1 8443 && exit 0; sleep 0.5; done
+          cat serve.log; exit 1
       - name: Smoke test (runs the real app)
         timeout-minutes: 6
-        run: build/Build/Products/Debug/Koru.app/Contents/MacOS/Koru -SmokeTest YES
+        run: build/Build/Products/Debug/Koru.app/Contents/MacOS/Koru -SmokeTest YES -SmokeBadCertificateURL https://127.0.0.1:8443/
       - name: App icon is in the bundle
         run: |
           APP=build/Build/Products/Debug/Koru.app

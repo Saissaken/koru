@@ -81,6 +81,10 @@ extension BrowserModel {
             return try .json(profileSession.history.search(invocation.string("query") ?? "", limit: limit))
         case .permissionsList where isPrivate:
             return try .json(profileSession.permissions.infos)
+        case .appFeedback:
+            // Agents get the filled-in address to hand to the person; nothing opens on screen.
+            guard let feedback = try feedback(from: invocation) else { throw CommandError.missingArgument("text") }
+            return try .json(FeedbackInfo(feedback))
         case .downloadsStart:
             return try await runDownloads(invocation, in: agentSession, showPanel: false)
         case .siteInfo:
