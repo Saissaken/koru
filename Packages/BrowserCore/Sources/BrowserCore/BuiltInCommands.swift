@@ -97,6 +97,9 @@ extension CommandID {
     public static let agentsUnshareSignIn: CommandID = "agents.unshareSignIn"
     public static let agentsSharedSignIns: CommandID = "agents.sharedSignIns"
     public static let agentsSyncSignIns: CommandID = "agents.syncSignIns"
+    // Agents: shared tabs
+    public static let agentsShareTab: CommandID = "agents.shareTab"
+    public static let agentsUnshareTab: CommandID = "agents.unshareTab"
     // App
     public static let appWhatsNew: CommandID = "app.whatsNew"
     public static let appReleaseNotes: CommandID = "app.releaseNotes"
@@ -426,6 +429,17 @@ extension CommandCatalog {
         .init(.agentsSyncSignIns, title: "Sync Agent Sign-Ins",
               summary: "Copies the shared sites' sign-ins into the agent profile again, so agents see the same sign-ins as you. Answers with counts only.",
               keywords: ["agent", "ai", "update", "login", "cookies"], symbol: "arrow.triangle.2.circlepath"),
+        // Agents: shared tabs
+        .init(.agentsShareTab, title: "Share Tab with Agents",
+              summary: "Lets agents read, click and type in one of your tabs. Agents only use the tabs they opened and the ones you share. Default: the current tab.",
+              keywords: ["agent", "ai", "share", "tab", "claude", "allow"],
+              arguments: [.init("id", required: false, summary: "The tab id. Default: the current tab.")],
+              symbol: "rectangle.badge.person.crop", availableToAgents: false),
+        .init(.agentsUnshareTab, title: "Stop Sharing Tab with Agents",
+              summary: "Takes a tab back from agents, also one an agent opened. Default: the current tab.",
+              keywords: ["agent", "ai", "unshare", "tab", "revoke"],
+              arguments: [.init("id", required: false, summary: "The tab id. Default: the current tab.")],
+              symbol: "rectangle.badge.minus", availableToAgents: false),
         // App
         .init(.appWhatsNew, title: "What's New", summary: "Shows what this version of Koru brings, and returns it as text.",
               keywords: ["release notes", "changelog", "version", "update"], symbol: "sparkles.rectangle.stack"),

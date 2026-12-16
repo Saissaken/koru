@@ -237,6 +237,11 @@ Every feature is also a set of [commands](COMMANDS.md).
   Those tabs, and the popups they open, run at full speed while off screen; your own background
   tabs stay throttled by WebKit to save battery.
 - **Follow** shows what the agent does, live. **Stop** pauses it until you resume.
+- **Only their tabs.** Agents see and use only the tabs they opened (and the pages those open)
+  and the tabs you hand them with ⌘T **Share Tab with Agents** (`agents.shareTab`). Your other
+  tabs don't appear in `tabs.list`, and reading, clicking or typing in them is refused, so a page
+  that tricks an agent can't reach your signed-in tabs. **Stop Sharing Tab with Agents** takes a
+  tab back. Closing a tab ends its sharing.
 - **Several agents at once.** Each connection gets its own tab, so Claude Code and Codex (or two
   Claude Code windows) work side by side without stepping on each other. The line above the
   profiles says "2 agents working"; **Follow** shows the one that acted last; **Stop** pauses all.
