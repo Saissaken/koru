@@ -43,7 +43,11 @@ public final class BrowserWindowController: NSWindowController, NSWindowDelegate
         updateWindowButtons()
         registerCommands()
         listenForShortcuts()
-        if model.tabs.isEmpty { model.newTab() }
+        if !model.settings.hasCompletedOnboarding {
+            model.showOnboarding()
+        } else if model.tabs.isEmpty {
+            model.newTab()
+        }
     }
 
     /// Runs the command a key press is bound to, before the page or a field sees the key.
@@ -56,7 +60,8 @@ public final class BrowserWindowController: NSWindowController, NSWindowDelegate
     }
 
     private func runShortcut(for event: NSEvent) -> Bool {
-        guard let window, event.window === window, window.attachedSheet == nil,
+        // The welcome tour takes Return and Escape itself; no command runs behind it.
+        guard let window, event.window === window, window.attachedSheet == nil, model.onboarding == nil,
               let chord = KeyChord(event: event), let invocation = model.shortcuts.invocation(for: chord)
         else { return false }
         if invocation.id == .tabsClose, model.tabs.isEmpty {
@@ -160,6 +165,8 @@ public final class BrowserWindowController: NSWindowController, NSWindowDelegate
     @objc public func swapSplitView(_ sender: Any?) { run(.splitSwap) }
     @objc public func focusOtherSplitSide(_ sender: Any?) { run(.splitFocusOther) }
     @objc public func newProfile(_ sender: Any?) { run(.profilesNew) }
+    @objc public func nextProfile(_ sender: Any?) { run(.profilesNext) }
+    @objc public func previousProfile(_ sender: Any?) { run(.profilesPrevious) }
     @objc public func switchProfileByPosition(_ sender: NSMenuItem) {
         model.perform(CommandInvocation(.profilesSwitchPosition, ["position": .integer(sender.tag + 1)]))
     }

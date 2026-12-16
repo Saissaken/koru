@@ -31,6 +31,8 @@ public struct BrowserSettings: Codable, Sendable, Equatable {
     public var naturalLanguageCommands: Bool = true
     /// `http://` addresses are tried over HTTPS first. See `HTTPSUpgrade`.
     public var upgradesToHTTPS: Bool = true
+    /// The welcome tour has been seen or skipped. A clean install starts without it.
+    public var hasCompletedOnboarding: Bool = false
 
     public init() {}
 
@@ -49,5 +51,7 @@ public struct BrowserSettings: Codable, Sendable, Equatable {
         searchesByMeaning = (try? c.decodeIfPresent(Bool.self, forKey: .searchesByMeaning)) ?? d.searchesByMeaning
         naturalLanguageCommands = (try? c.decodeIfPresent(Bool.self, forKey: .naturalLanguageCommands)) ?? d.naturalLanguageCommands
         upgradesToHTTPS = (try? c.decodeIfPresent(Bool.self, forKey: .upgradesToHTTPS)) ?? d.upgradesToHTTPS
+        // Settings saved before the tour existed belong to someone who already uses Koru: no tour.
+        hasCompletedOnboarding = (try? c.decodeIfPresent(Bool.self, forKey: .hasCompletedOnboarding)) ?? true
     }
 }

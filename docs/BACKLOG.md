@@ -9,6 +9,11 @@ adds, because everything must work from the command bar and for agents
 From [ARCHITECTURE_REVIEW.md](ARCHITECTURE_REVIEW.md) (plans in its section 4) and
 [PERFORMANCE.md](PERFORMANCE.md). Big refactors wait until few PRs are open.
 
+- **Performance audit** ([audits/PERFORMANCE_AUDIT.md](audits/PERFORMANCE_AUDIT.md), 22 findings ranked
+  by impact). Round 1 (in progress): page-load ticks no longer rewrite tabs and history, memory
+  pressure and a 30-awake-tab cap, quieter timers. Next: session save off main (P3), sidebar with
+  500 tabs (P6), agents' tabs throttled again (P7), Dark Reader only in dark mode (P9).
+
 - **Opening a page in a new tab got 2× slower** (`app.commandBar.openURL.toLoaded` 311 → 767 ms
   on CI). Started: a new tab's page now starts loading at once instead of when the window next
   lays it out, and `app.tab.new.toLoaded.featuresOff` / `.without.<feature>` / `.sidebarHidden`
@@ -23,12 +28,18 @@ From [ARCHITECTURE_REVIEW.md](ARCHITECTURE_REVIEW.md) (plans in its section 4) a
 - **Command specs (AR-01, AR-02, AR-03).** One spec per command with its own `run`; agent rules
   from the context, not a second switch. Then the missing commands (`page.stop`, profile rename
   and delete, revoke one agent). Start when no command PR is open.
-- **Saving (AR-06).** One debounced, off-main save coordinator with a schema version; never
+- **Saving (AR-06).** Done (2026-12): the session, history and tab histories are encoded on the
+  main thread and written by `BackgroundFileWriter` (one write a file, last one wins, flushed on
+  quit); tab histories are one file a tab, written only when they change and read lazily. Left:
+  move settings, profiles, library and permissions to the same writer, a schema version; never
   replace an unreadable `Profiles.json`; keep the readable tabs when one is bad.
 - **Finer observation (AR-05).** Page-load progress must not rebuild the window layout or every
   sidebar row.
 - **Split BrowserModel (AR-09)**, then **FeatureKit extension points and ad-block rules out of
   core (AR-10, AR-11)**, then **more than one window (AR-08)**.
+- **UX audit ([audits/UX_AUDIT.md](audits/UX_AUDIT.md)).** 40 findings ranked P0–P2. Next:
+  Import and default browser inside the welcome tour once #55 and #36 land (UX-01), error page actions (UX-10), recently closed kept across
+  launches (UX-11), Help menu and fuller menus (UX-17), fuzzy ⌘T ranking (UX-18).
 - **Localization pipeline (AR-04).** String Catalog, `defaultLocalization`, `bundle: .module`.
 - **Small fixes that touch no busy files:** AR-07, AR-14, AR-15, AR-16, AR-20, AR-23, AR-24,
   AR-26, duplications D1-D5 and D13.
@@ -93,6 +104,10 @@ together.
   (`search.meaning`, `search.meaningStatus`). Next: tune the thresholds from the `-Benchmark`
   quality numbers (`app.semantic.*`), then index open tabs that aren't in history. Private
   windows are never indexed.
+- **Arc gesture parity, the rest** (bugs, from comparing with Arc): drag a tab onto a profile
+  icon to move it there (`tabs.moveToProfile`); drag a favorite down into the list to remove it;
+  ⌘-click Back or Forward opens it in a new tab and ⌘-click Reload duplicates; middle-click a tab
+  closes it; tabs animate when they close; hovering a favorite shows its title sooner.
 - **Gaps before 1.0**, from [FEATURE_GAPS.md](FEATURE_GAPS.md): certificate error "visit anyway", crash banner polish. Checklist: [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md).
 - **Developer tools, the rest:** responsive design mode (page at iPhone and iPad sizes,
   `dev.responsive`), disable caches while the inspector is open, network log for agents.
@@ -195,6 +210,9 @@ together.
 
 ## Done
 
+- Undo instead of "Are you sure?": clearing downloads happens at once with a 5-second Undo toast
+  and ⌘Z (`toast.undo`). Closing several tabs, Clean Up and deleting folders use the same toast
+  when they land.
 - Develop menu: Show JavaScript Console (`dev.showConsole`), Empty Caches (`dev.emptyCaches`), user
   agent for this site; `page.console` for agents.
 
@@ -213,6 +231,7 @@ together.
   `shortcuts.set`, `shortcuts.remove`, `shortcuts.reset`, `shortcuts.show`.
 - ⇧⌘C copies the page address with a "Link Copied" confirmation (`tabs.copyLink`).
 - Drag to reorder tabs, favorites and profiles, with trackpad feedback; favorites own their tab (`tabs.move`, `favorites.move`, `profiles.move`).
+- Arc gestures: swipe sideways on the sidebar to switch profile, following the fingers (`profiles.next`, `profiles.previous`, ⌥⌘→ ⌥⌘←); drag a tab up into the favorites.
 - Site permissions: native prompts, remembered per site and profile, Settings › Websites,
   `permissions.list`, `permissions.set`, `permissions.reset`; web notifications while the tab is open.
 - Liquid Glass: built with the macOS 26 SDK, glass command bar, Settings back and forward.
@@ -248,8 +267,12 @@ together.
 - Website and docs at saissaken.github.io/koru (`website/`, Astro and Starlight): landing page,
   download and Homebrew, docs generated from FEATURES.md, COMMANDS.md and the command registry,
   release notes, benchmarks, FAQ and the Journal (RSS, social images, JSON-LD, llms.txt).
+- Found and recommended: an SEO check on every page in CI, structured data and social images on
+  every page, IndexNow after each deploy, and a weekly AI visibility benchmark ([GROWTH.md](GROWTH.md)).
 - Agents read pages cheaply and safely: `page.snapshot` outline with refs, `page.read` in slices
   (`maxChars`, `offset`), hidden text left out, page content marked untrusted, MCP tool hints.
+- Journal on autopilot: a post a day from a 30-day calendar refreshed with that day's news, in
+  one voice for one audience (`website/editorial/`), checked by `website/scripts/journal-check.mjs`.
 
 ## Not planned
 

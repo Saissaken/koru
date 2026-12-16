@@ -1,0 +1,1 @@
+- Improved: Saving open tabs no longer pauses the browser with many tabs open: each tab's back and forward history is saved on its own, in the background.

@@ -115,9 +115,11 @@ If a new feature fits no extension point, first add a small, generic point to `F
   Downloads.json            # the downloads panel's list (files live in ~/Downloads)
   Shortcuts.json            # keyboard shortcuts the user changed (the rest are defaults)
   Profiles/<profile-id>/
+    Session.json            # open tabs (compact JSON, written off the main thread)
+    TabHistory/<tab-id>.bin # each tab's back/forward list, WebKit's own bytes
+    History.json            # pages visited (compact JSON, written off the main thread)
     Library.json            # favorites, spaces, pinned tabs
     Permissions.json        # what each site may use (camera, microphone, location, notifications)
-    History.sqlite
     SemanticIndex.bin       # search by meaning: one fingerprint per visited page, on this Mac only
     Features/<feature-id>/...
 ```
@@ -147,7 +149,7 @@ If a new feature fits no extension point, first add a small, generic point to `F
 - Pull requests: Linux core tests, plus a macOS build, signed launch and CLI check when Mac code changes. The smoke test that drives the running app (`-SmokeTest YES`, Debug only) and the app benchmarks run on main every day, or on a branch with `gh api -X POST repos/{owner}/{repo}/actions/workflows/ci.yml/dispatches -f ref=<branch> -F 'inputs[full]=true'`.
 - Versions are build numbers: the Release workflow's run number is both `CFBundleShortVersionString` and `CFBundleVersion`.
 - Every merge to `main` publishes release `vN` ("Koru N") as a prerelease on the nightly channel and moves the `RELEASE_NOTES.md` lines it shipped under `## N` (a bot commit). The latest 10 nightly-only releases are kept.
-- Stable: run the Release workflow with `promote: N`. It marks `vN` as the latest release, writes its notes (everything since the previous stable) and takes the nightly channel off its appcast item. Nothing is rebuilt.
+- Stable: run the Release workflow with `promote: N`. It marks `vN` as the latest release, writes its notes (everything since the previous stable) rebuilds the same commit for Apple silicon and Intel (nightlies are Apple silicon only, marked `sparkle:hardwareRequirements` arm64 so Intel Macs skip them), replaces the zip, and takes the nightly channel off its appcast item.
 - Merging: the merge bot (`merge-bot.yml`, `scripts/merge_bot.py`) merges green, up-to-date PRs one at a time and starts the release; `stuck-work.yml` reports what isn't moving in a daily issue.
 - Homebrew casks live in `Casks/`.
 - Auto-update: Sparkle checks hourly and installs silently. One appcast (`appcast.xml` on the `appcast` branch, read from raw.githubusercontent.com, so it stays off the releases page) holds the latest builds; those not yet promoted carry the `nightly` channel; Settings picks the channel. Updates are EdDSA-signed in CI with the `SPARKLE_ED_PRIVATE_KEY` secret.

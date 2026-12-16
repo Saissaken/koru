@@ -77,7 +77,7 @@ private struct AskPreview: View {
                         .opacity(appeared ? 1 : 0)
                         .offset(y: appeared || reduceMotion ? 0 : 6)
                         .animation(reduceMotion ? .easeOut(duration: 0.15)
-                                   : .spring(response: 0.36, dampingFraction: 0.84).delay(Double(index) * 0.035), value: appeared)
+                                   : Motion.standard.delay(Double(index) * 0.035), value: appeared)
                 }
                 if plan.steps.count > Self.maxRows {
                     Text("and \(plan.steps.count - Self.maxRows) more")

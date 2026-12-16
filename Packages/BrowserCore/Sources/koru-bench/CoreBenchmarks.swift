@@ -146,7 +146,43 @@ enum CoreBenchmarks {
         return [
             CoreBenchmark(name: "core.session.save.500tabs", iterations: 20) { try? store.save(list) },
             CoreBenchmark(name: "core.session.load.500tabs", iterations: 20) { _ = store.load() },
+            savingWithHistories(list, in: directory.appendingPathComponent("app", isDirectory: true)),
+            loadingHistory(in: directory),
         ]
+    }
+
+    /// What the app does on the main thread about a second after a change: encode the tab list,
+    /// read the history of the 20 pages that changed and hand the files to the background writer.
+    /// Each of the 500 tabs has 64 KB of back/forward history.
+    static func savingWithHistories(_ list: TabList, in directory: URL) -> CoreBenchmark {
+        let writer = BackgroundFileWriter(label: "koru-bench")
+        let sessionStore = JSONFileStore<TabList>(url: directory.appendingPathComponent("Session.json"), prettyPrinted: false)
+        var journal = TabHistoryJournal(folder: TabHistoryFolder(profileDirectory: directory), writer: writer)
+        let ids = list.tabs.map(\.id)
+        let states = (0..<2).map { Data(repeating: UInt8($0), count: 64 * 1024) }
+        for id in ids { journal.capture(states[0], for: id) }
+        journal.save(keeping: Set(ids))
+        writer.flush()
+        var round = 0
+        return CoreBenchmark(name: "core.session.save.500tabs.histories", iterations: 20) {
+            round += 1
+            if let data = try? sessionStore.encode(list) { writer.write(data, to: sessionStore.url) }
+            for id in ids.prefix(20) { journal.capture(states[round % 2], for: id) }
+            journal.save(keeping: Set(ids))
+        }
+    }
+
+    /// History.json with 5,000 pages, read when a profile opens.
+    static func loadingHistory(in directory: URL) -> CoreBenchmark {
+        let start = Date(timeIntervalSince1970: 1_800_000_000)
+        let history = BrowsingHistory(entries: (0..<BrowsingHistory.maxEntries).compactMap { i -> HistoryEntry? in
+            let host = hosts[i % hosts.count]
+            guard let url = URL(string: "https://\(host)/article/\(i)") else { return nil }
+            return HistoryEntry(url: url, title: "Article \(i) · \(host)", lastVisitedAt: start.addingTimeInterval(Double(-i) * 60), visitCount: 1 + i % 4)
+        })
+        let store = JSONFileStore<BrowsingHistory>(url: directory.appendingPathComponent("History.json"), prettyPrinted: false)
+        try? store.save(history)
+        return CoreBenchmark(name: "core.history.load.5000", iterations: 20) { _ = store.load() }
     }
 
     // MARK: Ad blocker: filter lists are converted after each download.

@@ -3,6 +3,8 @@
 What Koru does today and how each part works. Planned work is in [BACKLOG.md](BACKLOG.md).
 Every feature is also a set of [commands](COMMANDS.md).
 
+Koru runs on macOS 15.4 or later. Stable builds run on Apple silicon and Intel Macs; nightly builds on Apple silicon only, so they ship faster.
+
 ## Window and sidebar
 
 - The page fills the window as a rounded card. No toolbar and no title bar strip, in a window or
@@ -18,6 +20,23 @@ Every feature is also a set of [commands](COMMANDS.md).
 - ⌘Q asks before quitting, with "Don't ask again" (Settings › General, `settings.confirmQuit`).
   Quitting from the Dock, at logout or for an update doesn't ask.
 - Two-finger swipe goes back and forward; Settings › General turns it off (`settings.swipeNavigation`).
+- Two fingers sideways on the sidebar switch to the next or previous profile, like Arc's spaces.
+  The favorites and tabs follow the fingers with the other profile sliding in beside them; letting
+  go past about a quarter of the width, or with a flick, switches, and less springs back. The
+  trackpad taps once when letting go would switch. At the first or last profile it stretches and
+  springs back. Vertical scrolling never switches. ⌥⌘→ and ⌥⌘← do the same
+  (`profiles.next`, `profiles.previous`). With Reduce Motion it switches without sliding.
+
+## Welcome tour
+
+- A clean install opens a short tour over the window, on glass with a slow wash of Koru's
+  greens: the mark unfolds and "Unfold the web." appears; when Arc, Chrome or Safari is on the
+  Mac, one click brings its tabs, spaces, history and sign-ins over; a small ⌘T types examples by itself;
+  pick the sidebar's side (it moves behind the card at once); switch the ad blocker, cookie
+  banners and dark pages; what agents can do; pick a search engine, make Koru the default browser, and Start Browsing, which
+  opens ⌘T. Return goes on, Escape skips, pages slide the way you're going.
+- Seen or skipped, it never shows again by itself. `onboarding.show` ("Welcome to Koru" in ⌘T)
+  opens it again. People who used Koru before the tour existed don't get it after updating.
 
 ## Settings
 
@@ -53,6 +72,21 @@ Every feature is also a set of [commands](COMMANDS.md).
 - In the sidebar, the address pill, favorite tiles, the active profile and Restart to Update sit
   on interactive glass; the open favorite is tinted with the accent color. What's New is a glass
   card.
+- Downloads, the command bar, toasts and What's New are glass cards; nearby glass (favorite tiles,
+  the controls at the foot of the sidebar) is grouped in a `GlassEffectContainer`.
+- Motion comes from one place (`BrowserUI/Motion.swift`): short springs (0.2–0.3 s, little
+  bounce). New tabs grow in, closed ones fade out and the rest slide up; the selection glides
+  between tabs, ⌘T results and profiles; ⌘T rises into place and sinks away; cards and bars slide
+  in at the foot of the sidebar; toasts drop in from the top. With Reduce Motion on, everything
+  fades in place and the sidebar appears without sliding.
+- A 2 pt accent line runs along the top of the page while it loads, with or without the sidebar.
+- With no tabs, the page card says "No Open Tabs" with the key for ⌘T and a New Tab button.
+- Accessibility: every icon button has a name; tab rows read their state (loading, asleep, opened
+  by an agent) and have Close Tab and Favorite actions; ⌘T results are buttons and the selected one
+  is read as the arrows move; the hidden sidebar is out of VoiceOver's and Tab's reach; selected
+  rows get an edge with Increase Contrast. Tooltips show the person's own shortcuts.
+- `-UXScreenshots YES` (debug builds) saves every main screen in Light and Dark; CI uploads them as
+  `ux-screenshots`. Findings and their status: [audits/UX_AUDIT.md](audits/UX_AUDIT.md).
 - The app icon is an Icon Composer file (`App/AppIcon.icon`): a fern frond unfolding, which
   macOS renders in Liquid Glass with dark, clear and tinted versions. See [BRAND.md](BRAND.md).
 
@@ -122,9 +156,15 @@ Every feature is also a set of [commands](COMMANDS.md).
 - Tabs unused for 15 minutes (Settings › Performance, `settings.hibernation`) release their
   web view and reload when you come back. Tabs playing media or using the camera, microphone or
   screen are kept awake. Sleeping tabs look dimmed in the sidebar.
+- At most 30 tabs a profile stay awake: past that, the least recently used go to sleep first. When
+  macOS reports low memory, tabs unused for a minute sleep right away; when it's critical, every
+  tab not on screen does (still sparing ones playing media). Turning hibernation off turns all of
+  this off.
 - ⌘W closes, ⌘⇧T reopens, ⌃Tab and ⌘1–⌘9 switch.
-- Each tab keeps its back and forward history across restarts, naps and ⌘⇧T, in the
-  profile's `TabHistory.json` (WebKit's own saved state, at most 512 KB a tab).
+- Each tab keeps its back and forward history across restarts, naps and ⌘⇧T, in one file a tab
+  in the profile's `TabHistory/` folder (WebKit's own saved state, at most 512 KB a tab). Only
+  tabs whose page changed are written, off the main thread, and a tab's file is read when its
+  page is first shown. An older `TabHistory.json` is moved to the folder once.
 - Links opened from a page (⌘-click or a new window) go right below it, in the order you
   opened them. Close one you went to straight away and you're back on the page that opened it;
   after using another tab, closing picks the tab you used last.
@@ -154,7 +194,10 @@ Every feature is also a set of [commands](COMMANDS.md).
   progress. From ⌘T: "Open Download", "Show Download in Finder", "Cancel Download", "Clear
   Downloads", and "Download This Page" (`downloads.start`).
 - The list (up to 50) is kept between launches. Downloads running when Koru quit show as
-  interrupted. Clearing the list never deletes files.
+  interrupted. Clearing the list never deletes files, and it doesn't ask: a toast says how many
+  were cleared, with Undo for 5 seconds. ⌘Z (Edit › Undo Clear Downloads) works after it fades,
+  and ⌘T "Undo" (`toast.undo`) while it shows. Undo puts them back in their places, below
+  downloads that started since.
 - Agents can start, list and cancel downloads (`downloads.start` uses the profile's sign-ins).
   Their downloads don't open the panel. Opening or revealing files is user-only.
 - Only the page itself can download: a hidden frame can't drop files on you. macOS quarantines
@@ -170,6 +213,10 @@ Every feature is also a set of [commands](COMMANDS.md).
 - A favorite owns its tab, like a pinned tab: the tab lives in the tile and not in the tab list,
   so it never shows twice. Adding a favorite from a tab moves that tab into the tile; an open tab
   on the same site is taken over on the first click. Removing the favorite puts the tab back in the list.
+- Drag a tab up out of the list to make it a favorite: the favorites light up, the tab turns into a
+  tile under the pointer and a caret shows where it will land. With no favorites yet, the New Tab
+  row becomes the target. Pages already in favorites, new tabs without a page and a full grid
+  (12) aren't taken.
 
 ## Reordering
 
@@ -247,6 +294,10 @@ Every feature is also a set of [commands](COMMANDS.md).
   the app's folder and downloaded again when older than 4 days. Compiled rules are reused at launch.
 - ⌘T **Block or Allow Ads on This Site** (`adblock.toggleForSite`) turns blocking off for a site
   and its subdomains, for every profile, and reloads the page. `adblock.status` reports the state.
+- Hiding rules for every site are kept only when they name a class or an id (`##.ad`, `##div#banner`).
+  Others (`##a[href*="ads."]`, `##div > span`) would be tested against every element of every page on
+  each change, which made DOM-heavy pages about 30% slower; they still apply on the sites a list
+  names. Network blocking, which stops most ads, is unchanged.
 - Filters WebKit can't express (scriptlets, extended CSS, regex filters) are skipped. If WebKit
   refuses a rule, the part of the list holding it is dropped and the rest still blocks.
 

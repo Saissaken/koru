@@ -7,6 +7,61 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 67
+_2026-12-16_
+
+- Improved: Pages that change a lot, like web apps, run faster with the ad blocker on.
+- Improved: Nightly builds are for Apple silicon Macs only, so they ship faster. Stable builds still run on Intel Macs.
+- New: Swipe sideways with two fingers on the sidebar to switch profile; the sidebar follows your fingers. ⌥⌘→ and ⌥⌘← work too.
+- New: Drag a tab up onto your favorites to add it there.
+- Improved: Pages load faster with cookie banner rejection on: each page gets only the rules for its own site.
+- Improved: When your Mac runs low on memory, or more than 30 tabs are awake, Koru puts the least recently used tabs to sleep, and loading pages uses less battery.
+- Improved: Pages opened in a new tab start loading right away, instead of after the window redraws.
+- Improved: Clearing downloads can be undone: Undo shows for 5 seconds, and ⌘Z works too.
+- Fixed: A sign-in popup that closes itself no longer closes the whole window; Koru goes back to the page that opened it.
+- Fixed: Screen sharing works in Meet, Zoom, Teams and Discord, with macOS's own picker.
+- New: Sites that ask for a user name and password before the page (routers, intranets) show a sign-in sheet.
+- Improved: Google, Microsoft and Apple sign-in pages stay Safari when Koru presents as Chrome, so they don't call it unsafe.
+- Fixed: The Print button on web pages (tickets, boarding passes) opens the print panel.
+
+## 63
+_2026-12-16_
+
+- Improved: Pages load faster with cookie banner rejection on: each page gets only the rules for its own site.
+- Improved: Pages opened in a new tab start loading right away, instead of after the window redraws.
+- Fixed: Links opened with ⌘-click now line up below the page in the order you opened them.
+- Improved: Closing a tab you just opened from a link takes you back to the page that opened it.
+- Improved: ⌘⇧T, or ⌘Z, puts a closed tab back where it was.
+- Improved: Addresses pasted from an email open even when wrapped over lines or in quotes.
+- Improved: Closed ⌘T by mistake? Open it again within a minute and what you typed is still there.
+- Improved: Downloads show progress on the Dock icon, and Finder shows where each file came from.
+- Improved: Clearing downloads can be undone: Undo shows for 5 seconds, and ⌘Z works too.
+- Fixed: A sign-in popup that closes itself no longer closes the whole window; Koru goes back to the page that opened it.
+- Fixed: Screen sharing works in Meet, Zoom, Teams and Discord, with macOS's own picker.
+- New: Sites that ask for a user name and password before the page (routers, intranets) show a sign-in sheet.
+- Improved: Google, Microsoft and Apple sign-in pages stay Safari when Koru presents as Chrome, so they don't call it unsafe.
+- Fixed: The Print button on web pages (tickets, boarding passes) opens the print panel.
+
+## 60
+_2026-12-16_
+
+- New: Agents see a page as a short outline with buttons and fields to act on, using far fewer tokens than a screenshot.
+- Improved: Agents read long pages a slice at a time, skip text hidden from you, and are told the page's words are the website's, not yours.
+- New: Agents can press keys (Enter, Tab, arrows, shortcuts) and wait for something to show on a page.
+- New: Koru is measured every week against Safari, Chrome, Zen and Dia (speed, memory, energy). Results on the benchmarks page.
+- Fixed: A link opened while Koru is closed now opens once Koru starts.
+- New: Watch a page. In ⌘T, type "watch price below 80" or "watch back in stock", and Koru tells you with a notification when it happens.
+- Fixed: Links opened with ⌘-click now line up below the page in the order you opened them.
+- Improved: Closing a tab you just opened from a link takes you back to the page that opened it.
+- Improved: ⌘⇧T, or ⌘Z, puts a closed tab back where it was.
+- Improved: Addresses pasted from an email open even when wrapped over lines or in quotes.
+- Improved: Closed ⌘T by mistake? Open it again within a minute and what you typed is still there.
+- Improved: Downloads show progress on the Dock icon, and Finder shows where each file came from.
+- Improved: Several agents can work at once, each in its own tab, without moving each other.
+- New: Confetti the first time Koru opens after an update.
+- Improved: What's New is easier to read: the build and its date, then lines under New, Improved and Fixed in full width.
+- New: Release Notes shows every build's notes in one place. Open it from What's New or ⌘T "Release Notes".
+
 ## 59
 _2026-12-16_
 
