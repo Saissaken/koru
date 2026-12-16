@@ -1,2 +1,0 @@
-- New: Find in page. ⌘F shows the find bar, ⌘G and ⌘⇧G go to the next and previous match.
-- New: Print (⌘P) and Save as PDF… in the File menu.

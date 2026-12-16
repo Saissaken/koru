@@ -266,18 +266,12 @@ public final class PageController: NSObject {
         }
     }
 
-    /// The page's visible text, for agents, then that of each visible frame. Runs in its own
-    /// script world, so the page can't intercept it.
-    public func visibleText(limit: Int = 200_000) async -> String {
-        let main = await withCheckedContinuation { (continuation: CheckedContinuation<String, Never>) in
-            webView.evaluateJavaScript("document.body ? document.body.innerText : ''", in: nil, in: .defaultClient) { result in
-                let text = (try? result.get()) as? String ?? ""
-                continuation.resume(returning: String(text.prefix(limit)))
-            }
-        }
-        guard !agentFrames.isEmpty, main.count < limit else { return main }
-        let answers = await everyFrame(PageAction.readInput)
-        return String(PageFrames.text(main: main, answers: answers).prefix(limit))
+    /// What agents read of the page and its visible frames: the text (`page.read`) or an outline
+    /// with refs (`page.snapshot`), without what a person can't see. Runs in the agents' script
+    /// world, so the page can't intercept it.
+    public func agentContent(_ kind: PageReadKind) async -> String {
+        let answers = await everyFrame(kind.input())
+        return String(PageFrames.content(kind, answers: answers).prefix(PageReadRange.collectLimit))
     }
 
     // MARK: Agents

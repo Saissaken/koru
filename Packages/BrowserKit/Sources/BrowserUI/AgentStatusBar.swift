@@ -16,7 +16,7 @@ struct AgentStatusBar: View {
                         Image(systemName: agent.isPaused ? "pause.circle" : "sparkles")
                             .symbolEffect(.pulse, isActive: agent.isWorking(now: context.date))
                             .foregroundStyle(agent.isPaused ? Color.secondary : Color.accentColor)
-                        Text(title(agent))
+                        Text(title(agent, now: context.date))
                             .lineLimit(1)
                             .foregroundStyle(.secondary)
                         Spacer(minLength: 4)
@@ -24,7 +24,7 @@ struct AgentStatusBar: View {
                             Button("Resume") { model.resumeAgents() }
                         } else {
                             Button(agent.isFollowing ? String(localized: "Unfollow") : String(localized: "Follow")) { model.toggleFollowAgent() }
-                                .help("Show what the agent does, live")
+                                .help("Show what the agent does, live. With several agents, the one that acted last")
                             Button("Pause") { model.stopAgents() }
                                 .help("Pause the agent until you resume it")
                         }
@@ -42,9 +42,12 @@ struct AgentStatusBar: View {
         }
     }
 
-    private func title(_ agent: AgentActivity) -> String {
-        let name = agent.client ?? String(localized: "Agent")
+    private func title(_ agent: AgentActivity, now: Date) -> String {
         if agent.isPaused { return String(localized: "Agents paused") }
+        let working = agent.activeAgents(now: now).count
+        // Follow shows the agent that acted last.
+        if working > 1 { return String(localized: "\(working) agents working") }
+        let name = agent.client ?? String(localized: "Agent")
         return String(localized: "\(name) is working")
     }
 }

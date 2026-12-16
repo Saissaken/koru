@@ -1,2 +1,0 @@
-- New: Develop menu. Show JavaScript Console (⌥⌘C), user agent for this site, Empty Caches (⌥⌘E).
-- New: Agents can read a page's console and its errors.
