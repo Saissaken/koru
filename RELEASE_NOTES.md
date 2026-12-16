@@ -7,6 +7,14 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 88
+_2026-12-16_
+
+- New: The address shows about how many ads and trackers were blocked on the page.
+- New: Resume failed or cancelled downloads, choose the download folder, and optionally pick where to save each file.
+- New: Reader mode. ⇧⌘R shows an article without clutter, in a clean layout that follows light and dark mode.
+- New: Screenshots. ⇧⌘2 copies an area, an element or the full page to the clipboard.
+
 ## 87
 _2026-12-16_
 
