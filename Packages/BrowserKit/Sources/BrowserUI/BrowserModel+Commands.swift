@@ -335,6 +335,15 @@ extension BrowserModel {
             try showCertificate()
         case .siteClearData:
             return CommandResult(try await clearSiteData())
+        // Search by meaning
+        case .searchMeaning, .searchMeaningStatus:
+            return try await runSemanticCommand(invocation)
+        // Ask
+        case .commandBarAsk:
+            return try await ask(invocation.string("text") ?? "")
+        case .settingsNaturalLanguage:
+            settings.naturalLanguageCommands = invocation.boolean("enabled") ?? !settings.naturalLanguageCommands
+            return CommandResult(settings.naturalLanguageCommands ? "⌘T offers to do what a sentence asks." : "Natural-language commands are off.")
         // Import from other browsers
         case .importSources, .importArc, .importChrome, .importSafari:
             return try await runImportCommand(invocation, from: source)

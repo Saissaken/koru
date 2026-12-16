@@ -7,6 +7,20 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 89
+_2026-12-16_
+
+- New: Tell ⌘T what to do in your own words, like "close all YouTube tabs". Apple Intelligence works it out on your Mac and shows you first when something can't be undone.
+- New: ⌘T finds pages by what they're about, not just their words, with Apple's on-device models. Turn it off in Settings › General.
+
+## 88
+_2026-12-16_
+
+- New: The address shows about how many ads and trackers were blocked on the page.
+- New: Resume failed or cancelled downloads, choose the download folder, and optionally pick where to save each file.
+- New: Reader mode. ⇧⌘R shows an article without clutter, in a clean layout that follows light and dark mode.
+- New: Screenshots. ⇧⌘2 copies an area, an element or the full page to the clipboard.
+
 ## 87
 _2026-12-16_
 

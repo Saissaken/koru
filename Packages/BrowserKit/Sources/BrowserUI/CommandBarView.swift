@@ -48,7 +48,9 @@ struct CommandBarView: View {
     @State private var text = ""
     @State private var selection = 0
     /// The ranked results, worked out once per change of the text, never on hover or the arrows.
-    @State private var items: [CommandSuggestion] = []
+    @State private var ranked: [CommandSuggestion] = []
+    /// Pages related by meaning; they arrive a moment after the other lines.
+    @State private var related: [CommandSuggestion] = []
     /// The text `items` were ranked for.
     @State private var rankedText: String?
     /// What the first Esc cleared, so a ⌘T closed by the second one still comes back.
@@ -56,7 +58,10 @@ struct CommandBarView: View {
     /// Bumped when the arrows move the selection, so the list scrolls to it (hover doesn't scroll).
     @State private var scrollRequest = 0
     @FocusState private var focused: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Namespace private var highlight
+
+    private var items: [CommandSuggestion] { SemanticRanking.merge(ranked, related: related) }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -70,15 +75,22 @@ struct CommandBarView: View {
                     .focused($focused)
                     // Addresses and searches: no autocorrect, as in Safari's address field.
                     .autocorrectionDisabled()
-                    .onSubmit { submit() }
+                    .onSubmit {
+                        if model.assistant.isActive { model.confirmAsk() } else { submit() }
+                    }
                     .onKeyPress(.downArrow) { move(1); return .handled }
                     .onKeyPress(.upArrow) { move(-1); return .handled }
-                    .onExitCommand { escape() }
+                    .onExitCommand {
+                        if model.assistant.isActive { model.assistant.cancel() } else { escape() }
+                    }
             }
             .padding(.horizontal, 16)
             .frame(height: Self.fieldHeight)
 
-            if !items.isEmpty {
+            if model.assistant.isActive {
+                Divider().opacity(0.5)
+                CommandBarAskPanel(model: model)
+            } else if !items.isEmpty {
                 Divider().opacity(0.5)
                 results
             }
@@ -87,6 +99,8 @@ struct CommandBarView: View {
         // Rows scrolling past the bottom stay inside the rounded corners.
         .clipShape(RoundedRectangle(cornerRadius: CornerRadius.floatingPanel, style: .continuous))
         .floatingGlass(in: RoundedRectangle(cornerRadius: CornerRadius.floatingPanel, style: .continuous))
+        .overlay { IntelligenceGlow(shape: RoundedRectangle(cornerRadius: CornerRadius.floatingPanel, style: .continuous), isActive: isThinking) }
+        .motion(Motion.panel, value: model.assistant.phase)
         .onAppear {
             text = state.initialText
             // The first results come in with the bar, not as a second step that grows it.
@@ -107,7 +121,14 @@ struct CommandBarView: View {
             selection = 0
             rank(new)
             model.commandBarTextChanged(new)
+            // Typing something else goes back to the results.
+            if let request = model.assistant.request, new.trimmingCharacters(in: .whitespacesAndNewlines) != request {
+                model.assistant.cancel()
+            }
         }
+        // Get Apple's model ready as soon as the text reads like a request.
+        .onChange(of: ranked.contains(where: \.isAsk)) { _, hasAsk in if hasAsk { model.assistant.prewarm() } }
+        .task(id: text) { await findRelated(for: text) }
         .onChange(of: selection) { _, index in announce(index) }
         .accessibilityElement(children: .contain)
         .accessibilityAddTraits(.isModal)
@@ -125,6 +146,7 @@ struct CommandBarView: View {
                             .id(item.id)
                             .onTapGesture { model.perform(item) }
                             .onHover { if $0 { selection = index } }
+                            .transition(item.isRelated ? relatedTransition : .identity)
                             .accessibilityAction(.default) { model.perform(item) }
                     }
                 }
@@ -157,7 +179,32 @@ struct CommandBarView: View {
     private func rank(_ text: String) {
         guard text != rankedText else { return }
         rankedText = text
-        items = model.suggestions(for: text)
+        ranked = model.suggestions(for: text)
+    }
+
+    /// Asks for pages related by meaning once typing pauses, and slides them in under the rest.
+    /// The keyword lines never wait for it, and the selected line never moves.
+    private func findRelated(for query: String) async {
+        guard SemanticRanking.wantsMeaning(query) else {
+            if !related.isEmpty { related = [] }
+            return
+        }
+        try? await Task.sleep(for: .milliseconds(120))
+        guard !Task.isCancelled else { return }
+        let found = await model.relatedSuggestions(for: query)
+        guard !Task.isCancelled, found != related else { return }
+        withAnimation(reduceMotion ? Motion.fade : Motion.standard) {
+            related = found
+        }
+        if selection >= items.count { selection = 0 }
+    }
+
+    /// Related pages grow in from their top edge under the other lines (`.row`), a fade with Reduce Motion.
+    private var relatedTransition: AnyTransition { reduceMotion ? .opacity : .row }
+
+    private var isThinking: Bool {
+        if case .thinking = model.assistant.phase { return true }
+        return false
     }
 
     /// Esc clears what was typed, as in Spotlight; Esc on an empty field, or on the address or
@@ -253,8 +300,14 @@ private struct SuggestionRow: View {
     /// for every keystroke would contact sites the person hasn't opened yet.
     @ViewBuilder private var icon: some View {
         switch suggestion {
+        case .ask:
+            SparkleIcon(isAnimating: false)
         case .switchToTab(_, _, let url?), .history(let url, _):
             FaviconView(url: url, size: 16, keepsOnDisk: keepsIconsOnDisk)
+        case .related:
+            Image(systemName: symbol)
+                .font(.system(size: 13))
+                .foregroundStyle(Self.relatedGradient)
         default:
             Image(systemName: symbol)
                 .font(.system(size: 13))
@@ -268,6 +321,8 @@ private struct SuggestionRow: View {
         case .search: "magnifyingglass"
         case .switchToTab: "square.on.square"
         case .history: "clock"
+        case .related: "sparkle"
+        case .ask: "sparkles"
         case .command(let entry): entry.descriptor.symbol
         }
     }
@@ -277,7 +332,8 @@ private struct SuggestionRow: View {
         case .open(let url): AddressInput.display(url)
         case .search(let query): query
         case .switchToTab(_, let title, let url): title.isEmpty ? (url.map(AddressInput.display) ?? "") : title
-        case .history(let url, let title): title.isEmpty ? AddressInput.display(url) : title
+        case .history(let url, let title), .related(let url, let title, _): title.isEmpty ? AddressInput.display(url) : title
+        case .ask(let text): "“\(text)”"
         case .command(let entry): entry.choiceTitle ?? String(localized: String.LocalizationValue(entry.descriptor.title))
         }
     }
@@ -289,6 +345,8 @@ private struct SuggestionRow: View {
         switch suggestion {
         case .switchToTab(_, _, let url): url.map(AddressInput.display)
         case .history(let url, _): AddressInput.display(url)
+        case .related(let url, _, _): String(localized: "Related · \(AddressInput.display(url))")
+        case .ask: String(localized: "Ask Koru · Apple Intelligence")
         case .command(let entry) where entry.choiceTitle != nil: String(localized: String.LocalizationValue(entry.descriptor.title))
         default: nil
         }
@@ -300,7 +358,21 @@ private struct SuggestionRow: View {
         case .search: String(localized: "Search \(searchEngine)")
         case .switchToTab: String(localized: "Switch to Tab")
         case .history: String(localized: "Open")
+        case .related(_, _, let tab): if tab == nil { String(localized: "Open") } else { String(localized: "Switch to Tab") }
+        case .ask: String(localized: "Ask")
         case .command: String(localized: "Run")
         }
+    }
+
+    /// The sparkle of a page found by meaning: a soft blue to purple, like the system's intelligence features.
+    private static var relatedGradient: LinearGradient {
+        LinearGradient(colors: [.blue, .purple], startPoint: .topLeading, endPoint: .bottomTrailing)
+    }
+}
+
+private extension CommandSuggestion {
+    var isRelated: Bool {
+        if case .related = self { return true }
+        return false
     }
 }

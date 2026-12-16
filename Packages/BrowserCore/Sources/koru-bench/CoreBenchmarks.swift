@@ -15,7 +15,7 @@ struct CoreBenchmark {
 /// Names start with `core.` and match the flow names in docs/PERFORMANCE.md.
 enum CoreBenchmarks {
     static var all: [CoreBenchmark] {
-        commandBar + tabs + session + adBlock + commands + cookieBanners + assistant
+        commandBar + semantic + tabs + session + adBlock + commands + cookieBanners + assistant
     }
 
     // MARK: Fixtures
@@ -81,6 +81,33 @@ enum CoreBenchmarks {
                 for i in 0..<1000 {
                     _ = AddressInput.resolve(i.isMultiple(of: 3) ? "how to write swift \(i)" : "\(hosts[i % hosts.count])/page/\(i)")
                 }
+            },
+        ]
+    }
+
+    // MARK: Search by meaning: one query against a full history, then blending with ⌘T's lines.
+
+    static var semantic: [CoreBenchmark] {
+        let dimension = 512
+        var index = SemanticIndex(modelID: "bench", dimension: dimension)
+        var seed: UInt64 = 42
+        func next() -> Float {
+            seed = seed &* 6_364_136_223_846_793_005 &+ 1_442_695_040_888_963_407
+            return Float(Int64(bitPattern: seed >> 11) % 2000) / 1000 - 1
+        }
+        for i in 0..<BrowsingHistory.maxEntries {
+            let vector = (0..<dimension).map { _ in next() }
+            index.upsert(URL(string: "https://\(hosts[i % hosts.count])/page/\(i)")!, title: "Page \(i)", vector: vector, contentHash: UInt64(i))
+        }
+        let query = (0..<dimension).map { _ in next() }
+        let list = tabs(500)
+        let keyword = CommandBarSearch.suggestions(for: "github pull request review", tabs: list.tabs, commands: catalogEntries)
+        let hits = index.search(query, limit: 20)
+        return [
+            CoreBenchmark(name: "core.semantic.search.5000", iterations: 20) { _ = index.search(query, limit: 20) },
+            CoreBenchmark(name: "core.semantic.blend", iterations: 50) {
+                let related = SemanticRanking.related(hits, indexSize: index.count, tabs: list.tabs)
+                _ = SemanticRanking.merge(keyword, related: related)
             },
         ]
     }

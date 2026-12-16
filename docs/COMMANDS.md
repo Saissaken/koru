@@ -44,9 +44,23 @@ search, then other matches: tabs, commands, then history (pages not open in a ta
 match, visits and recency). Commands only appear once you type; one letter only matches the
 start of a title.
 
+A sentence of three words or more also gets an **Ask Koru** row (first when it starts like an
+order, like "close…"; otherwise second), where Apple's on-device model is available
+(`CommandIntent` in BrowserCore, `CommandAssistant` in BrowserUI). Return asks the model, which
+can pick only among about a dozen commands chosen for the sentence, names tabs in words that
+Koru turns into ids (`TabQuery`), and never writes ids itself. Every step is checked against the
+catalog. One safe step runs right away; more than one step, or any command marked
+`isDestructive` (closing tabs, clearing history or site data…), shows a preview first: Return
+runs it, Esc goes back. Then each step runs through `BrowserModel.run(_:)` like any other.
+
 A command with one required argument appears once per choice, for example
 **Work — Switch to Profile** or **Turn Off Dark Pages**. The choices come from
 `BrowserModel.commandEntries`.
+
+With **Search by meaning** on (`search.meaning`), pages that match what you typed by meaning,
+not by its words, arrive a moment later under the other lines, marked with a sparkle: at most
+three, only for two words or one of four letters or more, and never a page already listed. An open
+page shows as its tab. See [FEATURES.md](FEATURES.md#search-by-meaning).
 
 ## MCP server
 
@@ -406,6 +420,10 @@ the docs test read both.
 | `site.clearData` | | Deletes the current site's cookies and data in this profile, then reloads |
 | `cookieBanners.toggleForSite` | `site?`, `enabled?` | Rejects or leaves cookie banners on a site; default the current one |
 | `cookieBanners.status` | | Recent banners, current site and skipped sites (agents) |
+| `search.meaning` | `enabled?` | Whether ⌘T also finds pages by meaning; toggles without `enabled`. Off deletes the index |
+| `search.meaningStatus` | | Search by meaning as JSON: on or off, model, pages indexed and waiting, why indexing waits (agents) |
+| `commandBar.ask` | `text` | Does what a sentence asks, like "close all YouTube tabs", with Apple's on-device model; previews first when it can't be undone (not for agents) |
+| `settings.naturalLanguageCommands` | `enabled?` | Whether ⌘T offers to do what a sentence asks; toggles without `enabled` |
 | `ai.summarize` | `id?` | Summarizes a page, or its selected text, with Apple's on-device model; private and offline |
 | `ai.translate` | `language?`, `id?` | Translates a page or its selection on the Mac; default the user's language (English if the page is already in it) |
 | `ai.ask` | `question?`, `id?` | Answers a question from the page's text on the Mac; asking again continues the conversation. In ⌘T without a question it opens the card |
