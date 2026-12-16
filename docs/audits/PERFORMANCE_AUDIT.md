@@ -25,7 +25,7 @@ Status: **Fixed** (merged), **In PR** (open, named), **Planned** (next PRs), **O
 | P7 | Agents' tabs stay unthrottled for life; popups inherit it | Energy | Med-high | Planned |
 | P8 | Every command run writes the observed `agent` state, which re-renders the sidebar | Main thread | Med-high | In PR (perf audit round 1) |
 | P9 | Dark Reader (362 KB, not minified) injected into every page, even in Light Mode | Scripts | Med-high | Planned |
-| P10 | Features installed twice at launch; the first page can load before scripts and block rules | Launch, correctness | Medium | Planned |
+| P10 | Features installed twice at launch; the first page can load before scripts and block rules | Launch, correctness | Medium | In PR (install once) |
 | P11 | Favicons read from disk inside view bodies, kept full size, one global version invalidates all | Main thread, memory | Medium | Planned |
 | P12 | Hibernation pass: 60 s timer with no tolerance, one serial IPC per awake tab before choosing | Energy | Medium | In PR (perf audit round 1) |
 | P13 | `AgentStatusBar` `TimelineView` wakes every 2 s for the life of the app | Energy | Medium | In PR (perf audit round 1) |
@@ -39,7 +39,8 @@ Status: **Fixed** (merged), **In PR** (open, named), **Planned** (next PRs), **O
 | P21 | Spinners animate in hidden tab rows; window-wide `mouseMoved` monitor | Energy | Low | Open |
 | P22 | Release binary not stripped (`xcodebuild build`, no post-processing) | Size | Low-med | Open |
 | P23 | Freezes only known a day later (MetricKit); no live detection | Main thread | Medium | Fixed (#101) |
-| P24 | Pages may draw at 120 Hz on ProMotion displays: double the main-thread and GPU work on heavy pages | Energy | Low-med | In PR (frame pacing) |
+| P24 | Pages may draw at 120 Hz on ProMotion displays: double the main-thread and GPU work on heavy pages | Energy | Low-med | Fixed (#104) |
+| P25 | Sleeping a tab lost its `sessionStorage` (Microsoft 365 signs out) and typed, unsent text | Hibernation | High (correctness) | In PR (hibernation keeps sign-ins) |
 
 ## Findings
 
@@ -128,6 +129,10 @@ build; skip pages that already declare a dark `color-scheme`.
 every content process again. `install` awaits between removing and re-adding, so a page created in
 that window has no scripts or block rules. Fix: look up compiled rule lists first, install once,
 add or remove only the changed rule lists.
+Fix (install once): `install(in:)` is synchronous, and `session(for:)` installs before it returns,
+so the controller is never empty when a page is made. AdBlock no longer calls `reinstallFeatures()`
+after restoring or compiling its lists: it adds the new lists to each profile's controller, then
+removes only the old ones whose identifier is gone.
 
 ### P11. Favicons (medium)
 

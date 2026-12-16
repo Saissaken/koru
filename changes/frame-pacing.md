@@ -1,1 +1,0 @@
-- Improved: Heavy pages use less battery on ProMotion displays: they draw at 60 fps while scrolling stays smooth at 120 Hz.

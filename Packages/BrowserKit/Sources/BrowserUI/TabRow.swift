@@ -17,7 +17,12 @@ struct TabRow: View {
     let select: () -> Void
     let close: () -> Void
     let toggleFavorite: () -> Void
+    /// Runs a command on this row's tab, for the context menu.
+    let command: (CommandID) -> Void
+    var hasOtherTabs = true
+    var hasTabsBelow = true
     @State private var hovering = false
+    @FocusState private var focused: Bool
 
     var body: some View {
         HStack(spacing: 8) {
@@ -51,18 +56,16 @@ struct TabRow: View {
         .background { MiddleClickMonitor(action: close) }
         .onHover { hovering = $0 }
         .motion(Motion.quick, value: hovering)
-        .contextMenu {
-            Button("Copy Link") {
-                guard let url = tab.url else { return }
-                NSPasteboard.general.clearContents()
-                NSPasteboard.general.setString(url.absoluteString, forType: .string)
-            }
-            .disabled(tab.url == nil)
-            Button(isFavorite ? LocalizedStringKey("Remove from Favorites") : LocalizedStringKey("Add to Favorites"), action: toggleFavorite)
-                .disabled(tab.url == nil)
-            Divider()
-            Button("Close Tab", action: close)
-        }
+        // Full Keyboard Access: Tab reaches the row, Return or Space picks it, Delete closes it.
+        // `.activate` keeps clicks from focusing it, so mouse users see nothing new.
+        .focusable(interactions: .activate)
+        .focused($focused)
+        .focusEffectDisabled()
+        .overlay { if focused { RowFocusRing() } }
+        .onKeyPress(.return) { select(); return .handled }
+        .onKeyPress(.space) { select(); return .handled }
+        .onKeyPress(.delete) { close(); return .handled }
+        .contextMenu { menu }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(title)
         .accessibilityValue(accessibilityState)
@@ -70,6 +73,28 @@ struct TabRow: View {
         .accessibilityAction(.default, select)
         .accessibilityAction(named: Text("Close Tab"), close)
         .accessibilityAction(named: isFavorite ? Text("Remove from Favorites") : Text("Add to Favorites"), toggleFavorite)
+    }
+
+    /// Like Safari and Arc: every item runs a command on this tab.
+    @ViewBuilder private var menu: some View {
+        Button("Copy Link") { command(.tabsCopyLink) }
+            .disabled(tab.url == nil)
+        Button("Duplicate Tab") { command(.tabsDuplicate) }
+            .disabled(tab.url == nil)
+        Divider()
+        // Split view shows the current tab beside this one.
+        Button("Open in Split View") { command(.splitOpen) }
+            .disabled(isSelected)
+        if !isPrivate {
+            Button(isFavorite ? LocalizedStringKey("Remove from Favorites") : LocalizedStringKey("Add to Favorites"), action: toggleFavorite)
+                .disabled(tab.url == nil)
+        }
+        Divider()
+        Button("Close Tab", action: close)
+        Button("Close Other Tabs") { command(.tabsCloseOthers) }
+            .disabled(!hasOtherTabs)
+        Button("Close Tabs Below") { command(.tabsCloseBelow) }
+            .disabled(!hasTabsBelow)
     }
 
     private var title: String { tab.displayTitle.isEmpty ? String(localized: "New Tab") : tab.displayTitle }

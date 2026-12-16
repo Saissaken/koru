@@ -193,6 +193,11 @@ changes never edit the same lines. Edit a section here only to change that featu
 - Tabs unused for 15 minutes (Settings › Performance, `settings.hibernation`) release their
   web view and reload when you come back. Tabs playing media or using the camera, microphone or
   screen are kept awake. Sleeping tabs look dimmed in the sidebar.
+- A tab with text you typed and haven't sent (a form field, a reply box) stays awake.
+- Sites that keep your sign-in in the tab itself (`sessionStorage`, like Microsoft 365) stay
+  signed in after a nap: the storage is kept in memory while the tab sleeps, never on disk, and
+  put back when the same site loads in that tab again (within 15 seconds of waking, only into
+  an empty storage). Closing the tab forgets it.
 - At most 30 tabs a profile stay awake: past that, the least recently used go to sleep first. When
   macOS reports low memory, tabs unused for a minute sleep right away; when it's critical, every
   tab not on screen does (still sparing ones playing media). Turning hibernation off turns all of
@@ -456,7 +461,7 @@ changes never edit the same lines. Edit a section here only to change that featu
 - ⌘P (File › Print…, `page.print`) opens the print panel as a sheet on the window. Its PDF menu
   saves paged PDFs. People only: agents can't open panels.
 - A page's own Print button (`window.print()`) opens the same panel. Pages that aren't on
-  screen can't open it.
+  screen can't open it, and a page can't bring Koru in front of another app to print.
 - File › Save as PDF… (`page.savePDF`) saves the whole page as one PDF, through a save panel that
   starts in Downloads, or straight to `path`. Agents may save too, but only inside the Downloads
   folder (a file name, or a path inside it; by default the page's title; a name already taken gets a number):
@@ -498,7 +503,7 @@ changes never edit the same lines. Edit a section here only to change that featu
 - Sites ask before using the camera, microphone or location (location on macOS 27 and later) or
   showing notifications. Koru shows a sheet on the page: **Allow** or **Don't Allow**, with
   **Remember for this website** on by default. A choice that isn't remembered lasts until Koru quits.
-- Esc answers **Don't Allow**, as in Safari.
+  Return answers **Don't Allow**: a page can ask while you're typing in it, so allowing takes a click.
 - Choices belong to the profile. Settings › Websites lists the current site and every site with
   a choice, each with Ask, Allow or Block. ⌘T **Allow Camera on example.com** (`permissions.set`)
   and **Reset Permissions for This Site** (`permissions.reset`) do the same.
@@ -518,6 +523,9 @@ changes never edit the same lines. Edit a section here only to change that featu
 - They work while the site's tab is open, even in the background. Push messages with the tab closed
   need service worker push, which WebKit doesn't offer to other apps. See [FEATURE_GAPS.md](FEATURE_GAPS.md).
 - The first site you allow makes macOS ask once whether Koru may show notifications.
+- Only secure pages (HTTPS, or HTTP on this Mac) can ask or notify, checked in Koru itself, so an HTTP
+  page that someone on the network rewrote can't. Titles and bodies lose invisible and direction
+  characters, and a site can only replace or withdraw its own notifications.
 
 ## Watched pages
 
@@ -575,7 +583,9 @@ changes never edit the same lines. Edit a section here only to change that featu
 - Develop menu: user agent for this site (`userAgent.setForSite`), Empty Caches (⌥⌘E,
   `dev.emptyCaches`), Reload Page.
 - Agents read a tab's console with `page.console`: the latest 300 lines and uncaught errors per tab,
-  in memory only, filtered by level. Pages that log more than 100 lines a second are cut short.
+  in memory only, filtered by level. Pages that log more than 100 lines a second are cut short,
+  also when they write to Koru's console bridge themselves, and each line keeps at most 2,000
+  characters (500 for its script name).
 
 ## Web compatibility
 
@@ -638,6 +648,8 @@ changes never edit the same lines. Edit a section here only to change that featu
 
 - App Sandbox and hardened runtime. No telemetry, no account, no server of our own.
 - Pages can't open windows without a click; non-web content isn't displayed.
+- The helpers Koru adds to pages (console capture for agents, web notifications) use names that
+  change every launch, so a site can't look for them to tell that you use Koru.
 - What Koru promises, and how to check it: [PRIVACY.md](PRIVACY.md); the full review:
   [audits/PRIVACY_AUDIT.md](audits/PRIVACY_AUDIT.md).
 - Tracking parameters come off every address before it loads: ad click ids (`fbclid`, `gclid`,
@@ -662,3 +674,5 @@ changes never edit the same lines. Edit a section here only to change that featu
 - ⌘T **Show Crash Reports** (`diagnostics.list`) lists them. **Report a Crash**
   (`diagnostics.share`) opens a new GitHub issue filled in with one report, for you to read and
   submit; nothing is sent by itself. **Delete Crash Reports** (`diagnostics.clear`).
+- Settings › Privacy lists the same reports, newest first: open one to read its full text, Share
+  runs `diagnostics.share` for it, and Delete All runs `diagnostics.clear`.
