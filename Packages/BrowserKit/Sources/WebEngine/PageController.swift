@@ -30,6 +30,9 @@ public final class PageController: NSObject {
 
     /// The handler must adopt the given controller as a new tab.
     public var onOpenNewPage: ((PageController, _ inBackground: Bool) -> Void)?
+    /// The page asked for the camera, the microphone or your location. Answers whether to allow it.
+    /// Without a handler everything is refused.
+    public var onPermissionRequest: ((PermissionRequest) async -> Bool)?
     /// The page started a download (a link with `download`, an attachment, a file it can't show).
     public var onDownload: ((WKDownload) -> Void)?
     /// Asked before a clicked link opens. Returning true means the browser opened it somewhere
@@ -185,6 +188,30 @@ public final class PageController: NSObject {
             return ErrorPageText(title: String(localized: "Koru Can't Open This Page"),
                                  message: String(localized: "Something went wrong while loading it (error \(code))."),
                                  retry: retry)
+        }
+    }
+
+    /// Runs a script in the page's own world and returns its result as text. For page features
+    /// like notifications, which must talk to the page's scripts, and for tests.
+    public func pageValue(_ script: String, arguments: [String: String] = [:]) async -> String? {
+        await withCheckedContinuation { (continuation: CheckedContinuation<String?, Never>) in
+            webView.callAsyncJavaScript(script, arguments: arguments, in: nil, in: .page) { result in
+                MainActor.assumeIsolated {
+                    switch result {
+                    case .success(let value): continuation.resume(returning: value is NSNull ? nil : "\(value)")
+                    case .failure: continuation.resume(returning: nil)
+                    }
+                }
+            }
+        }
+    }
+
+    /// Stops the camera or microphone right away, after the site lost the permission.
+    public func stopCapture(_ permission: SitePermission) {
+        switch permission {
+        case .camera: webView.setCameraCaptureState(.none, completionHandler: nil)
+        case .microphone: webView.setMicrophoneCaptureState(.none, completionHandler: nil)
+        case .location, .notifications: break
         }
     }
 
@@ -529,6 +556,54 @@ extension PageController: WKUIDelegate {
             response = panel.runModal()
         }
         return response == .OK ? panel.urls : nil
+    }
+
+    // MARK: Permissions
+
+    public func webView(
+        _ webView: WKWebView,
+        decideMediaCapturePermissionsFor origin: WKSecurityOrigin,
+        initiatedBy frame: WKFrameInfo,
+        type: WKMediaCaptureType
+    ) async -> WKPermissionDecision {
+        let permissions: [SitePermission] = switch type {
+        case .camera: [.camera]
+        case .microphone: [.microphone]
+        case .cameraAndMicrophone: [.camera, .microphone]
+        @unknown default: [.camera, .microphone]
+        }
+        let request = permissionRequest(permissions, origin: origin, frame: frame)
+        return await decide(request) ? .grant : .deny
+    }
+
+    /// Location. Public in WebKit from macOS 27; named by its selector so it builds with older
+    /// SDKs too. Earlier systems never call it.
+    @objc(webView:requestGeolocationPermissionForOrigin:initiatedByFrame:decisionHandler:)
+    public func webView(
+        _ webView: WKWebView,
+        requestGeolocationPermissionFor origin: WKSecurityOrigin,
+        initiatedByFrame frame: WKFrameInfo,
+        decisionHandler: @escaping @MainActor @Sendable (WKPermissionDecision) -> Void
+    ) {
+        let request = permissionRequest([.location], origin: origin, frame: frame)
+        Task { @MainActor in
+            decisionHandler(await decide(request) ? .grant : .deny)
+        }
+    }
+
+    private func permissionRequest(_ permissions: [SitePermission], origin: WKSecurityOrigin, frame: WKFrameInfo) -> PermissionRequest? {
+        guard let site = SitePermissionStore.site(host: origin.host, port: origin.port, scheme: origin.protocol) else { return nil }
+        return PermissionRequest(
+            site: site,
+            permissions: permissions,
+            isVisible: webView.window?.isVisible == true,
+            isFromThirdPartyFrame: !frame.isMainFrame && SitePermissionStore.site(of: webView.url) != site
+        )
+    }
+
+    private func decide(_ request: PermissionRequest?) async -> Bool {
+        guard let request, let onPermissionRequest else { return false }
+        return await onPermissionRequest(request)
     }
 
     private func present(_ alert: NSAlert, in webView: WKWebView) async -> NSApplication.ModalResponse {
