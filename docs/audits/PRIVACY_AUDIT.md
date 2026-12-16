@@ -20,15 +20,15 @@ contact the Chrome Web Store). Their parts are reviewed below as "arrives with #
 | PA-02 | High | There is no way to clear cookies, site data or the cache. `history.clear` only empties History.json. | Fixed (PR "Tracking protection"): `privacy.clearWebsiteData` |
 | PA-03 | Medium | Links keep tracking parameters (`utm_*`, `fbclid`, `gclid`, `msclkid`...). WebKit filters some link decoration when tracking prevention is on, but which list a third-party app gets is not documented (**not verified**). | Fixed (PR "Tracking protection") |
 | PA-04 | Medium | No Global Privacy Control (`Sec-GPC: 1`). WebKit has a public switch from macOS 27. | Fixed on macOS 27+ (PR "Tracking protection") |
-| PA-05 | Medium | No fingerprinting protection beyond WebKit's defaults. Safari's Advanced Tracking and Fingerprinting Protection (canvas and audio noise, network privacy) is reachable only through private API (`_networkConnectionIntegrityPolicy`). | Backlog: try behind a setting, with a smoke test |
+| PA-05 | Medium | No fingerprinting protection beyond WebKit's defaults. Safari's Advanced Tracking and Fingerprinting Protection (canvas and audio noise, network privacy) is reachable only through private API (`_networkConnectionIntegrityPolicy`). | Proposal P-1 |
 | PA-06 | Medium | Remote agents (ChatGPT over a Cloudflare quick tunnel) send page contents through Cloudflare, which ends TLS. It is off by default, needs a secret in the address and expires, but Settings doesn't say Cloudflare can read the traffic. | Backlog: say it in Settings › Agents |
 | PA-07 | Medium | HTTP pages: WebKit upgrades only its list of known HTTPS sites. HTTPS first arrives with #36 (Koru's own upgrade with fallback). WebKit's public `preferredHTTPSNavigationPolicy` (macOS 15.2+) could replace the custom code. | Arrives with #36; backlog note |
 | PA-08 | Low | `security/allowed-hosts.txt` said Koru fetches Google search suggestions. It doesn't: nothing is sent while you type. | Fixed in this PR |
 | PA-09 | Low | Tracking prevention (ITP) is on only because Info.plist lacks `NSCrossWebsiteTrackingUsageDescription`; on macOS adding that key turns it off for the whole app. Nothing checked it. | Fixed in this PR (privacy check fails on it) |
 | PA-10 | Low | Nothing checks at runtime that tracking prevention and third-party cookie blocking are really on. | Backlog: smoke test reads `_resourceLoadStatisticsEnabled` |
-| PA-11 | Low | Default search engine is Google. Brave, DuckDuckGo and Firefox's private mode default to a private engine. | Backlog: more engines (Brave Search, Kagi, Startpage, Ecosia); keep the choice in onboarding |
-| PA-12 | Low | WebRTC follows WebKit: no local IP until a site gets camera or microphone, but the public IP is visible to any page through STUN, as in every browser. No option to turn WebRTC off or force relay. | Backlog: per-site WebRTC off |
-| PA-13 | Low | DNS goes through the system resolver. Koru has no DNS-over-HTTPS of its own; WebKit has no API for it. | Documented; backlog: per-profile proxy (`proxyConfigurations`, macOS 14+) |
+| PA-11 | Low | Default search engine is Google. Brave, DuckDuckGo and Firefox's private mode default to a private engine. | Proposal P-2 |
+| PA-12 | Low | WebRTC follows WebKit: no local IP until a site gets camera or microphone, but the public IP is visible to any page through STUN, as in every browser. No option to turn WebRTC off or force relay. | Proposal P-3 |
+| PA-13 | Low | DNS goes through the system resolver. Koru has no DNS-over-HTTPS of its own; WebKit has no API for it. | Documented; proposal P-4 |
 | PA-14 | Info | Update checks go to `raw.githubusercontent.com` every hour with the app's version in the user agent. GitHub sees your IP and Koru version 24 times a day. No system profile is sent (`SUEnableSystemProfiling` is unset). | Documented |
 | PA-15 | Info | Profile data (history, tabs, permissions, downloads list) is plain JSON inside the app's sandbox container. It relies on FileVault, like Safari's own files. | Documented |
 
@@ -100,7 +100,18 @@ saved tabs, permissions in memory, agents can't see it. Gap found here: site ico
 tabs went through the shared, disk-backed icon store (PA-01). PR "Tracking protection" keeps
 private-window icons in memory.
 
-## 5. Things to verify on a Mac
+## 5. Proposals
+
+New features this audit suggests. None is in the backlog until the owner says yes.
+
+| ID | Proposal | For | Cost |
+|---|---|---|---|
+| P-1 | Fingerprinting protection (canvas and audio noise, WebKit's advanced protection), as a setting | PA-05 | Private API; some sites may break |
+| P-2 | More private search engines: Brave Search, Kagi, Startpage, Ecosia | PA-11 | Small |
+| P-3 | Turn off WebRTC per site, so a VPN can't leak your address | PA-12 | Small, injected script |
+| P-4 | A proxy per profile (SOCKS or HTTP), for example work traffic through the office | PA-13 | Medium, macOS 14+ API |
+
+## 6. Things to verify on a Mac
 
 1. `_resourceLoadStatisticsEnabled` is true for each profile's data store (PA-10).
 2. A cross-site cookie test page (for example `https://www.cookiestatus.com`) shows third-party cookies blocked.
@@ -109,7 +120,7 @@ private-window icons in memory.
 5. `https://browserleaks.com/webrtc` shows no local address before camera access.
 6. Little Snitch or `nettop` over a day of idle use shows only the hosts in section 2.
 
-## 6. How this audit is kept current
+## 7. How this audit is kept current
 
 Any PR that adds a host, a file on disk, or changes a protection updates sections 2 to 4 and the
 claims in [PRIVACY.md](../PRIVACY.md). The privacy check already fails on a new host or

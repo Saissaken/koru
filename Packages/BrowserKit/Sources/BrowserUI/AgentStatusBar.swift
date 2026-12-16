@@ -10,9 +10,10 @@ struct AgentStatusBar: View {
     @State private var now = Date()
 
     var body: some View {
+        let date = max(now, model.agent.lastCommandAt ?? now)
         ZStack {
             Color.clear.frame(width: 0, height: 0)
-            line(model.agent, working: model.agent.isWorking(now: max(now, model.agent.lastCommandAt ?? now)))
+            line(model.agent, now: date)
         }
         .task(id: model.agent.lastCommandAt) {
             now = Date()
@@ -25,13 +26,14 @@ struct AgentStatusBar: View {
     }
 
     @ViewBuilder
-    private func line(_ agent: AgentActivity, working: Bool) -> some View {
+    private func line(_ agent: AgentActivity, now: Date) -> some View {
+        let working = agent.isWorking(now: now)
         if agent.isPaused || working || agent.isFollowing {
             HStack(spacing: 6) {
                 Image(systemName: agent.isPaused ? "pause.circle" : "sparkles")
                     .symbolEffect(.pulse, isActive: working)
                     .foregroundStyle(agent.isPaused ? Color.secondary : Color.accentColor)
-                Text(title(agent))
+                Text(title(agent, now: now))
                     .lineLimit(1)
                     .foregroundStyle(.secondary)
                 Spacer(minLength: 4)
@@ -39,7 +41,7 @@ struct AgentStatusBar: View {
                     Button("Resume") { model.resumeAgents() }
                 } else {
                     Button(agent.isFollowing ? String(localized: "Unfollow") : String(localized: "Follow")) { model.toggleFollowAgent() }
-                        .help("Show what the agent does, live")
+                        .help("Show what the agent does, live. With several agents, the one that acted last")
                     Button("Stop") { model.stopAgents() }
                         .help("Pause the agent until you resume it")
                 }
@@ -53,9 +55,12 @@ struct AgentStatusBar: View {
         }
     }
 
-    private func title(_ agent: AgentActivity) -> String {
-        let name = agent.client ?? String(localized: "Agent")
+    private func title(_ agent: AgentActivity, now: Date) -> String {
         if agent.isPaused { return String(localized: "Agents paused") }
+        let working = agent.activeAgents(now: now).count
+        // Follow shows the agent that acted last.
+        if working > 1 { return String(localized: "\(working) agents working") }
+        let name = agent.client ?? String(localized: "Agent")
         return String(localized: "\(name) is working")
     }
 }

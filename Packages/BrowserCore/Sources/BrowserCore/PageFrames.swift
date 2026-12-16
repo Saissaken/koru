@@ -243,13 +243,25 @@ public enum PageFrames {
 
     /// `page.read`'s text: the page's own, then each visible frame's, under its address.
     public static func text(main: String, answers: [Int: JSONValue]) -> String {
+        combine(main: main, answers: answers, key: "text", refs: false)
+    }
+
+    /// What `page.read` or `page.snapshot` shows: the page's own answer, then each visible frame's
+    /// under its address. A snapshot's refs in a frame become refs that work from the page, like `f2:e12`.
+    public static func content(_ kind: PageReadKind, answers: [Int: JSONValue]) -> String {
+        let main = answers[0]?[kind.rawValue]?.stringValue ?? ""
+        return combine(main: main.trimmingCharacters(in: .whitespacesAndNewlines), answers: answers, key: kind.rawValue, refs: kind == .snapshot)
+    }
+
+    private static func combine(main: String, answers: [Int: JSONValue], key: String, refs: Bool) -> String {
         let known = layouts(answers)
         var text = main
         for frame in answers.keys.sorted() where frame != 0 {
             guard placement(of: frame, in: known) != .hidden,
-                  let frameText = answers[frame]?["text"]?.stringValue?.trimmingCharacters(in: .whitespacesAndNewlines),
+                  var frameText = answers[frame]?[key]?.stringValue?.trimmingCharacters(in: .whitespacesAndNewlines),
                   !frameText.isEmpty else { continue }
-            text += "\n\n[Frame: \(known[frame]?.url ?? "")]\n" + frameText
+            if refs { frameText = frameText.replacingOccurrences(of: "[ref=e", with: "[ref=f\(frame):e") }
+            text += (text.isEmpty ? "" : "\n\n") + "[Frame: \(known[frame]?.url ?? "")]\n" + frameText
         }
         return text
     }
