@@ -1,8 +1,8 @@
-# Mac Browser
+# Koru
 
 A fast, light, minimal browser for Mac. Native Swift on the WebKit that ships with macOS.
 
-> Early work in progress. Working name.
+> Early work in progress.
 
 ## Principles
 
@@ -14,9 +14,9 @@ A fast, light, minimal browser for Mac. Native Swift on the WebKit that ships wi
 ## Install
 
 ```sh
-brew tap saissaken/mac-browser https://github.com/Saissaken/mac-browser
-brew install --cask mac-browser          # stable
-brew install --cask mac-browser@nightly  # every change on main
+brew tap saissaken/koru https://github.com/Saissaken/koru
+brew install --cask koru          # stable
+brew install --cask koru@nightly  # every change on main
 ```
 
 ## Build
@@ -26,7 +26,7 @@ Requires macOS 15.4+, Xcode 16.3+ and [XcodeGen](https://github.com/yonaskolb/Xc
 ```sh
 brew install xcodegen
 xcodegen generate
-open MacBrowser.xcodeproj
+open Koru.xcodeproj
 ```
 
 Core logic tests run anywhere Swift runs, Linux included:

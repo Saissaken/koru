@@ -1,4 +1,4 @@
-name: MacBrowser
+name: Koru
 options:
   bundleIdPrefix: com.saissaken
   deploymentTarget:
@@ -15,7 +15,7 @@ packages:
   BrowserKit:
     path: Packages/BrowserKit
 targets:
-  MacBrowser:
+  Koru:
     type: application
     platform: macOS
     sources:
@@ -26,14 +26,14 @@ targets:
     info:
       path: App/Info.plist
       properties:
-        CFBundleDisplayName: Mac Browser
-        CFBundleName: Mac Browser
+        CFBundleDisplayName: Koru
+        CFBundleName: Koru
         LSApplicationCategoryType: public.app-category.productivity
         LSMinimumSystemVersion: "15.4"
         NSPrincipalClass: NSApplication
         NSSupportsAutomaticTermination: false
         NSSupportsSuddenTermination: false
-        SUFeedURL: https://github.com/Saissaken/mac-browser/releases/download/updates/appcast.xml
+        SUFeedURL: https://github.com/Saissaken/koru/releases/download/updates/appcast.xml
         SUPublicEDKey: uv8ExdGPOXw9OsIvdJQMNL8KlVGlN7Hy5edCRfi1gsA=
         SUEnableAutomaticChecks: true
         SUAutomaticallyUpdate: true
@@ -50,7 +50,7 @@ targets:
             CFBundleTypeRole: Viewer
             LSItemContentTypes: [public.html, public.xhtml]
     entitlements:
-      path: App/MacBrowser.entitlements
+      path: App/Koru.entitlements
       properties:
         com.apple.security.app-sandbox: true
         com.apple.security.network.client: true
@@ -66,8 +66,8 @@ targets:
           - $(PRODUCT_BUNDLE_IDENTIFIER)-spki
     settings:
       base:
-        PRODUCT_NAME: MacBrowser
-        PRODUCT_BUNDLE_IDENTIFIER: com.saissaken.macbrowser
+        PRODUCT_NAME: Koru
+        PRODUCT_BUNDLE_IDENTIFIER: com.saissaken.koru
         ENABLE_HARDENED_RUNTIME: YES
         CODE_SIGN_STYLE: Manual
         CODE_SIGN_IDENTITY: "-"

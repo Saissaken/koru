@@ -46,8 +46,8 @@ jobs:
         run: |
           set -o pipefail
           xcodebuild build \
-            -project MacBrowser.xcodeproj \
-            -scheme MacBrowser \
+            -project Koru.xcodeproj \
+            -scheme Koru \
             -configuration Release \
             -destination 'platform=macOS' \
             -derivedDataPath build \
@@ -60,11 +60,11 @@ jobs:
       - name: Package
         run: |
           cd build/Build/Products/Release
-          codesign --verify --deep --strict MacBrowser.app
-          ditto -c -k --keepParent MacBrowser.app "$GITHUB_WORKSPACE/MacBrowser.zip"
+          codesign --verify --deep --strict Koru.app
+          ditto -c -k --keepParent Koru.app "$GITHUB_WORKSPACE/Koru.zip"
           cd "$GITHUB_WORKSPACE"
-          cp MacBrowser.zip "MacBrowser-${{ github.run_number }}.zip"
-          shasum -a 256 MacBrowser.zip | tee MacBrowser.zip.sha256
+          cp Koru.zip "Koru-${{ github.run_number }}.zip"
+          shasum -a 256 Koru.zip | tee Koru.zip.sha256
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
@@ -74,10 +74,10 @@ jobs:
           NOTES="Build ${{ github.run_number }} from ${GITHUB_SHA::7}."
           if [[ "$CHANNEL" == nightly ]]; then
             gh release delete nightly --yes --cleanup-tag || true
-            gh release create nightly MacBrowser.zip MacBrowser.zip.sha256 "MacBrowser-${{ github.run_number }}.zip" \
+            gh release create nightly Koru.zip Koru.zip.sha256 "Koru-${{ github.run_number }}.zip" \
               --title "Nightly" --notes "$NOTES" --prerelease --target "$GITHUB_SHA"
           else
-            gh release create "$TAG" MacBrowser.zip MacBrowser.zip.sha256 \
+            gh release create "$TAG" Koru.zip Koru.zip.sha256 \
               --title "$TAG" --generate-notes
           fi
       - name: Update appcast
@@ -95,9 +95,9 @@ jobs:
           fi
           SIGN=$(find build/SourcePackages/artifacts -path '*Sparkle*/bin/sign_update' -type f | head -1)
           if [[ "$CHANNEL" == nightly ]]; then
-            ASSET="MacBrowser-${BUILD}.zip"
+            ASSET="Koru-${BUILD}.zip"
           else
-            ASSET="MacBrowser.zip"
+            ASSET="Koru.zip"
           fi
           SIGNATURE=$(echo "$SPARKLE_KEY" | "$SIGN" --ed-key-file - -p "$ASSET")
           LENGTH=$(stat -f%z "$ASSET")

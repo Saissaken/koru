@@ -101,6 +101,6 @@ public final class BrowserApplication: NSObject, NSApplicationDelegate {
 
     static func storageDirectory() -> URL {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        return base.appendingPathComponent(Bundle.main.bundleIdentifier ?? "MacBrowser", isDirectory: true)
+        return base.appendingPathComponent(Bundle.main.bundleIdentifier ?? "Koru", isDirectory: true)
     }
 }

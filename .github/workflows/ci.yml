@@ -61,8 +61,8 @@ jobs:
         run: |
           set -o pipefail
           xcodebuild build \
-            -project MacBrowser.xcodeproj \
-            -scheme MacBrowser \
+            -project Koru.xcodeproj \
+            -scheme Koru \
             -configuration Debug \
             -destination 'platform=macOS' \
             -derivedDataPath build \
@@ -72,7 +72,7 @@ jobs:
           grep -q "BUILD SUCCEEDED" build.log
       - name: Smoke test (runs the real app)
         timeout-minutes: 3
-        run: build/Build/Products/Debug/MacBrowser.app/Contents/MacOS/MacBrowser -SmokeTest YES
+        run: build/Build/Products/Debug/Koru.app/Contents/MacOS/Koru -SmokeTest YES
       - name: Upload log on failure
         if: failure()
         uses: actions/upload-artifact@v7
