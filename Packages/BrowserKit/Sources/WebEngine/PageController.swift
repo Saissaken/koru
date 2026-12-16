@@ -27,6 +27,8 @@ public struct PageState: Equatable, Sendable {
     public var failure: String?
     /// The page is playing something you can hear (muted videos don't count).
     public var isPlayingSound = false
+    /// The tab was muted: whatever it plays, you don't hear it.
+    public var isMuted = false
 }
 
 /// Owns one WKWebView: one tab. Knows nothing about tabs or windows.
@@ -86,6 +88,8 @@ public final class PageController: NSObject {
     /// Whether the page makes sound, and the frame that played last, so Play can resume it there.
     var playingSound = false { didSet { if playingSound != oldValue { refreshState() } } }
     var soundFrame: WKFrameInfo?
+    /// Set by `setMuted(_:)`, in PageController+Signals.swift.
+    var muted = false { didSet { if muted != oldValue { refreshState() } } }
 
     public init(configuration: WKWebViewConfiguration) {
         webView = WKWebView(frame: .zero, configuration: configuration)
@@ -591,11 +595,14 @@ public final class PageController: NSObject {
     public func goForward() { webView.goForward() }
     public func stopLoading() { webView.stopLoading() }
 
-    public func zoom(by step: Double) {
-        webView.pageZoom = min(max(webView.pageZoom + step, 0.5), 3)
+    /// How big the page shows: 1 is 100%. Koru keeps it per site (`SiteZoomStore`).
+    public var zoom: Double {
+        get { Double(webView.pageZoom) }
+        set {
+            let level = SiteZoomStore.clamped(newValue)
+            if abs(Double(webView.pageZoom) - level) > 0.001 { webView.pageZoom = CGFloat(level) }
+        }
     }
-
-    public func resetZoom() { webView.pageZoom = 1 }
 
     private func observeWebView() {
         let refresh: @MainActor () -> Void = { [weak self] in self?.refreshState() }
@@ -628,7 +635,8 @@ public final class PageController: NSObject {
             certificateProblem: certificateFailure?.problem,
             certificateProblemURL: certificateFailure?.url,
             failure: failure?.kind.identifier,
-            isPlayingSound: playingSound
+            isPlayingSound: playingSound,
+            isMuted: muted
         )
         guard next != state else { return }
         state = next

@@ -96,7 +96,8 @@ struct SidebarView: View {
                             } else {
                                 model.addFavorite(tab.id)
                             }
-                        }
+                        },
+                        toggleMute: { model.perform(CommandInvocation(.tabsMute, ["id": .string(tab.id.uuidString)])) }
                     )
                     // Over the favorites, the row fades: the tile under the pointer is the tab now.
                     .opacity(favoritesDrop.hover?.tab.id == tab.id ? 0.3 : 1)

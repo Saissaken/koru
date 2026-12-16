@@ -120,9 +120,8 @@ extension BrowserModel {
         case .pageReload: try requirePage().reload()
         case .pageBack: try requirePage().goBack()
         case .pageForward: try requirePage().goForward()
-        case .pageZoomIn: try requirePage().zoom(by: 0.1)
-        case .pageZoomOut: try requirePage().zoom(by: -0.1)
-        case .pageActualSize: try requirePage().resetZoom()
+        case .pageZoomIn, .pageZoomOut, .pageActualSize, .siteZoom, .tabsMute:
+            return try runSoundAndZoom(invocation)
         case .pageHistory:
             let page = try invocation.string("id").map { session.page(for: try tabID($0)) } ?? requirePage()
             return try runHistory(invocation, on: page)
@@ -410,6 +409,8 @@ extension BrowserModel {
             downloadChoices(for: descriptor.id)
         case .permissionsSet:
             permissionChoices
+        case .siteZoom:
+            siteZoomChoices
         case .pageGoToHistory:
             historyChoices
         case .watchRemove:

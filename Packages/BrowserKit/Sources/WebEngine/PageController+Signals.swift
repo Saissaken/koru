@@ -109,6 +109,33 @@ extension PageController {
         }
     }
 
+    // MARK: Mute
+
+    /// Whether this Mac's WebKit can mute a page. Every macOS Koru runs on can; checked so a
+    /// future WebKit without it shows an error instead of crashing.
+    public static var canMute: Bool { WKWebView.instancesRespond(to: setPageMutedSelector) }
+
+    private static let setPageMutedSelector = NSSelectorFromString("_setPageMuted:")
+    /// WebKit's `_WKMediaAudioMuted`: sound only. The camera and microphone stay as they are.
+    private static let audioMutedFlag: UInt = 1 << 0
+
+    /// Silences everything the page plays, or lets it play sound again, the way Safari's speaker
+    /// button does: in every frame and for Web Audio too, and the page can't see or undo it.
+    /// There is no public API for this, so it uses the one Safari uses, if it's there.
+    @discardableResult
+    public func setMuted(_ mute: Bool) -> Bool {
+        guard Self.canMute else { return false }
+        // Keeps the camera and microphone bits the page already has.
+        let getter = NSSelectorFromString("_mediaMutedState")
+        let current = webView.responds(to: getter) ? (webView.value(forKey: "_mediaMutedState") as? NSNumber)?.uintValue ?? 0 : 0
+        let next = mute ? current | Self.audioMutedFlag : current & ~Self.audioMutedFlag
+        typealias SetMuted = @convention(c) (AnyObject, Selector, UInt) -> Void
+        let implementation = webView.method(for: Self.setPageMutedSelector)
+        unsafeBitCast(implementation, to: SetMuted.self)(webView, Self.setPageMutedSelector, next)
+        muted = mute
+        return true
+    }
+
     // MARK: Back and forward history
 
     /// The pages behind and ahead of the current one, nearest first, for the menu on Back and Forward.
