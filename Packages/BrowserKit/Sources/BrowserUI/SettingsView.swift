@@ -164,6 +164,7 @@ private struct SettingsPaneView: View {
             } footer: {
                 Footer("Used when what you type in the command bar isn't an address.")
             }
+            NaturalLanguageSection(model: model)
             Section {
                 if model.isDefaultBrowser {
                     Label("Koru is your default browser", systemImage: "checkmark.circle.fill")
@@ -204,6 +205,14 @@ private struct SettingsPaneView: View {
                 ))
             } footer: {
                 Footer("⌘Q asks first, so a slip doesn't close Koru. Quitting from the Dock or for an update never asks.")
+            }
+            Section {
+                Toggle("Search by meaning", isOn: Binding(
+                    get: { model.settings.searchesByMeaning },
+                    set: { model.perform(CommandInvocation(.searchMeaning, ["enabled": .boolean($0)])) }
+                ))
+            } footer: {
+                Footer("⌘T also finds pages by what they're about, not just their words. Koru reads the pages you visit and keeps an index on this Mac, built while it's plugged in or idle. Turning it off deletes the index.")
             }
         case .appearance:
             Section {
@@ -610,6 +619,31 @@ private struct RemoteAccessRow: View {
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
+        }
+    }
+}
+
+/// Natural-language commands in ⌘T, off and explained where Apple's model isn't available.
+private struct NaturalLanguageSection: View {
+    @Bindable var model: BrowserModel
+
+    var body: some View {
+        let reason = OnDeviceModel.unavailableReason
+        Section {
+            Toggle(isOn: Binding(
+                get: { model.settings.naturalLanguageCommands },
+                set: { model.perform(CommandInvocation(.settingsNaturalLanguage, ["enabled": .boolean($0)])) }
+            )) {
+                Label {
+                    Text("Natural-language commands")
+                } icon: {
+                    SparkleIcon(isAnimating: false)
+                }
+            }
+            .disabled(reason != nil)
+        } footer: {
+            Footer(reason.map { LocalizedStringKey($0) }
+                   ?? "Type what you want in ⌘T, like “close all YouTube tabs”. Apple Intelligence works it out on this Mac; nothing is sent anywhere.")
         }
     }
 }

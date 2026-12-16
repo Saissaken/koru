@@ -17,6 +17,7 @@ public final class BrowserModel {
             guard settings != oldValue else { return }
             try? settingsStore.save(settings)
             if settings.features != oldValue.features { applyFeatures() }
+            if settings.searchesByMeaning != oldValue.searchesByMeaning { searchByMeaningChanged() }
             WebEngine.userAgentRules = settings.userAgents
             if settings.downloadLocation != oldValue.downloadLocation { applyDownloadLocation() }
             downloadManager.asksWhereToSave = settings.asksWhereToSave
@@ -31,6 +32,8 @@ public final class BrowserModel {
     @ObservationIgnored private var commandBarText = ""
     /// The command bar, when it's open.
     public internal(set) var commandBar: CommandBarState?
+    /// Natural-language commands in the command bar: thinking, a preview, or why it couldn't.
+    public let assistant = CommandAssistant()
     /// The command bar's folded text, built on the first typed key after it opens and reused while it stays open.
     @ObservationIgnored private var commandBarIndex: CommandBarIndex?
     @ObservationIgnored private var commandBarIndexProfile: Profile.ID?
@@ -121,7 +124,7 @@ public final class BrowserModel {
     /// Downloads started in a private window: listed until Koru quits, never written to Downloads.json.
     @ObservationIgnored var privateDownloads: Set<Download.ID> = []
 
-    @ObservationIgnored private var sessions: [Profile.ID: ProfileSession] = [:]
+    @ObservationIgnored private(set) var sessions: [Profile.ID: ProfileSession] = [:]
     /// Every profile opened since launch. See BrowserModel+Media.swift.
     var liveSessions: [ProfileSession] { Array(sessions.values) + [privateSession].compactMap { $0 } }
     /// The tab the media keys and ⌘T "Play or Pause Media" control.
@@ -279,6 +282,8 @@ public final class BrowserModel {
         watchDownloads(of: session)
         connectRouting(session)
         connectFeatures(session)
+        session.semantic.isEnabled = { [weak self] in self?.settings.searchesByMeaning ?? false }
+        session.semantic.start()
         watchMedia(of: session)
         let enabled = enabledFeatures
         Task { await session.install(enabled) }
@@ -526,13 +531,17 @@ public final class BrowserModel {
         let mode = tabs.isEmpty ? .newTab : mode
         let text = mode == .currentTab ? (tabs.selected?.url?.absoluteString ?? "") : (commandBarDraft.text() ?? "")
         commandBarText = text
+        assistant.cancel()
+        assistant.refreshAvailability()
         commandBarIndex = nil
         commandBar = CommandBarState(mode: mode, initialText: text)
+        prewarmSearchByMeaning()
     }
 
     /// Closes the command bar without opening anything. What was typed in ⌘T comes back if it
     /// opens again within a minute.
     public func dismissCommandBar() {
+        assistant.cancel()
         if commandBar?.mode == .newTab { commandBarDraft.keep(commandBarText) }
         commandBar = nil
         commandBarIndex = nil
@@ -542,7 +551,7 @@ public final class BrowserModel {
     public func commandBarTextChanged(_ text: String) { commandBarText = text }
 
     public func suggestions(for text: String) -> [CommandSuggestion] {
-        let found = searchSuggestions(for: text)
+        let found = addingAsk(to: searchSuggestions(for: text), for: text)
         guard let watch = typedWatchSuggestion(for: text) else { return found }
         return [watch] + found
     }
@@ -584,6 +593,8 @@ public final class BrowserModel {
     }
 
     public func perform(_ suggestion: CommandSuggestion) {
+        // Asking keeps the bar open: it shows the model thinking, then what will happen.
+        if case .ask(let text) = suggestion { return startAsk(text) }
         let newTab = (commandBar?.mode ?? .newTab) == .newTab
         commandBar = nil
         commandBarDraft.clear()
@@ -593,10 +604,18 @@ public final class BrowserModel {
         case .open(let url), .history(let url, _):
             if openInRuleProfile(url) { return }
             session.open(url, inNewTab: newTab)
+        case .related(let url, _, let tab):
+            if let tab, tabs.tab(tab) != nil {
+                select(tab)
+            } else if !openInRuleProfile(url) {
+                session.open(url, inNewTab: newTab)
+            }
         case .search(let query):
             if let url = settings.searchEngine.url(for: query) { session.open(url, inNewTab: newTab) }
         case .command(let entry):
             perform(entry.invocation, showsResult: true)
+        case .ask:
+            break
         }
     }
 
@@ -604,7 +623,10 @@ public final class BrowserModel {
 
     /// Saves every profile and waits until it's on disk: for quitting, closing the window and restarting.
     public func saveNow() {
-        for session in sessions.values { session.saveNow(capturingAll: true) }
+        for session in sessions.values {
+            session.saveNow(capturingAll: true)
+            session.semantic.saveNow()
+        }
         BackgroundFileWriter.shared.flush()
     }
 }

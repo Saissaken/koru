@@ -72,6 +72,8 @@ enum PerformanceRun {
         try await measureMemoryAndHibernation(model, site, recorder)
         try await measureProfileSwitch(model, site, recorder)
         try await measurePageOverhead(model, site, recorder)
+        await SemanticEval.measure(recorder)
+        await measureAsk(model, recorder)
         return PerformanceReport(suite: "app", metrics: recorder.metrics, environment: environment())
     }
 

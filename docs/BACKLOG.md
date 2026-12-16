@@ -46,7 +46,8 @@ From [ARCHITECTURE_REVIEW.md](ARCHITECTURE_REVIEW.md) (plans in its section 4) a
 - **UX audit ([audits/UX_AUDIT.md](audits/UX_AUDIT.md)).** 40 findings ranked P0–P2. Next:
   Import and default browser inside the welcome tour once #55 and #36 land (UX-01), error page actions (UX-10), recently closed kept across
   launches (UX-11), Help menu and fuller menus (UX-17), fuzzy ⌘T ranking (UX-18).
-- **Localization pipeline (AR-04).** String Catalog, `defaultLocalization`, `bundle: .module`.
+- **Every language (AR-04, UX-08).** In progress: 11 languages; next RTL and long-text screenshots,
+  core messages, more languages. Plan in [LOCALIZATION.md](LOCALIZATION.md#plan).
 - **Small fixes that touch no busy files:** AR-07, AR-14, AR-15, AR-16, AR-20, AR-23, AR-24,
   AR-26, duplications D1-D5 and D13.
 - **Security:** commit `Package.resolved` to pin Sparkle; fuzz tests for the filter list and MCP
@@ -60,7 +61,7 @@ From [ARCHITECTURE_REVIEW.md](ARCHITECTURE_REVIEW.md) (plans in its section 4) a
   scrolling smoothness, signposts in the real flows.
 - **Public benchmarks against every browser** (in progress): Speedometer 3.1, JetStream 3,
   MotionMark 1.3, memory with 40 tabs and energy impact, weekly in CI ([BENCHMARKS.md](BENCHMARKS.md)).
-  Tier 1 (13 browsers) runs now. Next: launch time, tier 2 Mac browsers, tier 3 AI browsers,
+  Tier 1 (13 browsers) and launch time run now. Next: tier 2 Mac browsers, tier 3 AI browsers,
   battery by hand on a real Mac laptop.
 - **Scorecard** ([SCORECARD.md](SCORECARD.md)): 41 measured objectives in 9 areas, run every
   Monday. Started: website on four screens, OpenSSF Scorecard, delivery and community numbers.
@@ -106,9 +107,15 @@ together.
 | 29 | Security page in the docs: WebKit's per-site processes and sandbox, Koru's entitlements, what's next | Production readiness | In review (PR 28) |
 | 30 | Answer in the docs which browser Koru says it is, and why | Web compatibility | Done |
 | 31 | Confetti the first time Koru opens after an update; What's New redesigned (lines by kind, full width, build and date) and a Release Notes view with every build | Updates | In review |
+| 32 | Natural-language commands in ⌘T with Apple's on-device model ("close all YouTube tabs"), with a preview before anything that can't be undone (approved) | Command bar | Done |
 
 ## Next
 
+- **Search by meaning in ⌘T** (approved 2026-12-16, in progress). ⌘T finds pages by what they're
+  about, not only their words, from fingerprints made on the Mac by Apple's language models
+  (`search.meaning`, `search.meaningStatus`). Tuned from the macOS eval: 14 of 25 paraphrased
+  queries found, 0 of 10 unrelated show anything. Next: index open tabs that aren't in history.
+  Private windows are never indexed.
 - **Quiet polish: media keys, Back history, link address.** In review: hold Back or Forward
   for the tab's history (`page.goToHistory`), the link address at the bottom of the page, and
   `media.playPause` / `media.showPlaying` on the tab that played last. Left: check on a Mac that

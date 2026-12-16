@@ -66,8 +66,13 @@ jobs:
         if: ${{ github.event_name != 'pull_request' }}
         continue-on-error: true
         run: |
-          docker run --rm -e GITHUB_AUTH_TOKEN="$GH_TOKEN" gcr.io/openssf/scorecard:stable \
-            --repo="github.com/$GITHUB_REPOSITORY" --format=json > "$RUNNER_TEMP/ossf.json"
+          # The CLI from its latest GitHub release (its gcr.io image needs a billed Google project).
+          mkdir -p "$RUNNER_TEMP/ossf" && cd "$RUNNER_TEMP/ossf"
+          gh release download -R ossf/scorecard --pattern '*linux_amd64.tar.gz' --output ossf.tgz
+          tar xzf ossf.tgz
+          BIN=$(find . -type f -name 'scorecard*' ! -name '*.tgz' | head -1)
+          GITHUB_AUTH_TOKEN="$GH_TOKEN" "$BIN" --repo="github.com/$GITHUB_REPOSITORY" --format=json \
+            > "$RUNNER_TEMP/ossf.json"
       - name: Check out the metrics branch
         run: |
           git fetch origin metrics || true

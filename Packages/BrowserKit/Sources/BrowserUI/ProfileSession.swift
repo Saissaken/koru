@@ -69,6 +69,8 @@ public final class ProfileSession {
     @ObservationIgnored var configurePage: ((WKWebViewConfiguration) -> Void)?
     /// Tabs or pages changed, for features that follow tabs. Set by the model.
     @ObservationIgnored var onPagesChange: (() -> Void)?
+    /// Search by meaning for this profile's pages.
+    @ObservationIgnored let semantic: SemanticIndexer
     /// A tab started or stopped making sound. Set by the model, for the media keys.
     @ObservationIgnored var onSoundChange: ((Tab.ID, Bool) -> Void)?
 
@@ -80,6 +82,7 @@ public final class ProfileSession {
         tabHistories = TabHistoryJournal(folder: TabHistoryFolder(profileDirectory: directory), writer: .shared, readsSaved: initial == nil && !isEphemeral)
         libraryStore = JSONFileStore(url: directory.appendingPathComponent("Library.json"))
         historyStore = JSONFileStore(url: directory.appendingPathComponent("History.json"), prettyPrinted: false)
+        semantic = SemanticIndexer(directory: directory, isPrivate: isEphemeral)
         permissionsStore = JSONFileStore(url: directory.appendingPathComponent("Permissions.json"))
         if isEphemeral {
             history = BrowsingHistory()
@@ -104,6 +107,7 @@ public final class ProfileSession {
             consoleLogs[tab, default: ConsoleLog()].append(entry)
         }
         PageController.installAgentTools(in: userContentController)
+        semantic.history = { [weak self] in self?.history ?? BrowsingHistory() }
         PageController.installPageSignals(in: userContentController)
     }
 
@@ -145,6 +149,10 @@ public final class ProfileSession {
         page.onDownload = { [weak self] download in self?.onDownload?(download, id) }
         page.onBackgroundTermination = { [weak self] in self?.discardPage(id) }
         page.opensLinkElsewhere = { [weak self] url in self?.routeLink?(url, id) ?? false }
+        page.onLoadFinished = { [weak self, weak page] in
+            guard let self, let page else { return }
+            semantic.pageLoaded(page)
+        }
         page.onClose = { [weak self] in self?.close(id) }
         page.onOpenNewPage = { [weak self] newPage, inBackground in
 
@@ -215,6 +223,7 @@ public final class ProfileSession {
 
     func clearHistory() {
         history.clear()
+        semantic.clear()
         historySaveTask?.cancel()
         historySaveTask = nil
         guard !isEphemeral else { return }
