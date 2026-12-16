@@ -139,6 +139,8 @@ extension BrowserModel {
             return try runHistory(invocation, on: requirePage())
         case .mediaPlayPause, .mediaShowPlaying:
             return try await runMedia(invocation)
+        case .mediaPictureInPicture:
+            return await togglePictureInPicture()
         // Favorites
         case .favoritesRemove: return try removeFavorite(invocation)
         case .favoritesList:

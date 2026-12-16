@@ -164,7 +164,7 @@ together.
 10. **Ask Claude about this page.** ⌘T sends the current tab to your connected Claude through
     MCP (`agents.askAboutPage`). No API key, no AI inside Koru.
 11. **Picture in Picture on demand.** A shortcut and ⌘T command pop the playing video out
-    (`media.pictureInPicture`). Never automatic.
+    (`media.pictureInPicture`, ⌃⌘P). Never automatic. Done.
 12. **Tab keys.** Done: ⌘1–⌘9, ⌥⌘↓ / ⌥⌘↑ and ⌃Tab by recent use (see Done).
 16. **Live folders.** A sidebar folder that fills itself from GitHub (your pull requests, review
     requests, issues) or an RSS/Atom feed; new items get a dot. Checks every 30 minutes

@@ -1,0 +1,1 @@
+- New: Picture in Picture. Press ⌃⌘P, or find it in ⌘T, to float the video you're watching in its own window. Press it again to put it back.

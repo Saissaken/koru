@@ -67,6 +67,7 @@ enum MainMenu {
             .separator(),
             command("Reload Page", #selector(BrowserWindowController.reloadPage(_:)), .pageReload),
             command("Reader Mode", #selector(BrowserWindowController.toggleReaderMode(_:)), .readerToggle),
+            command("Picture in Picture", #selector(BrowserWindowController.togglePictureInPicture(_:)), .mediaPictureInPicture),
             .separator(),
             command("Zoom In", #selector(BrowserWindowController.zoomInPage(_:)), .pageZoomIn),
             command("Zoom Out", #selector(BrowserWindowController.zoomOutPage(_:)), .pageZoomOut),

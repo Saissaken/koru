@@ -42,6 +42,17 @@ extension BrowserModel {
         }
     }
 
+    /// Pops the current tab's video out into a floating window, or puts it back. With no video
+    /// in front, the tab you hear, so a video playing behind other tabs can float too.
+    func togglePictureInPicture() async -> CommandResult {
+        var outcome = PictureInPicture.Outcome.noVideo
+        if let page = selectedPage { outcome = await page.togglePictureInPicture() }
+        if outcome == .noVideo, let target = mediaTarget(), target.page !== selectedPage {
+            outcome = await target.page.togglePictureInPicture()
+        }
+        return CommandResult(outcome.message)
+    }
+
     // MARK: Back and forward history
 
     /// The selected tab's earlier and later pages, for the menu on Back and Forward.
