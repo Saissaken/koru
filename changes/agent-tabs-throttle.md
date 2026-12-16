@@ -1,1 +1,0 @@
-- Improved: Tabs agents opened stop running at full speed in the background once agents stop working, saving battery.

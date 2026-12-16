@@ -7,6 +7,11 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 129
+_2026-12-16_
+
+- Improved: Tabs agents opened stop running at full speed in the background once agents stop working, saving battery.
+
 ## 128
 _2026-12-16_
 
