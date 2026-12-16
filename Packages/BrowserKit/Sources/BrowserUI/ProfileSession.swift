@@ -74,7 +74,7 @@ public final class ProfileSession {
 
     // MARK: Pages
 
-    var selectedPage: PageController? { tabs.selectedID.map(page(for:)) }
+    var selectedPage: PageController? { tabs.selectedID.map { page(for: $0) } }
 
     /// The live page for a tab, created (and loaded) on first use. `forAgents`: not throttled
     /// while off screen (see `WebEngine.makeConfiguration`).
