@@ -94,16 +94,18 @@ The same command works with an app report from the `performance-app` artifact. I
 
 ## Known hot spots (first measurements, 2026-12)
 
-First app run (macOS 26 CI runner, Debug build): typing in ⌘T 2.7 ms a keystroke with 30 tabs,
-tab switch 20 ms, profile switch 33 ms, page load 97 ms, wake a tab 387 ms, 26.8 MB at launch.
+App runs on macOS 26 CI runners, Debug build (baseline from the third run): typing in ⌘T 2.7 ms a
+keystroke with 30 tabs, tab switch 17 ms, ⌘T open 19 ms, profile switch 36 ms, page load 64 ms,
+wake a tab 460 ms, 27.5 MB at launch. Runners differ by up to 2× (`app.calibration` 28 to 52 ms).
 
 - **Typing in ⌘T** costs about 9 ms a keystroke with 500 tabs (`core.commandBar.keystroke.500tabs`
   is 229 ms for 25 keystrokes on Linux CI). Every keystroke re-folds every tab's title, host and
   address and every command title. Fix: cache the normalized strings per tab and per command entry,
   and stop scoring once the top results can't change. Budget: 4 ms.
-- **Hibernation doesn't free memory yet.** With 20 loaded tabs the app uses 196 MB; after 19 of
-  them hibernate it uses 208 MB (`app.memory.20tabs.hibernated`). Released web views, snapshots
-  or page state are still held somewhere. Hibernating 20 tabs also takes 323 ms on the main thread.
+- **Hibernation frees little in the app process**: 152 MB with 20 loaded tabs, 144 MB after 19
+  hibernate (`app.memory.20tabs.hibernated`, 3 runs between 141 and 208 MB). Most of a tab's memory
+  is in WebKit's content processes, which aren't counted yet, so the real saving is unknown.
+  Hibernating 20 tabs takes about 300 ms on the main thread.
 - **Cold launch** to the first drawn frame is 1.2 s on CI (`app.launch.toInteractive`, Debug), and the
   first page load 1.7 s, most of it starting WebKit's processes. Budget: 400 ms and 300 ms.
 - **Tab switch and ⌘T open** are about 20 ms on CI, just over one frame. Budget: 16 ms.
