@@ -7,6 +7,12 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 95
+_2026-12-16_
+
+- Improved: The weekly benchmarks also time how fast each browser starts.
+- New: Koru speaks your Mac's language: Spanish, Portuguese, French, German, Italian, Japanese, Chinese, Korean, Russian and Dutch, besides English.
+
 ## 93
 _2026-12-16_
 
