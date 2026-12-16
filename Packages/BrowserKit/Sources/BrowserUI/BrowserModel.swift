@@ -57,6 +57,9 @@ public final class BrowserModel {
     @ObservationIgnored let downloadsStore: JSONFileStore<DownloadList>
     @ObservationIgnored var savedDownloadsKey: [String] = []
 
+    /// Numbers features show by a tab's address, by tab and feature.
+    public internal(set) var pageBadges: [Tab.ID: [String: PageBadge]] = [:]
+
     @ObservationIgnored private var sessions: [Profile.ID: ProfileSession] = [:]
     @ObservationIgnored let directory: URL
     @ObservationIgnored private let profilesStore: JSONFileStore<ProfileList>
@@ -108,6 +111,12 @@ public final class BrowserModel {
     /// Reinstalls the features that are on into every open profile.
     func applyFeatures() {
         let enabled = enabledFeatures
+        let on = Set(enabled.map { $0.id })
+        let kept = pageBadges.compactMapValues { badges in
+            let left = badges.filter { on.contains($0.key) }
+            return left.isEmpty ? nil : left
+        }
+        if kept != pageBadges { pageBadges = kept }
         for session in sessions.values {
             Task { await session.install(enabled) }
         }
@@ -412,6 +421,24 @@ extension BrowserModel: FeatureHost {
     public func evaluateInCurrentPage(_ functionBody: String, in world: WKContentWorld) async throws -> String? {
         guard let page = selectedPage else { throw CommandError.unavailable("No page is open.") }
         return try await page.runScript(functionBody, in: world)
+    }
+
+    public func setBadge(_ badge: PageBadge?, featureID: String, for webView: WKWebView) {
+        guard let tab = sessions.values.lazy.compactMap({ $0.tabID(showing: webView) }).first,
+              pageBadges[tab]?[featureID] != badge else { return }
+        var badges = pageBadges[tab] ?? [:]
+        badges[featureID] = badge
+        pageBadges[tab] = badges.isEmpty ? nil : badges
+    }
+
+    public func pageBadge(featureID: String) -> PageBadge? {
+        tabs.selectedID.flatMap { pageBadges[$0]?[featureID] }
+    }
+
+    /// The badges of the tab the user is looking at, in a stable order.
+    public var selectedPageBadges: [PageBadge] {
+        guard let id = tabs.selectedID, let badges = pageBadges[id] else { return [] }
+        return badges.sorted { $0.key < $1.key }.map(\.value)
     }
 
     public func storageDirectory(featureID: String) -> URL {

@@ -200,7 +200,7 @@ background too.
 | `agents.profile` | `profile` | Where agents work: a profile id or name, `new` or `active` |
 | `app.whatsNew` | | Shows this version's release notes |
 | `adblock.toggleForSite` | `site?`, `enabled?` | Blocks or allows ads on a site; default the current one |
-| `adblock.status` | | Lists, rule count, current site and allowed sites (agents) |
+| `adblock.status` | | Lists, rule count, current site, `blockedOnPage` (an estimate) and allowed sites (agents) |
 | `userAgent.status` | | Which browser sites see: user agent for the current site, default, per-site choices (agents) |
 | `userAgent.set` | `identity` | Presents as `safari`, `chrome`, `firefox` or `edge` on every site |
 | `userAgent.setForSite` | `identity`, `site?` | Presents as a browser on one site; `default` removes the choice |

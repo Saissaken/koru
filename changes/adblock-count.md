@@ -1,0 +1,1 @@
+- New: The address shows about how many ads and trackers were blocked on the page.

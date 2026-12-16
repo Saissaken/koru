@@ -80,7 +80,7 @@ public protocol BrowserFeature: AnyObject {
 | `storage` | the feature's own data, in a folder per feature and profile |
 
 Today the protocol has `install(in:)` for scripts and content rules, `attach(to:)` for a small
-`FeatureHost` (current address, reload, reinstall, a storage folder, a script in the current page) and `commandIDs` plus `run(_:)`
+`FeatureHost` (current address, reload, reinstall, a storage folder, a script in the current page, a badge by the address) and `commandIDs` plus `run(_:)`
 for the feature's commands, which are still declared in `BuiltInCommands.swift`.
 
 Features are registered in a single file, `App/Features.swift`. Removing a feature means deleting its line and its folder; the rest still builds. Every feature can be turned off in Settings. Turned off, it injects nothing and observes nothing.

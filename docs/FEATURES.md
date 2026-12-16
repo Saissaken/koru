@@ -123,6 +123,12 @@ Every feature is also a set of [commands](COMMANDS.md).
   the app's folder and downloaded again when older than 4 days. Compiled rules are reused at launch.
 - ⌘T **Block or Allow Ads on This Site** (`adblock.toggleForSite`) turns blocking off for a site
   and its subdomains, for every profile, and reloads the page. `adblock.status` reports the state.
+- A small shield and number by the address show about how many ads and trackers were blocked on
+  the page; it starts again at each page load (`blockedOnPage` in `adblock.status`). The count is
+  an estimate: WebKit doesn't report what its rules block, so a script in the ad blocker's own
+  world collects the addresses the page's elements and resource timing ask for, and Koru checks
+  them against the lists' plain `||host^` filters. Requests a page's scripts make with `fetch` or
+  `XMLHttpRequest`, and path-only filters, aren't counted.
 - Filters WebKit can't express (scriptlets, extended CSS, regex filters) are skipped. If WebKit
   refuses a rule, the part of the list holding it is dropped and the rest still blocks.
 
