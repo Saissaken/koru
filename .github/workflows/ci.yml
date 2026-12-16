@@ -284,6 +284,27 @@ jobs:
           done
           cp "$(cat ux-dir.txt)"/*.png ux-screenshots/ 2>/dev/null || true
           ls ux-screenshots ux-screenshots/screen
+      - name: UX screenshots in other languages (German, right to left, double-length text)
+        # Daily and on full runs only. Finds text that isn't translated (German shows it in
+        # [CAPITALS]), layouts that cut long text, and anything that doesn't flip right to left.
+        # See docs/LOCALIZATION.md.
+        if: github.event_name == 'schedule' || inputs.full
+        continue-on-error: true
+        timeout-minutes: 10
+        run: |
+          shoot() {
+            variant=$1; shift
+            mkdir -p "ux-screenshots/$variant/screen"
+            build/Build/Products/Debug/Koru.app/Contents/MacOS/Koru -UXScreenshots YES "$@" | while IFS= read -r line; do
+              case "$line" in UXSHOT\ *) screencapture -x "ux-screenshots/$variant/screen/${line#UXSHOT }.png" || true ;; esac
+              case "$line" in "UXSHOTS DIR "*) echo "${line#UXSHOTS DIR }" > ux-dir.txt ;; esac
+            done
+            cp "$(cat ux-dir.txt)"/*.png "ux-screenshots/$variant/" 2>/dev/null || true
+          }
+          shoot de -AppleLanguages '(de)' -AppleLocale de_DE -NSShowNonLocalizedStrings YES
+          shoot rtl -AppleLanguages '(en)' -NSForceRightToLeftWritingDirection YES -AppleTextDirection YES
+          shoot long -AppleLanguages '(en)' -NSDoubleLocalizedStrings YES
+          ls -R ux-screenshots | head -80
       - uses: actions/upload-artifact@v7
         if: always()
         with:
