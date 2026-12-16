@@ -1,1 +1,0 @@
-- Improved: The weekly benchmarks add nine small Mac browsers, among them Nook, Zigzag, Crest and Ardia.

@@ -1,1 +1,0 @@
-- Improved: Popular extensions (uBlock Origin Lite, 1Password, Bitwarden, Dark Reader, Grammarly and more) are checked on every build. docs/EXTENSIONS.md lists them.

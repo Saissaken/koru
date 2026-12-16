@@ -1,1 +1,0 @@
-- New: Chrome extensions. Install them from the Chrome Web Store, a folder, a .zip or a .crx, and use them from ⌘T. Settings › Extensions lists them.
