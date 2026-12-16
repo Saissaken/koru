@@ -71,6 +71,14 @@ extension CommandID {
     // Ad blocker
     public static let adblockToggleForSite: CommandID = "adblock.toggleForSite"
     public static let adblockStatus: CommandID = "adblock.status"
+    // Downloads
+    public static let downloadsShow: CommandID = "downloads.show"
+    public static let downloadsList: CommandID = "downloads.list"
+    public static let downloadsStart: CommandID = "downloads.start"
+    public static let downloadsOpen: CommandID = "downloads.open"
+    public static let downloadsReveal: CommandID = "downloads.reveal"
+    public static let downloadsCancel: CommandID = "downloads.cancel"
+    public static let downloadsClear: CommandID = "downloads.clear"
     // Help
     public static let commandsList: CommandID = "commands.list"
 }
@@ -237,6 +245,21 @@ extension CommandCatalog {
               symbol: "shield.lefthalf.filled", availableToAgents: false),
         .init(.adblockStatus, title: "Ad Blocker Status", summary: "Whether ads are blocked, on the current site and overall, with the lists and the allowed sites.",
               keywords: ["adblock", "ads"], symbol: "shield", showsInCommandBar: false),
+        // Downloads
+        .init(.downloadsShow, title: "Downloads", summary: "Shows or hides the downloads panel.", keywords: ["files", "saved", "progress"],
+              symbol: "arrow.down.circle", availableToAgents: false),
+        .init(.downloadsList, title: "List Downloads", summary: "Lists downloads, newest first, with ids, files, progress and state.",
+              symbol: "list.bullet", showsInCommandBar: false),
+        .init(.downloadsStart, title: "Download", summary: "Downloads an address to the Downloads folder. In the command bar: the current page.",
+              keywords: ["save", "file"], arguments: [.init("url", summary: "The address to download.")], symbol: "arrow.down.to.line"),
+        .init(.downloadsOpen, title: "Open Download", summary: "Opens a finished download with its app.", keywords: ["file", "launch"],
+              arguments: [.init("id", summary: "The download id from downloads.list.")], symbol: "doc", availableToAgents: false),
+        .init(.downloadsReveal, title: "Show Download in Finder", summary: "Shows a download's file in Finder.", keywords: ["finder", "folder", "reveal"],
+              arguments: [.init("id", summary: "The download id from downloads.list.")], symbol: "folder", availableToAgents: false),
+        .init(.downloadsCancel, title: "Cancel Download", summary: "Stops a download in progress.", keywords: ["stop", "abort"],
+              arguments: [.init("id", summary: "The download id from downloads.list.")], symbol: "xmark.circle"),
+        .init(.downloadsClear, title: "Clear Downloads", summary: "Removes finished, failed and cancelled downloads from the list. Files stay.",
+              keywords: ["downloads", "remove", "empty"], symbol: "trash"),
         // Help
         .init(.commandsList, title: "List Commands", summary: "Lists every command with its arguments.", symbol: "command",
               showsInCommandBar: false),

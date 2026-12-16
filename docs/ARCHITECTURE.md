@@ -110,6 +110,7 @@ If a new feature fits no extension point, first add a small, generic point to `F
   Settings.json
   Session.json              # open tabs (moves under Profiles/ with profiles)
   Profiles.json
+  Downloads.json            # the downloads panel's list (files live in ~/Downloads)
   Profiles/<profile-id>/
     Library.json            # favorites, spaces, pinned tabs
     History.sqlite

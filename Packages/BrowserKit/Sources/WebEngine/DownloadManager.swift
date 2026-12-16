@@ -1,0 +1,116 @@
+import BrowserCore
+import Foundation
+import WebKit
+
+/// Saves WebKit downloads to the Downloads folder and reports their progress.
+/// One per app: every page and profile hands its downloads here.
+@MainActor
+public final class DownloadManager: NSObject {
+    /// Called on every change: a new download, progress, the end.
+    public var onChange: ((DownloadList) -> Void)?
+    /// Called when a download starts, so the UI can show it.
+    public var onStart: ((Download) -> Void)?
+
+    public private(set) var list: DownloadList {
+        didSet { if list != oldValue { onChange?(list) } }
+    }
+
+    /// Where files go. The user's Downloads folder unless a test says otherwise.
+    public let folder: URL
+
+    private var running: [ObjectIdentifier: (id: Download.ID, download: WKDownload, observation: NSKeyValueObservation)] = [:]
+
+    public init(list: DownloadList = DownloadList(), folder: URL? = nil) {
+        self.list = list
+        self.folder = folder ?? FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first
+            ?? FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Downloads", isDirectory: true)
+        super.init()
+    }
+
+    /// Takes over a download WebKit started from a page.
+    public func adopt(_ download: WKDownload) {
+        let item = Download(fileName: "Download", sourceURL: download.originalRequest?.url)
+        list.add(item)
+        // Progress may change off the main thread: read it here, apply it on the main actor.
+        let observation = download.progress.observe(\.fractionCompleted) { @Sendable [weak self] progress, _ in
+            let received = progress.completedUnitCount
+            let total = progress.totalUnitCount
+            let manager = self
+            Task { @MainActor in manager?.list.progress(item.id, received: received, total: total > 0 ? total : nil) }
+        }
+        running[ObjectIdentifier(download)] = (item.id, download, observation)
+        download.delegate = self
+        onStart?(item)
+    }
+
+    /// Downloads an address directly, in the given profile's data store so its sign-ins apply.
+    @discardableResult
+    public func start(_ url: URL, using webView: WKWebView) async -> Download.ID? {
+        // The delegate must be set inside the completion handler: WebKit asks it for a destination right
+        // after, and a cached response comes back before an `await` would resume.
+        await withCheckedContinuation { (continuation: CheckedContinuation<Download.ID?, Never>) in
+            webView.startDownload(using: URLRequest(url: url)) { [weak self] download in
+                MainActor.assumeIsolated {
+                    guard let self else { return continuation.resume(returning: nil) }
+                    self.adopt(download)
+                    continuation.resume(returning: self.running[ObjectIdentifier(download)]?.id)
+                }
+            }
+        }
+    }
+
+    public func cancel(_ id: Download.ID) {
+        guard let entry = running.values.first(where: { $0.id == id }) else { return }
+        entry.download.cancel { _ in }
+        end(entry.download) { $0.cancel(id) }
+    }
+
+    public func clearEnded() { list.clearEnded() }
+
+    private func id(of download: WKDownload) -> Download.ID? { running[ObjectIdentifier(download)]?.id }
+
+    private func end(_ download: WKDownload, _ change: (inout DownloadList) -> Void) {
+        running[ObjectIdentifier(download)]?.observation.invalidate()
+        running[ObjectIdentifier(download)] = nil
+        change(&list)
+    }
+}
+
+extension DownloadManager: WKDownloadDelegate {
+    public func download(_ download: WKDownload, decideDestinationUsing response: URLResponse, suggestedFilename: String) async -> URL? {
+        guard let id = id(of: download) else { return nil }
+        let fileManager = FileManager.default
+        try? fileManager.createDirectory(at: folder, withIntermediateDirectories: true)
+        let name = DownloadNaming.unique(DownloadNaming.sanitized(suggestedFilename)) { candidate in
+            fileManager.fileExists(atPath: folder.appendingPathComponent(candidate).path)
+                // A download still running already owns its name.
+                || list.active.contains { $0.id != id && $0.fileURL?.lastPathComponent == candidate }
+        }
+        let destination = folder.appendingPathComponent(name)
+        let expected = response.expectedContentLength
+        list.update(id) { item in
+            item.fileName = name
+            item.fileURL = destination
+            if item.sourceURL == nil { item.sourceURL = response.url }
+            if expected > 0 { item.totalBytes = expected }
+        }
+        return destination
+    }
+
+    public func downloadDidFinish(_ download: WKDownload) {
+        guard let id = id(of: download) else { return }
+        // Small files finish before the progress reports any bytes: take the size from the file.
+        let file = list.item(id)?.fileURL
+        let size = file.flatMap { try? FileManager.default.attributesOfItem(atPath: $0.path)[.size] as? NSNumber }?.int64Value
+        end(download) { list in
+            if let size { list.progress(id, received: size, total: size) }
+            list.finish(id)
+        }
+    }
+
+    public func download(_ download: WKDownload, didFailWithError error: any Error, resumeData: Data?) {
+        guard let id = id(of: download) else { return }
+        let cancelled = (error as NSError).code == NSURLErrorCancelled
+        end(download) { cancelled ? $0.cancel(id) : $0.fail(id, reason: error.localizedDescription) }
+    }
+}

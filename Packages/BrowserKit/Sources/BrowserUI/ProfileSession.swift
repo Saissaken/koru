@@ -33,6 +33,10 @@ public final class ProfileSession {
     /// Asked when a page opens another (target=_blank, window.open): whether to show the new tab.
     /// The model keeps agents' popups in the background.
     @ObservationIgnored var selectsOpenedPage: ((_ newTab: Tab.ID, _ opener: Tab.ID) -> Bool)?
+    /// A page of this profile started a download. Set by the model.
+    @ObservationIgnored var onDownload: ((WKDownload, Tab.ID) -> Void)?
+    /// A web view that never shows, for downloads started by address, with the profile's sign-ins.
+    @ObservationIgnored private var downloader: WKWebView?
 
     init(profileID: Profile.ID, directory: URL, tabs initial: TabList? = nil, library initialLibrary: ProfileLibrary? = nil) {
         self.profileID = profileID
@@ -63,6 +67,7 @@ public final class ProfileSession {
     private func adopt(_ page: PageController, for id: Tab.ID) {
         pages[id] = page
         page.onStateChange = { [weak self] state in self?.pageDidChange(id, state) }
+        page.onDownload = { [weak self] download in self?.onDownload?(download, id) }
         page.onOpenNewPage = { [weak self] newPage, inBackground in
             guard let self else { return }
             let tab = Tab()
@@ -87,6 +92,14 @@ public final class ProfileSession {
             scheduleHistorySave()
         }
         scheduleSave()
+    }
+
+    /// The hidden web view `downloads.start` uses.
+    var downloadWebView: WKWebView {
+        if let downloader { return downloader }
+        let webView = WKWebView(frame: .zero, configuration: WebEngine.makeConfiguration(dataStore: dataStore, userContentController: WKUserContentController()))
+        downloader = webView
+        return webView
     }
 
     // MARK: History

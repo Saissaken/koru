@@ -58,9 +58,9 @@ together.
 - Sites that always open in a given profile.
 - Cookie banner rejection, reader mode, per-site settings.
 - Ad blocker: count of blocked requests per page (needs a WebKit callback, or a script that counts).
-- Downloads panel.
 - Trusted (native) input events for page tools, for sites that check `isTrusted`.
 - ⌘T **Copy Screenshot of Page** for users, built on `page.screenshot`.
+- Downloads: resume a failed download, ask where to save, a setting for the folder.
 
 ## Done
 
@@ -79,6 +79,8 @@ together.
 - Page tools for agents: `page.find`, `page.click`, `page.type`, `page.scroll`,
   `page.screenshot`.
 - Agent profile: agents work in a profile of their own, apart from yours (`agents.profile`).
+- Downloads to the Downloads folder with a small panel (`downloads.show`, `downloads.list`,
+  `downloads.start`, `downloads.open`, `downloads.reveal`, `downloads.cancel`, `downloads.clear`).
 
 ## Not planned
 
