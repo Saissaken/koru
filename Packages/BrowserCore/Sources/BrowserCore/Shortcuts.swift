@@ -202,6 +202,7 @@ public struct Shortcuts: Hashable, Codable, Sendable {
             .init(.pageActualSize, [:], "cmd+0"),
             .init(.profilesNew, [:], "opt+shift+cmd+n"),
             .init(.settingsOpen, [:], "cmd+,"),
+            .init(.darkPagesToggleForSite, [:], "shift+cmd+d"),
         ]
         for n in 1...9 {
             list.append(.init(.tabsSelectPosition, ["position": .integer(n)], "cmd+\(n)"))

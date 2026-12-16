@@ -44,6 +44,36 @@ public struct BrowsingHistory: Codable, Equatable, Sendable {
         }
     }
 
+    /// Adds pages from elsewhere, like another browser's history: visits add up, the latest
+    /// date wins, and the most recent pages are kept when there are too many.
+    public mutating func merge(_ other: [HistoryEntry]) {
+        guard !other.isEmpty else { return }
+        var byURL: [URL: HistoryEntry] = [:]
+        var order: [URL] = []
+        for entry in entries + other {
+            guard let scheme = entry.url.scheme?.lowercased(), scheme == "http" || scheme == "https" else { continue }
+            if var known = byURL[entry.url] {
+                known.visitCount += entry.visitCount
+                if entry.lastVisitedAt > known.lastVisitedAt {
+                    known.lastVisitedAt = entry.lastVisitedAt
+                    if !entry.title.isEmpty { known.title = entry.title }
+                } else if known.title.isEmpty {
+                    known.title = entry.title
+                }
+                byURL[entry.url] = known
+            } else {
+                byURL[entry.url] = entry
+                order.append(entry.url)
+            }
+        }
+        let merged = order.compactMap { byURL[$0] }
+        // A stable sort: pages with the same date keep the order they came in.
+        let sorted = merged.enumerated().sorted { a, b in
+            a.element.lastVisitedAt != b.element.lastVisitedAt ? a.element.lastVisitedAt > b.element.lastVisitedAt : a.offset < b.offset
+        }.map(\.element)
+        entries = Array(sorted.prefix(Self.maxEntries))
+    }
+
     public mutating func remove(_ url: URL) { entries.removeAll { $0.url == url } }
     public mutating func clear() { entries.removeAll() }
 

@@ -125,6 +125,7 @@ enum SmokeTest {
         try expect(model.tabs.tabs.count == 2, "⌘⇧T reopens the tab")
 
         try await checkFeatures(model: model)
+        try await checkDarkPages(model: model)
         try await checkAdBlock(model: model)
         try await checkDownloads(model: model)
         try await checkCookieBanners(model: model)
@@ -228,6 +229,51 @@ enum SmokeTest {
         let after = try await status()
         try expect(after.allowedSites.isEmpty && after.state == "ready", "running it again blocks ads there again")
         try expect(model.suggestions(for: "ads").contains { $0.id.hasPrefix("command:adblock.toggleForSite") }, "⌘T finds the ad blocker")
+    }
+
+    /// The automatic setting and a site's choice, which reaches the open page without a reload.
+    private static func checkDarkPages(model: BrowserModel) async throws {
+        struct Status: Decodable {
+            var autoDarken: Bool
+            var site: String?
+            var siteChoice: String?
+            var isDarkOnPage: Bool?
+            var sites: [String: String]
+        }
+        func status() async throws -> Status {
+            try JSONDecoder().decode(Status.self, from: Data(try await model.run(CommandInvocation(.darkPagesStatus)).text.utf8))
+        }
+        let initial = try await status()
+        try expect(initial.autoDarken, "light pages are darkened by default")
+        try await model.run(CommandInvocation(.darkPagesAuto, ["enabled": .boolean(false)]))
+        let off = try await status()
+        try expect(!off.autoDarken, "darkPages.auto turns it off")
+        try await model.run(CommandInvocation(.darkPagesAuto))
+        let on = try await status()
+        try expect(on.autoDarken, "running it again turns it on")
+
+        try await model.run(CommandInvocation(.darkPagesToggleForSite, ["site": .string("www.example.org"), "enabled": .boolean(true)]))
+        let chosen = try await status()
+        try expect(chosen.sites["example.org"] == "dark", "a site's choice is stored")
+        try await model.run(CommandInvocation(.darkPagesResetSite, ["site": .string("example.org")]))
+        let reset = try await status()
+        try expect(reset.sites["example.org"] == nil, "darkPages.resetSite forgets it")
+
+        if let site = reset.site {
+            try await model.run(CommandInvocation(.darkPagesToggleForSite, ["enabled": .boolean(true)]))
+            let deadline = ContinuousClock.now + .seconds(15)
+            var dark = try await status()
+            while dark.isDarkOnPage != true, ContinuousClock.now < deadline {
+                try await Task.sleep(for: .milliseconds(200))
+                dark = try await status()
+            }
+            try expect(dark.isDarkOnPage == true, "⇧⌘D darkens the open page without a reload")
+            try await model.run(CommandInvocation(.darkPagesToggleForSite))
+            let light = try await status()
+            try expect(light.siteChoice == "light" && light.isDarkOnPage == false, "⇧⌘D again shows \(site) as it is (choice \(light.siteChoice ?? "none"), dark \(String(describing: light.isDarkOnPage)))")
+            try await model.run(CommandInvocation(.darkPagesResetSite))
+        }
+        try expect(model.suggestions(for: "dark mode").contains { $0.id.hasPrefix("command:darkPages.toggleForSite") }, "⌘T finds dark mode for the site")
     }
 
     /// A page's download and `downloads.start` both land in the Downloads folder, with unique names.

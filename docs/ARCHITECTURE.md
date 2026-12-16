@@ -82,8 +82,10 @@ public protocol BrowserFeature: AnyObject {
 | `present(_:)`, `dismiss(_:)` | a `FeatureCard` over the page: the feature fills it in, BrowserUI draws and animates it |
 
 Today the protocol has `install(in:)` for scripts and content rules, `attach(to:)` for a small
-`FeatureHost` (current address, reload, reinstall, a storage folder) and `commandIDs` plus `run(_:)`
-for the feature's commands, which are still declared in `BuiltInCommands.swift`.
+`FeatureHost` (current address, reload, reinstall, a storage folder, running a script in the current
+page or in every loaded page, in the feature's world), `commandIDs` plus `run(_:)` for the feature's
+commands, which are still declared in `BuiltInCommands.swift`, and `settingsToggles` for on/off
+choices shown under the feature in Settings, each one a command.
 
 Features are registered in a single file, `App/Features.swift`. Removing a feature means deleting its line and its folder; the rest still builds. Every feature can be turned off in Settings. Turned off, it injects nothing and observes nothing.
 
@@ -93,7 +95,7 @@ Features are registered in a single file, `App/Features.swift`. Removing a featu
 |---|---|
 | Split view | `sidebar.sections` + a content layout provided by BrowserUI |
 | Ad blocking | `page.contentRules` |
-| Dark pages (built) | `install(in:)` adds Dark Reader in its own content world |
+| Dark pages (built) | `install(in:)` adds Dark Reader in its own content world; `settingsToggles` for its setting; `runInEveryPage` updates open pages |
 | Cookie banners (built) | `install(in:)` adds Autoconsent in its own content world, with a message handler there |
 | Sites that always open in a profile (built, in the core: `SiteProfileRules` + `PageController.opensLinkElsewhere`) or space | `page.navigationPolicy` |
 | Spaces inside a profile | `sidebar.sections` + `storage` |

@@ -35,11 +35,31 @@ public protocol BrowserFeature: AnyObject {
 
     /// Whether ⌘T offers one of `commandIDs` right now. For example, not while the Mac can't run it.
     func showsInCommandBar(_ id: CommandID) -> Bool
+    /// On/off choices shown under the feature in Settings › Features. Each one runs a command.
+    var settingsToggles: [FeatureToggle] { get }
+}
+
+/// One choice of a feature in Settings. Changing it runs `command` with `enabled`, so it's a command like any other.
+public struct FeatureToggle: Identifiable {
+    public let command: CommandID
+    public let title: String
+    public let summary: String
+    public let isOn: @MainActor () -> Bool
+
+    public var id: CommandID { command }
+
+    public init(_ command: CommandID, title: String, summary: String, isOn: @escaping @MainActor () -> Bool) {
+        self.command = command
+        self.title = title
+        self.summary = summary
+        self.isOn = isOn
+    }
 }
 
 extension BrowserFeature {
     public func attach(to host: any FeatureHost) {}
     public var commandIDs: Set<CommandID> { [] }
+    public var settingsToggles: [FeatureToggle] { [] }
     public func run(_ invocation: CommandInvocation) async throws -> CommandResult {
         throw CommandError.unknownCommand(invocation.id)
     }
@@ -73,6 +93,12 @@ public protocol FeatureHost: AnyObject {
     func dismiss(_ card: FeatureCard)
     /// A short confirmation over the page, like "Copied".
     func showConfirmation(_ text: String, symbol: String)
+    /// Runs a script (a function body) in the main frame of the page the user is looking at, in the
+    /// given world, and returns its result as text. nil without a page or when the script fails.
+    func runInCurrentPage(_ script: String, in world: WKContentWorld) async -> String?
+    /// Runs a script in the main frame of every page that's loaded, in every profile. For choices
+    /// that should reach open pages without a reload.
+    func runInEveryPage(_ script: String, in world: WKContentWorld)
 }
 
 /// A tab's text, for features that read pages.
