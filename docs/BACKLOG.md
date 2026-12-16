@@ -99,6 +99,9 @@ together.
 15. **Tab keys.** ⌘1–⌘8 go to that tab, ⌘9 to the last one; ⌃Tab and ⌃⇧Tab, or ⌥⌘↓ and ⌥⌘↑,
     go to the next and previous tab. All of them configurable. No separate all-tabs view: ⌘T
     already finds open tabs.
+16. **Live folders.** A sidebar folder that fills itself from GitHub (your pull requests, review
+    requests, issues) or an RSS/Atom feed; new items get a dot. Checks every 30 minutes
+    (`folders.createLive`, `folders.refresh`).
 
 ## Later
 
