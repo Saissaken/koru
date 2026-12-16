@@ -20,7 +20,6 @@ Needs GH_TOKEN and GITHUB_REPOSITORY. DRY_RUN=1 only prints.
 """
 import json
 import os
-import shutil
 import subprocess
 import sys
 
@@ -103,16 +102,15 @@ def touches_core(number):
 
 
 def gate_checks(core):
-    """Runs the cheap checks on the working tree. Returns the name of the first that failed, or None."""
+    """Runs the cheap checks on the working tree. Returns the names of those that failed."""
+    failed = set()
     for name, cmd in (("English check", ["python3", "-I", "scripts/english-check.py"]),
                       ("Privacy check", ["python3", "scripts/privacy-check.py"])):
         result = subprocess.run(cmd, capture_output=True, text=True)
         if result.returncode != 0:
             print(f"  {name} failed:\n{(result.stdout + result.stderr)[-1500:]}")
-            return name
-    if core and shutil.which("docker") is None:
-        print("  (no docker here: core tests skipped)")
-    elif core:
+            failed.add(name)
+    if core:
         tree = os.getcwd()
         result = subprocess.run(
             ["docker", "run", "--rm", "-v", f"{tree}:/src", "-w", "/src/Packages/BrowserCore", "swift:6.1",
@@ -120,8 +118,8 @@ def gate_checks(core):
             capture_output=True, text=True)
         if result.returncode != 0:
             print(f"  Core tests failed:\n{(result.stdout + result.stderr)[-3000:]}")
-            return "Core tests (Swift, on top of main)"
-    return None
+            failed.add("Core tests")
+    return failed
 
 
 def build_batch(candidates):
@@ -132,26 +130,29 @@ def build_batch(candidates):
     git("fetch", "--quiet", "origin", "main", *[pr["head"]["ref"] for pr in candidates])
     git("checkout", "--quiet", "-B", "merge-queue", "origin/main")
     kept, dropped = [], {}
+    # A check main already fails doesn't hold anyone back (a fix-main PR may be the one fixing it).
+    failing = gate_checks(core=False)
     for pr in candidates:
         number = pr["number"]
         if git("merge", "--quiet", "--no-edit", pr["head"]["sha"], check=False).returncode != 0:
             git("merge", "--abort", check=False)
-            dropped[number] = "it conflicts with another pull request in this batch"
+            dropped[number] = "it conflicts with main or with an older pull request in this batch"
             continue
-        failed = gate_checks(core=False)
-        if failed:
+        now = gate_checks(core=False)
+        if now - failing:
             git("reset", "--quiet", "--hard", "HEAD~1")
-            dropped[number] = f"{failed} fails on top of main"
+            dropped[number] = f"{', '.join(sorted(now - failing))} fails on top of main"
             continue
+        failing = now
         kept.append(pr)
     if kept and any(touches_core(pr["number"]) for pr in kept):
         print("Core tests on the batch:")
-        if gate_checks(core=True):
+        if gate_checks(core=True) - failing:
             # Find who breaks them: keep the oldest one that passes alone, try the rest next run.
             first, rest = kept[0], kept[1:]
             git("checkout", "--quiet", "-B", "merge-queue", "origin/main")
             git("merge", "--quiet", "--no-edit", first["head"]["sha"])
-            if touches_core(first["number"]) and gate_checks(core=True):
+            if touches_core(first["number"]) and "Core tests" in gate_checks(core=True):
                 dropped[first["number"]] = "the core tests fail on top of main"
                 kept = []
             else:
