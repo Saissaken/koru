@@ -9,7 +9,6 @@ set -euo pipefail
 VERSION="${1:-19.1.0}"
 # npm's integrity hash of the default version's package, so a changed upload can't slip in.
 INTEGRITY_19_1_0="sha512-FhKRNPYtXuYX4SjkPX/sRbfVloFZdykdZjCWIQdcc/+dDp+zXjZqCyIVtnMgDi57dz/Ns5mj7qE64vEbcHs9wg=="
-ESBUILD="0.28.2"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 OUT="$ROOT/Packages/BrowserKit/Sources/CookieBanners/Resources"
 WORK="$(mktemp -d)"
@@ -24,7 +23,9 @@ mkdir package-src && tar xzf duckduckgo-autoconsent-*.tgz -C package-src
 SRC="$WORK/package-src/package"
 mkdir -p "$SRC/koru" && cp "$ROOT/scripts/autoconsent/koru-content.ts" "$SRC/koru/content.ts"
 
-mkdir tools && (cd tools && npm init -y > /dev/null && npm install --silent --no-audit --no-fund "esbuild@$ESBUILD" > /dev/null)
+# esbuild from the lockfile in scripts/autoconsent/tools (npm ci checks every package's hash).
+mkdir tools && cp "$ROOT/scripts/autoconsent/tools/package.json" "$ROOT/scripts/autoconsent/tools/package-lock.json" tools/
+(cd tools && npm ci --silent --no-audit --no-fund > /dev/null)
 "$WORK/tools/node_modules/.bin/esbuild" "$SRC/koru/content.ts" --bundle --format=iife --target=es2021 --minify \
     --legal-comments=none --banner:js="/* DuckDuckGo Autoconsent $VERSION, MPL-2.0: https://github.com/duckduckgo/autoconsent. Bundled for Koru by scripts/update-autoconsent.sh. */" \
     --footer:js="/* koru */" --outfile="$WORK/bundle.js"
