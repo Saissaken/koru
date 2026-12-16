@@ -350,7 +350,7 @@ Every feature is also a set of [commands](COMMANDS.md).
   loads once in a hidden, silent web view with the profile's sign-ins, gives up after 30 seconds and
   is thrown away. Pages that fail are retried less often. Clocks and "5 minutes ago" lines don't
   count as changes. Checks run only while Koru is open. At most 50 watches.
-- Agents can watch pages too (`watch.*`), in the agent profile.
+- Agents can watch pages too (`watch.*`), in the agent profile. Private windows can't watch pages.
 
 ## Private browsing
 
