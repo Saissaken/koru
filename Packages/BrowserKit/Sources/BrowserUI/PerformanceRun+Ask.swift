@@ -24,18 +24,18 @@ extension PerformanceRun {
 
     private static let askCases: [AskCase] = [
         AskCase(request: "close all youtube tabs", expected: ["tabs.close@yt1", "tabs.close@yt2"]),
-        AskCase(request: "cerrá las tabs de YouTube", expected: ["tabs.close@yt1", "tabs.close@yt2"]),
+        AskCase(request: "cierra las pestañas de YouTube", expected: ["tabs.close@yt1", "tabs.close@yt2"]),  // english-check: ignore
         AskCase(request: "close this tab please", expected: ["tabs.close"]),
-        AskCase(request: "cerrá esta pestaña", expected: ["tabs.close"]),
+        AskCase(request: "cierra esta pestaña", expected: ["tabs.close"]),  // english-check: ignore
         AskCase(request: "go to my gmail inbox", expected: ["tabs.select@mail"]),
         AskCase(request: "andá a la documentación de swift", expected: ["tabs.select@docs"]),
         AskCase(request: "reload the page", expected: ["page.reload"]),
-        AskCase(request: "recargá la página", expected: ["page.reload"]),
+        AskCase(request: "recarga la página", expected: ["page.reload"]),  // english-check: ignore
         AskCase(request: "clear my browsing history", expected: ["history.clear"]),
-        AskCase(request: "borrá todo el historial", expected: ["history.clear"]),
+        AskCase(request: "borra todo el historial", expected: ["history.clear"]),
         AskCase(request: "make the page bigger", expected: ["page.zoomIn"]),
         AskCase(request: "reopen the tab I just closed", expected: ["tabs.reopen"]),
-        AskCase(request: "volvé a abrir la pestaña que cerré", expected: ["tabs.reopen"]),
+        AskCase(request: "vuelve a abrir la pestaña que cerré", expected: ["tabs.reopen"]),  // english-check: ignore
         AskCase(request: "hide the sidebar for now", expected: ["sidebar.toggle"]),
         AskCase(request: "book a flight to Paris", expected: []),
     ]

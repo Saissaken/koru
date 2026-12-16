@@ -201,7 +201,7 @@ public enum TabQuery {
     /// Words that say nothing about which tabs.
     static let filler: Set<String> = [
         "tab", "tabs", "pestana", "pestanas", "page", "pages", "pagina", "paginas", "the", "of", "on", "from",
-        "de", "del", "la", "las", "el", "los", "en", "site", "sitio", "open", "abiertas", "abiertos",
+        "de", "del", "la", "las", "el", "los", "en", "site", "sitio", "open", "abiertas", "abiertos",  // english-check: ignore
     ]
 
     /// Empty, or words like "this tab": the current tab.

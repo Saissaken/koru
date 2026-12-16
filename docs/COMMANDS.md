@@ -45,7 +45,7 @@ match, visits and recency). Commands only appear once you type; one letter only 
 start of a title.
 
 A sentence of three words or more also gets an **Ask Koru** row (first when it starts like an
-order, "close…" or "cerrá…"; otherwise second), where Apple's on-device model is available
+order, like "close…"; otherwise second), where Apple's on-device model is available
 (`CommandIntent` in BrowserCore, `CommandAssistant` in BrowserUI). Return asks the model, which
 can pick only among about a dozen commands chosen for the sentence, names tabs in words that
 Koru turns into ids (`TabQuery`), and never writes ids itself. Every step is checked against the

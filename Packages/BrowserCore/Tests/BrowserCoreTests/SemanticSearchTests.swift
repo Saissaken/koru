@@ -97,7 +97,7 @@ struct FakeEmbedder: SemanticEmbedder {
     }
 
     @Test func fileRoundTrips() throws {
-        let original = index([("a", "movie night"), ("b", "cook pasta ñandú")])
+        let original = index([("a", "movie night"), ("b", "cook pasta ñandú")])  // english-check: ignore
         let decoded = try #require(SemanticIndex(decoding: original.encoded()))
         #expect(decoded == original)
     }

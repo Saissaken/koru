@@ -15,34 +15,34 @@ import NaturalLanguage
 enum SemanticEval {
     static let pages: [(title: String, text: String)] = [
         ("How to make sourdough bread at home", "Feed your starter, mix flour and water, let the dough rise overnight and bake it in a hot Dutch oven."),
-        ("Receta de empanadas salteñas", "Masa casera, relleno de carne cortada a cuchillo, papa y huevo. Se hornean a fuego fuerte."),
+        ("Receta de tortilla de patatas", "Huevos, patatas y cebolla a fuego lento; se le da la vuelta con un plato."),
         ("Swift concurrency: actors and tasks", "Learn how async/await, actors and structured concurrency keep data races out of your Swift code."),
-        ("Cómo invertir en plazo fijo y fondos comunes", "Comparamos tasas de interés, riesgo y liquidez para tus ahorros en pesos."),
-        ("Best hiking trails in Patagonia", "Fitz Roy, Torres del Paine and the Perito Moreno glacier: routes, difficulty and when to go."),
+        ("Cómo invertir tus ahorros: depósitos y fondos", "Comparamos tasas de interés, riesgo y liquidez para tus ahorros."),  // english-check: ignore
+        ("Best hiking trails in the Alps", "Mont Blanc, the Matterhorn and the Dolomites: routes, difficulty and when to go."),
         ("The science of sleep and memory", "Deep sleep consolidates what you learned during the day; skipping it hurts recall."),
         ("Champions League final highlights", "Goals, saves and the penalty shootout from last night's football final."),
-        ("Apartment for rent in Palermo, Buenos Aires", "Two bedrooms, balcony, near the subway. Monthly rent and expenses included."),
+        ("Apartment for rent in central Madrid", "Two bedrooms, balcony, near the metro. Monthly rent and expenses included."),
         ("Kubernetes deployment tutorial", "Write a deployment manifest, expose it with a service and roll out new versions without downtime."),
         ("Tratamiento para el dolor de espalda", "Ejercicios de estiramiento, postura y cuándo consultar al traumatólogo por una lumbalgia."),
         ("Cheap flights to Tokyo", "Compare airfares, layovers and the best months to fly to Japan."),
         ("Guitar chords for beginners", "Learn G, C, D and E minor and strum your first songs on an acoustic guitar."),
         ("Climate change and rising sea levels", "Melting ice sheets and warmer oceans are pushing coastlines inland."),
-        ("Cómo cuidar un potus y otras plantas de interior", "Riego, luz indirecta y abono para que tus plantas crezcan sanas."),
+        ("Cómo cuidar las plantas de interior", "Riego, luz indirecta y abono para que tus plantas crezcan sanas."),  // english-check: ignore
         ("Electric cars compared: range and charging", "Battery size, fast charging speed and real-world range of this year's EVs."),
         ("Learn to play chess: openings", "The Italian game, the Sicilian defense and basic principles for the first ten moves."),
-        ("Historia de la Revolución de Mayo", "Los hechos de 1810 en Buenos Aires y la formación de la Primera Junta."),
+        ("Historia de la Revolución Francesa", "Los hechos de 1789 en París, la toma de la Bastilla y el fin de la monarquía."),
         ("Mortgage calculator", "Estimate your monthly payment from the loan amount, interest rate and term."),
         ("Machine learning crash course", "Neural networks, gradient descent and how models learn from data."),
         ("Vegan protein sources", "Lentils, chickpeas, tofu and seitan: how to get enough protein without meat."),
         ("Pop star world tour dates", "Concert schedule, ticket prices and stadiums for the world tour."),
-        ("Cómo sacar el pasaporte argentino", "Turnos, requisitos y costo del trámite para tramitar el pasaporte."),
+        ("Cómo renovar el pasaporte", "Cita previa, requisitos y costo del trámite para renovar el pasaporte."),  // english-check: ignore
         ("Photography tips for night skies", "Long exposure, wide aperture and a tripod to capture the Milky Way."),
         ("Productivity: the Pomodoro technique", "Work in 25-minute focused blocks with short breaks to beat procrastination."),
         ("Dog training basics", "Teach your puppy to sit, stay and walk on a leash with positive reinforcement."),
-        ("Presupuesto familiar en una planilla", "Anotá ingresos y gastos del mes para ahorrar y controlar deudas."),
+        ("Presupuesto familiar en una hoja de cálculo", "Apunta ingresos y gastos del mes para ahorrar y controlar deudas."),
         ("Marathon training plan", "Sixteen weeks of long runs, tempo runs and rest days to finish 42 km."),
         ("Remote work tools for teams", "Video calls, shared documents and chat apps that keep distributed teams in sync."),
-        ("Mate: cómo prepararlo bien", "Yerba, agua a 80 grados y la montañita para que no se lave."),
+        ("Café de especialidad: cómo prepararlo bien", "Molienda, agua a 92 grados y tiempo de extracción para una buena taza."),  // english-check: ignore
         ("Wine pairing with steak", "Malbec, Cabernet and other reds that match a grilled ribeye."),
         ("Learn Spanish fast", "Daily practice, podcasts and conversation partners to become fluent."),
         ("Fix a leaking faucet", "Turn off the water, replace the washer and put the tap back together."),
@@ -50,15 +50,15 @@ enum SemanticEval {
 
     /// A query and the page (its place in `pages`) it should find. Some cross languages.
     static let queries: [(text: String, page: Int)] = [
-        ("bake bread with a starter", 0), ("pan casero de masa madre", 0), ("empanadas recipe", 1),
-        ("async await data races", 2), ("where to put my savings", 3), ("trekking en la Patagonia", 4),
-        ("why do we need sleep to remember", 5), ("partido de fútbol final goles", 6), ("alquiler de departamento en Palermo", 7),
-        ("back pain exercises", 9), ("pasajes baratos a Japón", 10), ("learn to play guitar", 11),
-        ("global warming oceans", 12), ("houseplant care", 13), ("autos eléctricos autonomía", 14),
-        ("May Revolution 1810", 16), ("home loan monthly payment", 17), ("neural networks tutorial", 18),
-        ("concert tickets", 20), ("how to get a passport in Argentina", 21), ("stop procrastinating", 23),
+        ("bake bread with a starter", 0), ("pan casero de masa madre", 0), ("spanish omelette recipe", 1),
+        ("async await data races", 2), ("where to put my savings", 3), ("senderismo en los Alpes", 4),
+        ("why do we need sleep to remember", 5), ("partido de fútbol final goles", 6), ("alquiler de piso en Madrid", 7),
+        ("back pain exercises", 9), ("vuelos baratos a Japón", 10), ("learn to play guitar", 11),
+        ("global warming oceans", 12), ("houseplant care", 13), ("coches eléctricos autonomía", 14),
+        ("French Revolution 1789", 16), ("home loan monthly payment", 17), ("neural networks tutorial", 18),
+        ("concert tickets", 20), ("how to renew my passport", 21), ("stop procrastinating", 23),
         ("teach my puppy", 24), ("correr una maratón", 26), ("which wine goes with steak", 29),
-        ("arreglar una canilla que gotea", 31),
+        ("arreglar un grifo que gotea", 31),  // english-check: ignore
     ]
 
     /// About nothing in `pages`: ⌘T should show no related page for these.

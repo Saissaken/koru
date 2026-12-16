@@ -1,6 +1,6 @@
 import Foundation
 
-// Natural-language commands in ⌘T: "close all YouTube tabs", "cerrá las tabs de YouTube".
+// Natural-language commands in ⌘T: "close all YouTube tabs", in English or other languages.
 // Apple's on-device model turns the sentence into commands from the catalog. Everything it
 // can't get wrong safely lives here, in pure Swift: when to offer it, which commands it may
 // pick, the prompt, and turning its answer into checked invocations (CommandPlan.swift).
@@ -8,7 +8,7 @@ import Foundation
 public enum CommandIntent {
     /// Where ⌘T puts the "Ask Koru" row.
     public enum Placement: Equatable, Sendable {
-        /// The text starts like an order ("close…", "cerrá…"): the row comes first.
+        /// The text starts like an order ("close…" and its Spanish forms): the row comes first.
         case top
         /// A sentence that may be a search too: the row comes after the first result.
         case afterFirst
@@ -18,10 +18,10 @@ public enum CommandIntent {
     static let actionWords: Set<String> = [
         "close", "open", "switch", "go", "clear", "delete", "remove", "reload", "mute", "show", "hide",
         "move", "split", "zoom", "copy", "reopen", "turn", "add", "pin", "download", "find", "put", "make",
-        "cerra", "cerrar", "cierra", "abri", "abrir", "abre", "cambia", "cambiar", "anda", "ir", "borra",
-        "borrar", "limpia", "limpiar", "elimina", "eliminar", "recarga", "recargar", "silencia", "mostra",
+        "cerra", "cerrar", "cierra", "abri", "abrir", "abre", "cambia", "cambiar", "anda", "ir", "borra",  // english-check: ignore
+        "borrar", "limpia", "limpiar", "elimina", "eliminar", "recarga", "recargar", "silencia", "mostra",  // english-check: ignore
         "mostrar", "muestra", "oculta", "ocultar", "mueve", "dividi", "dividir", "copia", "copiar",
-        "reabri", "reabrir", "activa", "activar", "desactiva", "desactivar", "agrega", "agregar", "descarga",
+        "reabri", "reabrir", "activa", "activar", "desactiva", "desactivar", "agrega", "agregar", "descarga",  // english-check: ignore
         "descargar", "busca", "pone", "poner", "hace",
     ]
 
@@ -104,7 +104,7 @@ public enum CommandIntent {
         return word.hasPrefix(term) || term.hasPrefix(word)
     }
 
-    /// The text's words, plus English words for common Spanish ones, so "cerrá las pestañas"
+    /// The text's words, plus English words for common Spanish ones, so a Spanish "close the tabs"
     /// finds Close Tab. Short filler words are left out.
     static func expandedTerms(_ text: String) -> Set<String> {
         var terms = Set<String>()
@@ -125,13 +125,13 @@ public enum CommandIntent {
         ("pagin", ["page"]), ("recarg", ["reload"]), ("actualiz", ["reload", "update"]), ("histori", ["history"]),
         ("borr", ["clear", "delete"]), ("limpi", ["clear"]), ("elimin", ["delete", "remove"]), ("descarg", ["download"]),
         ("favorit", ["favorite"]), ("marcador", ["bookmark", "favorite"]), ("perfil", ["profile"]), ("ajuste", ["settings"]),
-        ("configur", ["settings"]), ("busc", ["search"]), ("atras", ["back"]), ("volv", ["back"]), ("adelant", ["forward"]),
-        ("agrand", ["zoom", "bigger"]), ("achic", ["zoom", "smaller"]), ("divid", ["split"]), ("pantalla", ["split", "screen"]),
+        ("configur", ["settings"]), ("busc", ["search"]), ("atras", ["back"]), ("volv", ["back"]), ("vuelv", ["back", "reopen"]), ("adelant", ["forward"]),
+        ("agrand", ["zoom", "bigger"]), ("achic", ["zoom", "smaller"]), ("divid", ["split"]), ("pantalla", ["split", "screen"]),  // english-check: ignore
         ("barra", ["sidebar"]), ("lateral", ["sidebar"]), ("cambi", ["switch"]), ("mostr", ["show"]), ("muestr", ["show"]),
         ("ocult", ["hide"]), ("silenci", ["mute"]), ("copi", ["copy"]), ("enlace", ["link"]), ("permis", ["permissions"]),
         ("atajo", ["shortcuts"]), ("teclado", ["keyboard"]), ("reabr", ["reopen"]), ("restaur", ["restore", "reopen"]),
-        ("anuncio", ["ads"]), ("publicidad", ["ads"]), ("bloque", ["block"]), ("sitio", ["site"]), ("certificado", ["certificate"]),
-        ("novedad", ["new"]), ("galleta", ["cookies"]), ("ventana", ["window"]), ("deslizar", ["swipe"]), ("salir", ["quitting"]),
+        ("anuncio", ["ads"]), ("publicidad", ["ads"]), ("bloque", ["block"]), ("sitio", ["site"]), ("certificado", ["certificate"]),  // english-check: ignore
+        ("novedad", ["new"]), ("galleta", ["cookies"]), ("ventana", ["window"]), ("deslizar", ["swipe"]), ("salir", ["quitting"]),  // english-check: ignore
     ]
 
     // MARK: Prompt

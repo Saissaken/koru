@@ -87,8 +87,8 @@ Every feature is also a set of [commands](COMMANDS.md).
 
 ## Natural-language commands
 
-- Type what you want in ⌘T, in any language: "close all YouTube tabs", "cerrá esta pestaña",
-  "borrá el historial". An **Ask Koru** row offers to do it; Return asks Apple's on-device model.
+- Type what you want in ⌘T, in English or another language: "close all YouTube tabs",
+  "clear my history". An **Ask Koru** row offers to do it; Return asks Apple's on-device model.
 - While it thinks, the bar glows in Apple Intelligence colors and "Thinking…" shimmers; with
   Reduce Motion both stay still.
 - One safe command runs at once. Anything that closes, clears or deletes, or more than one

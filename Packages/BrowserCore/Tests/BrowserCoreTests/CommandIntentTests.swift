@@ -15,8 +15,8 @@ import Testing
 
     @Test func ordersComeFirst() {
         #expect(CommandIntent.placement(for: "close all YouTube tabs") == .top)
-        #expect(CommandIntent.placement(for: "cerrá las tabs de YouTube") == .top)
-        #expect(CommandIntent.placement(for: "Abrí una pestaña nueva") == .top)
+        #expect(CommandIntent.placement(for: "cierra las pestañas de YouTube") == .top)  // english-check: ignore
+        #expect(CommandIntent.placement(for: "Abre una pestaña nueva") == .top)  // english-check: ignore
     }
 
     @Test func otherSentencesComeAfterTheFirstResult() {
@@ -45,9 +45,9 @@ import Testing
     @Test func candidatesFindTheCommandInEnglishAndSpanish() {
         let english = CommandIntent.candidates(for: "clear my browsing history", in: catalog).map(\.id)
         #expect(english.contains(.historyClear))
-        let spanish = CommandIntent.candidates(for: "borrá el historial", in: catalog).map(\.id)
+        let spanish = CommandIntent.candidates(for: "borra el historial", in: catalog).map(\.id)
         #expect(spanish.contains(.historyClear))
-        let downloads = CommandIntent.candidates(for: "limpiá las descargas", in: catalog).map(\.id)
+        let downloads = CommandIntent.candidates(for: "limpia las descargas", in: catalog).map(\.id)  // english-check: ignore
         #expect(downloads.contains(.downloadsClear))
     }
 
@@ -93,8 +93,8 @@ import Testing
     }
 
     @Test func emptyTabWordsMeanTheCurrentTab() throws {
-        let draft = CommandPlanDraft(steps: [.init(command: "tabs.close", tabs: "esta pestaña")])
-        let plan = try CommandPlan.make(from: draft, request: "cerrá esta pestaña", menu: .init(catalog: catalog, offered: offered), tabs: tabs, current: docs.id)
+        let draft = CommandPlanDraft(steps: [.init(command: "tabs.close", tabs: "esta pestaña")])  // english-check: ignore
+        let plan = try CommandPlan.make(from: draft, request: "cierra esta pestaña", menu: .init(catalog: catalog, offered: offered), tabs: tabs, current: docs.id)  // english-check: ignore
         #expect(plan.steps.map(\.invocation) == [CommandInvocation(.tabsClose)])
         #expect(plan.steps.first?.tab == docs)
         #expect(plan.needsPreview, "closing is destructive")
@@ -109,7 +109,7 @@ import Testing
 
     @Test func allMeansEveryTab() throws {
         let draft = CommandPlanDraft(steps: [.init(command: "tabs.close", tabs: "all tabs")])
-        let plan = try CommandPlan.make(from: draft, request: "cerrá todas las tabs", menu: .init(catalog: catalog, offered: offered), tabs: tabs, current: nil)
+        let plan = try CommandPlan.make(from: draft, request: "cierra todas las pestañas", menu: .init(catalog: catalog, offered: offered), tabs: tabs, current: nil)  // english-check: ignore
         #expect(plan.closedTabCount == 4)
     }
 
@@ -157,9 +157,9 @@ import Testing
     }
 
     @Test func draftDecodesTheModelsJSON() throws {
-        let json = #"{"steps":[{"command":"tabs.close","tabs":"youtube","arguments":null},{"command":"page.reload"}],"summary":"Cerrar"}"#
+        let json = #"{"steps":[{"command":"tabs.close","tabs":"youtube","arguments":null},{"command":"page.reload"}],"summary":"Cerrar"}"#  // english-check: ignore
         let draft = try CommandPlanDraft.decode(json: json)
-        #expect(draft == CommandPlanDraft(steps: [.init(command: "tabs.close", tabs: "youtube"), .init(command: "page.reload")], summary: "Cerrar"))
+        #expect(draft == CommandPlanDraft(steps: [.init(command: "tabs.close", tabs: "youtube"), .init(command: "page.reload")], summary: "Cerrar"))  // english-check: ignore
     }
 
     @Test func booleansReadInEitherLanguage() {
