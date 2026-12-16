@@ -4,6 +4,9 @@ Ordered by priority. The top item is what's being built now. Each item lists the
 adds, because everything must work from the command bar and for agents
 ([COMMANDS.md](COMMANDS.md)).
 
+The Done list is frozen: don't add to it. What shipped is in `changes/` and then
+`RELEASE_NOTES.md`.
+
 ## Architecture and performance
 
 From [ARCHITECTURE_REVIEW.md](ARCHITECTURE_REVIEW.md) (plans in its section 4) and
@@ -25,6 +28,9 @@ From [ARCHITECTURE_REVIEW.md](ARCHITECTURE_REVIEW.md) (plans in its section 4) a
 - **Faster typing in ⌘T.** Done: tab, history and command text is folded once per open
   (`CommandBarIndex`), about 1.8 ms a keystroke with 500 tabs on Linux CI (was 9 ms; budget 4 ms).
   Left: stop scoring early once the top results can't change, if 5,000 history entries need it.
+- **One structure for docs (with AR-01).** Move the remaining sections of `FEATURES.md` and the
+  areas of the "All commands" table in `COMMANDS.md` to `docs/features/` and `docs/commands/`,
+  one area per change, when few PRs are open. The command specs below do the same for the code.
 - **Command specs (AR-01, AR-02, AR-03).** One spec per command with its own `run`; agent rules
   from the context, not a second switch. Then the missing commands (`page.stop`, profile rename
   and delete, revoke one agent). Start when no command PR is open.
@@ -52,9 +58,14 @@ From [ARCHITECTURE_REVIEW.md](ARCHITECTURE_REVIEW.md) (plans in its section 4) a
   for file and type length back to 700 and 450.
 - **Benchmarks:** Release build for the app run, launch restoring 50 tabs, web content memory,
   scrolling smoothness, signposts in the real flows.
-- **Public benchmarks against Safari, Chrome, Zen and Dia** (in progress): Speedometer 3.1, JetStream 3,
+- **Public benchmarks against every browser** (in progress): Speedometer 3.1, JetStream 3,
   MotionMark 1.3, memory with 40 tabs and energy impact, weekly in CI ([BENCHMARKS.md](BENCHMARKS.md)).
-  Next: battery results by hand on a real Mac laptop.
+  Tier 1 (13 browsers) runs now. Next: launch time, tier 2 Mac browsers, tier 3 AI browsers,
+  battery by hand on a real Mac laptop.
+- **Scorecard** ([SCORECARD.md](SCORECARD.md)): 41 measured objectives in 9 areas, run every
+  Monday. Started: website on four screens, OpenSSF Scorecard, delivery and community numbers.
+  Next: Search Console clicks, `robots.txt` at the site's root, a weekly session that works the
+  Chase next list once the first version's features are in.
 
 ## Now
 
@@ -190,7 +201,7 @@ together.
   - Press and hold (or right-click) Back or Forward to list that tab's history.
   - Hovering a link shows its address at the bottom of the page, after a short delay, without flicker.
 
-- **Brand, the rest:** website and Homebrew page with the icon and "Unfold the web.", onboarding
+- **Brand, the rest:** website and Homebrew page with the icon and "A quiet browser for Mac.", onboarding
   in the brand colours, a dark-appearance tweak to the icon once it's checked on a real Mac.
 
 ## Later
@@ -209,6 +220,9 @@ together.
 
 ## Done
 
+- On-device AI with Apple Intelligence: Summarize, Translate and Ask About This Page in a glowing
+  Liquid Glass card, streaming, long pages by parts, follow-ups, for agents too (`ai.summarize`,
+  `ai.translate`, `ai.ask`, `ai.stop`, `ai.copy`, `ai.close`, `ai.status`).
 - Undo instead of "Are you sure?": clearing downloads happens at once with a 5-second Undo toast
   and ⌘Z (`toast.undo`). Closing several tabs, Clean Up and deleting folders use the same toast
   when they land.

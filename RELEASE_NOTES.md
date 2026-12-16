@@ -7,6 +7,43 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 79
+_2026-12-16_
+
+- Improved: Commands from ⌘T say what they did, errors explain themselves instead of beeping, and error pages look like the rest of macOS.
+- Improved: Menus show only what you can do now and profiles by name, Help searches the menus, and the Dock menu opens a new tab or switches profile.
+- New: Summarize, translate and ask about any page with Apple Intelligence, on your Mac. Nothing is sent anywhere. Try ⌘T › Summarize Page.
+- New: Type a question in ⌘T, like "what does it cost?", to ask the page.
+- Improved: The welcome screen says what Koru is: a quiet browser for Mac.
+- Improved: Settings look and read more like System Settings, with clearer labels, shortcuts grouped by area and a VoiceOver name for every button.
+- New: Stable releases come with a video tour of the app on their release page.
+
+## 77
+_2026-12-16_
+
+- New: Hold or right-click Back and Forward to jump to any earlier or later page of the tab. ⌘T "Back to…" does the same.
+- New: Point at a link and its address shows at the bottom of the page, after a moment and without flicker.
+- New: ⌘T "Play or Pause Media" and "Go to Tab Playing Sound" act on the tab you hear, not the one in front, like the media keys.
+- Improved: The welcome screen says what Koru is: a quiet browser for Mac.
+- Improved: Saving open tabs no longer pauses the browser with many tabs open: each tab's back and forward history is saved on its own, in the background.
+- New: Stable releases come with a video tour of the app on their release page.
+
+## 75
+_2026-12-16_
+
+- New: Hold or right-click Back and Forward to jump to any earlier or later page of the tab. ⌘T "Back to…" does the same.
+- New: Point at a link and its address shows at the bottom of the page, after a moment and without flicker.
+- New: ⌘T "Play or Pause Media" and "Go to Tab Playing Sound" act on the tab you hear, not the one in front, like the media keys.
+- Improved: Saving open tabs no longer pauses the browser with many tabs open: each tab's back and forward history is saved on its own, in the background.
+- Improved: Smoother motion everywhere: tabs grow in and fade out, the selection glides between tabs and profiles, ⌘T rises into place, and cards slide in at the bottom of the sidebar. With Reduce Motion on, things fade instead.
+- New: A thin progress line at the top of the page while it loads, also with the sidebar hidden.
+- New: With no tabs open, the page says how to start instead of staying blank.
+- Improved: VoiceOver names every button, reads a tab's state (loading, asleep, opened by an agent) and each ⌘T result as you move through them.
+- Fixed: The selected tab no longer looks darker than the sidebar in Dark Mode.
+- Fixed: ⌘T fits in narrow windows.
+- Improved: Downloads is a Liquid Glass card like the others, and tooltips show your own keyboard shortcuts.
+- New: A short welcome tour on first launch: pick where the sidebar goes, which pages get calmer, and your search engine. "Welcome to Koru" in ⌘T shows it again.
+
 ## 71
 _2026-12-16_
 

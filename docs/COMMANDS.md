@@ -123,7 +123,7 @@ forgotten and every request gets 404, even if `cloudflared` still runs (Control-
   **Follow** and **Stop**.
 - **Follow** (`agents.follow`) shows the agent's tab and keeps showing it as it moves. With
   several agents, it shows the one that acted last.
-- **Stop** (`agents.stop`) refuses every agent command until you **Resume**.
+- **Pause Agents** (`agents.stop`, also the bar's **Stop**) refuses every agent command until you **Resume**.
 - Agents work in the active profile, with your sign-ins, unless you give them a profile of their
   own: Settings › Agents › **Agents work in**, or ⌘T **New Profile for Agents** /
   **Agents Work in …** (`agents.profile`). There they have their own tabs, cookies and sign-ins,
@@ -202,6 +202,14 @@ forgotten and every request gets 404, even if `cloudflared` still runs (Control-
   ignore them, and system shortcuts like cmd+c don't reach the Mac.
   When the tab is zoomed with a pinch, clicks use events made in the page.
 
+### On-device AI for agents
+
+`ai.summarize`, `ai.translate` and `ai.ask` run on the agent's own tab and answer with the text;
+no card appears over the user's page. They use Apple's on-device model, so nothing is sent
+anywhere and there's no key or account; they fail with the reason (`ai.status`) on Macs that
+can't run Apple Intelligence. `ai.ask` needs `question` from agents, and an agent's questions
+never continue the user's conversation.
+
 ## Command line
 
 `koru` lives at `Koru.app/Contents/Helpers/koru`. Its source is
@@ -251,10 +259,15 @@ koru shortcuts.reset                                                 # every com
 1. Add an id and a descriptor in `BuiltInCommands.swift` (or in the feature, once features
    contribute commands).
 2. Handle it in `BrowserModel+Commands.swift`, or register a handler where the UI lives.
-3. Add a row below. Add or extend a test in `CommandTests.swift` and, if it touches the page,
+3. Add a row below, or for a new area its rows in `docs/commands/<area>.md` (see
+   [commands/README.md](commands/README.md)). An area's rows live in one place: to grow an area
+   still in this table past the limit, move all its rows to its own file first. Add or extend a test in `CommandTests.swift` and, if it touches the page,
    a check in `SmokeTest.swift`.
 
 ## All commands
+
+Newer areas keep their rows in [docs/commands/](commands/), one file each; the website and
+the docs test read both.
 
 | Id | Arguments | What it does |
 |---|---|---|
@@ -331,7 +344,7 @@ koru shortcuts.reset                                                 # every com
 | `page.press` | `key`, `ref?`, `selector?`, `text?`, `id?` | Presses a key or chord like Enter, Tab, ArrowDown or cmd+a in the focused element or the one given (agents) |
 | `agents.status` | | Whether agents are working, paused or followed, and each working agent's tab (agents) |
 | `agents.follow` | | Shows the agent's tab live; again to stop following |
-| `agents.stop` | | Pauses agents until you resume |
+| `agents.stop` | | Pause Agents: refuses agent commands until you resume |
 | `agents.resume` | | Lets agents run again |
 | `agents.connect` | `client` | Connects `claudeDesktop`, `claudeCode`, `codex` or `chatgpt` (through a tunnel, for an hour) |
 | `agents.disconnect` | | Revokes every agent and turns MCP off |
@@ -384,6 +397,13 @@ koru shortcuts.reset                                                 # every com
 | `site.clearData` | | Deletes the current site's cookies and data in this profile, then reloads |
 | `cookieBanners.toggleForSite` | `site?`, `enabled?` | Rejects or leaves cookie banners on a site; default the current one |
 | `cookieBanners.status` | | Recent banners, current site and skipped sites (agents) |
+| `ai.summarize` | `id?` | Summarizes a page, or its selected text, with Apple's on-device model; private and offline |
+| `ai.translate` | `language?`, `id?` | Translates a page or its selection on the Mac; default the user's language (English if the page is already in it) |
+| `ai.ask` | `question?`, `id?` | Answers a question from the page's text on the Mac; asking again continues the conversation. In ⌘T without a question it opens the card |
+| `ai.stop` | | Stops the answer being written |
+| `ai.copy` | | Copies the last answer (you only) |
+| `ai.close` | | Closes the answer card (you only) |
+| `ai.status` | | Whether this Mac can run the model, why not, and the answer shown (agents) |
 | `import.sources` | | Browsers on this Mac to import from (Arc, Chrome, Safari), with spaces and profiles, as JSON (you only) |
 | `import.arc` | `spacesAs?`, `signIns?` | Arc's spaces as profiles (or `spacesAs=folders`), pinned tabs with folders, open tabs, favorites, history, bookmarks and sign-ins (you only) |
 | `import.chrome` | `signIns?` | Each Chrome profile as a Koru profile with history, bookmarks and sign-ins (you only) |
