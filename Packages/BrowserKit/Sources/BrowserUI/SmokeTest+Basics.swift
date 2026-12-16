@@ -39,6 +39,18 @@ extension SmokeTest {
         try expect(reports.contains("Freeze") && reports.contains("after tabs.list"), "a main-thread freeze is reported (\(reports.prefix(300)))")
     }
 
+    /// A tab opened in the background for an agent or a feature runs at full speed while hidden,
+    /// and is throttled like any hidden page once no agent works.
+    static func checkBackgroundThrottling(model: BrowserModel) async throws {
+        guard let url = URL(string: "https://example.com/"),
+              let page = model.openTab(url, in: model.profiles.activeID, selected: false) else { return try expect(false, "a background tab opens") }
+        let controller = model.page(for: page.id)
+        try expect(controller.runsWhileHidden, "a background tab for agents runs while hidden")
+        await model.hibernateIdleTabs(now: Date().addingTimeInterval(60))
+        try expect(!controller.runsWhileHidden, "it's throttled once no agent works (setting it on a live page sticks)")
+        model.close(page.id)
+    }
+
     /// An http:// address loads over HTTPS when the site has it; the setting turns that off.
     static func checkHTTPSUpgrade(model: BrowserModel) async throws {
         try expect(model.settings.upgradesToHTTPS, "HTTPS first is on by default")

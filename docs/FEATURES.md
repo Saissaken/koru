@@ -382,8 +382,9 @@ changes never edit the same lines. Edit a section here only to change that featu
 - Claude, Claude Code and Codex connect from Settings › Agents or ⌘T **Connect …**, and then
   can run every command an agent may run: open, read and close tabs, go back, list favorites…
 - Agents work in their own background tabs, marked ✦. Your tab never changes under you.
-  Those tabs, and the popups they open, run at full speed while off screen; your own background
-  tabs stay throttled by WebKit to save battery.
+  Those tabs run at full speed while off screen, but only while an agent works: about a minute
+  after the last agent command they're throttled like your own background tabs, and run again
+  when an agent starts. Popups they open are throttled like any other tab.
 - **Follow** shows what the agent does, live. **Stop** pauses it until you resume.
 - **Several agents at once.** Each connection gets its own tab, so Claude Code and Codex (or two
   Claude Code windows) work side by side without stepping on each other. The line above the

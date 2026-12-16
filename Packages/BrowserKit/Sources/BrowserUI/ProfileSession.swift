@@ -380,6 +380,16 @@ public final class ProfileSession {
         }
     }
 
+    /// Pages an agent opened run at full speed while hidden; once no agent works, they're
+    /// throttled like any other hidden page, until an agent starts again.
+    func throttleHiddenPages() {
+        for page in pages.values where page.runsWhileHidden { page.runsWhileHidden = false }
+    }
+
+    func letPagesRunHidden(_ ids: Set<Tab.ID>) {
+        for id in ids { pages[id]?.runsWhileHidden = true }
+    }
+
     var awakeCount: Int { pages.count }
     /// Pages that are loaded, not asleep.
     var awakePages: [PageController] { Array(pages.values) }

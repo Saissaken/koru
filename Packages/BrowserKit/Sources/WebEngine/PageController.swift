@@ -840,9 +840,22 @@ extension PageController: WKUIDelegate {
             return nil
         }
         guard let onOpenNewPage else { return nil }
+        // A popup of an agent's page would inherit running at full speed while hidden, for life.
+        if configuration.preferences.inactiveSchedulingPolicy == .none,
+           let preferences = configuration.preferences.copy() as? WKPreferences {
+            preferences.inactiveSchedulingPolicy = .suspend
+            configuration.preferences = preferences
+        }
         let page = PageController(configuration: configuration)
         onOpenNewPage(page, false)
         return page.webView
+    }
+
+    /// Whether the page keeps running at full speed while it isn't on screen, as agents need
+    /// while they work. Otherwise WebKit suspends hidden pages' timers and animations.
+    public var runsWhileHidden: Bool {
+        get { webView.configuration.preferences.inactiveSchedulingPolicy == .none }
+        set { webView.configuration.preferences.inactiveSchedulingPolicy = newValue ? .none : .suspend }
     }
 
     /// The page closed itself with `window.close()`, which WebKit allows only for windows a script
