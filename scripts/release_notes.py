@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Release notes from RELEASE_NOTES.md.
 
-Every build has one number, and that number is its version. Lines wait under `## Unreleased`
-until a build ships them; the release then moves them under `## <build>`.
+Every build has one number, and that number is its version. Lines wait under `## Unreleased`,
+or in a file of their own in `changes/` (one per pull request, so parallel work never collides),
+until a build ships them; the release then moves them under `## <build>` and deletes the files.
 
   release_notes.py body FILE SECTION      One section as Markdown, for a GitHub release.
   release_notes.py lines FILE             The Unreleased lines, raw, one item per block.
@@ -12,6 +13,8 @@ until a build ships them; the release then moves them under `## <build>`.
 Same rules as BrowserCore's ReleaseNotes: `## Title` headings, `- Kind: text` lines, wrapped
 lines indented by two spaces.
 """
+import glob
+import os
 import sys
 
 KINDS = ("New", "Improved", "Fixed")
@@ -64,9 +67,24 @@ def body(path, title):
     return markdown(found.get(title) or found.get("Unreleased") or [])
 
 
+def fragments(path):
+    """The files in `changes/` next to the notes, with their item blocks."""
+    folder = os.path.join(os.path.dirname(os.path.abspath(path)), "changes")
+    found = []
+    for file in sorted(glob.glob(os.path.join(folder, "*.md"))):
+        if os.path.basename(file) == "README.md":
+            continue
+        with open(file, encoding="utf-8") as f:
+            _, sections = parse("## x\n" + f.read())
+        found.append((file, sections[0][1]))
+    return found
+
+
 def unreleased_lines(path):
     _, sections = read(path)
-    items = dict(sections).get("Unreleased", [])
+    items = list(dict(sections).get("Unreleased", []))
+    for _, blocks in fragments(path):
+        items += blocks
     return "".join("\n".join(block) + "\n" for block in items)
 
 
@@ -74,8 +92,14 @@ def stamp(path, build, shipped_path):
     """Moves the shipped lines out of Unreleased into a section for the build, right below it.
     Lines added after the build started stay in Unreleased for the next one."""
     with open(shipped_path, encoding="utf-8") as f:
-        shipped = {line for line in f.read().splitlines() if line.startswith("- ")}
+        _, parsed = parse("## x\n" + f.read())
+    shipped_blocks = parsed[0][1]
+    shipped = {block[0] for block in shipped_blocks}
     preamble, sections = read(path)
+    # Shipped files go away; their lines live under the build number from now on.
+    for file, blocks in fragments(path):
+        if blocks and all(block[0] in shipped for block in blocks):
+            os.remove(file)
     if any(title == build for title, _ in sections):
         return
     index = next((i for i, (title, _) in enumerate(sections) if title == "Unreleased"), None)
@@ -83,8 +107,8 @@ def stamp(path, build, shipped_path):
         sections.insert(0, ("Unreleased", []))
         index = 0
     waiting = sections[index][1]
-    moved = [block for block in waiting if block[0] in shipped]
     sections[index] = ("Unreleased", [block for block in waiting if block[0] not in shipped])
+    moved = shipped_blocks
     sections.insert(index + 1, (build, moved))
     with open(path, "w", encoding="utf-8") as f:
         f.write(render(preamble, sections))

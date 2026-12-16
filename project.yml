@@ -55,7 +55,7 @@ targets:
         NSPrincipalClass: NSApplication
         NSSupportsAutomaticTermination: false
         NSSupportsSuddenTermination: false
-        SUFeedURL: https://github.com/Saissaken/koru/releases/download/updates/appcast.xml
+        SUFeedURL: https://raw.githubusercontent.com/Saissaken/koru/appcast/appcast.xml
         SUPublicEDKey: uv8ExdGPOXw9OsIvdJQMNL8KlVGlN7Hy5edCRfi1gsA=
         SUEnableAutomaticChecks: true
         SUAutomaticallyUpdate: true

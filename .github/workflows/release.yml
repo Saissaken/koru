@@ -14,6 +14,7 @@ on:
       - '.github/workflows/release.yml'
       - 'scripts/**'
       - 'RELEASE_NOTES.md'
+      - 'changes/**'
   workflow_dispatch:
     inputs:
       promote:
@@ -110,11 +111,7 @@ jobs:
           SIGNATURE=$(echo "$SPARKLE_KEY" | "$SIGN" --ed-key-file - -p Koru.zip)
           LENGTH=$(stat -f%z Koru.zip)
           URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/v${BUILD}/Koru.zip"
-          gh release view updates >/dev/null 2>&1 || \
-            gh release create updates --title "Update feed" --notes "Sparkle appcast. Not a release." --prerelease --target "$GITHUB_SHA"
-          gh release download updates --pattern appcast.xml --clobber || true
-          python3 -I scripts/appcast.py add appcast.xml "$BUILD" "$URL" "$LENGTH" "$SIGNATURE"
-          gh release upload updates appcast.xml --clobber
+          scripts/publish-appcast.sh add "$BUILD" "$URL" "$LENGTH" "$SIGNATURE"
       - name: Move the shipped notes under the build number
         env:
           BUILD: ${{ github.run_number }}
@@ -125,8 +122,9 @@ jobs:
           for attempt in 1 2 3 4; do
             git fetch origin main && git checkout -f -B notes FETCH_HEAD
             python3 -I scripts/release_notes.py stamp RELEASE_NOTES.md "$BUILD" shipped.txt
-            git diff --quiet && exit 0
-            git commit -am "Release notes: Koru $BUILD [skip ci]"
+            git add -A RELEASE_NOTES.md changes
+            git diff --cached --quiet && exit 0
+            git commit -m "Release notes: Koru $BUILD [skip ci]"
             git push origin HEAD:main && exit 0
             sleep $((attempt * 5))
           done
@@ -136,7 +134,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           # Stable builds stay forever. Of the nightly-only builds, the latest 10 stay (the appcast keeps the same 10).
+          # Releases from before one-number versions. The old stable ones go once a numbered build is
+          # stable, so Homebrew's "latest release" always has a Koru.zip.
           gh release delete nightly --yes --cleanup-tag 2>/dev/null || true
+          STABLE=$(gh api "repos/${GITHUB_REPOSITORY}/releases?per_page=100" \
+            --jq '[.[] | select((.prerelease | not) and (.tag_name | test("^v[0-9]+$")))] | length')
+          if [[ "$STABLE" -gt 0 ]]; then
+            for old in v0.1.0 v0.1.1; do gh release delete "$old" --yes --cleanup-tag 2>/dev/null || true; done
+          fi
           gh api "repos/${GITHUB_REPOSITORY}/releases?per_page=100" \
             --jq '[.[] | select(.prerelease and (.tag_name | test("^v[0-9]+$")))] | sort_by(.tag_name[1:] | tonumber) | reverse | .[10:] | .[].tag_name' \
           | while read -r tag; do gh release delete "$tag" --yes --cleanup-tag; done
@@ -165,6 +170,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           BUILD: ${{ inputs.promote }}
         run: |
-          gh release download updates --pattern appcast.xml --clobber
-          python3 -I scripts/appcast.py promote appcast.xml "$BUILD"
-          gh release upload updates appcast.xml --clobber
+          scripts/publish-appcast.sh promote "$BUILD"
+      - name: Remove the releases from before one-number versions
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for old in nightly v0.1.0 v0.1.1; do gh release delete "$old" --yes --cleanup-tag 2>/dev/null || true; done

@@ -58,5 +58,15 @@ import Testing
         #expect(notes.sections.first?.isUnreleased == true)
         let unkinded = notes.sections.flatMap(\.items).filter { $0.kind == nil }.map(\.text)
         #expect(unkinded.isEmpty, "Start these with New:, Improved: or Fixed: \(unkinded)")
+
+        // Lines waiting in changes/, one file per pull request.
+        let folder = repo.appendingPathComponent("changes")
+        let files = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
+        for file in files where file.hasSuffix(".md") && file != "README.md" {
+            let text = try String(contentsOf: folder.appendingPathComponent(file), encoding: .utf8)
+            let items = ReleaseNotes(markdown: "## Unreleased\n" + text).sections.flatMap(\.items)
+            #expect(!items.isEmpty, "changes/\(file) has no lines")
+            #expect(items.allSatisfy { $0.kind != nil }, "changes/\(file): start lines with New:, Improved: or Fixed:")
+        }
     }
 }
