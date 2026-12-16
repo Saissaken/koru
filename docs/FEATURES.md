@@ -103,6 +103,11 @@ Every feature is also a set of [commands](COMMANDS.md).
   (deleting removes its website data).
 - Export saves tabs, favorites and the profile's name to a JSON file; import adds it as a new
   profile. Sign-ins and cookies never leave the Mac.
+- Sites that always open in a profile: ⌘T "Always Open Site in Profile" on the site, or
+  Settings › Profiles. A rule covers subdomains; the most specific one wins. Clicked links,
+  typed addresses and links from other apps (Koru as default browser) open in a new tab of that
+  profile and switch to it. Searches, popups such as sign-in windows and agents' tabs stay where
+  they are. Rules live in `SiteProfileRules.json`; deleting a profile drops its rules.
 
 ## Dark pages
 

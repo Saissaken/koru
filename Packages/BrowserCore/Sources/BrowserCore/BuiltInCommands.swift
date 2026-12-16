@@ -39,6 +39,10 @@ extension CommandID {
     public static let profilesNew: CommandID = "profiles.new"
     public static let profilesExport: CommandID = "profiles.export"
     public static let profilesImport: CommandID = "profiles.import"
+    // Sites that always open in a profile
+    public static let sitesSetProfile: CommandID = "sites.setProfile"
+    public static let sitesClearProfile: CommandID = "sites.clearProfile"
+    public static let sitesList: CommandID = "sites.list"
     // Settings
     public static let settingsOpen: CommandID = "settings.open"
     public static let settingsSearchEngine: CommandID = "settings.searchEngine"
@@ -157,6 +161,20 @@ extension CommandCatalog {
               keywords: ["backup", "save"], symbol: "square.and.arrow.up", availableToAgents: false),
         .init(.profilesImport, title: "Import Profile…", summary: "Adds a profile from a backup file.", keywords: ["backup", "restore"],
               symbol: "square.and.arrow.down", availableToAgents: false),
+        // Sites that always open in a profile
+        .init(.sitesSetProfile, title: "Always Open Site in Profile",
+              summary: "Makes a site, and its subdomains, always open in a profile, from links, typed addresses and other apps. Default: the current site.",
+              keywords: ["always open", "rule", "route", "work", "personal", "site", "domain"],
+              arguments: [.init("profile", summary: "The profile id or name."),
+                          .init("site", required: false, summary: "A site like example.com. Default: the current page's site.")],
+              symbol: "arrow.triangle.turn.up.right.diamond", availableToAgents: false),
+        .init(.sitesClearProfile, title: "Stop Always Opening Site in Profile",
+              summary: "Removes a site's profile rule, so it opens wherever you are. Default: the current site.",
+              keywords: ["always open", "rule", "remove", "forget"],
+              arguments: [.init("site", required: false, summary: "A site like example.com. Default: the current page's site.")],
+              symbol: "arrow.uturn.left.circle", availableToAgents: false),
+        .init(.sitesList, title: "List Site Rules", summary: "Lists the sites that always open in a profile, with the profile's id and name.",
+              symbol: "list.bullet.indent", showsInCommandBar: false),
         // Settings
         .init(.settingsOpen, title: "Settings", summary: "Opens Settings, optionally at one pane.", keywords: ["preferences", "options"],
               arguments: [.init("pane", required: false, summary: "general, appearance, profiles, performance, features, agents or updates.")],
