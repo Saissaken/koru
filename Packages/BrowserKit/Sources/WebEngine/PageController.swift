@@ -69,6 +69,10 @@ public final class PageController: NSObject {
     /// What the error page on screen stands for, so Reload tries the real address again.
     private var failure: (kind: PageFailure, url: URL?)?
     private var errorNavigation: WKNavigation?
+    /// What the error page on screen offers besides Try Again; a click runs nothing else.
+    var errorActions: [ErrorPageAction] = []
+    /// A secondary button of Koru's error page was clicked. The owner runs its command.
+    public var onErrorAction: ((ErrorPageAction) -> Void)?
     private var mainFrameStatus: Int?
     /// A new page was allowed and hasn't arrived yet. Until it does, the old page stays on screen
     /// and so does its address: otherwise a page could show bank.com in the address bar by
@@ -175,13 +179,22 @@ public final class PageController: NSObject {
     /// Shows Koru's own page for a failure, keeping the failed address in the address bar.
     public func showError(_ kind: PageFailure, for url: URL?) {
         let text = Self.text(for: kind)
-        let html = ErrorPage.html(text, url: url, symbol: kind.symbol, retriesWhenOnline: kind.retriesWhenOnline)
+        errorActions = kind.actions(for: url, canGoBack: errorPageCanGoBack(for: url), hasCertificate: serverTrust != nil)
+        let buttons = errorActions.map { ErrorPageButton($0, title: Self.buttonTitle(for: $0)) }
+        let html = ErrorPage.html(text, url: url, symbol: kind.symbol, retriesWhenOnline: kind.retriesWhenOnline, buttons: buttons)
         failure = (kind, url)
         guard let pageURL = url ?? URL(string: "about:blank"),
               let response = HTTPURLResponse(url: pageURL, statusCode: 200, httpVersion: "HTTP/1.1",
                                              headerFields: ["Content-Type": "text/html; charset=utf-8"]) else { return }
         errorNavigation = webView.loadSimulatedRequest(URLRequest(url: pageURL), response: response, responseData: Data(html.utf8))
         refreshState()
+    }
+
+    /// A button of the error page on screen was clicked: runs it only if that page offered it.
+    func errorActionClicked(_ identifier: String) {
+        guard failure != nil, errorNavigation == nil,
+              let action = errorActions.first(where: { $0.identifier == identifier }) else { return }
+        onErrorAction?(action)
     }
 
     /// A load failed. Before anything showed, Koru shows why; a page already on screen stays as it is.
@@ -844,6 +857,7 @@ extension PageController: WKNavigationDelegate {
         guard navigation !== errorNavigation else { return }
         if failure != nil {
             failure = nil
+            errorActions = []
             refreshState()
         }
     }
@@ -851,6 +865,7 @@ extension PageController: WKNavigationDelegate {
     public func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         if navigation === errorNavigation {
             errorNavigation = nil
+            attachErrorActions()
             return
         }
         findIcon()
