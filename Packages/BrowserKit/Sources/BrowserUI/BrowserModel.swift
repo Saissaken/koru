@@ -89,6 +89,8 @@ public final class BrowserModel {
     public internal(set) var featureCard: FeatureCard?
     /// The tab whose name is being edited in the sidebar (Rename Tab). Nil when none is.
     public internal(set) var renamingTabID: Tab.ID?
+    /// The sidebar folder whose name is being edited (`folders.rename` without a new name).
+    public internal(set) var renamingFolder: String?
     /// What the toast's Undo button puts back. Nil when the toast has no Undo.
     @ObservationIgnored var toastUndo: UndoOnce?
     /// ⌃Tab while ⌃ is held: the recent tabs and the one picked. Nil when no switch is going on.
@@ -488,6 +490,8 @@ public final class BrowserModel {
 
     /// The tabs in the sidebar's list: every tab except those a favorite holds.
     public var listedTabs: [Tab] { session.listedTabs }
+    /// The sidebar's tab rows top to bottom: folders grouped, collapsed folders' tabs left out.
+    var sidebarTabIDs: [Tab.ID] { tabs.sidebarLayout(for: listedTabs).tabs.map(\.id) }
     public func moveTab(_ id: Tab.ID, before other: Tab.ID?) { session.moveTab(id, before: other) }
     public func moveTab(_ id: Tab.ID, to index: Int) { session.moveTab(id, to: index) }
     /// Moves a tab to a place in the sidebar's list. Tabs held by favorites keep their own places.

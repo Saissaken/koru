@@ -5,13 +5,13 @@ import Foundation
 extension BrowserModel {
     /// The next or previous tab in the sidebar's list. Tabs a favorite holds aren't in it.
     func selectListedTab(offset: Int) {
-        session.tabs.selectAdjacent(offset: offset, in: listedTabs.map(\.id))
+        session.tabs.selectAdjacent(offset: offset, in: sidebarTabIDs)
         session.scheduleSave()
     }
 
     /// The tab at a 0-based position in the sidebar's list; 8 or more is the last one.
     func selectListedTab(position: Int) {
-        session.tabs.select(position: position, in: listedTabs.map(\.id))
+        session.tabs.select(position: position, in: sidebarTabIDs)
         session.scheduleSave()
     }
 

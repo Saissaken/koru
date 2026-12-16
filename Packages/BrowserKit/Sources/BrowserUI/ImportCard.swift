@@ -66,19 +66,3 @@ struct ImportCard: View {
         }
     }
 }
-
-/// The name of a folder of tabs in the sidebar, like "Projects / Docs", above its first tab.
-struct TabFolderHeader: View {
-    let title: String
-
-    var body: some View {
-        Label(title, systemImage: "folder")
-            .font(.system(size: 11, weight: .medium))
-            .foregroundStyle(.secondary)
-            .lineLimit(1)
-            .padding(.horizontal, 8)
-            .padding(.top, 6)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .accessibilityAddTraits(.isHeader)
-    }
-}

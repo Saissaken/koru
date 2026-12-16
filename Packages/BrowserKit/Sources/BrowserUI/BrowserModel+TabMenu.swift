@@ -18,12 +18,12 @@ extension BrowserModel {
         case .tabsDuplicate:
             return try duplicateTab(id)
         case .tabsCloseOthers:
-            let others = TabMenu.others(than: id, in: listedTabs.map(\.id))
+            let others = TabMenu.others(than: id, in: sidebarTabIDs)
             guard !others.isEmpty else { throw CommandError.unavailable("There are no other tabs.") }
             select(id)
             return closeTabs(others)
         case .tabsCloseBelow:
-            let below = TabMenu.below(id, in: listedTabs.map(\.id))
+            let below = TabMenu.below(id, in: sidebarTabIDs)
             guard !below.isEmpty else { throw CommandError.unavailable("No tabs are below this one.") }
             return closeTabs(below)
         case .tabsRename:

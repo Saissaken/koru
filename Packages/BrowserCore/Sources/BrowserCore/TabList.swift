@@ -7,16 +7,20 @@ public struct TabList: Codable, Sendable, Equatable {
     public private(set) var selectedID: Tab.ID?
     /// Two tabs shown side by side. On screen whenever one of them is selected.
     public private(set) var split: TabSplit?
+    /// The sidebar's folders in order, with whether each is collapsed. A folder a tab names but
+    /// this list doesn't (an older save, an import) is shown too, open (`TabFolders.swift`).
+    public internal(set) var folders: [TabFolder] = []
     /// A tab opened in front from the selected one. Closing it before using another tab goes
     /// back to the tab that opened it, like Chrome and Firefox. Not saved.
     private var returnTarget: (child: Tab.ID, opener: Tab.ID)?
     /// Tabs from the most recently selected, for ⌃Tab. Closed tabs drop out.
     private var recentIDs: [Tab.ID] = []
 
-    private enum CodingKeys: String, CodingKey { case tabs, selectedID, split, recentIDs }
+    private enum CodingKeys: String, CodingKey { case tabs, selectedID, split, recentIDs, folders }
 
     public static func == (lhs: TabList, rhs: TabList) -> Bool {
         lhs.tabs == rhs.tabs && lhs.selectedID == rhs.selectedID && lhs.split == rhs.split && lhs.recentIDs == rhs.recentIDs
+            && lhs.folders == rhs.folders
             && lhs.returnTarget?.child == rhs.returnTarget?.child && lhs.returnTarget?.opener == rhs.returnTarget?.opener
     }
 
@@ -32,6 +36,7 @@ public struct TabList: Codable, Sendable, Equatable {
         selectedID = try container.decodeIfPresent(Tab.ID.self, forKey: .selectedID)
         split = try container.decodeIfPresent(TabSplit.self, forKey: .split)
         recentIDs = try container.decodeIfPresent([Tab.ID].self, forKey: .recentIDs) ?? []
+        folders = try container.decodeIfPresent([TabFolder].self, forKey: .folders) ?? []
         normalizeSelection()
         if let split, tab(split.leading) == nil || tab(split.trailing) == nil || split.leading == split.trailing {
             self.split = nil
