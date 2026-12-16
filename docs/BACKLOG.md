@@ -44,6 +44,12 @@ together.
 
 ## Next
 
+- **Gaps before 1.0**, from [FEATURE_GAPS.md](FEATURE_GAPS.md): find in page (⌘F), print and save as
+  PDF (⌘P), private window, error pages and certificate errors, HTTPS upgrade, view source and
+  Inspect Element commands, Make Default Browser, crash banner. Checklist: [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md).
+- **Site permissions, the rest:** screen sharing, pop-ups and autoplay per site, in the same
+  `permissions.set` command and Settings › Websites.
+
 1. **Agent profile sign-ins.** Copy chosen sites' sign-ins from your profile into the agent
    profile, so agents can use them without seeing the rest.
 2. **ChatGPT.** Needs a remote MCP endpoint; maybe through a tunnel the user turns on.
@@ -65,6 +71,9 @@ together.
 - Downloads: resume a failed download, ask where to save, a setting for the folder.
 
 ## Done
+
+- Site permissions: native prompts, remembered per site and profile, Settings › Websites,
+  `permissions.list`, `permissions.set`, `permissions.reset`; web notifications while the tab is open.
 
 - Liquid Glass: built with the macOS 26 SDK, glass command bar, Settings back and forward.
 - Design guide ([DESIGN.md](DESIGN.md)) and how Arc, Dia, Zen and Safari do it ([research/BROWSERS.md](research/BROWSERS.md)).
