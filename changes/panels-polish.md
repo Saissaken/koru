@@ -1,1 +1,0 @@
-- Improved: ⌘T scrolls long result lists and shows site icons, Esc first clears what you typed, the Downloads panel slides in and out, and toasts stay longer for longer messages.
