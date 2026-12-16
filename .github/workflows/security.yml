@@ -1,0 +1,101 @@
+name: Security
+
+# Runs on every change and every day, like the benchmarks. See docs/SECURITY_CHECKS.md.
+on:
+  push:
+    branches: [main, 'claude/**']
+  pull_request:
+  schedule:
+    - cron: '41 6 * * *'     # daily: new advisories and rules apply to unchanged code too
+    - cron: '7 7 * * 1'      # Mondays: also CodeQL for Swift, which needs a macOS build
+  workflow_dispatch:
+
+concurrency:
+  group: security-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  secrets:
+    name: Secrets in the code and history (gitleaks)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Scan every commit
+        run: |
+          docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.24.2 \
+            git /repo --config /repo/.gitleaks.toml --redact --verbose --no-banner
+
+  privacy:
+    name: Privacy and entitlements
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Entitlements, contacted hosts, plain http, tracking SDKs, ATS
+        run: python3 scripts/privacy-check.py
+
+  dependencies:
+    name: Dependency review
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/dependency-review-action@v4
+        # Needs "Dependency graph" on in the repository's Settings › Code security. Until then it
+        # reports instead of failing, so it doesn't block every PR.
+        continue-on-error: true
+        with:
+          fail-on-severity: moderate
+          comment-summary-in-pr: on-failure
+
+  codeql-workflows:
+    name: CodeQL (workflows)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: github/codeql-action/init@v4
+        with:
+          languages: actions
+      - uses: github/codeql-action/analyze@v4
+        with:
+          category: actions
+
+  codeql-swift:
+    name: CodeQL (Swift)
+    # A macOS build takes minutes, so weekly and on demand rather than on every push.
+    if: github.event.schedule == '7 7 * * 1' || github.event_name == 'workflow_dispatch'
+    runs-on: macos-26
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: github/codeql-action/init@v4
+        with:
+          languages: swift
+          build-mode: manual
+      - name: Build
+        run: |
+          brew install xcodegen
+          xcodegen generate
+          xcodebuild build -project Koru.xcodeproj -scheme Koru -configuration Debug \
+            -destination 'platform=macOS' -derivedDataPath build -skipPackagePluginValidation \
+            CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO | tail -5
+      - uses: github/codeql-action/analyze@v4
+        with:
+          category: swift

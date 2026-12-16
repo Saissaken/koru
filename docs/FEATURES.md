@@ -169,6 +169,18 @@ Every feature is also a set of [commands](COMMANDS.md).
 - Not yet: automatic updates, native messaging (password managers' apps), extension keyboard
   shortcuts, context menu items. See the backlog.
 
+## Cookie banners
+
+- Optional feature, on by default (Settings › Features, `features.toggle cookie-banners`).
+- Rejects cookie consent banners with [DuckDuckGo Autoconsent](https://github.com/duckduckgo/autoconsent)
+  (MPL-2.0, bundled with its license; rebuilt by `scripts/update-autoconsent.sh`). It clicks the
+  "reject" path when the banner has one and hides the banner when it doesn't. Also inside frames.
+- Runs in its own script world. Some consent tools can only be answered through their own page
+  API; for those Autoconsent asks Koru to run one of its fixed snippets in the page.
+- ⌘T **Reject or Allow Cookie Banners on This Site** (`cookieBanners.toggleForSite`) leaves a site
+  and its subdomains alone, for every profile, and reloads the page. `cookieBanners.status` lists
+  what was rejected since launch.
+
 ## Agents (MCP)
 
 - Claude, Claude Code and Codex connect from Settings › Agents or ⌘T **Connect …**, and then

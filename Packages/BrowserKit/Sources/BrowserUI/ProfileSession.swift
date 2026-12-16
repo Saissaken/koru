@@ -344,6 +344,9 @@ public final class ProfileSession {
     func install(_ features: [any BrowserFeature]) async {
         userContentController.removeAllUserScripts()
         userContentController.removeAllContentRuleLists()
+        userContentController.removeAllScriptMessageHandlers()
+        // Koru's own notifications bridge goes back first, then each feature's.
+        notifications.installHandler(in: userContentController)
         userContentController.addUserScript(NotificationBridge.userScript)
         for feature in features { await feature.install(in: userContentController) }
         PageController.installAgentTools(in: userContentController)

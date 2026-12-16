@@ -86,11 +86,16 @@ final class Bridge: @unchecked Sendable {
     }
 
     func hello(_ hello: AgentBridge.Hello) -> AgentBridge.Reply {
-        send(try! JSONEncoder().encode(hello))
+        send(encoded(hello))
         guard let line = readLine(), let reply = try? JSONDecoder().decode(AgentBridge.Reply.self, from: line) else {
             fail("koru: Koru closed the connection.")
         }
         return reply
+    }
+
+    /// Our own message types always encode; a failure here is a bug, so say so plainly.
+    private func encoded(_ value: some Encodable) -> Data {
+        do { return try JSONEncoder().encode(value) } catch { fail("koru: can't encode a message: \(error)") }
     }
 
     /// Connects with the stored token.
@@ -107,7 +112,7 @@ final class Bridge: @unchecked Sendable {
     /// One JSON-RPC request and its response.
     func request(_ method: String, _ params: JSONValue, id: Int = 1) -> JSONValue {
         let message = JSONValue.object(["jsonrpc": .string("2.0"), "id": .number(Double(id)), "method": .string(method), "params": params])
-        send(try! JSONEncoder().encode(message))
+        send(encoded(message))
         while let line = readLine() {
             if let value = try? JSONDecoder().decode(JSONValue.self, from: line), value["id"] == .number(Double(id)) { return value }
         }

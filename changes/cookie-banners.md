@@ -1,0 +1,1 @@
+- New: Cookie banners are rejected for you. If a site breaks, ⌘T "Reject or Allow Cookie Banners on This Site".

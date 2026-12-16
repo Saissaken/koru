@@ -112,6 +112,9 @@ extension CommandID {
     public static let siteInfo: CommandID = "site.info"
     public static let siteCertificate: CommandID = "site.certificate"
     public static let siteClearData: CommandID = "site.clearData"
+    // Cookie banners
+    public static let cookieBannersToggleForSite: CommandID = "cookieBanners.toggleForSite"
+    public static let cookieBannersStatus: CommandID = "cookieBanners.status"
     // Help
     public static let commandsList: CommandID = "commands.list"
 }
@@ -399,6 +402,16 @@ extension CommandCatalog {
               keywords: ["certificate", "ssl", "tls", "lock", "padlock", "issuer"], symbol: "checkmark.seal", availableToAgents: false),
         .init(.siteClearData, title: "Clear Site Data", summary: "Deletes the current site's cookies and stored data in this profile, then reloads it. Signs you out of the site.",
               keywords: ["cookies", "delete", "storage", "sign out", "reset", "forget"], symbol: "trash", availableToAgents: false),
+        // Cookie banners
+        .init(.cookieBannersToggleForSite, title: "Reject or Allow Cookie Banners on This Site",
+              summary: "Turns cookie banner rejection off or on for a site. Default: the current site, the opposite of now.",
+              keywords: ["cookies", "consent", "gdpr", "banner", "popup", "reject", "broken"],
+              arguments: [.init("site", required: false, summary: "A site like example.com. Default: the current page's site."),
+                          .init("enabled", .boolean, required: false, summary: "Reject cookie banners on it. Default: the opposite of now.")],
+              symbol: "hand.raised", availableToAgents: false),
+        .init(.cookieBannersStatus, title: "Cookie Banner Status",
+              summary: "Whether cookie banners are rejected, on the current site and overall, with recent banners and the skipped sites.",
+              keywords: ["cookies", "consent"], symbol: "hand.raised.fill", showsInCommandBar: false),
         // Help
         .init(.commandsList,
  title: "List Commands", summary: "Lists every command with its arguments.", symbol: "command",

@@ -17,8 +17,8 @@ public protocol BrowserFeature: AnyObject {
     var summary: String { get }
     var isEnabledByDefault: Bool { get }
 
-    /// Adds the feature's scripts and content rules. Called for every profile when the feature is on,
-    /// after the controller was emptied, so it must add everything it needs each time.
+    /// Adds the feature's scripts, content rules and script message handlers. Called for every profile when
+    /// the feature is on, after the controller was emptied, so it must add everything it needs each time.
     func install(in controller: WKUserContentController) async
 
     /// Called once at launch with what the browser lends features. Keep it weakly.
