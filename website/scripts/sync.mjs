@@ -668,7 +668,7 @@ prune(path.join(OUT, 'commands'));
   });
 
   const honest = [
-    `These are Koru’s own numbers: the baselines its CI checks every change against, so Koru doesn’t get slower without anyone noticing. For Koru against Safari, Chrome, Zen and Dia, see [Koru vs other browsers](${BASE}/docs/browser-benchmarks/).`,
+    `These are Koru’s own numbers: the baselines its CI checks every change against, so Koru doesn’t get slower without anyone noticing. For Koru against Safari, Chrome, Firefox and the rest, see [Koru vs other browsers](${BASE}/docs/browser-benchmarks/).`,
     '',
     'CI machines are slower than a Mac on a desk, and the app runs a Debug build there, so the numbers below are higher than what you see in daily use. The goal for each flow, on an Apple silicon Mac in a Release build, is its **budget** in the table under “Flows and metrics”. Lower is better everywhere.',
   ].join('\n');
@@ -698,7 +698,7 @@ prune(path.join(OUT, 'commands'));
     'browser-benchmarks.md',
     {
       title: 'Koru vs other browsers',
-      description: 'Speedometer 3.1, JetStream 3, MotionMark 1.3, memory with 40 tabs and energy impact: Koru, Safari, Chrome, Zen and Dia on the same Mac, every week.',
+      description: 'Koru against Safari, Chrome, Firefox, Edge, Brave, Arc and more: Speedometer, JetStream, MotionMark, memory and energy, every week.',
       editUrl: `${EDIT}/docs/BENCHMARKS.md`,
     },
     'docs/BENCHMARKS.md and benchmarks/browsers.json',

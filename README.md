@@ -15,7 +15,7 @@
 - **Private.** No account, no telemetry.
 - **Small core, optional features.** See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 - **Brand.** Name, icon, colours and voice: [docs/BRAND.md](docs/BRAND.md).
-- **Measured in the open.** Speedometer, JetStream, MotionMark, memory and energy against Safari, Chrome, Zen and Dia, every week: [docs/BENCHMARKS.md](docs/BENCHMARKS.md).
+- **Measured in the open.** Speedometer, JetStream, MotionMark, memory and energy against Safari, Chrome, Firefox, Edge, Brave, Arc, Dia, Zen and more, every week: [docs/BENCHMARKS.md](docs/BENCHMARKS.md).
 - **Everything from the keyboard or an agent.** Every action is a command in ⌘T, and soon over MCP and the `koru` command line. See [docs/COMMANDS.md](docs/COMMANDS.md), [docs/FEATURES.md](docs/FEATURES.md) and [docs/BACKLOG.md](docs/BACKLOG.md).
 
 ## Install
