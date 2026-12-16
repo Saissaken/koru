@@ -290,6 +290,14 @@ jobs:
           name: ux-screenshots
           path: ux-screenshots
           if-no-files-found: ignore
+      # Runs before the launch check: on CI the bundle had lost Contents/XPCServices after it.
+      - name: Icon decoder is inside the app, sandboxed with no network and no files
+        run: |
+          XPC=build/Build/Products/Debug/Koru.app/Contents/XPCServices/IconDecoder.xpc
+          codesign -d --entitlements "$PWD/xpc-entitlements.plist" --xml "$XPC"
+          plutil -p xpc-entitlements.plist
+          test "$(plutil -extract com.apple.security.app-sandbox raw xpc-entitlements.plist)" = true
+          if grep -E "security\.(network|files|temporary-exception|device|personal-information|cs\.)" xpc-entitlements.plist; then exit 1; fi
       - name: Ad-hoc signing and launch (same steps as the release)
         run: |
           scripts/sign-adhoc.sh build/Build/Products/Debug/Koru.app
@@ -302,15 +310,6 @@ jobs:
           # Without a running app it must fail with a clear message, not crash.
           if KORU_TOKEN=test "$KORU" tabs.list 2> err.txt; then exit 1; fi
           grep -q "Koru isn't running" err.txt
-      - name: Icon decoder is inside the app, sandboxed with no network and no files
-        run: |
-          XPC="$PWD/build/Build/Products/Debug/Koru.app/Contents/XPCServices/IconDecoder.xpc"
-          ls -la "$(dirname "$XPC")"; file "$XPC"; find "$XPC" -maxdepth 3 -ls
-          find build/Build/Products/Debug -maxdepth 2 -name 'IconDecoder*' -ls
-          codesign -d --entitlements "$PWD/xpc-entitlements.plist" --xml "$XPC/Contents/MacOS/IconDecoder"
-          plutil -p xpc-entitlements.plist
-          test "$(plutil -extract com.apple.security.app-sandbox raw xpc-entitlements.plist)" = true
-          if grep -E "security\.(network|files|temporary-exception|device|personal-information|cs\.)" xpc-entitlements.plist; then exit 1; fi
       - name: Upload log on failure
         if: failure()
         uses: actions/upload-artifact@v7
