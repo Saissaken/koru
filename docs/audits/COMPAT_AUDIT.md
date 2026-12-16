@@ -74,7 +74,7 @@ Not automated, and why:
 | Web Push (tab closed) | Yes | Yes | **No** | P1 | WebKit | No WKWebView API, not even Declarative Web Push. With the tab open, notifications work through Koru's bridge. |
 | Service workers | Yes | Yes | Yes | — | — | In the probe. |
 | Offline Google Docs/Gmail | No | Yes | No | P2 | WebKit | Google offers offline mode only in Chrome and Edge. |
-| PWA install ("Add to Dock") | Yes | Yes | **No** | P1 | Koru | No API to reuse Safari's. Orion builds its own launcher apps. Backlog: "Install site as app": manifest name, icons, start URL, own window, profile. |
+| PWA install ("Add to Dock") | Yes | Yes | **No** | P2 | — | No API to reuse Safari's. Orion builds its own launcher apps. Decided against for Koru (December 2026): sites stay tabs and favorites. |
 | Downloads | Yes | Yes | Yes | — | — | `download` links, attachments, unknown types. Blob and data URLs go through `shouldPerformDownload`. |
 | File uploads | Yes | Yes | Yes | P2 | Koru | `runOpenPanelWith` handles multiple files and folders. The `accept` filter isn't passed to the panel (WKOpenPanelParameters has no public types), so all files show. |
 | Drag and drop of files | Yes | Yes | Yes | — | — | WKWebView handles drops on inputs and drop zones. |
@@ -93,7 +93,7 @@ Not automated, and why:
 | WebTransport | 26.4 | Yes | 26.4 | — | — | Reported. |
 | File System Access (`showOpenFilePicker`) | No | Yes | No | P2 | WebKit | WebKit opposes it; sites fall back to uploads. OPFS works. |
 | WebUSB, Bluetooth, Serial, HID | No | Yes | No | P2 | WebKit | Firmware flashers, Arduino web IDEs and some hardware wallets need Chrome. Say so in the error-page help. |
-| Link Tracking Protection, Advanced Fingerprinting Protection | Yes | No | **No** | P1 | Koru | Safari-only, with no WKWebView switch. Koru would strip tracking parameters itself (backlog: privacy audit thread). |
+| Link Tracking Protection, Advanced Fingerprinting Protection | Yes | No | **No** | P1 | Koru | Safari-only, with no WKWebView switch. Koru would have to strip tracking parameters itself (proposal, see below). |
 | Global Privacy Control | Yes | No | Check | P2 | Koru | `WKWebpagePreferences` has a public switch in the 27 SDK. Turn it on where the SDK has it. |
 | HTTPS-first | Yes | Yes | In progress (PR #36) | P1 | Koru | `preferredHTTPSNavigationPolicy` is public now. |
 | Lockdown Mode per site | Yes | — | No | P2 | Koru | `isLockdownModeEnabled` is public in `WKWebpagePreferences`. |
@@ -145,20 +145,21 @@ including Safari's own limits. Sites from the top-100 lists (Similarweb and Clou
 
 ## Still to do
 
-In priority order. Rows are also in [BACKLOG.md](../BACKLOG.md).
+Compatibility fixes, in priority order. They are also in [BACKLOG.md](../BACKLOG.md).
 
-1. **`window.print()`**: the private print delegate, on top of PR #36's ⌘P. (P1, S)
-2. **"Pop-up blocked" banner** with Open and Always Allow for the site. Part of site permissions. (P1, M)
-3. **Install site as app** (Dock launcher, own window, manifest). (P1, L)
-4. **Passkeys**: needs the Developer ID, then the entitlement request. Until then, tell the
-   person why when WebAuthn fails. (P0, blocked on Apple)
-5. **Link tracking parameter stripping** in Koru. (P1, M; privacy thread)
-6. **Client certificates**: test, then an identity picker. (P2, M)
-7. **Weekly top-site sweep**: load about 30 public pages (no sign-in) on the CI Mac. Record
-   errors, the web process crashing and load time, and only report. This tells us when a site
+1. **`window.print()`**: add the private print delegate on top of PR #36's ⌘P. (P1, S)
+2. **"Pop-up blocked" notice** with Open, part of site permissions. (P1, M)
+3. **Passkeys**: blocked until there is a Developer ID and Apple grants the entitlement. Until
+   then, tell the person why when WebAuthn fails. (P0)
+4. **Client certificates**: test first, then add an identity picker. (P2, M)
+5. **Weekly top-site sweep** on the CI Mac, report only. It loads about 30 public pages without
+   signing in and records errors, web process crashes and load time, so we learn when a site
    starts blocking WebKit. (P2, M)
-8. **Pass `accept` filters to the open panel** where WebKit exposes them; GPC and Lockdown
-   Mode switches through `WKWebpagePreferences`. (P2, S)
+6. **Pass `accept` filters to the open panel** where WebKit exposes them. (P2, S)
+
+**Proposals, not in the backlog** (new features: the person decides first):
+- strip link-tracking parameters;
+- Global Privacy Control and Lockdown Mode per site through `WKWebpagePreferences`.
 
 ## Manual checks before each stable release
 
