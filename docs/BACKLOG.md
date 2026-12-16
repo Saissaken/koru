@@ -61,7 +61,7 @@ From [ARCHITECTURE_REVIEW.md](ARCHITECTURE_REVIEW.md) (plans in its section 4) a
   scrolling smoothness, signposts in the real flows.
 - **Public benchmarks against every browser** (in progress): Speedometer 3.1, JetStream 3,
   MotionMark 1.3, memory with 40 tabs and energy impact, weekly in CI ([BENCHMARKS.md](BENCHMARKS.md)).
-  Tier 1 (13 browsers) and launch time run now. Next: tier 2 Mac browsers, tier 3 AI browsers,
+  Tiers 1 and 2 (22 browsers) weekly, tier 3 (18 more) monthly, with launch time. Next:
   battery by hand on a real Mac laptop.
 - **Scorecard** ([SCORECARD.md](SCORECARD.md)): 41 measured objectives in 9 areas, run every
   Monday. Started: website on four screens, OpenSSF Scorecard, delivery and community numbers.
@@ -220,7 +220,12 @@ together.
 
 - Tab drag feedback with trackpad haptics (see [DESIGN.md](DESIGN.md)).
 
-- Chrome extensions (`WKWebExtensionController`).
+- Extensions, next: updates from the Chrome Web Store on their own, a developer-mode switch
+  before installing unsigned folders and zips, remembering allowed optional permissions across
+  launches, an "Add to Koru" button on
+  Web Store pages, per-site access (on click, on some sites), native messaging for password
+  managers (1Password, Bitwarden), keyboard shortcuts from `commands` in the manifest, and the
+  extension's menu items in a page's right-click menu.
 - Apple Passwords and passkeys. Needs an Apple Developer account and Apple's browser
   entitlement; blocked until then. Address and card autofill wait for this too: no password or card store
   of Koru's own.

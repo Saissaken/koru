@@ -147,8 +147,8 @@ jobs:
           path: recording
       - name: Install ffmpeg and the promo's tools
         run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-inter >/dev/null
-          python3 -m pip install --quiet numpy pillow
+          # numpy and Pillow from apt: the scripts run with python3 -I, which skips pip's user site.
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-inter python3-numpy python3-pil >/dev/null
           cd scripts/walkthrough/promo && npm install --no-save --silent playwright@1 && npx playwright install --with-deps chromium >/dev/null
       - name: Titles, chapters and the final cuts
         run: |

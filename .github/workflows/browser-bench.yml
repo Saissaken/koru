@@ -17,7 +17,7 @@ on:
         type: boolean
         default: false
       browsers:
-        description: 'Browsers, comma-separated (empty: every tier 1 browser)'
+        description: 'Browsers, comma-separated (empty: tiers 1 and 2, or all three in the first week of a month)'
         default: ''
 
 concurrency:
@@ -44,8 +44,10 @@ jobs:
         run: |
           if [ -n "$CHOSEN" ]; then
             LIST=$(python3 -I -c 'import json, sys; print(json.dumps([b.strip() for b in sys.argv[1].split(",") if b.strip()]))' "$CHOSEN")
+          elif [ "$(date -u +%d)" -le 7 ]; then
+            LIST=$(python3 -I scripts/browser-bench/bench.py list --tier 3)   # first Sunday of the month: everyone
           else
-            LIST=$(python3 -I scripts/browser-bench/bench.py list --tier 1)
+            LIST=$(python3 -I scripts/browser-bench/bench.py list --tier 2)
           fi
           echo "browsers=$LIST" >> "$GITHUB_OUTPUT"
 
