@@ -698,7 +698,7 @@ prune(path.join(OUT, 'commands'));
     'browser-benchmarks.md',
     {
       title: 'Koru vs other browsers',
-      description: 'Speedometer 3.1, JetStream 3, MotionMark 1.3, memory with 40 tabs and energy impact: Koru against Safari, Chrome, Firefox, Edge, Brave, Arc, Dia, Zen and more, every week.',
+      description: 'Koru against Safari, Chrome, Firefox, Edge, Brave, Arc and more: Speedometer, JetStream, MotionMark, memory and energy, every week.',
       editUrl: `${EDIT}/docs/BENCHMARKS.md`,
     },
     'docs/BENCHMARKS.md and benchmarks/browsers.json',
