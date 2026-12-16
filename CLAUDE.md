@@ -7,6 +7,7 @@ Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) first.
 - `BrowserCore` imports only Foundation. Logic goes there, with tests, so it runs on Linux.
 - `WebEngine` wraps WebKit. `BrowserUI` is AppKit and SwiftUI. Features never import each other.
 - Swift 6 language mode, strict concurrency. UI and WebKit code is `@MainActor`.
+- **Everything in English**: code, comments, docs, commits, PR titles and test data. Translations live only in String Catalogs; `scripts/english-check.py` fails CI otherwise.
 - UI strings in English through `String(localized:)` / `LocalizedStringKey`; translations come from a String Catalog.
 - No new third-party dependency without a reason written in the PR.
 - **Everything is a command.** Every action is declared once in `BrowserCore` (`BuiltInCommands.swift`) and runs through `BrowserModel.run(_:)`. The command bar, menus, MCP and the `koru` CLI all use it. Nothing may be reachable only by clicking. See [docs/COMMANDS.md](docs/COMMANDS.md).

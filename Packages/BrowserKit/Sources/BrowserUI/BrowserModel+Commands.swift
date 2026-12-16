@@ -255,6 +255,9 @@ extension BrowserModel {
         case .settingsNaturalLanguage:
             settings.naturalLanguageCommands = invocation.boolean("enabled") ?? !settings.naturalLanguageCommands
             return CommandResult(settings.naturalLanguageCommands ? "⌘T offers to do what a sentence asks." : "Natural-language commands are off.")
+        // Import from other browsers
+        case .importSources, .importArc, .importChrome, .importSafari:
+            return try await runImportCommand(invocation, from: source)
         // Help
         case .commandsList:
             return try .json(commands.descriptors.map(CommandInfo.init))

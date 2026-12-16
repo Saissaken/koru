@@ -226,6 +226,11 @@ private struct SettingsPaneView: View {
                         Text(feature.displayName)
                         Text(feature.summary)
                     }
+                    ForEach(feature.settingsToggles) { toggle in
+                        FeatureToggleRow(model: model, toggle: toggle)
+                            .padding(.leading, 20)
+                            .disabled(!model.isEnabled(feature))
+                    }
                 }
             } footer: {
                 Footer("Changes apply to pages you load next.")
@@ -514,5 +519,29 @@ private struct NaturalLanguageSection: View {
             Footer(reason.map { LocalizedStringKey($0) }
                    ?? "Type what you want in ⌘T, like “close all YouTube tabs”. Apple Intelligence works it out on this Mac; nothing is sent anywhere.")
         }
+    }
+}
+
+/// A feature's own choice under its toggle. It runs the feature's command, so the change is a command too.
+private struct FeatureToggleRow: View {
+    let model: BrowserModel
+    let toggle: FeatureToggle
+    @State private var isOn: Bool
+
+    init(model: BrowserModel, toggle: FeatureToggle) {
+        self.model = model
+        self.toggle = toggle
+        _isOn = State(initialValue: toggle.isOn())
+    }
+
+    var body: some View {
+        Toggle(isOn: Binding(get: { isOn }, set: { value in
+            isOn = value
+            model.perform(CommandInvocation(toggle.command, ["enabled": .boolean(value)]))
+        })) {
+            Text(toggle.title)
+            Text(toggle.summary)
+        }
+        .onAppear { isOn = toggle.isOn() }
     }
 }
