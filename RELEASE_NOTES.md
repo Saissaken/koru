@@ -7,6 +7,11 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 147
+_2026-12-16_
+
+- New: Give each profile a color: the sidebar takes it on, so you always know which profile you're in. Settings › Profiles, or ⌘T › Profile Color.
+
 ## 146
 _2026-12-16_
 
