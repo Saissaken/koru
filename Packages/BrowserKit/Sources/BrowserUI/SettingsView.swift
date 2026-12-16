@@ -132,7 +132,7 @@ private struct SettingsPaneView: View {
                     SettingsPaneIcon(pane: pane, size: 64)
                         .padding(.bottom, 4)
                     Text(pane.title)
-                        .font(.system(size: 22, weight: .bold))
+                        .font(.title.bold())
                     Text(pane.summary)
                         .font(.body)
                         .foregroundStyle(.secondary)
@@ -153,7 +153,10 @@ private struct SettingsPaneView: View {
         switch pane {
         case .general:
             Section {
-                Picker("Search engine", selection: $model.settings.searchEngine) {
+                Picker("Search engine", selection: Binding(
+                    get: { model.settings.searchEngine },
+                    set: { model.perform(CommandInvocation(.settingsSearchEngine, ["engine": .string($0.id)])) }
+                )) {
                     ForEach(SearchEngine.builtIn) { engine in
                         Text(engine.name).tag(engine)
                     }
@@ -176,22 +179,46 @@ private struct SettingsPaneView: View {
                 Footer("Links from other apps open in your default browser. Also ⌘T \"Make Koru the Default Browser\".")
             }
             BrowserIdentitySection(model: model)
+            DownloadSettingsSection(model: model)
 
             Section {
-                Toggle("Ask before quitting", isOn: $model.settings.confirmsQuit)
-                Toggle("Swipe between pages", isOn: $model.settings.swipesBetweenPages)
-                Toggle("Try HTTPS first for http:// addresses", isOn: $model.settings.upgradesToHTTPS)
+                Toggle("Swipe between pages", isOn: Binding(
+                    get: { model.settings.swipesBetweenPages },
+                    set: { model.perform(CommandInvocation(.settingsSwipeNavigation, ["enabled": .boolean($0)])) }
+                ))
             } footer: {
                 Footer("Swipe left or right with two fingers on the trackpad to go back or forward.")
             }
+            Section {
+                Toggle("Try HTTPS first for http:// addresses", isOn: Binding(
+                    get: { model.settings.upgradesToHTTPS },
+                    set: { model.perform(CommandInvocation(.settingsHTTPSUpgrade, ["enabled": .boolean($0)])) }
+                ))
+            } footer: {
+                Footer("If a site has no secure connection, it loads over HTTP until Koru quits.")
+            }
+            Section {
+                Toggle("Ask before quitting", isOn: Binding(
+                    get: { model.settings.confirmsQuit },
+                    set: { model.perform(CommandInvocation(.settingsConfirmQuit, ["enabled": .boolean($0)])) }
+                ))
+            } footer: {
+                Footer("⌘Q asks first, so a slip doesn't close Koru. Quitting from the Dock or for an update never asks.")
+            }
         case .appearance:
             Section {
-                Picker("Sidebar position", selection: $model.settings.sidebarPosition) {
+                Picker("Sidebar position", selection: Binding(
+                    get: { model.settings.sidebarPosition },
+                    set: { if $0 != model.settings.sidebarPosition { model.perform(CommandInvocation(.sidebarSwitchSide)) } }
+                )) {
                     Text("Left").tag(SidebarPosition.leading)
                     Text("Right").tag(SidebarPosition.trailing)
                 }
                 .pickerStyle(.segmented)
-                Toggle("Show sidebar", isOn: $model.settings.isSidebarVisible)
+                Toggle("Show sidebar", isOn: Binding(
+                    get: { model.settings.isSidebarVisible },
+                    set: { if $0 != model.settings.isSidebarVisible { model.perform(CommandInvocation(.sidebarToggle)) } }
+                ))
             } footer: {
                 Footer("Show or hide it any time with ⌘S.")
             }
@@ -208,7 +235,7 @@ private struct SettingsPaneView: View {
             Section {
                 HStack {
                     Spacer()
-                    Button("New Profile") { model.addProfile() }
+                    Button("New Profile") { model.perform(CommandInvocation(.profilesNew)) }
                     Button("Export…") { model.perform(CommandInvocation(.profilesExport)) }
                     Button("Import…") { model.perform(CommandInvocation(.profilesImport)) }
                 }
@@ -216,7 +243,10 @@ private struct SettingsPaneView: View {
             SiteRulesSection(model: model)
         case .performance:
             Section {
-                Picker("Put unused tabs to sleep", selection: $model.settings.hibernateAfterMinutes) {
+                Picker("Put unused tabs to sleep", selection: Binding(
+                    get: { model.settings.hibernateAfterMinutes },
+                    set: { model.perform(CommandInvocation(.settingsHibernation, ["minutes": .integer($0)])) }
+                )) {
                     ForEach(Hibernation.choices, id: \.self) { minutes in
                         Text(minutes == 0 ? String(localized: "Never") : String(localized: "After \(minutes) minutes")).tag(minutes)
                     }
@@ -230,7 +260,10 @@ private struct SettingsPaneView: View {
                     Text("No optional features in this build.").foregroundStyle(.secondary)
                 }
                 ForEach(model.features, id: \.id) { feature in
-                    Toggle(isOn: Binding(get: { model.isEnabled(feature) }, set: { model.setEnabled(feature, $0) })) {
+                    Toggle(isOn: Binding(
+                        get: { model.isEnabled(feature) },
+                        set: { model.perform(CommandInvocation(.featuresToggle, ["feature": .string(feature.id), "enabled": .boolean($0)])) }
+                    )) {
                         Text(feature.displayName)
                         Text(feature.summary)
                     }
@@ -267,17 +300,22 @@ private struct SettingsPaneView: View {
             SharedSignInsSection(model: model)
         case .updates:
             Section {
-                Picker("Channel", selection: $model.settings.updateChannel) {
+                Picker("Channel", selection: Binding(
+                    get: { model.settings.updateChannel },
+                    set: { model.perform(CommandInvocation(.updatesChannel, ["channel": .string($0.rawValue)])) }
+                )) {
                     Text("Stable").tag(UpdateChannel.stable)
                     Text("Nightly").tag(UpdateChannel.nightly)
                 }
-                LabeledContent("Version", value: Self.version)
-                HStack {
-                    Spacer()
-                    Button("Check for Updates") { model.perform(CommandInvocation(.updatesCheck)) }
+                LabeledContent("Version") {
+                    HStack(spacing: 12) {
+                        Text(Self.version)
+                            .textSelection(.enabled)
+                        Button("Check for Updates") { model.perform(CommandInvocation(.updatesCheck)) }
+                    }
                 }
             } footer: {
-                Footer("Every build has one number. Nightly gets each build as soon as it's made; Stable gets the builds we pick after testing them.")
+                Footer("Nightly gets every build. Stable gets builds we've tested.")
             }
         }
     }
@@ -289,6 +327,22 @@ private struct SettingsPaneView: View {
         // Releases have one number. Older ones had a version and a build.
         guard let build, build != short else { return short }
         return "\(short) (\(build))"
+    }
+}
+
+/// The minus button that removes one row of a list in Settings, the same in every pane.
+struct RemoveRowButton: View {
+    let title: String
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: "minus.circle.fill")
+        }
+        .buttonStyle(.borderless)
+        .foregroundStyle(.secondary)
+        .accessibilityLabel(Text(title))
+        .help(Text(title))
     }
 }
 
@@ -321,7 +375,7 @@ extension SettingsPane {
 
     var summary: String {
         switch self {
-        case .general: String(localized: "Choose how Koru searches the web.")
+        case .general: String(localized: "Search, how websites see Koru, and quitting.")
         case .appearance: String(localized: "Place the sidebar and choose when it shows.")
         case .shortcuts: String(localized: "Give any command the keys you like, or take keys away.")
         case .profiles: String(localized: "Keep work and personal browsing apart, each with its own sign-ins and tabs.")
@@ -367,15 +421,14 @@ private struct ProfileSettingsRow: View {
             }
             .menuStyle(.borderlessButton)
             .fixedSize()
+            .accessibilityLabel(Text("Profile Icon"))
+            .help("Profile Icon")
             TextField("Name", text: $name)
-                .textFieldStyle(.plain)
+                .textFieldStyle(.roundedBorder)
+                .labelsHidden()
                 .onSubmit { commitName() }
-            Button(role: .destructive) { confirmingDelete = true } label: {
-                Image(systemName: "trash")
-            }
-            .buttonStyle(.borderless)
-            .disabled(model.profiles.profiles.count < 2)
-            .help("Delete Profile")
+            RemoveRowButton(title: String(localized: "Delete \(profile.name)")) { confirmingDelete = true }
+                .disabled(model.profiles.profiles.count < 2)
         }
         .onAppear { name = profile.name }
         .onDisappear { commitName() }
@@ -391,6 +444,8 @@ private struct ProfileSettingsRow: View {
     private func commitName() {
         let trimmed = name.trimmingCharacters(in: .whitespaces)
         if trimmed != profile.name { model.updateProfile(profile.id) { $0.name = trimmed } }
+        // Core may change the name, like an empty one; show what it kept.
+        name = model.profiles.profile(profile.id)?.name ?? trimmed
     }
 }
 
@@ -410,6 +465,8 @@ final class SettingsWindowController: NSWindowController {
         window.titlebarAppearsTransparent = true
         window.toolbarStyle = .unified
         window.isReleasedWhenClosed = false
+        // Settings windows don't go full screen.
+        window.collectionBehavior.insert(.fullScreenNone)
         window.contentMinSize = NSSize(width: 640, height: 420)
         window.setContentSize(Self.defaultSize)
         window.center()
@@ -479,10 +536,39 @@ private struct AgentSettingsSection: View {
                 ))
             }
         } footer: {
-            Text("Connected apps use Koru over MCP and work in their own tabs without taking yours. In the active profile they use your sign-ins; in a profile of their own they never see your tabs or cookies. Only this Mac can connect, except ChatGPT while you have it connected.")
+            Text("Connected apps work in their own tabs and never take yours. In the active profile they use your sign-ins; in a profile of their own they see none of your tabs or cookies.")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
         }
+    }
+}
+
+/// Settings › General: where downloads go, and whether each one asks. Both buttons run `settings.*` commands.
+private struct DownloadSettingsSection: View {
+    let model: BrowserModel
+
+    var body: some View {
+        Section {
+            LabeledContent("Download folder") {
+                HStack {
+                    Text(folderName)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                        .help(Text(verbatim: model.settings.downloadLocation?.path ?? String(localized: "Downloads")))
+                    Button("Choose…") { model.perform(CommandInvocation(.settingsDownloadFolder)) }
+                }
+            }
+            Toggle("Ask where to save each file", isOn: Binding(
+                get: { model.settings.asksWhereToSave },
+                set: { model.perform(CommandInvocation(.settingsAskWhereToSave, ["enabled": .boolean($0)])) }
+            ))
+        } footer: {
+            Footer("Downloads go to this folder, or to the place you pick each time.")
+        }
+    }
+
+    private var folderName: String {
+        model.settings.downloadLocation?.name ?? String(localized: "Downloads")
     }
 }
 

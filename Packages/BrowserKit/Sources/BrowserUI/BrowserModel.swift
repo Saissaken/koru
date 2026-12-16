@@ -18,6 +18,8 @@ public final class BrowserModel {
             try? settingsStore.save(settings)
             if settings.features != oldValue.features { applyFeatures() }
             WebEngine.userAgentRules = settings.userAgents
+            if settings.downloadLocation != oldValue.downloadLocation { applyDownloadLocation() }
+            downloadManager.asksWhereToSave = settings.asksWhereToSave
             WebEngine.upgradesToHTTPS = settings.upgradesToHTTPS
         }
     }
@@ -107,6 +109,13 @@ public final class BrowserModel {
     @ObservationIgnored let downloadManager: DownloadManager
     @ObservationIgnored let downloadsStore: JSONFileStore<DownloadList>
     @ObservationIgnored var savedDownloadsKey: [String] = []
+    /// The screenshot picker over the page, while it's open, in the mode it's in.
+    public internal(set) var screenshotPicker: ScreenshotMode?
+
+    /// Numbers features show by a tab's address, by tab and feature.
+    public internal(set) var pageBadges: [Tab.ID: [String: PageBadge]] = [:]
+    /// The chosen download folder while Koru holds its security-scoped access.
+    @ObservationIgnored var downloadFolderAccess: URL?
     /// Pages checked in the background for a condition (`watch.*`).
     @ObservationIgnored let pageWatcher: PageWatcher
     /// Downloads started in a private window: listed until Koru quits, never written to Downloads.json.
@@ -163,6 +172,9 @@ public final class BrowserModel {
         }
         startHibernation()
         downloadManager.onChange = { [weak self] list in self?.downloadsDidChange(list) }
+        downloadManager.chooseDestination = { [weak self] suggested in await self?.askWhereToSave(suggested) }
+        downloadManager.asksWhereToSave = settings.asksWhereToSave
+        applyDownloadLocation()
         downloadManager.recordsWhereFrom = { [weak self] id in self?.privateDownloads.contains(id) == false }
         for feature in features { feature.attach(to: self) }
         WebNotificationCenter.shared.onClick = { [weak self] profile, tab, id in
@@ -186,6 +198,12 @@ public final class BrowserModel {
     /// Reinstalls the features that are on into every open profile.
     func applyFeatures() {
         let enabled = enabledFeatures
+        let on = Set(enabled.map { $0.id })
+        let kept = pageBadges.compactMapValues { badges in
+            let left = badges.filter { on.contains($0.key) }
+            return left.isEmpty ? nil : left
+        }
+        if kept != pageBadges { pageBadges = kept }
         for session in Array(sessions.values) + (privateSession.map { [$0] } ?? []) {
             Task { await session.install(enabled) }
         }
@@ -578,7 +596,7 @@ public final class BrowserModel {
         case .search(let query):
             if let url = settings.searchEngine.url(for: query) { session.open(url, inNewTab: newTab) }
         case .command(let entry):
-            perform(entry.invocation)
+            perform(entry.invocation, showsResult: true)
         }
     }
 
@@ -624,6 +642,29 @@ extension BrowserModel: FeatureHost {
     public func reloadCurrentPage() { selectedPage?.reload() }
 
     public func reinstallFeatures() { applyFeatures() }
+
+    public func evaluateInCurrentPage(_ functionBody: String, in world: WKContentWorld) async throws -> String? {
+        guard let page = selectedPage else { throw CommandError.unavailable("No page is open.") }
+        return try await page.runScript(functionBody, in: world)
+    }
+
+    public func setBadge(_ badge: PageBadge?, featureID: String, for webView: WKWebView) {
+        guard let tab = sessions.values.lazy.compactMap({ $0.tabID(of: webView) }).first,
+              pageBadges[tab]?[featureID] != badge else { return }
+        var badges = pageBadges[tab] ?? [:]
+        badges[featureID] = badge
+        pageBadges[tab] = badges.isEmpty ? nil : badges
+    }
+
+    public func pageBadge(featureID: String) -> PageBadge? {
+        tabs.selectedID.flatMap { pageBadges[$0]?[featureID] }
+    }
+
+    /// The badges of the tab the user is looking at, in a stable order.
+    public var selectedPageBadges: [PageBadge] {
+        guard let id = tabs.selectedID, let badges = pageBadges[id] else { return [] }
+        return badges.sorted { $0.key < $1.key }.map(\.value)
+    }
 
     public func runInCurrentPage(_ script: String, in world: WKContentWorld) async -> String? {
         await selectedPage?.pageValue(script, in: world)

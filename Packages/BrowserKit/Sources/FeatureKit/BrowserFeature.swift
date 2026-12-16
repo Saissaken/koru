@@ -154,6 +154,30 @@ public protocol FeatureHost: AnyObject {
     /// Runs a script in the main frame of every page that's loaded, in every profile. For choices
     /// that should reach open pages without a reload.
     func runInEveryPage(_ script: String, in world: WKContentWorld)
+    /// Runs a function body (as `callAsyncJavaScript` takes it) in the page the user is looking at,
+    /// in the feature's own content world, and returns its answer when that's a string.
+    /// Throws when no page is open.
+    func evaluateInCurrentPage(_ functionBody: String, in world: WKContentWorld) async throws -> String?
+    /// Shows a small number next to the address of the tab showing `webView`; nil removes it.
+    /// The browser clears it when the feature is turned off.
+    func setBadge(_ badge: PageBadge?, featureID: String, for webView: WKWebView)
+    /// The badge the feature set on the page the user is looking at.
+    func pageBadge(featureID: String) -> PageBadge?
+}
+
+/// A quiet number a feature shows by a page's address, like the requests it blocked there.
+public struct PageBadge: Equatable, Sendable {
+    /// An SF Symbol name.
+    public var symbol: String
+    public var count: Int
+    /// What the number means, for the tooltip and VoiceOver.
+    public var help: String
+
+    public init(symbol: String, count: Int, help: String) {
+        self.symbol = symbol
+        self.count = count
+        self.help = help
+    }
 }
 
 /// A tab's text, for features that read pages.

@@ -123,7 +123,7 @@ forgotten and every request gets 404, even if `cloudflared` still runs (Control-
   **Follow** and **Stop**.
 - **Follow** (`agents.follow`) shows the agent's tab and keeps showing it as it moves. With
   several agents, it shows the one that acted last.
-- **Stop** (`agents.stop`) refuses every agent command until you **Resume**.
+- **Pause Agents** (`agents.stop`, also the bar's **Stop**) refuses every agent command until you **Resume**.
 - Agents work in the active profile, with your sign-ins, unless you give them a profile of their
   own: Settings › Agents › **Agents work in**, or ⌘T **New Profile for Agents** /
   **Agents Work in …** (`agents.profile`). There they have their own tabs, cookies and sign-ins,
@@ -259,10 +259,15 @@ koru shortcuts.reset                                                 # every com
 1. Add an id and a descriptor in `BuiltInCommands.swift` (or in the feature, once features
    contribute commands).
 2. Handle it in `BrowserModel+Commands.swift`, or register a handler where the UI lives.
-3. Add a row below. Add or extend a test in `CommandTests.swift` and, if it touches the page,
+3. Add a row below, or for a new area its rows in `docs/commands/<area>.md` (see
+   [commands/README.md](commands/README.md)). An area's rows live in one place: to grow an area
+   still in this table past the limit, move all its rows to its own file first. Add or extend a test in `CommandTests.swift` and, if it touches the page,
    a check in `SmokeTest.swift`.
 
 ## All commands
+
+Newer areas keep their rows in [docs/commands/](commands/), one file each; the website and
+the docs test read both.
 
 | Id | Arguments | What it does |
 |---|---|---|
@@ -339,7 +344,7 @@ koru shortcuts.reset                                                 # every com
 | `page.press` | `key`, `ref?`, `selector?`, `text?`, `id?` | Presses a key or chord like Enter, Tab, ArrowDown or cmd+a in the focused element or the one given (agents) |
 | `agents.status` | | Whether agents are working, paused or followed, and each working agent's tab (agents) |
 | `agents.follow` | | Shows the agent's tab live; again to stop following |
-| `agents.stop` | | Pauses agents until you resume |
+| `agents.stop` | | Pause Agents: refuses agent commands until you resume |
 | `agents.resume` | | Lets agents run again |
 | `agents.connect` | `client` | Connects `claudeDesktop`, `claudeCode`, `codex` or `chatgpt` (through a tunnel, for an hour) |
 | `agents.disconnect` | | Revokes every agent and turns MCP off |
@@ -359,7 +364,7 @@ koru shortcuts.reset                                                 # every com
 | `dev.emptyCaches` | | Removes the profile's cached pages and files; cookies stay (⌥⌘E, you only) |
 | `app.feedback` | `kind?`, `text?`, `title?` | Without text, shows the feedback form; with text, opens GitHub filled in: `bug` an issue, `idea` or `other` a discussion. Agents get the address as JSON |
 | `adblock.toggleForSite` | `site?`, `enabled?` | Blocks or allows ads on a site; default the current one |
-| `adblock.status` | | Lists, rule count, current site and allowed sites (agents) |
+| `adblock.status` | | Lists, rule count, current site, `blockedOnPage` (an estimate) and allowed sites (agents) |
 | `extensions.list` | | Installed Chrome extensions: id, version, on or off, what they can reach (agents) |
 | `extensions.install` | `source?` | Installs from a Web Store link or id, a folder, `.zip` or `.crx`; without one, the Web Store page you're on or a file picker |
 | `extensions.remove` | `extension` | Uninstalls an extension and its data |
@@ -383,6 +388,12 @@ koru shortcuts.reset                                                 # every com
 | `downloads.reveal` | `id` | Shows a download in Finder |
 | `downloads.cancel` | `id` | Stops a download in progress |
 | `downloads.clear` | | Removes ended downloads from the list; files stay. Undo for 5 seconds |
+| `reader.toggle` | | Shows the page as a clean article, or the original again (⇧⌘R) |
+| `screenshot.capture` | `mode?`, `selector?`, `x?`, `y?`, `width?`, `height?`, `id?` | PNG to the clipboard (⇧⌘2): without `mode`, drag over an area or click an element; `area` (a rectangle in CSS pixels, or what's on screen), `element` (a CSS `selector`) or `page` |
+| `screenshot.copyPage` | `id?` | PNG of the whole scrolling page to the clipboard |
+| `downloads.resume` | `id` | Starts a failed or cancelled download again, from where it stopped when possible |
+| `settings.downloadFolder` | `path?` | The folder downloads go to; without `path`, a folder panel. A typed path must be one Koru may write to |
+| `settings.askWhereToSave` | `enabled?` | Whether each download asks where to save; toggles without `enabled` |
 | `toast.undo` | | Puts back what was just cleared or closed, while the Undo toast shows (⌘Z works longer) |
 | `watch.add` | `condition?`, `url?`, `everyMinutes?` | Checks a page in the background and notifies you when the condition is met ("price below 80", "back in stock") or, without one, when it changes; in ⌘T, "Watch This Page for Changes" or type "watch price drops" |
 | `watch.list` | | Watched pages with their condition, last and next check, and whether it was met (agents) |

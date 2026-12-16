@@ -1,0 +1,21 @@
+{
+  "offset": 1.2,
+  "length": 4.6,
+  "max": 11,
+  "shots": [
+    { "scene": "Start with ⌘T", "title": "Press ⌘T. Type what you want.", "detail": "Addresses, searches, tabs and commands in one bar", "offset": 1.4, "length": 5.2 },
+    { "scene": "Tabs in the sidebar", "title": "Tabs that stay out of the way", "detail": "Vertical tabs in a quiet sidebar" },
+    { "scene": "Split view", "title": "Two pages, side by side", "detail": "Split view, from the keyboard", "offset": 0.4 },
+    { "scene": "Everything is a command", "title": "Every action is a command", "detail": "If Koru can do it, ⌘T can find it", "offset": 0.6 },
+    { "scene": "Agents can browse with you", "title": "Agents browse with you", "detail": "Connect an AI over MCP. It works in its own tabs", "offset": 1.0, "length": 5.4 },
+    { "scene": "Private by default", "title": "Ads and trackers, gone", "detail": "Blocking and cookie banners handled on every page", "offset": 2.0 },
+    { "scene": "Profiles", "title": "Work and home, kept apart", "detail": "Profiles with their own sign-ins" },
+    { "scene": "Know who you're talking to", "title": "Know who you're talking to", "detail": "The connection and the certificate, one click away", "offset": 0.4 },
+    { "scene": "Private windows", "title": "Private windows", "detail": "Nothing is kept after you close it" },
+    { "scene": "What's new", "title": "Better every week", "detail": "Each update shows what changed", "offset": 0.3 },
+    { "scene": "Search as you type", "skip": true },
+    { "scene": "Find, zoom and favorites", "skip": true },
+    { "scene": "Downloads", "skip": true },
+    { "scene": "Make it yours", "skip": true }
+  ]
+}

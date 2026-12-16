@@ -146,7 +146,7 @@ public final class PageController: NSObject {
     /// Shows Koru's own page for a failure, keeping the failed address in the address bar.
     public func showError(_ kind: PageFailure, for url: URL?) {
         let text = Self.text(for: kind)
-        let html = ErrorPage.html(text, url: url, symbol: Self.symbol(for: kind), retriesWhenOnline: kind.retriesWhenOnline)
+        let html = ErrorPage.html(text, url: url, symbol: kind.symbol, retriesWhenOnline: kind.retriesWhenOnline)
         failure = (kind, url)
         guard let pageURL = url ?? URL(string: "about:blank"),
               let response = HTTPURLResponse(url: pageURL, statusCode: 200, httpVersion: "HTTP/1.1",
@@ -194,14 +194,6 @@ public final class PageController: NSObject {
                 guard let self, case .success(let value) = result, value as? Bool == true, self.webView.url == url else { return }
                 self.showError(.httpStatus(status), for: url)
             }
-        }
-    }
-
-    private static func symbol(for kind: PageFailure) -> String {
-        switch kind {
-        case .offline: "⌁"
-        case .crashed: "☹︎"
-        default: "⚠︎"
         }
     }
 
@@ -315,6 +307,22 @@ public final class PageController: NSObject {
         }
     }
 
+    /// Runs a feature's function body in its own content world. Answers the result when it's a string.
+    public func runScript(_ functionBody: String, in world: WKContentWorld, timeout: Duration = .seconds(15)) async throws -> String? {
+        let once = Once<String?>(timeout: timeout, AgentError.timedOut)
+        return try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<String?, any Error>) in
+            once.start(continuation)
+            webView.callAsyncJavaScript(functionBody, arguments: [:], in: nil, in: world) { result in
+                MainActor.assumeIsolated {
+                    switch result {
+                    case .success(let value): once.finish(.success(value as? String))
+                    case .failure(let error): once.finish(.failure(error))
+                    }
+                }
+            }
+        }
+    }
+
     public struct Screenshot: Sendable {
         public var data: Data
         public var width: Int
@@ -357,8 +365,7 @@ public final class PageController: NSObject {
     public func screenshotJPEG(maxWidth: CGFloat = 1280, quality: Double = 0.75) async throws -> Screenshot {
         let configuration = WKSnapshotConfiguration()
         if webView.bounds.width > maxWidth { configuration.snapshotWidth = NSNumber(value: Double(maxWidth)) }
-        let lent = lendWindow()
-        if lent != nil { try? await Task.sleep(for: .milliseconds(200)) }
+        let lent = await lendWindowIfNeeded()
         defer { giveBack(lent) }
         // A view that isn't on screen may never get the screen update a snapshot waits for, so the
         // first try can time out. Then take what WebKit already drew instead of waiting.
@@ -384,6 +391,112 @@ public final class PageController: NSObject {
                 }
             }
         }
+    }
+
+    /// `lendWindow()`, then a moment for WebKit to draw in the lent window.
+    private func lendWindowIfNeeded() async -> LentWindow? {
+        let lent = lendWindow()
+        if lent != nil { try? await Task.sleep(for: .milliseconds(200)) }
+        return lent
+    }
+
+    // MARK: Screenshots to the clipboard
+
+    /// The box of an element, found by `ScreenshotElement.script` with the given input.
+    public func elementBox(input: String) async throws -> ScreenshotElement.Box {
+        try ScreenshotElement.box(from: try await runAgentScript(ScreenshotElement.script, input: input, timeout: .seconds(5)))
+    }
+
+    /// A PNG of part of what the tab shows, at the screen's resolution. `rect` is in points of the
+    /// web view, top left origin; nil means everything on screen.
+    public func snapshotPNG(of rect: CGRect? = nil) async throws -> Screenshot {
+        let configuration = WKSnapshotConfiguration()
+        if let rect { configuration.rect = rect }
+        let lent = await lendWindowIfNeeded()
+        defer { giveBack(lent) }
+        // As in `screenshotJPEG`: a view that isn't on screen may never get the update a snapshot
+        // waits for, so after a short wait take what WebKit already drew.
+        do {
+            return try await snapshotPNG(configuration, timeout: .seconds(3))
+        } catch AgentError.timedOut {
+            configuration.afterScreenUpdates = false
+            return try await snapshotPNG(configuration, timeout: .seconds(5))
+        }
+    }
+
+    private func snapshotPNG(_ configuration: WKSnapshotConfiguration, timeout: Duration) async throws -> Screenshot {
+        let once = Once<Screenshot>(timeout: timeout, AgentError.timedOut)
+        return try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Screenshot, any Error>) in
+            once.start(continuation)
+            webView.takeSnapshot(with: configuration) { image, error in
+                MainActor.assumeIsolated {
+                    if let image, let shot = Self.png(image) {
+                        once.finish(.success(shot))
+                    } else {
+                        once.finish(.failure(error ?? AgentError.emptyPage))
+                    }
+                }
+            }
+        }
+    }
+
+    /// A PNG of the whole scrolling page. WebKit makes a PDF of the full page, as it looks on
+    /// screen, which is then drawn into a bitmap at the screen's scale (less for very long pages).
+    public func fullPagePNG() async throws -> Screenshot {
+        let scale = Double(webView.window?.backingScaleFactor ?? NSScreen.main?.backingScaleFactor ?? 2)
+        let lent = await lendWindowIfNeeded()
+        defer { giveBack(lent) }
+        let once = Once<Data>(timeout: .seconds(30), AgentError.timedOut)
+        let pdf = try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Data, any Error>) in
+            once.start(continuation)
+            webView.createPDF(configuration: WKPDFConfiguration()) { result in
+                MainActor.assumeIsolated { once.finish(result) }
+            }
+        }
+        guard let shot = Self.png(fromPDF: pdf, preferredScale: scale) else { throw AgentError.emptyPage }
+        return shot
+    }
+
+    private static func png(_ image: NSImage) -> Screenshot? {
+        guard let cgImage = image.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return nil }
+        let rep = NSBitmapImageRep(cgImage: cgImage)
+        guard let data = rep.representation(using: .png, properties: [:]) else { return nil }
+        return Screenshot(data: data, width: cgImage.width, height: cgImage.height)
+    }
+
+    /// Draws every page of a PDF, top to bottom, into one PNG.
+    private static func png(fromPDF data: Data, preferredScale: Double) -> Screenshot? {
+        guard let pdf = NSPDFImageRep(data: data), pdf.pageCount > 0 else { return nil }
+        var sizes: [CGSize] = []
+        for index in 0..<pdf.pageCount {
+            pdf.currentPage = index
+            sizes.append(pdf.bounds.size)
+        }
+        let width = sizes.map(\.width).max() ?? 0
+        let height = sizes.reduce(0) { $0 + $1.height }
+        guard width >= 1, height >= 1 else { return nil }
+        let scale = ScreenshotGeometry.renderScale(width: Double(width), height: Double(height), preferred: preferredScale)
+        let pixelsWide = Int((Double(width) * scale).rounded(.up)), pixelsHigh = Int((Double(height) * scale).rounded(.up))
+        guard let rep = NSBitmapImageRep(
+            bitmapDataPlanes: nil, pixelsWide: pixelsWide, pixelsHigh: pixelsHigh, bitsPerSample: 8, samplesPerPixel: 4,
+            hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0
+        ) else { return nil }
+        rep.size = NSSize(width: width, height: height)
+        guard let context = NSGraphicsContext(bitmapImageRep: rep) else { return nil }
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = context
+        NSColor.white.setFill()
+        NSRect(x: 0, y: 0, width: width, height: height).fill()
+        // The bitmap's origin is at the bottom: the first page goes at the top.
+        var top = height
+        for (index, size) in sizes.enumerated() {
+            pdf.currentPage = index
+            top -= size.height
+            pdf.draw(in: NSRect(x: 0, y: top, width: size.width, height: size.height))
+        }
+        NSGraphicsContext.restoreGraphicsState()
+        guard let png = rep.representation(using: .png, properties: [:]) else { return nil }
+        return Screenshot(data: png, width: pixelsWide, height: pixelsHigh)
     }
 
     private static func jpeg(_ image: NSImage, quality: Double) -> Screenshot? {

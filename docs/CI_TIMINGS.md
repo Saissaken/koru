@@ -19,6 +19,11 @@ Release build numbers vary a lot between runs (universal builds 59, 60 and 63 to
 and 289s within 20 minutes), so compare runs close in time. Nightly 67's timing summary:
 SwiftCompile 128s, SwiftDriver 22s, asset catalog 17s: compiling Swift is the build.
 
+After PR 103 (incremental nightlies): build 75 built everything in 245s and saved a 188 MB
+cache (7s); build 77 restored it (6s), found 25 changed files and still took 185s, with
+SwiftCompile at 141s. Release builds compile whole modules, so one changed file recompiles its
+whole module and everything that imports it. Next: nightlies compile file by file.
+
 ## Where the time goes (baseline)
 
 - **Mac PR job (315s):** smoke test 148s, build 94s, app benchmarks 34s, ad-hoc signing and

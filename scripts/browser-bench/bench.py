@@ -5,6 +5,9 @@ tabs and an energy proxy. See docs/BENCHMARKS.md.
     bench.py fetch  --suites DIR                  clone the three suites at their release branches
     bench.py run    --suites DIR --output FILE    run every browser, one after another (macOS)
     bench.py render FILE                          update docs/BENCHMARKS.md and benchmarks/browsers.json
+    bench.py install --browsers a,b               install browsers with Homebrew
+    bench.py list   --tier 1                      browser ids, as JSON, for the CI matrix
+    bench.py merge  A.json B.json --output FILE   one report from per-browser reports
     bench.py serve  --suites DIR                  serve the suites to try one by hand
     bench.py battery --browser ID --minutes 60    log battery drain while a browser plays video
 
@@ -87,18 +90,41 @@ user_pref("zen.welcome-screen.seen", true);
 user_pref("app.update.auto", false);
 """
 
+def chromium(name, app, cask, tier=1):
+    return {"name": name, "app": f"/Applications/{app}.app", "engine": "Blink", "args": CHROMIUM_ARGS, "cask": cask,
+            "tier": tier}
+
+
+def gecko(name, app, cask, tier=1):
+    return {"name": name, "app": f"/Applications/{app}.app", "engine": "Gecko", "args": ["-profile", "{profile}"],
+            "prefs": GECKO_PREFS, "cask": cask, "tier": tier}
+
+
+def webkit(name, app, cask, tier=1, **extra):
+    # Apps on the system WebKit: their pages run in com.apple.WebKit.* processes. Their data is
+    # removed before each launch, so a relaunch never restores the last test's tab.
+    return {"name": name, "app": f"/Applications/{app}.app", "engine": "WebKit", "webkit": True, "fresh": "container",
+            "cask": cask, "tier": tier, **extra}
+
+
+# Tier 1: the browsers reviews compare. Tier 2 and 3 come later (see docs/BENCHMARKS.md).
 BROWSERS = {
-    "koru": {"name": "Koru", "app": "/Applications/Koru.app", "engine": "WebKit", "webkit": True, "fresh": "container",
-             # Builds before the launch-links fix dropped a link handed over while Koru was starting.
-             "open_after_launch": True},
+    # Builds before the launch-links fix dropped a link handed over while Koru was starting.
+    "koru": webkit("Koru", "Koru", None, open_after_launch=True),
     "safari": {"name": "Safari", "app": "/Applications/Safari.app", "engine": "WebKit", "webkit": True,
-               "extra": r"Safari"},
-    "chrome": {"name": "Chrome", "app": "/Applications/Google Chrome.app", "engine": "Blink", "args": CHROMIUM_ARGS,
-               "cask": "google-chrome"},
-    "zen": {"name": "Zen", "app": "/Applications/Zen.app", "engine": "Gecko", "args": ["-profile", "{profile}"],
-            "prefs": GECKO_PREFS, "cask": "zen"},
-    "dia": {"name": "Dia", "app": "/Applications/Dia.app", "engine": "Blink", "args": CHROMIUM_ARGS,
-            "cask": "thebrowsercompany-dia"},
+               "extra": r"Safari", "tier": 1},
+    "chrome": chromium("Chrome", "Google Chrome", "google-chrome"),
+    "firefox": gecko("Firefox", "Firefox", "firefox"),
+    "edge": chromium("Edge", "Microsoft Edge", "microsoft-edge"),
+    "brave": chromium("Brave", "Brave Browser", "brave-browser"),
+    "arc": chromium("Arc", "Arc", "arc"),
+    "dia": chromium("Dia", "Dia", "thebrowsercompany-dia"),
+    "zen": gecko("Zen", "Zen", "zen"),
+    "helium": chromium("Helium", "Helium", "helium-browser"),
+    "orion": webkit("Orion", "Orion", "orion", data=["Library/Application Support/Orion"]),
+    "vivaldi": chromium("Vivaldi", "Vivaldi", "vivaldi"),
+    "opera": chromium("Opera", "Opera", "opera"),
+    "duckduckgo": webkit("DuckDuckGo", "DuckDuckGo", "duckduckgo"),
 }
 
 TABS = 40
@@ -293,6 +319,8 @@ class Browser:
             if bundle:
                 shutil.rmtree(pathlib.Path.home() / "Library/Containers" / bundle, ignore_errors=True)
                 shutil.rmtree(pathlib.Path.home() / "Library/Application Support" / bundle, ignore_errors=True)
+            for folder in self.spec.get("data", []):
+                shutil.rmtree(pathlib.Path.home() / folder, ignore_errors=True)
         self.profile = tempfile.mkdtemp(prefix=f"koru-bench-{self.id}-")
         if self.spec.get("prefs"):
             pathlib.Path(self.profile, "user.js").write_text(self.spec["prefs"])
@@ -422,6 +450,35 @@ def fetch(args):
             # JetStream ships some files compressed; its own test runner expands them first.
             subprocess.run(["npm", "install", "--no-audit", "--no-fund"], cwd=target, check=False)
             subprocess.run(["npm", "run", "decompress"], cwd=target, check=False)
+
+
+def install(args):
+    """Installs the chosen browsers with Homebrew. One that fails is reported and skipped."""
+    for browser_id in args.browsers.split(","):
+        spec = BROWSERS[browser_id]
+        if not spec.get("cask") or pathlib.Path(spec["app"]).exists():
+            continue
+        say(f"Installing {spec['name']} ({spec['cask']})")
+        if subprocess.run(["brew", "install", "--cask", spec["cask"]]).returncode != 0:
+            say(f"::warning::{spec['name']} didn't install")
+
+
+def list_browsers(args):
+    """The browser ids of a tier and below, as JSON, for the workflow's job matrix."""
+    print(json.dumps([b for b, spec in BROWSERS.items() if spec["tier"] <= args.tier]))
+
+
+def merge(args):
+    """One report from the per-browser reports of a run, in the order of BROWSERS."""
+    reports = [json.loads(pathlib.Path(f).read_text()) for f in args.reports]
+    if not reports:
+        sys.exit("No reports.")
+    merged = dict(reports[0])
+    browsers = [b for r in reports for b in r["browsers"]]
+    order = list(BROWSERS)
+    merged["browsers"] = sorted(browsers, key=lambda b: order.index(b["id"]) if b["id"] in order else len(order))
+    merged["date"] = min(r["date"] for r in reports)
+    write(merged, args.output)
 
 
 def machine():
@@ -626,6 +683,16 @@ def main():
     p.add_argument("--settle", type=int, default=SETTLE_SECONDS)
     p.add_argument("--energy", type=int, default=ENERGY_SECONDS)
     p.set_defaults(func=run)
+    p = sub.add_parser("install")
+    p.add_argument("--browsers", required=True)
+    p.set_defaults(func=install)
+    p = sub.add_parser("list")
+    p.add_argument("--tier", type=int, default=1)
+    p.set_defaults(func=list_browsers)
+    p = sub.add_parser("merge")
+    p.add_argument("reports", nargs="+")
+    p.add_argument("--output", required=True)
+    p.set_defaults(func=merge)
     p = sub.add_parser("render")
     p.add_argument("results")
     p.add_argument("--doc", default=str(ROOT / "docs/BENCHMARKS.md"))
