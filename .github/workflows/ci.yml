@@ -23,10 +23,11 @@ jobs:
   core:
     name: Core tests (Linux)
     runs-on: ubuntu-latest
-    container: swift:6.1
+    # The runner already has a Swift toolchain; pulling the swift container cost 30s a job.
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+      - run: swift --version
       - name: Test BrowserCore
         working-directory: Packages/BrowserCore
         run: swift build --product koru && swift test --parallel
@@ -34,7 +35,7 @@ jobs:
   bench:
     name: Core benchmarks (Linux)
     runs-on: ubuntu-latest
-    container: swift:6.1
+    # The runner already has a Swift toolchain; pulling the swift container cost 30s a job.
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -104,11 +105,13 @@ jobs:
 
   mac:
     name: Build app (macOS)
-    needs: [core, changes]
+    # Starts with the Linux tests instead of after them (about a minute sooner); a pull request
+    # still needs both green to merge.
+    needs: [changes]
     # On main, release.yml builds the nightly instead, so the Mac build isn't paid twice.
     # Scheduled runs have no diff to filter, so the weekly one always builds.
     if: >-
-      always() && needs.core.result == 'success' && (
+      always() && (
         ((github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch') && needs.changes.outputs.mac == 'true')
         || github.event.schedule == '23 6 * * 1')
     runs-on: macos-26
