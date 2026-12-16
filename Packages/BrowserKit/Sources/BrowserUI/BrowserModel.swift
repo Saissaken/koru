@@ -569,9 +569,9 @@ public final class BrowserModel {
 
     private func searchSuggestions(for text: String) -> [CommandSuggestion] {
         let tabList = tabs
-        // Nothing typed lists recent tabs: nothing to fold.
+        // Nothing typed lists recent tabs and the pages you visit most: nothing to fold.
         if text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            return CommandBarSearch.suggestions(for: text, tabs: tabList.tabs, excluding: tabList.selectedID)
+            return CommandBarSearch.suggestions(for: text, tabs: tabList.tabs, excluding: tabList.selectedID, history: session.history)
         }
         // Without the bar open (agents, the smoke test) there's no typing to reuse the folded text for.
         var results = commandBar == nil

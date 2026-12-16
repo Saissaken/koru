@@ -1,0 +1,1 @@
+- Improved: ⌘T finds things from a few letters in order, like "nt" for New Tab or "rct" for Reopen Closed Tab, and with nothing typed also shows the sites you visit most.
