@@ -326,7 +326,7 @@ public struct CRXPackage: Sendable {
 
         // CrxFileHeader: 2 = RSA proofs, 3 = ECDSA proofs, 10000 = signed_header_data.
         var keyProofs: [(Proof.Algorithm, [UInt8], [UInt8])] = []
-        var signedHeaderData: [UInt8]? = nil
+        var signedHeaderData: [UInt8]?
         var header = ProtobufReader(bytes, from: 12, to: archiveStart)
         while !header.isAtEnd {
             let field = try header.readField()
@@ -353,7 +353,7 @@ public struct CRXPackage: Sendable {
         guard let signedHeaderData else { throw ExtensionPackageError.malformed("the package has no signed header") }
 
         // SignedData: 1 = crx_id, 16 bytes.
-        var crxID: [UInt8]? = nil
+        var crxID: [UInt8]?
         var signed = ProtobufReader(signedHeaderData)
         while !signed.isAtEnd {
             let field = try signed.readField()
@@ -867,7 +867,7 @@ public struct ZipArchive: Sendable {
 
     /// The folder every entry is inside, when there is exactly one and no file at the top level (a zip of a folder), e.g. "my-extension". nil otherwise.
     public var commonRoot: String? {
-        var root: String? = nil
+        var root: String?
         // Finder's zips add a __MACOSX folder and .DS_Store files; they don't count.
         for entry in entries where !entry.path.hasPrefix("__MACOSX") && entry.path != ".DS_Store" {
             let components = entry.path.split(separator: "/", omittingEmptySubsequences: false)
@@ -888,7 +888,7 @@ public struct ZipArchive: Sendable {
             throw CocoaError(.fileWriteFileExists)
         }
 
-        var trimmedPrefix: String? = nil
+        var trimmedPrefix: String?
         if var prefix, !prefix.isEmpty {
             while prefix.hasSuffix("/") { prefix.removeLast() }
             if !prefix.isEmpty { trimmedPrefix = prefix }
