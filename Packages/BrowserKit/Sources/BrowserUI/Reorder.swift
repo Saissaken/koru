@@ -1,11 +1,13 @@
 import AppKit
+import BrowserCore
 import SwiftUI
 
 /// Drag to reorder, for the sidebar's tabs, favorites and profiles.
 ///
 /// The item follows the pointer, the others slide out of its way as it passes them, and the
 /// trackpad taps once at each new place and again on drop. Items in one group are the same size,
-/// so their places ("slots") are measured once when the drag starts.
+/// so their places ("slots") are measured once when the drag starts; in a lazy list, rows that
+/// were never laid out get theirs from the measured rows (`ReorderSlots`).
 @MainActor
 @Observable
 final class ReorderState<ID: Hashable> {
@@ -21,8 +23,7 @@ final class ReorderState<ID: Hashable> {
     /// so the item follows it without taking a new place here.
     func changed(_ id: ID, translation: CGSize, order: [ID], paused: Bool = false, move: (ID, Int) -> Void) {
         if dragging != id {
-            let measured = order.compactMap { frames[$0] }
-            guard measured.count == order.count, let index = order.firstIndex(of: id) else { return }
+            guard let measured = ReorderSlots.fill(order.map { frames[$0] }), let index = order.firstIndex(of: id) else { return }
             slots = measured
             start = index
             current = index
@@ -108,7 +109,6 @@ private struct Reorderable<ID: Hashable>: ViewModifier {
 
     func body(content: Content) -> some View {
         let lifted = state.dragging == id
-        let index = order.firstIndex(of: id) ?? 0
         content
             .scaleEffect(lifted ? 1.03 : 1)
             .shadow(color: .black.opacity(lifted ? 0.16 : 0), radius: lifted ? 6 : 0, y: lifted ? 2 : 0)
@@ -130,7 +130,12 @@ private struct Reorderable<ID: Hashable>: ViewModifier {
                         state.ended()
                     }
             )
-            .accessibilityAction(named: Text("Move Up")) { if index > 0 { move(id, index - 1) } }
-            .accessibilityAction(named: Text("Move Down")) { if index < order.count - 1 { move(id, index + 1) } }
+            // Looked up only when used: every row of a long list asking on each render was O(n²).
+            .accessibilityAction(named: Text("Move Up")) {
+                if let index = order.firstIndex(of: id), index > 0 { move(id, index - 1) }
+            }
+            .accessibilityAction(named: Text("Move Down")) {
+                if let index = order.firstIndex(of: id), index < order.count - 1 { move(id, index + 1) }
+            }
     }
 }

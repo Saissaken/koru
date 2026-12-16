@@ -18,6 +18,19 @@ import Testing
         #expect(list.tabs.map(\.id) == [b, c, a])
     }
 
+    @Test func rowsALazyListNeverLaidOutGetPlacesFromTheirNeighbors() throws {
+        let row = { (y: CGFloat) in CGRect(x: 0, y: y, width: 200, height: 30) }
+        let filled = try #require(ReorderSlots.fill([nil, row(32), row(64), nil, nil]))
+        #expect(filled.map(\.minY) == [0, 32, 64, 96, 128])
+        #expect(filled.allSatisfy { $0.height == 30 && $0.width == 200 })
+        // All measured: unchanged, even with a folder header making one gap larger.
+        let all = [row(0), row(32), row(90)]
+        #expect(ReorderSlots.fill(all) == all)
+        #expect(ReorderSlots.fill([nil, nil]) == nil)
+        // One measured row and no neighbor: its own height is the step.
+        #expect(ReorderSlots.fill([row(10), nil])?.last?.minY == 40)
+    }
+
     @Test func moveFavoriteBeforeAnother() {
         var library = ProfileLibrary()
         for name in ["a", "b", "c"] { library.addFavorite(url: URL(string: "https://\(name).com")!, title: name) }
