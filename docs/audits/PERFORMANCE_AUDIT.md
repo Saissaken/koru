@@ -22,7 +22,7 @@ Status: **Fixed** (merged), **In PR** (open, named), **Planned** (next PRs), **O
 | P4 | No memory-pressure response and no cap on awake tabs | Memory | High | In PR (perf audit round 1) |
 | P5 | Typing in ⌘T is ~9 ms a keystroke with 500 tabs (budget 4 ms) | Main thread | High | Fixed (#61) |
 | P6 | Sidebar is O(tabs²) per render and not lazy | Main thread, 100+ tabs | High | Planned |
-| P7 | Agents' tabs stay unthrottled for life; popups inherit it | Energy | Med-high | Planned |
+| P7 | Agents' tabs stay unthrottled for life; popups inherit it | Energy | Med-high | In PR (agent tabs throttled) |
 | P8 | Every command run writes the observed `agent` state, which re-renders the sidebar | Main thread | Med-high | In PR (perf audit round 1) |
 | P9 | Dark Reader (362 KB, not minified) injected into every page, even in Light Mode | Scripts | Med-high | In PR (dark pages only when dark) |
 | P10 | Features installed twice at launch; the first page can load before scripts and block rules | Launch, correctness | Medium | Fixed (#156) |

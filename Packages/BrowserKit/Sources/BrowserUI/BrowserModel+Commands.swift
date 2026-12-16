@@ -36,7 +36,11 @@ extension BrowserModel {
             let starting = !agent.isWorking()
             agent.record(agentID)
             // Agents start a task with the sign-ins the user shares with them, fresh.
-            if starting { await syncSignIns() }
+            if starting {
+                await syncSignIns()
+                // Tabs agents left behind were throttled when they stopped; they run again.
+                agentSession.letPagesRunHidden(agent.tabs)
+            }
             if let result = try await runForAgent(invocation, as: agentID) { return result }
         } else if !PrivateBrowsing.allows(descriptor.id, isPrivate: isPrivate) {
             throw CommandError.unavailable(descriptor.id == .privateClose ? PrivateBrowsing.notOpen : PrivateBrowsing.refusal)
