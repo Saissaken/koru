@@ -15,6 +15,11 @@ public enum WebEngine {
         configuration.preferences.isElementFullscreenEnabled = true
         configuration.preferences.isFraudulentWebsiteWarningEnabled = true
         configuration.preferences.javaScriptCanOpenWindowsAutomatically = false
+        // "Inspect Element" in the page's context menu. WebKit has no public switch for it on macOS;
+        // the preference key is the one Safari's Develop menu turns on. Guarded so a missing key is ignored.
+        if configuration.preferences.responds(to: NSSelectorFromString("_setDeveloperExtrasEnabled:")) {
+            configuration.preferences.setValue(true, forKey: "developerExtrasEnabled")
+        }
         return configuration
     }
 }

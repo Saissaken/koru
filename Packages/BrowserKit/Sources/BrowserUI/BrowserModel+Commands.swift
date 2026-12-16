@@ -179,6 +179,11 @@ extension BrowserModel {
         // App
         case .appWhatsNew:
             return showWhatsNew()
+        // Mac integration and developer tools
+        case .appMakeDefaultBrowser:
+            return try await makeDefaultBrowser()
+        case .pageInspect:
+            try requirePage().showInspector()
         // Private browsing
         case .privateOpen, .privateClose:
             return try runPrivateCommand(invocation)

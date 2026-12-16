@@ -73,6 +73,9 @@ extension CommandID {
     public static let permissionsList: CommandID = "permissions.list"
     public static let permissionsSet: CommandID = "permissions.set"
     public static let permissionsReset: CommandID = "permissions.reset"
+    // Mac integration and developer tools
+    public static let appMakeDefaultBrowser: CommandID = "app.makeDefaultBrowser"
+    public static let pageInspect: CommandID = "page.inspect"
     // Help
     public static let commandsList: CommandID = "commands.list"
     // Find, print and save as PDF
@@ -253,6 +256,11 @@ extension CommandCatalog {
               keywords: ["permissions", "forget", "clear", "camera", "microphone", "notifications"],
               arguments: [.init("site", required: false, summary: "A site like example.com. Default: the current page's site.")],
               symbol: "arrow.counterclockwise", availableToAgents: false),
+        // Mac integration and developer tools
+        .init(.appMakeDefaultBrowser, title: "Make Koru the Default Browser", summary: "Asks macOS to open web links in Koru. Answers whether Koru is the default browser.",
+              keywords: ["default", "browser", "links", "open with"], symbol: "star.circle", availableToAgents: false),
+        .init(.pageInspect, title: "Inspect Element", summary: "Opens the Web Inspector for the current page: elements, console, network, sources.",
+              keywords: ["inspector", "developer", "devtools", "console", "view source", "html"], symbol: "hammer", availableToAgents: false),
         // Help
         .init(.commandsList, title: "List Commands", summary: "Lists every command with its arguments.", symbol: "command",
               showsInCommandBar: false),

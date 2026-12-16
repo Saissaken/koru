@@ -192,6 +192,23 @@ public final class PageController: NSObject {
         }
     }
 
+    /// Opens the Web Inspector. WebKit offers it only through its inspector object, which isn't
+    /// public on macOS; the context menu's "Inspect Element" is the fallback.
+    public func showInspector() throws {
+        let inspectorSelector = NSSelectorFromString("_inspector")
+        guard webView.responds(to: inspectorSelector),
+              let inspector = webView.perform(inspectorSelector)?.takeUnretainedValue() as? NSObject,
+              inspector.responds(to: NSSelectorFromString("show")) else {
+            throw InspectorError.unavailable
+        }
+        inspector.perform(NSSelectorFromString("show"))
+    }
+
+    public enum InspectorError: Error, LocalizedError {
+        case unavailable
+        public var errorDescription: String? { "Right-click the page and choose Inspect Element." }
+    }
+
     public func goBack() { webView.goBack() }
     public func goForward() { webView.goForward() }
     public func stopLoading() { webView.stopLoading() }
