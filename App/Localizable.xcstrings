@@ -1978,6 +1978,9 @@
         }
       }
     },
+    "Add to Selection" : {
+
+    },
     "Add to Split View" : {
       "comment" : "A command's name in menus and the command bar."
     },
@@ -8314,6 +8317,9 @@
         }
       }
     },
+    "Close Selected Tabs" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
     "Close Split View" : {
       "comment" : "A command's name in menus and the command bar.",
       "localizations" : {
@@ -14294,6 +14300,9 @@
         }
       }
     },
+    "In the selection" : {
+
+    },
     "Indigo" : {
 
     },
@@ -17533,6 +17542,12 @@
     "Mint" : {
 
     },
+    "Move %lld Tabs to Folder" : {
+
+    },
+    "Move %lld Tabs to Profile" : {
+
+    },
     "Move Down" : {
       "localizations" : {
         "de" : {
@@ -17744,6 +17759,9 @@
           }
         }
       }
+    },
+    "Move Selected Tabs" : {
+      "comment" : "A command's name in menus and the command bar."
     },
     "Move Sidebar to Other Side" : {
       "comment" : "A command's name in menus and the command bar.",
@@ -17961,6 +17979,19 @@
       }
     },
     "Move to Folder" : {
+
+    },
+    "Moved %lld tabs to %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Moved %1$lld tabs to %2$@."
+          }
+        }
+      }
+    },
+    "Moved %lld tabs." : {
 
     },
     "Mute Tab" : {
@@ -23502,6 +23533,9 @@
       }
     },
     "Remove from Folder" : {
+
+    },
+    "Remove from Selection" : {
 
     },
     "Removed the search shortcut %@ for %@." : {
