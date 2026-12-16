@@ -24,7 +24,7 @@ struct UpdateReadyBar: View {
                 .font(.system(size: 12))
                 .padding(.horizontal, 8)
                 .frame(height: 28)
-                .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(.primary.opacity(0.06)))
+                .controlGlass(in: RoundedRectangle(cornerRadius: CornerRadius.row, style: .continuous), fallback: .primary.opacity(0.06))
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
