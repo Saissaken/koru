@@ -7,6 +7,9 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 52
+_2026-12-16_
+
 ## 49
 
 - New: Make Koru the default browser from Settings › General or ⌘T.

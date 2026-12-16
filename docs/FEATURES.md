@@ -263,10 +263,17 @@ Every feature is also a set of [commands](COMMANDS.md).
   EdDSA signature.
 - A downloaded update installs when you quit. Koru never restarts on its own and shows no
   dialog: a quiet "Restart to Update" line appears above the profiles (⌘T "Restart to Update").
-- After an update, a small "What's New in Koru" card at the bottom of the sidebar shows the
-  new lines from `RELEASE_NOTES.md` until you close it, with a link to the release. The
-  sidebar is where Koru tells you things; nothing covers the page. ⌘T "What's New" shows it again.
-  The same lines are the body of each GitHub release.
+- The first time Koru opens after an update, confetti bursts from the bottom corners of the
+  window and falls away in a few seconds. Never on a first install or a relaunch of the same
+  build, never in the way of a click, and not at all with Reduce Motion on.
+- After an update, a "What's New" glass card at the bottom of the sidebar shows the new lines
+  from `RELEASE_NOTES.md` until you close it: the build and its date, then the lines grouped
+  under New, Improved and Fixed, each in full width. The sidebar is where Koru tells you
+  things; nothing covers the page. ⌘T "What's New" shows it again.
+- "All Release Notes" on the card, or ⌘T "Release Notes", opens every build's notes in a
+  glass panel, newest first, with a link to GitHub. Esc or a click outside closes it.
+  The same lines are the body of each GitHub release; each build's section carries the day it
+  shipped (`_2026-12-16_` under the heading).
 - One number per build, and it is the version: Koru 21, Koru 22… Nightly gets every build;
   Stable gets the builds we promote after testing them, the very same files.
 - Settings › Updates chooses **Stable** or **Nightly**.
