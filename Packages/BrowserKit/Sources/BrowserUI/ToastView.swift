@@ -79,7 +79,7 @@ extension BrowserModel {
     /// For things that used to ask "Are you sure?": they happen at once and can be taken back.
     func showUndoToast(_ text: String, symbol: String, actionName: String, undo: @escaping @MainActor () -> Void) {
         let once = UndoOnce(undo)
-        if let undoManager = NSApp.keyWindow?.undoManager ?? NSApp.mainWindow?.undoManager {
+        if let undoManager {
             undoManager.registerUndo(withTarget: once) { target in
                 MainActor.assumeIsolated { target.run() }
             }
