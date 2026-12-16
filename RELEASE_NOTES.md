@@ -7,6 +7,11 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 151
+_2026-12-16_
+
+- New: Folders in the sidebar. Right-click a tab › New Folder with Tab, drag tabs in and out, click a folder to collapse it.
+
 ## 150
 _2026-12-16_
 
