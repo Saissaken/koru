@@ -87,6 +87,10 @@ together.
 
 ## Next
 
+- **Arc gesture parity, the rest** (bugs, from comparing with Arc): drag a tab onto a profile
+  icon to move it there (`tabs.moveToProfile`); drag a favorite down into the list to remove it;
+  ⌘-click Back or Forward opens it in a new tab and ⌘-click Reload duplicates; middle-click a tab
+  closes it; tabs animate when they close; hovering a favorite shows its title sooner.
 - **Gaps before 1.0**, from [FEATURE_GAPS.md](FEATURE_GAPS.md): certificate error "visit anyway", crash banner polish. Checklist: [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md).
 - **Developer tools, the rest:** responsive design mode (page at iPhone and iPad sizes,
   `dev.responsive`), disable caches while the inspector is open, network log for agents.
@@ -210,6 +214,7 @@ together.
   `shortcuts.set`, `shortcuts.remove`, `shortcuts.reset`, `shortcuts.show`.
 - ⇧⌘C copies the page address with a "Link Copied" confirmation (`tabs.copyLink`).
 - Drag to reorder tabs, favorites and profiles, with trackpad feedback; favorites own their tab (`tabs.move`, `favorites.move`, `profiles.move`).
+- Arc gestures: swipe sideways on the sidebar to switch profile, following the fingers (`profiles.next`, `profiles.previous`, ⌥⌘→ ⌥⌘←); drag a tab up into the favorites.
 - Site permissions: native prompts, remembered per site and profile, Settings › Websites,
   `permissions.list`, `permissions.set`, `permissions.reset`; web notifications while the tab is open.
 - Liquid Glass: built with the macOS 26 SDK, glass command bar, Settings back and forward.

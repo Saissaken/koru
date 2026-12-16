@@ -18,6 +18,12 @@ Every feature is also a set of [commands](COMMANDS.md).
 - ⌘Q asks before quitting, with "Don't ask again" (Settings › General, `settings.confirmQuit`).
   Quitting from the Dock, at logout or for an update doesn't ask.
 - Two-finger swipe goes back and forward; Settings › General turns it off (`settings.swipeNavigation`).
+- Two fingers sideways on the sidebar switch to the next or previous profile, like Arc's spaces.
+  The favorites and tabs follow the fingers with the other profile sliding in beside them; letting
+  go past about a quarter of the width, or with a flick, switches, and less springs back. The
+  trackpad taps once when letting go would switch. At the first or last profile it stretches and
+  springs back. Vertical scrolling never switches. ⌥⌘→ and ⌥⌘← do the same
+  (`profiles.next`, `profiles.previous`). With Reduce Motion it switches without sliding.
 
 ## Settings
 
@@ -133,6 +139,10 @@ Every feature is also a set of [commands](COMMANDS.md).
 - A favorite owns its tab, like a pinned tab: the tab lives in the tile and not in the tab list,
   so it never shows twice. Adding a favorite from a tab moves that tab into the tile; an open tab
   on the same site is taken over on the first click. Removing the favorite puts the tab back in the list.
+- Drag a tab up out of the list to make it a favorite: the favorites light up, the tab turns into a
+  tile under the pointer and a caret shows where it will land. With no favorites yet, the New Tab
+  row becomes the target. Pages already in favorites, new tabs without a page and a full grid
+  (12) aren't taken.
 
 ## Reordering
 

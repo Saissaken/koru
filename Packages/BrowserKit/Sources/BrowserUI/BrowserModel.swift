@@ -261,6 +261,22 @@ public final class BrowserModel {
         profiles.activate(position: position)
     }
 
+    /// Switches to the profile `step` places away (1 next, -1 previous): ⌥⌘→, ⌥⌘← and the sidebar
+    /// swipe. False at either end and in a private window.
+    @discardableResult
+    public func switchProfile(step: Int) -> Bool {
+        guard !isPrivate, let target = profiles.neighbor(step) else { return false }
+        switchProfile(to: target.id)
+        return true
+    }
+
+    /// What a profile's sidebar lists, for the swipe's preview of the profile coming in.
+    /// Loads that profile's tabs if needed, so switching to it right after is instant too.
+    func sidebarContent(of id: Profile.ID) -> (favorites: [Favorite], tabs: [Tab], selected: Tab.ID?) {
+        let session = session(for: id)
+        return (session.library.favorites, session.listedTabs, session.tabs.selectedID)
+    }
+
     public func addProfile() {
         guard !isPrivate else { return }
         commandBar = nil
