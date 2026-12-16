@@ -18,8 +18,10 @@ Pull requests that conflict or fail are skipped; the stuck-work report lists the
 
 Needs GH_TOKEN and GITHUB_REPOSITORY. DRY_RUN=1 only prints.
 """
+import base64
 import json
 import os
+import re
 from datetime import datetime, timezone
 import subprocess
 import sys
@@ -218,6 +220,44 @@ def build_batch(candidates):
     return kept, dropped
 
 
+NOW_ROWS = re.compile(r"^\s*(?:backlog\s+)?now rows?\s*:\s*([\d,#\s]+)$", re.IGNORECASE | re.MULTILINE)
+
+
+def now_rows(body):
+    """The Now table rows a pull request finishes, from a line like `Now rows: 3, 7` in its body."""
+    match = NOW_ROWS.search(body or "")
+    return sorted({int(n) for n in re.findall(r"\d+", match.group(1))}) if match else []
+
+
+def mark_done(text, rows):
+    """Sets the Status cell of these rows of BACKLOG.md's Now table to Done. Returns the new text."""
+    out, in_now = [], False
+    for line in text.splitlines(keepends=True):
+        if line.startswith("## "):
+            in_now = line.strip() == "## Now"
+        cells = line.rstrip("\n").split("|")
+        if in_now and len(cells) >= 6 and cells[1].strip().isdigit() and int(cells[1]) in rows:
+            cells[-2] = " Done "
+            line = "|".join(cells) + "\n"
+        out.append(line)
+    return "".join(out)
+
+
+def finish_rows(pr):
+    """After a merge, marks the backlog rows the pull request names as Done, so nobody edits them by hand."""
+    rows = now_rows(pr.get("body"))
+    if not rows:
+        return
+    current = api("contents/docs/BACKLOG.md?ref=main")
+    text = base64.b64decode(current["content"]).decode()
+    new = mark_done(text, rows)
+    if new == text:
+        return
+    act(f"Mark Now rows {rows} Done for #{pr['number']}", "contents/docs/BACKLOG.md", "PUT",
+        message=f"Backlog: Now rows {', '.join(map(str, rows))} done (#{pr['number']}) [skip ci]",
+        content=base64.b64encode(new.encode()).decode(), sha=current["sha"], branch="main")
+
+
 def explain(number, sha, reason):
     """Tells the pull request once per head why it wasn't merged."""
     marker = f"{GATE_MARK} {sha}"
@@ -284,6 +324,10 @@ def main():
                 act(f"Merge #{number}", f"pulls/{number}/merge", "PUT", merge_method="squash",
                     sha=pr["head"]["sha"], commit_title=f"{pr['title']} (#{number})")
                 merged += 1
+                try:
+                    finish_rows(pr)
+                except subprocess.CalledProcessError as error:
+                    print(f"Couldn't mark #{number}'s backlog rows: {error.stderr.strip()}")
             except subprocess.CalledProcessError as error:
                 # Main moved under it and now it conflicts: its author merges main.
                 print(f"Couldn't merge #{number}: {error.stderr.strip()}")

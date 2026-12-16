@@ -41,6 +41,32 @@ def growth(base):
     return out
 
 
+BACKLOG = "docs/BACKLOG.md"
+
+
+def done_section(text):
+    """The lines of BACKLOG.md's frozen Done list."""
+    lines, inside = [], False
+    for line in text.splitlines():
+        if line.startswith("## "):
+            inside = line.strip() == "## Done"
+            continue
+        if inside and line.strip():
+            lines.append(line)
+    return lines
+
+
+def done_additions(base):
+    """Lines a pull request adds to the Done list, which is frozen (every PR appending there conflicts)."""
+    def show(ref):
+        result = subprocess.run(["git", "show", f"{ref}:{BACKLOG}"], capture_output=True, text=True)
+        return result.stdout if result.returncode == 0 else ""
+    merge_base = subprocess.run(["git", "merge-base", base, "HEAD"], check=True, capture_output=True,
+                                text=True).stdout.strip()
+    before = set(done_section(show(merge_base)))
+    return [line for line in done_section(show("HEAD")) if line not in before]
+
+
 def pull_request():
     path = os.environ.get("GITHUB_EVENT_PATH")
     if not path or not os.path.exists(path):
@@ -54,6 +80,13 @@ def main():
     pr = pull_request()
     labels = {label["name"] for label in pr.get("labels", [])}
     grandfathered = pr.get("created_at", "9999") < GRANDFATHERED_BEFORE
+    added = done_additions(base)
+    if added:
+        print(f"::error file={BACKLOG}::{BACKLOG}'s Done list is frozen and this pull request adds "
+              f"{len(added)} line(s) to it, starting with: {added[0].strip()[:120]}. Don't write there: "
+              "what shipped goes in changes/<feature>.md, and to finish rows of the Now table, put a line "
+              "like `Now rows: 3, 7` in the PR description; the merge bot marks them Done after the merge.")
+        return 1
     grown = growth(base)
     over = [(path, grown[path], limit) for path, limit in limits().items() if grown.get(path, 0) > limit]
     if not over:
