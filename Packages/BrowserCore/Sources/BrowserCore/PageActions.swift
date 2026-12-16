@@ -28,13 +28,21 @@ public enum ScrollDirection: String, CaseIterable, Hashable, Sendable, Encodable
     case up, down, left, right, top, bottom
 }
 
+/// A step of an action done with real input: see `PageAction.input(element:step:)`.
+public enum PageStep: String, Hashable, Sendable, Encodable {
+    case prepare, finish
+}
+
 /// What agents do inside a page: find elements, click, type and scroll. Pure, so the arguments and
 /// the script are checked on Linux. WebEngine runs `PageAction.script` in its own script world,
-/// where the page can't see or change it, with `input` as its one argument.
+/// where the page can't see or change it, with `input` as its one argument, in the page and in
+/// each of its frames (see `PageFrames`).
 public enum PageAction: Hashable, Sendable {
     case find(match: String?, selector: String?, limit: Int)
-    case click(PageTarget)
-    case type(text: String, target: PageTarget?, clear: Bool, submit: Bool)
+    /// `trusted`: real mouse events where WebKit takes them, else events made in the page.
+    case click(PageTarget, trusted: Bool)
+    /// `trusted`: the Mac's text input where WebKit takes it, else the page's editing commands.
+    case type(text: String, target: PageTarget?, clear: Bool, submit: Bool, trusted: Bool)
     case scroll(direction: ScrollDirection?, amount: Int?, target: PageTarget?)
 
     public static let defaultFindLimit = 30
@@ -49,16 +57,17 @@ public enum PageAction: Hashable, Sendable {
             let target = PageTarget(selector: invocation.string("selector"), match: invocation.string("text"))
             self = .find(match: target.match, selector: target.selector, limit: limit)
         case .pageClick:
-            let target = PageTarget(ref: invocation.string("ref"), selector: invocation.string("selector"), match: invocation.string("text"))
+            let target = try PageTarget(ref: Self.ref(invocation), selector: invocation.string("selector"), match: invocation.string("text"))
             guard !target.isEmpty else { throw CommandError.missingArgument("ref, selector or text") }
-            self = .click(target)
+            self = .click(target, trusted: invocation.boolean("trusted") ?? true)
         case .pageType:
-            let target = PageTarget(ref: invocation.string("ref"), selector: invocation.string("selector"), match: invocation.string("field"), editable: true)
+            let target = try PageTarget(ref: Self.ref(invocation), selector: invocation.string("selector"), match: invocation.string("field"), editable: true)
             self = .type(
                 text: invocation.string("text") ?? "",
                 target: target.isEmpty ? nil : target,
                 clear: invocation.boolean("clear") ?? true,
-                submit: invocation.boolean("submit") ?? false
+                submit: invocation.boolean("submit") ?? false,
+                trusted: invocation.boolean("trusted") ?? true
             )
         case .pageScroll:
             var direction: ScrollDirection?
@@ -70,7 +79,7 @@ public enum PageAction: Hashable, Sendable {
             }
             let amount = invocation.integer("amount")
             if let amount, amount <= 0 { throw CommandError.invalidValue("amount of pixels", String(amount)) }
-            let target = PageTarget(ref: invocation.string("ref"), selector: invocation.string("selector"))
+            let target = try PageTarget(ref: Self.ref(invocation), selector: invocation.string("selector"))
             // Without an element, scrolling means scrolling the page down.
             self = .scroll(direction: direction ?? (target.isEmpty ? .down : nil), amount: amount, target: target.isEmpty ? nil : target)
         default:
@@ -78,38 +87,112 @@ public enum PageAction: Hashable, Sendable {
         }
     }
 
+    /// The `ref` argument, if it reads as one: `e12` in the page itself, `f2:e12` in a frame.
+    private static func ref(_ invocation: CommandInvocation) throws -> String? {
+        guard let ref = invocation.string("ref"), !ref.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return nil }
+        guard PageRef(ref) != nil else { throw CommandError.invalidValue("ref (like e12 or f2:e12)", ref) }
+        return ref
+    }
+
     /// Whether the page may navigate afterwards, so the caller waits for it to settle.
     public var mayNavigate: Bool {
         switch self {
         case .click: true
-        case .type(_, _, _, let submit): submit
+        case .type(_, _, _, let submit, _): submit
         case .find, .scroll: false
         }
     }
 
     /// The script's one argument, as JSON.
-    public var input: String {
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = [.sortedKeys]
-        return String(decoding: (try? encoder.encode(Input(self))) ?? Data("{}".utf8), as: UTF8.self)
+    public var input: String { Self.encode(Input(self)) }
+
+    /// The same action in one frame, aimed at the element with this ref there (`PageRef.element`),
+    /// or one step of it when Koru uses real input: `prepare` gets the element ready, `finish`
+    /// checks what the real input did.
+    public func input(element: String?, step: PageStep? = nil) -> String {
+        var input = Input(self)
+        if let element { input.target = PageTarget(ref: element) }
+        input.phase = step
+        return Self.encode(input)
+    }
+
+    /// Where the frame is and what it holds: its token, path, viewport and visible frames.
+    public static let layoutInput = encode(Input(action: "layout"))
+    /// The frame's layout and its visible text, for `page.read`.
+    public static let readInput = encode(Input(action: "read"))
+
+    /// The best element for a target in one frame, so WebEngine can pick among frames.
+    public static func locateInput(_ target: PageTarget) -> String {
+        var input = Input(action: "find")
+        input.match = target.match
+        input.selector = target.selector
+        input.editable = target.editable
+        input.limit = 1
+        return encode(input)
+    }
+
+    /// Asks a frame to show the point `point` of its child frame `child` (an index of
+    /// `window.frames`), and where that point is in its own viewport.
+    public static func revealInput(child: Int, point: PagePoint) -> String {
+        var input = Input(action: "reveal")
+        input.child = child
+        input.x = point.x
+        input.y = point.y
+        return encode(input)
+    }
+
+    /// Whether the real input reached the element the last `prepare` or `finish` watched.
+    /// A frame whose token changed has moved on to another page: that counts as reached.
+    public static func confirmInput(token: String?) -> String {
+        var input = Input(action: "confirm")
+        input.token = token
+        return encode(input)
+    }
+
+    /// Presses Return with events made in the page, after typing.
+    public static func submitInput(element: String) -> String {
+        var input = Input(action: "submit")
+        input.target = PageTarget(ref: element)
+        return encode(input)
     }
 
     /// Reads what the script answered: the details as JSON, or the reason it couldn't.
     public static func result(from raw: String) throws -> JSONValue {
-        guard let value = try? JSONDecoder().decode(JSONValue.self, from: Data(raw.utf8)), case .object(var object) = value else {
+        .object(try details(from: raw))
+    }
+
+    /// The script's answer as JSON, whether it worked or not. Nil if it isn't JSON.
+    public static func answer(_ raw: String) -> JSONValue? {
+        try? JSONDecoder().decode(JSONValue.self, from: Data(raw.utf8))
+    }
+
+    /// The details of an answer, or the reason it couldn't.
+    public static func details(from raw: String) throws -> [String: JSONValue] {
+        try details(of: answer(raw))
+    }
+
+    public static func details(of answer: JSONValue?) throws -> [String: JSONValue] {
+        guard case .object(var object)? = answer else {
             throw CommandError.unavailable("The page didn't answer. It may still be loading; try again.")
         }
         guard object["ok"] == .bool(true) else {
             throw CommandError.unavailable(object["error"]?.stringValue ?? "The page refused.")
         }
         object["ok"] = nil
-        return .object(object)
+        return object
+    }
+
+    private static func encode(_ input: Input) -> String {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        return String(decoding: (try? encoder.encode(input)) ?? Data("{}".utf8), as: UTF8.self)
     }
 
     private struct Input: Encodable {
         var action: String
         var match: String?
         var selector: String?
+        var editable: Bool?
         var limit: Int?
         var target: PageTarget?
         var text: String?
@@ -117,6 +200,15 @@ public enum PageAction: Hashable, Sendable {
         var submit: Bool?
         var direction: ScrollDirection?
         var amount: Int?
+        var phase: PageStep?
+        var child: Int?
+        var x: Double?
+        var y: Double?
+        var token: String?
+
+        init(action: String) {
+            self.action = action
+        }
 
         init(_ action: PageAction) {
             switch action {
@@ -125,10 +217,10 @@ public enum PageAction: Hashable, Sendable {
                 self.match = match
                 self.selector = selector
                 self.limit = limit
-            case .click(let target):
+            case .click(let target, _):
                 self.action = "click"
                 self.target = target
-            case .type(let text, let target, let clear, let submit):
+            case .type(let text, let target, let clear, let submit, _):
                 self.action = "type"
                 self.text = text
                 self.target = target
@@ -150,7 +242,12 @@ extension PageAction {
     /// Refs live in this script world only, so the page can't read or fake them.
     /// It never reads the value of a password field.
     public static let script = #"""
-    const K = globalThis.__koruAgent || (globalThis.__koruAgent = { refs: new Map(), ids: new WeakMap(), next: 1 });
+    const K = globalThis.__koruAgent || (globalThis.__koruAgent = {
+      refs: new Map(), ids: new WeakMap(), next: 1,
+      // Tells this document apart from others: the same frame can be reached twice, and a frame that
+      // navigated has a new one.
+      token: Math.random().toString(36).slice(2) + Date.now().toString(36),
+    });
     const INTERACTIVE = 'a[href], button, input:not([type="hidden"]), select, textarea, summary, label[for], [role="button"], [role="link"], [role="checkbox"], [role="radio"], [role="switch"], [role="tab"], [role="menuitem"], [role="option"], [role="combobox"], [role="textbox"], [role="searchbox"], [contenteditable=""], [contenteditable="true"], [onclick], [tabindex]:not([tabindex="-1"])';
     const FIELDS = 'input:not([type="hidden"]), textarea, select, [contenteditable=""], [contenteditable="true"]';
     const clean = (s, n) => String(s || '').replace(/\s+/g, ' ').trim().slice(0, n || 120);
@@ -159,6 +256,17 @@ extension PageAction {
       if (!r) { r = 'e' + K.next++; K.ids.set(el, r); K.refs.set(r, new WeakRef(el)); }
       return r;
     };
+    // The document and every open shadow root in it, so web components' buttons and fields count too.
+    let shadowRoots = null;
+    const roots = () => {
+      if (shadowRoots) return shadowRoots;
+      const out = [document];
+      for (let i = 0; i < out.length; i++) {
+        for (const el of out[i].querySelectorAll('*')) if (el.shadowRoot) out.push(el.shadowRoot);
+      }
+      return (shadowRoots = out);
+    };
+    const queryAll = (selector) => roots().flatMap((r) => Array.from(r.querySelectorAll(selector)));
     const isVisible = (el) => {
       if (!el.isConnected) return false;
       // Safari 17.4+ and Chromium; the older option names cover Chromium 105-120.
@@ -168,6 +276,7 @@ extension PageAction {
       return r.width > 0 && r.height > 0;
     };
     const onScreen = (el) => { const r = el.getBoundingClientRect(); return r.bottom > 0 && r.right > 0 && r.top < innerHeight && r.left < innerWidth; };
+    const inView = (p) => p.x >= 0 && p.y >= 0 && p.x < innerWidth && p.y < innerHeight;
     const isSecret = (el) => el instanceof HTMLInputElement && el.type === 'password';
     const editable = (el) => !!el && (el.isContentEditable || el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement ||
       (el instanceof HTMLInputElement && !['button', 'submit', 'reset', 'checkbox', 'radio', 'file', 'image', 'hidden', 'range', 'color'].includes(el.type)));
@@ -176,7 +285,9 @@ extension PageAction {
       if (aria) return aria;
       const by = el.getAttribute('aria-labelledby');
       if (by) {
-        const t = by.split(/\s+/).map((id) => document.getElementById(id)).filter(Boolean).map((n) => n.innerText).join(' ');
+        const root = el.getRootNode();
+        const byId = (id) => (root.getElementById && root.getElementById(id)) || document.getElementById(id);
+        const t = by.split(/\s+/).map((id) => byId(id)).filter(Boolean).map((n) => n.innerText).join(' ');
         if (t.trim()) return t;
       }
       if (el.labels && el.labels.length) return Array.from(el.labels).map((l) => l.innerText).join(' ');
@@ -217,10 +328,10 @@ extension PageAction {
     const search = (o) => {
       let pool;
       if (o.selector) {
-        try { pool = Array.from(document.querySelectorAll(o.selector)); }
+        try { pool = queryAll(o.selector); }
         catch (e) { throw new Error('Not a valid CSS selector: ' + o.selector); }
       } else {
-        pool = Array.from(document.querySelectorAll(o.editable ? FIELDS : INTERACTIVE));
+        pool = queryAll(o.editable ? FIELDS : INTERACTIVE);
       }
       pool = pool.filter(isVisible);
       if (o.match) {
@@ -228,7 +339,7 @@ extension PageAction {
         let found = pool.filter((el) => haystack(el).includes(q));
         if (!found.length && !o.selector && !o.editable && document.body) {
           // Words outside buttons and links: the innermost visible element that shows them.
-          found = Array.from(document.body.querySelectorAll('*')).filter((el) =>
+          found = roots().flatMap((r) => Array.from((r === document ? document.body : r).querySelectorAll('*'))).filter((el) =>
             !['SCRIPT', 'STYLE', 'NOSCRIPT', 'TEMPLATE'].includes(el.tagName) &&
             String(el.textContent || '').toLowerCase().includes(q) && isVisible(el) && textOf(el).toLowerCase().includes(q) &&
             !Array.from(el.children).some((c) => textOf(c).toLowerCase().includes(q)));
@@ -249,8 +360,103 @@ extension PageAction {
       if (!found.length) throw new Error('Nothing visible on the page matches ' + JSON.stringify(t.selector || t.match) + '. Try page_find.');
       return found[0];
     };
+    // What is at a point, looking inside open shadow roots.
+    const deepAt = (x, y) => {
+      let el = document.elementFromPoint(x, y);
+      while (el && el.shadowRoot) {
+        const inner = el.shadowRoot.elementFromPoint(x, y);
+        if (!inner || inner === el) break;
+        el = inner;
+      }
+      return el;
+    };
+    // Whether n is el or inside it, across shadow roots.
+    const inside = (el, n) => {
+      for (; n; n = n.parentNode || (n instanceof ShadowRoot ? n.host : null)) if (n === el) return true;
+      return false;
+    };
+    const activeDeep = () => {
+      let a = document.activeElement;
+      while (a && a.shadowRoot && a.shadowRoot.activeElement) a = a.shadowRoot.activeElement;
+      return a;
+    };
+    // Frames: each runs this script on its own; WebKit tells Koru which frames there are. A frame
+    // finds itself in its parent's window.frames, which works across origins, and its parent finds
+    // the iframe element that shows it the same way.
+    const frameIndex = (el) => {
+      for (let i = 0; i < window.length; i++) if (window[i] === el.contentWindow) return i;
+      return -1;
+    };
+    const pathOf = () => {
+      const path = [];
+      try {
+        for (let w = window; w !== w.parent; w = w.parent) {
+          const p = w.parent;
+          let i = 0;
+          while (i < p.length && p[i] !== w) i++;
+          // Frames inside shadow roots aren't in window.frames.
+          if (i === p.length) return null;
+          path.unshift(i);
+        }
+      } catch (e) { return null; }
+      return path;
+    };
+    // Where an iframe's page starts, in this frame's viewport: inside its border and padding.
+    const contentOrigin = (el) => {
+      const r = el.getBoundingClientRect(), s = getComputedStyle(el);
+      return { x: r.left + el.clientLeft + (parseFloat(s.paddingLeft) || 0), y: r.top + el.clientTop + (parseFloat(s.paddingTop) || 0) };
+    };
+    const frameElements = () => queryAll('iframe, frame');
+    const layout = () => {
+      const children = [];
+      for (const el of frameElements()) {
+        const index = frameIndex(el);
+        if (index >= 0 && isVisible(el)) children.push(Object.assign({ index }, contentOrigin(el)));
+      }
+      const out = { frame: { token: K.token, path: pathOf(), url: location.href }, viewport: { width: innerWidth, height: innerHeight }, children };
+      const a = activeDeep();
+      const focused = a && (a.tagName === 'IFRAME' || a.tagName === 'FRAME') ? frameIndex(a) : -1;
+      if (focused >= 0) out.focused = focused;
+      return out;
+    };
+    // Shows the point (x, y) of child frame `child`, scrolling this frame if needed, and says where it
+    // is here and whether the iframe is what's on top there.
+    const reveal = (o) => {
+      const el = frameElements().find((f) => frameIndex(f) === o.child);
+      if (!el) return { hit: false };
+      const at = () => { const c = contentOrigin(el); return { x: c.x + o.x, y: c.y + o.y }; };
+      let p = at();
+      if (!inView(p)) { el.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' }); p = at(); }
+      if (!inView(p)) {
+        (document.scrollingElement || document.documentElement).scrollBy({ left: p.x - innerWidth / 2, top: p.y - innerHeight / 2, behavior: 'instant' });
+        p = at();
+      }
+      return { point: p, hit: inView(p) && deepAt(p.x, p.y) === el };
+    };
+    // Notes whether real (trusted) input reaches el, for `confirm`.
+    const watch = (el, types, key) => {
+      if (K.watch) K.watch.stop();
+      const w = { seen: false };
+      const on = (e) => { if (e.isTrusted && (!key || e.key === key) && e.composedPath().includes(el)) w.seen = true; };
+      for (const t of types) addEventListener(t, on, true);
+      w.stop = () => { for (const t of types) removeEventListener(t, on, true); if (K.watch === w) K.watch = null; };
+      setTimeout(w.stop, 10000);
+      K.watch = w;
+    };
     // No requestAnimationFrame: it never fires in a tab that isn't on screen.
     const settle = () => new Promise((done) => setTimeout(done, 0));
+    // Gets el ready for a real click and says where to click, in this frame's viewport.
+    const press = async (t) => {
+      const el = resolve(t);
+      el.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' });
+      await settle();
+      const r = el.getBoundingClientRect();
+      const p = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+      const top = inView(p) ? deepAt(p.x, p.y) : null;
+      const hit = !!top && inside(el, top);
+      if (hit) watch(el, ['pointerdown', 'mousedown', 'mouseup', 'click']);
+      return { clicked: describe(el), point: p, hit, token: K.token };
+    };
     const click = async (t) => {
       const el = resolve(t);
       el.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' });
@@ -258,8 +464,8 @@ extension PageAction {
       const d = describe(el);
       const r = el.getBoundingClientRect();
       const x = r.left + r.width / 2, y = r.top + r.height / 2;
-      const top = document.elementFromPoint(x, y);
-      const target = top && (top === el || el.contains(top)) ? top : el;
+      const top = deepAt(x, y);
+      const target = top && inside(el, top) ? top : el;
       const base = { bubbles: true, cancelable: true, composed: true, view: window, clientX: x, clientY: y, screenX: x, screenY: y, button: 0 };
       const pointer = Object.assign({ pointerId: 1, pointerType: 'mouse', isPrimary: true }, base);
       target.dispatchEvent(new PointerEvent('pointerover', pointer));
@@ -272,68 +478,100 @@ extension PageAction {
       target.dispatchEvent(new MouseEvent('click', Object.assign({ detail: 1 }, base)));
       return { clicked: d };
     };
-    const type = (o) => {
-      let el = o.target ? resolve(o.target) : document.activeElement;
+    const field = (o) => {
+      let el = o.target ? resolve(o.target) : activeDeep();
       if (el instanceof HTMLLabelElement && el.control) el = el.control;
       if (el && !editable(el) && el.querySelector) el = el.querySelector(FIELDS) || el;
       if (!editable(el)) throw new Error(o.target ? 'That element can\'t take text. Try page_find.' : 'No field is focused. Give ref, selector or field.');
-      el.scrollIntoView({ block: 'center', behavior: 'instant' });
-      el.focus({ preventScroll: true });
-      const text = o.text || '';
-      if (el instanceof HTMLSelectElement) {
-        const q = text.toLowerCase();
-        const options = Array.from(el.options);
-        const option = options.find((p) => p.value.toLowerCase() === q || clean(p.text).toLowerCase() === q) ||
-          options.find((p) => clean(p.text).toLowerCase().includes(q));
-        if (!option) throw new Error('No option ' + JSON.stringify(text) + ' in that list.');
-        el.value = option.value;
-        el.dispatchEvent(new Event('input', { bubbles: true }));
-        el.dispatchEvent(new Event('change', { bubbles: true }));
-      } else {
-        const rich = el.isContentEditable;
-        const read = () => rich ? el.innerText : el.value;
-        if (o.clear) {
-          if (rich) {
-            const range = document.createRange();
-            range.selectNodeContents(el);
-            const s = getSelection();
-            s.removeAllRanges();
-            s.addRange(range);
-          } else { try { el.select(); } catch (e) {} }
-        } else if (rich) {
-          // Add at the end, not wherever focus left the caret.
+      return el;
+    };
+    const choose = (el, text) => {
+      const q = text.toLowerCase();
+      const options = Array.from(el.options);
+      const option = options.find((p) => p.value.toLowerCase() === q || clean(p.text).toLowerCase() === q) ||
+        options.find((p) => clean(p.text).toLowerCase().includes(q));
+      if (!option) throw new Error('No option ' + JSON.stringify(text) + ' in that list.');
+      el.value = option.value;
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+    };
+    // Selects what the text replaces: everything, or nothing at the end.
+    const place = (el, rich, clear) => {
+      if (clear) {
+        if (rich) {
           const range = document.createRange();
           range.selectNodeContents(el);
-          range.collapse(false);
           const s = getSelection();
           s.removeAllRanges();
           s.addRange(range);
-        } else {
-          try { el.setSelectionRange(el.value.length, el.value.length); } catch (e) {}
-        }
+        } else { try { el.select(); } catch (e) {} }
+      } else if (rich) {
+        // Add at the end, not wherever focus left the caret.
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        range.collapse(false);
+        const s = getSelection();
+        s.removeAllRanges();
+        s.addRange(range);
+      } else {
+        try { el.setSelectionRange(el.value.length, el.value.length); } catch (e) {}
+      }
+    };
+    // Sets the value the way frameworks notice, when editing didn't.
+    const fill = (el, rich, expected, text) => {
+      if (rich) { el.textContent = expected; }
+      else {
+        const proto = el instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+        Object.getOwnPropertyDescriptor(proto, 'value').set.call(el, expected);
+      }
+      el.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertText', data: text }));
+    };
+    const submitFrom = (el) => {
+      const k = { key: 'Enter', code: 'Enter', keyCode: 13, which: 13, bubbles: true, cancelable: true, composed: true };
+      const go = el.dispatchEvent(new KeyboardEvent('keydown', k));
+      el.dispatchEvent(new KeyboardEvent('keypress', k));
+      el.dispatchEvent(new KeyboardEvent('keyup', k));
+      if (go && el.form && !(el instanceof HTMLTextAreaElement)) {
+        if (el.form.requestSubmit) el.form.requestSubmit(); else el.form.submit();
+      }
+    };
+    const type = (o) => {
+      const text = o.text || '';
+      if (o.phase === 'finish') {
+        // After the Mac's text input: keep what it typed, or set the value if it didn't arrive.
+        const pending = K.typing;
+        K.typing = null;
+        const f = pending && o.target ? resolve(o.target) : null;
+        if (!f || pending.el !== f) throw new Error('The field changed while typing. Try again.');
+        const rich = f.isContentEditable;
+        const trusted = (rich ? f.innerText : f.value) === pending.expected;
+        if (!trusted) fill(f, rich, pending.expected, text);
+        f.dispatchEvent(new Event('change', { bubbles: true }));
+        if (o.submit && trusted) watch(f, ['keydown'], 'Enter');
+        return { typed: describe(f), trusted, token: K.token };
+      }
+      const el = field(o);
+      el.scrollIntoView({ block: 'center', behavior: 'instant' });
+      el.focus({ preventScroll: true });
+      if (el instanceof HTMLSelectElement) {
+        choose(el, text);
+      } else {
+        const rich = el.isContentEditable;
+        const read = () => rich ? el.innerText : el.value;
+        place(el, rich, o.clear);
         const before = read();
-        const ok = text.length ? document.execCommand('insertText', false, text) : (o.clear ? document.execCommand('delete') : true);
         const expected = o.clear ? text : before + text;
-        if (!ok || read() !== expected) {
-          // The page isn't focused, or the field ignores editing commands: set the value the way frameworks notice.
-          if (rich) { el.textContent = expected; }
-          else {
-            const proto = el instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
-            Object.getOwnPropertyDescriptor(proto, 'value').set.call(el, expected);
-          }
-          el.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertText', data: text }));
+        if (o.phase === 'prepare') {
+          // The Mac's text input types next; `finish` checks it.
+          K.typing = { el, expected };
+          return { ready: true, ref: refOf(el) };
         }
+        const ok = text.length ? document.execCommand('insertText', false, text) : (o.clear ? document.execCommand('delete') : true);
+        // The page isn't focused, or the field ignores editing commands.
+        if (!ok || read() !== expected) fill(el, rich, expected, text);
         el.dispatchEvent(new Event('change', { bubbles: true }));
       }
-      if (o.submit) {
-        const k = { key: 'Enter', code: 'Enter', keyCode: 13, which: 13, bubbles: true, cancelable: true, composed: true };
-        const go = el.dispatchEvent(new KeyboardEvent('keydown', k));
-        el.dispatchEvent(new KeyboardEvent('keypress', k));
-        el.dispatchEvent(new KeyboardEvent('keyup', k));
-        if (go && el.form && !(el instanceof HTMLTextAreaElement)) {
-          if (el.form.requestSubmit) el.form.requestSubmit(); else el.form.submit();
-        }
-      }
+      if (o.submit) submitFrom(el);
       return { typed: describe(el) };
     };
     const scrollsItself = (n) => {
@@ -351,7 +589,7 @@ extension PageAction {
       let box = page;
       if (el) {
         let n = el;
-        while (n && n !== document.body && n !== document.documentElement && !scrollsItself(n)) n = n.parentElement;
+        while (n && n !== document.body && n !== document.documentElement && !scrollsItself(n)) n = n.parentElement || (n.parentNode instanceof ShadowRoot ? n.parentNode.host : null);
         if (n && n !== document.body && n !== document.documentElement) box = n;
       }
       const h = box === page ? innerHeight : box.clientHeight;
@@ -381,12 +619,29 @@ extension PageAction {
       switch (o.action) {
         case 'find': {
           const all = search(o);
-          out = { count: all.length, elements: all.slice(0, o.limit).map(describe) };
+          const q = o.match ? clean(o.match, 500).toLowerCase() : '';
+          const elements = all.slice(0, o.limit).map((el) => {
+            const d = describe(el);
+            if (q) d.score = score(el, q);
+            return d;
+          });
+          out = Object.assign(layout(), { count: all.length, elements });
           break;
         }
-        case 'click': out = await click(o.target); break;
+        case 'click': out = o.phase === 'prepare' ? await press(o.target) : await click(o.target); break;
         case 'type': out = type(o); break;
         case 'scroll': out = scroll(o); break;
+        case 'layout': out = layout(); break;
+        case 'read': out = Object.assign(layout(), { text: document.body ? document.body.innerText : '' }); break;
+        case 'reveal': out = reveal(o); break;
+        case 'confirm': {
+          const w = K.watch;
+          const seen = (!!o.token && o.token !== K.token) || !!(w && w.seen);
+          if (seen && w) w.stop();
+          out = { seen };
+          break;
+        }
+        case 'submit': submitFrom(resolve(o.target)); out = {}; break;
         default: throw new Error('Unknown action ' + o.action);
       }
       out.ok = true;
