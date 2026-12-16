@@ -89,6 +89,8 @@ public final class BrowserModel {
     public internal(set) var featureCard: FeatureCard?
     /// The tab whose name is being edited in the sidebar (Rename Tab). Nil when none is.
     public internal(set) var renamingTabID: Tab.ID?
+    /// The sidebar folder whose name is being edited (`folders.rename` without a new name).
+    public internal(set) var renamingFolder: String?
     /// What the toast's Undo button puts back. Nil when the toast has no Undo.
     @ObservationIgnored var toastUndo: UndoOnce?
     /// ⌃Tab while ⌃ is held: the recent tabs and the one picked. Nil when no switch is going on.

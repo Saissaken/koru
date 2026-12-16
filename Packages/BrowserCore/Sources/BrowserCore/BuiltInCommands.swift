@@ -20,6 +20,12 @@ extension CommandID {
     public static let tabsCloseOthers: CommandID = "tabs.closeOthers"
     public static let tabsCloseBelow: CommandID = "tabs.closeBelow"
     public static let tabsRename: CommandID = "tabs.rename"
+    // Folders
+    public static let foldersCreate: CommandID = "folders.create"
+    public static let foldersRename: CommandID = "folders.rename"
+    public static let foldersDelete: CommandID = "folders.delete"
+    public static let foldersToggle: CommandID = "folders.toggle"
+    public static let tabsMoveToFolder: CommandID = "tabs.moveToFolder"
     // Archive
     public static let tabsArchive: CommandID = "tabs.archive"
     public static let tabsRestoreArchived: CommandID = "tabs.restoreArchived"
@@ -284,7 +290,8 @@ extension CommandCatalog {
               showsInCommandBar: false, availableToAgents: false),
         .init(.tabsMove, title: "Move Tab", summary: "Moves a tab to a position in tabs.list, counted from 0. In the sidebar, drag it.",
               keywords: ["reorder", "drag", "order"],
-              arguments: [.init("id", summary: "The tab id."), .init("index", .integer, summary: "The new position, from 0.")],
+              arguments: [.init("id", summary: "The tab id."), .init("index", .integer, summary: "The new position, from 0."),
+                          .init("folder", required: false, summary: "The sidebar folder it lands in; empty: out of folders. Default: its folder now.")],
               symbol: "arrow.up.arrow.down", showsInCommandBar: false),
         .init(.tabsMute, title: "Mute or Unmute Tab", summary: "Silences a tab, or lets it play sound again. Click the speaker in its row for the same.",
               keywords: ["mute", "unmute", "silence", "sound", "audio", "speaker", "quiet"],
@@ -306,6 +313,31 @@ extension CommandCatalog {
               arguments: [.init("id", required: false, summary: "The tab id. Default: the current tab."),
                           .init("title", required: false, summary: "The new name. Empty: back to the page's title.")],
               symbol: "pencil"),
+        // Folders
+        .init(.foldersCreate, title: "New Folder", summary: "Adds a folder to the sidebar. With a tab id, puts that tab in it.",
+              keywords: ["folder", "group", "organize"],
+              arguments: [.init("name", required: false, summary: "The folder's name. Default: \"New Folder\"."),
+                          .init("id", required: false, summary: "A tab to put in the new folder.")],
+              symbol: "folder.badge.plus", availableToAgents: false),
+        .init(.foldersRename, title: "Rename Folder",
+              summary: "Renames a sidebar folder. Without a new name, edits it in the sidebar.", keywords: ["folder", "name"],
+              arguments: [.init("name", summary: "The folder's name now."), .init("newName", required: false, summary: "Its new name.")],
+              symbol: "pencil", showsInCommandBar: false, availableToAgents: false),
+        .init(.foldersDelete, title: "Delete Folder",
+              summary: "Removes a sidebar folder. Its tabs stay open, one level up.", keywords: ["folder", "remove", "ungroup"],
+              arguments: [.init("name", summary: "The folder's name.")],
+              symbol: "folder.badge.minus", showsInCommandBar: false, availableToAgents: false),
+        .init(.foldersToggle, title: "Collapse or Expand Folder",
+              summary: "Hides a sidebar folder's tabs, or shows them again. Click the folder for the same.", keywords: ["folder", "collapse", "expand"],
+              arguments: [.init("name", summary: "The folder's name."),
+                          .init("collapsed", .boolean, required: false, summary: "true collapses, false expands. Default: the opposite of now.")],
+              symbol: "chevron.down", showsInCommandBar: false, availableToAgents: false),
+        .init(.tabsMoveToFolder, title: "Move Tab to Folder",
+              summary: "Files a tab in a sidebar folder, made if it doesn't exist. Without a folder, takes it out. In the sidebar, drag it.",
+              keywords: ["folder", "group", "organize", "file"],
+              arguments: [.init("id", required: false, summary: "The tab id. Default: the current tab."),
+                          .init("folder", required: false, summary: "The folder's name. Default: out of its folder.")],
+              symbol: "folder", showsInCommandBar: false, availableToAgents: false),
         // Tab keys
         .init(.tabsRecentNext, title: "Previous Tab Used",
               summary: "Switches to the tab used before this one. Hold ⌃ and press Tab again to go further back; let go to switch.",

@@ -149,7 +149,7 @@ together.
    to an Archive section at the bottom of the sidebar: one click brings a tab back, and ⌘T finds
    archived tabs too (`tabs.archive`, `tabs.restoreArchived`, `settings.archiveAfter`). Done.
 3. **Folders in the sidebar.** Collapsible folders of tabs; drag tabs in and out
-   (`folders.create`, `folders.rename`, `folders.delete`, `tabs.moveToFolder`).
+   (`folders.create`, `folders.rename`, `folders.delete`, `tabs.moveToFolder`). In review.
 4. **Search shortcuts in ⌘T.** "yt cats" searches YouTube, "gh koru" GitHub. Common ones built
    in; add, edit or remove your own in Settings (`searchShortcuts.add`, `searchShortcuts.remove`). Done.
 5. **Import from Arc, Chrome and Safari.** Favorites, history and cookies, so you stay signed in;

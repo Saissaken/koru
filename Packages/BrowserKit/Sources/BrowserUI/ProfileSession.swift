@@ -450,6 +450,13 @@ public final class ProfileSession {
         scheduleSave()
     }
 
+    /// Changes the tabs' folders (`TabFolders.swift`) and saves.
+    func editFolders<Result>(_ change: (inout TabList) -> Result) -> Result {
+        let result = change(&tabs)
+        scheduleSave()
+        return result
+    }
+
     // MARK: Hibernation
 
     /// Puts idle tabs to sleep. A sleeping tab keeps its place, title and address and reloads when you open it.

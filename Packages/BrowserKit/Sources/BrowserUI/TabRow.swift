@@ -25,6 +25,10 @@ struct TabRow: View {
     var isRenaming = false
     /// Keeps the typed name; nil leaves the name as it was (Escape).
     var rename: (String?) -> Void = { _ in }
+    /// The sidebar's folders, for Move to Folder.
+    var folders: [String] = []
+    /// Files the tab in a folder; nil takes it out. A new name makes the folder.
+    var moveToFolder: (String?) -> Void = { _ in }
     @State private var hovering = false
 
     var body: some View {
@@ -94,6 +98,8 @@ struct TabRow: View {
         }
         // Split view shows the current tab beside this one.
         if !isSelected { Button("Open in Split View") { command(.splitOpen) } }
+        Button("New Folder with Tab") { command(.foldersCreate) }
+        if tab.folder != nil { Button("Remove from Folder") { moveToFolder(nil) } }
     }
 
     private var isMuted: Bool { state?.isMuted == true }
@@ -120,6 +126,7 @@ struct TabRow: View {
         Button("Duplicate Tab") { command(.tabsDuplicate) }
             .disabled(tab.url == nil)
         Button("Rename Tab…") { command(.tabsRename) }
+        folderMenu
         Divider()
         // Split view shows the current tab beside this one.
         Button("Open in Split View") { command(.splitOpen) }
@@ -135,6 +142,23 @@ struct TabRow: View {
             .disabled(!hasOtherTabs)
         Button("Close Tabs Below") { command(.tabsCloseBelow) }
             .disabled(!hasTabsBelow)
+    }
+
+    /// New Folder with Tab, and Move to Folder with every other folder.
+    @ViewBuilder private var folderMenu: some View {
+        Button("New Folder with Tab") { command(.foldersCreate) }
+        let others = folders.filter { $0 != tab.folder }
+        if !others.isEmpty || tab.folder != nil {
+            Menu("Move to Folder") {
+                ForEach(others, id: \.self) { name in
+                    Button(name) { moveToFolder(name) }
+                }
+                if tab.folder != nil {
+                    if !others.isEmpty { Divider() }
+                    Button("Remove from Folder") { moveToFolder(nil) }
+                }
+            }
+        }
     }
 
     private var title: String { tab.displayTitle.isEmpty ? String(localized: "New Tab") : tab.displayTitle }

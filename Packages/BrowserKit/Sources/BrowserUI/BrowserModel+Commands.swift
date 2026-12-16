@@ -122,7 +122,10 @@ extension BrowserModel {
         case .tabsMove:
             let id = try tabID(invocation.string("id"))
             moveTab(id, to: try index(invocation, count: tabs.tabs.count))
+            if let folder = invocation.string("folder") { session.editFolders { $0.setFolder(of: id, to: folder) } }
             return try .json(tabInfos(of: session))
+        case .foldersCreate, .foldersRename, .foldersDelete, .foldersToggle, .tabsMoveToFolder:
+            return try runFolderCommand(invocation)
         case .tabsCopyLink, .tabsDuplicate, .tabsCloseOthers, .tabsCloseBelow, .tabsRename, .favoritesToggle:
             return try runTabMenu(invocation, from: source)
         // Page
@@ -512,7 +515,7 @@ extension BrowserModel {
             TabInfo(
                 id: tab.id, title: tab.displayTitle, url: tab.url,
                 isSelected: tab.id == tabs.selectedID, isAsleep: !session.isAwake(tab.id), lastActiveAt: tab.lastActiveAt,
-                isAgentTab: agent.tabs.contains(tab.id), isAgentFocus: agentFocus.contains(tab.id)
+                isAgentTab: agent.tabs.contains(tab.id), isAgentFocus: agentFocus.contains(tab.id), folder: tab.folder
             )
         }
     }
@@ -537,6 +540,8 @@ struct TabInfo: Encodable {
     var isAgentTab: Bool
     /// The tab an agent acts on when a command names none. Each agent working at once has its own.
     var isAgentFocus: Bool
+    /// The sidebar folder it's in, like "Work". Nil at the top level.
+    var folder: String?
 }
 
 struct ProfileInfo: Encodable {

@@ -87,16 +87,18 @@ struct SidebarView: View {
     private var tabRows: some View {
         // Lazy: only rows near the screen are built, so 500 tabs cost what 30 do. Dragging fills in
         // the places of rows it never measured (`ReorderSlots`).
-        let listed = model.listedTabs
+        let layout = model.tabs.sidebarLayout(for: model.listedTabs)
+        let listed = layout.tabs
         let order = listed.map(\.id)
         let closeKeys = model.shortcutSymbols(for: .tabsClose)
         let favoriteSites = model.favoriteSites
         let agentTabs = model.agent.tabs
+        let folderNames = model.tabs.allFolders.map(\.name)
         return LazyVStack(spacing: 2) {
-            ForEach(Array(listed.enumerated()), id: \.element.id) { index, tab in
-                // Tabs brought over from Arc keep their folders: a header above each group.
-                if let folder = tab.folder, index == 0 || listed[index - 1].folder != folder {
-                    TabFolderHeader(title: folder)
+            ForEach(Array(layout.items.enumerated()), id: \.element.id) { index, item in
+                let tab = item.tab
+                ForEach(item.headers, id: \.folder.name) { header in
+                    TabFolderHeader(model: model, header: header)
                 }
                 TabRow(
                     tab: tab,
@@ -120,15 +122,28 @@ struct SidebarView: View {
                         } else {
                             model.endRenamingTab()
                         }
+                    },
+                    folders: folderNames,
+                    moveToFolder: { folder in
+                        run(.tabsMoveToFolder, ["id": .string(tab.id.uuidString), "folder": .string(folder ?? "")])
                     }
                 )
                 .id(tab.id)
                 // Over the favorites, the row fades: the tile under the pointer is the tab now.
                 .opacity(favoritesDrop.hover?.tab.id == tab.id ? 0.3 : 1)
+                // Tabs in a folder sit a little to the right of its header.
+                .padding(.leading, tab.folder == nil ? 0 : 10)
                 .reorderable(tab.id, in: order, state: reorder, outside: toFavorites) { id, index in
-                    run(.tabsMove, ["id": .string(id.uuidString), "index": .integer(model.tabsIndex(placing: id, atListed: index))])
+                    // A tab dropped under a folder's tab joins that folder; elsewhere it leaves.
+                    let others = listed.filter { $0.id != id }
+                    let folder = TabList.folder(droppingAt: index, among: others) ?? ""
+                    run(.tabsMove, ["id": .string(id.uuidString), "index": .integer(model.tabsIndex(placing: id, at: index, in: order)),
+                                    "folder": .string(folder)])
                 }
                 .transition(.row)
+            }
+            ForEach(layout.trailing, id: \.folder.name) { header in
+                TabFolderHeader(model: model, header: header)
             }
         }
         // New tabs grow in, closed tabs fade out, the rest slide to close the gap,
@@ -270,14 +285,14 @@ struct NewTabRow: View {
 }
 
 private extension BrowserModel {
-    /// The place in `tabs.list` (every tab) that puts a tab at `index` of the sidebar's list
-    /// (without the favorites' own tabs), as `moveListedTab(_:to:)` does. The same whatever
+    /// The place in `tabs.list` (every tab) that puts a tab at `index` of the sidebar's rows
+    /// (`order`: without the favorites' own tabs and collapsed folders' tabs). The same whatever
     /// the tab's place now, so moves queued during a drag land where the pointer was.
-    func tabsIndex(placing id: Tab.ID, atListed index: Int) -> Int {
-        let listed = listedTabs.map(\.id).filter { $0 != id }
-        let place = min(max(index, 0), listed.endIndex)
+    func tabsIndex(placing id: Tab.ID, at index: Int, in order: [Tab.ID]) -> Int {
+        let shown = order.filter { $0 != id }
+        let place = min(max(index, 0), shown.endIndex)
         let all = tabs.tabs.map(\.id).filter { $0 != id }
-        guard place < listed.endIndex, let next = all.firstIndex(of: listed[place]) else { return all.endIndex }
+        guard place < shown.endIndex, let next = all.firstIndex(of: shown[place]) else { return all.endIndex }
         return next
     }
 }

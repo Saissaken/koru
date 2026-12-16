@@ -304,7 +304,7 @@ the docs test read both.
 | `tabs.copyLink` | `id?` | Copies a tab's address, the current one by default (⇧⌘C), with a "Link Copied" confirmation |
 | `tabs.editAddress` | | Opens the command bar on the current address (⌘L) |
 | `tabs.selectPosition` | `position` | Switches to tab 1–9 in the sidebar; 9 is the last (⌘1–⌘9) |
-| `tabs.move` | `id`, `index` | Moves a tab to a position in `tabs.list`; in the sidebar, drag it |
+| `tabs.move` | `id`, `index`, `folder?` | Moves a tab to a position in `tabs.list`, into `folder` if given (empty: out of folders); in the sidebar, drag it |
 | `tabs.mute` | `id?`, `muted?` | Mutes or unmutes a tab, default the current one, toggled; or click its speaker (you only) |
 | `tabs.duplicate` | `id?` | Opens the same page in a new tab right below (agents: in the background) |
 | `tabs.closeOthers` | `id?` | Closes the sidebar's other tabs; favorites stay, ⌘Z brings them back (you only) |
