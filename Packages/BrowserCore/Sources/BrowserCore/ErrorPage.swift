@@ -87,9 +87,9 @@ public enum PageFailure: Equatable, Sendable {
 
     /// The ways out its error page offers besides Try Again. Go Back whenever there is a page
     /// before, except after a crash, where Back would only find the same page; a search for an
-    /// address that wasn't found; the certificate a site sent, when it sent one. Never a way past
-    /// a certificate error.
-    public func actions(for url: URL?, canGoBack: Bool, hasCertificate: Bool) -> [ErrorPageAction] {
+    /// address that wasn't found; the certificate a site sent, when it sent one, and Visit Anyway
+    /// when `canVisitAnyway` (see `CertificateExceptions.offersVisitAnyway`), always last.
+    public func actions(for url: URL?, canGoBack: Bool, hasCertificate: Bool, canVisitAnyway: Bool = false) -> [ErrorPageAction] {
         var actions: [ErrorPageAction] = []
         if canGoBack, self != .crashed { actions.append(.goBack) }
         switch self {
@@ -97,6 +97,7 @@ public enum PageFailure: Equatable, Sendable {
             if let host = url?.host, !host.isEmpty { actions.append(.search(host)) }
         case .insecureConnection:
             if hasCertificate { actions.append(.showCertificate) }
+            if hasCertificate, canVisitAnyway { actions.append(.visitAnyway) }
         default:
             break
         }
@@ -113,6 +114,8 @@ public enum ErrorPageAction: Equatable, Sendable {
     case showCertificate
     /// A web search for the address that wasn't found (`tabs.open` with the search's address).
     case search(String)
+    /// Opens the site despite its certificate, for this session (`site.visitAnyway`).
+    case visitAnyway
 
     /// The name the page's button carries. The page never says what to search for: Koru keeps that.
     public var identifier: String {
@@ -120,6 +123,7 @@ public enum ErrorPageAction: Equatable, Sendable {
         case .goBack: "back"
         case .showCertificate: "certificate"
         case .search: "search"
+        case .visitAnyway: "visitAnyway"
         }
     }
 
@@ -132,6 +136,8 @@ public enum ErrorPageAction: Equatable, Sendable {
             CommandInvocation(.siteCertificate)
         case .search(let query):
             searchEngine.url(for: query).map { CommandInvocation(.tabsOpen, ["text": .string($0.absoluteString)]) }
+        case .visitAnyway:
+            CommandInvocation(.siteVisitAnyway)
         }
     }
 }

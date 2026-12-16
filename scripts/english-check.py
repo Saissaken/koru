@@ -9,7 +9,7 @@ import re
 import subprocess
 import sys
 
-SKIP = re.compile(r"\.(xcstrings|png|jpg|jpeg|gif|icns|ico|svg|pdf|zip|car)$|/autoconsent|\.icon/|^scripts/english-check\.py$")
+SKIP = re.compile(r"\.(xcstrings|png|jpg|jpeg|gif|icns|ico|svg|pdf|zip|car)$|/autoconsent|\.icon/|^scripts/english-check\.py$|^App/hsts-preload\.txt$")
 # ¿ and ¡ anywhere; ñ inside a word (año, pestaña), not as a lone character in UTF-8 test data.
 MARKS = re.compile(r"[¿¡]|[^\W\d_]+[ñÑ][^\W\d_]*|[ñÑ][^\W\d_]+")
 WORDS = re.compile(r"(?<![\w-])(?:" + "|".join("""

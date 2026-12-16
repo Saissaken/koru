@@ -6,6 +6,24 @@ import WebKit
 
 /// The lock: whether a site's connection is secure, its certificate, and its cookies in this profile.
 extension BrowserModel {
+    /// `site.info`, `site.certificate`, `site.visitAnyway` and `site.clearData`.
+    func runSiteCommand(_ invocation: CommandInvocation) async throws -> CommandResult {
+        switch invocation.id {
+        case .siteInfo:
+            return try await showSiteInfo(for: try invocation.string("id").map(tabID) ?? requireSelected())
+        case .siteCertificate:
+            try showCertificate()
+        case .siteVisitAnyway:
+            guard let page = selectedPage else { throw CommandError.unavailable("No page is open.") }
+            try page.visitAnyway()
+        case .siteClearData:
+            return CommandResult(try await clearSiteData())
+        default:
+            throw CommandError.unknownCommand(invocation.id)
+        }
+        return CommandResult()
+    }
+
     /// What Koru knows about a tab's site. Counting cookies asks the profile's cookie store.
     func siteInfo(for id: Tab.ID, of other: ProfileSession? = nil) async -> SiteInfo {
         let session = other ?? self.session

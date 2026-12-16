@@ -6,8 +6,17 @@
 - Each error also offers a way out, and each button runs a command, like the command bar:
   **Go Back** (`page.back`) when there is a page before, **Search for** the address that wasn't
   found (`tabs.open` with a search in your search engine), and **Show Certificate**
-  (`site.certificate`) on a certificate error when the site sent one. There is never a way past a
-  certificate error.
+  (`site.certificate`) on a certificate error when the site sent one.
+- **Visit Anyway** (`site.visitAnyway`) opens a site whose certificate is expired, not yet valid or
+  not trusted (a router, a printer, a self-signed test server). It accepts that one certificate for
+  that one host until Koru quits, in that profile only; a different certificate is refused again.
+  The lock then shows an open padlock in red, "Opened despite an invalid certificate". Never
+  offered when the handshake itself failed or the site wants a client certificate, and never for
+  sites that must use HTTPS: every site on the HSTS preload list (Chromium's copy, refreshed
+  weekly into `App/hsts-preload.txt` by `hsts-preload.yml`), plus, built into the code, the
+  preloaded top-level domains (.app, .dev, .bank...) and best-known sites (google.com, github.com,
+  paypal.com and others, with their subdomains), and any site that sent
+  `Strict-Transport-Security` during this session. Agents can't use it.
 - The buttons talk to Koru only from Koru's own script world, added after its own error page
   loaded, so a website can't press them or fake them; only a real click counts, and Koru runs only
   what that error page offered.

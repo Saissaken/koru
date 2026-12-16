@@ -1,0 +1,2 @@
+# HSTS preload list, from Chromium's transport_security_state_static.json.
+# Written by scripts/hsts_preload.py every week; don't edit by hand.
