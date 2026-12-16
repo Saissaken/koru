@@ -105,7 +105,7 @@ together.
    - Block autoplay with sound, with an exception per site (`site.autoplay`).
    - WebRTC IP protection, so a VPN doesn't leak your address; "Allow for This Site".
    - No "Visit Anyway" on certificate errors for sites on the HSTS preload list.
-   - Help › Report a Problem: a local report you read before sending.
+   - Help › Send Feedback: bugs to GitHub Issues, ideas to Discussions (`app.feedback`). Done.
 2. **Archive.** Tabs unused for 12 hours, a day or a week (Settings) close by themselves and go
    to an Archive section at the bottom of the sidebar: one click brings a tab back, and ⌘T finds
    archived tabs too (`tabs.archive`, `tabs.restoreArchived`, `settings.archiveAfter`).

@@ -89,6 +89,7 @@ extension CommandID {
     public static let agentsSyncSignIns: CommandID = "agents.syncSignIns"
     // App
     public static let appWhatsNew: CommandID = "app.whatsNew"
+    public static let appFeedback: CommandID = "app.feedback"
     // Ad blocker
     public static let adblockToggleForSite: CommandID = "adblock.toggleForSite"
     public static let adblockStatus: CommandID = "adblock.status"
@@ -351,6 +352,13 @@ extension CommandCatalog {
         // App
         .init(.appWhatsNew, title: "What's New", summary: "Shows what this version of Koru brings, and returns it as text.",
               keywords: ["release notes", "changelog", "version", "update"], symbol: "sparkles.rectangle.stack"),
+        .init(.appFeedback, title: "Send Feedback",
+              summary: "Reports a bug or suggests an idea on Koru's GitHub. Without text, shows the feedback form. With text, opens the GitHub page filled in (agents get its address). Adds only Koru's and macOS's versions.",
+              keywords: ["feedback", "bug", "report", "problem", "idea", "suggest", "feature request", "issue", "contact"],
+              arguments: [.init("kind", required: false, summary: "bug, idea or other. Default: bug."),
+                          .init("text", required: false, summary: "What happened, or the idea."),
+                          .init("title", required: false, summary: "A short summary. Default: the text's first line.")],
+              symbol: "exclamationmark.bubble"),
         // Ad blocker
         .init(.adblockToggleForSite, title: "Block or Allow Ads on This Site", summary: "Turns ad blocking off or on for a site. Default: the current site, the opposite of now.",
               keywords: ["adblock", "ads", "trackers", "allow", "whitelist", "broken"],
