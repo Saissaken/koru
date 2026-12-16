@@ -29,7 +29,8 @@ Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) first.
   failing or conflicting PRs, backlog Now rows still Planned with nobody on them, and how fast
   PRs went from opened to merged in the last 7 days.
 - Shared files take lines, not edits: see "Working in parallel" below. `docs/BACKLOG.md`'s Now
-  table is updated by the release owner when a PR merges.
+  table rows a PR finishes: a line `Now rows: 3, 7` in the PR description, and the merge bot
+  marks them Done after the merge.
 
 ## Working in parallel
 
@@ -38,7 +39,7 @@ a conflicting PR waits until someone merges main into it. So new work goes in **
 own**, and shared files only get small edits:
 
 - Release notes: `changes/<feature>.md`. Feature docs: `docs/features/<feature>.md`. Command
-  rows: `docs/commands/<group>.md`. Never add to `docs/BACKLOG.md`'s Done list.
+  rows: `docs/commands/<group>.md`. Never add to `docs/BACKLOG.md`'s Done list (the "Parallel work" check fails it).
 - `.github/hotspots.txt` lists the docs many PRs edit; the "Parallel work" check fails a PR that
   grows one past its limit. Code is never split only to avoid conflicts: good structure decides
   where code goes. Label `hotspot-ok` only for a change to the process itself, and say
