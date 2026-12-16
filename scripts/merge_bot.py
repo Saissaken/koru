@@ -29,6 +29,10 @@ OK = {"success", "skipped", "neutral"}
 # Workflows that check main. Merges made with the Actions token don't start them, so the bot
 # starts them after each batch; while one is red, nothing else merges.
 MAIN_CHECKS = ("release.yml", "ci.yml", "security.yml")
+# Lines that decide which updates every Mac trusts. A change to them never merges by itself:
+# with the bot merging anything green, a pull request could otherwise swap the update key.
+UPDATE_TRUST = ("SUPublicEDKey", "SUFeedURL", "SPARKLE_ED_PRIVATE_KEY")
+UPDATE_TRUST_FILES = ("project.yml", "App/Info.plist", ".github/workflows/release.yml")
 
 
 def api(path, method="GET", **fields):
@@ -66,12 +70,25 @@ def changes_mac(number):
     return any(f["filename"].startswith(MAC_PATHS) for f in files)
 
 
+def changes_update_trust(number):
+    """The pull request adds or removes a line naming the update key or the update feed."""
+    for f in api(f"pulls/{number}/files?per_page=100"):
+        if f["filename"] not in UPDATE_TRUST_FILES:
+            continue
+        for line in (f.get("patch") or "").splitlines():
+            if line[:1] in "+-" and not line.startswith(("+++", "---")) and any(k in line for k in UPDATE_TRUST):
+                return True
+    return False
+
+
 def state(pr):
-    """One of: conflict, running, failed, untested, green."""
+    """One of: conflict, update-trust, running, failed, untested, green."""
     number, sha = pr["number"], pr["head"]["sha"]
     full = api(f"pulls/{number}")
     if full["mergeable_state"] == "dirty":
         return "conflict"
+    if changes_update_trust(number):
+        return "update-trust"  # Changes the update key or feed: never merged by the bot.
     runs = checks(sha)
     if not runs or any(status != "completed" for _, status, _ in runs):
         return "running"

@@ -16,6 +16,7 @@ the same way [PERFORMANCE.md](PERFORMANCE.md) keeps the app fast. How to report 
 | Workflow code | CodeQL `actions` | every push and PR, daily | a workflow can be abused, such as script injection from PR titles |
 | Swift code | CodeQL `swift` | Mondays, and on demand | CodeQL finds a security issue in the app's code |
 | Signatures | `scripts/sign-adhoc.sh`, `scripts/launch-check.sh` | every Mac build and release | a binary inside the app isn't signed like the app |
+| Update trust | `scripts/merge_bot.py` (`UPDATE_TRUST`) | every merge-bot run | a PR changes the update key, the feed or how the signing secret is used: the bot never merges it |
 
 All of it lives in `.github/workflows/security.yml`. Results from CodeQL show under the
 repository's Security tab. The daily run matters even when nothing changed: new advisories and
