@@ -84,8 +84,9 @@ Every feature is also a set of [commands](COMMANDS.md).
   the Mac. The model loads when ⌘T opens and is let go after a few idle minutes.
 - Ranking mixes meaning and words: vectors are compared after taking out what all pages share
   (centered cosine), and the query's rare words that a page has (title first) add to its score.
-  First measurement of plain averaged vectors found 14 of 25 test pages; the mix is measured
-  against it on every macOS benchmark run.
+  On the English and Spanish test set it shows the right page for 14 of 25 queries worded unlike
+  the page (plain vectors: 6) and nothing at all for 10 of 10 unrelated queries: when it isn't
+  sure, it stays quiet.
 - Indexing runs in the background only while the Mac is plugged in, or idle for a minute on battery
   without Low Power Mode, and never while it runs hot. Typing in ⌘T never waits for it.
 - Settings › General › Search by meaning (on by default), or `search.meaning`. Turning it off

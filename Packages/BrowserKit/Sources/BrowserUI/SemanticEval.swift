@@ -80,8 +80,6 @@ enum SemanticEval {
         var name: String
         var centered: Bool
         var tuning: SemanticRanking.Tuning
-        /// Also a vector of the title alone; a page scores the better of its two.
-        var dual = false
     }
 
     /// What ships (`hybrid`), what it improves on, and nearby settings, so the defaults are chosen
@@ -93,13 +91,10 @@ enum SemanticEval {
             Variant(name: "raw", centered: false, tuning: .init(lexicalWeight: 0, minScore: 2.2, maxScoreGap: 0.6)),
             Variant(name: "centered", centered: true, tuning: .init(lexicalWeight: 0, minScore: 2.2, maxScoreGap: 1.0)),
         ]
-        for weight: Float in [4, 6, 8] {
-            for minScore: Float in [2.8, 3.2, 3.6] {
-                for dual in [false, true] {
-                    list.append(Variant(name: "\(dual ? "dual " : "")w\(weight) min\(minScore)", centered: true,
-                                        tuning: .init(lexicalWeight: weight, minScore: minScore, maxScoreGap: standard.maxScoreGap), dual: dual))
-                }
-            }
+        // Neighbours of the defaults, to see which way a change would move the numbers.
+        for (weight, minScore): (Float, Float) in [(6, 3.2), (10, 3.2), (8, 2.8), (8, 3.6)] {
+            list.append(Variant(name: "w\(weight) min\(minScore)", centered: true,
+                                tuning: .init(lexicalWeight: weight, minScore: minScore, maxScoreGap: standard.maxScoreGap)))
         }
         return list
     }
@@ -107,8 +102,6 @@ enum SemanticEval {
     /// The eval's pages and queries read by one model.
     struct Embedded {
         var index: SemanticIndex
-        /// The same pages, embedded by title only.
-        var titles: SemanticIndex
         var queries: [(text: String, page: Int, vector: [Float]?)]
         var unrelated: [(text: String, vector: [Float])]
     }
@@ -143,14 +136,12 @@ enum SemanticEval {
 
     static func embed(with embedder: any SemanticEmbedder) -> Embedded? {
         var index = SemanticIndex(modelID: embedder.modelID, dimension: embedder.dimension)
-        var titles = index
         for (i, page) in pages.enumerated() {
             let text = SemanticText.compose(title: page.title, body: page.text)
-            guard let vector = embedder.embed(text), let titleVector = embedder.embed(page.title) else { return nil }
+            guard let vector = embedder.embed(text) else { return nil }
             index.upsert(url(i), title: page.title, vector: vector, contentHash: SemanticText.hash(text), text: text)
-            titles.upsert(url(i), title: page.title, vector: titleVector, contentHash: SemanticText.hash(page.title), text: text)
         }
-        return Embedded(index: index, titles: titles,
+        return Embedded(index: index,
                         queries: queries.map { ($0.text, $0.page, embedder.embed($0.text)) },
                         unrelated: unrelated.compactMap { text in embedder.embed(text).map { (text, $0) } })
     }
@@ -159,12 +150,7 @@ enum SemanticEval {
     static func evaluate(_ embedded: Embedded, _ variant: Variant, verbose: Bool) -> Result {
         let index = embedded.index
         func hits(_ vector: [Float], _ text: String) -> [SemanticHit] {
-            let found = index.search(vector, text: text, limit: 10, centered: variant.centered, lexicalWeight: variant.tuning.lexicalWeight)
-            guard variant.dual else { return found }
-            let byTitle = embedded.titles.search(vector, text: text, limit: 10, centered: variant.centered, lexicalWeight: variant.tuning.lexicalWeight)
-            var best: [URL: SemanticHit] = [:]
-            for hit in found + byTitle where hit.score > best[hit.url]?.score ?? -.infinity { best[hit.url] = hit }
-            return best.values.sorted { $0.score > $1.score }
+            index.search(vector, text: text, limit: 10, centered: variant.centered, lexicalWeight: variant.tuning.lexicalWeight)
         }
         var result = Result()
         for query in embedded.queries {
