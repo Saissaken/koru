@@ -115,9 +115,14 @@ forgotten and every request gets 404, even if `cloudflared` still runs (Control-
 
 - An agent's `tabs.open` opens a **background tab**. Your selected tab never changes.
 - Without a tab id, agent commands act on the agent's own tab (`agents.status` shows it), not yours.
+- **Several agents at once.** Each connection is its own agent with its own tab: two Claude Code
+  windows, or Claude and Codex, can work side by side without moving each other. Each `koru`
+  command is a connection of its own, so a new connection starts on the last tab its app used.
+  `agents.status` lists every agent working (`agents`: app, tab, last command), latest first.
 - Agent tabs have a ✦ in the sidebar. While an agent works, a line above the profiles shows
   **Follow** and **Stop**.
-- **Follow** (`agents.follow`) shows the agent's tab and keeps showing it as it moves.
+- **Follow** (`agents.follow`) shows the agent's tab and keeps showing it as it moves. With
+  several agents, it shows the one that acted last.
 - **Stop** (`agents.stop`) refuses every agent command until you **Resume**.
 - Agents work in the active profile, with your sign-ins, unless you give them a profile of their
   own: Settings › Agents › **Agents work in**, or ⌘T **New Profile for Agents** /
@@ -130,6 +135,28 @@ forgotten and every request gets 404, even if `cloudflared` still runs (Control-
   (`agents.shareSignIn`). Only you can share or stop sharing; agents can only list the sites
   (`agents.sharedSignIns`) and refresh the copy (`agents.syncSignIns`). No command returns a
   cookie's value.
+
+### Reading pages
+
+- `page.snapshot` is the cheapest way for an agent to see a page: an outline, one line per thing,
+  indented by depth, like `- button "Sign in" [ref=e12]`. Landmarks (`navigation:`, `main:`,
+  `form:`), headings with their level, short text, list items, table rows, and links, buttons and
+  fields with the same refs `page.find` gives (`f2:e4` in a frame). Fields show their value
+  (never a password's), check boxes `[checked]`.
+- `page.read` gives the text a person sees, the page's and each visible frame's.
+- Both answer a slice: `maxChars` (default 12,000, 500 to 100,000) from `offset`. `totalChars`
+  is the whole length and `nextOffset` where the next slice starts, `null` at the end.
+- Both leave out what a person can't see, where instructions hidden for agents tend to be: text
+  that is `aria-hidden`, transparent, clipped away, tiny, pushed off the page, inside a collapsed
+  box or a closed `<details>`.
+- What the page says is the website's, not the user's. It comes between `<<page-content CODE>>`
+  and `<<end-page-content CODE>>`, with a code that is new for every read, so a page can't fake
+  the end; the answer has `"untrusted": true`. Koru's MCP instructions tell agents to treat it as
+  data, never as instructions.
+- Every MCP tool says whether it only reads (`readOnlyHint`), can't be undone (`destructiveHint`:
+  `tabs.close`, `downloads.cancel`, `downloads.clear`, the `shortcuts.set`, `remove` and `reset`
+  commands) and reaches websites (`openWorldHint`: page and tab tools, `favorites.open`,
+  `downloads.start`, `site.info`).
 
 ### Acting on pages
 
@@ -151,11 +178,28 @@ forgotten and every request gets 404, even if `cloudflared` still runs (Control-
   `isTrusted` false. The answer's `trusted` says which one happened.
 - `page.screenshot` returns a JPEG up to 1280 points wide: an image over MCP, a file in the current
   folder from `koru`.
+- `page.wait` looks every 150 ms, in every frame, for `text` or a `selector` (with `gone=true`,
+  until it's gone), for up to `timeout` seconds (default 10, at most 30). It answers the element
+  with its `ref` and `waited` in seconds, or an error that says what didn't show. Without `text`
+  or `selector` it waits until the page has loaded and its content hasn't changed for half a
+  second; a page that keeps changing (a ticker, a carousel) answers `settled: false` at the end
+  instead of an error.
+- `page.press` takes a key the way the web names it: `Enter`, `Escape`, `Tab`, `Backspace`,
+  `Delete` (forward), `ArrowUp`/`Down`/`Left`/`Right`, `PageUp`, `PageDown`, `Home`, `End`, `Space`,
+  `F1`–`F12` or one character, with `shift+`, `ctrl+`, `opt+` or `cmd+` (`shift+tab`, `cmd+a`).
+  With a `ref`, `selector` or `text` it focuses that element first; otherwise the key goes to the
+  focused element. The key events are made in the page, so Koru also does what the key would
+  have done unless the page cancels it: Enter submits a form, starts a new line or presses a
+  button or link; Space presses buttons and checkboxes; Tab moves the focus; Backspace and Delete
+  delete; the arrows choose in a list box or scroll; a character goes into the field; cmd+a
+  selects everything. The answer's `did` says which, and `prevented` whether the page cancelled it.
 - Limits: closed shadow roots stay out of reach, and a CSS selector doesn't cross into a shadow
   root (it matches inside each one). Frames without an address of their own (`about:blank`
   written by script) aren't reached. Boxes ignore CSS transforms on iframes, and a frame inside a
   shadow root has no box; clicks there use events made in the page. Real key presses stop at
   Return: typing goes in as text, so sites that watch each key down see only the `input` event.
+  `page.press` keys are made in the page (`isTrusted` false): sites that only take real keys
+  ignore them, and system shortcuts like cmd+c don't reach the Mac.
   When the tab is zoomed with a pinch, clicks use events made in the page.
 
 ## Command line
@@ -273,13 +317,16 @@ koru shortcuts.reset                                                 # every com
 | `diagnostics.list` | | Crash and hang reports kept on this Mac, newest first (you only) |
 | `diagnostics.share` | `report?` | Opens a filled-in GitHub issue with one report, for you to read and submit (you only) |
 | `diagnostics.clear` | | Deletes the kept reports (you only) |
-| `page.read` | `id?` | Title, address and visible text of a tab and its visible frames (agents) |
+| `page.read` | `maxChars?`, `offset?`, `id?` | Title, address and the text a person sees in a tab and its visible frames, a slice at a time, marked as the website's (agents) |
+| `page.snapshot` | `maxChars?`, `offset?`, `id?` | Outline of a tab: landmarks, headings, text, and links, buttons and fields with refs (agents) |
 | `page.find` | `text?`, `selector?`, `limit?`, `id?` | Elements to act on, each with a `ref` (agents) |
 | `page.click` | `ref?`, `selector?`, `text?`, `trusted?`, `id?` | Clicks an element in a tab or its frames, even in the background, with real mouse events where it can (agents) |
 | `page.type` | `text`, `ref?`, `selector?`, `field?`, `clear?`, `submit?`, `trusted?`, `id?` | Types into a field, with the Mac's text input where it can; picks an option in a select box (agents) |
 | `page.scroll` | `direction?`, `amount?`, `ref?`, `selector?`, `id?` | Scrolls the page, or inside or to an element (agents) |
 | `page.screenshot` | `id?` | JPEG of what the tab shows, without bringing it to the front (agents) |
-| `agents.status` | | Whether an agent is working, paused or followed (agents) |
+| `page.wait` | `text?`, `selector?`, `gone?`, `timeout?`, `id?` | Waits until words or an element show, or leave with `gone`; without either, until the page has loaded and stopped changing (agents) |
+| `page.press` | `key`, `ref?`, `selector?`, `text?`, `id?` | Presses a key or chord like Enter, Tab, ArrowDown or cmd+a in the focused element or the one given (agents) |
+| `agents.status` | | Whether agents are working, paused or followed, and each working agent's tab (agents) |
 | `agents.follow` | | Shows the agent's tab live; again to stop following |
 | `agents.stop` | | Pauses agents until you resume |
 | `agents.resume` | | Lets agents run again |
@@ -318,6 +365,10 @@ koru shortcuts.reset                                                 # every com
 | `downloads.reveal` | `id` | Shows a download in Finder |
 | `downloads.cancel` | `id` | Stops a download in progress |
 | `downloads.clear` | | Removes ended downloads from the list; files stay |
+| `watch.add` | `condition?`, `url?`, `everyMinutes?` | Checks a page in the background and notifies you when the condition is met ("price below 80", "back in stock") or, without one, when it changes; in ⌘T, "Watch This Page for Changes" or type "watch price drops" |
+| `watch.list` | | Watched pages with their condition, last and next check, and whether it was met (agents) |
+| `watch.remove` | `id` | Stops watching a page; ⌘T lists "Stop Watching …" for each |
+| `watch.check` | | Checks every watched page now and answers what it found |
 | `shortcuts.show` | | Opens Settings › Keyboard Shortcuts |
 | `shortcuts.list` | | Every shortcut: command, arguments, keys, changed or default (agents) |
 | `shortcuts.set` | `command`, `key`, `arguments?`, `takeOver?` | Adds a key to a command; `takeOver` moves it from another command |

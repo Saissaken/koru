@@ -1,0 +1,2 @@
+- New: Agents see a page as a short outline with buttons and fields to act on, using far fewer tokens than a screenshot.
+- Improved: Agents read long pages a slice at a time, skip text hidden from you, and are told the page's words are the website's, not yours.
