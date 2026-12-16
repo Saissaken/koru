@@ -1,0 +1,245 @@
+#if DEBUG
+import AppKit
+import BrowserCore
+import Foundation
+
+/// Launch with `-Walkthrough YES` to tour the main features at a person's pace, so a screen
+/// recording of the run shows what Koru does. `.github/workflows/walkthrough.yml` records it before
+/// a stable release and puts the video on the release.
+///
+/// It is also an end to end test: every scene checks what it shows. A scene that fails is reported
+/// and the tour goes on, so one broken feature doesn't cut the video short. The app exits with 1
+/// when any scene failed.
+///
+/// Each scene prints `WALKTHROUGH-SCENE <unix time> | <title> | <detail>`. The workflow turns those
+/// lines into titles and chapters on the video.
+@MainActor
+enum Walkthrough {
+    static var isRequested: Bool { UserDefaults.standard.bool(forKey: "Walkthrough") }
+
+    struct Scene {
+        let title: String
+        let detail: String
+        let play: @MainActor (BrowserModel) async throws -> Void
+    }
+
+    static func run(model: BrowserModel) {
+        Task { @MainActor in
+            fitWindowToScreen()
+            try? await pause(2)
+            var failed: [String] = []
+            for scene in scenes {
+                SmokeTest.say("WALKTHROUGH-SCENE \(Date().timeIntervalSince1970) | \(scene.title) | \(scene.detail)")
+                do {
+                    try await scene.play(model)
+                } catch {
+                    failed.append(scene.title)
+                    SmokeTest.say("  ✗ \(scene.title): \(error)")
+                }
+                model.dismissCommandBar()
+                try? await pause(1.5)
+            }
+            SmokeTest.say("WALKTHROUGH-END \(Date().timeIntervalSince1970)")
+            if failed.isEmpty {
+                SmokeTest.say("WALKTHROUGH OK: \(scenes.count) scenes")
+                exit(0)
+            }
+            SmokeTest.say("WALKTHROUGH FAILED: \(failed.count) of \(scenes.count) scenes (\(failed.joined(separator: ", ")))")
+            exit(1)
+        }
+    }
+
+    // MARK: The tour
+
+    static let scenes: [Scene] = [
+        Scene(title: "Start with ⌘T", detail: "One bar for addresses, searches, tabs and commands") { model in
+            try SmokeTest.expect(model.commandBar != nil, "first launch opens the command bar")
+            try await pause(1.5)
+            try await typeInCommandBar(model, "wikipedia.org")
+            try await waitForPage(model, titled: "Wikipedia")
+            try await scroll(model)
+        },
+        Scene(title: "Search as you type", detail: "Your search engine, without leaving the keyboard") { model in
+            model.newTab()
+            try await typeInCommandBar(model, "how do web browsers work")
+            try await waitForLoad(model)
+            try await pause(2)
+        },
+        Scene(title: "Tabs in the sidebar", detail: "Vertical tabs that stay out of the way") { model in
+            try await open(model, "https://www.apple.com/macos/")
+            try await open(model, "https://github.com/Saissaken/koru")
+            for _ in 0..<3 {
+                try await model.run(CommandInvocation(.tabsPrevious))
+                try await pause(1.2)
+            }
+            try await model.run(CommandInvocation(.tabsSelectPosition, ["position": .integer(9)]))
+            try await pause(1.5)
+        },
+        Scene(title: "Split view", detail: "Two tabs side by side") { model in
+            try await model.run(CommandInvocation(.splitOpen))
+            try await pause(3)
+            try await model.run(CommandInvocation(.splitSwap))
+            try await pause(2)
+            try await model.run(CommandInvocation(.splitClose))
+            try await pause(1)
+        },
+        Scene(title: "Everything is a command", detail: "Type what you want: every action is in ⌘T") { model in
+            model.newTab()
+            try await typeInCommandBar(model, "dark pages", submit: false)
+            try await pause(2.5)
+            model.dismissCommandBar()
+            try await model.run(CommandInvocation(.darkPagesToggleForSite))
+            try await pause(3)
+            try await model.run(CommandInvocation(.darkPagesToggleForSite))
+            try await pause(1.5)
+        },
+        Scene(title: "Find, zoom and favorites", detail: "The basics, all from the keyboard") { model in
+            try await model.run(CommandInvocation(.pageFindText, ["text": .string("browser")]))
+            try await pause(2.5)
+            hideFindBar()
+            try await model.run(CommandInvocation(.pageZoomIn))
+            try await pause(1)
+            try await model.run(CommandInvocation(.pageZoomIn))
+            try await pause(1.5)
+            try await model.run(CommandInvocation(.pageActualSize))
+            try await model.run(CommandInvocation(.favoritesToggle))
+            try await pause(2)
+        },
+        Scene(title: "Know who you're talking to", detail: "The lock shows the connection and the certificate") { model in
+            try await model.run(CommandInvocation(.siteInfo))
+            try SmokeTest.expect(model.isSiteInfoShown, "site info shows its popover")
+            try await pause(3.5)
+            model.isSiteInfoShown = false
+        },
+        Scene(title: "Private by default", detail: "Ads, trackers and cookie banners blocked") { model in
+            try await open(model, "https://www.theverge.com")
+            try await scroll(model)
+            let status = try await model.run(CommandInvocation(.adblockStatus)).text
+            SmokeTest.say("    ad blocker: \(status.prefix(200))")
+        },
+        Scene(title: "Private windows", detail: "Nothing kept after you close it") { model in
+            try await model.run(CommandInvocation(.privateOpen))
+            try await pause(1.5)
+            try await typeInCommandBar(model, "duckduckgo.com")
+            try await pause(3)
+            try await model.run(CommandInvocation(.privateClose))
+            try await pause(1)
+        },
+        Scene(title: "Profiles", detail: "Work and personal, each with its own sign-ins") { model in
+            try await model.run(CommandInvocation(.profilesNew, ["name": .string("Work")]))
+            try await pause(1.5)
+            try await open(model, "https://news.ycombinator.com")
+            try await pause(2)
+            try await model.run(CommandInvocation(.profilesSwitchPosition, ["position": .integer(1)]))
+            try await pause(2)
+        },
+        Scene(title: "Agents can browse with you", detail: "Connect an AI over MCP: it works in its own tabs") { model in
+            let agent = CommandSource.agent("Walkthrough")
+            try await model.run(CommandInvocation(.tabsOpen, ["text": .string("https://en.wikipedia.org/wiki/Special:Search"), "newTab": .boolean(true)]), from: agent)
+            try await model.run(CommandInvocation(.agentsFollow))
+            try await pause(2.5)
+            try await model.run(CommandInvocation(.pageType, ["text": .string("Koru"), "selector": .string("input[name=search]")]), from: agent)
+            try await pause(1.5)
+            try await model.run(CommandInvocation(.pagePress, ["key": .string("Enter")]), from: agent)
+            try await pause(3)
+            let text = try await model.run(CommandInvocation(.pageRead), from: agent).text
+            try SmokeTest.expect(text.contains("Koru"), "the agent searched and read the page")
+            try await model.run(CommandInvocation(.agentsFollow))
+            try await pause(1)
+        },
+        Scene(title: "Downloads", detail: "Progress in the sidebar and the Dock") { model in
+            try await model.run(CommandInvocation(.downloadsStart, ["url": .string("https://www.w3.org/WAI/WCAG21/working-examples/pdf-table/table.pdf")]))
+            try await model.run(CommandInvocation(.downloadsShow))
+            try await pause(3)
+            model.showDownloads(false)
+        },
+        Scene(title: "Make it yours", detail: "Settings, shortcuts and the sidebar on either side") { model in
+            try await model.run(CommandInvocation(.sidebarSwitchSide))
+            try await pause(2)
+            try await model.run(CommandInvocation(.sidebarSwitchSide))
+            try await pause(1)
+            try await model.run(CommandInvocation(.settingsOpen, ["pane": .string("general")]))
+            try await pause(2.5)
+            try await model.run(CommandInvocation(.settingsOpen, ["pane": .string("shortcuts")]))
+            try await pause(2.5)
+            closeSettings()
+        },
+        Scene(title: "What's new", detail: "Every update tells you what changed") { model in
+            try await model.run(CommandInvocation(.appWhatsNew))
+            try await pause(4)
+            model.dismissWhatsNew()
+            try await pause(1)
+        },
+    ]
+
+    // MARK: Helpers
+
+    static func pause(_ seconds: Double) async throws {
+        try await Task.sleep(for: .milliseconds(Int(seconds * 1000)))
+    }
+
+    /// Types into the focused command bar a key at a time, as a person would, then presses Enter.
+    /// Without keyboard focus (a window that isn't key) it runs the first suggestion directly.
+    static func typeInCommandBar(_ model: BrowserModel, _ text: String, submit: Bool = true) async throws {
+        if model.commandBar == nil { model.newTab() }
+        try await pause(0.6)
+        let field = NSApp.windows.lazy.compactMap { $0.firstResponder as? NSTextView }.first
+        for character in text {
+            field?.insertText(String(character), replacementRange: NSRange(location: NSNotFound, length: 0))
+            try await pause(Double.random(in: 0.05...0.11))
+        }
+        try await pause(0.8)
+        guard submit else { return }
+        guard let first = model.suggestions(for: text).first else { return try SmokeTest.expect(false, "suggestions for \(text)") }
+        model.perform(first)
+    }
+
+    static func open(_ model: BrowserModel, _ address: String) async throws {
+        try await model.run(CommandInvocation(.tabsOpen, ["text": .string(address), "newTab": .boolean(true)]))
+        try await waitForLoad(model)
+        try await pause(2)
+    }
+
+    static func waitForLoad(_ model: BrowserModel) async throws {
+        try await SmokeTest.waitUntil("the page loads", timeout: .seconds(20)) {
+            model.tabs.selectedID.flatMap(model.state(of:))?.isLoading == false
+        }
+    }
+
+    static func waitForPage(_ model: BrowserModel, titled title: String) async throws {
+        try await SmokeTest.waitUntil("\(title) loads", timeout: .seconds(20)) {
+            model.tabs.selected?.displayTitle.contains(title) == true
+        }
+        try await pause(1.5)
+    }
+
+    /// A slow scroll down and back, so the page is seen moving.
+    static func scroll(_ model: BrowserModel) async throws {
+        for direction in ["down", "down", "up"] {
+            _ = try? await model.selectedPage?.webView.evaluateJavaScript(
+                "window.scrollBy({top: \(direction == "down" ? 450 : -900), behavior: 'smooth'})")
+            try await pause(1.4)
+        }
+    }
+
+    /// The browser window fills most of the screen, centered, so the recording is the browser.
+    static func fitWindowToScreen() {
+        guard let window = NSApp.windows.first(where: { $0.windowController is BrowserWindowController }),
+              let screen = window.screen ?? NSScreen.main else { return }
+        let visible = screen.visibleFrame
+        window.setFrame(visible.insetBy(dx: visible.width * 0.04, dy: visible.height * 0.05), display: true, animate: false)
+        window.makeKeyAndOrderFront(nil)
+        SmokeTest.say("WALKTHROUGH-SCREEN \(Int(screen.frame.width))x\(Int(screen.frame.height)) window \(window.frame)")
+    }
+
+    static func hideFindBar() {
+        let item = NSMenuItem()
+        item.tag = NSTextFinder.Action.hideFindInterface.rawValue
+        NSApp.sendAction(#selector(NSResponder.performTextFinderAction(_:)), to: nil, from: item)
+    }
+
+    static func closeSettings() {
+        NSApp.windows.first { $0.isVisible && !($0.windowController is BrowserWindowController) && $0.title.localizedCaseInsensitiveContains("settings") }?.close()
+    }
+}
+#endif
