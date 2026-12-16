@@ -26,6 +26,7 @@ extension BrowserModel {
             agent.record(client)
             if let result = try await runForAgent(invocation) { return result }
         }
+        if let feature = features.first(where: { $0.commandIDs.contains(descriptor.id) }) { return try await feature.run(invocation) }
         if let handler = commandHandlers[descriptor.id] { return try await handler(invocation) }
         return try await runBuiltIn(invocation)
     }

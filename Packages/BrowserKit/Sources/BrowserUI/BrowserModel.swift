@@ -41,7 +41,7 @@ public final class BrowserModel {
     @ObservationIgnored let seenNotesStore: JSONFileStore<[String]>
 
     @ObservationIgnored private var sessions: [Profile.ID: ProfileSession] = [:]
-    @ObservationIgnored private let directory: URL
+    @ObservationIgnored let directory: URL
     @ObservationIgnored private let profilesStore: JSONFileStore<ProfileList>
     @ObservationIgnored private let settingsStore: JSONFileStore<BrowserSettings>
     @ObservationIgnored private var hibernationTask: Task<Void, Never>?
@@ -62,6 +62,7 @@ public final class BrowserModel {
             Self.migrateSingleSession(in: storageDirectory, to: profileDirectory(profiles.activeID))
         }
         startHibernation()
+        for feature in features { feature.attach(to: self) }
     }
 
     // MARK: Features
@@ -74,10 +75,10 @@ public final class BrowserModel {
         settings.features[feature.id] = on
     }
 
-    private var enabledFeatures: [any BrowserFeature] { features.filter(isEnabled) }
+    private var enabledFeatures: [any BrowserFeature] { features.filter { isEnabled($0) } }
 
     /// Reinstalls the features that are on into every open profile.
-    private func applyFeatures() {
+    func applyFeatures() {
         let enabled = enabledFeatures
         for session in sessions.values {
             Task { await session.install(enabled) }
@@ -319,4 +320,24 @@ public struct CommandBarState: Equatable, Sendable {
 
     public var mode: Mode
     public var initialText: String
+}
+
+// MARK: - What features may ask of the browser
+
+extension BrowserModel: FeatureHost {
+    public func isEnabled(featureID: String) -> Bool {
+        features.first { $0.id == featureID }.map { isEnabled($0) } ?? false
+    }
+
+    public var currentURL: URL? { tabs.selected?.url }
+
+    public func reloadCurrentPage() { selectedPage?.reload() }
+
+    public func reinstallFeatures() { applyFeatures() }
+
+    public func storageDirectory(featureID: String) -> URL {
+        let url = directory.appendingPathComponent("Features", isDirectory: true).appendingPathComponent(featureID, isDirectory: true)
+        try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        return url
+    }
 }

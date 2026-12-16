@@ -56,6 +56,9 @@ extension CommandID {
     public static let agentsDisconnect: CommandID = "agents.disconnect"
     // App
     public static let appWhatsNew: CommandID = "app.whatsNew"
+    // Ad blocker
+    public static let adblockToggleForSite: CommandID = "adblock.toggleForSite"
+    public static let adblockStatus: CommandID = "adblock.status"
     // Help
     public static let commandsList: CommandID = "commands.list"
 }
@@ -162,6 +165,14 @@ extension CommandCatalog {
         // App
         .init(.appWhatsNew, title: "What's New", summary: "Shows what this version of Koru brings, and returns it as text.",
               keywords: ["release notes", "changelog", "version", "update"], symbol: "sparkles.rectangle.stack"),
+        // Ad blocker
+        .init(.adblockToggleForSite, title: "Block or Allow Ads on This Site", summary: "Turns ad blocking off or on for a site. Default: the current site, the opposite of now.",
+              keywords: ["adblock", "ads", "trackers", "allow", "whitelist", "broken"],
+              arguments: [.init("site", required: false, summary: "A site like example.com. Default: the current page's site."),
+                          .init("enabled", .boolean, required: false, summary: "Block ads on it. Default: the opposite of now.")],
+              symbol: "shield.lefthalf.filled", availableToAgents: false),
+        .init(.adblockStatus, title: "Ad Blocker Status", summary: "Whether ads are blocked, on the current site and overall, with the lists and the allowed sites.",
+              keywords: ["adblock", "ads"], symbol: "shield", showsInCommandBar: false),
         // Help
         .init(.commandsList, title: "List Commands", summary: "Lists every command with its arguments.", symbol: "command",
               showsInCommandBar: false),
