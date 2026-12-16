@@ -19998,6 +19998,9 @@
         }
       }
     },
+    "Opened despite an invalid certificate" : {
+
+    },
     "Opens a new GitHub issue with this report, for you to read and submit" : {
 
     },
@@ -33767,6 +33770,12 @@
         }
       }
     },
+    "Visit Anyway" : {
+
+    },
+    "Visit Site Anyway" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
     "Wait on Page" : {
       "comment" : "A command's name in menus and the command bar.",
       "localizations" : {
@@ -34904,6 +34913,9 @@
           }
         }
       }
+    },
+    "You chose Visit Anyway until Koru quits. Someone may be reading or changing this page. Don't enter passwords or card numbers." : {
+
     },
     "You'll be signed out of sites in this profile. Other profiles keep theirs." : {
       "localizations" : {
