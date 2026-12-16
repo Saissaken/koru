@@ -46,7 +46,7 @@ site=mail.google.com` (or `permissions.set`, `profiles.switch`, `downloads.open`
 commands they may run themselves (`CommandCatalog.agentMayChangeKeys`, checked in
 `BrowserModel+Agents.swift`; test in `ShortcutsTests`).
 
-**SC-1 · The Sparkle private key was a plain repository secret · Fixed (owner deleted the old secret).**
+**SC-1 · The Sparkle private key was a plain repository secret · Fixed; the old repository secret is still to be deleted by the owner.**
 `release.yml` reads `secrets.SPARKLE_ED_PRIVATE_KEY` with no GitHub Environment. GitHub runs a
 pushed branch's own workflow files on `push`, so any branch with `on: push` and
 `echo $KEY | curl …` gets the key without a pull request or a merge. With it and push access
