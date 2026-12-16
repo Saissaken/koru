@@ -15,7 +15,7 @@ struct CoreBenchmark {
 /// Names start with `core.` and match the flow names in docs/PERFORMANCE.md.
 enum CoreBenchmarks {
     static var all: [CoreBenchmark] {
-        commandBar + semantic + tabs + session + adBlock + commands
+        commandBar + semantic + tabs + session + adBlock + commands + cookieBanners
     }
 
     // MARK: Fixtures
@@ -189,6 +189,28 @@ enum CoreBenchmarks {
                 _ = catalog.entries { descriptor in [CommandChoice(.string("a"), title: descriptor.title)] }
             },
             CoreBenchmark(name: "core.mcp.toolsList.100", iterations: 50) { _ = server.receive(listTools) },
+        ]
+    }
+
+    // MARK: Cookie banners
+
+    /// The bundled Autoconsent rules, read from the checkout like the tests do.
+    static let cookieBannerRulesData: Data? = try? Data(contentsOf: URL(fileURLWithPath: #filePath)
+        .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        .appendingPathComponent("BrowserKit/Sources/CookieBanners/Resources/autoconsent-rules.json"))
+
+    /// Every frame of every page asks for its rules; loading them happens once a launch.
+    static var cookieBanners: [CoreBenchmark] {
+        guard let data = cookieBannerRulesData, let rules = try? CookieBannerRules(data: data) else { return [] }
+        let urls = hosts.map { "https://\($0)/some/page?id=1" }
+        return [
+            CoreBenchmark(name: "core.cookieBanners.rules.load", iterations: 10) { _ = try? CookieBannerRules(data: data) },
+            CoreBenchmark(name: "core.cookieBanners.rules.mainFrame.15", iterations: 30) {
+                for url in urls { _ = rules.json(url: url, mainFrame: true) }
+            },
+            CoreBenchmark(name: "core.cookieBanners.rules.frame.15", iterations: 30) {
+                for url in urls { _ = rules.json(url: url, mainFrame: false) }
+            },
         ]
     }
 }

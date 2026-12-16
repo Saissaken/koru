@@ -1,1 +1,0 @@
-- New: Agents can press keys (Enter, Tab, arrows, shortcuts) and wait for something to show on a page.

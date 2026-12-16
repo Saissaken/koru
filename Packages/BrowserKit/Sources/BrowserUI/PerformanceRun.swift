@@ -67,6 +67,7 @@ enum PerformanceRun {
         defer { site.stop() }
         try await measurePageLoads(model, site, recorder)
         try await measureCommandBar(model, site, recorder)
+        try await measureNewTabCost(model, site, recorder)
         try await measureTabSwitch(model, recorder)
         try await measureMemoryAndHibernation(model, site, recorder)
         try await measureProfileSwitch(model, site, recorder)
@@ -130,6 +131,39 @@ enum PerformanceRun {
         }
         model.dismissCommandBar()
         recorder.record("app.commandBar.keystroke", keystrokes)
+    }
+
+    /// New tab with a page, then the same with every feature off, with each feature off in turn,
+    /// and with the sidebar hidden.
+    /// The differences say what features and the sidebar add to every new tab (docs/PERFORMANCE.md).
+    private static func measureNewTabCost(_ model: BrowserModel, _ site: LocalSite, _ recorder: Recorder) async throws {
+        recorder.record("app.tab.new.toLoaded", try await openAndClose(model, site, from: 300))
+
+        let variants = featureVariants(model)
+        for (index, variant) in variants.enumerated() where !variant.suffix.isEmpty {
+            await model.session.install(variant.features)
+            recorder.record("app.tab.new.toLoaded\(variant.suffix)", try await openAndClose(model, site, from: 400 + index * 10))
+        }
+        await model.session.install(variants[0].features)
+
+        model.settings.isSidebarVisible = false
+        await settle()
+        recorder.record("app.tab.new.toLoaded.sidebarHidden", try await openAndClose(model, site, from: 340))
+        model.settings.isSidebarVisible = true
+        await settle()
+    }
+
+    /// Ten new tabs, each timed until its page loads, closed again so later flows see the same tabs.
+    private static func openAndClose(_ model: BrowserModel, _ site: LocalSite, from first: Int) async throws -> [Double] {
+        var samples: [Double] = []
+        var opened: [Tab.ID] = []
+        for number in first..<first + 10 {
+            samples.append(try await time("tab.new") { try await openTab(model, site, number) })
+            if let id = model.tabs.selectedID { opened.append(id) }
+        }
+        for id in opened { model.close(id) }
+        await settle()
+        return samples
     }
 
     /// Switch tab: between two loaded tabs, until the frame is drawn.
@@ -222,9 +256,7 @@ enum PerformanceRun {
     /// since scripts and rule lists apply from the next load. Same WebKit as Safari, so any gap
     /// between the variants is Koru's own cost (docs/audits/PERFORMANCE_AUDIT.md).
     private static func measurePageOverhead(_ model: BrowserModel, _ site: LocalSite, _ recorder: Recorder) async throws {
-        let enabled = model.features.filter { model.isEnabled($0) }
-        var variants: [(suffix: String, features: [any BrowserFeature])] = [("", enabled), (".featuresOff", [])]
-        variants += enabled.map { feature in (".without.\(feature.id)", enabled.filter { $0.id != feature.id }) }
+        let variants = featureVariants(model)
         for (index, variant) in variants.enumerated() {
             await model.session.install(variant.features)
             var dom: [Double] = []
@@ -247,7 +279,15 @@ enum PerformanceRun {
             recorder.record("app.page.script\(variant.suffix)", script)
             recorder.record("app.page.frames20.toLoaded\(variant.suffix)", frames)
         }
-        await model.session.install(enabled)
+        await model.session.install(variants[0].features)
+    }
+
+    /// The features that are on (no suffix), none (`.featuresOff`), and each one off in turn
+    /// (`.without.<id>`): the gaps between a flow's variants are what features cost it.
+    private static func featureVariants(_ model: BrowserModel) -> [(suffix: String, features: [any BrowserFeature])] {
+        let enabled = model.features.filter { model.isEnabled($0) }
+        return [("", enabled), (".featuresOff", [])]
+            + enabled.map { feature in (".without.\(feature.id)", enabled.filter { $0.id != feature.id }) }
     }
 
     private static func selectedTab(_ model: BrowserModel) throws -> Tab.ID {
