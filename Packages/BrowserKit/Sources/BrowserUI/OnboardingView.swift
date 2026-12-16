@@ -461,10 +461,12 @@ private struct AgentsPage: View {
     }
 }
 
-/// The last choice, and the way back to this tour.
+/// The last choices, and the way back to this tour.
 private struct ReadyPage: View {
     @Bindable var model: BrowserModel
     let keys: String
+    /// macOS asks to confirm in its own dialog; the link goes away once you've been asked.
+    @State private var askedForDefault = false
 
     var body: some View {
         VStack(spacing: 28) {
@@ -479,6 +481,15 @@ private struct ReadyPage: View {
             .pickerStyle(.segmented)
             .labelsHidden()
             .frame(width: 280)
+            if !model.isDefaultBrowser && !askedForDefault {
+                Button("Make Koru Your Default Browser") {
+                    askedForDefault = true
+                    model.perform(CommandInvocation(.appMakeDefaultBrowser))
+                }
+                .buttonStyle(.link)
+                .transition(.opacity)
+            }
         }
+        .motion(Motion.standard, value: askedForDefault)
     }
 }

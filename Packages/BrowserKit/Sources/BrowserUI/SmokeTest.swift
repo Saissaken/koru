@@ -27,6 +27,10 @@ enum SmokeTest {
                 try checkWhatsNew(model: model)
                 try await checkOnboarding(model: model)
                 try await checkPageTools(model: model)
+                try await checkFindAndPDF(model: model)
+                try await checkPrivate(model: model)
+                try await checkHTTPSUpgrade(model: model)
+                try await checkDeveloper(model: model)
                 try await checkSiteSecurity(model: model)
                 try await checkWebCompatibility(model: model)
                 say("SMOKE OK")
@@ -479,61 +483,6 @@ enum SmokeTest {
     }
 
     /// Two tabs side by side: opened from ⌘T, swapped, focused, kept awake and closed.
-    /// Site permissions through their commands, and web notifications in a real page.
-    private static func checkPermissions(model: BrowserModel) async throws {
-        WebNotificationCenter.shared.deliversToSystem = false
-        let before = model.tabs.selectedID
-        try await model.run(CommandInvocation(.tabsOpen, ["text": .string("example.com"), "newTab": .boolean(true)]))
-        guard let tab = model.tabs.selectedID, tab != before else { return try expect(false, "a tab for permissions") }
-        let page = model.page(for: tab)
-        try await waitUntil("example.com loads for permissions") { page.state.title == "Example Domain" && !page.state.isLoading }
-        try expect(model.currentPermissionSite == "example.com", "the current site is example.com (\(model.currentPermissionSite ?? "none"))")
-        let polyfill = await page.pageValue("return typeof Notification + ' ' + Notification.permission")
-        try expect(polyfill == "function default", "pages get Notification, asking by default (\(polyfill ?? "nil"))")
-
-        func run(_ arguments: [String: CommandValue]) async throws {
-            try await model.run(CommandInvocation(.permissionsSet, arguments))
-        }
-        try await run(["permission": .string("notifications"), "decision": .string("allow")])
-        try expect(model.sitePermissions.decision(.notifications, for: "example.com") == .allow, "permissions.set allows notifications")
-        page.reload()
-        try await waitUntil("the page reloads") { !page.state.isLoading }
-        try await Task.sleep(for: .milliseconds(300))
-        let granted = await page.pageValue("return Notification.permission")
-        try expect(granted == "granted", "an allowed site sees granted (\(granted ?? "nil"))")
-        let shown = await page.pageValue("""
-            return await new Promise((resolve) => {
-              const n = new Notification('Hello', { body: 'From the smoke test' });
-              n.onshow = () => resolve('shown'); n.onerror = () => resolve('error');
-              setTimeout(() => resolve('timeout'), 5000);
-            })
-            """)
-        try expect(shown == "shown" && WebNotificationCenter.shared.posted.last?.title == "Hello", "an allowed site shows a notification (\(shown ?? "nil"))")
-
-        try await run(["permission": .string("notifications")])
-        try expect(model.sitePermissions.decision(.notifications, for: "example.com") == .deny, "permissions.set without a decision toggles to blocked")
-        let denied = await page.pageValue("return await Notification.requestPermission()")
-        try expect(denied == "denied", "a blocked site is refused without a prompt (\(denied ?? "nil"))")
-
-        let hidden = PermissionRequest(site: "meet.example", permissions: [.camera, .microphone], isVisible: false)
-        let refused = await model.session.decide(hidden, in: page.webView)
-        try expect(!refused, "a page that isn't on screen is refused without a prompt")
-        try await run(["permission": .string("camera"), "decision": .string("allow"), "site": .string("meet.example")])
-        try await run(["permission": .string("microphone"), "decision": .string("allow"), "site": .string("meet.example")])
-        let allowed = await model.session.decide(hidden, in: page.webView)
-        try expect(allowed, "a remembered allow applies without a prompt")
-
-        let listed = try await model.run(CommandInvocation(.permissionsList)).text
-        try expect(listed.contains("meet.example") && listed.contains("example.com"), "permissions.list shows the sites")
-        try await model.run(CommandInvocation(.permissionsReset, ["site": .string("meet.example")]))
-        try await model.run(CommandInvocation(.permissionsReset))
-        try expect(model.sitePermissions.siteNames.isEmpty, "permissions.reset forgets a site")
-        try expect(model.suggestions(for: "allow camera").contains { $0.id.hasPrefix("command:permissions.set") }, "⌘T allows the camera on this site")
-
-        model.close(tab)
-        if let before { model.select(before) }
-    }
-
     private static func checkSplit(model: BrowserModel) async throws {
         guard model.tabs.tabs.count >= 2, let first = model.tabs.selectedID else { return try expect(false, "two tabs are open for the split") }
         let count = model.tabs.tabs.count
@@ -932,7 +881,7 @@ enum SmokeTest {
     }
 
     /// Types into the command bar and presses Enter on the first suggestion, as a person would.
-    private static func perform(_ model: BrowserModel, _ text: String, expecting kind: String) throws {
+    static func perform(_ model: BrowserModel, _ text: String, expecting kind: String) throws {
         guard let first = model.suggestions(for: text).first else { return try expect(false, "suggestions for \(text)") }
         try expect(first.id.hasPrefix(kind + ":"), "\"\(text)\" suggests \(kind) first")
         model.perform(first)
@@ -1044,13 +993,13 @@ enum SmokeTest {
         model.close(id)
     }
 
-    private static func expect(_ condition: Bool, _ what: String) throws {
+    static func expect(_ condition: Bool, _ what: String) throws {
 
         say(condition ? "  ✓ \(what)" : "  ✗ \(what)")
         if !condition { throw Failure(description: what) }
     }
 
-    private static func waitUntil(_ what: String, timeout: Duration = .seconds(30), _ condition: () -> Bool) async throws {
+    static func waitUntil(_ what: String, timeout: Duration = .seconds(30), _ condition: () -> Bool) async throws {
         let deadline = ContinuousClock.now + timeout
         while !condition() {
             if ContinuousClock.now > deadline { try expect(false, what) }

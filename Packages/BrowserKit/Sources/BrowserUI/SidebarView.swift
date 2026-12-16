@@ -32,6 +32,7 @@ struct SidebarView: View {
                             isFavorite: model.isFavorite(tab.id),
                             isAgentTab: model.agent.tabs.contains(tab.id),
                             selection: selection,
+                            isPrivate: model.isPrivate,
                             select: { model.select(tab.id) },
                             close: { model.close(tab.id) },
                             toggleFavorite: {
@@ -72,6 +73,8 @@ struct SidebarView: View {
         .padding(.bottom, 8)
         .frame(width: BrowserLayoutView.sidebarWidth)
         .frame(maxHeight: .infinity, alignment: .top)
+        // Private browsing tints the sidebar, so it's clear at a glance.
+        .background { if model.isPrivate { Color.indigo.opacity(0.1).ignoresSafeArea() } }
         .motion(Motion.standard, value: model.whatsNew)
         .motion(Motion.standard, value: model.updateReady)
         .motion(Motion.standard, value: model.importOffer)

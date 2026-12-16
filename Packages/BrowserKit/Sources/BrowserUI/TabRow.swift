@@ -11,6 +11,7 @@ struct TabRow: View {
     var isAgentTab = false
     /// Shared by the rows so the selection slides from the old tab to the new one.
     var selection: Namespace.ID?
+    var isPrivate = false
     let select: () -> Void
     let close: () -> Void
     let toggleFavorite: () -> Void
@@ -100,7 +101,7 @@ struct TabRow: View {
         if state?.isLoading == true {
             ProgressView().controlSize(.mini).transition(.opacity)
         } else {
-            FaviconView(url: tab.url, size: 16).transition(.opacity)
+            FaviconView(url: tab.url, size: 16, keepsOnDisk: !isPrivate).transition(.opacity)
         }
     }
 }
