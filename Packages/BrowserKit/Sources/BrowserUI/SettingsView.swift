@@ -164,6 +164,20 @@ private struct SettingsPaneView: View {
             } footer: {
                 Footer("Used when what you type in the command bar isn't an address.")
             }
+            Section {
+                if model.isDefaultBrowser {
+                    Label("Koru is your default browser", systemImage: "checkmark.circle.fill")
+                        .foregroundStyle(.secondary)
+                } else {
+                    HStack {
+                        Text("Koru isn't your default browser")
+                        Spacer()
+                        Button("Make Default") { model.perform(CommandInvocation(.appMakeDefaultBrowser)) }
+                    }
+                }
+            } footer: {
+                Footer("Links from other apps open in your default browser. Also ⌘T \"Make Koru the Default Browser\".")
+            }
             BrowserIdentitySection(model: model)
 
             Section {
@@ -173,6 +187,14 @@ private struct SettingsPaneView: View {
                 ))
             } footer: {
                 Footer("Swipe left or right with two fingers on the trackpad to go back or forward.")
+            }
+            Section {
+                Toggle("Try HTTPS first for http:// addresses", isOn: Binding(
+                    get: { model.settings.upgradesToHTTPS },
+                    set: { model.perform(CommandInvocation(.settingsHTTPSUpgrade, ["enabled": .boolean($0)])) }
+                ))
+            } footer: {
+                Footer("If a site has no secure connection, it loads over HTTP until Koru quits.")
             }
             Section {
                 Toggle("Ask before quitting", isOn: Binding(

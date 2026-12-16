@@ -102,7 +102,7 @@ struct SiteInfoView: View {
 
     private func header(_ info: SiteInfo) -> some View {
         HStack(spacing: 10) {
-            FaviconView(url: info.url, size: 20)
+            FaviconView(url: info.url, size: 20, keepsOnDisk: !model.isPrivate)
             Text(info.host ?? info.url?.absoluteString ?? String(localized: "No page"))
                 .font(.headline)
                 .lineLimit(1)
