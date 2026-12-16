@@ -1,0 +1,116 @@
+import AppKit
+import BrowserCore
+import SwiftUI
+
+/// Settings › Extensions: what's installed, each one on or off, and ways to add more.
+/// Every button runs one of the feature's commands, so ⌘T, agents and the CLI can do the same.
+struct ExtensionsSettings: View {
+    let feature: ExtensionsFeature
+    @Bindable var state: ExtensionsState
+    @State private var webStoreText = ""
+
+    var body: some View {
+        Section {
+            if state.installed.extensions.isEmpty {
+                Text("No extensions yet.").foregroundStyle(.secondary)
+            }
+            ForEach(state.installed.extensions) { installed in
+                ExtensionRow(feature: feature, state: state, installed: installed)
+            }
+        } footer: {
+            note("Extensions run in every profile, each with its own data. Use one from ⌘T by typing its name.")
+        }
+
+        Section {
+            HStack {
+                TextField("Chrome Web Store link or id", text: $webStoreText)
+                    .textFieldStyle(.roundedBorder)
+                    .onSubmit(installFromStore)
+                Button("Install", action: installFromStore)
+                    .disabled(webStoreText.trimmingCharacters(in: .whitespaces).isEmpty || state.busy)
+            }
+            HStack {
+                if state.busy { ProgressView().controlSize(.small) }
+                if let message = state.message {
+                    Text(message).foregroundStyle(.red).font(.footnote)
+                }
+                Spacer()
+                Button("Open Chrome Web Store") { feature.openWebStore() }
+                Button("Install from File…") { feature.perform(CommandInvocation(.extensionsInstall)) }
+                    .disabled(state.busy)
+            }
+        } header: {
+            Text("Add an Extension")
+        } footer: {
+            note("On a Chrome Web Store page, ⌘T › Install Extension adds the extension you're looking at. A file can be a folder, a .zip or a .crx.")
+        }
+    }
+
+    private func installFromStore() {
+        let text = webStoreText.trimmingCharacters(in: .whitespaces)
+        guard !text.isEmpty else { return }
+        webStoreText = ""
+        feature.perform(CommandInvocation(.extensionsInstall, ["source": .string(text)]))
+    }
+
+    private func note(_ text: LocalizedStringKey) -> some View {
+        Text(text).font(.footnote).foregroundStyle(.secondary)
+    }
+}
+
+private struct ExtensionRow: View {
+    let feature: ExtensionsFeature
+    let state: ExtensionsState
+    let installed: InstalledExtension
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 10) {
+            icon
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 6) {
+                    Text(installed.name).fontWeight(.medium)
+                    Text(installed.version).foregroundStyle(.secondary).font(.caption)
+                }
+                if !installed.summary.isEmpty {
+                    Text(installed.summary).font(.caption).foregroundStyle(.secondary).lineLimit(2)
+                }
+                Text(installed.accessSummary).font(.caption).foregroundStyle(.secondary)
+                if let error = state.loadErrors[installed.id] {
+                    Text(error).font(.caption).foregroundStyle(.red)
+                }
+                HStack(spacing: 12) {
+                    if state.withOptions.contains(installed.id) {
+                        Button("Settings") { run(.extensionsOptions) }
+                    }
+                    Button("Remove", role: .destructive) { run(.extensionsRemove) }
+                }
+                .buttonStyle(.link)
+                .font(.caption)
+                .padding(.top, 2)
+            }
+            Spacer()
+            Toggle("", isOn: Binding(
+                get: { installed.isEnabled },
+                set: { on in feature.perform(CommandInvocation(.extensionsToggle, ["extension": .string(installed.id), "enabled": .boolean(on)])) }
+            ))
+            .labelsHidden()
+            .toggleStyle(.switch)
+        }
+        .padding(.vertical, 2)
+    }
+
+    @ViewBuilder private var icon: some View {
+        if let image = state.icons[installed.id] {
+            Image(nsImage: image).resizable().frame(width: 28, height: 28)
+        } else {
+            Image(systemName: "puzzlepiece.extension.fill")
+                .font(.system(size: 20))
+                .foregroundStyle(.secondary)
+                .frame(width: 28, height: 28)
+        }
+    }
+
+    private func run(_ id: CommandID) {
+        feature.perform(CommandInvocation(id, ["extension": .string(installed.id)]))
+    }
+}
