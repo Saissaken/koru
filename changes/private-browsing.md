@@ -1,1 +1,1 @@
-- New: Private windows. ⌘⇧N browses without history, saved tabs or cookies; closing it forgets everything, and agents can't see it.
+- New: Private browsing, like a temporary profile. Hover the profile icons and click the eye, or press ⌘⇧N: no history, no saved tabs or cookies, gone when you close it, and agents can't see it.

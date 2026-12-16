@@ -5,6 +5,8 @@ import SwiftUI
 /// While browsing privately, a "Private" badge takes their place.
 struct ProfileSwitcher: View {
     let model: BrowserModel
+    /// The private profile shows only while the pointer is over the switcher, so it stays out of the way.
+    @State private var hovering = false
 
     var body: some View {
         if model.isPrivate {
@@ -24,10 +26,18 @@ struct ProfileSwitcher: View {
                     isAgentProfile: profile.id == model.profiles.agentProfileID
                 ) { model.switchProfile(to: profile.id) }
             }
+            if hovering {
+                ProfileButton(symbol: "eye.slash", help: String(localized: "Private: nothing is saved, and it's gone when you close it (⇧⌘N)")) {
+                    model.perform(CommandInvocation(.privateOpen))
+                }
+                .transition(.opacity.combined(with: .scale(scale: 0.8)))
+            }
             Spacer(minLength: 0)
             ProfileButton(symbol: "plus", help: String(localized: "New Profile")) { model.addProfile() }
         }
         .frame(height: 30)
+        .contentShape(Rectangle())
+        .onHover { inside in withAnimation(.easeOut(duration: 0.15)) { hovering = inside } }
     }
 }
 

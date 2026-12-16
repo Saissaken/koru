@@ -202,8 +202,9 @@ Every feature is also a set of [commands](COMMANDS.md).
 
 ## Private browsing
 
-- ⌘⇧N, File › New Private Window or ⌘T **New Private Window** (`private.open`) turns the window
-  private. The sidebar is tinted and a **Private** badge takes the place of the profile icons.
+- Private works like a temporary profile: hover the profile icons at the foot of the sidebar and an
+  eye icon appears next to them; click it, or press ⌘⇧N (File › New Private Window, ⌘T **New Private
+  Window**, `private.open`), and the window turns private. The sidebar is tinted and a **Private** badge takes the place of the profile icons.
 - A private window has its own in-memory website data store (`WKWebsiteDataStore.nonPersistent()`):
   cookies, sign-ins and site data from your profiles aren't there, and its own never reach them.
 - Nothing is written to disk: no Session.json, no history, no Permissions.json, no site icons. Permission
