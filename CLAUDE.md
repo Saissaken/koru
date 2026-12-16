@@ -22,6 +22,9 @@ Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) first.
   `benchmarks/`. Update a baseline only in the PR that moves it, and say why.
 - **Quality gates.** SwiftLint (`.swiftlint.yml`, strict) and the duplicated-code check (`.jscpd.json`)
   fail the build. Lower a limit when the code allows it; never raise one to fit new code.
+- **Security and privacy.** Secret scan, privacy check (`scripts/privacy-check.py`), dependency review and
+  CodeQL run on every change and daily ([docs/SECURITY_CHECKS.md](docs/SECURITY_CHECKS.md)). A new entitlement or
+  contacted host needs its line, with a reason, in `security/`.
 - **Architecture reviews** every 10 merged PRs or before a stable release:
   [docs/ARCHITECTURE_REVIEW.md](docs/ARCHITECTURE_REVIEW.md).
 - CI builds the app on macOS only when `App/`, `Packages/` or `project.yml` change. Keep macOS runs purposeful: each one takes several minutes.

@@ -1,0 +1,8 @@
+# Default gitleaks rules, plus what is public on purpose.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Public values"
+# Sparkle's public EdDSA key: it verifies updates and is meant to be published.
+regexes = ['''SUPublicEDKey:\s*\S+''']

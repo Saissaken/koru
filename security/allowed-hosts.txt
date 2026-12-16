@@ -1,0 +1,6 @@
+# Hosts that shipping code contacts by itself (pages you open are yours, not listed here).
+# Subdomains are included. scripts/privacy-check.py fails the build on any other host.
+github.com          # update feed, releases and release notes for this repository
+easylist.to         # ad blocker filter lists (EasyList, EasyPrivacy), when enabled
+google.com          # search engine choice and its suggestions
+duckduckgo.com      # search engine choice

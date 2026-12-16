@@ -5,9 +5,13 @@ on:
     # Agent branches get the fast Linux tests on every push; the macOS build waits for the PR.
     branches: [main, 'claude/**']
   pull_request:
+  schedule:
+    - cron: '17 6 * * *'     # daily: core benchmarks, lint and tests on main, to catch drift
+    - cron: '23 6 * * 1'     # Mondays: also the macOS build, smoke test and app benchmarks
+  workflow_dispatch:
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: true
 
 permissions:
@@ -96,7 +100,9 @@ jobs:
     name: Build app (macOS)
     needs: [core, changes]
     # On main, release.yml builds the nightly instead, so the Mac build isn't paid twice.
-    if: github.event_name == 'pull_request' && needs.changes.outputs.mac == 'true'
+    if: >-
+      (github.event_name == 'pull_request' && needs.changes.outputs.mac == 'true')
+      || github.event.schedule == '23 6 * * 1' || github.event_name == 'workflow_dispatch'
     runs-on: macos-15
     timeout-minutes: 30
     steps:

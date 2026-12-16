@@ -23,6 +23,8 @@ From [ARCHITECTURE_REVIEW.md](ARCHITECTURE_REVIEW.md) (plans in its section 4) a
 - **Localization pipeline (AR-04).** String Catalog, `defaultLocalization`, `bundle: .module`.
 - **Small fixes that touch no busy files:** AR-07, AR-14, AR-15, AR-16, AR-20, AR-23, AR-24,
   AR-26, duplications D1-D5 and D13.
+- **Security:** commit `Package.resolved` to pin Sparkle; fuzz tests for the filter list and MCP
+  parsers ([SECURITY_CHECKS.md](SECURITY_CHECKS.md)).
 - **Benchmarks:** Release build for the app run, launch restoring 50 tabs, web content memory,
   scrolling smoothness, signposts in the real flows.
 
