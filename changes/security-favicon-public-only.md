@@ -1,0 +1,1 @@
+- Fixed: A web page can no longer use its site icon to make Koru send requests to your router or other devices on your network.

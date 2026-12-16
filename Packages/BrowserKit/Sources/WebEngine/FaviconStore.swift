@@ -6,7 +6,8 @@ import Observation
 /// Site icons by host: memory, then a disk cache, then the network.
 /// Icons load like a private page: Safari's user agent, no cookies, no shared HTTP cache, so the
 /// request looks like any other and carries nothing from your profiles. Hosts from a private
-/// window stay in memory and never reach the disk.
+/// window stay in memory and never reach the disk. Icons come only from public addresses, or from
+/// the page's own server when the page is local (`FaviconFetchPolicy`), redirects included.
 /// Icons are decoded only by the sandboxed `IconDecoder` service (`IconDecoderClient`); the disk
 /// keeps the decoded pixels (`IconPixels`), so nothing here parses an image file.
 @MainActor
@@ -48,8 +49,8 @@ public final class FaviconStore {
                 images[host] = image
                 return image
             }
-            if let url = pageURL, let scheme = url.scheme, let fallback = URL(string: "\(scheme)://\(url.host ?? "")/favicon.ico") {
-                fetch(fallback, host: host)
+            if let url = pageURL, let fallback = Self.fallbackIcon(for: url) {
+                fetch(fallback, host: host, pageURL: url)
             }
         }
         return nil
@@ -61,16 +62,17 @@ public final class FaviconStore {
         if !keepsOnDisk, !attempted.contains(host) { memoryOnly.insert(host) }
         if keepsOnDisk { memoryOnly.remove(host) }
         attempted.insert(host)
-        fetch(iconURL, host: host)
+        fetch(iconURL, host: host, pageURL: pageURL)
     }
 
-    private func fetch(_ iconURL: URL, host: String) {
-        guard iconURL.scheme == "https" || iconURL.scheme == "http" else { return }
+    private func fetch(_ iconURL: URL, host: String, pageURL: URL?) {
+        guard FaviconFetchPolicy.allows(iconURL, forPage: pageURL) else { return }
+        let redirectGuard = FaviconRedirectGuard(pageURL: pageURL)
         Task {
             var request = URLRequest(url: iconURL, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 10)
             request.httpShouldHandleCookies = false
-            guard let (data, response) = try? await urlSession.data(for: request),
-                  (response as? HTTPURLResponse)?.statusCode ?? 200 < 400,
+            guard let (data, response) = try? await urlSession.data(for: request, delegate: redirectGuard),
+                  (200..<300).contains((response as? HTTPURLResponse)?.statusCode ?? 200), // A refused redirect ends here as a 3xx.
                   data.count <= IconPixels.maxSourceBytes,
                   FaviconFormat.isAllowed(data),
                   let pixels = await decoder.decode(data),
@@ -101,8 +103,35 @@ public final class FaviconStore {
         directory.appendingPathComponent(host.replacingOccurrences(of: "/", with: "_"))
     }
 
+    /// `/favicon.ico` on the page's own server, port included.
+    static func fallbackIcon(for pageURL: URL) -> URL? {
+        guard var components = URLComponents(url: pageURL, resolvingAgainstBaseURL: false), components.host != nil else { return nil }
+        components.user = nil
+        components.password = nil
+        components.path = "/favicon.ico"
+        components.query = nil
+        components.fragment = nil
+        return components.url
+    }
+
     static func host(of url: URL?) -> String? {
         guard let host = url?.host?.lowercased(), !host.isEmpty else { return nil }
         return host.hasPrefix("www.") ? String(host.dropFirst(4)) : host
+    }
+}
+
+/// Follows a redirect only to an address the icon itself could have used, so a public icon URL
+/// can't bounce the request to a router or a server on this Mac.
+/// Not covered: a public name whose DNS answer is a private address (DNS rebinding).
+private final class FaviconRedirectGuard: NSObject, URLSessionTaskDelegate, Sendable {
+    let pageURL: URL?
+
+    init(pageURL: URL?) {
+        self.pageURL = pageURL
+    }
+
+    func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse, newRequest request: URLRequest) async -> URLRequest? {
+        guard let url = request.url, FaviconFetchPolicy.allows(url, forPage: pageURL) else { return nil }
+        return request
     }
 }
