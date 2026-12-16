@@ -89,7 +89,7 @@ jobs:
           KORU=build/Build/Products/Debug/Koru.app/Contents/Helpers/koru
           "$KORU" --help
           # Without a running app it must fail with a clear message, not crash.
-          if "$KORU" tabs.list 2> err.txt; then exit 1; fi
+          if KORU_TOKEN=test "$KORU" tabs.list 2> err.txt; then exit 1; fi
           grep -q "Koru isn't running" err.txt
       - name: Upload log on failure
         if: failure()
