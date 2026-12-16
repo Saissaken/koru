@@ -1,7 +1,8 @@
 # Release notes
 
 Short and for people. Every change someone would notice gets one line under **Unreleased**,
-starting with **New**, **Improved** or **Fixed**. A stable release renames Unreleased to its version.
+starting with **New**, **Improved** or **Fixed**. Every build has one number, which is its
+version (Koru 21, Koru 22…); when a build ships, the release moves its lines under that number.
 Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased

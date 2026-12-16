@@ -27,20 +27,20 @@ together.
 | 14 | Clicking a favorite goes to its tab; it never adds a duplicate tab | Sidebar | Planned |
 | 15 | Confirm ⌘Q when tabs are open, with a setting to turn it off | Safety | Done |
 | 16 | Setting to turn off swipe back and forward | Safety | Done |
-| 17 | Back and forward history of each tab survives a restart | Web compatibility | Planned |
-| 18 | A current user agent: Safari's current version, not the one WebKit reports (sites called Koru "Safari 18.4, outdated") | Web compatibility | Planned |
-| 19 | Present as another browser (latest Chrome, Firefox, Edge, Safari), generated automatically, for everything or per site; `site.userAgent` | Web compatibility | Planned |
-| 20 | Pages that fail show an error page with the reason and Try Again, never a blank page (seen on whatismytools.com); a web process crash reloads with a notice | Web compatibility | Planned |
+| 17 | Back and forward history of each tab survives a restart | Web compatibility | Done |
+| 18 | A current user agent: Safari's current version, not the one WebKit reports (sites called Koru "Safari 18.4, outdated") | Web compatibility | Done |
+| 19 | Present as another browser (latest Chrome, Firefox, Edge, Safari), generated automatically, for everything or per site; `site.userAgent` | Web compatibility | Done |
+| 20 | Pages that fail show an error page with the reason and Try Again, never a blank page (seen on whatismytools.com); a web process crash reloads with a notice | Web compatibility | Done |
 | 21 | Clicking the lock shows the connection, the certificate and the site's permissions and settings | Site info | Planned |
 | 22 | Clicking the lock must not select the whole page | Site info | Planned |
 | 23 | Site permissions like other browsers: camera, microphone, location, notifications, screen sharing, pop-ups, autoplay; ask, remember per site, change later | Site info | Planned |
-| 24 | Everything looks like current macOS: System Settings layout, Liquid Glass materials, SF Symbols in colored tiles, checked against Apple's own screenshots | Design | Planned |
-| 25 | Design guide in the repo (`docs/DESIGN.md`): spacing, materials, motion, haptics, so every feature looks and feels the same | Design | Planned |
+| 24 | Everything looks like current macOS: System Settings layout, Liquid Glass materials, SF Symbols in colored tiles, checked against Apple's own screenshots | Design | Started |
+| 25 | Design guide in the repo (`docs/DESIGN.md`): spacing, materials, motion, haptics, so every feature looks and feels the same | Design | Done |
 | 26 | How Arc, Dia, Zen and Safari handle the window, the sidebar and these features: written down before building | Design | Planned |
 | 27 | Modern web features audit: push notifications, downloads, print, find in page, picture in picture, file uploads, WebAuthn, clipboard, full screen video, DRM; what works, what's missing | Production readiness | Planned |
 | 28 | What a complete browser needs before a public 1.0, as a checklist in `docs/RELEASE_CHECKLIST.md` | Production readiness | Planned |
 | 29 | Security page in the docs: WebKit's per-site processes and sandbox, Koru's entitlements, what's next | Production readiness | Planned |
-| 30 | Answer in the docs which browser Koru says it is, and why | Web compatibility | Planned |
+| 30 | Answer in the docs which browser Koru says it is, and why | Web compatibility | Done |
 
 ## Next
 

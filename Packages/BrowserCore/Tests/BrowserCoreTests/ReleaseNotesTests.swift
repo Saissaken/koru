@@ -30,14 +30,15 @@ import Testing
         #expect(notes.sections[1].items[1] == .init(kind: nil, text: "Something without a kind."))
     }
 
-    @Test func nightlyIncludesUnreleased() {
-        #expect(notes.current(version: "0.1.0", isNightly: true).count == 4)
-        #expect(notes.current(version: "0.1.0", isNightly: false).map(\.text) == ["Agents.", "Something without a kind."])
-        #expect(notes.current(version: "9.9.9", isNightly: false).isEmpty)
+    @Test func buildShowsItsOwnSectionThenUnreleased() {
+        #expect(notes.current(version: "0.1.0").map(\.text) == ["Agents.", "Something without a kind.", "Split view.", "A crash when closing the last tab."])
+        #expect(notes.current(version: "9.9.9").count == 2)
+        let stamped = ReleaseNotes(markdown: "## Unreleased\n\n## 21\n\n- New: History.\n\n## 20\n\n- New: Split view.\n")
+        #expect(stamped.current(version: "21").map(\.text) == ["History."])
     }
 
     @Test func showsOnlyUnseenAndNothingOnFirstLaunch() {
-        let current = notes.current(version: "0.1.0", isNightly: true)
+        let current = notes.current(version: "0.1.0")
         #expect(ReleaseNotes.whatsNew(current: current, seen: nil).isEmpty)
         let new = ReleaseNotes.whatsNew(current: current, seen: ["Agents.", "Something without a kind."])
         #expect(new.map(\.text) == ["Split view.", "A crash when closing the last tab."])
@@ -57,5 +58,15 @@ import Testing
         #expect(notes.sections.first?.isUnreleased == true)
         let unkinded = notes.sections.flatMap(\.items).filter { $0.kind == nil }.map(\.text)
         #expect(unkinded.isEmpty, "Start these with New:, Improved: or Fixed: \(unkinded)")
+
+        // Lines waiting in changes/, one file per pull request.
+        let folder = repo.appendingPathComponent("changes")
+        let files = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
+        for file in files where file.hasSuffix(".md") && file != "README.md" {
+            let text = try String(contentsOf: folder.appendingPathComponent(file), encoding: .utf8)
+            let items = ReleaseNotes(markdown: "## Unreleased\n" + text).sections.flatMap(\.items)
+            #expect(!items.isEmpty, "changes/\(file) has no lines")
+            #expect(items.allSatisfy { $0.kind != nil }, "changes/\(file): start lines with New:, Improved: or Fixed:")
+        }
     }
 }
