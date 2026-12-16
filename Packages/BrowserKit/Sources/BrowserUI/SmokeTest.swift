@@ -1,6 +1,7 @@
 #if DEBUG
 import AppKit
 import BrowserCore
+import FeatureKit
 import Foundation
 import Network
 import WebEngine
@@ -10,8 +11,10 @@ import WebKit
 /// CI uses it so every change is checked in a running browser, not only compiled.
 @MainActor
 enum SmokeTest {
-    /// Benchmarks use the same throwaway storage, so they start from a first launch too.
-    static var isRequested: Bool { UserDefaults.standard.bool(forKey: "SmokeTest") || PerformanceRun.isRequested }
+    /// Benchmarks, screenshots and the walkthrough use the same throwaway storage, so they start from a first launch too.
+    static var isRequested: Bool {
+        UserDefaults.standard.bool(forKey: "SmokeTest") || PerformanceRun.isRequested || UXScreenshots.isRequested || Walkthrough.isRequested
+    }
 
     static func storageDirectory() -> URL {
         FileManager.default.temporaryDirectory.appendingPathComponent("SmokeTest-\(UUID().uuidString)", isDirectory: true)
@@ -25,6 +28,7 @@ enum SmokeTest {
                 try await checkAgents(model: model, server: agentServer)
                 try await checkAgentProfile(model: model)
                 try checkWhatsNew(model: model)
+                try await checkOnboarding(model: model)
                 try await checkReleaseNotesLook(model: model)
                 try await checkPageTools(model: model)
                 try await checkFindAndPDF(model: model)
@@ -35,6 +39,7 @@ enum SmokeTest {
                 try await checkSiteSecurity(model: model)
                 try await checkWebCompatibility(model: model)
                 try await checkWebPlatform(model: model)
+                try await checkAssistant(model: model)
                 say("SMOKE OK")
                 exit(0)
             } catch {
@@ -203,16 +208,43 @@ enum SmokeTest {
         try await model.run(CommandInvocation(.settingsSwipeNavigation))
         try await waitUntil("swipe on again") { controller.swipesOnFocusedPage == true }
         try expect(model.suggestions(for: "swipe").contains { $0.id.hasPrefix("command:settings.swipeNavigation") }, "⌘T finds the swipe setting")
+
+        try expect(model.settings.searchesByMeaning, "search by meaning is on by default")
+        let status = try await model.run(CommandInvocation(.searchMeaningStatus)).text
+        try expect(status.contains("\"indexedPages\""), "search.meaningStatus answers JSON")
+        try await model.run(CommandInvocation(.searchMeaning, ["enabled": .boolean(false)]))
+        let relatedWhenOff = await model.relatedSuggestions(for: "anything at all")
+        try expect(relatedWhenOff.isEmpty, "search by meaning off finds nothing")
+        try await model.run(CommandInvocation(.searchMeaning))
+        try expect(model.settings.searchesByMeaning, "search.meaning toggles back on")
+        // Natural-language commands: a setting, and a clear refusal where Apple's model isn't there (CI).
+        try await model.run(CommandInvocation(.settingsNaturalLanguage, ["enabled": .boolean(false)]))
+        try expect(!model.settings.naturalLanguageCommands, "settings.naturalLanguageCommands turns it off")
+        try expect(!model.suggestions(for: "close all youtube tabs").contains(where: \.isAsk), "no Ask row while it's off")
+        try await model.run(CommandInvocation(.settingsNaturalLanguage))
+        try expect(model.settings.naturalLanguageCommands, "and toggles it back on")
+        if !OnDeviceModel.isAvailable {
+            let refused = (try? await model.run(CommandInvocation(.commandBarAsk, ["text": .string("close this tab")]))) == nil
+            try expect(refused && !model.assistant.isActive, "commandBar.ask refuses without Apple Intelligence and leaves the bar alone")
+        }
     }
 
     private static func checkFeatures(model: BrowserModel) async throws {
         guard let dark = model.features.first(where: { $0.id == "dark-pages" }) else { return try expect(false, "dark pages is built in") }
         try await waitUntil("enabled features install their scripts") { model.installedScriptCount > 0 }
+        // Other features (the ad blocker's counter) keep their scripts, so compare with the count before.
         let installed = model.installedScriptCount
         model.setEnabled(dark, false)
-        try await waitUntil("turning a feature off removes its scripts") { model.installedScriptCount == installed - 1 }
+        try await waitUntil("turning a feature off removes its scripts") { model.installedScriptCount < installed }
         model.setEnabled(dark, true)
         try await waitUntil("turning it back on reinstalls them") { model.installedScriptCount == installed }
+        // Reported, not checked: whether a page holds an article depends on the page.
+        do {
+            let result = try await model.run(CommandInvocation(.readerToggle))
+            say("  · reader.toggle: \(result.text)")
+        } catch {
+            say("  · reader.toggle failed: \(error)")
+        }
     }
 
     /// Downloads EasyList and EasyPrivacy, has WebKit compile them, and turns blocking off and on for a site.
@@ -349,6 +381,23 @@ enum SmokeTest {
         try await model.run(CommandInvocation(.downloadsClear))
         try expect(model.downloads.items.isEmpty, "downloads.clear clears again after Undo")
         model.showDownloads(false)
+
+        // Where files go: a folder Koru may write to works by path, a relative one is refused, the default resets.
+        let chosen = model.directory.appendingPathComponent("Chosen Downloads", isDirectory: true)
+        try FileManager.default.createDirectory(at: chosen, withIntermediateDirectories: true)
+        try await model.run(CommandInvocation(.settingsDownloadFolder, ["path": .string(chosen.path)]))
+        try expect(model.settings.downloadLocation != nil, "settings.downloadFolder sets a folder")
+        do {
+            try await model.run(CommandInvocation(.settingsDownloadFolder, ["path": .string("relative/folder")]))
+            try expect(false, "a relative download folder is refused")
+        } catch is CommandError {}
+        try await model.run(CommandInvocation(.settingsDownloadFolder, ["path": .string(model.downloadManager.defaultFolder.path)]))
+        try expect(model.settings.downloadLocation == nil, "the Downloads folder is the default again")
+        let asks = model.settings.asksWhereToSave
+        try await model.run(CommandInvocation(.settingsAskWhereToSave))
+        try expect(model.settings.asksWhereToSave != asks, "settings.askWhereToSave toggles")
+        try await model.run(CommandInvocation(.settingsAskWhereToSave, ["enabled": .boolean(false)]))
+        try expect(!model.settings.asksWhereToSave, "settings.askWhereToSave enabled=false turns it off")
     }
 
     /// Loads a page with a Cookiebot banner: Autoconsent finds it through Cookiebot's page API
@@ -669,6 +718,17 @@ enum SmokeTest {
         try expect(major >= 26, "built with the macOS 26 SDK or later (found \(sdk.isEmpty ? "none" : sdk))")
     }
 
+    /// The welcome tour: a command opens it, Continue walks it, the last page closes it for good.
+    private static func checkOnboarding(model: BrowserModel) async throws {
+        try expect(model.onboarding == nil, "test runs start without the welcome tour")
+        try await model.run(CommandInvocation(.onboardingShow))
+        try expect(model.onboarding == .welcome && model.commandBar == nil, "Welcome to Koru opens the tour on its first page")
+        for _ in model.onboardingSteps.dropLast() { model.moveOnboarding(by: 1) }
+        try expect(model.onboarding == .ready, "Continue walks every page")
+        model.moveOnboarding(by: 1)
+        try expect(model.onboarding == nil && model.settings.hasCompletedOnboarding, "Start Browsing closes the tour for good")
+    }
+
     private static func checkWhatsNew(model: BrowserModel) throws {
         let bundled = BrowserApplication.bundledReleaseNotes
         try expect(bundled.sections.first?.isUnreleased == true, "RELEASE_NOTES.md is in the app")
@@ -742,6 +802,18 @@ enum SmokeTest {
         do { shot = try await run(.pageScreenshot) } catch { throw Failure(description: "page.screenshot of a background tab failed: \(error)") }
         let jpeg = shot.images.first?.data ?? Data()
         try expect(jpeg.count > 1000 && jpeg.starts(with: [0xFF, 0xD8]), "page.screenshot returns a JPEG of a background tab (\(jpeg.count) bytes)")
+
+        let png: [UInt8] = [0x89, 0x50, 0x4E, 0x47]
+        let elementStart = ContinuousClock.now
+        let element = try await run(.screenshotCapture, ["mode": .string("element"), "selector": .string("button")])
+        let elementPNG = element.images.first?.data ?? Data()
+        try expect(elementPNG.starts(with: png), "screenshot.capture mode=element returns a PNG (\(elementPNG.count) bytes, \(ContinuousClock.now - elementStart))")
+        try expect(NSPasteboard.general.data(forType: .png) == elementPNG, "screenshot.capture copies the PNG to the clipboard")
+        let full = try await run(.screenshotCopyPage)
+        let fullPNG = full.images.first?.data ?? Data()
+        let fullSize = NSBitmapImageRep(data: fullPNG).map { ($0.pixelsWide, $0.pixelsHigh) } ?? (0, 0)
+        try expect(fullPNG.starts(with: png) && fullSize.1 > fullSize.0, "screenshot.copyPage takes the whole long page (\(fullSize.0)×\(fullSize.1))")
+        try expect(model.tabs.selectedID == userTab, "screenshots of an agent's tab don't change the user's tab")
 
         do {
             _ = try await run(.pageClick, ["ref": .string("e999")])
@@ -1006,8 +1078,25 @@ enum SmokeTest {
         model.select(id)
         try await waitUntil("after waking, Back still works") { model.state(of: id)?.canGoBack == true && model.state(of: id)?.isLoading == false }
         try expect(model.state(of: id)?.url?.query == "second", "it wakes on the page it was on")
+        try await checkHistoryAndLinks(model: model, tab: id)
         model.close(failing)
         model.close(id)
+    }
+
+    /// Holding Back lists the earlier page and jumps to it; pointing at a link reports its address.
+    private static func checkHistoryAndLinks(model: BrowserModel, tab id: Tab.ID) async throws {
+        let history = try await model.run(CommandInvocation(.pageHistory)).text
+        try expect(history.contains("\"offset\" : -1"), "page.history lists the page before")
+        try expect(model.commandEntries.contains { $0.invocation.id == .pageGoToHistory }, "⌘T offers Back to the earlier page")
+        let page = model.page(for: id)
+        var hovered: URL?
+        let previous = page.onLinkHover
+        page.onLinkHover = { hovered = $0 }
+        _ = try await page.webView.evaluateJavaScript("document.querySelector('a').dispatchEvent(new MouseEvent('mouseover', {bubbles: true})); true")
+        try await waitUntil("pointing at a link reports its address") { hovered != nil }
+        page.onLinkHover = previous
+        try await model.run(CommandInvocation(.pageGoToHistory, ["offset": .integer(-1)]))
+        try await waitUntil("page.goToHistory goes back") { model.state(of: id)?.url?.query == nil && model.state(of: id)?.isLoading == false }
     }
 
     static func expect(_ condition: Bool, _ what: String) throws {

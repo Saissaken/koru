@@ -47,7 +47,7 @@ public enum SettingsPane: String, CaseIterable, Identifiable, Sendable {
     /// Words that find the pane from the Settings search field, besides its title.
     public var keywords: [String] {
         switch self {
-        case .general: ["search engine", "google", "duckduckgo", "quit", "swipe", "gesture", "trackpad", "user agent", "browser identity", "safari", "chrome", "firefox", "compatibility"]
+        case .general: ["search engine", "google", "duckduckgo", "quit", "swipe", "gesture", "trackpad", "meaning", "semantic", "related", "user agent", "browser identity", "safari", "chrome", "firefox", "compatibility", "downloads", "download folder", "save"]
         case .appearance: ["sidebar", "left", "right", "layout"]
         case .shortcuts: ["keyboard", "keys", "hotkeys", "bindings", "command", "customize"]
         case .profiles: ["profile", "work", "personal", "accounts", "sign-ins", "cookies", "sites", "always open", "rules"]
