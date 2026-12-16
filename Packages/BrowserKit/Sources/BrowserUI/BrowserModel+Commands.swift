@@ -167,9 +167,7 @@ extension BrowserModel {
             settings.isSidebarVisible.toggle()
         case .sidebarSwitchSide:
             settings.sidebarPosition = settings.sidebarPosition == .leading ? .trailing : .leading
-        case .sidebarSetWidth:
-            settings.sidebarWidth = invocation.integer("width").map(Double.init) ?? BrowserSettings.defaultSidebarWidth
-            return CommandResult(String(localized: "Sidebar width: \(Int(settings.sidebarWidth)) points."))
+        case .sidebarSetWidth: return setSidebarWidth(invocation)
         // Split view
         case .splitOpen:
             let other = try invocation.string("id").map(tabID)
@@ -561,5 +559,13 @@ struct CommandInfo: Encodable {
         title = descriptor.title
         summary = descriptor.summary
         arguments = ArgumentSchema(descriptor)
+    }
+}
+
+extension BrowserModel {
+    /// `sidebar.setWidth`: the width in points, or the default without one.
+    func setSidebarWidth(_ invocation: CommandInvocation) -> CommandResult {
+        settings.sidebarWidth = invocation.integer("width").map(Double.init) ?? BrowserSettings.defaultSidebarWidth
+        return CommandResult(String(localized: "Sidebar width: \(Int(settings.sidebarWidth)) points."))
     }
 }
