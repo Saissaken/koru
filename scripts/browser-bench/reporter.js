@@ -24,6 +24,14 @@
     }, ms);
   }
 
+  // A heartbeat, so a run that stalls says where.
+  setInterval(() => {
+    const visible = document.visibilityState;
+    const text = (document.body && document.body.innerText || "").replace(/\s+/g, " ").trim().slice(0, 120);
+    fetch("/__koru-bench/result", { method: "POST", body: JSON.stringify({ suite,
+      progress: `${Math.round((Date.now() - started) / 1000)} s, ${location.hash || "no hash"}, ${visible}, "${text}"` }) }).catch(() => {});
+  }, 30000);
+
   const geometricMean = values => Math.exp(values.reduce((sum, v) => sum + Math.log(v), 0) / values.length);
 
   const suites = {

@@ -1,0 +1,1 @@
+- Fixed: A link opened while Koru is closed now opens once Koru starts.

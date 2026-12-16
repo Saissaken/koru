@@ -59,7 +59,7 @@ jobs:
           ARGS=()
           if [ "$QUICK" = true ]; then ARGS=(--quick --tabs 10 --settle 20 --energy 30); fi
           python3 -I scripts/browser-bench/bench.py run --suites "$RUNNER_TEMP/suites" \
-            --output browser-bench.json --browsers "$BROWSERS" "${ARGS[@]}"
+            --output browser-bench.json --browsers "$BROWSERS" --screenshots screenshots "${ARGS[@]}"
       - name: Summary
         if: always()
         run: |
@@ -72,6 +72,12 @@ jobs:
         with:
           name: browser-bench
           path: browser-bench.json
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: browser-bench-screenshots
+          path: screenshots
           if-no-files-found: ignore
 
   publish:

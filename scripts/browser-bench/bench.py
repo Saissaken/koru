@@ -88,7 +88,9 @@ user_pref("app.update.auto", false);
 """
 
 BROWSERS = {
-    "koru": {"name": "Koru", "app": "/Applications/Koru.app", "engine": "WebKit", "webkit": True, "fresh": "container"},
+    "koru": {"name": "Koru", "app": "/Applications/Koru.app", "engine": "WebKit", "webkit": True, "fresh": "container",
+             # Builds before the launch-links fix dropped a link handed over while Koru was starting.
+             "open_after_launch": True},
     "safari": {"name": "Safari", "app": "/Applications/Safari.app", "engine": "WebKit", "webkit": True,
                "extra": r"Safari"},
     "chrome": {"name": "Chrome", "app": "/Applications/Google Chrome.app", "engine": "Blink", "args": CHROMIUM_ARGS,
@@ -117,6 +119,8 @@ class Server:
     def __init__(self, suites_dir):
         self.suites_dir = pathlib.Path(suites_dir)
         self.results = queue.Queue()
+        self.requests = {}      # suite → requests served, to tell "never loaded" from "stalled"
+        self.progress = {}      # suite → the reporter's last heartbeat
         reporter = (HERE / "reporter.js").read_bytes()
         server = self
 
@@ -153,6 +157,8 @@ class Server:
 
             def do_GET(self):
                 path = self.path.split("?", 1)[0]
+                if self.suite():
+                    server.requests[self.suite()] = server.requests.get(self.suite(), 0) + 1
                 if path == "/__koru-bench/reporter.js":
                     return self.reply(200, "text/javascript", reporter)
                 name = self.suite()
@@ -168,9 +174,13 @@ class Server:
                     return self.reply(404, "text/plain", b"")
                 body = self.rfile.read(int(self.headers.get("Content-Length", 0)))
                 try:
-                    server.results.put(json.loads(body))
+                    message = json.loads(body)
                 except ValueError:
-                    pass
+                    message = {}
+                if "progress" in message:
+                    server.progress[message.get("suite")] = message["progress"]
+                elif message:
+                    server.results.put(message)
                 return self.reply(204, "text/plain", b"")
 
             def reply(self, code, kind, data):
@@ -198,9 +208,14 @@ class Server:
                 continue
             if result.get("suite") == suite:
                 return result
-        return {"error": f"no result after {timeout // 60} minutes"}
+        if not self.requests.get(suite):
+            return {"error": f"the page never loaded ({timeout // 60} minutes)"}
+        last = self.progress.get(suite)
+        return {"error": f"no result after {timeout // 60} minutes" + (f"; last seen: {last}" if last else "; the page loaded, the script never reported")}
 
     def drain(self):
+        self.requests.clear()
+        self.progress.clear()
         while not self.results.empty():
             self.results.get_nowait()
 
@@ -283,6 +298,10 @@ class Browser:
         args = [a.format(profile=self.profile) for a in self.spec.get("args", [])]
         if args:
             command = ["open", "-n", "-a", self.app, "--args", *args, url]
+        elif self.spec.get("open_after_launch"):
+            subprocess.run(["open", "-a", self.app, "--args", "-ApplePersistenceIgnoreState", "YES"], check=True)
+            time.sleep(5)
+            command = ["open", "-a", self.app, url]
         else:
             # Ignore saved windows, so a relaunch never reopens the last run's page.
             command = ["open", "-a", self.app, url, "--args", "-ApplePersistenceIgnoreState", "YES"]
@@ -450,6 +469,10 @@ def run(args):
                 result = server.wait(suite, SUITES[suite]["timeout"] // (3 if args.quick else 1))
             except subprocess.CalledProcessError as error:
                 result = {"error": f"couldn't start: {error}"}
+            if "error" in result and args.screenshots:
+                pathlib.Path(args.screenshots).mkdir(parents=True, exist_ok=True)
+                subprocess.run(["screencapture", "-x", str(pathlib.Path(args.screenshots) / f"{browser_id}-{suite}.png")],
+                               check=False)
             browser.quit()
             result.pop("suite", None)
             entry["results"][suite] = result
@@ -592,6 +615,7 @@ def main():
     p.add_argument("--tests", default="speedometer,jetstream,motionmark,memory")
     p.add_argument("--koru-app", default=None, help="path to Koru.app (default /Applications/Koru.app)")
     p.add_argument("--quick", action="store_true", help="fewer iterations, to check the setup")
+    p.add_argument("--screenshots", default=None, help="folder for a screenshot of each test that fails")
     p.add_argument("--tabs", type=int, default=TABS)
     p.add_argument("--settle", type=int, default=SETTLE_SECONDS)
     p.add_argument("--energy", type=int, default=ENERGY_SECONDS)
