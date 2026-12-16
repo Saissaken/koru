@@ -553,6 +553,12 @@
         }
       }
     },
+    "%@ wants to send you notifications. Click to choose." : {
+
+    },
+    "%@ wants to use your location. Click to choose." : {
+
+    },
     "%@ · %@" : {
       "localizations" : {
         "en" : {
@@ -24325,6 +24331,9 @@
       }
     },
     "Resume Download" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Review Permission Request" : {
       "comment" : "A command's name in menus and the command bar."
     },
     "Revoke" : {
