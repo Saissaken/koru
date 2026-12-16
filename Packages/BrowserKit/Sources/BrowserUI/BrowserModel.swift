@@ -101,8 +101,9 @@ public final class BrowserModel {
     public func hibernateIdleTabs(now: Date = Date()) async {
         let minutes = settings.hibernateAfterMinutes
         let active = profiles.activeID
+        let agents = profiles.agentWorkspaceID
         for (id, session) in sessions {
-            let agentTab = id == active ? agent.focus.map { Set([$0]) } ?? [] : []
+            let agentTab = id == agents ? agent.focus.map { Set([$0]) } ?? [] : []
             await session.hibernateIdleTabs(after: minutes, keepSelected: id == active, protecting: agentTab, now: now)
         }
     }
@@ -128,11 +129,17 @@ public final class BrowserModel {
 
     var session: ProfileSession { session(for: profiles.activeID) }
 
-    private func session(for id: Profile.ID) -> ProfileSession {
+    /// Where agents' commands run: the agent profile from Settings › Agents, or the active one.
+    var agentSession: ProfileSession { session(for: profiles.agentWorkspaceID) }
+
+    func session(for id: Profile.ID) -> ProfileSession {
         if let session = sessions[id] { return session }
         let session = ProfileSession(profileID: id, directory: profileDirectory(id))
         sessions[id] = session
-        session.selectsOpenedPage = { [weak self] newTab, opener in self?.pageOpened(newTab, from: opener) ?? true }
+        session.selectsOpenedPage = { [weak self, weak session] newTab, opener in
+            guard let self, let session else { return true }
+            return pageOpened(newTab, from: opener, in: session)
+        }
         let enabled = enabledFeatures
         Task { await session.install(enabled) }
         return session
@@ -165,6 +172,27 @@ public final class BrowserModel {
         profiles.update(id, change)
     }
 
+    /// The profile agents work in, or nil when they use the active one.
+    public var agentProfile: Profile? { profiles.agentProfileID.flatMap(profiles.profile) }
+
+    /// Chooses where agents work. `.new` adds an empty profile for them without switching to it.
+    @discardableResult
+    public func setAgentProfile(_ choice: AgentProfileChoice) -> Profile? {
+        switch choice {
+        case .active:
+            profiles.setAgentProfile(nil)
+        case .new:
+            let profile = Profile(name: profiles.suggestedAgentProfileName(base: String(localized: "Agents")), symbol: Profile.agentSymbol)
+            profiles.add(profile, activate: false)
+            profiles.setAgentProfile(profile.id)
+        case .profile(let id):
+            profiles.setAgentProfile(id)
+        }
+        // The agent's tab was in the old profile; it starts fresh in the new one.
+        agent.keep(only: Set(agentSession.tabs.tabs.map(\.id)))
+        return agentProfile
+    }
+
     /// Deletes a profile with its tabs, cookies and website data. The last profile can't be deleted.
     public func deleteProfile(_ id: Profile.ID) async {
         guard profiles.profiles.count > 1 else { return }
@@ -192,7 +220,10 @@ public final class BrowserModel {
         let (profile, tabs, library) = backup.importable(existingNames: Set(profiles.profiles.map(\.name)))
         let session = ProfileSession(profileID: profile.id, directory: profileDirectory(profile.id), tabs: tabs, library: library)
         sessions[profile.id] = session
-        session.selectsOpenedPage = { [weak self] newTab, opener in self?.pageOpened(newTab, from: opener) ?? true }
+        session.selectsOpenedPage = { [weak self, weak session] newTab, opener in
+            guard let self, let session else { return true }
+            return pageOpened(newTab, from: opener, in: session)
+        }
         let enabled = enabledFeatures
         Task { await session.install(enabled) }
         commandBar = nil

@@ -7,8 +7,8 @@ import WebKit
 /// Agents' hands on a page: find, click, type, scroll and look. They work in the tab's own
 /// web view, in the background, so the user's selection and focus never move.
 extension BrowserModel {
-    func runPageTool(_ invocation: CommandInvocation, in id: Tab.ID) async throws -> CommandResult {
-        let page = page(for: id)
+    func runPageTool(_ invocation: CommandInvocation, in id: Tab.ID, of session: ProfileSession? = nil) async throws -> CommandResult {
+        let page = (session ?? self.session).page(for: id)
         page.ensureViewport(selectedPage?.webView.bounds.size ?? .zero)
         try await waitWhileLoading(page)
 
@@ -50,8 +50,8 @@ extension BrowserModel {
 
     /// Pages that an agent's tab opens (target=_blank, window.open) belong to the agent and stay
     /// in the background, unless the user is following or is looking at that tab.
-    func pageOpened(_ newTab: Tab.ID, from opener: Tab.ID) -> Bool {
-        guard agent.tabs.contains(opener), tabs.selectedID != opener else { return true }
+    func pageOpened(_ newTab: Tab.ID, from opener: Tab.ID, in session: ProfileSession) -> Bool {
+        guard agent.tabs.contains(opener), session.tabs.selectedID != opener else { return true }
         agent.adopt(newTab)
         return agent.isFollowing
     }
