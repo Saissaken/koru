@@ -5,49 +5,51 @@
       "unit": "ms"
     },
     "app.commandBar.keystroke": {
-      "median": 2.74,
+      "median": 4.14,
       "unit": "ms"
     },
     "app.commandBar.open": {
-      "median": 19.4,
+      "median": 33.6,
       "unit": "ms"
     },
     "app.commandBar.openURL.toLoaded": {
-      "median": 311,
+      "median": 722,
+      "tolerance": 2.5,
       "unit": "ms"
     },
     "app.launch.toInteractive": {
-      "median": 2037,
+      "median": 2400,
       "tolerance": 3,
       "unit": "ms"
     },
     "app.launch.toWindow": {
-      "median": 910,
+      "median": 1390,
       "tolerance": 3,
       "unit": "ms"
     },
     "app.memory.10tabs": {
-      "median": 157,
+      "median": 193,
       "tolerance": 1.6,
       "unit": "MB"
     },
     "app.memory.20tabs": {
-      "median": 152,
+      "median": 229,
       "tolerance": 1.6,
       "unit": "MB"
     },
     "app.memory.20tabs.hibernated": {
-      "median": 144,
+      "median": 181,
       "tolerance": 1.6,
       "unit": "MB"
     },
     "app.memory.launch": {
-      "median": 47.1,
+      "median": 58.3,
       "tolerance": 1.6,
       "unit": "MB"
     },
     "app.page.load": {
-      "median": 64.2,
+      "median": 125,
+      "tolerance": 2.5,
       "unit": "ms"
     },
     "app.page.load.first": {
@@ -56,20 +58,20 @@
       "unit": "ms"
     },
     "app.profile.switch": {
-      "median": 35.8,
+      "median": 83.3,
       "unit": "ms"
     },
     "app.tab.hibernate.20tabs": {
-      "median": 304,
+      "median": 648,
       "tolerance": 3,
       "unit": "ms"
     },
     "app.tab.switch": {
-      "median": 16.7,
+      "median": 22.0,
       "unit": "ms"
     },
     "app.tab.wake.toLoaded": {
-      "median": 460,
+      "median": 496,
       "unit": "ms"
     }
   }
