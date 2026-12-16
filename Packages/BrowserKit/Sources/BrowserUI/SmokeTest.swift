@@ -537,6 +537,9 @@ enum SmokeTest {
             try await model.run(CommandInvocation(id, arguments)).text
         }
 
+        // Start with every tab in the list: earlier checks can leave a favorite holding one.
+        for favorite in model.favorites { model.removeFavorite(favorite.id) }
+
         // Tabs
         let order = model.tabs.tabs.map(\.id)
         let last = order.count - 1
