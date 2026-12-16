@@ -16,7 +16,7 @@ import Testing
         #expect(detector.observe(sentAt: 11, handledAt: 13) == nil)
         #expect(detector.observe(sentAt: 12, handledAt: 13) == nil)
         // A later freeze counts again.
-        #expect(detector.observe(sentAt: 20, handledAt: 20.8) == 0.8)
+        #expect(detector.observe(sentAt: 20, handledAt: 20.75) == 0.75)
     }
 
     @Test func reportsAreCappedPerLaunch() {
