@@ -22,6 +22,13 @@ struct HistoryButton: View {
         return direction == .back ? history.back : history.forward
     }
 
+    /// The tooltip, with the command's current keys, like ⌘[, so it follows a rebinding.
+    private var helpText: Text {
+        let keys = model.shortcutSymbols(for: direction == .back ? .pageBack : .pageForward)
+        let base = direction == .back ? Text("Back. Hold for earlier pages.") : Text("Forward. Hold for later pages.")
+        return keys.map { Text("\(base) (\($0))") } ?? base
+    }
+
     var body: some View {
         Image(systemName: direction == .back ? "chevron.left" : "chevron.right")
             .font(.system(size: 13, weight: .medium))
@@ -38,7 +45,7 @@ struct HistoryButton: View {
                     Button(entry.title) { go(entry.offset) }
                 }
             }
-            .help(direction == .back ? Text("Back. Hold for earlier pages.") : Text("Forward. Hold for later pages."))
+            .help(helpText)
             .accessibilityElement()
             .accessibilityLabel(direction == .back ? Text("Back") : Text("Forward"))
             .accessibilityAddTraits(.isButton)

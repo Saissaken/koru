@@ -34,6 +34,9 @@ From [ARCHITECTURE_REVIEW.md](ARCHITECTURE_REVIEW.md) (plans in its section 4) a
   sidebar row.
 - **Split BrowserModel (AR-09)**, then **FeatureKit extension points and ad-block rules out of
   core (AR-10, AR-11)**, then **more than one window (AR-08)**.
+- **UX audit ([audits/UX_AUDIT.md](audits/UX_AUDIT.md)).** 40 findings ranked P0–P2. Next:
+  Import and default browser inside the welcome tour once #55 and #36 land (UX-01), error page actions (UX-10), recently closed kept across
+  launches (UX-11), Help menu and fuller menus (UX-17), fuzzy ⌘T ranking (UX-18).
 - **Localization pipeline (AR-04).** String Catalog, `defaultLocalization`, `bundle: .module`.
 - **Small fixes that touch no busy files:** AR-07, AR-14, AR-15, AR-16, AR-20, AR-23, AR-24,
   AR-26, duplications D1-D5 and D13.
@@ -264,6 +267,8 @@ together.
   every page, IndexNow after each deploy, and a weekly AI visibility benchmark ([GROWTH.md](GROWTH.md)).
 - Agents read pages cheaply and safely: `page.snapshot` outline with refs, `page.read` in slices
   (`maxChars`, `offset`), hidden text left out, page content marked untrusted, MCP tool hints.
+- Journal on autopilot: a post a day from a 30-day calendar refreshed with that day's news, in
+  one voice for one audience (`website/editorial/`), checked by `website/scripts/journal-check.mjs`.
 
 ## Not planned
 

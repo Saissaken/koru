@@ -69,6 +69,8 @@ public final class BrowserModel {
         didSet { if siteRules != oldValue { try? siteRulesStore.save(siteRules) } }
     }
     @ObservationIgnored private let siteRulesStore: JSONFileStore<SiteProfileRules>
+    /// The welcome tour's page while it is open. Nil when it isn't.
+    public internal(set) var onboarding: OnboardingStep?
     /// A short confirmation over the page, like "Link Copied". Nil when none is showing.
     public internal(set) var toast: Toast?
     @ObservationIgnored var toastTask: Task<Void, Never>?

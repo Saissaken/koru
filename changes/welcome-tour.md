@@ -1,0 +1,1 @@
+- New: A short welcome tour on first launch: pick where the sidebar goes, which pages get calmer, and your search engine. "Welcome to Koru" in ⌘T shows it again.
