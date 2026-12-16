@@ -13064,6 +13064,9 @@
     "Go Back or Forward To" : {
       "comment" : "A command's name in menus and the command bar."
     },
+    "Go Back to Saved Page" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
     "Go to Tab Playing Sound" : {
       "comment" : "A command's name in menus and the command bar."
     },
