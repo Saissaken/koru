@@ -1,6 +1,7 @@
 # Benchmarks: Koru against other Mac browsers
 
-Koru, Safari, Chrome, Zen and Dia, measured the way browser reviews measure them: Speedometer 3.1,
+Koru against every browser reviews compare (Safari, Chrome, Firefox, Edge, Brave, Arc, Dia, Zen,
+Helium, Orion, Vivaldi, Opera and DuckDuckGo), measured the way reviews measure them: Speedometer 3.1,
 JetStream 3, MotionMark 1.3, memory with 40 tabs, and battery. A scheduled workflow runs them every
 week on the same macOS machine and publishes the numbers here and on the
 [website](https://saissaken.github.io/koru/docs/browser-benchmarks/).
@@ -39,7 +40,8 @@ No run yet. The first scheduled run fills this in.
    (MotionMark) and posts the final score back to the harness.
 2. **Browsers.** Each browser is started with `open`, the way a person starts it, never through
    WebDriver, which changes how some browsers run. Each test gets a fresh start: a new profile
-   for Chrome, Zen and Dia, Koru's data removed, Safari's saved windows ignored. Defaults
+   for Chromium and Firefox browsers, the app's data removed for WebKit ones (Koru, Orion,
+   DuckDuckGo), Safari's saved windows ignored. Defaults
    stay as shipped, so Koru's ad blocker is on, as it is for everyone who uses it.
 3. **One at a time.** Browsers run one after another, each test on its own, with nothing else open.
 4. **Memory and energy.** The 40 public pages in `scripts/browser-bench/tabs.txt` open one by one,
@@ -62,18 +64,20 @@ can open one by hand in any browser; the score prints in Terminal.
 
 [`.github/workflows/browser-bench.yml`](../.github/workflows/browser-bench.yml):
 
-- **Every Sunday at 05:37 UTC** and by hand (Actions › Browser benchmarks › Run workflow). It installs the
-  latest Koru build from Releases, Zen and Dia from Homebrew; Safari and Chrome come with the
-  runner. It takes about two hours.
+- **Every Sunday at 05:37 UTC** and by hand (Actions › Browser benchmarks › Run workflow). One
+  job per browser, at most 4 at a time, about 25 minutes each. Each job installs one browser:
+  the latest Koru build from Releases, the others with Homebrew (`bench.py install`). A last job
+  merges the reports (`bench.py merge`). The browsers are the tier 1 list in `bench.py`
+  (`bench.py list`); smaller Mac browsers (tier 2) and AI browsers (tier 3) come next.
 - It commits the results to this file and `benchmarks/browsers.json` (`[skip ci]`), then
   starts the website's Pages workflow, which builds its page from this file.
-- **Never on pull requests.** It holds a macOS runner for about two hours, and releases need
-  those runners. To check a harness change, run it by hand with **quick** on (one iteration,
+- **Never on pull requests.** It holds macOS runners for about an hour and a half, and releases
+  need them. To check a harness change, run it by hand with **quick** on (one iteration,
   10 tabs, about 40 minutes) when no release is building.
 - A browser that doesn't install, needs a sign-in or doesn't report a score within the timeout gets
   "—" and a reason under the table. The rest still run.
 
-**Limits of a cloud Mac.** GitHub's macOS runners are virtual machines on Apple silicon with 3
+**Limits of a cloud Mac.** Each browser runs on its own runner, all of the same kind. GitHub's macOS runners are virtual machines on Apple silicon with 3
 cores and a virtual GPU. Scores are lower than on a real Mac, MotionMark most of all. Compare
 browsers with each other on the same run, not with a score from your own Mac.
 

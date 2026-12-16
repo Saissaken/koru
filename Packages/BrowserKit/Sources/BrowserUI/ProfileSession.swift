@@ -415,7 +415,7 @@ public final class ProfileSession {
 
     private static func key(_ permission: SitePermission, _ site: String) -> String { "\(permission.rawValue) \(site)" }
 
-    /// The tab showing a web view, for notifications.
+    /// The tab showing a web view, if it belongs to this profile.
     func tabID(of webView: WKWebView) -> Tab.ID? {
         pages.first { $0.value.webView === webView }?.key
     }

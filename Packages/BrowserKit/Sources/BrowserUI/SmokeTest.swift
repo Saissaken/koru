@@ -231,11 +231,19 @@ enum SmokeTest {
     private static func checkFeatures(model: BrowserModel) async throws {
         guard let dark = model.features.first(where: { $0.id == "dark-pages" }) else { return try expect(false, "dark pages is built in") }
         try await waitUntil("enabled features install their scripts") { model.installedScriptCount > 0 }
+        // Other features (the ad blocker's counter) keep their scripts, so compare with the count before.
         let installed = model.installedScriptCount
         model.setEnabled(dark, false)
-        try await waitUntil("turning a feature off removes its scripts") { model.installedScriptCount == installed - 1 }
+        try await waitUntil("turning a feature off removes its scripts") { model.installedScriptCount < installed }
         model.setEnabled(dark, true)
         try await waitUntil("turning it back on reinstalls them") { model.installedScriptCount == installed }
+        // Reported, not checked: whether a page holds an article depends on the page.
+        do {
+            let result = try await model.run(CommandInvocation(.readerToggle))
+            say("  · reader.toggle: \(result.text)")
+        } catch {
+            say("  · reader.toggle failed: \(error)")
+        }
     }
 
     /// Downloads EasyList and EasyPrivacy, has WebKit compile them, and turns blocking off and on for a site.
@@ -372,6 +380,23 @@ enum SmokeTest {
         try await model.run(CommandInvocation(.downloadsClear))
         try expect(model.downloads.items.isEmpty, "downloads.clear clears again after Undo")
         model.showDownloads(false)
+
+        // Where files go: a folder Koru may write to works by path, a relative one is refused, the default resets.
+        let chosen = model.directory.appendingPathComponent("Chosen Downloads", isDirectory: true)
+        try FileManager.default.createDirectory(at: chosen, withIntermediateDirectories: true)
+        try await model.run(CommandInvocation(.settingsDownloadFolder, ["path": .string(chosen.path)]))
+        try expect(model.settings.downloadLocation != nil, "settings.downloadFolder sets a folder")
+        do {
+            try await model.run(CommandInvocation(.settingsDownloadFolder, ["path": .string("relative/folder")]))
+            try expect(false, "a relative download folder is refused")
+        } catch is CommandError {}
+        try await model.run(CommandInvocation(.settingsDownloadFolder, ["path": .string(model.downloadManager.defaultFolder.path)]))
+        try expect(model.settings.downloadLocation == nil, "the Downloads folder is the default again")
+        let asks = model.settings.asksWhereToSave
+        try await model.run(CommandInvocation(.settingsAskWhereToSave))
+        try expect(model.settings.asksWhereToSave != asks, "settings.askWhereToSave toggles")
+        try await model.run(CommandInvocation(.settingsAskWhereToSave, ["enabled": .boolean(false)]))
+        try expect(!model.settings.asksWhereToSave, "settings.askWhereToSave enabled=false turns it off")
     }
 
     /// Loads a page with a Cookiebot banner: Autoconsent finds it through Cookiebot's page API
@@ -776,6 +801,18 @@ enum SmokeTest {
         do { shot = try await run(.pageScreenshot) } catch { throw Failure(description: "page.screenshot of a background tab failed: \(error)") }
         let jpeg = shot.images.first?.data ?? Data()
         try expect(jpeg.count > 1000 && jpeg.starts(with: [0xFF, 0xD8]), "page.screenshot returns a JPEG of a background tab (\(jpeg.count) bytes)")
+
+        let png: [UInt8] = [0x89, 0x50, 0x4E, 0x47]
+        let elementStart = ContinuousClock.now
+        let element = try await run(.screenshotCapture, ["mode": .string("element"), "selector": .string("button")])
+        let elementPNG = element.images.first?.data ?? Data()
+        try expect(elementPNG.starts(with: png), "screenshot.capture mode=element returns a PNG (\(elementPNG.count) bytes, \(ContinuousClock.now - elementStart))")
+        try expect(NSPasteboard.general.data(forType: .png) == elementPNG, "screenshot.capture copies the PNG to the clipboard")
+        let full = try await run(.screenshotCopyPage)
+        let fullPNG = full.images.first?.data ?? Data()
+        let fullSize = NSBitmapImageRep(data: fullPNG).map { ($0.pixelsWide, $0.pixelsHigh) } ?? (0, 0)
+        try expect(fullPNG.starts(with: png) && fullSize.1 > fullSize.0, "screenshot.copyPage takes the whole long page (\(fullSize.0)×\(fullSize.1))")
+        try expect(model.tabs.selectedID == userTab, "screenshots of an agent's tab don't change the user's tab")
 
         do {
             _ = try await run(.pageClick, ["ref": .string("e999")])

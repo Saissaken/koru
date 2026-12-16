@@ -4,6 +4,9 @@ Ordered by priority. The top item is what's being built now. Each item lists the
 adds, because everything must work from the command bar and for agents
 ([COMMANDS.md](COMMANDS.md)).
 
+The Done list is frozen: don't add to it. What shipped is in `changes/` and then
+`RELEASE_NOTES.md`.
+
 ## Architecture and performance
 
 From [ARCHITECTURE_REVIEW.md](ARCHITECTURE_REVIEW.md) (plans in its section 4) and
@@ -25,6 +28,9 @@ From [ARCHITECTURE_REVIEW.md](ARCHITECTURE_REVIEW.md) (plans in its section 4) a
 - **Faster typing in ⌘T.** Done: tab, history and command text is folded once per open
   (`CommandBarIndex`), about 1.8 ms a keystroke with 500 tabs on Linux CI (was 9 ms; budget 4 ms).
   Left: stop scoring early once the top results can't change, if 5,000 history entries need it.
+- **One structure for docs (with AR-01).** Move the remaining sections of `FEATURES.md` and the
+  areas of the "All commands" table in `COMMANDS.md` to `docs/features/` and `docs/commands/`,
+  one area per change, when few PRs are open. The command specs below do the same for the code.
 - **Command specs (AR-01, AR-02, AR-03).** One spec per command with its own `run`; agent rules
   from the context, not a second switch. Then the missing commands (`page.stop`, profile rename
   and delete, revoke one agent). Start when no command PR is open.
@@ -52,9 +58,10 @@ From [ARCHITECTURE_REVIEW.md](ARCHITECTURE_REVIEW.md) (plans in its section 4) a
   for file and type length back to 700 and 450.
 - **Benchmarks:** Release build for the app run, launch restoring 50 tabs, web content memory,
   scrolling smoothness, signposts in the real flows.
-- **Public benchmarks against Safari, Chrome, Zen and Dia** (in progress): Speedometer 3.1, JetStream 3,
+- **Public benchmarks against every browser** (in progress): Speedometer 3.1, JetStream 3,
   MotionMark 1.3, memory with 40 tabs and energy impact, weekly in CI ([BENCHMARKS.md](BENCHMARKS.md)).
-  Next: battery results by hand on a real Mac laptop.
+  Tier 1 (13 browsers) runs now. Next: launch time, tier 2 Mac browsers, tier 3 AI browsers,
+  battery by hand on a real Mac laptop.
 - **Scorecard** ([SCORECARD.md](SCORECARD.md)): 41 measured objectives in 9 areas, run every
   Monday. Started: website on four screens, OpenSSF Scorecard, delivery and community numbers.
   Next: Search Console clicks, `robots.txt` at the site's root, a weekly session that works the
@@ -212,13 +219,11 @@ together.
   entitlement; blocked until then. Address and card autofill wait for this too: no password or card store
   of Koru's own.
 - Cookie banners: a count per page in the sidebar or the address field.
-- Reader mode. (Cookie banner rejection: PR 23. Per-site settings: PR 28 and 29.)
-- Ad blocker: count of blocked requests per page (needs a WebKit callback, or a script that counts).
-- ⌘T **Copy Screenshot of Page** for users, built on `page.screenshot`.
-- Downloads: resume a failed download, ask where to save, a setting for the folder.
 
 ## Done
 
+- Screenshots to the clipboard: ⇧⌘2 picks an area or an element, or takes the full page
+  (`screenshot.capture`, `screenshot.copyPage`).
 - On-device AI with Apple Intelligence: Summarize, Translate and Ask About This Page in a glowing
   Liquid Glass card, streaming, long pages by parts, follow-ups, for agents too (`ai.summarize`,
   `ai.translate`, `ai.ask`, `ai.stop`, `ai.copy`, `ai.close`, `ai.status`).
@@ -269,6 +274,11 @@ together.
   Not Private warnings (`site.info`, `site.certificate`, `site.clearData`).
 - Security review of the app in [SECURITY.md](SECURITY.md).
 - Sites that always open in a profile (`sites.setProfile`, `sites.clearProfile`, `sites.list`).
+- Website on GitHub Pages (`site/`, built with the release notes by `scripts/build-site.sh`).
+- Reader mode with Readability (`reader.toggle`, ⇧⌘R).
+- Ad blocker: about how many requests were blocked on the page, by the address (`adblock.status` `blockedOnPage`).
+- Downloads: resume (`downloads.resume`), a download folder (`settings.downloadFolder`) and
+  "Ask where to save each file" (`settings.askWhereToSave`).
 - ChatGPT: MCP over HTTP through a Cloudflare quick tunnel, with a secret address that turns off
   by itself (`agents.connect client=chatgpt`, `agents.remoteStop`, `agents.remoteStatus`).
 - Agent profile sign-ins: chosen sites' cookies copied from your profile into the agent profile

@@ -136,6 +136,15 @@ extension CommandID {
     public static let downloadsReveal: CommandID = "downloads.reveal"
     public static let downloadsCancel: CommandID = "downloads.cancel"
     public static let downloadsClear: CommandID = "downloads.clear"
+    // Reader mode
+    public static let readerToggle: CommandID = "reader.toggle"
+    // Screenshots
+    public static let screenshotCapture: CommandID = "screenshot.capture"
+    public static let screenshotCopyPage: CommandID = "screenshot.copyPage"
+    // Downloads: resume, and where files go
+    public static let downloadsResume: CommandID = "downloads.resume"
+    public static let settingsDownloadFolder: CommandID = "settings.downloadFolder"
+    public static let settingsAskWhereToSave: CommandID = "settings.askWhereToSave"
     // Undo
     public static let toastUndo: CommandID = "toast.undo"
     // Watched pages
@@ -496,7 +505,7 @@ extension CommandCatalog {
               arguments: [.init("site", required: false, summary: "A site like example.com. Default: the current page's site."),
                           .init("enabled", .boolean, required: false, summary: "Block ads on it. Default: the opposite of now.")],
               symbol: "shield.lefthalf.filled", availableToAgents: false),
-        .init(.adblockStatus, title: "Ad Blocker Status", summary: "Whether ads are blocked, on the current site and overall, with the lists and the allowed sites.",
+        .init(.adblockStatus, title: "Ad Blocker Status", summary: "Whether ads are blocked, on the current site and overall, about how many were blocked on this page, the lists and the allowed sites.",
               keywords: ["adblock", "ads"], symbol: "shield", showsInCommandBar: false),
         // Dark pages
         .init(.darkPagesToggleForSite, title: "Dark Mode for This Site",
@@ -557,6 +566,38 @@ extension CommandCatalog {
               arguments: [.init("id", summary: "The download id from downloads.list.")], symbol: "xmark.circle", isDestructive: true),
         .init(.downloadsClear, title: "Clear Downloads", summary: "Removes finished, failed and cancelled downloads from the list. Files stay.",
               keywords: ["downloads", "remove", "empty"], symbol: "trash", isDestructive: true),
+        // Reader mode
+        .init(.readerToggle, title: "Reader Mode", summary: "Shows the current page as a clean, readable article, or the original page again.",
+              keywords: ["read", "article", "clean", "reader"], symbol: "doc.plaintext", availableToAgents: false),
+        // Screenshots
+        .init(.screenshotCapture, title: "Take Screenshot",
+              summary: "Copies a PNG of part of the page to the clipboard and returns it. Without mode, lets you drag over an area or click an element. mode=area takes x, y, width and height in CSS pixels of the viewport (without them, what the tab shows); mode=element takes a CSS selector; mode=page takes the whole scrolling page.",
+              keywords: ["screenshot", "capture", "snapshot", "picture", "image", "clipboard", "copy", "area", "element", "grab"],
+              arguments: [.init("mode", required: false, summary: "area, element or page. Default: pick on screen."),
+                          .init("selector", required: false, summary: "With mode=element: a CSS selector."),
+                          .init("x", .integer, required: false, summary: "With mode=area: left edge, in CSS pixels of the viewport."),
+                          .init("y", .integer, required: false, summary: "With mode=area: top edge, in CSS pixels of the viewport."),
+                          .init("width", .integer, required: false, summary: "With mode=area: width in CSS pixels."),
+                          .init("height", .integer, required: false, summary: "With mode=area: height in CSS pixels."),
+                          .init("id", required: false, summary: "The tab id. Default: the current tab (an agent's own tab for agents).")],
+              symbol: "camera.viewfinder"),
+        .init(.screenshotCopyPage, title: "Copy Screenshot of Full Page",
+              summary: "Copies a PNG of the whole scrolling page to the clipboard and returns it.",
+              keywords: ["screenshot", "capture", "full page", "whole page", "long", "scrolling", "picture", "image", "clipboard"],
+              arguments: [.init("id", required: false, summary: "The tab id. Default: the current tab (an agent's own tab for agents).")],
+              symbol: "doc.on.clipboard"),
+        // Downloads: resume, and where files go
+        .init(.downloadsResume, title: "Resume Download", summary: "Starts a failed or cancelled download again, from where it stopped when possible, otherwise from the start.",
+              keywords: ["retry", "restart", "continue", "again"],
+              arguments: [.init("id", summary: "The download id from downloads.list.")], symbol: "arrow.clockwise.circle"),
+        .init(.settingsDownloadFolder, title: "Download Folder…", summary: "Chooses the folder downloads are saved in. Without a path, asks with a folder panel.",
+              keywords: ["downloads", "folder", "save", "location", "destination"],
+              arguments: [.init("path", required: false, summary: "An absolute folder path, or ~/… . Default: choose in a panel.")],
+              symbol: "folder.badge.gearshape", availableToAgents: false),
+        .init(.settingsAskWhereToSave, title: "Ask Where to Save Downloads", summary: "Whether each download asks where to save its file.",
+              keywords: ["downloads", "save as", "ask", "location", "destination"],
+              arguments: [.init("enabled", .boolean, required: false, summary: "On or off. Default: the opposite of now.")],
+              symbol: "questionmark.folder", availableToAgents: false),
         // Undo
         .init(.toastUndo, title: "Undo", summary: "Puts back what was just cleared or closed, while its Undo toast shows. ⌘Z works longer.",
               keywords: ["undo", "restore", "back", "revert"], symbol: "arrow.uturn.backward", availableToAgents: false),
