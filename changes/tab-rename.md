@@ -1,1 +1,0 @@
-- New: Rename a tab: right-click it and choose Rename Tab…, or find Rename Tab in ⌘T. The name stays when the page changes.
