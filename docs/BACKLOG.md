@@ -98,6 +98,11 @@ together.
 
 ## Next
 
+- **Quiet polish: media keys, Back history, link address.** In review: hold Back or Forward
+  for the tab's history (`page.goToHistory`), the link address at the bottom of the page, and
+  `media.playPause` / `media.showPlaying` on the tab that played last. Left: check on a Mac that
+  WebKit's Now Playing follows the last tab with two tabs playing, and a speaker icon with
+  `tabs.mute` (Basics, below).
 - **Arc gesture parity, the rest** (bugs, from comparing with Arc): drag a tab onto a profile
   icon to move it there (`tabs.moveToProfile`); drag a favorite down into the list to remove it;
   ⌘-click Back or Forward opens it in a new tab and ⌘-click Reload duplicates; middle-click a tab

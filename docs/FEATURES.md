@@ -130,6 +130,19 @@ Koru runs on macOS 15.4 or later. Stable builds run on Apple silicon and Intel M
   after using another tab, closing picks the tab you used last.
 - ⌘⇧T puts the tab back where it was in the list. ⌘Z does it too (Edit › Undo Close Tab) when
   nothing typed in the page is waiting to be undone, like Safari. Agents' closes aren't undoable.
+- Press and hold Back or Forward, or right-click it, to list the tab's earlier or later pages,
+  nearest first (at most 20, like Safari). ⌘T offers each as "Back to…" or "Forward to…"
+  (`page.goToHistory`); `page.history` lists them as JSON for agents and scripts.
+- Pointing at a link shows its address in a small pill at the bottom of the page, after 0.25 s,
+  so sweeping across a page shows nothing. It follows the pointer from link to link at once and
+  lingers 0.2 s between links, so it never flickers; it moves to the other corner when the pointer
+  is over it and never takes clicks. The site part is shown as is, never decoded, so a link
+  can't pass for another site; `javascript:` links show nothing. Timing: `LinkPreview`.
+- Media keys and Control Center's Now Playing control the media that played last, in any tab
+  (WebKit's own Now Playing, which Koru leaves in charge). Koru follows the same tab
+  (`MediaFocus`): ⌘T "Play or Pause Media" (`media.playPause`) pauses or resumes it and
+  "Go to Tab Playing Sound" (`media.showPlaying`) switches to it, in any profile. Muted videos
+  don't count; agents' tabs never take over.
 
 ## Split view
 

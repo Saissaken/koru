@@ -25,6 +25,12 @@ extension CommandID {
     public static let pageConsole: CommandID = "page.console"
     public static let devShowConsole: CommandID = "dev.showConsole"
     public static let devEmptyCaches: CommandID = "dev.emptyCaches"
+    // Back and forward history
+    public static let pageHistory: CommandID = "page.history"
+    public static let pageGoToHistory: CommandID = "page.goToHistory"
+    // Media
+    public static let mediaPlayPause: CommandID = "media.playPause"
+    public static let mediaShowPlaying: CommandID = "media.showPlaying"
     // Favorites
     public static let favoritesToggle: CommandID = "favorites.toggle"
     public static let favoritesList: CommandID = "favorites.list"
@@ -218,6 +224,25 @@ extension CommandCatalog {
               keywords: ["console", "javascript", "developer", "devtools", "errors", "log"], symbol: "terminal", availableToAgents: false),
         .init(.devEmptyCaches, title: "Empty Caches", summary: "Removes cached pages, images and scripts of the active profile. Cookies and sign-ins stay.",
               keywords: ["cache", "developer", "reload", "clear", "stale"], symbol: "trash", availableToAgents: false),
+        // Back and forward history
+        .init(.pageHistory, title: "Back and Forward History",
+              summary: "The current tab's earlier and later pages, nearest first, as JSON. Each has the offset page.goToHistory takes.",
+              keywords: ["back", "forward", "history"], arguments: [.init("id", required: false, summary: "The tab id. Default: the current tab.")],
+              symbol: "clock.arrow.circlepath", showsInCommandBar: false),
+        .init(.pageGoToHistory, title: "Go Back or Forward To",
+              summary: "Jumps several pages back or forward in the current tab: -1 is Back, 1 is Forward. Hold or right-click Back and Forward for the same list.",
+              keywords: ["back", "forward", "history", "earlier", "previous page"],
+              arguments: [.init("offset", .integer, summary: "Steps from the current page, from page.history: negative goes back, positive forward.")],
+              symbol: "clock.arrow.circlepath"),
+        // Media
+        .init(.mediaPlayPause, title: "Play or Pause Media",
+              summary: "Pauses or resumes the tab that played sound last, even when it isn't in front, like the media keys.",
+              keywords: ["music", "sound", "audio", "video", "pause", "resume", "play", "now playing"],
+              symbol: "playpause", availableToAgents: false),
+        .init(.mediaShowPlaying, title: "Go to Tab Playing Sound",
+              summary: "Switches to the tab that played sound last, in any profile.",
+              keywords: ["music", "sound", "audio", "video", "now playing", "speaker", "noise"],
+              symbol: "speaker.wave.2", availableToAgents: false),
         // Favorites
         .init(.favoritesToggle, title: "Add or Remove Favorite", summary: "Adds the current site to favorites, or removes it.",
               keywords: ["bookmark", "pin", "star"], symbol: "star"),
