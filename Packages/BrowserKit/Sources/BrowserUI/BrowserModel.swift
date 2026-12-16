@@ -33,6 +33,9 @@ public final class BrowserModel {
         didSet { if agentAccess != oldValue { try? agentAccessStore.save(agentAccess) } }
     }
     @ObservationIgnored private let agentAccessStore: JSONFileStore<AgentAccess>
+    /// The version of a downloaded update waiting for a restart; nil when there is none.
+    public internal(set) var updateReady: String?
+    @ObservationIgnored var restartToUpdate: (@MainActor () -> Void)?
     /// "What's new" lines on screen, after an update or from ⌘T. Empty when hidden.
     public internal(set) var whatsNew: [ReleaseNotes.Item] = []
     /// The release page for this build, linked from "What's new".

@@ -72,8 +72,10 @@ struct CommandBarView: View {
             focused = true
         }
         .task {
-            // Select the prefilled address so typing replaces it, as in Safari and Arc.
+            // The field can only take focus once the bar is in the window: ask again after it is.
             try? await Task.sleep(for: .milliseconds(30))
+            focused = true
+            // Select the prefilled address so typing replaces it, as in Safari and Arc.
             if !state.initialText.isEmpty { NSApp.sendAction(#selector(NSText.selectAll(_:)), to: nil, from: nil) }
         }
         .onChange(of: text) { _, _ in selection = 0 }

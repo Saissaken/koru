@@ -6,6 +6,8 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+- Improved: Updates download quietly. "Restart to Update" appears in the sidebar; Koru never restarts on its own.
+- Fixed: ⌘T puts the cursor in the search field right away.
 - New: History. ⌘T finds pages you visited; ⌘T "Clear History" forgets them.
 - New: Ad blocker, on by default. If a site breaks, ⌘T "Block or Allow Ads on This Site".
 - Improved: Settings look like System Settings, with a sidebar and search, and fit on any screen.

@@ -48,6 +48,7 @@ extension CommandID {
     // Updates
     public static let updatesCheck: CommandID = "updates.check"
     public static let updatesChannel: CommandID = "updates.channel"
+    public static let updatesRestart: CommandID = "updates.restart"
     // Page content, for agents
     public static let pageRead: CommandID = "page.read"
     public static let pageFind: CommandID = "page.find"
@@ -162,6 +163,8 @@ extension CommandCatalog {
         .init(.updatesChannel, title: "Update Channel", summary: "Chooses stable releases or nightly builds.", keywords: ["nightly", "stable", "beta"],
               arguments: [.init("channel", summary: "stable or nightly.")], symbol: "arrow.triangle.branch", availableToAgents: false),
         // Page content
+        .init(.updatesRestart, title: "Restart to Update", summary: "Restarts Koru now to finish a downloaded update. Otherwise it's installed when you quit.",
+              keywords: ["update", "relaunch", "install"], symbol: "arrow.clockwise.circle", availableToAgents: false),
         .init(.pageRead, title: "Read Page", summary: "Returns a tab's title, address and visible text. Default: the agent's current tab.",
               arguments: [.init("id", required: false, summary: "The tab id.")], symbol: "doc.text", showsInCommandBar: false),
         .init(.pageFind, title: "Find on Page", summary: "Lists elements an agent can act on, with a ref for page_click, page_type and page_scroll. Without text or selector: the clickable and editable elements on screen.",

@@ -35,6 +35,7 @@ struct SidebarView: View {
             }
             .scrollIndicators(.never)
             AgentStatusBar(model: model)
+            UpdateReadyBar(model: model)
             ProfileSwitcher(model: model)
         }
         .padding(.horizontal, 8)

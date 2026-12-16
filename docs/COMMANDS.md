@@ -176,6 +176,7 @@ background too.
 | `features.toggle` | `feature`, `enabled?` | Turns a feature on or off |
 | `updates.check` | | Checks for updates |
 | `updates.channel` | `channel` | `stable` or `nightly` |
+| `updates.restart` | | Restarts now to finish a downloaded update (you only) |
 | `page.read` | `id?` | Title, address and visible text of a tab (agents) |
 | `page.find` | `text?`, `selector?`, `limit?`, `id?` | Elements to act on, each with a `ref` (agents) |
 | `page.click` | `ref?`, `selector?`, `text?`, `id?` | Clicks an element in a tab, even in the background (agents) |

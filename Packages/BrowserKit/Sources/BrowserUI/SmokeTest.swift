@@ -47,6 +47,10 @@ enum SmokeTest {
 
         model.newTab()
         try expect(model.commandBar != nil, "⌘T opens the command bar")
+        let typing = try? await waitUntil("the search field has the keyboard", timeout: .seconds(3)) {
+            NSApp.windows.contains { $0.firstResponder is NSTextView && $0.isVisible }
+        }
+        say("  · ⌘T search field focused: \(typing != nil)")
         try perform(model, "swift concurrency", expecting: "search")
         try expect(model.tabs.tabs.count == 2, "a search from ⌘T opens a new tab")
         try await waitUntil("search goes to Google") { model.tabs.selected?.url?.host?.contains("google") == true }

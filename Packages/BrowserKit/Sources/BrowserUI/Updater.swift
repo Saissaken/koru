@@ -4,13 +4,18 @@ import Sparkle
 
 /// Keeps the app up to date with Sparkle. Stable builds by default; nightly builds when chosen in Settings.
 /// Updates are verified with an EdDSA signature before they're installed.
+/// They download in the background and install when you quit; Koru never restarts on its own.
+/// Once one is ready, `onReady` gets its version and a way to restart now.
 @MainActor
 final class Updater: NSObject, SPUUpdaterDelegate {
     private var controller: SPUStandardUpdaterController?
     private let channel: () -> UpdateChannel
+    private let onReady: (_ version: String, _ restart: @escaping @MainActor () -> Void) -> Void
 
-    init(channel: @escaping () -> UpdateChannel) {
+    init(channel: @escaping () -> UpdateChannel,
+         onReady: @escaping (_ version: String, _ restart: @escaping @MainActor () -> Void) -> Void) {
         self.channel = channel
+        self.onReady = onReady
         super.init()
         controller = SPUStandardUpdaterController(startingUpdater: true, updaterDelegate: self, userDriverDelegate: nil)
     }
@@ -27,4 +32,24 @@ final class Updater: NSObject, SPUUpdaterDelegate {
     nonisolated func allowedChannels(for updater: SPUUpdater) -> Set<String> {
         MainActor.assumeIsolated { channel() == .nightly ? ["nightly"] : [] }
     }
+
+    /// A downloaded update waits for quit. Saying it's handled keeps Sparkle from showing a dialog:
+    /// the sidebar shows "Restart to Update" instead.
+    nonisolated func updater(
+        _ updater: SPUUpdater, willInstallUpdateOnQuit item: SUAppcastItem,
+        immediateInstallationBlock immediateInstallHandler: @escaping () -> Void
+    ) -> Bool {
+        let install = InstallNow(immediateInstallHandler)
+        let version = item.displayVersionString
+        MainActor.assumeIsolated {
+            onReady(version) { install.run() }
+        }
+        return true
+    }
+}
+
+/// Sparkle calls back on the main thread; this carries its install block there.
+private final class InstallNow: @unchecked Sendable {
+    let run: () -> Void
+    init(_ run: @escaping () -> Void) { self.run = run }
 }

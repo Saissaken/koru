@@ -103,8 +103,10 @@ Every feature is also a set of [commands](COMMANDS.md).
 
 ## Updates
 
-- Sparkle checks every hour and installs in the background. Updates are verified with an
+- Sparkle checks every hour and downloads in the background. Updates are verified with an
   EdDSA signature.
+- A downloaded update installs when you quit. Koru never restarts on its own and shows no
+  dialog: a quiet "Restart to Update" line appears above the profiles (⌘T "Restart to Update").
 - After an update, a small "What's New in Koru" card shows the new lines from
   `RELEASE_NOTES.md` for 20 seconds, with a link to the release. ⌘T "What's New" shows it again.
   The same lines are the body of each GitHub release.

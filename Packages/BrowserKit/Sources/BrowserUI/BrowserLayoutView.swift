@@ -166,7 +166,12 @@ final class BrowserLayoutView: NSView {
     private func showCommandBar(_ open: Bool) {
         guard commandBar.isHidden == open else { return }
         commandBar.isHidden = !open
-        if !open, let webView = focusedWebView { window?.makeFirstResponder(webView) }
+        if open {
+            // Take the keyboard from the page, so the search field can have it as soon as it appears.
+            window?.makeFirstResponder(commandBar)
+        } else if let webView = focusedWebView {
+            window?.makeFirstResponder(webView)
+        }
     }
 
     private func embed(_ view: NSView, in container: NSView) {
