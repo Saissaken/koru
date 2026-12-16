@@ -374,4 +374,27 @@ extension CommandCatalog {
     public func agentMayChangeKeys(of target: CommandInvocation) -> Bool {
         descriptor(target.id)?.availableToAgents == true
     }
+
+    /// Why an agent may not run this `shortcuts.set`, `shortcuts.remove` or `shortcuts.reset`;
+    /// nil when it may. A key runs its command as the user, with the user's rules, so an agent's
+    /// key carries no arguments: `tabs.new text=file:///…` or `data:` would open what agents may
+    /// not open themselves. It takes no key from another command (a silent takeover of ⌘T would
+    /// run the agent's choice on the user's next press), and it can't reset every key at once.
+    public func agentShortcutRefusal(_ invocation: CommandInvocation) -> String? {
+        let keyCommands: Set<CommandID> = [.shortcutsSet, .shortcutsRemove, .shortcutsReset]
+        guard keyCommands.contains(invocation.id) else { return nil }
+        guard let raw = invocation.string("command") else {
+            return invocation.id == .shortcutsReset ? "Only the user can reset every shortcut." : nil
+        }
+        let target: CommandInvocation
+        do {
+            target = try CommandInvocation(CommandID(rawValue: raw), argumentsJSON: invocation.string("arguments"))
+        } catch {
+            return "\(error)"
+        }
+        guard agentMayChangeKeys(of: target) else { return "Only the user can change the keys of \(raw)." }
+        guard target.arguments.isEmpty else { return "Only the user can give a key to a command with arguments." }
+        if invocation.boolean("takeOver") == true { return "Only the user can take a key from another command." }
+        return nil
+    }
 }

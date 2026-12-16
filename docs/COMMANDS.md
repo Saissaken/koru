@@ -229,13 +229,16 @@ changes are saved on top in `Shortcuts.json` and can be reset one by one or all 
 Settings › Keyboard Shortcuts lists every command; the same changes work over MCP and the CLI:
 
 ```sh
-koru shortcuts.set command=tabs.copyLink key=cmd+shift+c
-koru shortcuts.set command=profiles.switch key=ctrl+opt+w 'arguments={"profile":"Work"}'
-koru shortcuts.set command=tabs.copyLink key=cmd+t takeOver=true   # moves ⌘T off New Tab
+koru shortcuts.set command=tabs.copyLink key=cmd+opt+c
 koru shortcuts.remove command=page.reload key=cmd+r
 koru shortcuts.reset command=page.reload
-koru shortcuts.reset                                                 # every command
 ```
+
+- A key runs its command as the user, so agents (and the `koru` CLI, which connects as one) change
+  keys only for commands they may run themselves, without `arguments`, only on free keys (no
+  `takeOver`), and can't reset every key at once (`CommandCatalog.agentShortcutRefusal`). Keys
+  with arguments, like `profiles.switch` for one profile, and taking a key from another command
+  are done in Settings › Keyboard Shortcuts.
 
 - Keys are written `ctrl+opt+shift+cmd+k`; named keys are `tab`, `return`, `space`, `escape`,
   `delete`, `forwardDelete`, arrows (`left`…), `home`, `end`, `pageUp`, `pageDown` and `f1`–`f20`.
@@ -369,9 +372,9 @@ koru shortcuts.reset                                                 # every com
 | `watch.check` | | Checks every watched page now and answers what it found |
 | `shortcuts.show` | | Opens Settings › Keyboard Shortcuts |
 | `shortcuts.list` | | Every shortcut: command, arguments, keys, changed or default (agents) |
-| `shortcuts.set` | `command`, `key`, `arguments?`, `takeOver?` | Adds a key to a command; `takeOver` moves it from another command |
+| `shortcuts.set` | `command`, `key`, `arguments?`, `takeOver?` | Adds a key to a command; `takeOver` moves it from another command. Agents: no `arguments`, no `takeOver` |
 | `shortcuts.remove` | `command`, `key?`, `arguments?` | Removes one key, or all of a command's keys |
-| `shortcuts.reset` | `command?`, `arguments?` | Default keys again for one command, or for all |
+| `shortcuts.reset` | `command?`, `arguments?` | Default keys again for one command, or for all (all: the user only) |
 | `site.info` | `id?` | Connection security, certificate and cookie count of a tab's site; shows the site popover |
 | `site.certificate` | | Shows the current site's certificate in the system viewer |
 | `site.clearData` | | Deletes the current site's cookies and data in this profile, then reloads |
@@ -386,6 +389,6 @@ koru shortcuts.reset                                                 # every com
 | `page.findNext` | | Next match of the find bar (⌘G) |
 | `page.findPrevious` | | Previous match of the find bar (⌘⇧G) |
 | `page.print` | | Prints the current page (⌘P, you only) |
-| `page.savePDF` | `path?`, `id?` | Saves the page as a PDF; without a path, a save panel. Agents write inside Downloads only |
+| `page.savePDF` | `path?`, `id?` | Saves the page as a PDF; without a path, a save panel. Agents write inside Downloads only, and never replace a file |
 | `private.open` | | ⌘⇧N: the window turns private; nothing is saved and agents can't see it (you only) |
 | `private.close` | | Leaves private browsing and discards its tabs, cookies and site data (you only) |
