@@ -172,6 +172,8 @@ changes never edit the same lines. Edit a section here only to change that featu
 
 ## Tabs and hibernation
 
+- Pages draw (layout, paint, animation frames) about 60 times a second on 120 Hz displays, like
+  Safari; scrolling stays at 120 Hz. A heavy page does half the work and uses less battery.
 - Tabs are saved per profile and restored at launch. A tab's web view is created only when the
   tab is first shown.
 - Tabs unused for 15 minutes (Settings › Performance, `settings.hibernation`) release their
