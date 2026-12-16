@@ -365,12 +365,6 @@ the docs test read both.
 | `app.feedback` | `kind?`, `text?`, `title?` | Without text, shows the feedback form; with text, opens GitHub filled in: `bug` an issue, `idea` or `other` a discussion. Agents get the address as JSON |
 | `adblock.toggleForSite` | `site?`, `enabled?` | Blocks or allows ads on a site; default the current one |
 | `adblock.status` | | Lists, rule count, current site, `blockedOnPage` (an estimate) and allowed sites (agents) |
-| `extensions.list` | | Installed Chrome extensions: id, version, on or off, what they can reach (agents) |
-| `extensions.install` | `source?` | Installs from a Web Store link or id, a folder, `.zip` or `.crx`; without one, the Web Store page you're on or a file picker |
-| `extensions.remove` | `extension` | Uninstalls an extension and its data |
-| `extensions.toggle` | `extension`, `enabled?` | Turns an extension on or off |
-| `extensions.use` | `extension` | Opens the extension's popup for the current page (its toolbar button in Chrome) |
-| `extensions.options` | `extension` | Opens the extension's settings page in a new tab |
 | `darkPages.toggleForSite` | `site?`, `enabled?` | Draws a site dark or as it is from now on; default the current one, the opposite of now (⇧⌘D) |
 | `darkPages.resetSite` | `site?` | Forgets a site's choice, so the automatic setting decides again |
 | `darkPages.auto` | `enabled?` | Turns automatic darkening of light pages on or off |

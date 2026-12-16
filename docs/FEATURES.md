@@ -320,46 +320,6 @@ changes never edit the same lines. Edit a section here only to change that featu
 - Filters WebKit can't express (scriptlets, extended CSS, regex filters) are skipped. If WebKit
   refuses a rule, the part of the list holding it is dropped and the rest still blocks.
 
-## Chrome extensions
-
-- Optional feature, on by default (Settings › Features, `features.toggle extensions`). Needs
-  macOS 15.4, which is what Koru needs anyway. WebKit runs them (`WKWebExtensionController`),
-  Manifest V2 and V3.
-- **Install** (`extensions.install`): a Chrome Web Store link or id, or a folder, a .zip or a
-  .crx. In ⌘T, **Install Extension…** on a Web Store page installs that extension; elsewhere it
-  opens a file picker. Settings › Extensions has a field for a Web Store link, **Install from
-  File…** and **Open Chrome Web Store**.
-- Before an extension is added, Koru asks, saying which sites it can read and change, what
-  else it uses and what it may ask for later. What it asked for is granted then. Optional
-  permissions and sites wait: when the extension asks, Koru asks you on the window, and only
-  what its manifest declared can be allowed. Nobody is asked in a profile that isn't on screen
-  (like the agents' one), so it's refused there.
-- An extension installed from one place can't be replaced by a package from another with the
-  same id (a zip with a copied `key`): remove it first.
-- Extensions may open or load only web pages, `about:blank` and their own pages, not `file:`
-  or `data:` addresses.
-- Packages are checked like Chrome does: a .crx must be signed by its developer's key, and one
-  from the Web Store also by the store's key, and its id must be the one asked for. Zips are
-  read by Koru itself and refused if a name could escape the folder, or holds a link.
-- While no extension is on, pages run without an extension controller, so they load as fast as
-  before. Tabs opened after the first install get it; a tab already open gets it once it sleeps
-  and wakes, or when it is reopened.
-- Installed once, for every profile. Each profile has its own controller, so an extension's
-  storage, sign-ins and data stay in that profile. Removing it deletes its data in every profile.
-- **Use** (`extensions.use`): ⌘T, type the extension's name, and its popup opens at the top of
-  the page, as from Chrome's toolbar button. No permanent toolbar buttons.
-- **Turn on or off** (`extensions.toggle`), **Remove** (`extensions.remove`) and **Extension
-  Settings** (`extensions.options`, its own settings page in a new tab), from ⌘T or Settings.
-- Agents can list extensions (`extensions.list`) but not install, use or remove them.
-- Extensions see the profile's tabs: they can open, select, reload and close them, and
-  `chrome.tabs` events follow the sidebar.
-- Files live in the app's folder under `Features/extensions/Packages/<id>/`, the list in
-  `Features/extensions/Extensions.json`. Installing the same Web Store extension or file again
-  updates it and keeps whether it's on.
-- Checked on every build: [EXTENSIONS.md](EXTENSIONS.md) lists them.
-- Not yet: automatic updates, native messaging (password managers' apps), extension keyboard
-  shortcuts, context menu items. See the backlog.
-
 ## Reader mode
 
 - Optional feature, on by default (Settings › Features, `features.toggle reader`).
