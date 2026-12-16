@@ -137,15 +137,12 @@ enum PerformanceRun {
     private static func measureNewTabCost(_ model: BrowserModel, _ site: LocalSite, _ recorder: Recorder) async throws {
         recorder.record("app.tab.new.toLoaded", try await openAndClose(model, site, from: 300))
 
-        let enabled = model.features.filter { model.isEnabled($0) }
-        await model.session.install([])
-        recorder.record("app.tab.new.toLoaded.featuresOff", try await openAndClose(model, site, from: 320))
-        // One feature off at a time: its gap to app.tab.new.toLoaded is what it adds to every new tab.
-        for (index, feature) in enabled.enumerated() {
-            await model.session.install(enabled.filter { $0.id != feature.id })
-            recorder.record("app.tab.new.toLoaded.without.\(feature.id)", try await openAndClose(model, site, from: 400 + index * 10))
+        let variants = featureVariants(model)
+        for (index, variant) in variants.enumerated() where !variant.suffix.isEmpty {
+            await model.session.install(variant.features)
+            recorder.record("app.tab.new.toLoaded\(variant.suffix)", try await openAndClose(model, site, from: 400 + index * 10))
         }
-        await model.session.install(enabled)
+        await model.session.install(variants[0].features)
 
         model.settings.isSidebarVisible = false
         await settle()
@@ -257,9 +254,7 @@ enum PerformanceRun {
     /// since scripts and rule lists apply from the next load. Same WebKit as Safari, so any gap
     /// between the variants is Koru's own cost (docs/audits/PERFORMANCE_AUDIT.md).
     private static func measurePageOverhead(_ model: BrowserModel, _ site: LocalSite, _ recorder: Recorder) async throws {
-        let enabled = model.features.filter { model.isEnabled($0) }
-        var variants: [(suffix: String, features: [any BrowserFeature])] = [("", enabled), (".featuresOff", [])]
-        variants += enabled.map { feature in (".without.\(feature.id)", enabled.filter { $0.id != feature.id }) }
+        let variants = featureVariants(model)
         for (index, variant) in variants.enumerated() {
             await model.session.install(variant.features)
             var dom: [Double] = []
@@ -282,7 +277,15 @@ enum PerformanceRun {
             recorder.record("app.page.script\(variant.suffix)", script)
             recorder.record("app.page.frames20.toLoaded\(variant.suffix)", frames)
         }
-        await model.session.install(enabled)
+        await model.session.install(variants[0].features)
+    }
+
+    /// The features that are on (no suffix), none (`.featuresOff`), and each one off in turn
+    /// (`.without.<id>`): the gaps between a flow's variants are what features cost it.
+    private static func featureVariants(_ model: BrowserModel) -> [(suffix: String, features: [any BrowserFeature])] {
+        let enabled = model.features.filter { model.isEnabled($0) }
+        return [("", enabled), (".featuresOff", [])]
+            + enabled.map { feature in (".without.\(feature.id)", enabled.filter { $0.id != feature.id }) }
     }
 
     private static func selectedTab(_ model: BrowserModel) throws -> Tab.ID {
