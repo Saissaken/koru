@@ -19913,6 +19913,9 @@
     "Open github.com" : {
 
     },
+    "Open in New Tab" : {
+
+    },
     "Open in Split View" : {
 
     },
@@ -25559,6 +25562,9 @@
         }
       }
     },
+    "Set Sidebar Width" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
     "Settings" : {
       "comment" : "A command's name in menus and the command bar.",
       "localizations" : {
@@ -26630,6 +26636,9 @@
     "Sidebar" : {
 
     },
+    "Sidebar Width" : {
+
+    },
     "Sidebar on the left" : {
 
     },
@@ -26705,6 +26714,9 @@
           }
         }
       }
+    },
+    "Sidebar width: %lld points." : {
+
     },
     "Sign In" : {
       "localizations" : {
