@@ -1,1 +1,0 @@
-- New: Click the lock to see if a site is secure, its certificate and its cookies. HTTP sites say "Not Secure".
