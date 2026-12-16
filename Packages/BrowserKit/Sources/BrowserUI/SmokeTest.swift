@@ -534,7 +534,8 @@ enum SmokeTest {
         let intoView = try await run(.pageScroll, ["selector": .string("#email")]).text
         try expect(intoView.contains("scrolledTo"), "page.scroll brings an element into view")
 
-        let shot = try await run(.pageScreenshot)
+        let shot: CommandResult
+        do { shot = try await run(.pageScreenshot) } catch { throw Failure(description: "page.screenshot of a background tab failed: \(error)") }
         let jpeg = shot.images.first?.data ?? Data()
         try expect(jpeg.count > 1000 && jpeg.starts(with: [0xFF, 0xD8]), "page.screenshot returns a JPEG of a background tab (\(jpeg.count) bytes)")
 
