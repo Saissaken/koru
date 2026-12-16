@@ -27,6 +27,7 @@ are slower and use Debug builds.
 | Memory | `app.memory.launch`, `app.memory.10tabs`, `app.memory.20tabs`, `app.memory.20tabs.hibernated` | app | 120 MB at launch, +5 MB a tab | Many open tabs is the normal case |
 | Session save and restore | `core.session.save.500tabs`, `core.session.load.500tabs` | core | 5 ms | Saved after every change, read at launch |
 | Tab bookkeeping | `core.tabs.openClose.500`, `core.addressInput.resolve.1000` | core | 5 ms | Scales with open tabs |
+| Cookie banner rules for a frame | `core.cookieBanners.rules.mainFrame.15`, `core.cookieBanners.rules.frame.15`, `core.cookieBanners.rules.load` | core | 1 ms a frame (off the main thread); load 100 ms once | Every frame of every page asks for its rules before Autoconsent starts |
 | Ad blocker lists | `core.adblock.convert.20k`, `core.adblock.encode.20k` | core | 250 ms, 100 ms (off the main thread) | Runs after each filter list update |
 | Work inside pages | `app.page.dom`, `app.page.script`, `app.page.frames20.toLoaded`, each also `.featuresOff` and `.without.<feature>` | app | Same with features on as off | Speedometer and JetStream run inside pages; on the same WebKit as Safari any gap is Koru's |
 | Commands, MCP | `core.commands.validate.10000`, `core.commands.entries.100`, `core.mcp.toolsList.100` | core | 1 ms | Every ⌘T line, agent call and CLI call |
@@ -112,8 +113,12 @@ wake a tab 460 ms, 47 MB a second after launch. Runners differ by up to 2× (`ap
   created only when the window next laid out the tab, so every UI update delayed the load. It's
   created at once now. First diagnostic run (2026-12-16): 645 ms, 323 ms with features off, 624 ms
   with the sidebar hidden, so features cost about half of every new tab; `.without.<feature>` names
-  which. Known: the cookie-banner script is 860 KB, 727 KB of it rules for every
-  site, parsed in every frame of every page.
+  which. The second run named it: without cookie banners 288 ms, with every feature off 279 ms.
+  Autoconsent's 860 KB script carried 727 KB of rules for every site, parsed and filtered in every
+  frame. Now the script is 134 KB and each frame asks Koru for its own rules (`CookieBannerRules`,
+  filtered in Swift off the main thread): the generic ones plus its site's for a main frame, the
+  handful that run in frames for the rest. Autoconsent also slowed DOM work inside pages
+  (`app.page.dom` 175 ms, 148 ms without cookie banners); compare the two after this change.
 - **Typing in ⌘T** cost about 9 ms a keystroke with 500 tabs, because every keystroke re-folded
   (case and diacritics) every tab's title, host and address and every command title. Since
   2026-12-16 the bar folds that text once, on the first typed key after it opens

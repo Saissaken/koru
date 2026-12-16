@@ -11,9 +11,9 @@ From [ARCHITECTURE_REVIEW.md](ARCHITECTURE_REVIEW.md) (plans in its section 4) a
 
 - **Opening a page in a new tab got 2× slower** (`app.commandBar.openURL.toLoaded` 311 → 767 ms
   on CI). Started: a new tab's page now starts loading at once instead of when the window next
-  lays it out, and `app.tab.new.toLoaded.featuresOff` / `.sidebarHidden` show what features and the
-  sidebar add. Next: cut what those show (cookie-banner rules are 727 KB of the 860 KB script run in
-  every frame; filtering them per site in Swift, as DuckDuckGo's apps do, would leave about 150 KB).
+  lays it out, and `app.tab.new.toLoaded.featuresOff` / `.without.<feature>` / `.sidebarHidden`
+  show what features and the sidebar add. Cookie banners were nearly all of it; each frame now gets
+  only its own rules, filtered in Swift. Next: check the CI numbers, lower the baseline toward 350 ms.
 - **Measure web content memory** (WebKit's processes) so hibernation's real saving shows; the app
   process alone goes from 152 to 144 MB when 19 of 20 tabs sleep. Then make hibernation off-main
   (about 300 ms for 20 tabs today).
