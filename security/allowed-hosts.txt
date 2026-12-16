@@ -2,7 +2,7 @@
 # Subdomains are included. scripts/privacy-check.py fails the build on any other host.
 github.com          # update feed, releases and release notes for this repository
 easylist.to         # ad blocker filter lists (EasyList, EasyPrivacy), when enabled
-google.com          # search engine choice and its suggestions; Chrome Web Store (clients2.google.com) when you install an extension
+google.com          # search engine choice (only your search, when you press Return; no suggestions); Chrome Web Store (clients2.google.com) when you install an extension
 duckduckgo.com      # search engine choice
 raw.githubusercontent.com  # Sparkle update feed (appcast branch of this repository)
 googleusercontent.com  # Chrome Web Store packages: the store's download address redirects here
