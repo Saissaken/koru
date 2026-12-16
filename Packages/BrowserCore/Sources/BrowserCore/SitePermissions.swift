@@ -1,6 +1,7 @@
 import Foundation
 
-// What each website may use: the camera, the microphone, your location, notifications.
+// What each website may use: the camera, the microphone, your location, notifications, screen
+// sharing, pop-up windows and sound that plays by itself.
 // Decided once per site and profile, remembered in Profiles/<id>/Permissions.json, and changed
 // from the prompt, Settings › Websites, the site's info popover or `permissions.set`.
 
@@ -10,8 +11,20 @@ public enum SitePermission: String, CaseIterable, Codable, Sendable, Identifiabl
     case microphone
     case location
     case notifications
+    case screenSharing = "screen-sharing"
+    case popups
+    case autoplay
 
     public var id: String { rawValue }
+
+    /// Whether a site has to ask for it. Pop-ups and autoplay are never asked: without a choice
+    /// they follow the default rule (see `SitePolicy`), so "ask" reads as "default" for them.
+    public var asks: Bool {
+        switch self {
+        case .camera, .microphone, .location, .notifications, .screenSharing: true
+        case .popups, .autoplay: false
+        }
+    }
 
     /// SF Symbol for lists and prompts.
     public var symbol: String {
@@ -20,6 +33,9 @@ public enum SitePermission: String, CaseIterable, Codable, Sendable, Identifiabl
         case .microphone: "mic.fill"
         case .location: "location.fill"
         case .notifications: "bell.badge.fill"
+        case .screenSharing: "rectangle.on.rectangle"
+        case .popups: "macwindow.on.rectangle"
+        case .autoplay: "play.rectangle.fill"
         }
     }
 }
@@ -66,6 +82,21 @@ public struct SitePermissionStore: Codable, Equatable, Sendable {
         default: return nil
         }
     }
+
+    /// Reads what a person typed for `permission`: its name, like `camera` or `pop-ups`.
+    /// Spaces, dashes and underscores don't matter, nor does a final "s".
+    public static func permission(named text: String) -> SitePermission? {
+        func key(_ value: String) -> String {
+            var key = value.lowercased().filter { !" -_".contains($0) }
+            if key.hasSuffix("s") { key.removeLast() }
+            return key
+        }
+        let typed = key(text)
+        guard !typed.isEmpty else { return nil }
+        return SitePermission.allCases.first { key($0.rawValue) == typed } ?? permissionAliases[typed]
+    }
+
+    private static let permissionAliases: [String: SitePermission] = ["screen": .screenSharing, "screenshare": .screenSharing, "sound": .autoplay]
 
     /// Reads what a person typed: a host, an address, or the current site's name.
     public static func normalize(_ text: String) -> String? {
@@ -158,5 +189,57 @@ extension SitePermissionStore {
         siteNames.map { site in
             SitePermissionInfo(site: site, permissions: Dictionary(uniqueKeysWithValues: rules(for: site).map { ($0.permission.rawValue, $0.decision) }))
         }
+    }
+}
+
+/// What a page may do by itself, from the site's choice, applied when a page loads.
+public enum SitePolicy {
+    /// Media that starts without a click. WebKit's per-page autoplay rule.
+    public enum Autoplay: Int, Equatable, Sendable {
+        /// Matches `_WKWebsiteAutoplayPolicy`.
+        case allow = 1
+        /// Video plays by itself muted; sound waits for a click. The default.
+        case allowWithoutSound = 2
+        /// Nothing plays until you click.
+        case deny = 3
+    }
+
+    /// Windows a page opens with a script (`window.open`). Matches `_WKWebsitePopUpPolicy`.
+    public enum PopUps: Int, Equatable, Sendable {
+        /// Only right after a click. The default.
+        case `default` = 0
+        /// Also later or without a click, like a sign-in window after a slow `fetch`.
+        case allow = 1
+        /// Never, not even after a click. Clicked links that open a new tab still do.
+        case block = 2
+    }
+
+    public static func autoplay(_ decision: PermissionDecision) -> Autoplay {
+        switch decision {
+        case .ask: .allowWithoutSound
+        case .allow: .allow
+        case .deny: .deny
+        }
+    }
+
+    public static func popUps(_ decision: PermissionDecision) -> PopUps {
+        switch decision {
+        case .ask: .default
+        case .allow: .allow
+        case .deny: .block
+        }
+    }
+
+    /// Whether a new window the page asked for may open. `clickedLink`: a target=_blank link the
+    /// person clicked, which is a link, not a pop-up.
+    public static func opensWindow(_ decision: PermissionDecision, clickedLink: Bool) -> Bool {
+        clickedLink || popUps(decision) != .block
+    }
+
+    /// Whether a page may show the screen picker. A page nobody sees never does, even when allowed:
+    /// macOS's picker would appear over an agent's work. The picker itself still asks which
+    /// screen or window, so "allow" and "ask" both show it.
+    public static func mayShareScreen(_ decision: PermissionDecision, isVisible: Bool) -> Bool {
+        isVisible && decision != .deny
     }
 }

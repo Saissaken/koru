@@ -17,7 +17,7 @@ extension BrowserModel {
             return try .json(session.permissions.infos)
         case .permissionsSet:
             let key = invocation.string("permission") ?? ""
-            guard let permission = SitePermission(rawValue: key.lowercased()) else { throw CommandError.invalidValue("permission", key) }
+            guard let permission = SitePermissionStore.permission(named: key) else { throw CommandError.invalidValue("permission", key) }
             let site = try permissionSite(invocation.string("site"))
             let decision: PermissionDecision
             if let text = invocation.string("decision") {
@@ -92,6 +92,9 @@ extension SitePermission {
         case .microphone: String(localized: "Microphone")
         case .location: String(localized: "Location")
         case .notifications: String(localized: "Notifications")
+        case .screenSharing: String(localized: "Screen Sharing")
+        case .popups: String(localized: "Pop-ups")
+        case .autoplay: String(localized: "Autoplay")
         }
     }
 }
