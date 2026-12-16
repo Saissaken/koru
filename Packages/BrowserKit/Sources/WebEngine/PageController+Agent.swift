@@ -70,16 +70,16 @@ extension PageController {
     func everyFrame(_ input: String) async -> [Int: JSONValue] {
         let numbers = [0] + agentFrames.map(\.number)
         var answers: [Int: JSONValue] = [:]
-        await withTaskGroup(of: (Int, JSONValue?).self) { group in
-            for number in numbers {
-                group.addTask { @MainActor in
-                    let raw = try? await self.runStep(input, in: number, timeout: number == 0 ? .seconds(15) : .seconds(3))
-                    return (number, raw.flatMap(PageAction.answer))
-                }
+        // Main-actor tasks instead of a task group: they still run side by side (each waits on
+        // WebKit), and the region isolation checker can't follow `addTask` closures here.
+        let tasks = numbers.map { number in
+            Task { @MainActor in
+                let raw = try? await self.runStep(input, in: number, timeout: number == 0 ? .seconds(15) : .seconds(3))
+                return raw.flatMap(PageAction.answer)
             }
-            for await (number, answer) in group {
-                if let answer { answers[number] = answer }
-            }
+        }
+        for (number, task) in zip(numbers, tasks) {
+            if let answer = await task.value { answers[number] = answer }
         }
         for number in PageFrames.duplicates(in: answers) {
             answers[number] = nil
