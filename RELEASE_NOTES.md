@@ -6,6 +6,8 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+- New: Site permissions. Sites ask before using your camera, microphone or location, and Koru remembers your answer. Change it in Settings › Websites or ⌘T "Allow Camera on…".
+- New: Web notifications. Sites you allow, like mail or chat, can show macOS notifications while their tab is open.
 - New: Ad blocker, on by default. If a site breaks, ⌘T "Block or Allow Ads on This Site".
 - Improved: Settings look like System Settings, with a sidebar and search, and fit on any screen.
 - Fixed: Koru 0.1.0 could fail to open on some Macs.

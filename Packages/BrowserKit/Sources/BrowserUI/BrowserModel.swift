@@ -63,6 +63,9 @@ public final class BrowserModel {
         }
         startHibernation()
         for feature in features { feature.attach(to: self) }
+        WebNotificationCenter.shared.onClick = { [weak self] profile, tab, id in
+            self?.openNotification(profile: profile, tab: tab, id: id)
+        }
     }
 
     // MARK: Features

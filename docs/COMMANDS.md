@@ -168,7 +168,7 @@ background too.
 | `profiles.new` | `name?` | Creates a profile and switches to it |
 | `profiles.export` | | Saves a backup of the active profile |
 | `profiles.import` | | Adds a profile from a backup |
-| `settings.open` | `pane?` | Opens Settings, optionally at `general`, `appearance`, `profiles`, `performance`, `features`, `agents` or `updates` |
+| `settings.open` | `pane?` | Opens Settings, optionally at `general`, `appearance`, `profiles`, `websites`, `performance`, `features`, `agents` or `updates` |
 | `settings.searchEngine` | `engine` | `google` or `duckduckgo` |
 | `settings.hibernation` | `minutes` | Minutes before tabs sleep: 0, 5, 15, 30, 60 |
 | `features.list` | | Optional features and their state (agents) |
@@ -191,4 +191,7 @@ background too.
 | `app.whatsNew` | | Shows this version's release notes |
 | `adblock.toggleForSite` | `site?`, `enabled?` | Blocks or allows ads on a site; default the current one |
 | `adblock.status` | | Lists, rule count, current site and allowed sites (agents) |
+| `permissions.list` | | Sites of the active profile and what each may use (agents) |
+| `permissions.set` | `permission`, `decision?`, `site?` | Allows, blocks (`deny`) or resets (`ask`) `camera`, `microphone`, `location` or `notifications` for a site; default the current one, toggled |
+| `permissions.reset` | `site?` | Forgets every choice for a site, so it asks again |
 | `commands.list` | | Every command with its argument schema (agents) |

@@ -164,6 +164,9 @@ extension BrowserModel {
             guard let choice = AgentProfileChoice(key, in: profiles) else { throw CommandError.invalidValue("profile", key) }
             setAgentProfile(choice)
             return try .json(agentStatus)
+        // Site permissions
+        case .permissionsList, .permissionsSet, .permissionsReset:
+            return try runPermissionCommand(invocation)
         // App
         case .appWhatsNew:
             return showWhatsNew()
@@ -204,6 +207,8 @@ extension BrowserModel {
                 }
             case .agentsProfile:
                 agentProfileChoices
+            case .permissionsSet:
+                permissionChoices
             case .agentsConnect:
                 AgentClientKind.allCases.map { CommandChoice(.string($0.rawValue), title: String(localized: "Connect \($0.displayName)")) }
             case .updatesChannel:

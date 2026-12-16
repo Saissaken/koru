@@ -1,0 +1,88 @@
+import AppKit
+import BrowserCore
+import Foundation
+import UserNotifications
+import WebEngine
+
+/// Shows websites' notifications as macOS notifications, grouped by site, and brings their tab
+/// forward when clicked.
+@MainActor
+final class WebNotificationCenter: NSObject {
+    static let shared = WebNotificationCenter()
+
+    /// A notification was clicked: show this tab and tell its page.
+    var onClick: ((_ profile: Profile.ID, _ tab: Tab.ID, _ id: String) -> Void)?
+    /// Off in the smoke test, which can't answer macOS's own question. Posted ones are kept in `posted`.
+    var deliversToSystem = true
+    private(set) var posted: [WebNotification] = []
+
+    /// Page notification id → the identifier macOS knows it by (site + tag, or the id).
+    private var identifiers: [String: String] = [:]
+    private var isDelegateSet = false
+
+    private var center: UNUserNotificationCenter {
+        let center = UNUserNotificationCenter.current()
+        if !isDelegateSet {
+            center.delegate = self
+            isDelegateSet = true
+        }
+        return center
+    }
+
+    /// Asks macOS once to let Koru show notifications. Called when a person allows a site.
+    func requestAuthorization() {
+        guard deliversToSystem else { return }
+        center.requestAuthorization(options: [.alert, .sound, .badge]) { _, _ in }
+    }
+
+    func post(_ notification: WebNotification, profile: Profile.ID, tab: Tab.ID) {
+        posted.append(notification)
+        if posted.count > 50 { posted.removeFirst() }
+        guard deliversToSystem else { return }
+        let content = UNMutableNotificationContent()
+        content.title = notification.title
+        content.subtitle = notification.site
+        content.body = notification.body
+        content.threadIdentifier = notification.site
+        if !notification.isSilent { content.sound = .default }
+        content.userInfo = ["profile": profile.uuidString, "tab": tab.uuidString, "id": notification.id]
+        let identifier = notification.tag.isEmpty ? notification.id : "\(notification.site) \(notification.tag)"
+        identifiers[notification.id] = identifier
+        center.add(UNNotificationRequest(identifier: identifier, content: content, trigger: nil)) { _ in }
+    }
+
+    func remove(_ id: String) {
+        guard let identifier = identifiers.removeValue(forKey: id), deliversToSystem else { return }
+        center.removeDeliveredNotifications(withIdentifiers: [identifier])
+        center.removePendingNotificationRequests(withIdentifiers: [identifier])
+    }
+
+    /// Whether macOS lets Koru show notifications, for Settings.
+    func systemAllows() async -> Bool? {
+        guard deliversToSystem else { return nil }
+        let settings = await center.notificationSettings()
+        switch settings.authorizationStatus {
+        case .authorized, .provisional, .ephemeral: return true
+        case .denied: return false
+        default: return nil
+        }
+    }
+}
+
+extension WebNotificationCenter: UNUserNotificationCenterDelegate {
+    /// Shows sites' notifications even while Koru is in front, as Safari does.
+    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
+        [.banner, .list, .sound]
+    }
+
+    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
+        let info = response.notification.request.content.userInfo
+        guard response.actionIdentifier == UNNotificationDefaultActionIdentifier,
+              let profile = (info["profile"] as? String).flatMap(UUID.init(uuidString:)),
+              let tab = (info["tab"] as? String).flatMap(UUID.init(uuidString:)),
+              let id = info["id"] as? String else { return }
+        await MainActor.run {
+            WebNotificationCenter.shared.onClick?(profile, tab, id)
+        }
+    }
+}
