@@ -65,6 +65,8 @@ public final class PageController: NSObject {
     /// starting a load to it that never finishes.
     private var loadIsPending = false
     private var committedURL: URL?
+    /// The address Koru itself asked for last (typed, a command), until it commits.
+    private var koruLoad: URL?
     /// One "Open in another app?" question at a time.
     private var isAskingToOpenApp = false
     private var crashes = CrashPolicy()
@@ -87,6 +89,7 @@ public final class PageController: NSObject {
 
     public func load(_ url: URL) {
         certificateFailure = nil
+        koruLoad = url
         if url.isFileURL {
             webView.loadFileURL(url, allowingReadAccessTo: url.deletingLastPathComponent())
         } else {
@@ -498,13 +501,24 @@ extension PageController: WKNavigationDelegate {
             if navigationAction.navigationType == .linkActivated { askToOpenApp(url) }
             return .cancel
         }
+        // Loading again as Koru only for Koru's own loads and same-site moves (NavigationReissue).
+        let mayReissue = NavigationReissue.allowed(to: url, from: committedURL, startedByKoru: url == koruLoad)
+        // Tracking parameters (fbclid, gclid, utm_...) come off before the page loads.
+        if mayReissue, (navigationAction.request.httpMethod ?? "GET") == "GET", navigationAction.navigationType != .backForward,
+           let clean = LinkTracking.stripped(url) {
+            var request = navigationAction.request
+            request.url = clean
+            if url == koruLoad { koruLoad = clean }
+            webView.load(request)
+            return .cancel
+        }
         // Present as the browser chosen for this site. The user agent is part of the request,
         // so a fresh load restarts with the new one; moves in history keep their place.
         let agent = WebEngine.customUserAgent(for: url)
         if (webView.customUserAgent ?? "") != (agent ?? "") {
             webView.customUserAgent = agent
             let request = navigationAction.request
-            if (request.httpMethod ?? "GET") == "GET", navigationAction.navigationType != .backForward,
+            if mayReissue, (request.httpMethod ?? "GET") == "GET", navigationAction.navigationType != .backForward,
                url.scheme?.lowercased().hasPrefix("http") == true {
                 webView.load(request)
                 return .cancel
@@ -544,6 +558,7 @@ extension PageController: WKNavigationDelegate {
         // A new page: its frames will say hello again.
         agentFrames.removeAll()
         loadIsPending = false
+        koruLoad = nil
         refreshState()
         guard navigation !== errorNavigation else { return }
         if failure != nil {
