@@ -15,7 +15,9 @@ extension BrowserModel {
         releaseURL = URL(string: "https://github.com/Saissaken/koru/releases/" + (channel == "dev" ? "" : "tag/v\(version)"))
         let seen = seenNotesStore.load().map(Set.init)
         whatsNew = Array(ReleaseNotes.whatsNew(current: currentNotes, seen: seen).prefix(Self.maxWhatsNewLines))
-        try? seenNotesStore.save(Array((seen ?? []).union(currentNotes.map(\.text))).sorted())
+        // Every line this build knows counts as seen from now on, so an update only shows what it adds.
+        let known = notes.sections.flatMap(\.items).map(\.text)
+        try? seenNotesStore.save(Array((seen ?? []).union(known)).sorted())
     }
 
     /// ⌘T "What's New": shows this build's notes again. Agents only get the text.
