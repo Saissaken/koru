@@ -28,20 +28,20 @@ public enum CommandBarSearch {
 
     /// - Parameter excluding: the tab the bar was opened from, which you don't need to switch to.
     /// - Parameter commands: what the bar can run, from `CommandCatalog.entries`. Shown only when typed for.
+    /// While the user types, build a `CommandBarIndex` once and call `suggestions(for:in:)` instead.
     public static func suggestions(
         for raw: String, tabs: [Tab], excluding current: Tab.ID? = nil, commands: [CommandEntry] = [],
         history: BrowsingHistory = BrowsingHistory()
     ) -> [CommandSuggestion] {
-        let text = raw.trimmingCharacters(in: .whitespacesAndNewlines)
-        let candidates = tabs.filter { $0.id != current }
+        // Nothing typed only lists recent tabs: there's no text to fold.
+        guard !isBlank(raw) else { return recentTabs(tabs.filter { $0.id != current }) }
+        return suggestions(for: raw, in: CommandBarIndex(tabs: tabs, excluding: current, commands: commands, history: history))
+    }
 
-        guard !text.isEmpty else {
-            // Empty: recent tabs, most recently used first.
-            return candidates
-                .sorted { $0.lastActiveAt > $1.lastActiveAt }
-                .prefix(maxTabResults)
-                .map(switchTo)
-        }
+    /// Suggestions from text folded once in `index`, so a keystroke only compares strings.
+    public static func suggestions(for raw: String, in index: CommandBarIndex) -> [CommandSuggestion] {
+        let text = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else { return recentTabs(index.candidates.map(\.item)) }
 
         var results: [CommandSuggestion] = []
         switch AddressInput.resolve(text) {
@@ -50,24 +50,10 @@ public enum CommandBarSearch {
         case nil: break
         }
 
-        let scored = candidates
-            .compactMap { tab in score(tab, query: text).map { (tab: tab, score: $0) } }
-            .sorted { $0.score != $1.score ? $0.score > $1.score : $0.tab.lastActiveAt > $1.tab.lastActiveAt }
-            .prefix(maxTabResults)
-        let tabMatches = scored.map { (suggestion: switchTo($0.tab), score: $0.score) }
-
-        let commandMatches = commands
-            .compactMap { entry in score(entry, query: text).map { (suggestion: CommandSuggestion.command(entry), score: $0) } }
-            .sorted { $0.score > $1.score }
-            .prefix(maxCommandResults)
-
-        // History, leaving out pages already open in a tab.
-        let open = Set(tabs.compactMap(\.url))
-        let historyMatches: [Scored] = history.search(text, limit: maxHistoryResults, excluding: open).map { entry in
-            Scored(suggestion: .history(entry.url, title: entry.title), score: score(title: entry.title, url: entry.url, query: text) ?? 0)
-        }
-        let tabScored: [Scored] = tabMatches.map { Scored(suggestion: $0.suggestion, score: $0.score) }
-        let commandScored: [Scored] = commandMatches.map { Scored(suggestion: $0.suggestion, score: $0.score) }
+        let q = normalize(text)
+        let tabScored = q.isEmpty ? [] : matchingTabs(q, in: index)
+        let commandScored = q.isEmpty ? [] : matchingCommands(q, in: index)
+        let historyMatches = q.isEmpty ? [] : matchingHistory(q, in: index)
 
         // Strong matches (the text starts a host, a title or a command) beat the generic open or search, like Arc.
         // Among them a tab wins a tie, then a command, then history (a stable sort keeps that order).
@@ -79,6 +65,43 @@ public enum CommandBarSearch {
         let all: [CommandSuggestion] = (tabScored + commandScored + historyMatches).map(\.suggestion)
         let rest = all.filter { !strong.contains($0) }
         return strong + results + rest
+    }
+
+    private static func isBlank(_ raw: String) -> Bool {
+        raw.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    /// Most recently used first.
+    private static func recentTabs(_ candidates: [Tab]) -> [CommandSuggestion] {
+        candidates
+            .sorted { $0.lastActiveAt > $1.lastActiveAt }
+            .prefix(maxTabResults)
+            .map(switchTo)
+    }
+
+    private static func matchingTabs(_ q: String, in index: CommandBarIndex) -> [Scored] {
+        index.candidates
+            .compactMap { page in page.folded.pageScore(q).map { (tab: page.item, score: $0) } }
+            .sorted { $0.score != $1.score ? $0.score > $1.score : $0.tab.lastActiveAt > $1.tab.lastActiveAt }
+            .prefix(maxTabResults)
+            .map { Scored(suggestion: switchTo($0.tab), score: $0.score) }
+    }
+
+    private static func matchingCommands(_ q: String, in index: CommandBarIndex) -> [Scored] {
+        let length = q.count
+        let scored = index.foldedCommands
+            .compactMap { command in command.folded.commandScore(q, length: length).map { Scored(suggestion: .command(command.item), score: $0) } }
+            .sorted { $0.score > $1.score }
+        return Array(scored.prefix(maxCommandResults))
+    }
+
+    /// History, leaving out pages already open in a tab, in the order of `BrowsingHistory.search`.
+    private static func matchingHistory(_ q: String, in index: CommandBarIndex) -> [Scored] {
+        index.historyPages
+            .compactMap { page in page.folded.pageScore(q).map { (entry: page.item, score: $0) } }
+            .sorted { BrowsingHistory.ranks($0.entry, $0.score, before: $1.entry, $1.score) }
+            .prefix(maxHistoryResults)
+            .map { Scored(suggestion: .history($0.entry.url, title: $0.entry.title), score: $0.score) }
     }
 
     private struct Scored {
@@ -98,16 +121,7 @@ public enum CommandBarSearch {
     static func score(_ entry: CommandEntry, query: String) -> Int? {
         let q = normalize(query)
         guard !q.isEmpty else { return nil }
-        let title = normalize(entry.choiceTitle.map { "\(entry.descriptor.title) \($0)" } ?? entry.descriptor.title)
-        let choice = normalize(entry.choiceTitle ?? "")
-        let words = title.split(whereSeparator: { !$0.isLetter && !$0.isNumber })
-        let keywords = entry.keywords.map(normalize)
-
-        if title.hasPrefix(q) || (!choice.isEmpty && choice.hasPrefix(q)) { return 105 }
-        if q.count >= 2, words.contains(where: { $0.hasPrefix(q) }) { return 85 }
-        if q.count >= 2, keywords.contains(where: { $0.hasPrefix(q) }) { return 75 }
-        if q.count >= 3, title.contains(q) { return 50 }
-        return nil
+        return FoldedText(command: entry).commandScore(q, length: q.count)
     }
 
     /// Higher is better; nil means no match.
@@ -119,20 +133,11 @@ public enum CommandBarSearch {
     static func score(title rawTitle: String, url: URL?, query: String) -> Int? {
         let q = normalize(query)
         guard !q.isEmpty else { return nil }
-        let title = normalize(rawTitle)
-        let host = normalize(url?.host ?? "").replacingOccurrences(of: "www.", with: "")
-        let address = normalize(url?.absoluteString ?? "")
-
-        if host.hasPrefix(q) { return 120 }
-        if title.hasPrefix(q) { return 110 }
-        if title.split(whereSeparator: { !$0.isLetter && !$0.isNumber }).contains(where: { $0.hasPrefix(q) }) { return 90 }
-        if host.contains(q) { return 70 }
-        if title.contains(q) { return 60 }
-        if address.contains(q) { return 40 }
-        return nil
+        return FoldedText(title: rawTitle, url: url).pageScore(q)
     }
 
-    private static func normalize(_ s: String) -> String {
+    /// Case and diacritics don't matter: "economia" finds "Economía".
+    static func normalize(_ s: String) -> String {
         s.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
     }
 

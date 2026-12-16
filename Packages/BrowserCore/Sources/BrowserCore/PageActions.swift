@@ -44,11 +44,13 @@ public enum PageAction: Hashable, Sendable {
     /// `trusted`: the Mac's text input where WebKit takes it, else the page's editing commands.
     case type(text: String, target: PageTarget?, clear: Bool, submit: Bool, trusted: Bool)
     case scroll(direction: ScrollDirection?, amount: Int?, target: PageTarget?)
+    /// A key press made in the page, on the target or the focused element.
+    case press(PageKey, target: PageTarget?)
 
     public static let defaultFindLimit = 30
     public static let maxFindLimit = 200
 
-    /// Reads `page.find`, `page.click`, `page.type` or `page.scroll`. Nil for any other command.
+    /// Reads `page.find`, `page.click`, `page.type`, `page.scroll` or `page.press`. Nil for any other command.
     public init?(_ invocation: CommandInvocation) throws {
         switch invocation.id {
         case .pageFind:
@@ -82,6 +84,11 @@ public enum PageAction: Hashable, Sendable {
             let target = try PageTarget(ref: Self.ref(invocation), selector: invocation.string("selector"))
             // Without an element, scrolling means scrolling the page down.
             self = .scroll(direction: direction ?? (target.isEmpty ? .down : nil), amount: amount, target: target.isEmpty ? nil : target)
+        case .pagePress:
+            guard let raw = invocation.string("key"), !raw.trimmingCharacters(in: .whitespaces).isEmpty else { throw CommandError.missingArgument("key") }
+            guard let key = PageKey(parsing: raw) else { throw CommandError.invalidValue("key (like Enter, Tab, ArrowDown or cmd+a)", raw) }
+            let target = try PageTarget(ref: Self.ref(invocation), selector: invocation.string("selector"), match: invocation.string("text"))
+            self = .press(key, target: target.isEmpty ? nil : target)
         default:
             return nil
         }
@@ -99,6 +106,8 @@ public enum PageAction: Hashable, Sendable {
         switch self {
         case .click: true
         case .type(_, _, _, let submit, _): submit
+        // Enter submits forms and follows links; Space presses buttons.
+        case .press(let key, _): key.key == "Enter" || key.key == " "
         case .find, .scroll: false
         }
     }
@@ -118,8 +127,15 @@ public enum PageAction: Hashable, Sendable {
 
     /// Where the frame is and what it holds: its token, path, viewport and visible frames.
     public static let layoutInput = encode(Input(action: "layout"))
-    /// The frame's layout and its visible text, for `page.read`.
-    public static let readInput = encode(Input(action: "read"))
+    /// When the page last changed and whether it has loaded, for `page.wait` without a target.
+    public static let quietInput = encode(Input(action: "quiet"))
+    /// The frame's layout and its text (`read`) or outline (`snapshot`), at most `limit` characters.
+    /// Both leave out what a person can't see, where hidden instructions for agents tend to be.
+    public static func readInput(_ kind: PageReadKind, limit: Int) -> String {
+        var input = Input(action: kind == .text ? "read" : "snapshot")
+        input.limit = limit
+        return encode(input)
+    }
 
     /// The best element for a target in one frame, so WebEngine can pick among frames.
     public static func locateInput(_ target: PageTarget) -> String {
@@ -205,6 +221,7 @@ public enum PageAction: Hashable, Sendable {
         var x: Double?
         var y: Double?
         var token: String?
+        var key: PageKey?
 
         init(action: String) {
             self.action = action
@@ -230,6 +247,10 @@ public enum PageAction: Hashable, Sendable {
                 self.action = "scroll"
                 self.direction = direction
                 self.amount = amount
+                self.target = target
+            case .press(let key, let target):
+                self.action = "press"
+                self.key = key
                 self.target = target
             }
         }
@@ -613,6 +634,272 @@ extension PageAction {
         atBottom: box.scrollTop + h >= box.scrollHeight - 2,
       } };
     };
+    // What a person can't see: agents read none of it, since that is where hidden instructions
+    // for them tend to be. `concealed` hides an element and all inside it; `unseen` hides an
+    // element's own text, which a child may show again (visibility).
+    const SKIP = new Set(['SCRIPT', 'STYLE', 'NOSCRIPT', 'TEMPLATE', 'HEAD', 'TITLE', 'META', 'LINK', 'IFRAME', 'FRAME', 'OBJECT', 'EMBED', 'CANVAS', 'svg', 'SVG', 'math']);
+    const concealed = (el, s) => {
+      if (s.display === 'none' || s.contentVisibility === 'hidden' || el.getAttribute('aria-hidden') === 'true') return true;
+      if (parseFloat(s.opacity) === 0) return true;
+      if (/^rect\(\s*(0(px)?[\s,]*){4}\)$/.test(s.clip)) return true;
+      if (/^(inset\(\s*(50|100)%|circle\(\s*0)/.test(s.clipPath)) return true;
+      if (s.display === 'contents') return false;
+      const r = el.getBoundingClientRect();
+      const clips = s.overflow === 'hidden' || s.overflowX === 'hidden' || s.overflowY === 'hidden' || s.overflow === 'clip';
+      if (clips && (r.width <= 1 || r.height <= 1)) return true;
+      if (s.position === 'absolute' || s.position === 'fixed') {
+        const sx = s.position === 'fixed' ? 0 : scrollX, sy = s.position === 'fixed' ? 0 : scrollY;
+        if (r.right + sx <= 0 || r.bottom + sy <= 0) return true;
+      }
+      return clips && parseFloat(s.textIndent) <= -999;
+    };
+    const unseen = (s) => s.visibility !== 'visible' || parseFloat(s.fontSize) < 2 || s.color === 'transparent' || /^rgba\(.*,\s*0\)$/.test(s.color);
+    const BLOCKS = new Set(['block', 'flex', 'grid', 'list-item', 'table', 'table-row', 'table-caption', 'flow-root']);
+    const isBlock = (s) => BLOCKS.has(s.display.split(' ').pop());
+    // An element's children as shown: an open shadow root's instead of its own, slots filled in.
+    const shown = (el) => {
+      if (el instanceof HTMLSlotElement) {
+        const assigned = el.assignedNodes({ flatten: true });
+        return assigned.length ? assigned : Array.from(el.childNodes);
+      }
+      // A closed <details> shows only its summary.
+      if (el instanceof HTMLDetailsElement && !el.open) return Array.from(el.children).filter((c) => c.tagName === 'SUMMARY');
+      return Array.from((el.shadowRoot || el).childNodes);
+    };
+    // The visible text inside root, like innerText without what is hidden. Stops at `limit`.
+    const textIn = (root, limit) => {
+      const out = [];
+      let size = 0;
+      const add = (t) => { out.push(t); size += t.length; };
+      const walk = (el, s) => {
+        for (const n of shown(el)) {
+          if (size > limit) return;
+          if (n.nodeType === 3) {
+            if (unseen(s)) continue;
+            const t = /^pre/.test(s.whiteSpace) ? n.data : n.data.replace(/\s+/g, ' ');
+            if (t) add(t);
+          } else if (n.nodeType === 1 && !SKIP.has(n.tagName)) {
+            if (n.tagName === 'BR') { add('\n'); continue; }
+            const ns = getComputedStyle(n);
+            if (concealed(n, ns)) continue;
+            const block = isBlock(ns);
+            if (block) add('\n');
+            if (n instanceof HTMLInputElement && ['submit', 'button'].includes(n.type)) add(' ' + n.value + ' ');
+            if (n instanceof HTMLSelectElement) { const o = n.selectedOptions[0]; if (o) add(' ' + o.text + ' '); }
+            else walk(n, ns);
+            if (ns.display === 'table-cell') add('\t');
+            if (block) add('\n');
+          }
+        }
+      };
+      if (root) walk(root, getComputedStyle(root));
+      return out.join('').replace(/[ \t]*\n[ \t]*/g, '\n').replace(/[ \t]{2,}/g, ' ').replace(/\n{3,}/g, '\n\n').trim().slice(0, limit);
+    };
+    // An outline of the frame for agents: landmarks, headings, text and, with refs for page_click
+    // and page_type, what can be clicked or filled in. One line per thing, indented by depth.
+    const LANDMARKS = { NAV: 'navigation', MAIN: 'main', ASIDE: 'complementary', FORM: 'form', DIALOG: 'dialog', UL: 'list', OL: 'list', TABLE: 'table', HEADER: 'banner', FOOTER: 'contentinfo' };
+    const roleOf = (el) => {
+      const role = el.getAttribute('role');
+      if (role) return role;
+      const tag = el.tagName;
+      if (/^H[1-6]$/.test(tag)) return 'heading';
+      if (tag === 'A') return el.hasAttribute('href') ? 'link' : '';
+      if (tag === 'BUTTON' || tag === 'SUMMARY') return 'button';
+      if (tag === 'SELECT') return 'combobox';
+      if (tag === 'TEXTAREA') return 'textbox';
+      if (tag === 'IMG') return 'img';
+      if (tag === 'LI') return 'listitem';
+      if (tag === 'TR') return 'row';
+      if (tag === 'SECTION' && (el.getAttribute('aria-label') || el.getAttribute('aria-labelledby'))) return 'region';
+      if (el instanceof HTMLInputElement) {
+        const t = el.type;
+        if (['checkbox', 'radio'].includes(t)) return t;
+        if (['submit', 'button', 'reset', 'image'].includes(t)) return 'button';
+        if (t === 'range') return 'slider';
+        if (t === 'search') return 'searchbox';
+        if (t === 'file') return 'button';
+        return 'textbox';
+      }
+      return LANDMARKS[tag] || '';
+    };
+    const quote = (t) => JSON.stringify(t);
+    const snapshot = (limit) => {
+      const lines = [];
+      let size = 0;
+      const line = (depth, t) => { lines.push('  '.repeat(depth) + '- ' + t); size += t.length + depth * 2 + 3; };
+      let pending = '';
+      let pendingDepth = 0;
+      const flush = () => {
+        const t = clean(pending, 300);
+        if (t) line(pendingDepth, 'text: ' + t);
+        pending = '';
+      };
+      const control = (el, role, depth) => {
+        let t = role;
+        const name = clean(labelOf(el)) || (el instanceof HTMLSelectElement ? '' : clean(textIn(el, 300), 300));
+        if (name) t += ' ' + quote(name);
+        if (role === 'heading') t += ' [level=' + (/^H[1-6]$/.test(el.tagName) ? el.tagName[1] : (el.getAttribute('aria-level') || 2)) + ']';
+        if (role === 'img') return name ? line(depth, t) : undefined;
+        if (el.matches(INTERACTIVE) || el.getAttribute('role')) t += ' [ref=' + refOf(el) + ']';
+        if (el instanceof HTMLInputElement && (el.type === 'checkbox' || el.type === 'radio') && el.checked) t += ' [checked]';
+        if (el.getAttribute('aria-checked') === 'true' || el.getAttribute('aria-selected') === 'true') t += ' [selected]';
+        if (el.getAttribute('aria-expanded')) t += ' [expanded=' + el.getAttribute('aria-expanded') + ']';
+        if (el.disabled) t += ' [disabled]';
+        if (el instanceof HTMLSelectElement) {
+          const o = el.selectedOptions && el.selectedOptions[0];
+          if (o) t += ': ' + quote(clean(o.text));
+        } else if ((el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) && (role === 'textbox' || role === 'searchbox')) {
+          const v = valueOf(el);
+          if (v) t += ': ' + quote(clean(v, 200));
+        }
+        if (el instanceof HTMLAnchorElement && el.href && !el.href.startsWith('javascript:')) t += ' [url=' + clean(el.href, 200) + ']';
+        line(depth, t);
+      };
+      const walk = (el, s, depth) => {
+        for (const n of shown(el)) {
+          if (size > limit) return;
+          if (n.nodeType === 3) {
+            if (!unseen(s)) { if (!pending) pendingDepth = depth; pending += n.data; }
+            continue;
+          }
+          if (n.nodeType !== 1 || SKIP.has(n.tagName)) continue;
+          const ns = getComputedStyle(n);
+          if (concealed(n, ns)) continue;
+          const role = roleOf(n);
+          const leaf = ['heading', 'link', 'button', 'textbox', 'searchbox', 'combobox', 'checkbox', 'radio', 'switch', 'slider', 'tab', 'menuitem', 'option', 'img'].includes(role) ||
+            (n.matches(INTERACTIVE) && !n.querySelector(INTERACTIVE));
+          if (leaf) {
+            flush();
+            control(n, role || 'generic', depth);
+            continue;
+          }
+          const block = isBlock(ns);
+          if (block) flush();
+          if (['navigation', 'main', 'complementary', 'form', 'dialog', 'list', 'table', 'region', 'banner', 'contentinfo', 'search', 'tablist', 'menu', 'listbox', 'radiogroup', 'grid', 'tree'].includes(role)) {
+            const name = clean(n.getAttribute('aria-label') || '');
+            line(depth, role + (name ? ' ' + quote(name) : '') + ':');
+            walk(n, ns, depth + 1);
+            flush();
+          } else if ((role === 'listitem' || role === 'row') && !n.querySelector(INTERACTIVE)) {
+            const t = role === 'row'
+              ? Array.from(n.children).map((c) => clean(textIn(c, 300), 300)).filter(Boolean).join(' | ')
+              : textIn(n, 300);
+            if (t) line(depth, role + ': ' + clean(t, 300));
+          } else if (role === 'listitem' || role === 'row') {
+            line(depth, role + ':');
+            walk(n, ns, depth + 1);
+            flush();
+          } else {
+            walk(n, ns, depth);
+            if (block) flush();
+          }
+        }
+      };
+      if (document.body) { walk(document.body, getComputedStyle(document.body), 0); flush(); }
+      return lines.join('\n').slice(0, limit);
+    };
+    // Focusable elements in page order, for Tab.
+    const FOCUSABLE = 'a[href], button:not([disabled]), input:not([type="hidden"]):not([disabled]), select:not([disabled]), textarea:not([disabled]), summary, iframe, [contenteditable=""], [contenteditable="true"], [tabindex]:not([tabindex="-1"])';
+    // What a key does when the page doesn't stop it. Events made in the page don't do it by themselves.
+    // Sets a field's value the way frameworks notice, and puts the caret at `caret`.
+    const setValue = (el, value, caret, inputType, data) => {
+      const proto = el instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+      Object.getOwnPropertyDescriptor(proto, 'value').set.call(el, value);
+      try { el.setSelectionRange(caret, caret); } catch (e) {}
+      el.dispatchEvent(new InputEvent('input', { bubbles: true, inputType, data }));
+    };
+    const keyDefault = (el, k) => {
+      const field = editable(el) && !(el instanceof HTMLSelectElement);
+      const rich = !!el && el.isContentEditable;
+      if (k.command && k.key.toLowerCase() === 'a') {
+        if (field && !rich) { try { el.select(); } catch (e) {} } else { getSelection().selectAllChildren(rich ? el : document.body); }
+        return 'selected all';
+      }
+      if (k.command || k.control || k.option) return null;
+      if (k.key.length === 1 && field) {
+        const before = rich ? null : el.value;
+        // The page isn't focused, or the field ignores editing commands: edit the value.
+        if ((!document.execCommand('insertText', false, k.key) || el.value === before) && !rich) {
+          const at = el.selectionStart ?? el.value.length, end = el.selectionEnd ?? at;
+          setValue(el, el.value.slice(0, at) + k.key + el.value.slice(end), at + 1, 'insertText', k.key);
+        }
+        return 'typed';
+      }
+      switch (k.key) {
+        case 'Enter':
+          if (el instanceof HTMLTextAreaElement || rich) { document.execCommand(rich ? 'insertParagraph' : 'insertLineBreak'); return 'new line'; }
+          if (el instanceof HTMLInputElement && el.form) { if (el.form.requestSubmit) el.form.requestSubmit(); else el.form.submit(); return 'submitted'; }
+          if (el instanceof HTMLAnchorElement || el instanceof HTMLButtonElement || (el && el.getAttribute && el.getAttribute('role') === 'button')) { el.click(); return 'clicked'; }
+          return null;
+        case ' ':
+          if (el instanceof HTMLButtonElement || (el instanceof HTMLInputElement && ['checkbox', 'radio', 'button', 'submit'].includes(el.type)) ||
+              (el && el.getAttribute && ['button', 'checkbox', 'switch'].includes(el.getAttribute('role')))) { el.click(); return 'clicked'; }
+          return null;
+        case 'Tab': {
+          const all = queryAll(FOCUSABLE).filter(isVisible);
+          if (!all.length) return null;
+          const i = all.indexOf(el);
+          const n = k.shift ? (i <= 0 ? all.length - 1 : i - 1) : (i < 0 || i === all.length - 1 ? 0 : i + 1);
+          const next = all[n];
+          next.focus({ preventScroll: true });
+          return 'focused ' + refOf(next);
+        }
+        case 'Backspace': case 'Delete':
+          if (!field) return null;
+          const before = rich ? null : el.value;
+          if ((!document.execCommand(k.key === 'Delete' ? 'forwardDelete' : 'delete') || el.value === before) && !rich) {
+            let at = el.selectionStart ?? el.value.length, end = el.selectionEnd ?? at;
+            if (at === end) { if (k.key === 'Delete') end = Math.min(el.value.length, end + 1); else at = Math.max(0, at - 1); }
+            setValue(el, el.value.slice(0, at) + el.value.slice(end), at, k.key === 'Delete' ? 'deleteContentForward' : 'deleteContentBackward', null);
+          }
+          return 'deleted';
+        case 'ArrowUp': case 'ArrowDown':
+          if (el instanceof HTMLSelectElement) {
+            const i = Math.max(0, Math.min(el.options.length - 1, el.selectedIndex + (k.key === 'ArrowDown' ? 1 : -1)));
+            if (i !== el.selectedIndex) { el.selectedIndex = i; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); }
+            return 'chose ' + clean(el.options[i] ? el.options[i].text : '');
+          }
+          // Falls through: scroll the page.
+        case 'PageUp': case 'PageDown': case 'Home': case 'End': {
+          if (field) return null;
+          const page = document.scrollingElement || document.documentElement;
+          const step = { ArrowUp: -40, ArrowDown: 40, PageUp: -innerHeight * 0.8, PageDown: innerHeight * 0.8 }[k.key];
+          if (step) page.scrollBy({ top: step, behavior: 'instant' });
+          else page.scrollTo({ top: k.key === 'Home' ? 0 : page.scrollHeight, behavior: 'instant' });
+          return 'scrolled';
+        }
+        default: return null;
+      }
+    };
+    const pressKey = (o) => {
+      let el = o.target ? resolve(o.target) : activeDeep();
+      if (el instanceof HTMLLabelElement && el.control) el = el.control;
+      if (o.target && typeof el.focus === 'function') { el.scrollIntoView({ block: 'center', behavior: 'instant' }); el.focus({ preventScroll: true }); }
+      if (!el || el === document.documentElement) el = document.body;
+      const k = o.key;
+      const init = { key: k.key, code: k.code, keyCode: k.keyCode, which: k.keyCode, shiftKey: k.shift, ctrlKey: k.control, altKey: k.option, metaKey: k.command,
+        bubbles: true, cancelable: true, composed: true, view: window };
+      const go = el.dispatchEvent(new KeyboardEvent('keydown', init));
+      let did = null;
+      if (go) {
+        const printable = k.key.length === 1 || k.key === 'Enter';
+        const keep = !printable || k.command || k.control || el.dispatchEvent(new KeyboardEvent('keypress', Object.assign({}, init, { charCode: k.key === 'Enter' ? 13 : k.key.charCodeAt(0) })));
+        if (keep) did = keyDefault(el, k);
+      }
+      el.dispatchEvent(new KeyboardEvent('keyup', init));
+      const out = { pressed: k.key === ' ' ? 'Space' : k.key, prevented: !go, target: el === document.body ? null : describe(el) };
+      if (did) out.did = did;
+      return out;
+    };
+    // When the document last changed, watched from the first time an agent asks.
+    const quiet = () => {
+      if (!K.changes) {
+        K.lastChange = Date.now();
+        K.changes = new MutationObserver(() => { K.lastChange = Date.now(); });
+        K.changes.observe(document, { subtree: true, childList: true, characterData: true });
+      }
+      return { ready: document.readyState === 'complete', quietFor: Date.now() - K.lastChange };
+    };
     try {
       const o = JSON.parse(input);
       let out;
@@ -631,8 +918,11 @@ extension PageAction {
         case 'click': out = o.phase === 'prepare' ? await press(o.target) : await click(o.target); break;
         case 'type': out = type(o); break;
         case 'scroll': out = scroll(o); break;
+        case 'press': out = pressKey(o); break;
+        case 'quiet': out = quiet(); break;
         case 'layout': out = layout(); break;
-        case 'read': out = Object.assign(layout(), { text: document.body ? document.body.innerText : '' }); break;
+        case 'read': out = Object.assign(layout(), { text: textIn(document.body, o.limit || 200000) }); break;
+        case 'snapshot': out = Object.assign(layout(), { snapshot: snapshot(o.limit || 200000) }); break;
         case 'reveal': out = reveal(o); break;
         case 'confirm': {
           const w = K.watch;

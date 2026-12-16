@@ -18,12 +18,20 @@ public final class BrowserModel {
             try? settingsStore.save(settings)
             if settings.features != oldValue.features { applyFeatures() }
             WebEngine.userAgentRules = settings.userAgents
+            WebEngine.upgradesToHTTPS = settings.upgradesToHTTPS
         }
     }
     /// Every optional feature the app was built with, on or off.
     @ObservationIgnored public let features: [any BrowserFeature]
+    /// The window's undo stack, for ⌘Z after closing a tab. Set by the window.
+    @ObservationIgnored public weak var undoManager: UndoManager?
+    @ObservationIgnored private var commandBarDraft = CommandBarDraft()
+    @ObservationIgnored private var commandBarText = ""
     /// The command bar, when it's open.
     public internal(set) var commandBar: CommandBarState?
+    /// The command bar's folded text, built on the first typed key after it opens and reused while it stays open.
+    @ObservationIgnored private var commandBarIndex: CommandBarIndex?
+    @ObservationIgnored private var commandBarIndexProfile: Profile.ID?
     /// Every command the app can run. The command bar, the menus and agents all go through it.
     @ObservationIgnored public private(set) var commands = CommandCatalog()
     @ObservationIgnored var commandHandlers: [CommandID: CommandHandler] = [:]
@@ -47,6 +55,15 @@ public final class BrowserModel {
     @ObservationIgnored public internal(set) var releaseURL: URL?
     @ObservationIgnored var currentNotes: [ReleaseNotes.Item] = []
     @ObservationIgnored let seenNotesStore: JSONFileStore<[String]>
+    /// Every build's notes, for the Release Notes view.
+    @ObservationIgnored public internal(set) var releaseNotes = ReleaseNotes(markdown: "")
+    /// The version this build is, for the headings of What's New.
+    @ObservationIgnored public internal(set) var version = ""
+    /// The Release Notes view over the window, from What's New or ⌘T "Release Notes".
+    public var isReleaseNotesShown = false
+    /// Goes up by one for each confetti burst; the window throws one when it changes.
+    public internal(set) var celebrations = 0
+    @ObservationIgnored let lastLaunchStore: JSONFileStore<[String: String]>
     /// Sites that always open in a given profile.
     public internal(set) var siteRules: SiteProfileRules {
         didSet { if siteRules != oldValue { try? siteRulesStore.save(siteRules) } }
@@ -55,6 +72,8 @@ public final class BrowserModel {
     /// A short confirmation over the page, like "Link Copied". Nil when none is showing.
     public internal(set) var toast: Toast?
     @ObservationIgnored var toastTask: Task<Void, Never>?
+    /// What the toast's Undo button puts back. Nil when the toast has no Undo.
+    @ObservationIgnored var toastUndo: UndoOnce?
     /// Keyboard shortcuts: Koru's defaults with the user's changes.
     public internal(set) var shortcuts: Shortcuts {
         didSet {
@@ -84,8 +103,15 @@ public final class BrowserModel {
     @ObservationIgnored let downloadManager: DownloadManager
     @ObservationIgnored let downloadsStore: JSONFileStore<DownloadList>
     @ObservationIgnored var savedDownloadsKey: [String] = []
+    /// Pages checked in the background for a condition (`watch.*`).
+    @ObservationIgnored let pageWatcher: PageWatcher
+    /// Downloads started in a private window: listed until Koru quits, never written to Downloads.json.
+    @ObservationIgnored var privateDownloads: Set<Download.ID> = []
 
     @ObservationIgnored private var sessions: [Profile.ID: ProfileSession] = [:]
+    /// The private session the window shows instead of the active profile, while browsing privately.
+    /// Never in `sessions`, so agents, saving and Profiles.json never reach it. See BrowserModel+Private.swift.
+    var privateSession: ProfileSession?
     @ObservationIgnored let directory: URL
     @ObservationIgnored private let profilesStore: JSONFileStore<ProfileList>
     @ObservationIgnored private let settingsStore: JSONFileStore<BrowserSettings>
@@ -100,10 +126,12 @@ public final class BrowserModel {
         let loadedSettings = settingsStore.load() ?? BrowserSettings()
         settings = loadedSettings
         WebEngine.userAgentRules = loadedSettings.userAgents
+        WebEngine.upgradesToHTTPS = loadedSettings.upgradesToHTTPS
 
         agentAccessStore = JSONFileStore(url: storageDirectory.appendingPathComponent("Agents.json"))
         agentAccess = agentAccessStore.load() ?? AgentAccess()
         seenNotesStore = JSONFileStore(url: storageDirectory.appendingPathComponent("SeenReleaseNotes.json"))
+        lastLaunchStore = JSONFileStore(url: storageDirectory.appendingPathComponent("LastLaunchedVersion.json"))
         downloadsStore = JSONFileStore(url: storageDirectory.appendingPathComponent("Downloads.json"))
         let pastDownloads = (downloadsStore.load() ?? DownloadList()).afterRelaunch()
         downloads = pastDownloads
@@ -114,6 +142,7 @@ public final class BrowserModel {
         shortcuts = shortcutsStore.load() ?? Shortcuts()
         sharedSignInsStore = JSONFileStore(url: storageDirectory.appendingPathComponent("SharedSignIns.json"))
         sharedSignIns = sharedSignInsStore.load() ?? SharedSignIns()
+        pageWatcher = PageWatcher(directory: storageDirectory)
         let loaded = profilesStore.load()
         profiles = loaded ?? ProfileList()
         if loaded == nil {
@@ -122,10 +151,12 @@ public final class BrowserModel {
         }
         startHibernation()
         downloadManager.onChange = { [weak self] list in self?.downloadsDidChange(list) }
+        downloadManager.recordsWhereFrom = { [weak self] id in self?.privateDownloads.contains(id) == false }
         for feature in features { feature.attach(to: self) }
         WebNotificationCenter.shared.onClick = { [weak self] profile, tab, id in
             self?.openNotification(profile: profile, tab: tab, id: id)
         }
+        connectPageWatcher()
     }
 
     // MARK: Features
@@ -138,12 +169,12 @@ public final class BrowserModel {
         settings.features[feature.id] = on
     }
 
-    private var enabledFeatures: [any BrowserFeature] { features.filter { isEnabled($0) } }
+    var enabledFeatures: [any BrowserFeature] { features.filter { isEnabled($0) } }
 
     /// Reinstalls the features that are on into every open profile.
     func applyFeatures() {
         let enabled = enabledFeatures
-        for session in sessions.values {
+        for session in Array(sessions.values) + (privateSession.map { [$0] } ?? []) {
             Task { await session.install(enabled) }
         }
     }
@@ -166,8 +197,8 @@ public final class BrowserModel {
         let active = profiles.activeID
         let agents = profiles.agentWorkspaceID
         for (id, session) in sessions {
-            let agentTab = id == agents ? agent.focus.map { Set([$0]) } ?? [] : []
-            await session.hibernateIdleTabs(after: minutes, keepSelected: id == active, protecting: agentTab, now: now)
+            let agentTabs = id == agents ? agent.focusedTabs : []
+            await session.hibernateIdleTabs(after: minutes, keepSelected: id == active, protecting: agentTabs, now: now)
         }
     }
 
@@ -190,7 +221,8 @@ public final class BrowserModel {
 
     public var activeProfile: Profile { profiles.active }
 
-    var session: ProfileSession { session(for: profiles.activeID) }
+    /// The session on screen: the private one while browsing privately, else the active profile's.
+    var session: ProfileSession { privateSession ?? session(for: profiles.activeID) }
 
     /// Where agents' commands run: the agent profile from Settings › Agents, or the active one.
     var agentSession: ProfileSession { session(for: profiles.agentWorkspaceID) }
@@ -218,16 +250,19 @@ public final class BrowserModel {
     // MARK: Profiles
 
     public func switchProfile(to id: Profile.ID) {
+        guard !isPrivate else { return }
         commandBar = nil
         profiles.activate(id)
     }
 
     public func switchProfile(position: Int) {
+        guard !isPrivate else { return }
         commandBar = nil
         profiles.activate(position: position)
     }
 
     public func addProfile() {
+        guard !isPrivate else { return }
         commandBar = nil
         profiles.add(Profile(name: profiles.suggestedName(base: String(localized: "Profile")), symbol: Profile.symbols[profiles.profiles.count % Profile.symbols.count]))
         if tabs.isEmpty { openCommandBar(.newTab) }
@@ -286,6 +321,7 @@ public final class BrowserModel {
     /// Adds the backup as a new profile and switches to it.
     @discardableResult
     public func importBackup(_ data: Data) throws -> Profile {
+        guard !isPrivate else { throw CommandError.unavailable(PrivateBrowsing.refusal) }
         let backup = try ProfileBackup.decode(data)
         let (profile, tabs, library) = backup.importable(existingNames: Set(profiles.profiles.map(\.name)))
         let session = ProfileSession(profileID: profile.id, directory: profileDirectory(profile.id), tabs: tabs, library: library)
@@ -364,7 +400,15 @@ public final class BrowserModel {
 
     public func selectAdjacent(_ offset: Int) { session.tabs.selectAdjacent(offset: offset) }
     public func select(position: Int) { session.tabs.select(position: position) }
-    public func close(_ id: Tab.ID) { session.close(id) }
+    /// Closes a tab. A person's close can be undone with ⌘Z (Edit › Undo Close Tab), like Safari;
+    /// typing in a page after it comes first, as the undo stack is the window's.
+    public func close(_ id: Tab.ID, undoable: Bool = true) {
+        guard session.close(id), undoable, let undoManager else { return }
+        undoManager.registerUndo(withTarget: session) { target in
+            MainActor.assumeIsolated { target.reopenClosedTab(id) }
+        }
+        undoManager.setActionName(String(localized: "Close Tab"))
+    }
     public func closeSelected() { if let id = tabs.selectedID { close(id) } }
     public func reopenClosedTab() { session.reopenClosedTab() }
 
@@ -416,20 +460,65 @@ public final class BrowserModel {
     // MARK: Command bar
 
     public func openCommandBar(_ mode: CommandBarState.Mode) {
-        let text = mode == .currentTab ? (tabs.selected?.url?.absoluteString ?? "") : ""
-        commandBar = CommandBarState(mode: tabs.isEmpty ? .newTab : mode, initialText: text)
+        let mode = tabs.isEmpty ? .newTab : mode
+        let text = mode == .currentTab ? (tabs.selected?.url?.absoluteString ?? "") : (commandBarDraft.text() ?? "")
+        commandBarText = text
+        commandBarIndex = nil
+        commandBar = CommandBarState(mode: mode, initialText: text)
     }
 
-    public func dismissCommandBar() { commandBar = nil }
+    /// Closes the command bar without opening anything. What was typed in ⌘T comes back if it
+    /// opens again within a minute.
+    public func dismissCommandBar() {
+        if commandBar?.mode == .newTab { commandBarDraft.keep(commandBarText) }
+        commandBar = nil
+        commandBarIndex = nil
+    }
+
+    /// The command bar's field, as typed, so a dismissed ⌘T can keep it.
+    public func commandBarTextChanged(_ text: String) { commandBarText = text }
 
     public func suggestions(for text: String) -> [CommandSuggestion] {
-        CommandBarSearch.suggestions(for: text, tabs: tabs.tabs, excluding: tabs.selectedID, commands: commandEntries,
-                                      history: session.history)
+        let found = searchSuggestions(for: text)
+        guard let watch = typedWatchSuggestion(for: text) else { return found }
+        return [watch] + found
+    }
+
+    private func searchSuggestions(for text: String) -> [CommandSuggestion] {
+        let tabList = tabs
+        // Nothing typed lists recent tabs: nothing to fold.
+        if text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            return CommandBarSearch.suggestions(for: text, tabs: tabList.tabs, excluding: tabList.selectedID)
+        }
+        // Without the bar open (agents, the smoke test) there's no typing to reuse the folded text for.
+        guard commandBar != nil else {
+            return CommandBarSearch.suggestions(for: text, tabs: tabList.tabs, excluding: tabList.selectedID, commands: commandEntries,
+                                                history: session.history)
+        }
+        return CommandBarSearch.suggestions(for: text, in: currentCommandBarIndex())
+    }
+
+    /// Folds tab, history and command text once per open of the bar. Tabs or history that change
+    /// while it's open (a title arriving) are folded again; the commands are kept.
+    private func currentCommandBarIndex() -> CommandBarIndex {
+        let tabList = tabs
+        let history = session.history
+        let index: CommandBarIndex
+        if let cached = commandBarIndex, commandBarIndexProfile == profiles.activeID {
+            if cached.isCurrent(tabs: tabList.tabs, excluding: tabList.selectedID, history: history) { return cached }
+            index = cached.updating(tabs: tabList.tabs, excluding: tabList.selectedID, history: history)
+        } else {
+            index = CommandBarIndex(tabs: tabList.tabs, excluding: tabList.selectedID, commands: commandEntries, history: history)
+        }
+        commandBarIndex = index
+        commandBarIndexProfile = profiles.activeID
+        return index
     }
 
     public func perform(_ suggestion: CommandSuggestion) {
         let newTab = (commandBar?.mode ?? .newTab) == .newTab
         commandBar = nil
+        commandBarDraft.clear()
         switch suggestion {
         case .switchToTab(let id, _, _):
             select(id)
@@ -454,6 +543,8 @@ public struct Toast: Equatable, Sendable, Identifiable {
     public let id = UUID()
     public var text: String
     public var symbol: String
+    /// The button on the toast, like "Undo". Nil for a toast that only says something.
+    public var actionTitle: String?
 }
 
 public struct CommandBarState: Equatable, Sendable {
@@ -475,7 +566,8 @@ extension BrowserModel: FeatureHost {
         features.first { $0.id == featureID }.map { isEnabled($0) } ?? false
     }
 
-    public var currentURL: URL? { tabs.selected?.url }
+    /// Nil while private, so features never remember a private page's site.
+    public var currentURL: URL? { isPrivate ? nil : tabs.selected?.url }
 
     public func reloadCurrentPage() { selectedPage?.reload() }
 

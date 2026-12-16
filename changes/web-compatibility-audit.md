@@ -1,0 +1,5 @@
+- Fixed: A sign-in popup that closes itself no longer closes the whole window; Koru goes back to the page that opened it.
+- Fixed: Screen sharing works in Meet, Zoom, Teams and Discord, with macOS's own picker.
+- New: Sites that ask for a user name and password before the page (routers, intranets) show a sign-in sheet.
+- Improved: Google, Microsoft and Apple sign-in pages stay Safari when Koru presents as Chrome, so they don't call it unsafe.
+- Fixed: The Print button on web pages (tickets, boarding passes) opens the print panel.

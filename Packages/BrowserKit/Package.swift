@@ -25,12 +25,14 @@ let package = Package(
         .target(name: "WebEngine", dependencies: ["BrowserCore"]),
         .target(name: "FeatureKit", dependencies: ["BrowserCore"]),
         .target(name: "CommandLineSupport", dependencies: ["BrowserCore"]),
-        .target(name: "BrowserUI", dependencies: ["BrowserCore", "WebEngine", "FeatureKit", .product(name: "Sparkle", package: "Sparkle")]),
+        // Watched pages ask Foundation Models (macOS 26): weakly linked so Koru still runs on macOS 15.
+        .target(name: "BrowserUI", dependencies: ["BrowserCore", "WebEngine", "FeatureKit", .product(name: "Sparkle", package: "Sparkle")],
+                linkerSettings: [.unsafeFlags(["-Xlinker", "-weak_framework", "-Xlinker", "FoundationModels"])]),
 
         // Features: each one only knows FeatureKit.
         .target(name: "DarkPages", dependencies: ["FeatureKit", "BrowserCore"],
                 resources: [.copy("Resources/darkreader.js"), .copy("Resources/darkpages.js"), .copy("Resources/LICENSE-darkreader.txt")]),
         .target(name: "AdBlock", dependencies: ["FeatureKit", "BrowserCore"]),
-        .target(name: "CookieBanners", dependencies: ["FeatureKit", "BrowserCore"], resources: [.copy("Resources/autoconsent.js"), .copy("Resources/LICENSE-autoconsent.txt")]),
+        .target(name: "CookieBanners", dependencies: ["FeatureKit", "BrowserCore"], resources: [.copy("Resources/autoconsent.js"), .copy("Resources/autoconsent-rules.json"), .copy("Resources/LICENSE-autoconsent.txt")]),
     ]
 )

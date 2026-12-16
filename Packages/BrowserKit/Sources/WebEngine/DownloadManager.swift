@@ -9,6 +9,8 @@ import WebKit
 public final class DownloadManager: NSObject {
     /// Called on every change: a new download, progress, the end.
     public var onChange: ((DownloadList) -> Void)?
+    /// Whether Finder may record where a finished file came from. False for private browsing.
+    public var recordsWhereFrom: (Download.ID) -> Bool = { _ in true }
     /// Called when a download starts, so the UI can show it.
     public var onStart: ((Download) -> Void)?
 
@@ -28,9 +30,9 @@ public final class DownloadManager: NSObject {
         super.init()
     }
 
-    /// Takes over a download WebKit started from a page.
-    public func adopt(_ download: WKDownload) {
-        let item = Download(fileName: "Download", sourceURL: download.originalRequest?.url)
+    /// Takes over a download WebKit started from a page. `id` lets the caller know it before the list changes.
+    public func adopt(_ download: WKDownload, id: Download.ID = UUID()) {
+        let item = Download(id: id, fileName: "Download", sourceURL: download.originalRequest?.url)
         list.add(item)
         // Progress may change off the main thread: read it here, apply it on the main actor.
         let observation = download.progress.observe(\.fractionCompleted) { @Sendable [weak self] progress, _ in
@@ -46,14 +48,14 @@ public final class DownloadManager: NSObject {
 
     /// Downloads an address directly, in the given profile's data store so its sign-ins apply.
     @discardableResult
-    public func start(_ url: URL, using webView: WKWebView) async -> Download.ID? {
+    public func start(_ url: URL, using webView: WKWebView, id: Download.ID = UUID()) async -> Download.ID? {
         // The delegate must be set inside the completion handler: WebKit asks it for a destination right
         // after, and a cached response comes back before an `await` would resume.
         await withCheckedContinuation { (continuation: CheckedContinuation<Download.ID?, Never>) in
             webView.startDownload(using: URLRequest(url: url)) { [weak self] download in
                 MainActor.assumeIsolated {
                     guard let self else { return continuation.resume(returning: nil) }
-                    self.adopt(download)
+                    self.adopt(download, id: id)
                     continuation.resume(returning: self.running[ObjectIdentifier(download)]?.id)
                 }
             }
@@ -66,7 +68,12 @@ public final class DownloadManager: NSObject {
         end(entry.download) { $0.cancel(id) }
     }
 
-    public func clearEnded() { list.clearEnded() }
+    /// Clears ended downloads from the list and returns them, for Undo.
+    @discardableResult
+    public func clearEnded() -> ClearedDownloads { list.clearEnded() }
+
+    /// Puts cleared downloads back in the list (Undo).
+    public func restore(_ cleared: ClearedDownloads) { list.restore(cleared) }
 
     private func id(of download: WKDownload) -> Download.ID? { running[ObjectIdentifier(download)]?.id }
 
@@ -108,6 +115,19 @@ extension DownloadManager: WKDownloadDelegate {
             if let size { list.progress(id, received: size, total: size) }
             list.finish(id)
         }
+        if let file { Self.markFinished(file, whereFrom: recordsWhereFrom(id) ? list.item(id)?.whereFrom : nil) }
+    }
+
+    /// Finder shows where the file came from (Get Info › Where from), and the Dock's Downloads
+    /// stack bounces, as with Safari.
+    private static func markFinished(_ file: URL, whereFrom: String?) {
+        if let whereFrom, let data = try? PropertyListSerialization.data(fromPropertyList: [whereFrom], format: .binary, options: 0) {
+            _ = data.withUnsafeBytes { bytes in
+                setxattr(file.path, "com.apple.metadata:kMDItemWhereFroms", bytes.baseAddress, bytes.count, 0, 0)
+            }
+        }
+        DistributedNotificationCenter.default().post(name: Notification.Name("com.apple.DownloadFileFinished"),
+                                                     object: file.resolvingSymlinksInPath().path)
     }
 
     public func download(_ download: WKDownload, didFailWithError error: any Error, resumeData: Data?) {

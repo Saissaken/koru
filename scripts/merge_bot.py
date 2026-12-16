@@ -5,14 +5,16 @@ A pull request is finished when it is open, not a draft, not labeled `hold`, fro
 repository, merges into main without conflicts, and is green: every check on its head passed
 (or was skipped), including the macOS build when it changes Mac code.
 
-It doesn't wait to re-test a branch on top of the newest main: that cost 5 to 10 minutes per
-pull request and per merge. Main's own release build (macOS, with a launch check) is the
-integration test, and while it is red the bot stops merging, so a bad combination can't pile up.
+Before merging, it checks the batch as main will be: it merges every candidate into a copy of
+main on the runner and runs the checks that are cheap there (English, privacy, and the core
+tests in Swift when a candidate touches BrowserCore). A pull request whose CI ran before a new
+check existed, or that only breaks next to another one, is held back with a comment instead of
+turning main red. The macOS release build on main stays the integration test for Mac code.
 
-Each run merges every finished pull request, oldest first, then starts one release for all of
-them (merges made with the Actions token don't start workflows by themselves). If a pull
+Each run merges every pull request that passes, oldest first, then starts one release for all
+of them (merges made with the Actions token don't start workflows by themselves). If a pull
 request changes Mac code but the macOS build never ran on its head, the bot starts CI for it.
-Pull requests that conflict or fail are skipped; the daily report lists them.
+Pull requests that conflict or fail are skipped; the stuck-work report lists them.
 
 Needs GH_TOKEN and GITHUB_REPOSITORY. DRY_RUN=1 only prints.
 """
@@ -23,7 +25,12 @@ import sys
 
 REPO = os.environ["GITHUB_REPOSITORY"]
 DRY = os.environ.get("DRY_RUN") == "1"
-MAC_PATHS = ("App/", "Packages/", "project.yml", "scripts/", ".github/workflows/ci.yml")
+MAC_PATHS = ("App/", "Packages/", "project.yml", "scripts/autoconsent/", ".github/workflows/ci.yml")
+
+
+def is_mac_path(name):
+    """Same paths as the `mac` filter in ci.yml: shell scripts in scripts/ are part of the Mac build."""
+    return name.startswith(MAC_PATHS) or (name.startswith("scripts/") and name.endswith(".sh") and name.count("/") == 1)
 MAC_CHECK = "Build app (macOS)"
 OK = {"success", "skipped", "neutral"}
 # Workflows that check main. Merges made with the Actions token don't start them, so the bot
@@ -50,8 +57,12 @@ def act(what, *args, **kwargs):
 
 
 def checks(sha):
+    """The latest run of each check on a commit: a re-run replaces the cancelled or failed one."""
     runs = api(f"commits/{sha}/check-runs?per_page=100")["check_runs"]
-    return [(r["name"], r["status"], r["conclusion"]) for r in runs]
+    latest = {}
+    for run in sorted(runs, key=lambda r: r["id"]):
+        latest[run["name"]] = run
+    return [(r["name"], r["status"], r["conclusion"]) for r in latest.values()]
 
 
 def main_is_red():
@@ -65,9 +76,25 @@ def main_is_red():
     return False
 
 
+def ci_pending(sha):
+    """A CI run for this commit is queued or running, so starting another one would only queue twice."""
+    runs = api(f"actions/workflows/ci.yml/runs?head_sha={sha}&per_page=20")["workflow_runs"]
+    return any(run["status"] != "completed" for run in runs)
+
+
+def release_waiting():
+    """A nightly is waiting for a macOS runner: it comes first, so CI for pull requests waits."""
+    for status in ("queued", "in_progress"):
+        for run in api(f"actions/workflows/release.yml/runs?status={status}&per_page=5")["workflow_runs"]:
+            jobs = api(f"actions/runs/{run['id']}/jobs")["jobs"]
+            if any(job["name"] == "build" and job["status"] in ("queued", "waiting") for job in jobs) or not jobs:
+                return True
+    return False
+
+
 def changes_mac(number):
     files = api(f"pulls/{number}/files?per_page=100")
-    return any(f["filename"].startswith(MAC_PATHS) for f in files)
+    return any(is_mac_path(f["filename"]) for f in files)
 
 
 def changes_update_trust(number):
@@ -92,11 +119,108 @@ def state(pr):
     runs = checks(sha)
     if not runs or any(status != "completed" for _, status, _ in runs):
         return "running"
+    if any(conclusion == "cancelled" for _, _, conclusion in runs):
+        return "running" if ci_pending(sha) else "untested"  # A release took its macOS runner (release.yml cancels queued PR builds).
     if any(conclusion not in OK for _, _, conclusion in runs):
         return "failed"
     if changes_mac(number) and not any(name == MAC_CHECK and c == "success" for name, _, c in runs):
+        if ci_pending(sha):
+            return "running"  # The macOS job hasn't been created yet: it waits for the core tests.
         return "untested"  # Mac code changed but the macOS build never ran on this head.
     return "green"
+
+
+GATE_MARK = "<!-- merge-bot-gate -->"
+
+
+def git(*args, check=True):
+    return subprocess.run(["git", *args], capture_output=True, text=True, check=check)
+
+
+def touches_core(number):
+    files = api(f"pulls/{number}/files?per_page=100")
+    return any(f["filename"].startswith("Packages/BrowserCore/") for f in files)
+
+
+def gate_checks(core):
+    """Runs the cheap checks on the working tree. Returns the names of those that failed."""
+    failed = set()
+    for name, cmd in (("English check", ["python3", "-I", "scripts/english-check.py"]),
+                      ("Privacy check", ["python3", "scripts/privacy-check.py"])):
+        result = subprocess.run(cmd, capture_output=True, text=True)
+        if result.returncode != 0:
+            print(f"  {name} failed:\n{(result.stdout + result.stderr)[-1500:]}")
+            failed.add(name)
+    if core:
+        tree = os.getcwd()
+        result = subprocess.run(
+            ["docker", "run", "--rm", "-v", f"{tree}:/src", "-w", "/src/Packages/BrowserCore", "swift:6.1",
+             "bash", "-c", "swift build --product koru && swift test --parallel"],
+            capture_output=True, text=True)
+        if result.returncode != 0:
+            print(f"  Core tests failed:\n{(result.stdout + result.stderr)[-3000:]}")
+            failed.add("Core tests")
+    return failed
+
+
+def build_batch(candidates):
+    """Merges candidates into a copy of main, oldest first, keeping those that merge cleanly and
+    keep the cheap checks green. Returns (kept, dropped) where dropped maps PR number to a reason."""
+    git("config", "user.name", "merge-bot")
+    git("config", "user.email", "merge-bot@users.noreply.github.com")
+    git("fetch", "--quiet", "origin", "main", *[pr["head"]["ref"] for pr in candidates])
+    git("checkout", "--quiet", "-B", "merge-queue", "origin/main")
+    kept, dropped = [], {}
+    # A check main already fails doesn't hold anyone back (a fix-main PR may be the one fixing it).
+    failing = gate_checks(core=False)
+    mac_taken = False
+    for pr in candidates:
+        number = pr["number"]
+        # Two pull requests can each build alone and break the Mac build together (#62 removed an
+        # API that #74 called). This runner can't build the app, so a batch takes one Mac change:
+        # its own macOS build is the build of main plus it. The rest go in the next run.
+        mac = changes_mac(number)
+        if mac and mac_taken:
+            print(f"#{number} waits for the next run: this batch already has a Mac change.")
+            continue
+        if git("merge", "--quiet", "--no-edit", pr["head"]["sha"], check=False).returncode != 0:
+            git("merge", "--abort", check=False)
+            dropped[number] = "it conflicts with main or with an older pull request in this batch"
+            continue
+        now = gate_checks(core=False)
+        if now - failing:
+            git("reset", "--quiet", "--hard", "HEAD~1")
+            dropped[number] = f"{', '.join(sorted(now - failing))} fails on top of main"
+            continue
+        failing = now
+        mac_taken = mac_taken or mac
+        kept.append(pr)
+    if kept and any(touches_core(pr["number"]) for pr in kept):
+        print("Core tests on the batch:")
+        if gate_checks(core=True) - failing:
+            # Find who breaks them: keep the oldest one that passes alone, try the rest next run.
+            first, rest = kept[0], kept[1:]
+            git("checkout", "--quiet", "-B", "merge-queue", "origin/main")
+            git("merge", "--quiet", "--no-edit", first["head"]["sha"])
+            if touches_core(first["number"]) and "Core tests" in gate_checks(core=True):
+                dropped[first["number"]] = "the core tests fail on top of main"
+                kept = []
+            else:
+                kept = [first]
+            for pr in rest:
+                print(f"#{pr['number']} waits for the next run (core tests failed on the batch).")
+    return kept, dropped
+
+
+def explain(number, sha, reason):
+    """Tells the pull request once per head why it wasn't merged."""
+    marker = f"{GATE_MARK} {sha}"
+    comments = api(f"issues/{number}/comments?per_page=100")
+    if any(marker in c["body"] for c in comments):
+        return
+    body = (f"{marker}\nThe merge bot didn't merge this: {reason}. Merge main into this branch and fix it; "
+            "CI on this branch didn't catch it because it ran before main changed.")
+    act(f"Comment on #{number}: {reason}", f"issues/{number}/comments", "POST", body=body)
 
 
 def main():
@@ -106,6 +230,8 @@ def main():
     else:
         main_red = False
     merged = 0
+    candidates = []
+    waiting = None
     prs = api("pulls?state=open&sort=created&direction=asc&per_page=100")
     for pr in prs:
         number, ref = pr["number"], pr["head"]["ref"]
@@ -117,8 +243,22 @@ def main():
         current = state(pr)
         print(f"#{number} {pr['title']}: {current}")
         if current == "untested":
+            if waiting is None:
+                waiting = release_waiting()
+            if waiting:
+                print(f"#{number}: CI waits until the nightly has its macOS runner.")
+                continue
             act(f"Run CI with the macOS build on {ref}", "actions/workflows/ci.yml/dispatches", "POST", ref=ref)
         elif current == "green":
+            candidates.append(pr)
+    if candidates:
+        kept, dropped = build_batch(candidates)
+        for pr in candidates:
+            if pr["number"] in dropped:
+                print(f"#{pr['number']} held back: {dropped[pr['number']]}")
+                explain(pr["number"], pr["head"]["sha"], dropped[pr["number"]])
+        for pr in kept:
+            number = pr["number"]
             try:
                 act(f"Merge #{number}", f"pulls/{number}/merge", "PUT", merge_method="squash",
                     sha=pr["head"]["sha"], commit_title=f"{pr['title']} (#{number})")

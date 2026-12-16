@@ -2,7 +2,7 @@
 """Fails when a tracked file has Spanish text. The project is written in English: code, comments,
 docs, release notes and test data. Translations live only in String Catalogs (*.xcstrings).
 
-Flags ñ, ¿ and ¡, and words that are Spanish and not English. Vendored code and binary files are
+Flags ¿, ¡, words with ñ, and words that are Spanish and not English. Vendored code and binary files are
 skipped. A line that really needs one (a test for diacritics, say) ends with `english-check: ignore`.
 """
 import re
@@ -10,7 +10,8 @@ import subprocess
 import sys
 
 SKIP = re.compile(r"\.(xcstrings|png|jpg|jpeg|gif|icns|ico|svg|pdf|zip|car)$|/autoconsent|\.icon/|^scripts/english-check\.py$")
-MARKS = re.compile(r"[ñÑ¿¡]")
+# ¿ and ¡ anywhere; ñ inside a word (año, pestaña), not as a lone character in UTF-8 test data.
+MARKS = re.compile(r"[¿¡]|[^\W\d_]+[ñÑ][^\W\d_]*|[ñÑ][^\W\d_]+")
 WORDS = re.compile(r"(?<![\w-])(?:" + "|".join("""
     también está están estás pestaña pestañas página páginas usuario usuarios cuando donde pero ahora
     hacer tiene tienen puede pueden nuevo nueva nuevos sitio sitios ventana ventanas agregar borrar

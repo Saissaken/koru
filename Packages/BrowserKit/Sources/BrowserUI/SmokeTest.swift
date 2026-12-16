@@ -25,9 +25,15 @@ enum SmokeTest {
                 try await checkAgents(model: model, server: agentServer)
                 try await checkAgentProfile(model: model)
                 try checkWhatsNew(model: model)
+                try await checkReleaseNotesLook(model: model)
                 try await checkPageTools(model: model)
+                try await checkFindAndPDF(model: model)
+                try await checkPrivate(model: model)
+                try await checkHTTPSUpgrade(model: model)
+                try await checkDeveloper(model: model)
                 try await checkSiteSecurity(model: model)
                 try await checkWebCompatibility(model: model)
+                try await checkWebPlatform(model: model)
                 say("SMOKE OK")
                 exit(0)
             } catch {
@@ -332,8 +338,15 @@ enum SmokeTest {
         try perform(model, "downloads", expecting: "command")
         try await waitUntil("⌘T Downloads shows the panel") { model.isShowingDownloads }
         try expect(model.suggestions(for: "open download").contains { $0.id.hasPrefix("command:downloads.open") }, "⌘T can open a download")
+        let before = model.downloads.items.map(\.id)
+        try expect(model.suggestions(for: "watch this page").contains { $0.id.hasPrefix("command:watch.add") }, "⌘T can watch a page")
         try await model.run(CommandInvocation(.downloadsClear))
         try expect(model.downloads.items.isEmpty && FileManager.default.fileExists(atPath: page.path), "downloads.clear empties the list and keeps the files")
+        try expect(model.toast?.actionTitle != nil, "clearing downloads shows Undo")
+        try await model.run(CommandInvocation(.toastUndo))
+        try expect(model.downloads.items.map(\.id) == before && model.toast == nil, "Undo puts the downloads back in order")
+        try await model.run(CommandInvocation(.downloadsClear))
+        try expect(model.downloads.items.isEmpty, "downloads.clear clears again after Undo")
         model.showDownloads(false)
     }
 
@@ -478,61 +491,6 @@ enum SmokeTest {
     }
 
     /// Two tabs side by side: opened from ⌘T, swapped, focused, kept awake and closed.
-    /// Site permissions through their commands, and web notifications in a real page.
-    private static func checkPermissions(model: BrowserModel) async throws {
-        WebNotificationCenter.shared.deliversToSystem = false
-        let before = model.tabs.selectedID
-        try await model.run(CommandInvocation(.tabsOpen, ["text": .string("example.com"), "newTab": .boolean(true)]))
-        guard let tab = model.tabs.selectedID, tab != before else { return try expect(false, "a tab for permissions") }
-        let page = model.page(for: tab)
-        try await waitUntil("example.com loads for permissions") { page.state.title == "Example Domain" && !page.state.isLoading }
-        try expect(model.currentPermissionSite == "example.com", "the current site is example.com (\(model.currentPermissionSite ?? "none"))")
-        let polyfill = await page.pageValue("return typeof Notification + ' ' + Notification.permission")
-        try expect(polyfill == "function default", "pages get Notification, asking by default (\(polyfill ?? "nil"))")
-
-        func run(_ arguments: [String: CommandValue]) async throws {
-            try await model.run(CommandInvocation(.permissionsSet, arguments))
-        }
-        try await run(["permission": .string("notifications"), "decision": .string("allow")])
-        try expect(model.sitePermissions.decision(.notifications, for: "example.com") == .allow, "permissions.set allows notifications")
-        page.reload()
-        try await waitUntil("the page reloads") { !page.state.isLoading }
-        try await Task.sleep(for: .milliseconds(300))
-        let granted = await page.pageValue("return Notification.permission")
-        try expect(granted == "granted", "an allowed site sees granted (\(granted ?? "nil"))")
-        let shown = await page.pageValue("""
-            return await new Promise((resolve) => {
-              const n = new Notification('Hello', { body: 'From the smoke test' });
-              n.onshow = () => resolve('shown'); n.onerror = () => resolve('error');
-              setTimeout(() => resolve('timeout'), 5000);
-            })
-            """)
-        try expect(shown == "shown" && WebNotificationCenter.shared.posted.last?.title == "Hello", "an allowed site shows a notification (\(shown ?? "nil"))")
-
-        try await run(["permission": .string("notifications")])
-        try expect(model.sitePermissions.decision(.notifications, for: "example.com") == .deny, "permissions.set without a decision toggles to blocked")
-        let denied = await page.pageValue("return await Notification.requestPermission()")
-        try expect(denied == "denied", "a blocked site is refused without a prompt (\(denied ?? "nil"))")
-
-        let hidden = PermissionRequest(site: "meet.example", permissions: [.camera, .microphone], isVisible: false)
-        let refused = await model.session.decide(hidden, in: page.webView)
-        try expect(!refused, "a page that isn't on screen is refused without a prompt")
-        try await run(["permission": .string("camera"), "decision": .string("allow"), "site": .string("meet.example")])
-        try await run(["permission": .string("microphone"), "decision": .string("allow"), "site": .string("meet.example")])
-        let allowed = await model.session.decide(hidden, in: page.webView)
-        try expect(allowed, "a remembered allow applies without a prompt")
-
-        let listed = try await model.run(CommandInvocation(.permissionsList)).text
-        try expect(listed.contains("meet.example") && listed.contains("example.com"), "permissions.list shows the sites")
-        try await model.run(CommandInvocation(.permissionsReset, ["site": .string("meet.example")]))
-        try await model.run(CommandInvocation(.permissionsReset))
-        try expect(model.sitePermissions.siteNames.isEmpty, "permissions.reset forgets a site")
-        try expect(model.suggestions(for: "allow camera").contains { $0.id.hasPrefix("command:permissions.set") }, "⌘T allows the camera on this site")
-
-        model.close(tab)
-        if let before { model.select(before) }
-    }
-
     private static func checkSplit(model: BrowserModel) async throws {
         guard model.tabs.tabs.count >= 2, let first = model.tabs.selectedID else { return try expect(false, "two tabs are open for the split") }
         let count = model.tabs.tabs.count
@@ -571,6 +529,7 @@ enum SmokeTest {
 
         let page = try await model.run(CommandInvocation(.pageRead), from: agent).text
         try expect(page.contains("Example Domain"), "page.read returns the agent tab's text")
+        try expect(page.contains("\"untrusted\" : true"), "page.read marks the text as the website's")
 
         try await model.run(CommandInvocation(.agentsFollow))
         try expect(model.tabs.selectedID == agentTab, "Follow shows the agent's tab")
@@ -722,6 +681,7 @@ enum SmokeTest {
         try expect(model.whatsNew.map(\.text) == ["Something brand new."], "after an update, only the new lines show")
         model.loadReleaseNotes(next, version: BrowserApplication.version, channel: "nightly")
         try expect(model.whatsNew.isEmpty, "the same build doesn't show them twice")
+        try expect(model.celebrations == 0, "no confetti on a first launch or on a relaunch")
     }
 
     /// Agents find, type, click, scroll and take screenshots in a background tab, and the user's tab never changes.
@@ -735,9 +695,11 @@ enum SmokeTest {
         try await waitUntil("the agent's page loads") { page.state.isLoading == false && page.state.url != nil }
         page.webView.loadHTMLString("""
             <!doctype html><title>Page tools</title>
+            <h1>Page tools</h1>
             <label for="email">Email</label> <input id="email">
             <button onclick="document.title = 'clicked ' + document.getElementById('email').value">Go</button>
             <a href="https://example.org/" target="_blank">Open elsewhere</a>
+            <button onclick="setTimeout(() => document.body.insertAdjacentHTML('beforeend', '<p>Arrived late</p>'), 600)">Later</button>
             <div style="height: 5000px"></div><p>The end</p>
             """, baseURL: URL(string: "https://example.com/"))
         try await waitUntil("the test page loads") { page.state.title == "Page tools" && !page.state.isLoading }
@@ -745,6 +707,9 @@ enum SmokeTest {
         func run(_ id: CommandID, _ arguments: [String: CommandValue] = [:]) async throws -> CommandResult {
             try await model.run(CommandInvocation(id, arguments), from: agent)
         }
+        let outline = try await run(.pageSnapshot).text
+        try expect(outline.contains("heading \\\"Page tools\\\"") && outline.contains("button \\\"Go\\\" [ref=e"),
+                   "page.snapshot outlines the page with refs (\(outline.prefix(800)))")
         let found = try await run(.pageFind).text
         try expect(found.contains("\"ref\"") && found.contains("Email"), "page.find lists the fields and buttons (\(found.prefix(300)))")
 
@@ -754,6 +719,18 @@ enum SmokeTest {
         _ = try await run(.pageClick, ["text": .string("Go")])
         try await waitUntil("page.click presses a button") { page.state.title == "clicked agent@example.com" }
         try expect(model.tabs.selectedID == userTab, "page tools never change the user's tab")
+
+        let pressed = try await run(.pagePress, ["key": .string("Tab"), "selector": .string("#email")]).text
+        try expect(pressed.contains("focused"), "page.press Tab moves the focus (\(pressed.prefix(300)))")
+        _ = try await run(.pageClick, ["text": .string("Later")])
+        let waited = try await run(.pageWait, ["text": .string("Arrived late")]).text
+        try expect(waited.contains("\"found\""), "page.wait sees words that show later (\(waited.prefix(300)))")
+        do {
+            _ = try await run(.pageWait, ["text": .string("Never shows"), "timeout": .integer(1)])
+            try expect(false, "page.wait gives up when time is up")
+        } catch let error as CommandError {
+            try expect(error.description.contains("didn't show"), "page.wait says what didn't show")
+        }
 
         let scrolled = try await run(.pageScroll, ["direction": .string("bottom")]).text
         try expect(scrolled.contains("\"atBottom\" : true"), "page.scroll reaches the bottom (\(scrolled.prefix(300)))")
@@ -920,7 +897,7 @@ enum SmokeTest {
     }
 
     /// Types into the command bar and presses Enter on the first suggestion, as a person would.
-    private static func perform(_ model: BrowserModel, _ text: String, expecting kind: String) throws {
+    static func perform(_ model: BrowserModel, _ text: String, expecting kind: String) throws {
         guard let first = model.suggestions(for: text).first else { return try expect(false, "suggestions for \(text)") }
         try expect(first.id.hasPrefix(kind + ":"), "\"\(text)\" suggests \(kind) first")
         model.perform(first)
@@ -1032,13 +1009,13 @@ enum SmokeTest {
         model.close(id)
     }
 
-    private static func expect(_ condition: Bool, _ what: String) throws {
+    static func expect(_ condition: Bool, _ what: String) throws {
 
         say(condition ? "  ✓ \(what)" : "  ✗ \(what)")
         if !condition { throw Failure(description: what) }
     }
 
-    private static func waitUntil(_ what: String, timeout: Duration = .seconds(30), _ condition: () -> Bool) async throws {
+    static func waitUntil(_ what: String, timeout: Duration = .seconds(30), _ condition: () -> Bool) async throws {
         let deadline = ContinuousClock.now + timeout
         while !condition() {
             if ContinuousClock.now > deadline { try expect(false, what) }
