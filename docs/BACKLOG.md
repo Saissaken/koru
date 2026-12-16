@@ -9,6 +9,11 @@ adds, because everything must work from the command bar and for agents
 From [ARCHITECTURE_REVIEW.md](ARCHITECTURE_REVIEW.md) (plans in its section 4) and
 [PERFORMANCE.md](PERFORMANCE.md). Big refactors wait until few PRs are open.
 
+- **Performance audit** ([audits/PERFORMANCE_AUDIT.md](audits/PERFORMANCE_AUDIT.md), 22 findings ranked
+  by impact). Round 1 (in progress): page-load ticks no longer rewrite tabs and history, memory
+  pressure and a 30-awake-tab cap, quieter timers. Next: session save off main (P3), sidebar with
+  500 tabs (P6), agents' tabs throttled again (P7), Dark Reader only in dark mode (P9).
+
 - **Opening a page in a new tab got 2× slower** (`app.commandBar.openURL.toLoaded` 311 → 767 ms
   on CI). Started: a new tab's page now starts loading at once instead of when the window next
   lays it out, and `app.tab.new.toLoaded.featuresOff` / `.without.<feature>` / `.sidebarHidden`
@@ -255,6 +260,8 @@ Frozen: don't add lines here. What shipped is in `changes/` and then `RELEASE_NO
 - Website and docs at saissaken.github.io/koru (`website/`, Astro and Starlight): landing page,
   download and Homebrew, docs generated from FEATURES.md, COMMANDS.md and the command registry,
   release notes, benchmarks, FAQ and the Journal (RSS, social images, JSON-LD, llms.txt).
+- Found and recommended: an SEO check on every page in CI, structured data and social images on
+  every page, IndexNow after each deploy, and a weekly AI visibility benchmark ([GROWTH.md](GROWTH.md)).
 - Agents read pages cheaply and safely: `page.snapshot` outline with refs, `page.read` in slices
   (`maxChars`, `offset`), hidden text left out, page content marked untrusted, MCP tool hints.
 

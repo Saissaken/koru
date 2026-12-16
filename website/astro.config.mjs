@@ -17,6 +17,7 @@ export default defineConfig({
       editLink: { baseUrl: 'https://github.com/Saissaken/koru/edit/main/' },
       lastUpdated: false,
       customCss: ['./src/styles/docs.css'],
+      routeMiddleware: './src/routeData.ts',
       sidebar: [
         { label: 'Start here', items: [
           { label: 'Introduction', slug: 'docs' },
