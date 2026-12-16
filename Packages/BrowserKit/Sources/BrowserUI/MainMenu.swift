@@ -8,7 +8,7 @@ import BrowserCore
 enum MainMenu {
     static func make(appName: String) -> NSMenu {
         let main = NSMenu()
-        main.addItem(submenu(appName, [
+        main.addItem(submenu(verbatim(appName), [
             item("About \(appName)", #selector(BrowserApplication.showAboutPanel(_:))),
             command("Check for Updates…", #selector(BrowserApplication.checkForUpdates(_:)), .updatesCheck),
             command("Make Koru the Default Browser", #selector(BrowserWindowController.makeDefaultBrowser(_:)), .appMakeDefaultBrowser),
@@ -108,7 +108,7 @@ enum MainMenu {
     /// Like Safari's Develop menu. The Web Inspector is WebKit's own, the same as Safari's.
     private static func developMenu() -> NSMenuItem {
         var identities: [NSMenuItem] = BrowserIdentity.allCases.map { identity in
-            let menuItem = item(identity.displayName, #selector(BrowserWindowController.presentAsBrowser(_:)))
+            let menuItem = item(verbatim(identity.displayName), #selector(BrowserWindowController.presentAsBrowser(_:)))
             menuItem.representedObject = identity.rawValue
             return menuItem
         }
@@ -136,7 +136,7 @@ enum MainMenu {
             .separator(),
         ]
         for position in 0..<9 {
-            let title = position == 8 ? String(localized: "Last Tab") : String(localized: "Tab \(position + 1)")
+            let title: LocalizedStringResource = position == 8 ? "Last Tab" : "Tab \(position + 1)"
             let menuItem = command(title, #selector(BrowserWindowController.selectTabByPosition(_:)), .tabsSelectPosition,
                                    ["position": .integer(position + 1)])
             menuItem.tag = position
@@ -176,14 +176,14 @@ enum MainMenu {
     }
 
     /// An item that runs a command. Its key comes from `apply(_:to:)`.
-    private static func command(_ title: String, _ action: Selector, _ id: CommandID, _ arguments: [String: CommandValue] = [:]) -> NSMenuItem {
+    private static func command(_ title: LocalizedStringResource, _ action: Selector, _ id: CommandID, _ arguments: [String: CommandValue] = [:]) -> NSMenuItem {
         let menuItem = item(title, action)
         menuItem.representedObject = CommandInvocation(id, arguments)
         return menuItem
     }
 
-    private static func submenu(_ title: String, _ items: [NSMenuItem]) -> NSMenuItem {
-        let menu = NSMenu(title: String(localized: String.LocalizationValue(title)))
+    private static func submenu(_ title: LocalizedStringResource, _ items: [NSMenuItem]) -> NSMenuItem {
+        let menu = NSMenu(title: String(localized: title))
         items.forEach(menu.addItem)
         let holder = NSMenuItem(title: menu.title, action: nil, keyEquivalent: "")
         holder.submenu = menu
@@ -191,14 +191,19 @@ enum MainMenu {
     }
 
     private static func item(
-        _ title: String,
+        _ title: LocalizedStringResource,
         _ action: Selector,
         _ key: String = "",
         _ modifiers: NSEvent.ModifierFlags = [.command]
     ) -> NSMenuItem {
-        let menuItem = NSMenuItem(title: String(localized: String.LocalizationValue(title)), action: action, keyEquivalent: key)
+        let menuItem = NSMenuItem(title: String(localized: title), action: action, keyEquivalent: key)
         menuItem.keyEquivalentModifierMask = modifiers
         return menuItem
+    }
+
+    /// A title that isn't translated, such as the app's or another browser's name.
+    private static func verbatim(_ text: String) -> LocalizedStringResource {
+        LocalizedStringResource(stringLiteral: text)
     }
 
     private static func servicesItem() -> NSMenuItem {

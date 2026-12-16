@@ -78,6 +78,10 @@ const nav = [
       </nav>
     </header>
     <script>
+      // Code blocks and tables that scroll sideways take keyboard focus, so arrow keys can scroll them.
+      for (const el of document.querySelectorAll('pre, table')) if (el.scrollWidth > el.clientWidth && !el.hasAttribute('tabindex')) el.tabIndex = 0;
+    </script>
+    <script>
       // Close the small-screen menu after a pick, or when you tap or press Escape outside it.
       const menu = document.querySelector<HTMLDetailsElement>('.menu');
       if (menu) {
