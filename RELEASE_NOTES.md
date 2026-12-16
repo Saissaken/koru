@@ -6,7 +6,11 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+- New: Ad blocker, on by default. If a site breaks, ⌘T "Block or Allow Ads on This Site".
+- Improved: Settings look like System Settings, with a sidebar and search, and fit on any screen.
+- Fixed: Koru 0.1.0 could fail to open on some Macs.
 - New: Release notes. After an update Koru shows what changed; ⌘T "What's New" shows it again.
+- New: Split view. Two tabs side by side: ⌘\ or ⌘T "Split View"; drag the gap to resize.
 - New: Agents can find, click, type, scroll and take screenshots on pages, in their own background tabs, without taking your focus.
 
 ## 0.1.0

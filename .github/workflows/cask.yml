@@ -1,0 +1,39 @@
+name: Homebrew cask
+
+# Installs Koru the way people do, from the tap, and checks it opens.
+on:
+  pull_request:
+    paths: ['Casks/**', '.github/workflows/cask.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Tap this checkout
+        run: |
+          brew update --quiet || true
+          brew tap saissaken/koru "file://$GITHUB_WORKSPACE"
+      - name: Install with no warnings
+        run: |
+          brew install --cask saissaken/koru/koru 2>&1 | tee install.log
+          # :latest casks have no checksum by design; any other warning fails.
+          if grep -i -E "warning|deprecated" install.log | grep -v "No checksum defined"; then
+            echo "::error::Homebrew printed warnings for the cask"
+            exit 1
+          fi
+      - name: Quarantine removed and signature valid
+        run: |
+          ! xattr -p com.apple.quarantine /Applications/Koru.app 2>/dev/null
+          codesign --verify --deep --strict /Applications/Koru.app
+      - name: Opens
+        run: scripts/launch-check.sh /Applications/Koru.app
+      - name: Uninstalls cleanly
+        run: brew uninstall --cask koru

@@ -14,9 +14,6 @@ adds, because everything must work from the command bar and for agents
 
 ## Next
 
-3. **Ad blocker.** EasyList and EasyPrivacy compiled to WebKit content rules, updated with the
-   app. Commands: `adblock.toggleForSite`, `adblock.status`.
-4. **Split view.** Two tabs side by side. Commands: `split.open`, `split.close`, `split.swap`.
 5. **ChatGPT.** Needs a remote MCP endpoint; maybe through a tunnel the user turns on.
 6. **History.** Searchable from the command bar. Commands: `history.search`, `history.clear`.
 7. **Page tools in iframes and shadow DOM.** `page.find`, `page.click`, `page.type` and
@@ -29,6 +26,7 @@ adds, because everything must work from the command bar and for agents
   entitlement; blocked until then.
 - Sites that always open in a given profile.
 - Cookie banner rejection, reader mode, per-site settings.
+- Ad blocker: count of blocked requests per page (needs a WebKit callback, or a script that counts).
 - Show the sidebar by pushing the pointer to the edge.
 - Downloads panel.
 - Trusted (native) input events for page tools, for sites that check `isTrusted`.
@@ -39,7 +37,11 @@ adds, because everything must work from the command bar and for agents
 - Every action is a command, in ⌘T ([COMMANDS.md](COMMANDS.md)).
 - MCP server, `koru` command line, Connect Claude / Claude Code / Codex, background agent
   tabs with Follow and Stop, `page.read`.
+- Ad blocker: EasyList and EasyPrivacy as WebKit content rules, `adblock.toggleForSite`,
+  `adblock.status`.
 - Release notes: `RELEASE_NOTES.md`, "What's New" in the app, GitHub release bodies.
+- Settings like System Settings: searchable sidebar of panes, scrolling form, `settings.open pane=…`.
+- Split view: two tabs side by side (`split.open`, `split.close`, `split.swap`, `split.focusOther`).
 - Page tools for agents: `page.find`, `page.click`, `page.type`, `page.scroll`,
   `page.screenshot`.
 

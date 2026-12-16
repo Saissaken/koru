@@ -10,6 +10,14 @@ Every feature is also a set of [commands](COMMANDS.md).
 - ⌘S shows or hides it (`sidebar.toggle`). Settings › Appearance puts it on the left or right
   (`sidebar.switchSide`). With the sidebar hidden on the left, the window buttons hide too.
 
+## Settings
+
+- Laid out like System Settings: a sidebar of panes with colored icons and a search field, and a
+  scrolling grouped form, so every pane fits on small screens. The window resizes and remembers
+  its size.
+- Panes: General (search engine), Appearance, Profiles, Performance, Features, Agents, Updates.
+- ⌘, opens it; `settings.open pane=agents` (or ⌘T **Settings**) jumps to a pane.
+
 ## Command bar
 
 - ⌘T opens it for a new tab, ⌘L for the current one (prefilled with the address).
@@ -25,6 +33,17 @@ Every feature is also a set of [commands](COMMANDS.md).
   web view and reload when you come back. Tabs playing media or using the camera, microphone or
   screen are kept awake. Sleeping tabs look dimmed in the sidebar.
 - ⌘W closes, ⌘⇧T reopens, ⌃Tab and ⌘1–⌘9 switch.
+
+## Split view
+
+- Two tabs side by side in the page area, each in its own rounded card.
+- ⌘\\ opens it with the tab you used last (or ⌘T → "Split View"). ⌥⌘\\ closes it. Click a side,
+  or press ⌃⌘\\ (`split.focusOther`), to focus it. Drag the gap between them to resize
+  (20–80 %). `split.swap` swaps the sides.
+- Selecting another tab shows it alone; selecting either split tab brings the split back.
+  Closing either tab ends the split.
+- Both visible tabs stay awake (no hibernation). The split is saved with the profile's tabs.
+- The split commands are user-only: agents can't change your screen.
 
 ## Favorites
 
@@ -45,6 +64,18 @@ Every feature is also a set of [commands](COMMANDS.md).
 
 - Optional feature, on by default (Settings › Features, `features.toggle`).
 - Runs Dark Reader (MIT, bundled with its license) in its own script world, so pages can't see it.
+
+## Ad blocker
+
+- Optional feature, on by default (Settings › Features, `features.toggle adblock`).
+- Blocks ads and trackers with [EasyList and EasyPrivacy](https://easylist.to), converted to WebKit
+  content rules. WebKit applies them before a request is made, with no JavaScript in the page.
+- The lists are downloaded on first launch (not bundled; they have their own licenses), kept in
+  the app's folder and downloaded again when older than 4 days. Compiled rules are reused at launch.
+- ⌘T **Block or Allow Ads on This Site** (`adblock.toggleForSite`) turns blocking off for a site
+  and its subdomains, for every profile, and reloads the page. `adblock.status` reports the state.
+- Filters WebKit can't express (scriptlets, extended CSS, regex filters) are skipped. If WebKit
+  refuses a rule, the part of the list holding it is dropped and the rest still blocks.
 
 ## Agents (MCP)
 

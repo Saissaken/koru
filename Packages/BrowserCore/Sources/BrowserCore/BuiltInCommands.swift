@@ -25,6 +25,11 @@ extension CommandID {
     // Window
     public static let sidebarToggle: CommandID = "sidebar.toggle"
     public static let sidebarSwitchSide: CommandID = "sidebar.switchSide"
+    // Split view
+    public static let splitOpen: CommandID = "split.open"
+    public static let splitClose: CommandID = "split.close"
+    public static let splitSwap: CommandID = "split.swap"
+    public static let splitFocusOther: CommandID = "split.focusOther"
     // Profiles
     public static let profilesList: CommandID = "profiles.list"
     public static let profilesSwitch: CommandID = "profiles.switch"
@@ -56,6 +61,9 @@ extension CommandID {
     public static let agentsDisconnect: CommandID = "agents.disconnect"
     // App
     public static let appWhatsNew: CommandID = "app.whatsNew"
+    // Ad blocker
+    public static let adblockToggleForSite: CommandID = "adblock.toggleForSite"
+    public static let adblockStatus: CommandID = "adblock.status"
     // Help
     public static let commandsList: CommandID = "commands.list"
 }
@@ -100,6 +108,17 @@ extension CommandCatalog {
               symbol: "sidebar.left", availableToAgents: false),
         .init(.sidebarSwitchSide, title: "Move Sidebar to Other Side", summary: "Puts the sidebar on the left or the right.",
               keywords: ["left", "right", "sidebar"], symbol: "arrow.left.and.right", availableToAgents: false),
+        // Split view
+        .init(.splitOpen, title: "Split View", summary: "Shows the current tab beside another one: the tab id, or the tab you used last.",
+              keywords: ["side by side", "two tabs", "divide", "split screen"],
+              arguments: [.init("id", required: false, summary: "The tab to show on the right. Default: the tab used last.")],
+              symbol: "rectangle.split.2x1", availableToAgents: false),
+        .init(.splitClose, title: "Close Split View", summary: "Shows only the current tab again.", keywords: ["single", "unsplit"],
+              symbol: "rectangle", availableToAgents: false),
+        .init(.splitSwap, title: "Swap Split Sides", summary: "Swaps the two tabs of the split view.", keywords: ["flip", "switch"],
+              symbol: "arrow.left.arrow.right", availableToAgents: false),
+        .init(.splitFocusOther, title: "Focus Other Side", summary: "Moves focus to the other tab of the split view.", keywords: ["split", "pane"],
+              symbol: "rectangle.lefthalf.inset.filled.arrow.left", availableToAgents: false),
         // Profiles
         .init(.profilesList, title: "List Profiles", summary: "Lists profiles with their ids; the active one is marked.",
               symbol: "person.2", showsInCommandBar: false),
@@ -112,7 +131,9 @@ extension CommandCatalog {
         .init(.profilesImport, title: "Import Profile…", summary: "Adds a profile from a backup file.", keywords: ["backup", "restore"],
               symbol: "square.and.arrow.down", availableToAgents: false),
         // Settings
-        .init(.settingsOpen, title: "Settings", summary: "Opens Settings.", keywords: ["preferences", "options"], symbol: "gearshape", availableToAgents: false),
+        .init(.settingsOpen, title: "Settings", summary: "Opens Settings, optionally at one pane.", keywords: ["preferences", "options"],
+              arguments: [.init("pane", required: false, summary: "general, appearance, profiles, performance, features, agents or updates.")],
+              symbol: "gearshape", availableToAgents: false),
         .init(.settingsSearchEngine, title: "Search With", summary: "Chooses the search engine.", keywords: ["search engine", "google", "duckduckgo"],
               arguments: [.init("engine", summary: "google or duckduckgo.")], symbol: "magnifyingglass", availableToAgents: false),
         .init(.settingsHibernation, title: "Sleep Tabs After", summary: "Minutes before an unused tab sleeps; 0 means never.",
@@ -180,6 +201,14 @@ extension CommandCatalog {
         // App
         .init(.appWhatsNew, title: "What's New", summary: "Shows what this version of Koru brings, and returns it as text.",
               keywords: ["release notes", "changelog", "version", "update"], symbol: "sparkles.rectangle.stack"),
+        // Ad blocker
+        .init(.adblockToggleForSite, title: "Block or Allow Ads on This Site", summary: "Turns ad blocking off or on for a site. Default: the current site, the opposite of now.",
+              keywords: ["adblock", "ads", "trackers", "allow", "whitelist", "broken"],
+              arguments: [.init("site", required: false, summary: "A site like example.com. Default: the current page's site."),
+                          .init("enabled", .boolean, required: false, summary: "Block ads on it. Default: the opposite of now.")],
+              symbol: "shield.lefthalf.filled", availableToAgents: false),
+        .init(.adblockStatus, title: "Ad Blocker Status", summary: "Whether ads are blocked, on the current site and overall, with the lists and the allowed sites.",
+              keywords: ["adblock", "ads"], symbol: "shield", showsInCommandBar: false),
         // Help
         .init(.commandsList, title: "List Commands", summary: "Lists every command with its arguments.", symbol: "command",
               showsInCommandBar: false),

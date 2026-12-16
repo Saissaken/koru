@@ -26,6 +26,7 @@ extension BrowserModel {
             agent.record(client)
             if let result = try await runForAgent(invocation) { return result }
         }
+        if let feature = features.first(where: { $0.commandIDs.contains(descriptor.id) }) { return try await feature.run(invocation) }
         if let handler = commandHandlers[descriptor.id] { return try await handler(invocation) }
         return try await runBuiltIn(invocation)
     }
@@ -89,6 +90,22 @@ extension BrowserModel {
             settings.isSidebarVisible.toggle()
         case .sidebarSwitchSide:
             settings.sidebarPosition = settings.sidebarPosition == .leading ? .trailing : .leading
+        // Split view
+        case .splitOpen:
+            let other = try invocation.string("id").map(tabID)
+            _ = try requireSelected()
+            guard openSplit(with: other) else { throw CommandError.unavailable("Open a second tab first.") }
+        case .splitClose:
+            guard tabs.split != nil else { throw CommandError.unavailable("No split view is open.") }
+            closeSplit()
+        case .splitSwap:
+            guard tabs.split != nil else { throw CommandError.unavailable("No split view is open.") }
+            swapSplit()
+        case .splitFocusOther:
+            guard let split = tabs.visibleSplit, let selected = tabs.selectedID, let other = split.other(than: selected) else {
+                throw CommandError.unavailable("No split view is on screen.")
+            }
+            select(other)
         // Profiles
         case .profilesList:
             return try .json(profiles.profiles.map { ProfileInfo(profile: $0, isActive: $0.id == profiles.activeID) })

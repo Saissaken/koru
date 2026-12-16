@@ -1,3 +1,5 @@
+import BrowserCore
+import Foundation
 import WebKit
 
 /// An optional piece of the browser. Features plug into pages through the profile's
@@ -17,4 +19,36 @@ public protocol BrowserFeature: AnyObject {
     /// Adds the feature's scripts and content rules. Called for every profile when the feature is on,
     /// after the controller was emptied, so it must add everything it needs each time.
     func install(in controller: WKUserContentController) async
+
+    /// Called once at launch with what the browser lends features. Keep it weakly.
+    func attach(to host: any FeatureHost)
+
+    /// Commands this feature runs. Each is declared in `BuiltInCommands.swift` like any other.
+    var commandIDs: Set<CommandID> { get }
+
+    /// Runs one of `commandIDs`. Called even when the feature is off, so status commands can say so.
+    func run(_ invocation: CommandInvocation) async throws -> CommandResult
+}
+
+extension BrowserFeature {
+    public func attach(to host: any FeatureHost) {}
+    public var commandIDs: Set<CommandID> { [] }
+    public func run(_ invocation: CommandInvocation) async throws -> CommandResult {
+        throw CommandError.unknownCommand(invocation.id)
+    }
+}
+
+/// The few things a feature may ask of the browser. Never the UI or its state.
+@MainActor
+public protocol FeatureHost: AnyObject {
+    /// Whether the user has the feature on.
+    func isEnabled(featureID: String) -> Bool
+    /// The address of the page the user is looking at.
+    var currentURL: URL? { get }
+    /// Reloads the page the user is looking at, so new rules apply to it.
+    func reloadCurrentPage()
+    /// Installs every feature that's on again, in every profile. For when a feature's rules changed.
+    func reinstallFeatures()
+    /// A folder of the feature's own, created if needed.
+    func storageDirectory(featureID: String) -> URL
 }
