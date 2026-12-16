@@ -22,16 +22,6 @@ public enum PictureInPicture {
         public init(answer: Any?) {
             self = (answer as? String).flatMap(Outcome.init(rawValue:)) ?? .noVideo
         }
-
-        /// What ⌘T says afterwards.
-        public var message: String {
-            switch self {
-            case .opened: String(localized: "Video in Picture in Picture.")
-            case .closed: String(localized: "Picture in Picture closed.")
-            case .noVideo: String(localized: "No video on this page.")
-            case .refused: String(localized: "This site doesn't allow Picture in Picture.")
-            }
-        }
     }
 
     /// Closes the floating window if this frame has one. Otherwise picks the video to pop out:

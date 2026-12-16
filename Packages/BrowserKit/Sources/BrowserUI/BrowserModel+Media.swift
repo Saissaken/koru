@@ -50,7 +50,13 @@ extension BrowserModel {
         if outcome == .noVideo, let target = mediaTarget(), target.page !== selectedPage {
             outcome = await target.page.togglePictureInPicture()
         }
-        return CommandResult(outcome.message)
+        let message = switch outcome {
+        case .opened: String(localized: "Video in Picture in Picture.")
+        case .closed: String(localized: "Picture in Picture closed.")
+        case .noVideo: String(localized: "No video on this page.")
+        case .refused: String(localized: "This site doesn't allow Picture in Picture.")
+        }
+        return CommandResult(message)
     }
 
     // MARK: Back and forward history

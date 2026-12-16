@@ -6,7 +6,6 @@ struct PictureInPictureTests {
     @Test func readsTheScriptsAnswers() {
         for outcome in PictureInPicture.Outcome.allCases {
             #expect(PictureInPicture.Outcome(answer: outcome.rawValue) == outcome)
-            #expect(!outcome.message.isEmpty)
         }
         #expect(PictureInPicture.Outcome(answer: nil) == .noVideo)
         #expect(PictureInPicture.Outcome(answer: 1) == .noVideo)
