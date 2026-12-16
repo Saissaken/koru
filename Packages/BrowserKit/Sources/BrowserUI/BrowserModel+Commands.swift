@@ -146,6 +146,8 @@ extension BrowserModel {
         case .pageRead:
             let id = try invocation.string("id").map(tabID) ?? requireSelected()
             return try await readPage(id)
+        case .pageFind, .pageClick, .pageType, .pageScroll, .pageScreenshot:
+            return try await runPageTool(invocation, in: try invocation.string("id").map(tabID) ?? requireSelected())
         // Agents
         case .agentsStatus:
             return try .json(agentStatus)

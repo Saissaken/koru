@@ -76,6 +76,9 @@ public struct MCPServer: Sendable {
     /// `tabs.open` is the tool `tabs_open`: MCP clients accept only letters, digits, `_` and `-`.
     public static func toolName(_ id: CommandID) -> String { id.rawValue.replacingOccurrences(of: ".", with: "_") }
 
+    /// Tools that only look, so clients may run them without asking.
+    static let readOnlyTools: Set<CommandID> = [.pageRead, .pageFind, .pageScreenshot, .agentsStatus, .tabsList]
+
     /// Only commands agents may run become tools.
     public var tools: [CommandDescriptor] { catalog.descriptors.filter(\.availableToAgents) }
 
@@ -130,13 +133,16 @@ public struct MCPServer: Sendable {
 
     /// The answer to a `tools/call`. Command errors are tool results with `isError`, so the agent can read them.
     public func response(to id: JSONValue, result outcome: Result<CommandResult, any Error>) -> Data {
-        let (text, isError): (String, Bool) = switch outcome {
-        case .success(let r): (r.text, false)
-        case .failure(let e as CommandError): (e.description, true)
-        case .failure(let e): ((e as? LocalizedError)?.errorDescription ?? String(describing: e), true)
+        let (text, images, isError): (String, [CommandImage], Bool) = switch outcome {
+        case .success(let r): (r.text, r.images, false)
+        case .failure(let e as CommandError): (e.description, [], true)
+        case .failure(let e): ((e as? LocalizedError)?.errorDescription ?? String(describing: e), [], true)
+        }
+        let content: [JSONValue] = [.object(["type": .string("text"), "text": .string(text)])] + images.map { image -> JSONValue in
+            .object(["type": .string("image"), "data": .string(image.data.base64EncodedString()), "mimeType": .string(image.mimeType)])
         }
         return result(id: id, .object([
-            "content": .array([.object(["type": .string("text"), "text": .string(text)])]),
+            "content": .array(content),
             "isError": .bool(isError),
         ]))
     }
@@ -148,7 +154,7 @@ public struct MCPServer: Sendable {
             "description": .string(d.summary),
             "inputSchema": .from(ArgumentSchema(d)),
         ]
-        if d.id.rawValue.hasSuffix(".list") {
+        if d.id.rawValue.hasSuffix(".list") || Self.readOnlyTools.contains(d.id) {
             tool["annotations"] = .object(["readOnlyHint": .bool(true)])
         }
         return .object(tool)

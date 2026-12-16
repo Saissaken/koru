@@ -16,6 +16,8 @@ adds, because everything must work from the command bar and for agents
 
 5. **ChatGPT.** Needs a remote MCP endpoint; maybe through a tunnel the user turns on.
 6. **History.** Searchable from the command bar. Commands: `history.search`, `history.clear`.
+7. **Page tools in iframes and shadow DOM.** `page.find`, `page.click`, `page.type` and
+   `page.scroll` reach only the main frame today.
 
 ## Later
 
@@ -28,6 +30,8 @@ adds, because everything must work from the command bar and for agents
 - Ad blocker: count of blocked requests per page (needs a WebKit callback, or a script that counts).
 - Show the sidebar by pushing the pointer to the edge.
 - Downloads panel.
+- Trusted (native) input events for page tools, for sites that check `isTrusted`.
+- ⌘T **Copy Screenshot of Page** for users, built on `page.screenshot`.
 
 ## Done
 
@@ -39,6 +43,8 @@ adds, because everything must work from the command bar and for agents
 - Release notes: `RELEASE_NOTES.md`, "What's New" in the app, GitHub release bodies.
 - Settings like System Settings: searchable sidebar of panes, scrolling form, `settings.open pane=…`.
 - Split view: two tabs side by side (`split.open`, `split.close`, `split.swap`, `split.focusOther`).
+- Page tools for agents: `page.find`, `page.click`, `page.type`, `page.scroll`,
+  `page.screenshot`.
 - Cookie banners rejected with DuckDuckGo Autoconsent (`cookieBanners.toggleForSite`, `cookieBanners.status`).
 
 ## Not planned

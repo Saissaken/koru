@@ -148,7 +148,12 @@ public struct CommandInvocation: Hashable, Codable, Sendable {
 /// What a command answers. Agents read `text`; data commands put JSON there.
 public struct CommandResult: Hashable, Sendable {
     public var text: String
-    public init(_ text: String = "Done.") { self.text = text }
+    /// Pictures that go with the text, like `page.screenshot`'s. MCP sends them as image content.
+    public var images: [CommandImage]
+    public init(_ text: String = "Done.", images: [CommandImage] = []) {
+        self.text = text
+        self.images = images
+    }
 
     /// Encodes a value as pretty, stable JSON.
     public static func json(_ value: some Encodable) throws -> CommandResult {
@@ -157,6 +162,19 @@ public struct CommandResult: Hashable, Sendable {
         encoder.dateEncodingStrategy = .iso8601
         return CommandResult(String(decoding: try encoder.encode(value), as: UTF8.self))
     }
+}
+
+/// An image a command answers with.
+public struct CommandImage: Hashable, Sendable {
+    public var data: Data
+    /// `image/jpeg` or `image/png`.
+    public var mimeType: String
+    public init(data: Data, mimeType: String) {
+        self.data = data
+        self.mimeType = mimeType
+    }
+
+    public var fileExtension: String { mimeType == "image/png" ? "png" : "jpg" }
 }
 
 public enum CommandError: Error, Equatable, Sendable, CustomStringConvertible {

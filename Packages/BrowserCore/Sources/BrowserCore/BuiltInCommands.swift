@@ -47,6 +47,11 @@ extension CommandID {
     public static let updatesChannel: CommandID = "updates.channel"
     // Page content, for agents
     public static let pageRead: CommandID = "page.read"
+    public static let pageFind: CommandID = "page.find"
+    public static let pageClick: CommandID = "page.click"
+    public static let pageType: CommandID = "page.type"
+    public static let pageScroll: CommandID = "page.scroll"
+    public static let pageScreenshot: CommandID = "page.screenshot"
     // Agents
     public static let agentsStatus: CommandID = "agents.status"
     public static let agentsFollow: CommandID = "agents.follow"
@@ -151,6 +156,37 @@ extension CommandCatalog {
         // Page content
         .init(.pageRead, title: "Read Page", summary: "Returns a tab's title, address and visible text. Default: the agent's current tab.",
               arguments: [.init("id", required: false, summary: "The tab id.")], symbol: "doc.text", showsInCommandBar: false),
+        .init(.pageFind, title: "Find on Page", summary: "Lists elements an agent can act on, with a ref for page_click, page_type and page_scroll. Without text or selector: the clickable and editable elements on screen.",
+              arguments: [.init("text", required: false, summary: "Words the element shows or is labeled with."),
+                          .init("selector", required: false, summary: "A CSS selector."),
+                          .init("limit", .integer, required: false, summary: "At most this many elements. Default 30."),
+                          .init("id", required: false, summary: "The tab id. Default: the agent's current tab.")],
+              symbol: "scope", showsInCommandBar: false),
+        .init(.pageClick, title: "Click on Page", summary: "Clicks an element, found by ref (from page_find), CSS selector or the text it shows. Works in a background tab; the user's view doesn't move.",
+              arguments: [.init("ref", required: false, summary: "A ref from page_find, like e12."),
+                          .init("selector", required: false, summary: "A CSS selector."),
+                          .init("text", required: false, summary: "Words the element shows or is labeled with."),
+                          .init("id", required: false, summary: "The tab id. Default: the agent's current tab.")],
+              symbol: "cursorarrow.click", showsInCommandBar: false),
+        .init(.pageType, title: "Type on Page", summary: "Types text into a field, found by ref, CSS selector or its label; without one, into the focused field.",
+              arguments: [.init("text", summary: "The text to type."),
+                          .init("ref", required: false, summary: "A ref from page_find, like e12."),
+                          .init("selector", required: false, summary: "A CSS selector."),
+                          .init("field", required: false, summary: "The field's label, placeholder or name."),
+                          .init("clear", .boolean, required: false, summary: "Replace what the field holds. Default true."),
+                          .init("submit", .boolean, required: false, summary: "Press Return afterwards. Default false."),
+                          .init("id", required: false, summary: "The tab id. Default: the agent's current tab.")],
+              symbol: "keyboard", showsInCommandBar: false),
+        .init(.pageScroll, title: "Scroll Page", summary: "Scrolls the page, or brings an element into view when given one.",
+              arguments: [.init("direction", required: false, summary: "up, down, left, right, top or bottom. Default down."),
+                          .init("amount", .integer, required: false, summary: "Pixels. Default: most of a screen."),
+                          .init("ref", required: false, summary: "A ref from page_find: scroll it into view, or scroll inside it with direction."),
+                          .init("selector", required: false, summary: "A CSS selector, like ref."),
+                          .init("id", required: false, summary: "The tab id. Default: the agent's current tab.")],
+              symbol: "scroll", showsInCommandBar: false),
+        .init(.pageScreenshot, title: "Screenshot Page", summary: "A JPEG image of what the tab shows, taken without bringing the tab to the front.",
+              arguments: [.init("id", required: false, summary: "The tab id. Default: the agent's current tab.")],
+              symbol: "camera", showsInCommandBar: false),
         // Agents
         .init(.agentsStatus, title: "Agent Status", summary: "Whether an agent is working, paused or followed, and its tabs.",
               symbol: "sparkles", showsInCommandBar: false),

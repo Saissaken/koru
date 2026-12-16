@@ -25,6 +25,9 @@ public final class ProfileSession {
     @ObservationIgnored private let sessionStore: JSONFileStore<TabList>
     @ObservationIgnored private let libraryStore: JSONFileStore<ProfileLibrary>
     @ObservationIgnored private var saveTask: Task<Void, Never>?
+    /// Asked when a page opens another (target=_blank, window.open): whether to show the new tab.
+    /// The model keeps agents' popups in the background.
+    @ObservationIgnored var selectsOpenedPage: ((_ newTab: Tab.ID, _ opener: Tab.ID) -> Bool)?
 
     init(profileID: Profile.ID, directory: URL, tabs initial: TabList? = nil, library initialLibrary: ProfileLibrary? = nil) {
         self.profileID = profileID
@@ -57,7 +60,8 @@ public final class ProfileSession {
             guard let self else { return }
             let tab = Tab()
             adopt(newPage, for: tab.id)
-            tabs.open(tab, after: id, selecting: !inBackground)
+            let selecting = selectsOpenedPage?(tab.id, id) ?? true
+            tabs.open(tab, after: id, selecting: !inBackground && selecting)
             scheduleSave()
         }
     }
