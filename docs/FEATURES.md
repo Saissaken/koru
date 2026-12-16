@@ -41,7 +41,8 @@ Every feature is also a set of [commands](COMMANDS.md).
 - Defaults are the usual Mac browser keys (⌘T, ⌘L, ⌘W, ⇧⌘T, ⌘R, ⌘[, ⌘], ⌃⇥, ⌘1–⌘9, ⌃1–⌃9…),
   plus ⇧⌘C to copy the page address, which shows "Link Copied" over the page.
 - Menus show each command's first key, and ⌘T shows it beside each command.
-- Agents and scripts: `shortcuts.list`, `shortcuts.set`, `shortcuts.remove`, `shortcuts.reset`
+- Agents and scripts: `shortcuts.list`, `shortcuts.set`, `shortcuts.remove`, `shortcuts.reset`.
+  A key runs its command as you, so agents can only change keys of commands they may run themselves
   ([COMMANDS.md](COMMANDS.md#keyboard-shortcuts)). Saved in `Shortcuts.json`, only what changed.
 
 ## Look
@@ -107,8 +108,9 @@ Every feature is also a set of [commands](COMMANDS.md).
   interrupted. Clearing the list never deletes files.
 - Agents can start, list and cancel downloads (`downloads.start` uses the profile's sign-ins).
   Their downloads don't open the panel. Opening or revealing files is user-only.
-- Only the page itself can download: a hidden frame can't drop files on you. macOS quarantines
-  downloaded files, so Gatekeeper checks apps before they first open.
+- Only the page itself can download: a hidden frame can't drop files on you. Koru marks every
+  finished download as coming from the internet (the quarantine flag, with the site it came
+  from), so Gatekeeper checks apps, scripts and installers before they first open.
 
 ## Favorites
 

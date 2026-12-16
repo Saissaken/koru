@@ -1,4 +1,5 @@
 import BrowserCore
+import CoreServices
 import Foundation
 import WebKit
 
@@ -102,6 +103,7 @@ extension DownloadManager: WKDownloadDelegate {
         // Small files finish before the progress reports any bytes: take the size from the file.
         let file = list.item(id)?.fileURL
         let size = file.flatMap { try? FileManager.default.attributesOfItem(atPath: $0.path)[.size] as? NSNumber }?.int64Value
+        if let file { Self.quarantine(file, from: list.item(id)?.sourceURL) }
         end(download) { list in
             if let size { list.progress(id, received: size, total: size) }
             list.finish(id)
@@ -112,5 +114,23 @@ extension DownloadManager: WKDownloadDelegate {
         guard let id = id(of: download) else { return }
         let cancelled = (error as NSError).code == NSURLErrorCancelled
         end(download) { cancelled ? $0.cancel(id) : $0.fail(id, reason: error.localizedDescription) }
+    }
+}
+
+extension DownloadManager {
+    /// Marks a downloaded file as coming from the web, so macOS checks it with Gatekeeper and asks
+    /// before it opens an app, a script or an installer from it.
+    static func quarantine(_ file: URL, from source: URL?) {
+        var properties: [String: Any] = [
+            kLSQuarantineAgentNameKey as String: "Koru",
+            kLSQuarantineTypeKey as String: kLSQuarantineTypeWebDownload as String,
+        ]
+        if let source, source.scheme?.lowercased().hasPrefix("http") == true {
+            properties[kLSQuarantineDataURLKey as String] = source
+        }
+        var values = URLResourceValues()
+        values.quarantineProperties = properties
+        var target = file
+        try? target.setResourceValues(values)
     }
 }

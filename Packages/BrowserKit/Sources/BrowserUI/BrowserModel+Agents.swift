@@ -11,6 +11,9 @@ extension BrowserModel {
     func runForAgent(_ invocation: CommandInvocation) async throws -> CommandResult? {
         let session = agentSession
         switch invocation.id {
+        case .shortcutsSet, .shortcutsRemove, .shortcutsReset:
+            try refuseUserOnlyKeys(invocation)
+            return nil
         case .tabsNew:
             let text = invocation.string("text") ?? ""
             guard !text.isEmpty else { throw CommandError.missingArgument("text") }
@@ -46,6 +49,11 @@ extension BrowserModel {
         case .pageFind, .pageClick, .pageType, .pageScroll, .pageScreenshot:
             let id = try invocation.string("id").map { try tabID($0, in: session) } ?? requireAgentFocus()
             return try await runPageTool(invocation, in: id, of: session)
+        case .historySearch:
+            let limit = min(max(invocation.integer("limit") ?? 20, 1), 100)
+            return try .json(session.history.search(invocation.string("query") ?? "", limit: limit))
+        case .permissionsList:
+            return try .json(session.permissions.infos)
         case .favoritesList:
             return try .json(session.library.favorites)
         case .favoritesOpen:
@@ -74,6 +82,15 @@ extension BrowserModel {
             return nil
         }
         return CommandResult()
+    }
+
+    /// A key runs its command as the user, so agents can't give keys to commands only the user may run.
+    private func refuseUserOnlyKeys(_ invocation: CommandInvocation) throws {
+        guard let id = invocation.string("command") else { return }
+        let target = try CommandInvocation(CommandID(rawValue: id), argumentsJSON: invocation.string("arguments"))
+        guard commands.agentMayChangeKeys(of: target) else {
+            throw CommandError.unavailable("Only the user can change the keys of \(id).")
+        }
     }
 
     private func agentOpen(_ text: String, inNewTab: Bool) throws -> CommandResult {

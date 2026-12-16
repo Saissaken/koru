@@ -77,6 +77,11 @@ together.
 
 ## Next
 
+- **Security audit, what is still open** ([audits/SECURITY_AUDIT.md](audits/SECURITY_AUDIT.md)):
+  agents limited to their own tabs, page text marked as untrusted for agents, the Sparkle key
+  in a protected environment, a versioned cask with a checksum, HTTPS-first without silent
+  fallback, private favicons in memory, extension permissions asked at run time.
+
 - **Gaps before 1.0**, from [FEATURE_GAPS.md](FEATURE_GAPS.md): find in page (⌘F), print and save as
   PDF (⌘P), private window, error pages and certificate errors, HTTPS upgrade, view source and
   Inspect Element commands, Make Default Browser, crash banner. Checklist: [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md).

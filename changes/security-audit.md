@@ -1,0 +1,6 @@
+- Fixed: Agents can no longer give a keyboard shortcut to a command only you may run.
+- Fixed: Agents working in their own profile search that profile's history, not yours.
+- Fixed: The address bar keeps showing the page on screen until a new one actually arrives.
+- Improved: Koru asks before a page opens another app, like Zoom or VS Code.
+- Improved: Downloads are marked as coming from the internet, so macOS checks them before they open.
+- Improved: Koru ignores web pages that try to start an agent connection, and asks about one app at a time.
