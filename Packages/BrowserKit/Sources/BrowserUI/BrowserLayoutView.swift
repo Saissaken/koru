@@ -58,6 +58,8 @@ final class BrowserLayoutView: NSView {
     /// A feature's card over the page, like an on-device AI answer. Only the card takes clicks.
     private let featureCardHost: FeatureCardHostingView
     private var cardHideTask: Task<Void, Never>?
+    /// ⌃Tab's list of recent tabs, in the middle of the page. Never takes clicks.
+    private let recentTabs: PassThroughHostingView<RecentTabsOverlay>
     private var layoutConstraints: [NSLayoutConstraint] = []
     private var commandBarOpen = false
     private var onboardingOpen = false
@@ -78,6 +80,7 @@ final class BrowserLayoutView: NSView {
         loadingBar = PassThroughHostingView(rootView: LoadingBar(model: model))
         let cardHost = FeatureCardHostingView(rootView: FeatureCardOverlay(model: model, onFrame: { _ in }))
         featureCardHost = cardHost
+        recentTabs = PassThroughHostingView(rootView: RecentTabsOverlay(model: model))
         super.init(frame: .zero)
         screenshotOverlay.target = { [weak self] in self?.focusedWebView }
         screenshotOverlay.isHidden = true
@@ -113,7 +116,7 @@ final class BrowserLayoutView: NSView {
         updateColors()
 
         // The sidebar is above the page so it can float over it when it peeks.
-        for view in [background, card, screenshotOverlay, loadingBar, featureCardHost, peekBackground, sidebar, downloadsPanel, toast, releaseNotesPanel, commandBar, confetti, onboarding] as [NSView] {
+        for view in [background, card, screenshotOverlay, loadingBar, featureCardHost, peekBackground, sidebar, downloadsPanel, toast, recentTabs, releaseNotesPanel, commandBar, confetti, onboarding] as [NSView] {
             view.translatesAutoresizingMaskIntoConstraints = false
             addSubview(view)
         }
@@ -166,6 +169,8 @@ final class BrowserLayoutView: NSView {
             featureCardHost.bottomAnchor.constraint(equalTo: card.bottomAnchor),
             toast.centerXAnchor.constraint(equalTo: card.centerXAnchor),
             toast.topAnchor.constraint(equalTo: card.topAnchor, constant: 14),
+            recentTabs.centerXAnchor.constraint(equalTo: card.centerXAnchor),
+            recentTabs.centerYAnchor.constraint(equalTo: card.centerYAnchor),
         ])
         track()
     }

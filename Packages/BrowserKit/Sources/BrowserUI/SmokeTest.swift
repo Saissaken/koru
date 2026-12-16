@@ -660,6 +660,24 @@ enum SmokeTest {
         try await model.run(CommandInvocation(.shortcutsReset))
         try expect(model.shortcuts.changed.isEmpty, "shortcuts.reset brings every default back")
         try expect(menuItem(CommandInvocation(.pageReload))?.keyEquivalent == "r", "and the menu shows ⌘R again")
+        try await checkTabKeys(model: model)
+    }
+
+    /// ⌘1 goes to the first tab in the sidebar; ⌃Tab, tapped, goes back to the tab before and again returns.
+    private static func checkTabKeys(model: BrowserModel) async throws {
+        guard let original = model.tabs.selectedID, let first = model.listedTabs.first?.id,
+              let invocation = model.shortcuts.invocation(for: KeyChord(parsing: "cmd+1")!)
+        else { return try expect(false, "⌘1 runs a command and the sidebar lists a tab") }
+        try await model.run(invocation)
+        try expect(model.tabs.selectedID == first, "⌘1 switches to the first tab in the sidebar")
+        if model.tabs.tabs.count >= 2 {
+            let recent = CommandInvocation(.tabsRecentNext)
+            try await model.run(recent)
+            try expect(model.tabs.selectedID != first, "⌃Tab switches to the tab used before")
+            try await model.run(recent)
+            try expect(model.tabs.selectedID == first, "⌃Tab again comes back")
+        }
+        model.select(original)
     }
 
     /// Release notes ship in the app and show once per new line, never on a first launch.
