@@ -56,6 +56,8 @@ enum MainMenu {
             command("Zoom Out", #selector(BrowserWindowController.zoomOutPage(_:)), .pageZoomOut),
             command("Actual Size", #selector(BrowserWindowController.actualSizePage(_:)), .pageActualSize),
             .separator(),
+            command("Dark Mode for This Site", #selector(BrowserWindowController.toggleDarkModeForSite(_:)), .darkPagesToggleForSite),
+            .separator(),
             item("Enter Full Screen", #selector(NSWindow.toggleFullScreen(_:)), "f", [.command, .control]),
         ]))
         main.addItem(submenu("History", [

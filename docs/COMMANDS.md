@@ -288,6 +288,10 @@ koru shortcuts.reset                                                 # every com
 | `app.whatsNew` | | Shows this version's release notes |
 | `adblock.toggleForSite` | `site?`, `enabled?` | Blocks or allows ads on a site; default the current one |
 | `adblock.status` | | Lists, rule count, current site and allowed sites (agents) |
+| `darkPages.toggleForSite` | `site?`, `enabled?` | Draws a site dark or as it is from now on; default the current one, the opposite of now (⇧⌘D) |
+| `darkPages.resetSite` | `site?` | Forgets a site's choice, so the automatic setting decides again |
+| `darkPages.auto` | `enabled?` | Turns automatic darkening of light pages on or off |
+| `darkPages.status` | | Whether the page is dark and why, the setting and every site's choice (agents) |
 | `permissions.list` | | Sites of the active profile and what each may use (agents) |
 | `permissions.set` | `permission`, `decision?`, `site?` | Allows, blocks (`deny`) or resets (`ask`) `camera`, `microphone`, `location` or `notifications` for a site; default the current one, toggled |
 | `permissions.reset` | `site?` | Forgets every choice for a site, so it asks again |

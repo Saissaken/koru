@@ -151,6 +151,7 @@ together.
 
 ## Done
 
+- Dark pages: automatic darkening of light pages only (a setting), ⇧⌘D per site, remembered (`darkPages.toggleForSite`, `darkPages.resetSite`, `darkPages.auto`, `darkPages.status`).
 - Keyboard shortcuts for every command: Settings › Keyboard Shortcuts, `shortcuts.list`,
   `shortcuts.set`, `shortcuts.remove`, `shortcuts.reset`, `shortcuts.show`.
 - ⇧⌘C copies the page address with a "Link Copied" confirmation (`tabs.copyLink`).

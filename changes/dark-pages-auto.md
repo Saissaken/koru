@@ -1,0 +1,1 @@
+- New: Dark pages only darkens pages that are light, and you can turn that off in Settings › Features. ⇧⌘D makes the site you're on dark, or not, and remembers it.
