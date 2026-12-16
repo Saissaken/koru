@@ -1,5 +1,6 @@
 import AppKit
 import BrowserCore
+import FeatureKit
 import Observation
 
 /// App entry point: owns the model and the windows.
@@ -11,9 +12,15 @@ public final class BrowserApplication: NSObject, NSApplicationDelegate {
     private var updater: Updater?
     private var lastChannel: UpdateChannel?
 
-    public static func run() {
+    private let features: [any BrowserFeature]
+
+    init(features: [any BrowserFeature]) {
+        self.features = features
+    }
+
+    public static func run(features: [any BrowserFeature] = []) {
         let app = NSApplication.shared
-        let delegate = BrowserApplication()
+        let delegate = BrowserApplication(features: features)
         app.delegate = delegate
         app.setActivationPolicy(.regular)
         withExtendedLifetime(delegate) { app.run() }
@@ -24,7 +31,7 @@ public final class BrowserApplication: NSObject, NSApplicationDelegate {
         #if DEBUG
         if SmokeTest.isRequested { storage = SmokeTest.storageDirectory() }
         #endif
-        let model = BrowserModel(storageDirectory: storage)
+        let model = BrowserModel(storageDirectory: storage, features: features)
         self.model = model
         NSApp.mainMenu = MainMenu.make(appName: Self.appName)
         showMainWindow()

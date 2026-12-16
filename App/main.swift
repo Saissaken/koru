@@ -1,5 +1,5 @@
 import BrowserUI
 
 MainActor.assumeIsolated {
-    BrowserApplication.run()
+    BrowserApplication.run(features: features)
 }

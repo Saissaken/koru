@@ -10,7 +10,7 @@ on:
       - 'Packages/**'
       - 'project.yml'
       - '.github/workflows/release.yml'
-      - 'scripts/appcast.py'
+      - 'scripts/**'
   workflow_dispatch:
 
 concurrency:
@@ -59,12 +59,21 @@ jobs:
           grep -q "BUILD SUCCEEDED" build.log
       - name: Package
         run: |
-          cd build/Build/Products/Release
-          codesign --verify --deep --strict Koru.app
-          ditto -c -k --keepParent Koru.app "$GITHUB_WORKSPACE/Koru.zip"
-          cd "$GITHUB_WORKSPACE"
+          PLIST=build/Build/Products/Release/Koru.app/Contents/Info.plist
+          BUILT=$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$PLIST")
+          if [[ "$BUILT" != "${{ github.run_number }}" ]]; then
+            echo "::error::CFBundleVersion is $BUILT, expected ${{ github.run_number }}. Sparkle would offer the same update forever."
+            exit 1
+          fi
+          scripts/sign-adhoc.sh build/Build/Products/Release/Koru.app
+          ditto -c -k --keepParent build/Build/Products/Release/Koru.app Koru.zip
           cp Koru.zip "Koru-${{ github.run_number }}.zip"
           shasum -a 256 Koru.zip | tee Koru.zip.sha256
+      - name: Launch the published zip
+        run: |
+          rm -rf check && mkdir check
+          ditto -x -k Koru.zip check
+          scripts/launch-check.sh check/Koru.app
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}

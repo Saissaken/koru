@@ -42,6 +42,22 @@ struct SettingsView: View {
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
+            if !model.features.isEmpty {
+                Section {
+                    ForEach(model.features, id: \.id) { feature in
+                        Toggle(isOn: Binding(get: { model.isEnabled(feature) }, set: { model.setEnabled(feature, $0) })) {
+                            Text(feature.displayName)
+                            Text(feature.summary)
+                        }
+                    }
+                } header: {
+                    Text("Features")
+                } footer: {
+                    Text("Changes apply to pages you load next.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+            }
             Section("Search") {
                 Picker("Search engine", selection: $model.settings.searchEngine) {
                     ForEach(SearchEngine.builtIn) { engine in

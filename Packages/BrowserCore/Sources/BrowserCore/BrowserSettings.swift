@@ -17,6 +17,8 @@ public struct BrowserSettings: Codable, Sendable, Equatable {
     public var updateChannel: UpdateChannel = .stable
     /// Minutes before an unused tab goes to sleep. 0 means never.
     public var hibernateAfterMinutes: Int = 15
+    /// Feature on/off choices by feature id. Missing means the feature's default.
+    public var features: [String: Bool] = [:]
 
     public init() {}
 
@@ -28,5 +30,6 @@ public struct BrowserSettings: Codable, Sendable, Equatable {
         searchEngine = (try? c.decodeIfPresent(SearchEngine.self, forKey: .searchEngine)) ?? d.searchEngine
         updateChannel = (try? c.decodeIfPresent(UpdateChannel.self, forKey: .updateChannel)) ?? d.updateChannel
         hibernateAfterMinutes = (try? c.decodeIfPresent(Int.self, forKey: .hibernateAfterMinutes)) ?? d.hibernateAfterMinutes
+        features = (try? c.decodeIfPresent([String: Bool].self, forKey: .features)) ?? d.features
     }
 }

@@ -43,6 +43,7 @@ jobs:
               - 'Packages/**'
               - 'project.yml'
               - '.github/workflows/ci.yml'
+              - 'scripts/**'
 
   mac:
     name: Build app (macOS)
@@ -73,6 +74,11 @@ jobs:
       - name: Smoke test (runs the real app)
         timeout-minutes: 3
         run: build/Build/Products/Debug/Koru.app/Contents/MacOS/Koru -SmokeTest YES
+      - name: Ad-hoc signing and launch (same steps as the release)
+        run: |
+          scripts/sign-adhoc.sh build/Build/Products/Debug/Koru.app
+          codesign -dv build/Build/Products/Debug/Koru.app/Contents/Frameworks/Sparkle.framework 2>&1 | grep -E "Signature|TeamIdentifier"
+          scripts/launch-check.sh build/Build/Products/Debug/Koru.app
       - name: Upload log on failure
         if: failure()
         uses: actions/upload-artifact@v7

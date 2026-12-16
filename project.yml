@@ -23,11 +23,17 @@ targets:
     dependencies:
       - package: BrowserKit
         product: BrowserUI
+      - package: BrowserKit
+        product: FeatureKit
+      - package: BrowserKit
+        product: DarkPages
     info:
       path: App/Info.plist
       properties:
         CFBundleDisplayName: Koru
         CFBundleName: Koru
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         LSApplicationCategoryType: public.app-category.productivity
         LSMinimumSystemVersion: "15.4"
         NSPrincipalClass: NSApplication
