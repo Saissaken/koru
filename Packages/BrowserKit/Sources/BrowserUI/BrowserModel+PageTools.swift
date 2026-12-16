@@ -54,7 +54,7 @@ extension BrowserModel {
     }
 
     /// Waits up to ten seconds for a page that is still loading.
-    private func waitWhileLoading(_ page: PageController) async throws {
+    func waitWhileLoading(_ page: PageController) async throws {
         for _ in 0..<50 where page.state.isLoading || page.state.url == nil {
             try await Task.sleep(for: .milliseconds(200))
         }
