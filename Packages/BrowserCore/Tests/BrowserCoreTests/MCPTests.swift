@@ -45,11 +45,14 @@ import Testing
     }
 
     @Test func callBecomesAnInvocation() {
-        let action = server.receive(Data(#"{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"settings_hibernation","arguments":{"minutes":30}}}"#.utf8))
-        #expect(action == .run(CommandInvocation(.settingsHibernation, ["minutes": .integer(30)]), requestID: .number(3)))
-
         let open = server.receive(Data(#"{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"tabs_open","arguments":{"text":"example.com","newTab":true}}}"#.utf8))
         #expect(open == .run(CommandInvocation(.tabsOpen, ["text": .string("example.com"), "newTab": .boolean(true)]), requestID: .number(4)))
+
+        // Whole numbers arrive as JSON numbers and become integers.
+        let custom = MCPServer(catalog: CommandCatalog([CommandDescriptor("test.count", title: "Count", summary: "Counts.",
+                                                                         arguments: [.init("n", .integer, summary: "How many.")])]))
+        let count = custom.receive(Data(#"{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"test_count","arguments":{"n":30}}}"#.utf8))
+        #expect(count == .run(CommandInvocation("test.count", ["n": .integer(30)]), requestID: .number(3)))
     }
 
     @Test func userOnlyCommandsAreNotTools() throws {

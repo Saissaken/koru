@@ -9,6 +9,9 @@ cask "koru" do
 
   conflicts_with cask: "koru@nightly"
 
+  # Koru updates itself with Sparkle; brew upgrade leaves it alone.
+  auto_updates true
+
   depends_on macos: ">= :sequoia"
 
   app "Koru.app"

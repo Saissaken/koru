@@ -6,19 +6,22 @@ adds, because everything must work from the command bar and for agents
 
 ## Now
 
-1. **Page tools for agents.** Click, type, scroll and screenshot in the agent's tab, so agents
+1. **Release notes.** One source in the repo (`RELEASE_NOTES.md`), reused later by the website.
+   After every update, nightly or stable, Koru shows a short, Discord-style "What's new" that's
+   easy to dismiss, with a link to the full release. Command: `app.whatsNew`.
+2. **Page tools for agents.** Click, type, scroll and screenshot in the agent's tab, so agents
    can use sites, not only read them. Commands: `page.click`, `page.type`, `page.scroll`,
    `page.screenshot`, `page.find`.
-2. **Agent profile.** A profile agents use by default, with its own tabs, so they never touch
+3. **Agent profile.** A profile agents use by default, with its own tabs, so they never touch
    yours; optionally sharing sign-ins.
 
 ## Next
 
-3. **Ad blocker.** EasyList and EasyPrivacy compiled to WebKit content rules, updated with the
+4. **Ad blocker.** EasyList and EasyPrivacy compiled to WebKit content rules, updated with the
    app. Commands: `adblock.toggleForSite`, `adblock.status`.
-4. **Split view.** Two tabs side by side. Commands: `split.open`, `split.close`, `split.swap`.
-5. **ChatGPT.** Needs a remote MCP endpoint; maybe through a tunnel the user turns on.
-6. **History.** Searchable from the command bar. Commands: `history.search`, `history.clear`.
+5. **Split view.** Two tabs side by side. Commands: `split.open`, `split.close`, `split.swap`.
+6. **ChatGPT.** Needs a remote MCP endpoint; maybe through a tunnel the user turns on.
+7. **History.** Searchable from the command bar. Commands: `history.search`, `history.clear`.
 
 ## Later
 
