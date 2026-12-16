@@ -67,7 +67,8 @@ Both write the same JSON report (`PerformanceReport` in `BrowserCore/Performance
 
 - **Core benchmarks (Linux)** run on every push and pull request.
 - **App benchmarks (macOS)** run in the "Build app (macOS)" job, after the smoke test, when Mac
-  code changes.
+  code changes. On PRs they only warn, because shared runners vary 2-3×; the weekly scheduled run
+  fails on a regression. The tight gates are the core benchmarks on Linux.
 - Each run also times a fixed workload (`*.calibration`). When the machine is slower than the one
   that made the baseline, timing baselines are scaled up by that factor (at most 3×); they're
   never scaled down.
