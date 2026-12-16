@@ -26,6 +26,19 @@ extension SmokeTest {
         model.close(tab)
     }
 
+    /// Blocking the main thread for 1.2 s shows up in Crash Reports as a freeze, with the command
+    /// that ran before it. The watchdog only runs while Koru is the active app.
+    static func checkFreezeWatchdog(model: BrowserModel) async throws {
+        guard NSApp.isActive else { return say("  · freeze watchdog: skipped, Koru isn't the active app") }
+        try await model.run(CommandInvocation(.tabsList))
+        try await Task.sleep(for: .seconds(1.5))
+        let end = Date().addingTimeInterval(1.2)
+        while Date() < end {} // Holds the main thread, like a slow page script or a big save would.
+        try await Task.sleep(for: .seconds(0.5))
+        let reports = try await model.run(CommandInvocation(.diagnosticsList)).text
+        try expect(reports.contains("Freeze") && reports.contains("after tabs.list"), "a main-thread freeze is reported (\(reports.prefix(300)))")
+    }
+
     /// An http:// address loads over HTTPS when the site has it; the setting turns that off.
     static func checkHTTPSUpgrade(model: BrowserModel) async throws {
         try expect(model.settings.upgradesToHTTPS, "HTTPS first is on by default")

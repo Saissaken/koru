@@ -40,6 +40,8 @@ public final class BrowserModel {
     /// Every command the app can run. The command bar, the menus and agents all go through it.
     @ObservationIgnored public private(set) var commands = CommandCatalog()
     @ObservationIgnored var commandHandlers: [CommandID: CommandHandler] = [:]
+    /// The last command that started, for freeze reports (see `MainThreadWatchdog`).
+    @ObservationIgnored var lastCommand: CommandID?
     /// What agents are doing, for the indicator and the Follow and Stop buttons.
     public internal(set) var agent = AgentActivity()
     /// Apps allowed to control Koru over MCP.
@@ -83,6 +85,13 @@ public final class BrowserModel {
     public internal(set) var featureCard: FeatureCard?
     /// What the toast's Undo button puts back. Nil when the toast has no Undo.
     @ObservationIgnored var toastUndo: UndoOnce?
+    /// ⌃Tab while ⌃ is held: the recent tabs and the one picked. Nil when no switch is going on.
+    public internal(set) var recentSwitch: RecentTabSwitch?
+    /// The recent-tabs list is on screen; it shows only if ⌃ stays down a moment, so a quick tap doesn't flash it.
+    public internal(set) var isRecentSwitchShown = false
+    /// The window holds ⌃ after a recent-tab key, so presses walk the list until it's let go.
+    @ObservationIgnored var holdsRecentSwitch = false
+    @ObservationIgnored var recentSwitchTask: Task<Void, Never>?
     /// Keyboard shortcuts: Koru's defaults with the user's changes.
     public internal(set) var shortcuts: Shortcuts {
         didSet {
@@ -479,6 +488,8 @@ public final class BrowserModel {
     }
     public func closeSelected() { if let id = tabs.selectedID { close(id) } }
     public func reopenClosedTab() { session.reopenClosedTab() }
+    /// Whether `tabs.reopen` has a tab to bring back. Read it with `tabs`, which changes with it.
+    public var canReopenClosedTab: Bool { session.canReopenClosedTab }
 
     // MARK: Split view
 

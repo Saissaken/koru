@@ -1,5 +1,6 @@
 import AppKit
 import BrowserCore
+import IconDecoding
 import Observation
 
 /// Site icons by host: memory, then a disk cache, then the network.
@@ -7,6 +8,8 @@ import Observation
 /// request looks like any other and carries nothing from your profiles. Hosts from a private
 /// window stay in memory and never reach the disk. Icons come only from public addresses, or from
 /// the page's own server when the page is local (`FaviconFetchPolicy`), redirects included.
+/// Icons are decoded only by the sandboxed `IconDecoder` service (`IconDecoderClient`); the disk
+/// keeps the decoded pixels (`IconPixels`), so nothing here parses an image file.
 @MainActor
 @Observable
 public final class FaviconStore {
@@ -18,6 +21,7 @@ public final class FaviconStore {
     @ObservationIgnored private var attempted: Set<String> = []
     /// Hosts whose icon must not be written to disk (seen only in a private window).
     @ObservationIgnored private var memoryOnly: Set<String> = []
+    @ObservationIgnored private let decoder = IconDecoderClient()
     @ObservationIgnored private lazy var urlSession: URLSession = {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.httpCookieAcceptPolicy = .never
@@ -40,7 +44,8 @@ public final class FaviconStore {
         if let image = images[host] { return image }
         if !attempted.contains(host) {
             attempted.insert(host)
-            if keepsOnDisk, let image = NSImage(contentsOf: file(for: host)) {
+            if keepsOnDisk, let data = try? Data(contentsOf: file(for: host)),
+               let image = IconPixels(cacheData: data).flatMap(Self.makeImage) {
                 images[host] = image
                 return image
             }
@@ -68,13 +73,14 @@ public final class FaviconStore {
             request.httpShouldHandleCookies = false
             guard let (data, response) = try? await urlSession.data(for: request, delegate: redirectGuard),
                   (200..<300).contains((response as? HTTPURLResponse)?.statusCode ?? 200), // A refused redirect ends here as a 3xx.
-                  data.count < 1_000_000,
-                  let image = NSImage(data: data), image.isValid else { return }
+                  data.count <= IconPixels.maxSourceBytes,
+                  let pixels = await decoder.decode(data),
+                  let image = Self.makeImage(pixels) else { return }
             images[host] = image
             version += 1
             guard !memoryOnly.contains(host) else { return }
             try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-            try? data.write(to: file(for: host), options: .atomic)
+            try? pixels.cacheData.write(to: file(for: host), options: .atomic)
         }
     }
 
@@ -85,6 +91,11 @@ public final class FaviconStore {
         memoryOnly = []
         version += 1
         try? FileManager.default.removeItem(at: directory)
+    }
+
+    nonisolated private static func makeImage(_ pixels: IconPixels) -> NSImage? {
+        guard let cgImage = pixels.cgImage else { return nil }
+        return NSImage(cgImage: cgImage, size: NSSize(width: pixels.width, height: pixels.height))
     }
 
     private func file(for host: String) -> URL {

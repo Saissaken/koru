@@ -25,6 +25,11 @@ while IFS= read -r -d '' item; do
 done < <(find "$APP/Contents/Frameworks" -depth -maxdepth 1 \
   \( -name '*.framework' -o -name '*.dylib' \) -print0 2>/dev/null)
 
+# The app's own XPC services, such as the site icon decoder.
+while IFS= read -r -d '' item; do
+  sign "$item"
+done < <(find "$APP/Contents/XPCServices" -depth -maxdepth 1 -name '*.xpc' -print0 2>/dev/null)
+
 # Command line helpers, such as the koru MCP bridge.
 while IFS= read -r -d '' item; do
   sign "$item"

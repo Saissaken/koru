@@ -93,7 +93,7 @@ runs only on main. The old repository secret must be deleted so nothing else can
 | NAV-4 | PR 36: an opened HTML file can read its whole folder (`allowingReadAccessTo:` the parent). | Open, sent to PR 36. |
 | PRIV-2 | PR 36: private-window downloads are cancelled, and ⌘T "Download This Page" keeps their URLs in the persistent list. | Open, sent to PR 36. |
 | DL-2 | `<a download>` from any frame starts downloads with no gesture and no limit; no warning for `.command`, `.app`, `.pkg`, `.webloc`. | Open: "Allow multiple downloads" per site, warn on dangerous types. |
-| UI-2 | Favicons are decoded with `NSImage(data:)` in the app process, outside WebContent's sandbox. | Open: decode in a sandboxed process or limit formats and size. |
+| UI-2 | Favicons are decoded with `NSImage(data:)` in the app process, outside WebContent's sandbox. | **Fixed** (ZZ-5): decoded by the `IconDecoder` XPC service (sandbox, no network, no files); the app copies at most 64×64 pixels back and never decodes when the service fails. Still in the app: `NSPDFImageRep` on WebKit's own `createPDF` output for full-page screenshots (only a compromised WebContent controls it). |
 | UI-3 | JS dialogs from background tabs run app-modal over another tab; `for(;;)alert()` locks the app. | Open: refuse off-screen dialogs, offer "block further dialogs". |
 | UI-4 | `about:blank`/`data:` pages are called "doesn't come from the internet" in the site popover, even when an attacker wrote them. | Open: show the opener's origin. |
 | UI-5 | Element full screen shows no "press Esc" notice naming the site. *Verify on device.* | Open. |
@@ -137,3 +137,5 @@ runs only on main. The old repository secret must be deleted so nothing else can
 3. The open PRs (36, 42, 55) fix their High items before they merge.
 4. SC-3, NAV-2, UPD-1 rest, IPC-3, DL-2.
 5. Re-run this audit before the first stable release and after any new listener, entitlement or agent command.
+
+Round 1 of the pentest (2026-12-16) and the weekly rounds after it: [security/](security/).

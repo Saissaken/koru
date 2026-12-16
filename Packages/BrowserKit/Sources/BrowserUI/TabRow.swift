@@ -12,6 +12,8 @@ struct TabRow: View {
     /// Shared by the rows so the selection slides from the old tab to the new one.
     var selection: Namespace.ID?
     var isPrivate = false
+    /// ⌘W, or the person's own keys, for the close button's tooltip.
+    var closeKeys: String?
     let select: () -> Void
     let close: () -> Void
     let toggleFavorite: () -> Void
@@ -35,17 +37,8 @@ struct TabRow: View {
                     .transition(.opacity)
             }
             if hovering || isSelected {
-                Button(action: close) {
-                    Image(systemName: "xmark")
-                        .font(.system(size: 10, weight: .bold))
-                        .frame(width: 20, height: 20)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .foregroundStyle(.secondary)
-                .help("Close Tab")
-                .accessibilityLabel("Close Tab")
-                .transition(.opacity.combined(with: .scale(scale: 0.6)))
+                CloseTabButton(keys: closeKeys, action: close)
+                    .transition(.opacity.combined(with: .scale(scale: 0.6)))
             }
         }
         .font(.system(size: 13))
@@ -54,6 +47,8 @@ struct TabRow: View {
         .background { highlight }
         .contentShape(Rectangle())
         .onTapGesture(perform: select)
+        // A middle click closes the tab, as in Safari.
+        .background { MiddleClickMonitor(action: close) }
         .onHover { hovering = $0 }
         .motion(Motion.quick, value: hovering)
         .contextMenu {
@@ -102,6 +97,63 @@ struct TabRow: View {
             ProgressView().controlSize(.mini).transition(.opacity)
         } else {
             FaviconView(url: tab.url, size: 16, keepsOnDisk: !isPrivate).transition(.opacity)
+        }
+    }
+}
+
+/// The ✕ on a row: a round fill under the pointer and while pressed, and the keys in its tooltip.
+private struct CloseTabButton: View {
+    let keys: String?
+    let action: () -> Void
+    @State private var hovering = false
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: "xmark")
+                .font(.system(size: 10, weight: .bold))
+                .frame(width: 20, height: 20)
+        }
+        .buttonStyle(SidebarButtonStyle(shape: Circle(), hovering: hovering))
+        .foregroundStyle(.secondary)
+        .help(keys.map { Text("Close Tab (\($0))") } ?? Text("Close Tab"))
+        .accessibilityLabel("Close Tab")
+        .onHover { hovering = $0 }
+        .motion(Motion.quick, value: hovering)
+    }
+}
+
+/// Runs `action` on a middle click inside the view. It watches the window's events instead of
+/// sitting over the row, so hover, clicks and drags still reach the row.
+struct MiddleClickMonitor: NSViewRepresentable {
+    let action: () -> Void
+
+    func makeNSView(context: Context) -> MonitorView { MonitorView() }
+
+    func updateNSView(_ view: MonitorView, context: Context) { view.action = action }
+
+    final class MonitorView: NSView {
+        var action: (() -> Void)?
+        private var monitor: Any?
+
+        override func hitTest(_ point: NSPoint) -> NSView? { nil }
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            if let monitor { NSEvent.removeMonitor(monitor) }
+            monitor = nil
+            guard window != nil else { return }
+            monitor = NSEvent.addLocalMonitorForEvents(matching: .otherMouseUp) { [weak self] event in
+                let handled = MainActor.assumeIsolated { self?.handle(event) ?? false }
+                return handled ? nil : event
+            }
+        }
+
+        private func handle(_ event: NSEvent) -> Bool {
+            // Button 2 is the middle one. Rows scrolled out of sight don't count.
+            guard event.buttonNumber == 2, event.window === window, !isHiddenOrHasHiddenAncestor,
+                  visibleRect.contains(convert(event.locationInWindow, from: nil)) else { return false }
+            action?()
+            return true
         }
     }
 }

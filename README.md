@@ -52,7 +52,7 @@ cd Packages/BrowserCore && swift test
 | ⌘L | Address bar |
 | ⌘W / ⌘⇧T | Close tab / reopen it |
 | ⌘S | Show or hide the sidebar |
-| ⌃Tab, ⌘1…⌘9 | Switch tabs |
+| ⌃Tab, ⌥⌘↓ ⌥⌘↑, ⌘1…⌘9 | Switch tabs: recent, next and previous, by position |
 | ⌘[ ⌘] ⌘R | Back, forward, reload |
 | ⌘⇧R | Reader mode |
 

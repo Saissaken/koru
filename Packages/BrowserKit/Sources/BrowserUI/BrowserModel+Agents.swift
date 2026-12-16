@@ -111,11 +111,7 @@ extension BrowserModel {
 
     /// A key runs its command as the user, so agents can't give keys to commands only the user may run.
     private func refuseUserOnlyKeys(_ invocation: CommandInvocation) throws {
-        guard let id = invocation.string("command") else { return }
-        let target = try CommandInvocation(CommandID(rawValue: id), argumentsJSON: invocation.string("arguments"))
-        guard commands.agentMayChangeKeys(of: target) else {
-            throw CommandError.unavailable("Only the user can change the keys of \(id).")
-        }
+        if let refusal = commands.agentShortcutRefusal(invocation) { throw CommandError.unavailable(refusal) }
     }
 
     private func agentOpen(_ text: String, inNewTab: Bool, as agentID: AgentID) throws -> CommandResult {
