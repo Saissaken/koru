@@ -1,0 +1,81 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  core:
+    name: Core tests (Linux)
+    runs-on: ubuntu-latest
+    container: swift:6.1
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test BrowserCore
+        working-directory: Packages/BrowserCore
+        run: swift test --parallel
+
+  changes:
+    name: Detect Mac changes
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      mac: ${{ steps.filter.outputs.mac }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            mac:
+              - 'App/**'
+              - 'Packages/**'
+              - 'project.yml'
+              - '.github/workflows/ci.yml'
+
+  mac:
+    name: Build app (macOS)
+    needs: [core, changes]
+    # On main, release.yml builds the nightly instead, so the Mac build isn't paid twice.
+    if: github.event_name == 'pull_request' && needs.changes.outputs.mac == 'true'
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Generate project
+        run: xcodegen generate
+      - name: Build
+        run: |
+          set -o pipefail
+          xcodebuild build \
+            -project MacBrowser.xcodeproj \
+            -scheme MacBrowser \
+            -configuration Debug \
+            -destination 'platform=macOS' \
+            -derivedDataPath build \
+            -skipPackagePluginValidation \
+            COMPILER_INDEX_STORE_ENABLE=NO \
+            | tee build.log | grep -E "error:|warning:|BUILD (SUCCEEDED|FAILED)" || true
+          grep -q "BUILD SUCCEEDED" build.log
+      - name: Smoke test (runs the real app)
+        timeout-minutes: 3
+        run: build/Build/Products/Debug/MacBrowser.app/Contents/MacOS/MacBrowser -SmokeTest YES
+      - name: Upload log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log
+          path: build.log

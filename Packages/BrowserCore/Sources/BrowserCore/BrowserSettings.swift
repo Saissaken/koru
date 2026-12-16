@@ -1,0 +1,29 @@
+import Foundation
+
+public enum SidebarPosition: String, Codable, Sendable, CaseIterable {
+    case leading, trailing
+}
+
+public enum UpdateChannel: String, Codable, Sendable, CaseIterable {
+    case stable, nightly
+}
+
+/// Everything the user can change in Settings. Missing keys decode to defaults,
+/// so adding a setting never breaks an existing Settings.json.
+public struct BrowserSettings: Codable, Sendable, Equatable {
+    public var sidebarPosition: SidebarPosition = .leading
+    public var isSidebarVisible: Bool = true
+    public var searchEngine: SearchEngine = .google
+    public var updateChannel: UpdateChannel = .stable
+
+    public init() {}
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        let d = BrowserSettings()
+        sidebarPosition = (try? c.decodeIfPresent(SidebarPosition.self, forKey: .sidebarPosition)) ?? d.sidebarPosition
+        isSidebarVisible = (try? c.decodeIfPresent(Bool.self, forKey: .isSidebarVisible)) ?? d.isSidebarVisible
+        searchEngine = (try? c.decodeIfPresent(SearchEngine.self, forKey: .searchEngine)) ?? d.searchEngine
+        updateChannel = (try? c.decodeIfPresent(UpdateChannel.self, forKey: .updateChannel)) ?? d.updateChannel
+    }
+}

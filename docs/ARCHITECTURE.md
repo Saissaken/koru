@@ -1,0 +1,153 @@
+# Architecture
+
+A fast, minimal and secure browser for Mac. This document is the reference for anyone, person or agent, writing code here.
+
+## Principles
+
+1. **Small core, pluggable features.** The core is the minimum needed to browse. Everything else is a module that can be removed without breaking anything.
+2. **The page fills the window.** No permanent buttons. Actions live in the command bar, in shortcuts and in Settings.
+3. **Native.** Swift 6, AppKit for the window, SwiftUI for Settings and small views. Engine: the system WebKit (`WKWebView`).
+4. **No telemetry, no account, no server of our own.**
+5. **Logic testable without a Mac.** The model and its rules don't import AppKit or WebKit, so their tests run on Linux and in CI.
+
+## Layers
+
+```
+┌──────────────────────────────────────────────┐
+│ App (Xcode target, thin)                     │  wires everything, registers features
+├──────────────────────────────────────────────┤
+│ UI: Window · Sidebar · CommandBar · Settings │  AppKit / SwiftUI
+├──────────────────────────────────────────────┤
+│ Features (optional modules)                  │  AdBlock, DarkPages, Split, MCP...
+├──────────────────────────────────────────────┤
+│ WebEngine (WebKit adapter)                   │  WKWebView, data stores, scripts
+├──────────────────────────────────────────────┤
+│ BrowserCore (pure Swift)                     │  model, state, commands, events
+└──────────────────────────────────────────────┘
+```
+
+Dependency rule: each layer only knows the layers below it. **The core never imports a feature. A feature never imports another feature.** They talk through events and extension points.
+
+## Packages
+
+| Package | Contents | Imports |
+|---|---|---|
+| `BrowserCore` | `Tab`, `TabList`, `AddressInput`, `SearchEngine`, `BrowserSettings`, `JSONFileStore`; later `Profile`, `Space`, `Favorite`, `CommandRegistry`, `EventBus` | Foundation only |
+| `WebEngine` | `PageController` (wraps one `WKWebView`), one `WKWebsiteDataStore` per profile, script and content-rule injection, snapshots for hibernation | BrowserCore, WebKit |
+| `BrowserUI` | window, sidebar, address field, command bar, favorites grid, Settings | BrowserCore, WebEngine, AppKit, SwiftUI |
+| `FeatureKit` | the `BrowserFeature` protocol and the extension points (added with the first feature) | BrowserCore, WebEngine |
+| `Features/<Name>` | one folder and one target per feature | BrowserCore, WebEngine, FeatureKit |
+
+## Core (always present)
+
+1. **Window and sidebar.** Sidebar on the left or right (a setting). Shown and hidden with ⌘S, later also by pushing the pointer to the edge.
+2. **Tabs.** One `PageController` per tab, created only when the tab is first shown. Lifecycle: `active → background → hibernated`.
+3. **Hibernation.** A tab unused for N minutes (setting, default 15) keeps a snapshot and releases its `WKWebView`. It's rebuilt and reloaded when you come back. Tabs playing sound or holding a half-filled form are never hibernated.
+4. **Command bar (⌘T / ⌘L).** Searches open tabs, favorites and history, opens addresses and runs web searches. Features add their own commands.
+5. **Profiles.** Each profile has its own `WKWebsiteDataStore(forIdentifier:)`, so cookies and sessions are fully separate.
+6. **Favorites grid.** Tiles above the tab list, per profile.
+7. **Native Settings.** Each feature contributes its own section.
+8. **Export and backup.** Export a profile to a file and import it on another Mac. No sync service.
+9. **Passwords and passkeys.** See "Known risks".
+
+## How a feature plugs in
+
+```swift
+@MainActor
+public protocol BrowserFeature: AnyObject {
+    static var id: String { get }              // "adblock"
+    var displayName: String { get }
+    var isEnabledByDefault: Bool { get }
+
+    func register(in context: FeatureContext)  // called once at launch
+}
+```
+
+`FeatureContext` exposes extension points only, never the UI or internal state:
+
+| Extension point | Purpose |
+|---|---|
+| `commands` | add commands to the command bar and shortcuts |
+| `settings` | add a Settings section (a SwiftUI view) |
+| `page.userScripts` | inject JavaScript into pages, in the feature's own content world |
+| `page.contentRules` | compiled WebKit content blocking rules |
+| `page.navigationPolicy` | decide where a link goes (profile, space, blocked) |
+| `events` | observe `tabOpened`, `tabClosed`, `navigationFinished`, `profileChanged`, ... |
+| `sidebar.sections` | add a section to the sidebar |
+| `storage` | the feature's own data, in a folder per feature and profile |
+
+Features are registered in a single file, `App/Features.swift`. Removing a feature means deleting its line and its folder; the rest still builds. Every feature can be turned off in Settings. Turned off, it injects nothing and observes nothing.
+
+## Planned features and where they plug in
+
+| Feature | Main extension point |
+|---|---|
+| Split view | `sidebar.sections` + a content layout provided by BrowserUI |
+| Ad blocking | `page.contentRules` |
+| Dark pages | `page.userScripts` (Dark Reader) |
+| Cookie banner rejection | `page.userScripts` (Autoconsent) |
+| Sites that always open in a profile or space | `page.navigationPolicy` |
+| Spaces inside a profile | `sidebar.sections` + `storage` |
+| Chrome extensions | `WKWebExtensionController` (macOS 15.4+), its own feature |
+| Agent profile + MCP | a regular profile flagged for agents + a local MCP server that only sees that profile |
+| Reader mode | `commands` + `page.userScripts` (Readability) |
+| Per-site controls | `commands` + `storage` + `page.navigationPolicy` |
+| Mini player, Now Playing | `events` + `sidebar.sections` |
+
+If a new feature fits no extension point, first add a small, generic point to `FeatureKit`, then the feature.
+
+## Data
+
+```
+~/Library/Containers/<bundle id>/Data/Library/Application Support/<bundle id>/
+  Settings.json
+  Session.json              # open tabs (moves under Profiles/ with profiles)
+  Profiles.json
+  Profiles/<profile-id>/
+    Library.json            # favorites, spaces, pinned tabs
+    History.sqlite
+    Features/<feature-id>/...
+```
+
+- Writes are atomic and debounced. A file that can't be read is set aside, never overwritten.
+- WebKit keeps cookies and site data in each profile's data store.
+- Export is one archive of the profile folder (without cookies unless asked).
+
+## Security
+
+- App Sandbox and Hardened Runtime.
+- Web content already runs in WebKit's separate, sandboxed processes. Engine fixes ship with macOS.
+- Each feature's scripts run in their own `WKContentWorld`, isolated from the page.
+- The MCP server is off by default, listens locally only and only sees the agent profile. Never passwords, never private windows.
+- Nothing leaves the Mac except the pages you open, search suggestions (can be turned off), update checks and, when enabled, filter lists.
+
+## Known risks
+
+1. **Passkeys** need the `com.apple.developer.web-browser.public-key-credential` entitlement, which Apple grants by request to Apple Developer Program members.
+2. **Apple Passwords**: Safari doesn't share its keychain items with other apps. Path to try: Apple's iCloud Passwords extension through `WKWebExtensionController` and native messaging. Fallback: our own Keychain items.
+3. **DRM (Netflix, Spotify)**: WebKit supports FairPlay; some sites check the user agent, so we present as Safari. Test early.
+4. **Building** needs a Mac with Xcode. `BrowserCore` tests run on Linux.
+
+## Build, test and release
+
+- `Packages/BrowserCore`: `swift test`, on Linux or Mac.
+- Pull requests: Linux core tests, plus a macOS build and a smoke test that drives the running app (`-SmokeTest YES`, Debug only) when Mac code changes.
+- Every merge to `main` publishes the `nightly` release. A `v*` tag publishes a stable release.
+- Homebrew casks live in `Casks/`. Auto-update (Sparkle, with stable and nightly channels) is next.
+
+## Repository layout
+
+```
+App/                      # Xcode target: entry point (and later Features.swift)
+Packages/
+  BrowserCore/            # pure Swift package, tested on Linux
+  BrowserKit/             # WebEngine and BrowserUI targets
+Casks/                    # Homebrew casks
+docs/
+project.yml               # XcodeGen
+```
+
+## References
+
+- [Zigzag](https://github.com/ZigaoWang/zigzag) (Apache-2.0): a Swift and WebKit browser with many of these features. Useful to read; any copied code keeps its license notice.
+- [passkeys.dev for macOS](https://passkeys.dev/docs/reference/macos/)

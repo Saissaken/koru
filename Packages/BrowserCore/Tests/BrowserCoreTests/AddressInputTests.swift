@@ -1,0 +1,41 @@
+import Foundation
+import Testing
+@testable import BrowserCore
+
+@Suite struct AddressInputTests {
+    @Test(arguments: [
+        ("apple.com", "https://apple.com"),
+        ("github.com/Saissaken/mac-browser", "https://github.com/Saissaken/mac-browser"),
+        ("https://example.com/a?b=c", "https://example.com/a?b=c"),
+        ("HTTP://Example.com", "HTTP://Example.com"),
+        ("localhost:3000", "http://localhost:3000"),
+        ("localhost", "http://localhost"),
+        ("192.168.0.1/admin", "http://192.168.0.1/admin"),
+        ("printer.local", "http://printer.local"),
+        ("sub.domain.co.uk", "https://sub.domain.co.uk"),
+        ("  apple.com  ", "https://apple.com"),
+        ("about:blank", "about:blank"),
+    ])
+    func addresses(input: String, expected: String) {
+        #expect(AddressInput.resolve(input) == .url(URL(string: expected)!))
+    }
+
+    @Test(arguments: ["swift concurrency", "hola", "c++", "1.5", "what is apple.com", "-bad.com"])
+    func searches(input: String) {
+        #expect(AddressInput.resolve(input) == .search(input))
+    }
+
+    @Test func emptyIsNothing() {
+        #expect(AddressInput.resolve("   ") == nil)
+    }
+
+    @Test func searchURLEncodesQuery() {
+        let url = SearchEngine.google.url(for: "c++ & rust")
+        #expect(url?.absoluteString == "https://www.google.com/search?q=c%2B%2B%20%26%20rust")
+    }
+
+    @Test func urlForTextUsesEngine() {
+        #expect(AddressInput.url(for: "hola mundo", searchEngine: .duckDuckGo)?.absoluteString == "https://duckduckgo.com/?q=hola%20mundo")
+        #expect(AddressInput.url(for: "apple.com", searchEngine: .google)?.absoluteString == "https://apple.com")
+    }
+}
