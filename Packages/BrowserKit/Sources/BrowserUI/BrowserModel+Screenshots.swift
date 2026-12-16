@@ -53,18 +53,7 @@ extension BrowserModel {
         let pasteboard = NSPasteboard.general
         pasteboard.clearContents()
         pasteboard.setData(shot.data, forType: .png)
-        showNotice(String(localized: "Screenshot copied"))
-    }
-
-    /// Shows a short line over the page for a moment.
-    func showNotice(_ text: String) {
-        noticeTask?.cancel()
-        notice = text
-        noticeTask = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(1.6))
-            guard !Task.isCancelled else { return }
-            self?.notice = nil
-        }
+        showToast(String(localized: "Screenshot Copied"))
     }
 
     // MARK: The picker over the page

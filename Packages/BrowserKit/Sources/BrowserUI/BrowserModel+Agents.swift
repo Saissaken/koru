@@ -70,6 +70,9 @@ extension BrowserModel {
             return showWhatsNew(onScreen: false)
         case .downloadsStart, .downloadsResume:
             return try await runDownloads(invocation, in: agentSession, showPanel: false)
+        case .siteInfo:
+            let id = try invocation.string("id").map { try tabID($0, in: session) } ?? requireAgentFocus()
+            return try .json(await siteInfo(for: id, of: session))
         default:
             return nil
         }
@@ -79,6 +82,9 @@ extension BrowserModel {
     private func agentOpen(_ text: String, inNewTab: Bool) throws -> CommandResult {
         guard let url = AddressInput.url(for: text, searchEngine: settings.searchEngine) else {
             throw CommandError.invalidValue("address or search", text)
+        }
+        guard SiteAddress.isAllowedForAgents(url) else {
+            throw CommandError.unavailable("Agents can only open web pages (http and https), not \(url.scheme ?? "this") addresses.")
         }
         let session = agentSession
         let id: Tab.ID

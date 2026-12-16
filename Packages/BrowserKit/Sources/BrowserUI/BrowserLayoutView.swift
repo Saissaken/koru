@@ -32,7 +32,8 @@ final class BrowserLayoutView: NSView {
     private let downloadsPanel: NSHostingView<DownloadsPanel>
     /// Over the page while a screenshot is being picked.
     private let screenshotOverlay: ScreenshotOverlay
-    private let noticeView: NSHostingView<NoticeView>
+    /// A short confirmation over the page, like "Copied". Never takes clicks.
+    private let toast: PassThroughHostingView<ToastView>
     private var layoutConstraints: [NSLayoutConstraint] = []
 
     init(model: BrowserModel, chrome: WindowChrome) {
@@ -42,11 +43,10 @@ final class BrowserLayoutView: NSView {
         commandBar = NSHostingView(rootView: CommandBarOverlay(model: model))
         downloadsPanel = NSHostingView(rootView: DownloadsPanel(model: model))
         screenshotOverlay = ScreenshotOverlay(model: model)
-        noticeView = NSHostingView(rootView: NoticeView(model: model))
+        toast = PassThroughHostingView(rootView: ToastView(model: model))
         super.init(frame: .zero)
         screenshotOverlay.target = { [weak self] in self?.focusedWebView }
         screenshotOverlay.isHidden = true
-        noticeView.isHidden = true
 
         background.material = .sidebar
         background.blendingMode = .behindWindow
@@ -69,7 +69,7 @@ final class BrowserLayoutView: NSView {
         peekBackground.alphaValue = 0
 
         // The sidebar is above the page so it can float over it when it peeks.
-        for view in [background, card, screenshotOverlay, peekBackground, sidebar, downloadsPanel, noticeView, commandBar] as [NSView] {
+        for view in [background, card, screenshotOverlay, peekBackground, sidebar, downloadsPanel, toast, commandBar] as [NSView] {
             view.translatesAutoresizingMaskIntoConstraints = false
             addSubview(view)
         }
@@ -98,8 +98,8 @@ final class BrowserLayoutView: NSView {
             screenshotOverlay.trailingAnchor.constraint(equalTo: card.trailingAnchor),
             screenshotOverlay.topAnchor.constraint(equalTo: card.topAnchor),
             screenshotOverlay.bottomAnchor.constraint(equalTo: card.bottomAnchor),
-            noticeView.centerXAnchor.constraint(equalTo: card.centerXAnchor),
-            noticeView.bottomAnchor.constraint(equalTo: card.bottomAnchor, constant: -24),
+            toast.centerXAnchor.constraint(equalTo: card.centerXAnchor),
+            toast.topAnchor.constraint(equalTo: card.topAnchor, constant: 14),
         ])
         track()
     }
@@ -116,7 +116,6 @@ final class BrowserLayoutView: NSView {
             showCommandBar(model.commandBar != nil)
             downloadsPanel.isHidden = !model.isShowingDownloads
             showScreenshotPicker(model.screenshotPicker)
-            noticeView.isHidden = model.notice == nil
         } onChange: {
             Task { @MainActor [weak self] in self?.track() }
         }

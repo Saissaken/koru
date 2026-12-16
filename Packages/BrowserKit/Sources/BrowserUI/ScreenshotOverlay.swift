@@ -195,19 +195,3 @@ struct ScreenshotControl: View {
         .onExitCommand { model.cancelScreenshotPicker() }
     }
 }
-
-/// A short confirmation at the bottom of the page, like "Screenshot copied".
-struct NoticeView: View {
-    let model: BrowserModel
-
-    var body: some View {
-        if let notice = model.notice {
-            Label(notice, systemImage: "checkmark.circle.fill")
-                .font(.system(size: 13, weight: .medium))
-                .padding(.horizontal, 14)
-                .frame(height: 34)
-                .floatingGlass(in: Capsule())
-                .transition(.opacity)
-        }
-    }
-}

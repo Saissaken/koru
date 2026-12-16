@@ -7,6 +7,23 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 37
+
+- New: ⇧⌘C copies the page address and shows "Link Copied".
+- New: Settings › Keyboard Shortcuts. Give any command the keys you like, remove keys, or reset them. ⌘T shows each command's key.
+
+## 36
+
+- Fixed: Agents' screenshots of background tabs no longer time out now and then.
+- New: Cookie banners are rejected for you. If a site breaks, ⌘T "Reject or Allow Cookie Banners on This Site".
+
+## 33
+
+- New: Share sign-ins with agents. Pick sites in Settings › Agents, and agents use those sign-ins in their own profile without seeing anything else.
+- New: Connect ChatGPT. Koru gives ChatGPT a secret address through a Cloudflare tunnel, for an hour at a time.
+- Improved: Agents can click and type inside iframes, like cookie banners, and inside web components, with real clicks and typing where the page allows.
+- New: Click the lock to see if a site is secure, its certificate and its cookies. HTTP sites say "Not Secure".
+
 ## 31
 
 - New: Drag tabs, favorites and profiles in the sidebar to reorder them, with a light tap on the trackpad.

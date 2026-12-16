@@ -11,6 +11,7 @@ public final class BrowserApplication: NSObject, NSApplicationDelegate {
     private var settingsController: SettingsWindowController?
     private var updater: Updater?
     private var agentServer: AgentServer?
+    private var remoteAgentServer: RemoteAgentServer?
     private var lastChannel: UpdateChannel?
 
     private let features: [any BrowserFeature]
@@ -38,7 +39,10 @@ public final class BrowserApplication: NSObject, NSApplicationDelegate {
         #endif
         let model = BrowserModel(storageDirectory: storage, features: features, downloadsFolder: downloadsFolder)
         self.model = model
+        remoteAgentServer = RemoteAgentServer(model: model)
         NSApp.mainMenu = MainMenu.make(appName: Self.appName)
+        MainMenu.apply(model.shortcuts, to: NSApp.mainMenu)
+        model.shortcutsDidChange = { MainMenu.apply($0, to: NSApp.mainMenu) }
         registerCommands(model: model)
         model.loadReleaseNotes(Self.bundledReleaseNotes, version: Self.version, channel: Self.channel)
         showMainWindow()
@@ -46,6 +50,7 @@ public final class BrowserApplication: NSObject, NSApplicationDelegate {
         let agentServer = AgentServer(model: model)
         self.agentServer = agentServer
         #if DEBUG
+        if PerformanceRun.isRequested { PerformanceRun.run(model: model); return }
         if SmokeTest.isRequested { SmokeTest.run(model: model, agentServer: agentServer); return }
         #endif
         startUpdater(model: model)
@@ -73,10 +78,13 @@ public final class BrowserApplication: NSObject, NSApplicationDelegate {
     }
 
     private func startUpdater(model: BrowserModel) {
-        updater = Updater(channel: { [weak model] in model?.settings.updateChannel ?? .stable }) { [weak model] version, restart in
-            model?.updateReady = version
-            model?.restartToUpdate = restart
-        }
+        updater = Updater(
+            channel: { [weak model] in model?.settings.updateChannel ?? .stable },
+            onReady: { [weak model] version, restart in
+                model?.updateReady = version
+                model?.restartToUpdate = restart
+            }
+        )
         lastChannel = model.settings.updateChannel
         observeChannel(model: model)
     }
@@ -143,6 +151,10 @@ public final class BrowserApplication: NSObject, NSApplicationDelegate {
         model.handle(.agentsConnect) { [weak self] invocation in
             let raw = invocation.string("client") ?? ""
             guard let kind = AgentClientKind(rawValue: raw) else { throw CommandError.invalidValue("client", raw) }
+            if kind == .chatGPT {
+                guard let remote = self?.remoteAgentServer else { throw CommandError.unavailable("ChatGPT can't connect in this build.") }
+                return await remote.connect(window: self?.windowController?.window)
+            }
             return try await AgentConnect.connect(kind, model: model, window: self?.windowController?.window)
         }
         model.handle(.updatesCheck) { [weak self] _ in

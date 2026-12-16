@@ -4,12 +4,14 @@ import BrowserCore
 import Foundation
 import Network
 import WebEngine
+import WebKit
 
 /// Launch with `-SmokeTest YES` to drive the real app end to end and exit with 0 or 1.
 /// CI uses it so every change is checked in a running browser, not only compiled.
 @MainActor
 enum SmokeTest {
-    static var isRequested: Bool { UserDefaults.standard.bool(forKey: "SmokeTest") }
+    /// Benchmarks use the same throwaway storage, so they start from a first launch too.
+    static var isRequested: Bool { UserDefaults.standard.bool(forKey: "SmokeTest") || PerformanceRun.isRequested }
 
     static func storageDirectory() -> URL {
         FileManager.default.temporaryDirectory.appendingPathComponent("SmokeTest-\(UUID().uuidString)", isDirectory: true)
@@ -24,6 +26,7 @@ enum SmokeTest {
                 try await checkAgentProfile(model: model)
                 try checkWhatsNew(model: model)
                 try await checkPageTools(model: model)
+                try await checkSiteSecurity(model: model)
                 try await checkWebCompatibility(model: model)
                 say("SMOKE OK")
                 exit(0)
@@ -32,6 +35,47 @@ enum SmokeTest {
                 exit(1)
             }
         }
+    }
+
+    /// The lock: HTTPS is secure with a certificate, HTTP warns, a bad certificate is refused and named.
+    private static func checkSiteSecurity(model: BrowserModel) async throws {
+        func info() async throws -> SiteInfo {
+            let text = try await model.run(CommandInvocation(.siteInfo)).text
+            let decoder = JSONDecoder()
+            decoder.dateDecodingStrategy = .iso8601
+            return try decoder.decode(SiteInfo.self, from: Data(text.utf8))
+        }
+        try await model.run(CommandInvocation(.tabsNew, ["text": .string("https://example.com")]))
+        try await waitUntil("example.com loads over HTTPS") { model.tabs.selectedID.flatMap(model.state(of:))?.isLoading == false && model.tabs.selected?.displayTitle == "Example Domain" }
+        let secure = try await info()
+        try expect(secure.connection == .secure, "an HTTPS site is secure (\(secure.connection))")
+        try expect(secure.certificate?.subject.isEmpty == false, "site.info names who the certificate was issued to")
+        try expect(model.isSiteInfoShown, "site.info from the command bar shows the popover")
+        model.isSiteInfoShown = false
+
+        try await model.run(CommandInvocation(.tabsOpen, ["text": .string("http://example.com/")]))
+        try await waitUntil("an HTTP address loads") {
+            guard let state = model.tabs.selectedID.flatMap(model.state(of:)) else { return false }
+            return !state.isLoading && state.url?.host == "example.com"
+        }
+        let plain = try await info()
+        // WebKit may upgrade a known site to HTTPS on its own; then the lock must say secure.
+        let scheme = model.selectedPage?.webView.url?.scheme ?? ""
+        say("    HTTP page ended at \(model.selectedPage?.webView.url?.absoluteString ?? "nothing")")
+        try expect(plain.connection == (scheme == "http" ? .notSecure : .secure), "the lock matches the address's scheme (\(scheme): \(plain.connection))")
+
+        try await model.run(CommandInvocation(.tabsOpen, ["text": .string("https://expired.badssl.com")]))
+        try await waitUntil("an expired certificate is refused") { model.tabs.selectedID.flatMap(model.state(of:))?.certificateProblem != nil }
+        let broken = try await info()
+        try expect(broken.connection == .certificateError && broken.certificateProblem != nil, "the address warns about the expired certificate (\(broken.certificateProblem.map { String($0.rawValue) } ?? "none"))")
+
+        do {
+            try await model.run(CommandInvocation(.tabsOpen, ["text": .string("file:///etc/hosts")]), from: .agent("Smoke"))
+            try expect(false, "agents can't open files")
+        } catch is CommandError {
+            try expect(true, "agents can't open files")
+        }
+        model.closeSelected()
     }
 
     /// Unbuffered, so a run that CI stops still shows how far it got.
@@ -79,7 +123,9 @@ enum SmokeTest {
         try await checkFeatures(model: model)
         try await checkAdBlock(model: model)
         try await checkDownloads(model: model)
+        try await checkCookieBanners(model: model)
         try await checkCommands(model: model)
+        try await checkShortcuts(model: model)
         try await checkPermissions(model: model)
         try await checkHistory(model: model)
         try await checkSplit(model: model)
@@ -256,6 +302,99 @@ enum SmokeTest {
         try await model.run(CommandInvocation(.settingsAskWhereToSave, ["enabled": .boolean(false)]))
         try expect(!model.settings.asksWhereToSave, "settings.askWhereToSave enabled=false turns it off")
     }
+
+    /// Loads a page with a Cookiebot banner: Autoconsent finds it through Cookiebot's page API
+    /// (a snippet Koru runs in the page) and clicks Decline. Then a site is skipped and rejected again.
+    private static func checkCookieBanners(model: BrowserModel) async throws {
+        struct Entry: Decodable {
+            var site: String
+            var cmp: String
+            var outcome: String
+        }
+        struct Status: Decodable {
+            var isEnabled: Bool
+            var engine: String
+            var recent: [Entry]
+            var skippedSites: [String]
+        }
+        func status() async throws -> Status {
+            try JSONDecoder().decode(Status.self, from: Data(try await model.run(CommandInvocation(.cookieBannersStatus)).text.utf8))
+        }
+        try expect(model.features.contains { $0.id == "cookie-banners" }, "cookie banner rejection is built in")
+        let initial = try await status()
+        try expect(initial.isEnabled && initial.engine.hasPrefix("DuckDuckGo Autoconsent"), "it's on by default, with Autoconsent bundled (\(initial.engine))")
+
+        // Loaded as if from an https site, so no server or network is needed.
+        let count = model.tabs.tabs.count
+        try await model.run(CommandInvocation(.tabsOpen, ["text": .string("about:blank"), "newTab": .boolean(true)]))
+        guard let tab = model.tabs.selectedID else { return try expect(false, "a tab opens for the test page") }
+        let webView = model.page(for: tab).webView
+        // Let the blank page finish first, so it can't replace the test page.
+        let ready = ContinuousClock.now + .seconds(5)
+        while webView.isLoading, ContinuousClock.now < ready { try await Task.sleep(for: .milliseconds(100)) }
+        webView.loadHTMLString(cookieBannerPage, baseURL: URL(string: "https://cookie-banner-test.example/"))
+        try await waitUntil("the test page loads") { webView.title == "Cookie banner test" && !webView.isLoading }
+        let world = await evaluate("typeof koruCookieBanners + ' ' + typeof webkit.messageHandlers.koruCookieBanners", in: webView, world: .world(name: "koru.cookie-banners"))
+        try expect(world == "object object", "Autoconsent runs in its own script world (\(world))")
+        let deadline = ContinuousClock.now + .seconds(20)
+        var current = try await status()
+        while !current.recent.contains(where: { $0.outcome == "rejected" }), ContinuousClock.now < deadline {
+            try await Task.sleep(for: .milliseconds(300))
+            current = try await status()
+        }
+        let seen = current.recent.map { "\($0.site) \($0.cmp) \($0.outcome)" }
+        let inPage = await evaluate("document.getElementById('state').textContent + ' declined=' + Cookiebot.declined", in: webView, world: .page)
+        let engineState = await evaluate("typeof koruAutoconsent === 'object' ? JSON.stringify(koruAutoconsent.state) : 'not started: ' + globalThis.koruCookieBannersError", in: webView, world: .world(name: "koru.cookie-banners"))
+        let probe = await callAsync("return await webkit.messageHandlers.koruCookieBanners.postMessage({type: 'eval', code: '(() => !!window.Cookiebot)()'})",
+                                    in: webView, world: .world(name: "koru.cookie-banners"))
+        try expect(current.recent.contains { $0.site == "cookie-banner-test.example" && $0.cmp == "Cybotcookiebot" && $0.outcome == "rejected" },
+                   "a Cookiebot banner is rejected (reported: \(seen); page: \(inPage); eval probe: \(probe); state: \(engineState))")
+        let page = try await model.run(CommandInvocation(.pageRead, ["id": .string(tab.uuidString)])).text
+        try expect(page.contains("Declined"), "Decline was clicked in the page")
+        try await model.run(CommandInvocation(.tabsClose, ["id": .string(tab.uuidString)]))
+        try expect(model.tabs.tabs.count == count, "the test page closes")
+
+        try await model.run(CommandInvocation(.cookieBannersToggleForSite, ["site": .string("www.example.com"), "enabled": .boolean(false)]))
+        let skipped = try await status().skippedSites
+        try expect(skipped == ["example.com"], "cookieBanners.toggleForSite leaves a site alone")
+        try await model.run(CommandInvocation(.cookieBannersToggleForSite, ["site": .string("example.com")]))
+        let after = try await status().skippedSites
+        try expect(after.isEmpty, "running it again rejects banners there again")
+        try expect(model.suggestions(for: "cookie banners").contains { $0.id.hasPrefix("command:cookieBanners.toggleForSite") }, "⌘T finds cookie banners")
+    }
+
+    /// Runs JavaScript and describes the result, for checks and failure messages.
+    private static func evaluate(_ source: String, in webView: WKWebView, world: WKContentWorld) async -> String {
+        await withCheckedContinuation { (continuation: CheckedContinuation<String, Never>) in
+            webView.evaluateJavaScript(source, in: nil, in: world) { result in
+                switch result {
+                case .success(let value): continuation.resume(returning: "\(value)")
+                case .failure(let error): continuation.resume(returning: "error: \(error.localizedDescription)")
+                }
+            }
+        }
+    }
+
+    private static func callAsync(_ body: String, in webView: WKWebView, world: WKContentWorld) async -> String {
+        await withCheckedContinuation { (continuation: CheckedContinuation<String, Never>) in
+            webView.callAsyncJavaScript(body, arguments: [:], in: nil, in: world) { result in
+                switch result {
+                case .success(let value): continuation.resume(returning: "\(value)")
+                case .failure(let error): continuation.resume(returning: "error: \(error)")
+                }
+            }
+        }
+    }
+
+    /// Cookiebot's page API, as far as Autoconsent's rule uses it, and its dialog.
+    private static let cookieBannerPage = """
+    <!doctype html><html><head><title>Cookie banner test</title><script>
+    window.Cookiebot = { hasResponse: false, dialog: { visible: true }, declined: false };
+    </script></head><body><p id="state">Waiting</p>
+    <div id="CybotCookiebotDialog" style="position:fixed;bottom:0;left:0;right:0;height:120px;background:#eee">
+    We use cookies <button id="CybotCookiebotDialogBodyButtonDecline" onclick="Cookiebot.declined = true; Cookiebot.hasResponse = true; Cookiebot.dialog.visible = false; document.getElementById('CybotCookiebotDialog').remove(); document.getElementById('state').textContent = 'Declined'">Decline</button>
+    </div></body></html>
+    """
 
     /// The same commands agents use over MCP, and the command bar running them.
     private static func checkCommands(model: BrowserModel) async throws {
@@ -474,6 +613,33 @@ enum SmokeTest {
         await model.deleteProfile(agentProfile.id)
     }
 
+    /// Keys run commands; changing them over MCP updates the menus, and a reset brings the defaults back.
+    private static func checkShortcuts(model: BrowserModel) async throws {
+        func chord(_ text: String) -> KeyChord { KeyChord(parsing: text)! }
+        func menuItem(_ invocation: CommandInvocation, in menu: NSMenu? = NSApp.mainMenu) -> NSMenuItem? {
+            for item in menu?.items ?? [] {
+                if item.representedObject as? CommandInvocation == invocation { return item }
+                if let found = menuItem(invocation, in: item.submenu) { return found }
+            }
+            return nil
+        }
+        try expect(model.shortcuts.invocation(for: chord("cmd+t")) == CommandInvocation(.tabsNew), "⌘T runs New Tab")
+        try expect(menuItem(CommandInvocation(.pageReload))?.keyEquivalent == "r", "the menu shows ⌘R for Reload Page")
+        try await model.run(CommandInvocation(.shortcutsSet, ["command": .string("tabs.copyLink"), "key": .string("cmd+shift+k")]))
+        try expect(model.shortcuts.invocation(for: chord("shift+cmd+k")) == CommandInvocation(.tabsCopyLink), "shortcuts.set adds a key")
+        do {
+            try await model.run(CommandInvocation(.shortcutsSet, ["command": .string("tabs.copyLink"), "key": .string("cmd+t")]))
+            try expect(false, "a key another command uses fails without takeOver")
+        } catch is CommandError {}
+        try await model.run(CommandInvocation(.shortcutsRemove, ["command": .string("page.reload")]))
+        try expect(menuItem(CommandInvocation(.pageReload))?.keyEquivalent == "", "the menu drops a removed key")
+        let list = try await model.run(CommandInvocation(.shortcutsList))
+        try expect(list.text.contains("tabs.copyLink") && list.text.contains("shift+cmd+k"), "shortcuts.list shows the new key")
+        try await model.run(CommandInvocation(.shortcutsReset))
+        try expect(model.shortcuts.changed.isEmpty, "shortcuts.reset brings every default back")
+        try expect(menuItem(CommandInvocation(.pageReload))?.keyEquivalent == "r", "and the menu shows ⌘R again")
+    }
+
     /// Release notes ship in the app and show once per new line, never on a first launch.
     /// Every pane opens from `settings.open`, and the window fits on the screen.
     private static func checkSettings(model: BrowserModel) async throws {
@@ -560,7 +726,8 @@ enum SmokeTest {
         let intoView = try await run(.pageScroll, ["selector": .string("#email")]).text
         try expect(intoView.contains("scrolledTo"), "page.scroll brings an element into view")
 
-        let shot = try await run(.pageScreenshot)
+        let shot: CommandResult
+        do { shot = try await run(.pageScreenshot) } catch { throw Failure(description: "page.screenshot of a background tab failed: \(error)") }
         let jpeg = shot.images.first?.data ?? Data()
         try expect(jpeg.count > 1000 && jpeg.starts(with: [0xFF, 0xD8]), "page.screenshot returns a JPEG of a background tab (\(jpeg.count) bytes)")
 
@@ -769,7 +936,7 @@ enum SmokeTest {
 
         private static func receive(on connection: NWConnection) async throws -> Data {
             try await withCheckedThrowingContinuation { (c: CheckedContinuation<Data, any Error>) in
-                connection.receive(minimumIncompleteLength: 1, maximumLength: 65536) { data, _, isComplete, error in
+                connection.receive(minimumIncompleteLength: 1, maximumLength: 65536) { data, _, _, error in
                     if let error { c.resume(throwing: error) } else { c.resume(returning: data ?? Data()) }
                 }
             }
@@ -832,7 +999,6 @@ enum SmokeTest {
         try await waitUntil("Try Again shows the error again, still on the address", timeout: .seconds(60)) {
             model.state(of: failing)?.failure == "hostNotFound" && model.state(of: failing)?.isLoading == false
         }
-
 
         await model.hibernateIdleTabs(now: Date().addingTimeInterval(24 * 3600))
         try expect(!model.isAwake(id), "the first tab went to sleep")

@@ -1,0 +1,10 @@
+{
+  "format": ["swift"],
+  "minLines": 6,
+  "minTokens": 60,
+  "threshold": 2,
+  "ignore": ["**/.build/**", "**/Resources/**"],
+  "reporters": ["console"],
+  "absolute": true,
+  "gitignore": true
+}

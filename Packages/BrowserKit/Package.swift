@@ -12,6 +12,7 @@ let package = Package(
         .library(name: "DarkPages", targets: ["DarkPages"]),
         .library(name: "AdBlock", targets: ["AdBlock"]),
         .library(name: "Reader", targets: ["Reader"]),
+        .library(name: "CookieBanners", targets: ["CookieBanners"]),
         // BrowserCore for the koru command line target in the Xcode project.
         .library(name: "CommandLineSupport", targets: ["CommandLineSupport"]),
     ],
@@ -30,5 +31,6 @@ let package = Package(
         .target(name: "DarkPages", dependencies: ["FeatureKit"], resources: [.copy("Resources/darkreader.js"), .copy("Resources/LICENSE-darkreader.txt")]),
         .target(name: "AdBlock", dependencies: ["FeatureKit", "BrowserCore"]),
         .target(name: "Reader", dependencies: ["FeatureKit", "BrowserCore"], resources: [.copy("Resources/Readability.js"), .copy("Resources/LICENSE-readability.md")]),
+        .target(name: "CookieBanners", dependencies: ["FeatureKit", "BrowserCore"], resources: [.copy("Resources/autoconsent.js"), .copy("Resources/LICENSE-autoconsent.txt")]),
     ]
 )

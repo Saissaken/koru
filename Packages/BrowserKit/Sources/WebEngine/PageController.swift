@@ -12,6 +12,17 @@ public struct PageState: Equatable, Sendable {
     public var canGoForward = false
     /// The page's own icon, once it finished loading.
     public var iconURL: URL?
+    /// Everything on the page came over HTTPS.
+    public var hasOnlySecureContent = false
+    /// The last load was refused because of the site's certificate.
+    public var certificateProblem: CertificateProblem?
+    /// The address that was refused, when `certificateProblem` is set.
+    public var certificateProblemURL: URL?
+
+    /// How safe the connection is, for the lock in the address pill.
+    public var security: ConnectionSecurity {
+        ConnectionSecurity.evaluate(url: certificateProblemURL ?? url, hasOnlySecureContent: hasOnlySecureContent, certificateProblem: certificateProblem)
+    }
     /// Set while Koru shows its own error page instead of the page: `PageFailure.identifier`.
     public var failure: String?
 }
@@ -41,11 +52,18 @@ public final class PageController: NSObject {
 
     private var observations: [NSKeyValueObservation] = []
     private var iconURL: URL?
+    /// Set by the security extension when a load is refused for its certificate.
+    var certificateFailure: (problem: CertificateProblem, url: URL?, trust: SecTrust?)? {
+        didSet { refreshState() }
+    }
     /// What the error page on screen stands for, so Reload tries the real address again.
     private var failure: (kind: PageFailure, url: URL?)?
     private var errorNavigation: WKNavigation?
     private var mainFrameStatus: Int?
     private var crashes = CrashPolicy()
+    /// The page's frames that agents' tools can reach, numbered from 1 as they appear (0 is the page itself).
+    var agentFrames: [AgentFrame] = []
+    var nextAgentFrame = 1
 
     public init(configuration: WKWebViewConfiguration) {
         webView = WKWebView(frame: .zero, configuration: configuration)
@@ -57,9 +75,11 @@ public final class PageController: NSObject {
         webView.isInspectable = true
         webView.underPageBackgroundColor = .windowBackgroundColor
         observeWebView()
+        AgentFrameListener.shared.pages.setObject(self, forKey: webView)
     }
 
     public func load(_ url: URL) {
+        certificateFailure = nil
         if url.isFileURL {
             webView.loadFileURL(url, allowingReadAccessTo: url.deletingLastPathComponent())
         } else {
@@ -109,6 +129,7 @@ public final class PageController: NSObject {
 
     /// A load failed. Before anything showed, Koru shows why; a page already on screen stays as it is.
     private func handleLoadFailure(_ error: any Error, afterCommit: Bool) {
+        if !afterCommit { noteCertificateFailure(error) }
         let error = error as NSError
         guard !afterCommit else { return }
         guard let kind = PageFailure(domain: error.domain, code: error.code) else { return }
@@ -215,15 +236,20 @@ public final class PageController: NSObject {
         }
     }
 
-    /// The page's visible text, for agents. Runs in its own script world, so the page can't intercept it.
+    /// The page's visible text, for agents, then that of each visible frame. Runs in its own
+    /// script world, so the page can't intercept it.
     public func visibleText(limit: Int = 200_000) async -> String {
-        await withCheckedContinuation { (continuation: CheckedContinuation<String, Never>) in
+        let main = await withCheckedContinuation { (continuation: CheckedContinuation<String, Never>) in
             webView.evaluateJavaScript("document.body ? document.body.innerText : ''", in: nil, in: .defaultClient) { result in
                 let text = (try? result.get()) as? String ?? ""
                 continuation.resume(returning: String(text.prefix(limit)))
             }
         }
+        guard !agentFrames.isEmpty, main.count < limit else { return main }
+        let answers = await everyFrame(PageAction.readInput)
+        return String(PageFrames.text(main: main, answers: answers).prefix(limit))
     }
+
     // MARK: Agents
 
     /// Agents' scripts run here, apart from the page and from features.
@@ -238,13 +264,14 @@ public final class PageController: NSObject {
         webView.frame = CGRect(origin: .zero, size: usable)
     }
 
-    /// Runs `PageAction.script` with its input and returns the JSON string it answers.
-    /// Gives up after `timeout`, so a page that never answers can't hold an agent forever.
-    public func runAgentScript(_ script: String, input: String, timeout: Duration = .seconds(15)) async throws -> String {
+    /// Runs `PageAction.script` with its input, in the page or in one of its frames, and returns
+    /// the JSON string it answers. Gives up after `timeout`, so a page that never answers can't
+    /// hold an agent forever.
+    public func runAgentScript(_ script: String, input: String, in frame: WKFrameInfo? = nil, timeout: Duration = .seconds(15)) async throws -> String {
         let once = Once<String>(timeout: timeout, AgentError.timedOut)
         return try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<String, any Error>) in
             once.start(continuation)
-            webView.callAsyncJavaScript(script, arguments: ["input": input], in: nil, in: Self.agentWorld) { result in
+            webView.callAsyncJavaScript(script, arguments: ["input": input], in: frame, in: Self.agentWorld) { result in
                 MainActor.assumeIsolated {
                     switch result {
                     case .success(let value): once.finish(.success(value as? String ?? ""))
@@ -277,6 +304,36 @@ public final class PageController: NSObject {
         public var height: Int
     }
 
+    struct LentWindow {
+        let window: NSWindow
+        let frame: CGRect
+    }
+
+    /// A tab that isn't on screen has no window. Lends it one that is never shown, so it can draw
+    /// and take events. Nil when the tab has a window of its own.
+    func lendWindow() -> LentWindow? {
+        guard webView.window == nil else { return nil }
+        let frame = webView.frame
+        let window = NSWindow(contentRect: NSRect(x: -20_000, y: -20_000, width: frame.width, height: frame.height),
+                              styleMask: .borderless, backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.isExcludedFromWindowsMenu = true
+        window.ignoresMouseEvents = true
+        window.contentView?.addSubview(webView)
+        webView.frame = window.contentView?.bounds ?? frame
+        return LentWindow(window: window, frame: frame)
+    }
+
+    /// Takes the lent window back, unless the tab was put on screen meanwhile.
+    func giveBack(_ lent: LentWindow?) {
+        guard let lent else { return }
+        if webView.window === lent.window {
+            webView.removeFromSuperview()
+            webView.frame = lent.frame
+        }
+        lent.window.close()
+    }
+
     /// A JPEG of what the tab shows, at most `maxWidth` points wide, at 1x so it stays small.
     /// Works for tabs in the background: a tab that isn't on screen is lent a window that is
     /// never shown, just for the picture.
@@ -285,7 +342,18 @@ public final class PageController: NSObject {
         if webView.bounds.width > maxWidth { configuration.snapshotWidth = NSNumber(value: Double(maxWidth)) }
         let lent = await lendWindowIfNeeded()
         defer { giveBack(lent) }
-        let once = Once<Screenshot>(timeout: .seconds(10), AgentError.timedOut)
+        // A view that isn't on screen may never get the screen update a snapshot waits for, so the
+        // first try can time out. Then take what WebKit already drew instead of waiting.
+        do {
+            return try await snapshot(configuration, quality: quality, timeout: .seconds(5))
+        } catch AgentError.timedOut {
+            configuration.afterScreenUpdates = false
+            return try await snapshot(configuration, quality: quality, timeout: .seconds(5))
+        }
+    }
+
+    private func snapshot(_ configuration: WKSnapshotConfiguration, quality: Double, timeout: Duration) async throws -> Screenshot {
+        let once = Once<Screenshot>(timeout: timeout, AgentError.timedOut)
         return try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Screenshot, any Error>) in
             once.start(continuation)
             webView.takeSnapshot(with: configuration) { image, error in
@@ -300,26 +368,11 @@ public final class PageController: NSObject {
         }
     }
 
-    /// A tab that isn't on screen is lent a window that is never shown, so WebKit draws it.
-    private func lendWindowIfNeeded() async -> (window: NSWindow, frame: CGRect)? {
-        guard webView.window == nil else { return nil }
-        let frame = webView.frame
-        let window = NSWindow(contentRect: NSRect(x: -20_000, y: -20_000, width: frame.width, height: frame.height),
-                              styleMask: .borderless, backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
-        window.isExcludedFromWindowsMenu = true
-        window.ignoresMouseEvents = true
-        window.contentView?.addSubview(webView)
-        webView.frame = window.contentView?.bounds ?? frame
-        try? await Task.sleep(for: .milliseconds(200))
-        return (window, frame)
-    }
-
-    private func giveBack(_ lent: (window: NSWindow, frame: CGRect)?) {
-        guard let lent else { return }
-        webView.removeFromSuperview()
-        webView.frame = lent.frame
-        lent.window.close()
+    /// `lendWindow()`, then a moment for WebKit to draw in the lent window.
+    private func lendWindowIfNeeded() async -> LentWindow? {
+        let lent = lendWindow()
+        if lent != nil { try? await Task.sleep(for: .milliseconds(200)) }
+        return lent
     }
 
     // MARK: Screenshots to the clipboard
@@ -428,11 +481,12 @@ public final class PageController: NSObject {
     }
 
     public enum AgentError: Error, LocalizedError {
-        case emptyPage, timedOut
+        case emptyPage, timedOut, frameGone
         public var errorDescription: String? {
             switch self {
             case .emptyPage: "The page has nothing to show yet. Try again once it loads."
             case .timedOut: "The page didn't answer in time. It may be busy; try again."
+            case .frameGone: "That frame is gone; the page changed. Run page_find again."
             }
         }
     }
@@ -456,6 +510,7 @@ public final class PageController: NSObject {
             webView.observe(\.estimatedProgress) { _, _ in MainActor.assumeIsolated(refresh) },
             webView.observe(\.canGoBack) { _, _ in MainActor.assumeIsolated(refresh) },
             webView.observe(\.canGoForward) { _, _ in MainActor.assumeIsolated(refresh) },
+            webView.observe(\.hasOnlySecureContent) { _, _ in MainActor.assumeIsolated(refresh) },
         ]
     }
 
@@ -468,6 +523,9 @@ public final class PageController: NSObject {
             canGoBack: webView.canGoBack,
             canGoForward: webView.canGoForward,
             iconURL: iconURL,
+            hasOnlySecureContent: webView.hasOnlySecureContent,
+            certificateProblem: certificateFailure?.problem,
+            certificateProblemURL: certificateFailure?.url,
             failure: failure?.kind.identifier
         )
         guard next != state else { return }
@@ -517,6 +575,10 @@ private let webSchemes: Set<String> = ["http", "https", "file", "about", "blob",
 
 extension PageController: WKNavigationDelegate {
     public func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction) async -> WKNavigationActionPolicy {
+        // A new page clears the warning, but not a page shown in place of the refused one.
+        if navigationAction.targetFrame?.isMainFrame == true, navigationAction.request.url != certificateFailure?.url {
+            certificateFailure = nil
+        }
         if navigationAction.navigationType == .linkActivated,
            navigationAction.targetFrame?.isMainFrame ?? true,
            let url = navigationAction.request.url, opensLinkElsewhere?(url) == true {
@@ -569,6 +631,8 @@ extension PageController: WKNavigationDelegate {
     }
 
     public func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
+        // A new page: its frames will say hello again.
+        agentFrames.removeAll()
         guard navigation !== errorNavigation else { return }
         if failure != nil {
             failure = nil
@@ -611,7 +675,6 @@ extension PageController: WKNavigationDelegate {
         }
     }
 }
-
 
 extension PageController: WKUIDelegate {
     public func webView(
