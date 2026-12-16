@@ -101,15 +101,24 @@ public final class ProfileSession {
         page.onDownload = { [weak self] download in self?.onDownload?(download, id) }
         page.onBackgroundTermination = { [weak self] in self?.discardPage(id) }
         page.opensLinkElsewhere = { [weak self] url in self?.routeLink?(url, id) ?? false }
+        page.onClose = { [weak self] in self?.close(id) }
         page.onOpenNewPage = { [weak self] newPage, inBackground in
 
             guard let self else { return }
             let tab = Tab()
             adopt(newPage, for: tab.id)
+            newPage.onClose = { [weak self] in self?.closePopup(tab.id, returningTo: id) }
             let selecting = selectsOpenedPage?(tab.id, id) ?? true
             tabs.open(tab, after: id, selecting: !inBackground && selecting)
             scheduleSave()
         }
+    }
+
+    /// A popup closed itself, like a sign-in window when it's done: back to the page that opened it.
+    private func closePopup(_ id: Tab.ID, returningTo opener: Tab.ID) {
+        let wasSelected = tabs.selectedID == id
+        close(id)
+        if wasSelected, tabs.tab(opener) != nil { tabs.select(opener) }
     }
 
     private func pageDidChange(_ id: Tab.ID, _ state: PageState) {

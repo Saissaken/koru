@@ -86,6 +86,11 @@ together.
   ([SECURITY.md](../SECURITY.md#sandbox-and-hardened-runtime)).
 - **Site permissions, the rest:** screen sharing, pop-ups and autoplay per site, in the same
   `permissions.set` command and Settings › Websites.
+- **Web compatibility, from [audits/COMPAT_AUDIT.md](audits/COMPAT_AUDIT.md):** `window.print()`
+  on top of ⌘P; a "Pop-up blocked" banner with Open and Always Allow; install a site as an app
+  (Dock launcher, own window); strip link-tracking parameters; client certificates; a weekly
+  report-only sweep of about 30 public sites on the CI Mac; open-panel `accept` filters, GPC and
+  Lockdown Mode through `WKWebpagePreferences`. Passkeys wait for the Developer ID.
 
 1. **Basics every browser has**, from the 1.0 audit (FEATURE_GAPS.md):
    - Find in page: ⌘F, ⌘G, ⌘⇧G (`page.findText`).
