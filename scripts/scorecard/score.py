@@ -320,8 +320,8 @@ def main():
     for name, function, path in [("live website", from_site, args.site), ("layout check", from_layout, args.layout),
                                  ("SEO check", from_seo, args.seo), ("OpenSSF Scorecard", from_ossf, args.ossf),
                                  ("Search Console", from_search, args.search)]:
-        if path and Path(path).exists():
-            sources.append((name, function, read_json(path)))
+        if path and Path(path).exists() and Path(path).stat().st_size:
+            sources.append((name, lambda f=function, p=path: f(read_json(p)), None))
         else:
             notes.append(f"{name}: no report")
     if args.visibility and Path(args.visibility).exists():
