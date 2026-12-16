@@ -40,6 +40,8 @@ public final class ProfileSession {
     @ObservationIgnored var onDownload: ((WKDownload, Tab.ID) -> Void)?
     /// A web view that never shows, for downloads started by address, with the profile's sign-ins.
     @ObservationIgnored private var downloader: WKWebView?
+    /// Opens a clicked link in another profile when a site rule says so. True if it did.
+    @ObservationIgnored var routeLink: ((URL, Tab.ID) -> Bool)?
 
     init(profileID: Profile.ID, directory: URL, tabs initial: TabList? = nil, library initialLibrary: ProfileLibrary? = nil) {
         self.profileID = profileID
@@ -79,6 +81,7 @@ public final class ProfileSession {
         page.onStateChange = { [weak self] state in self?.pageDidChange(id, state) }
         page.onDownload = { [weak self] download in self?.onDownload?(download, id) }
         page.onBackgroundTermination = { [weak self] in self?.discardPage(id) }
+        page.opensLinkElsewhere = { [weak self] url in self?.routeLink?(url, id) ?? false }
         page.onOpenNewPage = { [weak self] newPage, inBackground in
 
             guard let self else { return }

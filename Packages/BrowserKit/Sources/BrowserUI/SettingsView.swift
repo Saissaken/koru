@@ -195,6 +195,7 @@ private struct SettingsPaneView: View {
                     Button("Import…") { model.perform(CommandInvocation(.profilesImport)) }
                 }
             }
+            SiteRulesSection(model: model)
         case .performance:
             Section {
                 Picker("Put unused tabs to sleep", selection: $model.settings.hibernateAfterMinutes) {
