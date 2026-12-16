@@ -615,6 +615,7 @@ enum SmokeTest {
         let page = try await model.run(CommandInvocation(.pageRead), from: agent).text
         try expect(page.contains("Example Domain"), "page.read returns the agent tab's text")
         try expect(page.contains("\"untrusted\" : true"), "page.read marks the text as the website's")
+        if let userTab { try await checkSharedTabs(model: model, agent: agent, userTab: userTab) }
 
         try await model.run(CommandInvocation(.agentsFollow))
         try expect(model.tabs.selectedID == agentTab, "Follow shows the agent's tab")

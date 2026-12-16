@@ -40,6 +40,9 @@ public struct AgentSummary: Equatable, Sendable, Encodable {
 public struct AgentActivity: Equatable, Sendable {
     /// Tabs agents opened. Shown with a badge; never selected for the user unless following.
     public private(set) var tabs: Set<UUID> = []
+    /// The user's own tabs the user handed to agents (`agents.shareTab`). Agents may use only
+    /// their own tabs and these, so a page that injects instructions can't reach the rest.
+    public private(set) var sharedTabs: Set<UUID> = []
     public var isPaused = false
     public var isFollowing = false
 
@@ -114,6 +117,20 @@ public struct AgentActivity: Equatable, Sendable {
         agents[agent, default: State()].focus = tab
     }
 
+    /// Whether agents may read, click or type in this tab.
+    public func mayUse(_ tab: UUID) -> Bool { tabs.contains(tab) || sharedTabs.contains(tab) }
+
+    public mutating func share(_ tab: UUID) { sharedTabs.insert(tab) }
+
+    /// Takes a tab back from agents, whether the user shared it or an agent opened it.
+    public mutating func unshare(_ tab: UUID) {
+        sharedTabs.remove(tab)
+        tabs.remove(tab)
+        owners[tab] = nil
+        lastFocusByClient = lastFocusByClient.filter { $0.value != tab }
+        for (id, state) in agents where state.focus == tab { agents[id]?.focus = nil }
+    }
+
     /// Every agent's tab, so none of them is put to sleep while an agent uses it.
     public var focusedTabs: Set<UUID> { Set(agents.values.compactMap(\.focus)) }
 
@@ -128,6 +145,7 @@ public struct AgentActivity: Equatable, Sendable {
     /// Drops tabs that no longer exist.
     public mutating func keep(only open: Set<UUID>) {
         tabs.formIntersection(open)
+        sharedTabs.formIntersection(open)
         owners = owners.filter { open.contains($0.key) }
         lastFocusByClient = lastFocusByClient.filter { open.contains($0.value) }
         for (id, state) in agents {
