@@ -69,6 +69,24 @@ Every feature is also a set of [commands](COMMANDS.md).
 - Both visible tabs stay awake (no hibernation). The split is saved with the profile's tabs.
 - The split commands are user-only: agents can't change your screen.
 
+## Downloads
+
+- Links with `download`, attachments and files a page can't show are saved to the Downloads
+  folder. A name that's taken gets a number, like Finder: `report 2.pdf`. Names can't escape the
+  folder or start with a dot.
+- A small panel in the page's top corner shows the last downloads with progress. It opens when a
+  download starts and hides a few seconds after the last one ends. ⌥⌘L or ⌘T "Downloads"
+  (`downloads.show`) shows it again.
+- Click a finished download to open it; the magnifier shows it in Finder; the ✕ cancels one in
+  progress. From ⌘T: "Open Download", "Show Download in Finder", "Cancel Download", "Clear
+  Downloads", and "Download This Page" (`downloads.start`).
+- The list (up to 50) is kept between launches. Downloads running when Koru quit show as
+  interrupted. Clearing the list never deletes files.
+- Agents can start, list and cancel downloads (`downloads.start` uses the profile's sign-ins).
+  Their downloads don't open the panel. Opening or revealing files is user-only.
+- Only the page itself can download: a hidden frame can't drop files on you. macOS quarantines
+  downloaded files, so Gatekeeper checks apps before they first open.
+
 ## Favorites
 
 - A grid of up to 12 sites above the tabs, per profile. ⌘D adds or removes the current site.

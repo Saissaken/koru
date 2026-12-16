@@ -6,7 +6,7 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
-- Improved: Koru now uses Liquid Glass on macOS 26 and later. Settings get back and forward buttons (⌘[ and ⌘]) like System Settings.
+- New: Downloads. Files go to your Downloads folder; ⌥⌘L or ⌘T "Downloads" shows them.
 - Improved: No title bar. The window buttons share the sidebar's top row with back, forward, reload and a sidebar button, on either side.
 - Improved: New Tab sits above the tab list, always in reach.
 - Fixed: Dragging in the sidebar no longer moves the whole window.
