@@ -214,7 +214,6 @@ enum SmokeTest {
         try await waitUntil("turning it back on reinstalls them") { model.installedScriptCount == installed }
     }
 
-    /// Downloads EasyList and EasyPrivacy, has WebKit compile them, and turns blocking off and on for a site.
     /// Chrome extensions: built in, listed, and free while none is installed.
     private static func checkExtensions(model: BrowserModel) async throws {
         try expect(model.features.contains { $0.id == "extensions" }, "Chrome extensions are built in")
@@ -230,6 +229,7 @@ enum SmokeTest {
         } catch is CommandError {}
     }
 
+    /// Downloads EasyList and EasyPrivacy, has WebKit compile them, and turns blocking off and on for a site.
     private static func checkAdBlock(model: BrowserModel) async throws {
         struct Status: Decodable {
             var isEnabled: Bool
