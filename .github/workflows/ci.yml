@@ -2,7 +2,8 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    # Agent branches get the fast Linux tests on every push; the macOS build waits for the PR.
+    branches: [main, 'claude/**']
   pull_request:
 
 concurrency:

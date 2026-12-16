@@ -119,4 +119,11 @@ koru mcp                                 # MCP over stdio, for agent clients
 | `features.toggle` | `feature`, `enabled?` | Turns a feature on or off |
 | `updates.check` | | Checks for updates |
 | `updates.channel` | `channel` | `stable` or `nightly` |
+| `page.read` | `id?` | Title, address and visible text of a tab (agents) |
+| `agents.status` | | Whether an agent is working, paused or followed (agents) |
+| `agents.follow` | | Shows the agent's tab live; again to stop following |
+| `agents.stop` | | Pauses agents until you resume |
+| `agents.resume` | | Lets agents run again |
+| `agents.connect` | `client` | Connects `claudeDesktop`, `claudeCode` or `codex` |
+| `agents.disconnect` | | Revokes every agent and turns MCP off |
 | `commands.list` | | Every command with its argument schema (agents) |

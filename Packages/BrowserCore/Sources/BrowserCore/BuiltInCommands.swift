@@ -40,6 +40,15 @@ extension CommandID {
     // Updates
     public static let updatesCheck: CommandID = "updates.check"
     public static let updatesChannel: CommandID = "updates.channel"
+    // Page content, for agents
+    public static let pageRead: CommandID = "page.read"
+    // Agents
+    public static let agentsStatus: CommandID = "agents.status"
+    public static let agentsFollow: CommandID = "agents.follow"
+    public static let agentsStop: CommandID = "agents.stop"
+    public static let agentsResume: CommandID = "agents.resume"
+    public static let agentsConnect: CommandID = "agents.connect"
+    public static let agentsDisconnect: CommandID = "agents.disconnect"
     // Help
     public static let commandsList: CommandID = "commands.list"
 }
@@ -113,6 +122,23 @@ extension CommandCatalog {
               symbol: "arrow.down.circle"),
         .init(.updatesChannel, title: "Update Channel", summary: "Chooses stable releases or nightly builds.", keywords: ["nightly", "stable", "beta"],
               arguments: [.init("channel", summary: "stable or nightly.")], symbol: "arrow.triangle.branch"),
+        // Page content
+        .init(.pageRead, title: "Read Page", summary: "Returns a tab's title, address and visible text. Default: the agent's current tab.",
+              arguments: [.init("id", required: false, summary: "The tab id.")], symbol: "doc.text", showsInCommandBar: false),
+        // Agents
+        .init(.agentsStatus, title: "Agent Status", summary: "Whether an agent is working, paused or followed, and its tabs.",
+              symbol: "sparkles", showsInCommandBar: false),
+        .init(.agentsFollow, title: "Follow Agent", summary: "Shows the agent's tab and keeps showing what it does. Run again to stop following.",
+              keywords: ["watch", "agent", "ai", "claude", "codex"], symbol: "eye"),
+        .init(.agentsStop, title: "Stop Agent", summary: "Pauses agents: their commands are refused until you resume.",
+              keywords: ["pause", "interrupt", "agent", "ai"], symbol: "stop.circle"),
+        .init(.agentsResume, title: "Resume Agent", summary: "Lets agents run commands again.", keywords: ["agent", "ai", "continue"],
+              symbol: "play.circle"),
+        .init(.agentsConnect, title: "Connect Agent", summary: "Connects an AI app to Koru over MCP: claudeDesktop, claudeCode or codex.",
+              keywords: ["mcp", "ai", "claude", "codex", "chatgpt"],
+              arguments: [.init("client", summary: "claudeDesktop, claudeCode or codex.")], symbol: "link.badge.plus"),
+        .init(.agentsDisconnect, title: "Disconnect Agents", summary: "Revokes every agent's access and turns the MCP server off.",
+              keywords: ["revoke", "mcp", "ai"], symbol: "link.badge.minus"),
         // Help
         .init(.commandsList, title: "List Commands", summary: "Lists every command with its arguments.", symbol: "command",
               showsInCommandBar: false),

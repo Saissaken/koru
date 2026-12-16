@@ -1,0 +1,77 @@
+import Foundation
+import Testing
+@testable import BrowserCore
+
+@Suite struct MCPTests {
+    let server = MCPServer(version: "1.2")
+
+    func reply(_ json: String) throws -> JSONValue {
+        guard case .reply(let data) = server.receive(Data(json.utf8)) else {
+            Issue.record("expected a reply")
+            return .null
+        }
+        return try JSONDecoder().decode(JSONValue.self, from: data)
+    }
+
+    @Test func initializeAgreesOnVersion() throws {
+        let r = try reply(#"{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"test","version":"1"}}}"#)
+        #expect(r["id"] == .number(1))
+        #expect(r["result"]?["protocolVersion"] == .string("2025-06-18"))
+        #expect(r["result"]?["serverInfo"]?["version"] == .string("1.2"))
+        #expect(r["result"]?["capabilities"]?["tools"] != nil)
+
+        let unknown = try reply(#"{"jsonrpc":"2.0","id":"a","method":"initialize","params":{"protocolVersion":"1999-01-01"}}"#)
+        #expect(unknown["id"] == .string("a"))
+        #expect(unknown["result"]?["protocolVersion"] == .string(MCPServer.supportedVersions[0]))
+    }
+
+    @Test func notificationsGetNoReply() {
+        #expect(server.receive(Data(#"{"jsonrpc":"2.0","method":"notifications/initialized"}"#.utf8)) == .none)
+    }
+
+    @Test func listsEveryCommandAsATool() throws {
+        let r = try reply(#"{"jsonrpc":"2.0","id":2,"method":"tools/list"}"#)
+        guard case .array(let tools)? = r["result"]?["tools"] else { Issue.record("no tools"); return }
+        #expect(tools.count == CommandCatalog.builtIn.count)
+        let open = try #require(tools.first { $0["name"] == .string("tabs_open") })
+        #expect(open["inputSchema"]?["type"] == .string("object"))
+        #expect(open["inputSchema"]?["required"] == .array([.string("text")]))
+        #expect(open["inputSchema"]?["properties"]?["newTab"]?["type"] == .string("boolean"))
+        let list = try #require(tools.first { $0["name"] == .string("tabs_list") })
+        #expect(list["annotations"]?["readOnlyHint"] == .bool(true))
+        let names = tools.compactMap { $0["name"]?.stringValue }
+        #expect(names.allSatisfy { $0.allSatisfy { $0.isLetter || $0.isNumber || $0 == "_" } })
+    }
+
+    @Test func callBecomesAnInvocation() {
+        let action = server.receive(Data(#"{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"settings_hibernation","arguments":{"minutes":30}}}"#.utf8))
+        #expect(action == .run(CommandInvocation(.settingsHibernation, ["minutes": .integer(30)]), requestID: .number(3)))
+
+        let open = server.receive(Data(#"{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"tabs_open","arguments":{"text":"example.com","newTab":true}}}"#.utf8))
+        #expect(open == .run(CommandInvocation(.tabsOpen, ["text": .string("example.com"), "newTab": .boolean(true)]), requestID: .number(4)))
+    }
+
+    @Test func unknownToolAndMethodAreErrors() throws {
+        let tool = try reply(#"{"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"nope"}}"#)
+        #expect(tool["error"]?["code"] == .number(-32602))
+        let method = try reply(#"{"jsonrpc":"2.0","id":6,"method":"resources/list"}"#)
+        #expect(method["error"]?["code"] == .number(-32601))
+        let garbage = try reply("not json")
+        #expect(garbage["error"]?["code"] == .number(-32700))
+    }
+
+    @Test func resultsCarryTextAndErrors() throws {
+        let ok = try JSONDecoder().decode(JSONValue.self, from: server.response(to: .number(7), result: .success(CommandResult("Done."))))
+        #expect(ok["result"]?["isError"] == .bool(false))
+        #expect(ok["result"]?["content"] == .array([.object(["type": .string("text"), "text": .string("Done.")])]))
+
+        let failed = try JSONDecoder().decode(JSONValue.self, from: server.response(to: .number(8), result: .failure(CommandError.missingArgument("text"))))
+        #expect(failed["result"]?["isError"] == .bool(true))
+        #expect(failed["result"]?["content"] == .array([.object(["type": .string("text"), "text": .string("Missing argument \"text\".")])]))
+    }
+
+    @Test func repliesAreOneLine() {
+        guard case .reply(let data) = server.receive(Data(#"{"jsonrpc":"2.0","id":9,"method":"tools/list"}"#.utf8)) else { return }
+        #expect(!data.contains(UInt8(ascii: "\n")))
+    }
+}
