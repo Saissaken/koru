@@ -33,8 +33,10 @@ import Testing
         let m = matcher("||tracker.com^$third-party")
         #expect(m.blockedCount(of: ["https://tracker.com/p"], onPage: "news.com") == 1)
         #expect(m.blockedCount(of: ["https://cdn.tracker.com/p"], onPage: "www.tracker.com") == 0)
-        #expect(m.blockedCount(of: ["https://tracker.co.uk/p"], onPage: "a.co.uk") == 1)
         #expect(m.blockedCount(of: ["https://tracker.com/p"], onPage: "") == 1)
+        let uk = matcher("||tracker.co.uk^$third-party")
+        #expect(uk.blockedCount(of: ["https://tracker.co.uk/p"], onPage: "a.co.uk") == 1)
+        #expect(uk.blockedCount(of: ["https://cdn.tracker.co.uk/p"], onPage: "www.tracker.co.uk") == 0)
     }
 
     @Test func exceptionsLetRequestsThrough() {
