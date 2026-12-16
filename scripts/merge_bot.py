@@ -72,6 +72,12 @@ def main_is_red():
     return False
 
 
+def ci_pending(sha):
+    """A CI run for this commit is queued or running, so starting another one would only queue twice."""
+    runs = api(f"actions/workflows/ci.yml/runs?head_sha={sha}&per_page=20")["workflow_runs"]
+    return any(run["status"] != "completed" for run in runs)
+
+
 def release_waiting():
     """A nightly is waiting for a macOS runner: it comes first, so CI for pull requests waits."""
     for status in ("queued", "in_progress"):
@@ -97,10 +103,12 @@ def state(pr):
     if not runs or any(status != "completed" for _, status, _ in runs):
         return "running"
     if any(conclusion == "cancelled" for _, _, conclusion in runs):
-        return "untested"  # A release took its macOS runner (release.yml cancels queued PR builds).
+        return "running" if ci_pending(sha) else "untested"  # A release took its macOS runner (release.yml cancels queued PR builds).
     if any(conclusion not in OK for _, _, conclusion in runs):
         return "failed"
     if changes_mac(number) and not any(name == MAC_CHECK and c == "success" for name, _, c in runs):
+        if ci_pending(sha):
+            return "running"  # The macOS job hasn't been created yet: it waits for the core tests.
         return "untested"  # Mac code changed but the macOS build never ran on this head.
     return "green"
 
