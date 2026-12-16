@@ -39,29 +39,42 @@ enum PerformanceRun {
 
     // MARK: Flows
 
-    private static func measure(model: BrowserModel, launched: Double?) async throws -> PerformanceReport {
-        var metrics: [PerformanceMetric] = []
+    /// Collects metrics and logs each one as it's measured.
+    final class Recorder {
+        private(set) var metrics: [PerformanceMetric] = []
+
         func record(_ name: String, _ unit: PerformanceUnit = .milliseconds, _ values: [Double]) {
             let metric = PerformanceMetric(name: name, unit: unit, values: values)
             SmokeTest.say("  \(name): median \(PerformanceComparison.format(metric.median)) \(unit.rawValue) (\(values.count) samples)")
             metrics.append(metric)
         }
+    }
 
+    private static func measure(model: BrowserModel, launched: Double?) async throws -> PerformanceReport {
+        let recorder = Recorder()
         // Cold launch: process start to the window on screen, then to the first frame drawn.
-        if let launched { record("app.launch.toWindow", [launched]) }
+        if let launched { recorder.record("app.launch.toWindow", [launched]) }
         await settle()
-        if let interactive = timeSinceProcessStart() { record("app.launch.toInteractive", [interactive]) }
-        record("app.memory.launch", .megabytes, [footprint()])
+        if let interactive = timeSinceProcessStart() { recorder.record("app.launch.toInteractive", [interactive]) }
+        recorder.record("app.memory.launch", .megabytes, [footprint()])
 
         let site = try await LocalSite.start()
         defer { site.stop() }
+        try await measurePageLoads(model, site, recorder)
+        try await measureCommandBar(model, site, recorder)
+        try await measureTabSwitch(model, recorder)
+        try await measureMemoryAndHibernation(model, site, recorder)
+        try await measureProfileSwitch(model, site, recorder)
+        return PerformanceReport(suite: "app", metrics: recorder.metrics, environment: environment())
+    }
 
-        // Load page: the first one also starts WebKit's web content process.
+    /// Load page: the first one also starts WebKit's web content process.
+    private static func measurePageLoads(_ model: BrowserModel, _ site: LocalSite, _ recorder: Recorder) async throws {
         let first = try await time("page.load.first") {
             try await model.run(CommandInvocation(.tabsOpen, ["text": .string(site.url(0).absoluteString), "newTab": .boolean(true)]))
             try await waitForPage(model, title: LocalSite.title(0))
         }
-        record("app.page.load.first", [first])
+        recorder.record("app.page.load.first", [first])
         var loads: [Double] = []
         for i in 1...10 {
             loads.append(try await time("page.load") {
@@ -69,9 +82,11 @@ enum PerformanceRun {
                 try await waitForPage(model, title: LocalSite.title(i))
             })
         }
-        record("app.page.load", loads)
+        recorder.record("app.page.load", loads)
+    }
 
-        // ⌘T: the command bar opens over the page.
+    /// ⌘T: opening the bar, typing an address and Enter, and the suggestions for each keystroke.
+    private static func measureCommandBar(_ model: BrowserModel, _ site: LocalSite, _ recorder: Recorder) async throws {
         var opens: [Double] = []
         for _ in 0..<20 {
             opens.append(try await time("commandBar.open") {
@@ -81,9 +96,8 @@ enum PerformanceRun {
             model.dismissCommandBar()
             await settle()
         }
-        record("app.commandBar.open", opens)
+        recorder.record("app.commandBar.open", opens)
 
-        // ⌘T, type an address, Enter: until the new tab's page has loaded.
         var opened: [Double] = []
         for i in 20..<30 {
             opened.append(try await time("commandBar.openURL") {
@@ -95,9 +109,8 @@ enum PerformanceRun {
                 try await waitForPage(model, title: LocalSite.title(i))
             })
         }
-        record("app.commandBar.openURL.toLoaded", opened)
+        recorder.record("app.commandBar.openURL.toLoaded", opened)
 
-        // Typing in ⌘T: suggestions for each keystroke, with the tabs open so far.
         model.newTab()
         let phrase = "bench page 12"
         var keystrokes: [Double] = []
@@ -108,40 +121,44 @@ enum PerformanceRun {
             }
         }
         model.dismissCommandBar()
-        record("app.commandBar.keystroke", keystrokes)
+        recorder.record("app.commandBar.keystroke", keystrokes)
+    }
 
-        // Switch tab: between two loaded tabs, until the frame is drawn.
+    /// Switch tab: between two loaded tabs, until the frame is drawn.
+    private static func measureTabSwitch(_ model: BrowserModel, _ recorder: Recorder) async throws {
         let ids = model.tabs.tabs.map(\.id)
         guard ids.count >= 2 else { throw Failure("two tabs to switch between") }
         var switches: [Double] = []
         for i in 0..<30 {
-            let target = ids[i % 2 == 0 ? ids.count - 2 : ids.count - 1]
+            let target = i.isMultiple(of: 2) ? ids[ids.count - 2] : ids[ids.count - 1]
             switches.append(try await time("tab.switch") {
                 model.select(target)
                 await settle()
             })
         }
-        record("app.tab.switch", switches)
+        recorder.record("app.tab.switch", switches)
+    }
 
-        // Memory with N tabs: the app's own footprint; WebKit's content processes are counted apart.
+    /// Memory with N tabs (the app's own footprint; WebKit's content processes are counted apart),
+    /// then every tab but the visible one goes to sleep, and a few wake up again.
+    private static func measureMemoryAndHibernation(_ model: BrowserModel, _ site: LocalSite, _ recorder: Recorder) async throws {
         while model.tabs.tabs.count < 10 { try await openTab(model, site, model.tabs.tabs.count + 100) }
-        record("app.memory.10tabs", .megabytes, [footprint()])
+        recorder.record("app.memory.10tabs", .megabytes, [footprint()])
         while model.tabs.tabs.count < 20 { try await openTab(model, site, model.tabs.tabs.count + 100) }
         for id in model.tabs.tabs.map(\.id) {
             model.select(id)
             await settle()
         }
-        record("app.memory.20tabs", .megabytes, [footprint()])
+        recorder.record("app.memory.20tabs", .megabytes, [footprint()])
 
-        // Hibernate: every tab but the visible one goes to sleep, then one wakes up.
         let awakeBefore = model.awakePageCount
         let hibernate = try await time("tab.hibernate") {
             await model.hibernateIdleTabs(now: Date().addingTimeInterval(24 * 3600))
         }
         guard model.awakePageCount < awakeBefore else { throw Failure("idle tabs hibernate") }
-        record("app.tab.hibernate.20tabs", [hibernate])
+        recorder.record("app.tab.hibernate.20tabs", [hibernate])
         try await Task.sleep(for: .seconds(1))
-        record("app.memory.20tabs.hibernated", .megabytes, [footprint()])
+        recorder.record("app.memory.20tabs.hibernated", .megabytes, [footprint()])
 
         var wakes: [Double] = []
         for tab in model.tabs.tabs.prefix(5) where model.tabs.selectedID != tab.id {
@@ -153,25 +170,25 @@ enum PerformanceRun {
                 try await waitUntil("\(tab.displayTitle) reloads") { !page.state.isLoading && page.state.title == tab.title }
             })
         }
-        record("app.tab.wake.toLoaded", wakes)
+        recorder.record("app.tab.wake.toLoaded", wakes)
+    }
 
-        // Switch profile: a second profile with one tab, back and forth.
+    /// Switch profile: a second profile with one tab, back and forth.
+    private static func measureProfileSwitch(_ model: BrowserModel, _ site: LocalSite, _ recorder: Recorder) async throws {
         let home = model.activeProfile.id
         model.addProfile()
         model.dismissCommandBar()
         let work = model.activeProfile.id
         try await openTab(model, site, 900)
-        var profileSwitches: [Double] = []
+        var switches: [Double] = []
         for i in 0..<10 {
-            let target = i % 2 == 0 ? home : work
-            profileSwitches.append(try await time("profile.switch") {
+            let target = i.isMultiple(of: 2) ? home : work
+            switches.append(try await time("profile.switch") {
                 model.switchProfile(to: target)
                 await settle()
             })
         }
-        record("app.profile.switch", profileSwitches)
-
-        return PerformanceReport(suite: "app", metrics: metrics, environment: environment())
+        recorder.record("app.profile.switch", switches)
     }
 
     // MARK: Helpers

@@ -1,0 +1,109 @@
+# Performance
+
+Koru has to feel instant. This file lists the flows people use most, the metric for each, the
+budget it must meet, and how every pull request measures them. To make Koru faster, pick a
+metric here, change the code, run the benchmark again, and repeat.
+
+See also: [ARCHITECTURE.md](ARCHITECTURE.md), [ARCHITECTURE_REVIEW.md](ARCHITECTURE_REVIEW.md).
+
+## Flows and metrics
+
+Every metric is "lower is better". The **budget** is the goal on an Apple silicon Mac in a
+Release build. CI checks for regressions against a **baseline** instead, because its machines
+are slower and use Debug builds.
+
+| Flow | Metric | Measured by | Budget | Why it matters |
+|---|---|---|---|---|
+| Cold launch | `app.launch.toWindow`, `app.launch.toInteractive` | app | 300 ms, 400 ms | First impression, every login |
+| ⌘T opens the command bar | `app.commandBar.open`, `core.commandBar.open.500tabs` | app, core | 16 ms (1 frame) | The main way to do anything |
+| Typing in ⌘T | `app.commandBar.keystroke`, `core.commandBar.keystroke.500tabs` (per phrase of 25 keystrokes) | app, core | 4 ms a keystroke | Runs on every key; must fit inside a frame at 120 Hz |
+| ⌘T, type an address, Enter | `app.commandBar.openURL.toLoaded` | app | 150 ms on a local page | The full "open something" flow |
+| Load a page | `app.page.load`, `app.page.load.first` | app | 100 ms local; first one 300 ms | Browser overhead on top of the network |
+| Switch tab | `app.tab.switch`, `core.tabs.switch.500tabs` | app, core | 16 ms | Done hundreds of times a day |
+| Switch profile | `app.profile.switch` | app | 50 ms | ⌃1-9 must feel like switching tabs |
+| Hibernate idle tabs | `app.tab.hibernate.20tabs`, `core.hibernation.pick.500tabs` | app, core | 50 ms | Runs every minute; must never hitch |
+| Wake a sleeping tab | `app.tab.wake.toLoaded` | app | 300 ms local | The cost of saving memory |
+| Memory | `app.memory.launch`, `app.memory.10tabs`, `app.memory.20tabs`, `app.memory.20tabs.hibernated` | app | 120 MB at launch, +5 MB a tab | Many open tabs is the normal case |
+| Session save and restore | `core.session.save.500tabs`, `core.session.load.500tabs` | core | 5 ms | Saved after every change, read at launch |
+| Tab bookkeeping | `core.tabs.openClose.500`, `core.addressInput.resolve.1000` | core | 5 ms | Scales with open tabs |
+| Ad blocker lists | `core.adblock.convert.20k`, `core.adblock.encode.20k` | core | 250 ms, 100 ms (off the main thread) | Runs after each filter list update |
+| Commands, MCP | `core.commands.validate.1000`, `core.commands.entries`, `core.mcp.toolsList` | core | 1 ms | Every ⌘T line, agent call and CLI call |
+
+Memory is the app process's physical footprint, the number Activity Monitor shows. WebKit's
+web content processes are separate and not counted yet (see "Gaps").
+
+## How it's measured
+
+**Core (`koru-bench`, Linux and Mac).** A release-mode executable in `Packages/BrowserCore`
+times the pure logic with synthetic data: 500 tabs, the full command catalog, a 20,000-line
+filter list. Each benchmark runs 3 warm-up rounds, then 5 to 50 timed rounds; the median is
+compared.
+
+```sh
+cd Packages/BrowserCore
+swift run -c release koru-bench run --output /tmp/core.json
+swift run -c release koru-bench compare /tmp/core.json ../../benchmarks/core-linux.json
+```
+
+**App (`-Benchmark YES`, macOS).** The Debug app drives itself, the same way the smoke test
+does: it opens pages from a small server on 127.0.0.1 (so the network adds no noise), opens ⌘T,
+types, switches tabs and profiles, puts tabs to sleep and wakes them. A flow ends when the
+change is on screen: one run loop turn, a display pass, another turn. Each sample is also an
+`os_signpost` interval (subsystem `com.saissaken.koru`, category `Benchmark`), so a run can be
+recorded with Instruments' Points of Interest and os_signpost instruments.
+
+```sh
+Koru.app/Contents/MacOS/Koru -Benchmark YES -BenchmarkOutput /tmp/app.json \
+  -BenchmarkBaseline benchmarks/app-macos.json -BenchmarkSummary /tmp/app.md
+```
+
+Both write the same JSON report (`PerformanceReport` in `BrowserCore/Performance.swift`).
+
+## How CI checks it
+
+- **Core benchmarks (Linux)** run on every push and pull request.
+- **App benchmarks (macOS)** run in the "Build app (macOS)" job, after the smoke test, when Mac
+  code changes.
+- A flow **fails** when its median is more than its tolerance times the baseline (default 1.5×
+  for core, 2× for the app, or the `tolerance` set in the baseline file) *and* the difference is
+  above the noise floor (0.5 ms, 8 MB).
+- A flow that got faster by the same margin is marked "faster: update baseline". New flows are
+  reported, never failed. Flows that disappear are listed.
+- The table goes to the job summary, and the JSON report is uploaded as the `performance-core`
+  or `performance-app` artifact.
+
+Baselines live in `benchmarks/core-linux.json` and `benchmarks/app-macos.json`. Update one in
+the same PR as the change that moves it, with a sentence in the PR on why:
+
+```sh
+swift run -c release koru-bench baseline /tmp/core.json ../../benchmarks/core-linux.json
+```
+
+The same command works with an app report from the `performance-app` artifact. It keeps any
+`tolerance` already set. Never raise a baseline to make a slower change pass without saying so.
+
+## Chasing a metric
+
+1. Pick the metric and read its current number in the latest CI summary.
+2. Profile the flow: run `-Benchmark YES` under Instruments (Time Profiler plus os_signpost), or
+   add a focused `koru-bench` case if the cost is in core.
+3. Change one thing. Run the benchmark again and compare.
+4. Keep the change only if the median moves past noise. Update the baseline in the same PR.
+
+## Known hot spots (first measurements, 2026-12)
+
+- **Typing in ⌘T** costs about 9 ms a keystroke with 500 tabs (`core.commandBar.keystroke.500tabs`
+  is 229 ms for 25 keystrokes on Linux CI). Every keystroke re-folds every tab's title, host and
+  address and every command title. Fix: cache the normalized strings per tab and per command entry,
+  and stop scoring once the top results can't change. Budget: 4 ms.
+- **Ad blocker conversion** of 20,000 lines takes about 225 ms, so the full EasyList (about 80,000
+  lines) is near 1 s. It must stay off the main thread.
+
+## Gaps
+
+- App numbers come from a Debug build. A Release benchmark build would match what people run.
+- Cold launch is one sample per run, from an empty profile. Still to add: launch restoring 50 tabs.
+- Memory of WebKit's web content processes isn't counted.
+- No scrolling or animation smoothness (dropped frames) yet.
+- Signposts exist only in the benchmark run. Adding them around the real flows in `BrowserModel`
+  would let anyone record the same intervals in daily use.

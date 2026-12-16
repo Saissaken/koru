@@ -1,5 +1,27 @@
 # Architecture review
 
+## How reviews happen
+
+A review runs **every 10 pull requests merged to `main`, or before a stable release**, whichever
+comes first. The thread that owns `main` starts it. A review:
+
+1. Reads the code changed since the last review against [ARCHITECTURE.md](ARCHITECTURE.md) and
+   the rules in `CLAUDE.md`: layering, "everything is a command", core logic with tests.
+2. Updates the findings below: closes fixed ones, adds new ones with an ID, a priority and evidence.
+3. Reads the CI reports: SwiftLint (`.swiftlint.yml`), duplicated code (`.jscpd.json`) and the
+   benchmark tables ([PERFORMANCE.md](PERFORMANCE.md)). Any limit the code now beats is lowered.
+4. Moves the next refactor from section 4 into [BACKLOG.md](BACKLOG.md) when no open PR touches its files.
+5. Records itself in the log below.
+
+Between reviews, CI keeps the floor: lint and duplication fail the build, and benchmarks fail on
+regressions.
+
+| Date | Commit | PRs since last | Notes |
+|---|---|---|---|
+| 2026-12-16 | `fce8132` | first | 26 findings, 16 duplications, CI checks added |
+
+## Review of 2026-12-16
+
 Reading audit of `main` (about 9,300 lines of Swift under `App/` and `Packages/`). Nothing was compiled or run.
 Line numbers are for the files as they are on `main` now. **Hot** means the fix touches files that open PRs are editing
 (`BuiltInCommands.swift`, `BrowserModel*.swift`, `SettingsView.swift`, `BrowserLayoutView.swift`,

@@ -4,6 +4,28 @@ Ordered by priority. The top item is what's being built now. Each item lists the
 adds, because everything must work from the command bar and for agents
 ([COMMANDS.md](COMMANDS.md)).
 
+## Architecture and performance
+
+From [ARCHITECTURE_REVIEW.md](ARCHITECTURE_REVIEW.md) (plans in its section 4) and
+[PERFORMANCE.md](PERFORMANCE.md). Big refactors wait until few PRs are open.
+
+- **Faster typing in ⌘T.** Cache normalized tab and command text; target 4 ms a keystroke with
+  500 tabs (`core.commandBar.keystroke.500tabs`, now about 9 ms).
+- **Command specs (AR-01, AR-02, AR-03).** One spec per command with its own `run`; agent rules
+  from the context, not a second switch. Then the missing commands (`page.stop`, profile rename
+  and delete, revoke one agent). Start when no command PR is open.
+- **Saving (AR-06).** One debounced, off-main save coordinator with a schema version; never
+  replace an unreadable `Profiles.json`; keep the readable tabs when one is bad.
+- **Finer observation (AR-05).** Page-load progress must not rebuild the window layout or every
+  sidebar row.
+- **Split BrowserModel (AR-09)**, then **FeatureKit extension points and ad-block rules out of
+  core (AR-10, AR-11)**, then **more than one window (AR-08)**.
+- **Localization pipeline (AR-04).** String Catalog, `defaultLocalization`, `bundle: .module`.
+- **Small fixes that touch no busy files:** AR-07, AR-14, AR-15, AR-16, AR-20, AR-23, AR-24,
+  AR-26, duplications D1-D5 and D13.
+- **Benchmarks:** Release build for the app run, launch restoring 50 tabs, web content memory,
+  scrolling smoothness, signposts in the real flows.
+
 ## Now
 
 1. **Page tools for agents.** Click, type, scroll and screenshot in the agent's tab, so agents

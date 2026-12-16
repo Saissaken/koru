@@ -17,4 +17,11 @@ Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) first.
 ## Checks
 
 - `cd Packages/BrowserCore && swift test` (Linux or Mac).
+- **Performance stays measured.** A change to a flow in [docs/PERFORMANCE.md](docs/PERFORMANCE.md)
+  keeps its benchmark; a new main flow gets one. CI fails when a flow gets slower than its baseline in
+  `benchmarks/`. Update a baseline only in the PR that moves it, and say why.
+- **Quality gates.** SwiftLint (`.swiftlint.yml`, strict) and the duplicated-code check (`.jscpd.json`)
+  fail the build. Lower a limit when the code allows it; never raise one to fit new code.
+- **Architecture reviews** every 10 merged PRs or before a stable release:
+  [docs/ARCHITECTURE_REVIEW.md](docs/ARCHITECTURE_REVIEW.md).
 - CI builds the app on macOS only when `App/`, `Packages/` or `project.yml` change. Keep macOS runs purposeful: each one takes several minutes.

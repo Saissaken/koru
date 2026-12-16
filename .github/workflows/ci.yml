@@ -55,12 +55,12 @@ jobs:
   lint:
     name: Lint (SwiftLint)
     runs-on: ubuntu-latest
-    container: ghcr.io/realm/swiftlint:latest
+    container: ghcr.io/realm/swiftlint:0.65.1
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - name: Lint with the rules in .swiftlint.yml
-        run: swiftlint version && swiftlint lint --reporter xcode
+        run: swiftlint version && swiftlint lint --strict --reporter xcode
 
   duplication:
     name: Duplicated code (jscpd)
