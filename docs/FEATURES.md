@@ -622,19 +622,6 @@ changes never edit the same lines. Edit a section here only to change that featu
 - The card belongs to its tab: switching tabs hides it, coming back shows it, closing the tab
   stops it. It runs only when asked; at rest it costs nothing.
 - Off in Settings › Features (`features.toggle feature=page-assistant`).
-## HTTPS first
-
-- An `http://` address Koru loads (typed, from ⌘T, a restored tab, an agent's `tabs.open`) is tried
-  over HTTPS first, as Safari and Chrome do. If no secure connection can be made (nothing answers,
-  or nothing speaks TLS), the page loads over HTTP and that site stays on HTTP until Koru quits. An
-  HTTPS address that redirects back to HTTP counts the same. A certificate error is shown, never
-  silently downgraded. Private windows keep their own list and forget it when they close.
-- Links and redirects a page starts are left as the page sent them: Koru re-issuing them would make
-  them the browser's own requests, with SameSite=Strict cookies.
-- Local names and addresses (localhost, `.local`, `192.168…`, single-word names) and ports other
-  than 80 load as they are. Going back and forward doesn't upgrade.
-- On by default: Settings › General or `settings.httpsUpgrade`.
-
 ## Privacy and security
 
 - How the app is protected, and what's missing: [SECURITY.md](SECURITY.md).

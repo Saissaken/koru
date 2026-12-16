@@ -40,4 +40,22 @@ import Testing
         let command = try #require(CommandCatalog.builtIn.first { $0.id == .settingsHTTPSUpgrade })
         #expect(command.availableToAgents == false)
     }
+
+    @Test func asksBeforeLoadingOverHTTP() {
+        let failure = PageFailure.httpsUnavailable
+        #expect(failure.identifier == "httpsUnavailable")
+        #expect(!failure.retriesWhenOnline)
+        let actions = failure.actions(for: URL(string: "http://example.com/a"), canGoBack: true, hasCertificate: false)
+        #expect(actions == [.goBack, .continueOverHTTP])
+        #expect(ErrorPageAction.continueOverHTTP.identifier == "continueOverHTTP")
+        #expect(ErrorPageAction.continueOverHTTP.invocation(searchEngine: .google)?.id == .siteContinueOverHTTP)
+    }
+
+    @Test func neverOffersHTTPForOtherAddresses() {
+        let failure = PageFailure.httpsUnavailable
+        #expect(failure.actions(for: URL(string: "https://example.com/"), canGoBack: false, hasCertificate: false).isEmpty)
+        #expect(failure.actions(for: nil, canGoBack: false, hasCertificate: false).isEmpty)
+        #expect(!PageFailure.cannotConnect.actions(for: URL(string: "http://example.com/"), canGoBack: false, hasCertificate: false)
+            .contains(.continueOverHTTP))
+    }
 }

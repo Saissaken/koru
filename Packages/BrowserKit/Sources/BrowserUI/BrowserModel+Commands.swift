@@ -324,7 +324,7 @@ extension BrowserModel {
         case .shortcutsList, .shortcutsSet, .shortcutsRemove, .shortcutsReset:
             return try runShortcutCommand(invocation)
         // Site security
-        case .siteInfo, .siteCertificate, .siteVisitAnyway, .siteClearData:
+        case .siteInfo, .siteCertificate, .siteVisitAnyway, .siteContinueOverHTTP, .siteClearData:
             return try await runSiteCommand(invocation)
         // Search by meaning
         case .searchMeaning, .searchMeaningStatus:

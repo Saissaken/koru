@@ -196,7 +196,7 @@ private struct SettingsPaneView: View {
                     set: { model.perform(CommandInvocation(.settingsHTTPSUpgrade, ["enabled": .boolean($0)])) }
                 ))
             } footer: {
-                Footer("If a site has no secure connection, it loads over HTTP until Koru quits.")
+                Footer("If a site has no secure connection, Koru asks before loading it over HTTP.")
             }
             Section {
                 Toggle("Ask before quitting", isOn: Binding(

@@ -6,7 +6,7 @@ import WebKit
 
 /// The lock: whether a site's connection is secure, its certificate, and its cookies in this profile.
 extension BrowserModel {
-    /// `site.info`, `site.certificate`, `site.visitAnyway` and `site.clearData`.
+    /// `site.info`, `site.certificate`, `site.visitAnyway`, `site.continueOverHTTP` and `site.clearData`.
     func runSiteCommand(_ invocation: CommandInvocation) async throws -> CommandResult {
         switch invocation.id {
         case .siteInfo:
@@ -16,6 +16,9 @@ extension BrowserModel {
         case .siteVisitAnyway:
             guard let page = selectedPage else { throw CommandError.unavailable("No page is open.") }
             try page.visitAnyway()
+        case .siteContinueOverHTTP:
+            guard let page = selectedPage else { throw CommandError.unavailable("No page is open.") }
+            try page.continueOverHTTP()
         case .siteClearData:
             return CommandResult(try await clearSiteData())
         default:

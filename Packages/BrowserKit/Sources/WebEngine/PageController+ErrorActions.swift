@@ -1,7 +1,7 @@
 import BrowserCore
 import WebKit
 
-/// Receives clicks on an error page's secondary buttons (Go Back, Search, Show Certificate, Visit Anyway).
+/// Receives clicks on an error page's secondary buttons (Go Back, Search, Show Certificate, Visit Anyway, Continue to HTTP Site).
 final class ErrorActionListener: NSObject, WKScriptMessageHandler {
     static let shared = ErrorActionListener()
 
@@ -63,6 +63,7 @@ extension PageController {
         case .showCertificate: String(localized: "Show Certificate")
         case .search(let query): String(localized: "Search for \(query)")
         case .visitAnyway: String(localized: "Visit Anyway")
+        case .continueOverHTTP: String(localized: "Continue to HTTP Site")
         }
     }
 }
