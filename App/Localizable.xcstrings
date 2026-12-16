@@ -23284,6 +23284,12 @@
         }
       }
     },
+    "Rename Tab" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Rename Tab…" : {
+
+    },
     "Reopen" : {
 
     },
@@ -29592,6 +29598,9 @@
           }
         }
       }
+    },
+    "Tab Name" : {
+
     },
     "Tab muted." : {
 
