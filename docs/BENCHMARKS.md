@@ -3,7 +3,7 @@
 Koru, Safari, Chrome, Zen and Dia, measured the way browser reviews measure them: Speedometer 3.1,
 JetStream 3, MotionMark 1.3, memory with 40 tabs, and battery. A scheduled workflow runs them every
 week on the same macOS machine and publishes the numbers here and on the
-[benchmarks page](https://saissaken.github.io/koru/benchmarks/).
+[website](https://saissaken.github.io/koru/docs/browser-benchmarks/).
 
 For Koru's own flows (launch, ⌘T, tab switch) and their regression checks, see
 [PERFORMANCE.md](PERFORMANCE.md).
@@ -65,8 +65,8 @@ can open one by hand in any browser; the score prints in Terminal.
 - **Every Sunday at 05:37 UTC** and by hand (Actions › Browser benchmarks › Run workflow). It installs the
   latest Koru build from Releases, Zen and Dia from Homebrew; Safari and Chrome come with the
   runner. It takes about two hours.
-- It commits the results to this file and `site/benchmarks/results.json` (`[skip ci]`), then
-  starts the website's Pages workflow so the page shows them.
+- It commits the results to this file and `benchmarks/browsers.json` (`[skip ci]`), then
+  starts the website's Pages workflow, which builds its page from this file.
 - **Never on pull requests.** It holds a macOS runner for about two hours, and releases need
   those runners. To check a harness change, run it by hand with **quick** on (one iteration,
   10 tabs, about 40 minutes) when no release is building.

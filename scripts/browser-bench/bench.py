@@ -4,7 +4,7 @@ tabs and an energy proxy. See docs/BENCHMARKS.md.
 
     bench.py fetch  --suites DIR                  clone the three suites at their release branches
     bench.py run    --suites DIR --output FILE    run every browser, one after another (macOS)
-    bench.py render FILE                          update docs/BENCHMARKS.md and the web page
+    bench.py render FILE                          update docs/BENCHMARKS.md and benchmarks/browsers.json
     bench.py serve  --suites DIR                  serve the suites to try one by hand
     bench.py battery --browser ID --minutes 60    log battery drain while a browser plays video
 
@@ -629,7 +629,7 @@ def main():
     p = sub.add_parser("render")
     p.add_argument("results")
     p.add_argument("--doc", default=str(ROOT / "docs/BENCHMARKS.md"))
-    p.add_argument("--site", default=str(ROOT / "site/benchmarks/results.json"))
+    p.add_argument("--site", default=str(ROOT / "benchmarks/browsers.json"), help="the JSON the website reads")
     p.set_defaults(func=render)
     p = sub.add_parser("serve")
     p.add_argument("--suites", required=True)
