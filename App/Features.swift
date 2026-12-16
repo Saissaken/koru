@@ -1,4 +1,5 @@
 import AdBlock
+import CookieBanners
 import DarkPages
 import FeatureKit
 
@@ -7,4 +8,5 @@ import FeatureKit
 let features: [any BrowserFeature] = [
     DarkPagesFeature(),
     AdBlockFeature(),
+    CookieBannersFeature(),
 ]

@@ -92,7 +92,7 @@ Features are registered in a single file, `App/Features.swift`. Removing a featu
 | Split view | `sidebar.sections` + a content layout provided by BrowserUI |
 | Ad blocking | `page.contentRules` |
 | Dark pages (built) | `install(in:)` adds Dark Reader in its own content world |
-| Cookie banner rejection | `page.userScripts` (Autoconsent) |
+| Cookie banners (built) | `install(in:)` adds Autoconsent in its own content world, with a message handler there |
 | Sites that always open in a profile (built, in the core: `SiteProfileRules` + `PageController.opensLinkElsewhere`) or space | `page.navigationPolicy` |
 | Spaces inside a profile | `sidebar.sections` + `storage` |
 | Chrome extensions | `WKWebExtensionController` (macOS 15.4+), its own feature |

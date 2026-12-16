@@ -273,4 +273,6 @@ background too.
 | `site.info` | `id?` | Connection security, certificate and cookie count of a tab's site; shows the site popover |
 | `site.certificate` | | Shows the current site's certificate in the system viewer |
 | `site.clearData` | | Deletes the current site's cookies and data in this profile, then reloads |
+| `cookieBanners.toggleForSite` | `site?`, `enabled?` | Rejects or leaves cookie banners on a site; default the current one |
+| `cookieBanners.status` | | Recent banners, current site and skipped sites (agents) |
 | `commands.list` | | Every command with its argument schema (agents) |
