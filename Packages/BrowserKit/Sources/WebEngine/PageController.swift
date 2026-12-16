@@ -55,6 +55,8 @@ public final class PageController: NSObject {
     /// Asked before a clicked link opens. Returning true means the browser opened it somewhere
     /// else, like another profile, and this page cancels it.
     public var opensLinkElsewhere: ((URL) -> Bool)?
+    /// A page finished loading without an error, for search by meaning.
+    public var onLoadFinished: (() -> Void)?
 
     private var observations: [NSKeyValueObservation] = []
     private var iconURL: URL?
@@ -273,6 +275,25 @@ public final class PageController: NSObject {
     public func agentContent(_ kind: PageReadKind) async -> String {
         let answers = await everyFrame(kind.input())
         return String(PageFrames.content(kind, answers: answers).prefix(PageReadRange.collectLimit))
+    }
+
+    /// Search by meaning reads pages here, apart from the page, features and agents.
+    static let indexWorld = WKContentWorld.world(name: "koru-index")
+
+    /// The page's description and the start of its main text, for search by meaning
+    /// (`SemanticText.captureScript`). Nil on pages with a password field or when the script fails.
+    public func indexableContent() async -> (description: String, text: String)? {
+        await withCheckedContinuation { (continuation: CheckedContinuation<(description: String, text: String)?, Never>) in
+            webView.callAsyncJavaScript(SemanticText.captureScript, arguments: [:], in: nil, in: Self.indexWorld) { result in
+                MainActor.assumeIsolated {
+                    guard case .success(let value) = result, let answer = value as? [String: Any] else {
+                        continuation.resume(returning: nil)
+                        return
+                    }
+                    continuation.resume(returning: (answer["description"] as? String ?? "", answer["text"] as? String ?? ""))
+                }
+            }
+        }
     }
 
     // MARK: Agents
@@ -730,8 +751,10 @@ extension PageController: WKNavigationDelegate {
             return
         }
         findIcon()
+        let succeeded = (mainFrameStatus ?? 200) < 400 && failure == nil
         if let status = mainFrameStatus, status >= 400 { checkForEmptyErrorPage(status: status) }
         mainFrameStatus = nil
+        if succeeded { onLoadFinished?() }
     }
 
     public func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: any Error) {

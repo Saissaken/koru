@@ -117,9 +117,15 @@ together.
 | 29 | Security page in the docs: WebKit's per-site processes and sandbox, Koru's entitlements, what's next | Production readiness | In review (PR 28) |
 | 30 | Answer in the docs which browser Koru says it is, and why | Web compatibility | Done |
 | 31 | Confetti the first time Koru opens after an update; What's New redesigned (lines by kind, full width, build and date) and a Release Notes view with every build | Updates | In review |
+| 32 | Natural-language commands in ⌘T with Apple's on-device model ("close all YouTube tabs"), with a preview before anything that can't be undone (approved) | Command bar | In progress |
 
 ## Next
 
+- **Search by meaning in ⌘T** (approved 2026-12-16, in progress). ⌘T finds pages by what they're
+  about, not only their words, from fingerprints made on the Mac by Apple's language models
+  (`search.meaning`, `search.meaningStatus`). Tuned from the macOS eval: 14 of 25 paraphrased
+  queries found, 0 of 10 unrelated show anything. Next: index open tabs that aren't in history.
+  Private windows are never indexed.
 - **Quiet polish: media keys, Back history, link address.** In review: hold Back or Forward
   for the tab's history (`page.goToHistory`), the link address at the bottom of the page, and
   `media.playPause` / `media.showPlaying` on the tab that played last. Left: check on a Mac that

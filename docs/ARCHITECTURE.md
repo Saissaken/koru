@@ -123,6 +123,7 @@ If a new feature fits no extension point, first add a small, generic point to `F
     History.json            # pages visited (compact JSON, written off the main thread)
     Library.json            # favorites, spaces, pinned tabs
     Permissions.json        # what each site may use (camera, microphone, location, notifications)
+    SemanticIndex.bin       # search by meaning: one fingerprint per visited page, on this Mac only
     Features/<feature-id>/...
 ```
 
