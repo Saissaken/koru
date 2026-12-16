@@ -55,6 +55,6 @@ private struct FavoriteTile: View {
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(favorite.title)
             .accessibilityAddTraits(isCurrent ? [.isButton, .isSelected] : .isButton)
-            .accessibilityAction(perform: open)
+            .accessibilityAction(.default, open)
     }
 }

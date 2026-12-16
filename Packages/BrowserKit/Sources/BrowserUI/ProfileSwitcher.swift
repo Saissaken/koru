@@ -71,7 +71,7 @@ private struct ProfileButton: View {
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(help)
             .accessibilityAddTraits(isActive ? [.isButton, .isSelected] : .isButton)
-            .accessibilityAction(perform: action)
+            .accessibilityAction(.default, action)
     }
 
     private func filled(_ symbol: String) -> String {
