@@ -34,7 +34,7 @@ together.
 | 21 | Clicking the lock shows the connection, the certificate and the site's permissions and settings | Site info | Planned |
 | 22 | Clicking the lock must not select the whole page | Site info | Planned |
 | 23 | Site permissions like other browsers: camera, microphone, location, notifications, screen sharing, pop-ups, autoplay; ask, remember per site, change later | Site info | Planned |
-| 24 | Everything looks like current macOS: System Settings layout, Liquid Glass materials, SF Symbols in colored tiles, checked against Apple's own screenshots | Design | Done |
+| 24 | Everything looks like current macOS: System Settings layout, Liquid Glass materials, SF Symbols in colored tiles, checked against Apple's own screenshots | Design | Started |
 | 25 | Design guide in the repo (`docs/DESIGN.md`): spacing, materials, motion, haptics, so every feature looks and feels the same | Design | Done |
 | 26 | How Arc, Dia, Zen and Safari handle the window, the sidebar and these features: written down before building | Design | Planned |
 | 27 | Modern web features audit: push notifications, downloads, print, find in page, picture in picture, file uploads, WebAuthn, clipboard, full screen video, DRM; what works, what's missing | Production readiness | Planned |
