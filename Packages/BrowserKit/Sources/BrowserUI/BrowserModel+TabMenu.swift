@@ -10,7 +10,10 @@ extension BrowserModel {
         let id = try invocation.string("id").map(tabID) ?? requireSelected()
         switch invocation.id {
         case .tabsCopyLink:
-            guard let url = tabs.tab(id)?.url else { throw CommandError.unavailable("No page is open.") }
+            guard let address = tabs.tab(id)?.url else { throw CommandError.unavailable("No page is open.") }
+            // A page can add tracking parameters after it loads; they don't go with the copy.
+            let permissions = session.permissions
+            let url = LinkTracking.stripped(address) { permissions.decision(.cleanLinks, for: $0) } ?? address
             NSPasteboard.general.clearContents()
             NSPasteboard.general.setString(url.absoluteString, forType: .string)
             if !source.isAgent { showToast(String(localized: "Link Copied"), symbol: "link") }

@@ -1,0 +1,1 @@
+- Improved: Copy Link leaves out tracking parameters like utm_source, and you can keep them for a site that needs them.

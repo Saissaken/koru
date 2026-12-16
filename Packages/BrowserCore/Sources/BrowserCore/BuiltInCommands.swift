@@ -222,6 +222,7 @@ extension CommandID {
     public static let siteClearData: CommandID = "site.clearData"
     public static let siteZoom: CommandID = "site.zoom"
     public static let siteJavaScript: CommandID = "site.javascript"
+    public static let siteCleanLinks: CommandID = "site.cleanLinks"
     // WebRTC IP protection
     public static let webRTCAllowForSite: CommandID = "webRTC.allowForSite"
     public static let webRTCStatus: CommandID = "webRTC.status"
@@ -815,11 +816,11 @@ extension CommandCatalog {
               summary: "Whether the current page is drawn dark and why, the automatic setting and every site with a choice, as JSON.",
               keywords: ["dark"], symbol: "moon.circle", showsInCommandBar: false),
         // Site permissions
-        .init(.permissionsList, title: "List Site Permissions", summary: "Lists the sites of the active profile with what each may use: camera, microphone, location, notifications, screen sharing, pop-ups, autoplay, JavaScript.",
+        .init(.permissionsList, title: "List Site Permissions", summary: "Lists the sites of the active profile with what each may use: camera, microphone, location, notifications, screen sharing, pop-ups, autoplay, JavaScript, clean links.",
               keywords: ["permissions", "camera", "microphone"], symbol: "hand.raised", showsInCommandBar: false),
-        .init(.permissionsSet, title: "Site Permission", summary: "Allows or blocks the camera, microphone, location, notifications, screen sharing, pop-ups, autoplay or JavaScript for a site. Default: the current site, allowed becomes blocked and anything else allowed.",
+        .init(.permissionsSet, title: "Site Permission", summary: "Allows or blocks the camera, microphone, location, notifications, screen sharing, pop-ups, autoplay, JavaScript or clean links for a site. Default: the current site, allowed becomes blocked and anything else allowed.",
               keywords: ["permissions", "allow", "block", "camera", "microphone", "location", "notifications", "screen sharing", "pop-ups", "autoplay", "javascript", "privacy"],
-              arguments: [.init("permission", summary: "camera, microphone, location, notifications, screen-sharing, popups, autoplay or javascript."),
+              arguments: [.init("permission", summary: "camera, microphone, location, notifications, screen-sharing, popups, autoplay, javascript or clean-links."),
                           .init("decision", required: false, summary: "allow, deny or ask (for pop-ups and autoplay: the default rule). Default: the opposite of now."),
                           .init("site", required: false, summary: "A site like example.com. Default: the current page's site.")],
               symbol: "hand.raised", availableToAgents: false),
@@ -960,6 +961,12 @@ extension CommandCatalog {
               arguments: [.init("site", required: false, summary: "A site like example.com. Default: the current page's site."),
                           .init("enabled", .boolean, required: false, summary: "Let it run JavaScript. Default: the opposite of now.")],
               symbol: "curlybraces", availableToAgents: false),
+        .init(.siteCleanLinks, title: "Keep or Remove Tracking in Links to This Site",
+              summary: "Whether tracking parameters (utm_*, fbclid, gclid…) come off links to a site when they open or are copied, remembered in this profile. On everywhere by default; turn it off for a site that breaks without them. Default: the current site, the opposite of now.",
+              keywords: ["clean links", "tracking", "utm", "fbclid", "gclid", "parameters", "query", "privacy", "url"],
+              arguments: [.init("site", required: false, summary: "A site like example.com. Default: the current page's site."),
+                          .init("enabled", .boolean, required: false, summary: "Remove tracking parameters. Default: the opposite of now.")],
+              symbol: "link", availableToAgents: false),
         // WebRTC IP protection
         .init(.webRTCAllowForSite, title: "Allow WebRTC on This Site",
               summary: "Lets a site make direct WebRTC connections, which can show your IP address even with a VPN, or protects it again. Default: the current site, the opposite of now.",

@@ -106,7 +106,7 @@ import Testing
     }
 
     @Test func onlyPromptedPermissionsAsk() {
-        #expect(SitePermission.allCases.filter { !$0.asks } == [.popups, .autoplay, .javascript])
+        #expect(SitePermission.allCases.filter { !$0.asks } == [.popups, .autoplay, .javascript, .cleanLinks])
     }
 
     @Test func javaScriptRunsUntilBlocked() {
@@ -132,6 +132,23 @@ import Testing
         #expect(command.availableToAgents == false, "agents can't turn a site's scripts on or off")
         #expect(command.arguments.map(\.name) == ["site", "enabled"])
         #expect(SettingsPane.matching("javascript") == [.websites])
+    }
+
+    @Test func cleanLinksUntilTurnedOff() throws {
+        var store = SitePermissionStore()
+        #expect(store.cleansLinks(on: "shop.example"))
+        #expect(store.toggled(.cleanLinks, for: "shop.example") == .deny, "on by default, so the toggle turns it off")
+        store.set(.cleanLinks, .deny, for: "shop.example")
+        #expect(!store.cleansLinks(on: "shop.example"))
+        #expect(store.cleansLinks(on: "other.example"))
+        store.set(.cleanLinks, .allow, for: "shop.example")
+        #expect(store.siteNames.isEmpty, "turning it back on stores nothing")
+        #expect(SitePermissionStore.permission(named: "clean links") == .cleanLinks)
+        #expect(SitePermissionStore.permission(named: "tracking") == .cleanLinks)
+        let command = try #require(CommandCatalog.builtIn.first { $0.id == .siteCleanLinks })
+        #expect(command.availableToAgents == false, "agents can't turn link cleaning off")
+        #expect(command.arguments.map(\.name) == ["site", "enabled"])
+        #expect(SettingsPane.matching("clean links") == [.websites])
     }
 
     @Test func autoplayBlocksSoundByDefault() {
