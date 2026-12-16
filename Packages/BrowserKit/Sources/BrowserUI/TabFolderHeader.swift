@@ -8,6 +8,9 @@ struct TabFolderHeader: View {
     let header: SidebarFolderHeader
     @State private var hovering = false
 
+    /// The id the sidebar scrolls to, to show a folder's header.
+    static func scrollID(_ name: String) -> String { "folder:" + name }
+
     private var name: String { header.folder.name }
     private var isCollapsed: Bool { header.folder.isCollapsed }
 
@@ -41,7 +44,8 @@ struct TabFolderHeader: View {
         .frame(height: 24)
         .padding(.top, 4)
         .contentShape(Rectangle())
-        .onTapGesture { toggle() }
+        // While its name is edited, a click places the cursor instead.
+        .onTapGesture { if model.renamingFolder != name { toggle() } }
         .onHover { hovering = $0 }
         .contextMenu { menu }
         .motion(Motion.quick, value: isCollapsed)

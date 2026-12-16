@@ -80,6 +80,11 @@ struct SidebarView: View {
                     guard let id else { return }
                     withAnimation(Motion.resolved(Motion.standard)) { proxy.scrollTo(id) }
                 }
+                // A new empty folder sits at the end: show it, so its name can be typed.
+                .onChange(of: model.renamingFolder) { _, name in
+                    guard let name else { return }
+                    withAnimation(Motion.resolved(Motion.standard)) { proxy.scrollTo(TabFolderHeader.scrollID(name)) }
+                }
         }
         .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(FavoritesDrop.space)).minY } action: { favoritesDrop.listTop = $0 }
     }
@@ -135,15 +140,15 @@ struct SidebarView: View {
                 .padding(.leading, tab.folder == nil ? 0 : 10)
                 .reorderable(tab.id, in: order, state: reorder, outside: toFavorites) { id, index in
                     // A tab dropped under a folder's tab joins that folder; elsewhere it leaves.
-                    let others = listed.filter { $0.id != id }
-                    let folder = TabList.folder(droppingAt: index, among: others) ?? ""
-                    run(.tabsMove, ["id": .string(id.uuidString), "index": .integer(model.tabsIndex(placing: id, at: index, in: order)),
+                    let folder = model.tabs.folder(dropping: id, at: index, in: layout) ?? ""
+                    run(.tabsMove, ["id": .string(id.uuidString), "index": .integer(model.tabs.storedIndex(placing: id, at: index, in: layout)),
                                     "folder": .string(folder)])
                 }
                 .transition(.row)
             }
             ForEach(layout.trailing, id: \.folder.name) { header in
                 TabFolderHeader(model: model, header: header)
+                    .id(TabFolderHeader.scrollID(header.folder.name))
             }
         }
         // New tabs grow in, closed tabs fade out, the rest slide to close the gap,
@@ -281,19 +286,6 @@ struct NewTabRow: View {
         .help(keys.map { Text("New Tab (\($0))") } ?? Text("New Tab"))
         .onHover { hovering = $0 }
         .motion(Motion.quick, value: hovering)
-    }
-}
-
-private extension BrowserModel {
-    /// The place in `tabs.list` (every tab) that puts a tab at `index` of the sidebar's rows
-    /// (`order`: without the favorites' own tabs and collapsed folders' tabs). The same whatever
-    /// the tab's place now, so moves queued during a drag land where the pointer was.
-    func tabsIndex(placing id: Tab.ID, at index: Int, in order: [Tab.ID]) -> Int {
-        let shown = order.filter { $0 != id }
-        let place = min(max(index, 0), shown.endIndex)
-        let all = tabs.tabs.map(\.id).filter { $0 != id }
-        guard place < shown.endIndex, let next = all.firstIndex(of: shown[place]) else { return all.endIndex }
-        return next
     }
 }
 

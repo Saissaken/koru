@@ -83,11 +83,14 @@ extension TabList {
         guard let newName = TabFolder.name(newName), folder(named: name) != nil else { return false }
         guard newName != name else { return true }
         guard folder(named: newName) == nil else { return false }
-        folders = allFolders.map { folder in
+        let renamed = allFolders.map { folder in
             var folder = folder
             folder.name = Self.renamed(folder.name, from: name, to: newName) ?? folder.name
             return folder
         }
+        // A folder inside it can't take the name of one that's already there, like "B / X".
+        guard Set(renamed.map(\.name)).count == renamed.count else { return false }
+        folders = renamed
         for tab in tabs {
             if let folder = tab.folder, let renamed = Self.renamed(folder, from: name, to: newName) {
                 update(tab.id) { $0.folder = renamed }
@@ -156,13 +159,52 @@ extension TabList {
         move(id, to: at + 1)
     }
 
-    /// The folder a tab dragged in the sidebar lands in: the one of the row it's dropped under.
-    /// `displayed` is the sidebar's tab rows without the dragged tab; `index` is its new place
-    /// among them. Right under a folder's last tab is still that folder; above a folder's header
-    /// (before its first tab) is the group above.
-    public static func folder(droppingAt index: Int, among displayed: [Tab]) -> String? {
-        guard index > 0, displayed.indices.contains(index - 1) else { return nil }
-        return displayed[index - 1].folder
+    /// The folder a tab dragged in the sidebar lands in, at `index` of the sidebar's rows
+    /// without it: the folder of the row above, so right under a folder's last tab is still that
+    /// folder, and above a folder's header (before its first tab) is the group above. A tab
+    /// already in a folder may also go first in it. Never a collapsed folder: its rows are hidden.
+    public func folder(dropping id: Tab.ID, at index: Int, in layout: SidebarLayout) -> String? {
+        let items = Self.items(of: layout, without: id)
+        let current = tab(id)?.folder
+        if let current, items.indices.contains(index), items[index].headers.last?.folder.name == current,
+           folder(named: current)?.isCollapsed != true {
+            return current
+        }
+        guard index > 0, items.indices.contains(index - 1), let above = items[index - 1].tab.folder,
+              folder(named: above)?.isCollapsed != true else { return nil }
+        return above
+    }
+
+    /// The place in `tabs` (every tab) that puts a dragged tab at `index` of the sidebar's rows
+    /// without it. Above a row with folder headers is above those folders too: before the first
+    /// of their tabs, even hidden ones. The same whatever the tab's place now, so moves queued
+    /// during a drag land where the pointer was.
+    public func storedIndex(placing id: Tab.ID, at index: Int, in layout: SidebarLayout) -> Int {
+        let items = Self.items(of: layout, without: id)
+        let all = tabs.map(\.id).filter { $0 != id }
+        let place = min(max(index, 0), items.endIndex)
+        guard place < items.endIndex else { return all.endIndex }
+        let item = items[place]
+        let firstOfFolder = item.headers.first.flatMap { header in
+            tabs.first { $0.id != id && $0.folder == header.folder.name }?.id
+        }
+        let target = firstOfFolder.flatMap(all.firstIndex(of:)) ?? all.firstIndex(of: item.tab.id) ?? all.endIndex
+        return min(target, all.firstIndex(of: item.tab.id) ?? all.endIndex)
+    }
+
+    /// The layout's rows without one tab; headers drawn above it move to the row below.
+    static func items(of layout: SidebarLayout, without id: Tab.ID) -> [SidebarItem] {
+        var result: [SidebarItem] = []
+        var carried: [SidebarFolderHeader] = []
+        for item in layout.items {
+            if item.tab.id == id {
+                carried = item.headers
+                continue
+            }
+            result.append(SidebarItem(headers: carried + item.headers, tab: item.tab))
+            carried = []
+        }
+        return result
     }
 
     /// The sidebar for `listed` tabs: tabs at the top level where they are, each folder's header

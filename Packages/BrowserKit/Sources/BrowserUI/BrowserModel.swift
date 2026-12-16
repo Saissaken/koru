@@ -490,6 +490,8 @@ public final class BrowserModel {
 
     /// The tabs in the sidebar's list: every tab except those a favorite holds.
     public var listedTabs: [Tab] { session.listedTabs }
+    /// The sidebar's tab rows top to bottom: folders grouped, collapsed folders' tabs left out.
+    var sidebarTabIDs: [Tab.ID] { tabs.sidebarLayout(for: listedTabs).tabs.map(\.id) }
     public func moveTab(_ id: Tab.ID, before other: Tab.ID?) { session.moveTab(id, before: other) }
     public func moveTab(_ id: Tab.ID, to index: Int) { session.moveTab(id, to: index) }
     /// Moves a tab to a place in the sidebar's list. Tabs held by favorites keep their own places.
