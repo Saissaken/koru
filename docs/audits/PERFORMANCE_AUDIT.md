@@ -39,6 +39,7 @@ Status: **Fixed** (merged), **In PR** (open, named), **Planned** (next PRs), **O
 | P21 | Spinners animate in hidden tab rows; window-wide `mouseMoved` monitor | Energy | Low | Open |
 | P22 | Release binary not stripped (`xcodebuild build`, no post-processing) | Size | Low-med | Open |
 | P23 | Freezes only known a day later (MetricKit); no live detection | Main thread | Medium | Fixed (#101) |
+| P24 | Pages may draw at 120 Hz on ProMotion displays: double the main-thread and GPU work on heavy pages | Energy | Low-med | Fixed (#104) |
 | P25 | Sleeping a tab lost its `sessionStorage` (Microsoft 365 signs out) and typed, unsent text | Hibernation | High (correctness) | In PR (hibernation keeps sign-ins) |
 
 ## Findings
@@ -189,6 +190,13 @@ MetricKit delivers hang reports about a day later, so a freeze caused by a chang
 what the person did. Fix: `MainThreadWatchdog` pings the main thread about once a second (with
 leeway, only while Koru is active); `HangDetector` turns a ping that waited 0.5 s or more into one
 report per freeze, with the command that ran before it, a log line and a "Freeze" signpost.
+
+### P24. Frame pacing on 120 Hz displays (low-med)
+
+WebKit's "Prefer page rendering updates near 60 fps" feature keeps layout, paint and
+`requestAnimationFrame` near 60 Hz while scrolling stays at 120 Hz in the app's process. Safari has
+it on; in a `WKWebView` it's a private feature. Fix: `WebEngine.preferRenderingNear60FPS` turns it on
+by name when present; the smoke test prints and checks its state.
 
 ## What already works
 
