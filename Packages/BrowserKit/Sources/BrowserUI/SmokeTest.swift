@@ -65,6 +65,11 @@ enum SmokeTest {
         try await waitUntil("a link with tracking parameters loads without them") { model.selectedPage?.webView.url?.absoluteString == "https://example.com/" }
         let gpc = try await model.selectedPage?.webView.evaluateJavaScript("navigator.globalPrivacyControl === true") as? Bool
         try expect(gpc == WebEngine.sendsGlobalPrivacyControl, "Global Privacy Control matches what this macOS supports (\(WebEngine.sendsGlobalPrivacyControl))")
+        if let preferences = model.selectedPage?.webView.configuration.preferences {
+            let near60 = WebEngine.rendersNear60FPS(preferences)
+            say("  · pages draw near 60 fps: \(near60.map { String($0) } ?? "not in this WebKit")")
+            try expect(near60 != false, "pages draw near 60 fps on 120 Hz displays")
+        }
         if let privacyTab = model.tabs.selectedID {
             try await model.run(CommandInvocation(.tabsClose, ["id": .string(privacyTab.uuidString)]))
         }

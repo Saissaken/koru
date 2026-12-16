@@ -38,6 +38,7 @@ Status: **Fixed** (merged), **In PR** (open, named), **Planned** (next PRs), **O
 | P20 | Separate glass shapes with no `GlassEffectContainer`; behind-window material under an opaque page | GPU, energy | Low-med | Open |
 | P21 | Spinners animate in hidden tab rows; window-wide `mouseMoved` monitor | Energy | Low | Open |
 | P22 | Release binary not stripped (`xcodebuild build`, no post-processing) | Size | Low-med | Open |
+| P24 | Pages may draw at 120 Hz on ProMotion displays: double the main-thread and GPU work on heavy pages | Energy | Low-med | In PR (frame pacing) |
 
 ## Findings
 
@@ -180,6 +181,13 @@ footprint of `com.apple.WebKit.WebContent` children from the CI job (outside the
   window-wide `mouseMoved` monitor runs on every pointer move even with the sidebar visible.
 - **P22.** `release.yml` runs `xcodebuild build`, so `STRIP_INSTALLED_PRODUCT` never applies.
   The scripts (1.2 MB raw) and Sparkle (estimate 3-4 MB) are most of the bundle.
+
+### P24. Frame pacing on 120 Hz displays (low-med)
+
+WebKit's "Prefer page rendering updates near 60 fps" feature keeps layout, paint and
+`requestAnimationFrame` near 60 Hz while scrolling stays at 120 Hz in the app's process. Safari has
+it on; in a `WKWebView` it's a private feature. Fix: `WebEngine.preferRenderingNear60FPS` turns it on
+by name when present; the smoke test prints and checks its state.
 
 ## What already works
 
