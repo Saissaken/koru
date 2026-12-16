@@ -409,6 +409,11 @@ extension BrowserModel: FeatureHost {
 
     public func reinstallFeatures() { applyFeatures() }
 
+    public func evaluateInCurrentPage(_ functionBody: String, in world: WKContentWorld) async throws -> String? {
+        guard let page = selectedPage else { throw CommandError.unavailable("No page is open.") }
+        return try await page.runScript(functionBody, in: world)
+    }
+
     public func storageDirectory(featureID: String) -> URL {
         let url = directory.appendingPathComponent("Features", isDirectory: true).appendingPathComponent(featureID, isDirectory: true)
         try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)

@@ -143,6 +143,13 @@ enum SmokeTest {
         try await waitUntil("turning a feature off removes its scripts") { model.installedScriptCount == 0 }
         model.setEnabled(dark, true)
         try await waitUntil("turning it back on reinstalls them") { model.installedScriptCount > 0 }
+        // Reported, not checked: whether a page holds an article depends on the page.
+        do {
+            let result = try await model.run(CommandInvocation(.readerToggle))
+            say("  · reader.toggle: \(result.text)")
+        } catch {
+            say("  · reader.toggle failed: \(error)")
+        }
     }
 
     /// Downloads EasyList and EasyPrivacy, has WebKit compile them, and turns blocking off and on for a site.

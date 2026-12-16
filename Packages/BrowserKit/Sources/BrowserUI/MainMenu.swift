@@ -49,6 +49,7 @@ enum MainMenu {
             item("Swap Split Sides", #selector(BrowserWindowController.swapSplitView(_:))),
             .separator(),
             item("Reload Page", #selector(BrowserWindowController.reloadPage(_:)), "r"),
+            item("Reader Mode", #selector(BrowserWindowController.toggleReaderMode(_:)), "r", [.command, .shift]),
             .separator(),
             item("Zoom In", #selector(BrowserWindowController.zoomInPage(_:)), "+"),
             item("Zoom Out", #selector(BrowserWindowController.zoomOutPage(_:)), "-"),
