@@ -22,6 +22,9 @@ extension CommandID {
     public static let favoritesToggle: CommandID = "favorites.toggle"
     public static let favoritesList: CommandID = "favorites.list"
     public static let favoritesOpen: CommandID = "favorites.open"
+    // History
+    public static let historySearch: CommandID = "history.search"
+    public static let historyClear: CommandID = "history.clear"
     // Window
     public static let sidebarToggle: CommandID = "sidebar.toggle"
     public static let sidebarSwitchSide: CommandID = "sidebar.switchSide"
@@ -98,6 +101,14 @@ extension CommandCatalog {
         .init(.favoritesList, title: "List Favorites", summary: "Lists the favorites of the active profile.", symbol: "star", showsInCommandBar: false),
         .init(.favoritesOpen, title: "Open Favorite", summary: "Opens a favorite by id, or switches to its tab.",
               keywords: ["bookmark"], arguments: [.init("id", summary: "The favorite id.")], symbol: "star.fill"),
+        // History
+        .init(.historySearch, title: "Search History", summary: "Pages visited in the active profile, best matches first, as JSON. Empty text gives the most recent.",
+              keywords: ["visited", "recent"],
+              arguments: [.init("query", required: false, summary: "Text to look for in titles and addresses."),
+                          .init("limit", .integer, required: false, summary: "How many pages, up to 100. Default: 20.")],
+              symbol: "clock", showsInCommandBar: false),
+        .init(.historyClear, title: "Clear History", summary: "Forgets every page visited in the active profile.",
+              keywords: ["delete", "erase", "forget", "privacy"], symbol: "clock.badge.xmark", availableToAgents: false),
         // Window
         .init(.sidebarToggle, title: "Toggle Sidebar", summary: "Shows or hides the sidebar.", keywords: ["hide", "show", "focus"],
               symbol: "sidebar.left", availableToAgents: false),

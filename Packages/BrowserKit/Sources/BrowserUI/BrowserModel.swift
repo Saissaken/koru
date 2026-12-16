@@ -285,7 +285,8 @@ public final class BrowserModel {
     public func dismissCommandBar() { commandBar = nil }
 
     public func suggestions(for text: String) -> [CommandSuggestion] {
-        CommandBarSearch.suggestions(for: text, tabs: tabs.tabs, excluding: tabs.selectedID, commands: commandEntries)
+        CommandBarSearch.suggestions(for: text, tabs: tabs.tabs, excluding: tabs.selectedID, commands: commandEntries,
+                                      history: session.history)
     }
 
     public func perform(_ suggestion: CommandSuggestion) {
@@ -294,7 +295,7 @@ public final class BrowserModel {
         switch suggestion {
         case .switchToTab(let id, _, _):
             select(id)
-        case .open(let url):
+        case .open(let url), .history(let url, _):
             session.open(url, inNewTab: newTab)
         case .search(let query):
             if let url = settings.searchEngine.url(for: query) { session.open(url, inNewTab: newTab) }

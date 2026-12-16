@@ -23,7 +23,14 @@ Every feature is also a set of [commands](COMMANDS.md).
 - ⌘T opens it for a new tab, ⌘L for the current one (prefilled with the address).
 - It opens addresses, searches the web, switches to open tabs and runs every command.
 - No blank tab is created until you pick something.
+- It also finds pages you visited before (history), leaving out the ones already open.
 - Ranking: [COMMANDS.md › Command bar](COMMANDS.md#command-bar-t).
+
+## History
+
+- Each profile keeps the pages it visited (web pages only) in `History.json`, on this Mac only.
+- Up to 5,000 pages, most recent first; a reload within 30 seconds isn't another visit.
+- ⌘T "Clear History" forgets them. Agents can search history (`history.search`) but not clear it.
 
 ## Tabs and hibernation
 

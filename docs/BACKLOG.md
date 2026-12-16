@@ -15,7 +15,6 @@ adds, because everything must work from the command bar and for agents
 ## Next
 
 5. **ChatGPT.** Needs a remote MCP endpoint; maybe through a tunnel the user turns on.
-6. **History.** Searchable from the command bar. Commands: `history.search`, `history.clear`.
 
 ## Later
 
@@ -30,6 +29,7 @@ adds, because everything must work from the command bar and for agents
 
 ## Done
 
+- History per profile, in ⌘T, `history.search`, `history.clear`.
 - Every action is a command, in ⌘T ([COMMANDS.md](COMMANDS.md)).
 - MCP server, `koru` command line, Connect Claude / Claude Code / Codex, background agent
   tabs with Follow and Stop, `page.read`.
