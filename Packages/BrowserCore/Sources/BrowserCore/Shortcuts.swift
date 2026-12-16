@@ -262,7 +262,7 @@ public struct Shortcuts: Hashable, Codable, Sendable {
     public func problem(adding chord: KeyChord, to invocation: CommandInvocation) -> ShortcutError? {
         if let use = Self.reserved[chord] { return .reserved(chord, use) }
         if !chord.hasEnoughModifiers { return .needsModifier(chord) }
-        if let other = invocation(for: chord), other != invocation { return .conflict(chord, other) }
+        if let other = self.invocation(for: chord), other != invocation { return .conflict(chord, other) }
         return nil
     }
 

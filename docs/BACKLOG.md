@@ -66,6 +66,8 @@ together.
 
 ## Done
 
+- Keyboard shortcuts for every command: Settings › Keyboard Shortcuts, `shortcuts.list`,
+  `shortcuts.set`, `shortcuts.remove`, `shortcuts.reset`, `shortcuts.show`.
 - Liquid Glass: built with the macOS 26 SDK, glass command bar, Settings back and forward.
 - Design guide ([DESIGN.md](DESIGN.md)) and how Arc, Dia, Zen and Safari do it ([research/BROWSERS.md](research/BROWSERS.md)).
 - Window without a title bar: window buttons in the sidebar's top row on either side, New Tab

@@ -24,9 +24,24 @@ Every feature is also a set of [commands](COMMANDS.md).
 - Laid out like System Settings: a sidebar of panes with colored icons and a search field, and a
   scrolling grouped form, so every pane fits on small screens. The window resizes and remembers
   its size.
-- Panes: General (search engine), Appearance, Profiles, Performance, Features, Agents, Updates.
+- Panes: General (search engine), Appearance, Keyboard Shortcuts, Profiles, Performance, Features, Agents, Updates.
 - ⌘, opens it; `settings.open pane=agents` (or ⌘T **Settings**) jumps to a pane.
 - Back and forward in the toolbar (⌘[ and ⌘]) move through the panes you visited.
+
+## Keyboard shortcuts
+
+- Every shortcut runs a command, so any command can have keys: one, several or none.
+- Settings › Keyboard Shortcuts lists every command with its keys and a filter (by name or by
+  key, like `⌘R`). **+** records a key; hovering a key shows its remove button; the arrow resets
+  one command; **Reset All Shortcuts…** goes back to the defaults.
+- Commands with a choice get a line per choice: Tab 1–9, Profile 1–9, each profile by name,
+  each favorite, each feature, each search engine.
+- One key runs one command. A key already in use asks before moving it. Keys macOS and the Edit
+  menu use (⌘Q, ⌘C, ⌘V, ⌘Z…) can't be taken, and a key needs ⌘ or ⌃ (F1–F20 work alone).
+- Defaults are the usual Mac browser keys (⌘T, ⌘L, ⌘W, ⇧⌘T, ⌘R, ⌘[, ⌘], ⌃⇥, ⌘1–⌘9, ⌃1–⌃9…).
+- Menus show each command's first key, and ⌘T shows it beside each command.
+- Agents and scripts: `shortcuts.list`, `shortcuts.set`, `shortcuts.remove`, `shortcuts.reset`
+  ([COMMANDS.md](COMMANDS.md#keyboard-shortcuts)). Saved in `Shortcuts.json`, only what changed.
 
 ## Look
 

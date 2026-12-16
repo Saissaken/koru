@@ -13,6 +13,7 @@ public final class BrowserWindowController: NSWindowController, NSWindowDelegate
     /// Where AppKit puts each window button, before we move them into a right-hand sidebar.
     private var defaultButtonX: [CGFloat] = []
     private var buttonObservers: [NSObjectProtocol] = []
+    private var keyMonitor: Any?
 
     public init(model: BrowserModel) {
         self.model = model
@@ -40,7 +41,29 @@ public final class BrowserWindowController: NSWindowController, NSWindowDelegate
         observeWindowButtons()
         updateWindowButtons()
         registerCommands()
+        listenForShortcuts()
         if model.tabs.isEmpty { model.newTab() }
+    }
+
+    /// Runs the command a key press is bound to, before the page or a field sees the key.
+    /// Menus show the same keys; this also covers commands without a menu item and extra keys.
+    private func listenForShortcuts() {
+        keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+            let handled = MainActor.assumeIsolated { self?.runShortcut(for: event) ?? false }
+            return handled ? nil : event
+        }
+    }
+
+    private func runShortcut(for event: NSEvent) -> Bool {
+        guard let window, event.window === window, window.attachedSheet == nil,
+              let chord = KeyChord(event: event), let invocation = model.shortcuts.invocation(for: chord)
+        else { return false }
+        if invocation.id == .tabsClose, model.tabs.isEmpty {
+            window.performClose(nil)
+        } else {
+            model.perform(invocation)
+        }
+        return true
     }
 
     @available(*, unavailable)
@@ -108,7 +131,7 @@ public final class BrowserWindowController: NSWindowController, NSWindowDelegate
         if model.tabs.isEmpty { window?.performClose(sender) } else { run(.tabsClose) }
     }
     @objc public func reopenClosedTab(_ sender: Any?) { run(.tabsReopen) }
-    @objc public func focusAddressBar(_ sender: Any?) { model.openCommandBar(.currentTab) }
+    @objc public func focusAddressBar(_ sender: Any?) { run(.tabsEditAddress) }
     @objc public func toggleBrowserSidebar(_ sender: Any?) { run(.sidebarToggle) }
     @objc public func reloadPage(_ sender: Any?) { run(.pageReload) }
     @objc public func goBackPage(_ sender: Any?) { run(.pageBack) }
@@ -118,7 +141,9 @@ public final class BrowserWindowController: NSWindowController, NSWindowDelegate
     @objc public func actualSizePage(_ sender: Any?) { run(.pageActualSize) }
     @objc public func selectNextTab(_ sender: Any?) { run(.tabsNext) }
     @objc public func selectPreviousTab(_ sender: Any?) { run(.tabsPrevious) }
-    @objc public func selectTabByPosition(_ sender: NSMenuItem) { model.select(position: sender.tag) }
+    @objc public func selectTabByPosition(_ sender: NSMenuItem) {
+        model.perform(CommandInvocation(.tabsSelectPosition, ["position": .integer(sender.tag + 1)]))
+    }
 
     @objc public func toggleFavorite(_ sender: Any?) { run(.favoritesToggle) }
     @objc public func openSplitView(_ sender: Any?) { run(.splitOpen) }
@@ -127,7 +152,9 @@ public final class BrowserWindowController: NSWindowController, NSWindowDelegate
     @objc public func swapSplitView(_ sender: Any?) { run(.splitSwap) }
     @objc public func focusOtherSplitSide(_ sender: Any?) { run(.splitFocusOther) }
     @objc public func newProfile(_ sender: Any?) { run(.profilesNew) }
-    @objc public func switchProfileByPosition(_ sender: NSMenuItem) { model.switchProfile(position: sender.tag) }
+    @objc public func switchProfileByPosition(_ sender: NSMenuItem) {
+        model.perform(CommandInvocation(.profilesSwitchPosition, ["position": .integer(sender.tag + 1)]))
+    }
     @objc public func exportProfile(_ sender: Any?) { run(.profilesExport) }
     @objc public func importProfile(_ sender: Any?) { run(.profilesImport) }
 

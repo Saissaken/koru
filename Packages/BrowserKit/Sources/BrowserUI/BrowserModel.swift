@@ -48,6 +48,17 @@ public final class BrowserModel {
         didSet { if siteRules != oldValue { try? siteRulesStore.save(siteRules) } }
     }
     @ObservationIgnored private let siteRulesStore: JSONFileStore<SiteProfileRules>
+    /// Keyboard shortcuts: Koru's defaults with the user's changes.
+    public internal(set) var shortcuts: Shortcuts {
+        didSet {
+            guard shortcuts != oldValue else { return }
+            try? shortcutsStore.save(shortcuts)
+            shortcutsDidChange?(shortcuts)
+        }
+    }
+    @ObservationIgnored private let shortcutsStore: JSONFileStore<Shortcuts>
+    /// Called when shortcuts change, so the menus can show the new keys.
+    @ObservationIgnored var shortcutsDidChange: (@MainActor (Shortcuts) -> Void)?
 
     /// Every download, newest first, for the panel and `downloads.list`.
     public internal(set) var downloads = DownloadList()
@@ -82,6 +93,8 @@ public final class BrowserModel {
         downloadManager = DownloadManager(list: pastDownloads, folder: downloadsFolder)
         siteRulesStore = JSONFileStore(url: storageDirectory.appendingPathComponent("SiteProfileRules.json"))
         siteRules = siteRulesStore.load() ?? SiteProfileRules()
+        shortcutsStore = JSONFileStore(url: storageDirectory.appendingPathComponent("Shortcuts.json"))
+        shortcuts = shortcutsStore.load() ?? Shortcuts()
         let loaded = profilesStore.load()
         profiles = loaded ?? ProfileList()
         if loaded == nil {
