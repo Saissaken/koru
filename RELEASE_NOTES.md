@@ -7,6 +7,16 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 81
+_2026-12-16_
+
+- Improved: The weekly benchmarks now compare Koru with 13 browsers, Firefox, Edge, Brave, Arc, Orion and more.
+- Improved: Commands from ⌘T say what they did, errors explain themselves instead of beeping, and error pages look like the rest of macOS.
+- Improved: Menus show only what you can do now and profiles by name, Help searches the menus, and the Dock menu opens a new tab or switches profile.
+- New: Summarize, translate and ask about any page with Apple Intelligence, on your Mac. Nothing is sent anywhere. Try ⌘T › Summarize Page.
+- New: Type a question in ⌘T, like "what does it cost?", to ask the page.
+- Improved: Settings look and read more like System Settings, with clearer labels, shortcuts grouped by area and a VoiceOver name for every button.
+
 ## 79
 _2026-12-16_
 
