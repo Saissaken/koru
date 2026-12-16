@@ -54,7 +54,7 @@ import Testing
     }
 
     @Test func longTextIsCutToFitAnAddress() {
-        for text in [String(repeating: "a", count: 20_000), String(repeating: "ñ€", count: 5_000)] {
+        for text in [String(repeating: "a", count: 20_000), String(repeating: "\u{00F1}\u{20AC}", count: 5_000)] {
             let feedback = Feedback(kind: .bug, title: "Long", details: text, environment: environment)
             let url = feedback.url
             #expect(url.absoluteString.utf8.count <= Feedback.maxURLLength)
