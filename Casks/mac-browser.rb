@@ -7,6 +7,8 @@ cask "mac-browser" do
   desc "Fast, minimal browser for Mac built on WebKit"
   homepage "https://github.com/Saissaken/mac-browser"
 
+  conflicts_with cask: "mac-browser@nightly"
+
   depends_on macos: ">= :sequoia"
 
   app "MacBrowser.app"
