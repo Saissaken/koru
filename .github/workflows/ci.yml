@@ -96,6 +96,16 @@ jobs:
           mkdir -p screenshots
           find ~/Library/Containers -path '*SmokeScreenshots/*.png' -exec cp {} screenshots/ \; 2>/dev/null || true
           ls -l screenshots
+          # Small copies in the log too, for reviewers who can't download artifacts.
+          for f in screenshots/*.png; do
+            [ -f "$f" ] || continue
+            sips -Z 1000 -s format jpeg -s formatOptions 70 "$f" --out "${f%.png}.jpg" >/dev/null
+            echo "::group::$(basename "${f%.png}").jpg base64"
+            echo "BEGIN-SCREENSHOT $(basename "${f%.png}")"
+            base64 -i "${f%.png}.jpg" | fold -w 2000
+            echo "END-SCREENSHOT"
+            echo "::endgroup::"
+          done
       - name: Upload screenshots
         if: always()
         uses: actions/upload-artifact@v7
