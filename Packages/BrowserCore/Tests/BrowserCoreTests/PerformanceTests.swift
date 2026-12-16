@@ -83,6 +83,10 @@ import Testing
         // A wildly different runner is clamped, so it can't hide everything.
         let wild = PerformanceComparison(report: report(("core.calibration", 100, .milliseconds)), baseline: baseline)
         #expect(wild.machineFactor == 3)
+
+        // A faster calibration never tightens the baselines.
+        let faster = PerformanceComparison(report: report(("core.calibration", 5, .milliseconds), ("flow", 140, .milliseconds)), baseline: baseline)
+        #expect(faster.machineFactor == 1 && faster.rows[1].status == .ok)
     }
 
     @Test func calibrationWorkRuns() {

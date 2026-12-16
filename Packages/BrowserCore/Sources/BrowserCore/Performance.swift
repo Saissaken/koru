@@ -142,8 +142,9 @@ public struct PerformanceComparison: Sendable, Equatable {
         let factor = calibration.flatMap { current in
             reference.flatMap { $0.median > 0 ? current.median / $0.median : nil }
         } ?? 1
-        // A runner several times faster or slower is a broken measurement, not a fast machine.
-        let machine = Swift.min(Swift.max(factor, 1.0 / 3), 3)
+        // Baselines only ever get looser: a calibration that ran fast doesn't mean the UI and WebKit
+        // will (it misled by 0.6× on macOS runners), and a runner 3× slower is a broken one.
+        let machine = Swift.min(Swift.max(factor, 1), 3)
         machineFactor = machine
 
         rows = report.metrics.map { metric in
