@@ -33,6 +33,32 @@ permissions:
   contents: write
 
 jobs:
+  # There are only a few macOS runners. A nightly shouldn't queue behind pull request builds, so
+  # this cancels the ones still waiting for a runner; the merge bot starts their CI again once
+  # the nightly has its runner.
+  make-room:
+    if: ${{ !inputs.promote }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Cancel pull request builds waiting for a macOS runner
+        run: |
+          for status in queued in_progress; do
+            gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?status=$status&per_page=50" \
+              --jq '.workflow_runs[] | select(.head_branch != "main") | .id'
+          done | while read -r run; do
+            waiting=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/jobs" \
+              --jq '[.jobs[] | select(.name == "Build app (macOS)" and .status == "queued")] | length')
+            if [ "$waiting" != "0" ]; then
+              echo "Cancel CI run $run: its macOS build is still waiting for a runner."
+              gh api -X POST "repos/$GITHUB_REPOSITORY/actions/runs/$run/cancel" || true
+            fi
+          done
+
   build:
     if: ${{ !inputs.promote }}
     runs-on: macos-26

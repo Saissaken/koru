@@ -53,8 +53,12 @@ def act(what, *args, **kwargs):
 
 
 def checks(sha):
+    """The latest run of each check on a commit: a re-run replaces the cancelled or failed one."""
     runs = api(f"commits/{sha}/check-runs?per_page=100")["check_runs"]
-    return [(r["name"], r["status"], r["conclusion"]) for r in runs]
+    latest = {}
+    for run in sorted(runs, key=lambda r: r["id"]):
+        latest[run["name"]] = run
+    return [(r["name"], r["status"], r["conclusion"]) for r in latest.values()]
 
 
 def main_is_red():
@@ -65,6 +69,16 @@ def main_is_red():
         if finished and finished[0]["conclusion"] == "failure":
             print(f"Main is red: {workflow} failed ({finished[0]['html_url']}).")
             return True
+    return False
+
+
+def release_waiting():
+    """A nightly is waiting for a macOS runner: it comes first, so CI for pull requests waits."""
+    for status in ("queued", "in_progress"):
+        for run in api(f"actions/workflows/release.yml/runs?status={status}&per_page=5")["workflow_runs"]:
+            jobs = api(f"actions/runs/{run['id']}/jobs")["jobs"]
+            if any(job["name"] == "build" and job["status"] in ("queued", "waiting") for job in jobs) or not jobs:
+                return True
     return False
 
 
@@ -82,6 +96,8 @@ def state(pr):
     runs = checks(sha)
     if not runs or any(status != "completed" for _, status, _ in runs):
         return "running"
+    if any(conclusion == "cancelled" for _, _, conclusion in runs):
+        return "untested"  # A release took its macOS runner (release.yml cancels queued PR builds).
     if any(conclusion not in OK for _, _, conclusion in runs):
         return "failed"
     if changes_mac(number) and not any(name == MAC_CHECK and c == "success" for name, _, c in runs):
@@ -181,6 +197,7 @@ def main():
         main_red = False
     merged = 0
     candidates = []
+    waiting = None
     prs = api("pulls?state=open&sort=created&direction=asc&per_page=100")
     for pr in prs:
         number, ref = pr["number"], pr["head"]["ref"]
@@ -192,6 +209,11 @@ def main():
         current = state(pr)
         print(f"#{number} {pr['title']}: {current}")
         if current == "untested":
+            if waiting is None:
+                waiting = release_waiting()
+            if waiting:
+                print(f"#{number}: CI waits until the nightly has its macOS runner.")
+                continue
             act(f"Run CI with the macOS build on {ref}", "actions/workflows/ci.yml/dispatches", "POST", ref=ref)
         elif current == "green":
             candidates.append(pr)
