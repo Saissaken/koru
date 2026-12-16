@@ -22,7 +22,8 @@ public final class BrowserWindowController: NSWindowController, NSWindowDelegate
         )
         window.titlebarAppearsTransparent = true
         window.titleVisibility = .hidden
-        window.isMovableByWindowBackground = true
+        // Only the strip at the top moves the window, so dragging tabs, favorites and profiles reorders them.
+        window.isMovableByWindowBackground = false
         window.minSize = NSSize(width: 520, height: 360)
         window.tabbingMode = .disallowed
         window.contentView = layout

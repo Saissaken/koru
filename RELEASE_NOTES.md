@@ -6,6 +6,8 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+- New: Drag tabs, favorites and profiles in the sidebar to reorder them, with a light tap on the trackpad.
+- Fixed: Clicking a favorite no longer shows its tab twice; the tab lives in the favorite.
 - New: Ad blocker, on by default. If a site breaks, ⌘T "Block or Allow Ads on This Site".
 - Improved: Settings look like System Settings, with a sidebar and search, and fit on any screen.
 - Fixed: Koru 0.1.0 could fail to open on some Macs.

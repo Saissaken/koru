@@ -73,6 +73,13 @@ public struct ProfileList: Codable, Sendable, Equatable {
         if profiles[i].name.trimmingCharacters(in: .whitespaces).isEmpty { profiles[i].name = suggestedName() }
     }
 
+    /// Moves a profile to a new position; ⌃1…⌃9 follow the new order.
+    public mutating func move(_ id: Profile.ID, to destination: Int) {
+        guard let from = profiles.firstIndex(where: { $0.id == id }) else { return }
+        let profile = profiles.remove(at: from)
+        profiles.insert(profile, at: min(max(destination, 0), profiles.endIndex))
+    }
+
     /// Removes a profile. The last one can't be removed.
     @discardableResult
     public mutating func remove(_ id: Profile.ID) -> Profile? {
@@ -138,7 +145,9 @@ public struct ProfileBackup: Codable, Sendable, Equatable {
         if let selected = tabs.selectedID.flatMap(tabs.index(of:)), list.tabs.indices.contains(selected) {
             list.select(list.tabs[selected].id, at: tabs.tabs[selected].lastActiveAt)
         }
-        let favorites = (library?.favorites ?? []).map { Favorite(url: $0.url, title: $0.title) }
+        // Old tab ids become new ones, so each favorite keeps its own tab.
+        let newIDs = Dictionary(zip(tabs.tabs.map(\.id), list.tabs.map(\.id)), uniquingKeysWith: { first, _ in first })
+        let favorites = (library?.favorites ?? []).map { Favorite(url: $0.url, title: $0.title, tabID: $0.tabID.flatMap { newIDs[$0] }) }
         return (newProfile, list, ProfileLibrary(favorites: favorites))
     }
 }

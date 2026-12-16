@@ -34,6 +34,7 @@ adds, because everything must work from the command bar and for agents
 
 ## Done
 
+- Drag to reorder tabs, favorites and profiles, with trackpad feedback; favorites own their tab (`tabs.move`, `favorites.move`, `profiles.move`).
 - Every action is a command, in ⌘T ([COMMANDS.md](COMMANDS.md)).
 - MCP server, `koru` command line, Connect Claude / Claude Code / Codex, background agent
   tabs with Follow and Stop, `page.read`.

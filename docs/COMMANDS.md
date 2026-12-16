@@ -145,6 +145,7 @@ background too.
 | `tabs.next` | | Next tab |
 | `tabs.previous` | | Previous tab |
 | `tabs.copyLink` | | Copies the current address |
+| `tabs.move` | `id`, `index` | Moves a tab to a position in `tabs.list`; in the sidebar, drag it |
 | `page.reload` | | Reloads the page |
 | `page.back` | | Back |
 | `page.forward` | | Forward |
@@ -154,6 +155,7 @@ background too.
 | `favorites.toggle` | | Adds or removes the current site |
 | `favorites.list` | | Favorites as JSON (agents) |
 | `favorites.open` | `id` | Opens a favorite |
+| `favorites.move` | `id`, `index` | Moves a favorite to a position; in the sidebar, drag it |
 | `sidebar.toggle` | | Shows or hides the sidebar |
 | `sidebar.switchSide` | | Moves the sidebar left or right |
 | `split.open` | `id?` | Shows the current tab beside another (the last used by default) |
@@ -165,6 +167,7 @@ background too.
 | `profiles.new` | `name?` | Creates a profile and switches to it |
 | `profiles.export` | | Saves a backup of the active profile |
 | `profiles.import` | | Adds a profile from a backup |
+| `profiles.move` | `profile`, `index` | Moves a profile to a position; ⌃1…⌃9 follow; in the sidebar, drag it |
 | `settings.open` | `pane?` | Opens Settings, optionally at `general`, `appearance`, `profiles`, `performance`, `features`, `agents` or `updates` |
 | `settings.searchEngine` | `engine` | `google` or `duckduckgo` |
 | `settings.hibernation` | `minutes` | Minutes before tabs sleep: 0, 5, 15, 30, 60 |

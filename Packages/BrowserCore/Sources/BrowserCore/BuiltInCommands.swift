@@ -11,6 +11,7 @@ extension CommandID {
     public static let tabsNext: CommandID = "tabs.next"
     public static let tabsPrevious: CommandID = "tabs.previous"
     public static let tabsCopyLink: CommandID = "tabs.copyLink"
+    public static let tabsMove: CommandID = "tabs.move"
     // Page
     public static let pageReload: CommandID = "page.reload"
     public static let pageBack: CommandID = "page.back"
@@ -22,6 +23,7 @@ extension CommandID {
     public static let favoritesToggle: CommandID = "favorites.toggle"
     public static let favoritesList: CommandID = "favorites.list"
     public static let favoritesOpen: CommandID = "favorites.open"
+    public static let favoritesMove: CommandID = "favorites.move"
     // Window
     public static let sidebarToggle: CommandID = "sidebar.toggle"
     public static let sidebarSwitchSide: CommandID = "sidebar.switchSide"
@@ -36,6 +38,7 @@ extension CommandID {
     public static let profilesNew: CommandID = "profiles.new"
     public static let profilesExport: CommandID = "profiles.export"
     public static let profilesImport: CommandID = "profiles.import"
+    public static let profilesMove: CommandID = "profiles.move"
     // Settings
     public static let settingsOpen: CommandID = "settings.open"
     public static let settingsSearchEngine: CommandID = "settings.searchEngine"
@@ -90,6 +93,10 @@ extension CommandCatalog {
         .init(.tabsNext, title: "Next Tab", summary: "Switches to the tab below.", symbol: "chevron.down", availableToAgents: false),
         .init(.tabsPrevious, title: "Previous Tab", summary: "Switches to the tab above.", symbol: "chevron.up", availableToAgents: false),
         .init(.tabsCopyLink, title: "Copy Link", summary: "Copies the current page's address.", keywords: ["url", "share"], symbol: "link"),
+        .init(.tabsMove, title: "Move Tab", summary: "Moves a tab to a position in tabs.list, counted from 0. In the sidebar, drag it.",
+              keywords: ["reorder", "drag", "order"],
+              arguments: [.init("id", summary: "The tab id."), .init("index", .integer, summary: "The new position, from 0.")],
+              symbol: "arrow.up.arrow.down", showsInCommandBar: false),
         // Page
         .init(.pageReload, title: "Reload Page", summary: "Reloads the current page.", keywords: ["refresh"], symbol: "arrow.clockwise"),
         .init(.pageBack, title: "Back", summary: "Goes back in the current tab.", symbol: "chevron.left"),
@@ -103,6 +110,10 @@ extension CommandCatalog {
         .init(.favoritesList, title: "List Favorites", summary: "Lists the favorites of the active profile.", symbol: "star", showsInCommandBar: false),
         .init(.favoritesOpen, title: "Open Favorite", summary: "Opens a favorite by id, or switches to its tab.",
               keywords: ["bookmark"], arguments: [.init("id", summary: "The favorite id.")], symbol: "star.fill"),
+        .init(.favoritesMove, title: "Move Favorite", summary: "Moves a favorite to a position in favorites.list, counted from 0. In the sidebar, drag it.",
+              keywords: ["reorder", "drag", "order"],
+              arguments: [.init("id", summary: "The favorite id."), .init("index", .integer, summary: "The new position, from 0.")],
+              symbol: "arrow.left.arrow.right", showsInCommandBar: false),
         // Window
         .init(.sidebarToggle, title: "Toggle Sidebar", summary: "Shows or hides the sidebar.", keywords: ["hide", "show", "focus"],
               symbol: "sidebar.left", availableToAgents: false),
@@ -130,6 +141,10 @@ extension CommandCatalog {
               keywords: ["backup", "save"], symbol: "square.and.arrow.up", availableToAgents: false),
         .init(.profilesImport, title: "Import Profile…", summary: "Adds a profile from a backup file.", keywords: ["backup", "restore"],
               symbol: "square.and.arrow.down", availableToAgents: false),
+        .init(.profilesMove, title: "Move Profile", summary: "Moves a profile, by id or name, to a position counted from 0; ⌃1…⌃9 follow. In the sidebar, drag it.",
+              keywords: ["reorder", "drag", "order"],
+              arguments: [.init("profile", summary: "The profile id or name."), .init("index", .integer, summary: "The new position, from 0.")],
+              symbol: "arrow.left.arrow.right", showsInCommandBar: false),
         // Settings
         .init(.settingsOpen, title: "Settings", summary: "Opens Settings, optionally at one pane.", keywords: ["preferences", "options"],
               arguments: [.init("pane", required: false, summary: "general, appearance, profiles, performance, features, agents or updates.")],

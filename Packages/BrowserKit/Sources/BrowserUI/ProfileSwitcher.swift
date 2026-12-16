@@ -4,16 +4,24 @@ import SwiftUI
 /// Profile icons at the foot of the sidebar. Click to switch, ⌃1…⌃9 from the keyboard.
 struct ProfileSwitcher: View {
     let model: BrowserModel
+    @State private var reorder = ReorderState<Profile.ID>()
 
     var body: some View {
+        let order = model.profiles.profiles.map(\.id)
         HStack(spacing: 4) {
-            ForEach(Array(model.profiles.profiles.enumerated()), id: \.element.id) { index, profile in
-                ProfileButton(
-                    profile: profile,
-                    shortcut: index < 9 ? index + 1 : nil,
-                    isActive: profile.id == model.profiles.activeID
-                ) { model.switchProfile(to: profile.id) }
+            HStack(spacing: 4) {
+                ForEach(Array(model.profiles.profiles.enumerated()), id: \.element.id) { index, profile in
+                    ProfileButton(
+                        profile: profile,
+                        shortcut: index < 9 ? index + 1 : nil,
+                        isActive: profile.id == model.profiles.activeID
+                    ) { model.switchProfile(to: profile.id) }
+                    .reorderable(profile.id, in: order, state: reorder, space: "profiles") { id, index in
+                        model.moveProfile(id, to: index)
+                    }
+                }
             }
+            .coordinateSpace(.named("profiles"))
             Spacer(minLength: 0)
             ProfileButton(symbol: "plus", help: String(localized: "New Profile")) { model.addProfile() }
         }
@@ -41,18 +49,20 @@ private struct ProfileButton: View {
     }
 
     var body: some View {
-        Button(action: action) {
-            Image(systemName: isActive ? filled(symbol) : symbol)
-                .font(.system(size: 13, weight: isActive ? .semibold : .regular))
-                .foregroundStyle(isActive ? .primary : .secondary)
-                .frame(width: 28, height: 26)
-                .background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(.primary.opacity(isActive ? 0.1 : (hovering ? 0.06 : 0))))
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .help(help)
-        .onHover { hovering = $0 }
-        .accessibilityLabel(help)
+        // A tap, not a Button, so letting go after a drag doesn't switch profile.
+        Image(systemName: isActive ? filled(symbol) : symbol)
+            .font(.system(size: 13, weight: isActive ? .semibold : .regular))
+            .foregroundStyle(isActive ? .primary : .secondary)
+            .frame(width: 28, height: 26)
+            .background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(.primary.opacity(isActive ? 0.1 : (hovering ? 0.06 : 0))))
+            .contentShape(Rectangle())
+            .onTapGesture(perform: action)
+            .help(help)
+            .onHover { hovering = $0 }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(help)
+            .accessibilityAddTraits(isActive ? [.isButton, .isSelected] : .isButton)
+            .accessibilityAction(perform: action)
     }
 
     private func filled(_ symbol: String) -> String {
