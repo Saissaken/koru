@@ -107,9 +107,12 @@ jobs:
             sleep $((attempt * 5))
           done
           echo "::warning::Couldn't commit the results; they're in the browser-bench artifact."
+      # Needs Settings › Pages › Source: GitHub Actions, once. Until then the results still land in the docs.
       - uses: actions/configure-pages@v5
+        continue-on-error: true
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
       - id: deploy
         uses: actions/deploy-pages@v4
+        continue-on-error: true
