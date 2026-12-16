@@ -18,12 +18,14 @@ final class BrowserLayoutView: NSView {
     private let sidebar: NSHostingView<SidebarView>
     private let card = NSView()
     private let emptyState = NSHostingView(rootView: EmptyPageView())
+    private let commandBar: NSHostingView<CommandBarOverlay>
     private weak var hostedWebView: NSView?
     private var layoutConstraints: [NSLayoutConstraint] = []
 
     init(model: BrowserModel) {
         self.model = model
         sidebar = NSHostingView(rootView: SidebarView(model: model))
+        commandBar = NSHostingView(rootView: CommandBarOverlay(model: model))
         super.init(frame: .zero)
 
         background.material = .sidebar
@@ -36,7 +38,8 @@ final class BrowserLayoutView: NSView {
         card.layer?.borderColor = NSColor.separatorColor.cgColor
 
         sidebar.sizingOptions = []
-        for view in [background, sidebar, card] as [NSView] {
+        commandBar.sizingOptions = []
+        for view in [background, sidebar, card, commandBar] as [NSView] {
             view.translatesAutoresizingMaskIntoConstraints = false
             addSubview(view)
         }
@@ -50,6 +53,10 @@ final class BrowserLayoutView: NSView {
             sidebar.topAnchor.constraint(equalTo: topAnchor),
             sidebar.bottomAnchor.constraint(equalTo: bottomAnchor),
             sidebar.widthAnchor.constraint(equalToConstant: Self.sidebarWidth),
+            commandBar.leadingAnchor.constraint(equalTo: leadingAnchor),
+            commandBar.trailingAnchor.constraint(equalTo: trailingAnchor),
+            commandBar.topAnchor.constraint(equalTo: topAnchor),
+            commandBar.bottomAnchor.constraint(equalTo: bottomAnchor),
         ])
         track()
     }
@@ -62,6 +69,7 @@ final class BrowserLayoutView: NSView {
         withObservationTracking {
             applyLayout(settings: model.settings)
             showSelectedPage(model.tabs.selectedID)
+            showCommandBar(model.commandBar != nil)
         } onChange: {
             Task { @MainActor [weak self] in self?.track() }
         }
@@ -113,11 +121,17 @@ final class BrowserLayoutView: NSView {
         hostedWebView?.removeFromSuperview()
         if let webView {
             embed(webView, in: card)
-            // A blank tab keeps focus in the address field.
-            if let id, model.tabs.tab(id)?.url != nil { window?.makeFirstResponder(webView) }
+            if model.commandBar == nil { window?.makeFirstResponder(webView) }
         }
         hostedWebView = webView
         emptyState.isHidden = webView != nil
+    }
+
+    /// Hidden when closed so it never takes clicks meant for the page.
+    private func showCommandBar(_ open: Bool) {
+        guard commandBar.isHidden == open else { return }
+        commandBar.isHidden = !open
+        if !open, let webView = hostedWebView { window?.makeFirstResponder(webView) }
     }
 
     private func embed(_ view: NSView, in container: NSView) {

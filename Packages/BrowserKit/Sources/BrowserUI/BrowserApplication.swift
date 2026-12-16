@@ -46,8 +46,7 @@ public final class BrowserApplication: NSObject, NSApplicationDelegate {
     public func application(_ application: NSApplication, open urls: [URL]) {
         showMainWindow()
         for url in urls {
-            model?.newTab()
-            model?.go(to: url.absoluteString)
+            model?.openInNewTab(url)
         }
     }
 

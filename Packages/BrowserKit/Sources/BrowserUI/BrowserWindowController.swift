@@ -53,7 +53,7 @@ public final class BrowserWindowController: NSWindowController, NSWindowDelegate
         if model.tabs.isEmpty { window?.performClose(sender) } else { model.closeSelected() }
     }
     @objc public func reopenClosedTab(_ sender: Any?) { model.reopenClosedTab() }
-    @objc public func focusAddressBar(_ sender: Any?) { model.focusAddress() }
+    @objc public func focusAddressBar(_ sender: Any?) { model.openCommandBar(.currentTab) }
     @objc public func toggleBrowserSidebar(_ sender: Any?) {
         model.settings.isSidebarVisible.toggle()
     }
