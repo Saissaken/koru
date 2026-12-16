@@ -170,6 +170,8 @@ Every feature is also a set of [commands](COMMANDS.md).
 - Packages are checked like Chrome does: a .crx must be signed by its developer's key, and one
   from the Web Store also by the store's key, and its id must be the one asked for. Zips are
   read by Koru itself and refused if a name could escape the folder, or holds a link.
+- While no extension is on, pages run without an extension controller, so they load as fast as
+  before. Tabs opened or woken after the first install get it; reload older tabs to use it there.
 - Installed once, for every profile. Each profile has its own controller, so an extension's
   storage, sign-ins and data stay in that profile. Removing it deletes its data in every profile.
 - **Use** (`extensions.use`): ⌘T, type the extension's name, and its popup opens at the top of

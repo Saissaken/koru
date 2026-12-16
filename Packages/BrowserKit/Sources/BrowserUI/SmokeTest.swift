@@ -196,14 +196,15 @@ enum SmokeTest {
     }
 
     /// Downloads EasyList and EasyPrivacy, has WebKit compile them, and turns blocking off and on for a site.
-    /// Chrome extensions: built in, listed, and every new page runs with the profile's extension controller.
+    /// Chrome extensions: built in, listed, and free while none is installed.
     private static func checkExtensions(model: BrowserModel) async throws {
         try expect(model.features.contains { $0.id == "extensions" }, "Chrome extensions are built in")
         let list = try await model.run(CommandInvocation(.extensionsList)).text
         try expect(list.hasPrefix("["), "extensions.list answers with JSON (\(list.prefix(80)))")
         guard let tab = model.tabs.selectedID else { return try expect(false, "a tab is open") }
         let page = model.page(for: tab)
-        try expect(page.webView.configuration.webExtensionController != nil, "pages run with the profile's extension controller")
+        // With no extension installed, pages skip the controller: it costs page loads and memory.
+        try expect(page.webView.configuration.webExtensionController == nil, "pages skip the extension controller while none is installed")
         do {
             _ = try await model.run(CommandInvocation(.extensionsUse, ["extension": .string("nothing-installed")]))
             try expect(false, "extensions.use refuses an unknown extension")

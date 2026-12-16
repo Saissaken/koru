@@ -36,7 +36,10 @@ public final class ExtensionsFeature: BrowserFeature {
 
     // MARK: Pages
 
+    /// Pages get the profile's controller only while an extension is on: a controller costs every page load
+    /// time and memory even with nothing loaded. Tabs opened or woken after the first install get it.
     public func configure(_ configuration: WKWebViewConfiguration, profileID: Profile.ID) {
+        guard !state.installed.enabled.isEmpty else { return }
         configuration.webExtensionController = profile(profileID, store: configuration.websiteDataStore).controller
     }
 
