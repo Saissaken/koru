@@ -1,5 +1,6 @@
 import BrowserCore
 import Foundation
+import WebEngine
 import WebKit
 
 /// Developer tools: the console and network log for agents, caches, and responsive design mode.
