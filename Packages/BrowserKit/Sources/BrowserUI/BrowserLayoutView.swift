@@ -19,6 +19,7 @@ final class BrowserLayoutView: NSView {
     private let card = NSView()
     private let emptyState = NSHostingView(rootView: EmptyPageView())
     private let commandBar: NSHostingView<CommandBarOverlay>
+    private let whatsNew: NSHostingView<WhatsNewCard>
     private weak var hostedWebView: NSView?
     private var layoutConstraints: [NSLayoutConstraint] = []
 
@@ -26,6 +27,7 @@ final class BrowserLayoutView: NSView {
         self.model = model
         sidebar = NSHostingView(rootView: SidebarView(model: model))
         commandBar = NSHostingView(rootView: CommandBarOverlay(model: model))
+        whatsNew = NSHostingView(rootView: WhatsNewCard(model: model))
         super.init(frame: .zero)
 
         background.material = .sidebar
@@ -39,7 +41,7 @@ final class BrowserLayoutView: NSView {
 
         sidebar.sizingOptions = []
         commandBar.sizingOptions = []
-        for view in [background, sidebar, card, commandBar] as [NSView] {
+        for view in [background, sidebar, card, whatsNew, commandBar] as [NSView] {
             view.translatesAutoresizingMaskIntoConstraints = false
             addSubview(view)
         }
@@ -57,6 +59,9 @@ final class BrowserLayoutView: NSView {
             commandBar.trailingAnchor.constraint(equalTo: trailingAnchor),
             commandBar.topAnchor.constraint(equalTo: topAnchor),
             commandBar.bottomAnchor.constraint(equalTo: bottomAnchor),
+            // A small card in the page's corner, above the page and below the command bar.
+            whatsNew.trailingAnchor.constraint(equalTo: card.trailingAnchor, constant: -14),
+            whatsNew.bottomAnchor.constraint(equalTo: card.bottomAnchor, constant: -14),
         ])
         track()
     }
@@ -70,6 +75,7 @@ final class BrowserLayoutView: NSView {
             applyLayout(settings: model.settings)
             showSelectedPage(model.tabs.selectedID)
             showCommandBar(model.commandBar != nil)
+            whatsNew.isHidden = model.whatsNew.isEmpty
         } onChange: {
             Task { @MainActor [weak self] in self?.track() }
         }

@@ -9,6 +9,7 @@ settings:
     SWIFT_VERSION: "6.0"
     MARKETING_VERSION: "0.1.0"
     CURRENT_PROJECT_VERSION: "1"
+    KORU_CHANNEL: dev
     ENABLE_USER_SCRIPT_SANDBOXING: YES
     DEAD_CODE_STRIPPING: YES
 packages:
@@ -20,6 +21,9 @@ targets:
     platform: macOS
     sources:
       - App
+      # Shown in the app as "What's New" after an update.
+      - path: RELEASE_NOTES.md
+        buildPhase: resources
     dependencies:
       - package: BrowserKit
         product: BrowserUI
@@ -41,6 +45,8 @@ targets:
         CFBundleName: Koru
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        # nightly, stable or dev; set by the release workflow.
+        KoruChannel: $(KORU_CHANNEL)
         LSApplicationCategoryType: public.app-category.productivity
         LSMinimumSystemVersion: "15.4"
         NSPrincipalClass: NSApplication
