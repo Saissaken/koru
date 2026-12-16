@@ -50,8 +50,8 @@ From [ARCHITECTURE_REVIEW.md](ARCHITECTURE_REVIEW.md) (plans in its section 4) a
   core messages, more languages. Plan in [LOCALIZATION.md](LOCALIZATION.md#plan).
 - **Small fixes that touch no busy files:** AR-07, AR-14, AR-15, AR-16, AR-20, AR-23, AR-24,
   AR-26, duplications D1-D5 and D13.
-- **Security:** commit `Package.resolved` to pin Sparkle; fuzz tests for the filter list and MCP
-  parsers ([SECURITY_CHECKS.md](SECURITY_CHECKS.md)). Next in `IconDecoder`: screenshots' PDF.
+- **Security:** commit `Package.resolved` to pin Sparkle ([SECURITY_CHECKS.md](SECURITY_CHECKS.md)).
+  Next in `IconDecoder`: screenshots' PDF.
 - **Privacy, from [audits/PRIVACY_AUDIT.md](audits/PRIVACY_AUDIT.md):** a smoke check that
   tracking prevention is on (PA-10); say in Settings › Agents that Cloudflare sees remote-agent
   traffic (PA-06). New features it suggests wait for a yes, in the audit's Proposals section.

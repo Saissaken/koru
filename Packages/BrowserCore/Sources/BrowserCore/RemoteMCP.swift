@@ -107,6 +107,10 @@ public enum HTTPParser {
             return .invalid(HTTPResponse(status: 400))
         }
         var lines = head.components(separatedBy: "\r\n")
+        // A bare CR or LF, or a NUL, is read differently by other parsers (request smuggling): refuse it.
+        guard !lines.contains(where: { $0.unicodeScalars.contains { $0 == "\r" || $0 == "\n" || $0 == "\0" } }) else {
+            return .invalid(HTTPResponse(status: 400))
+        }
         let requestLine = lines.removeFirst().split(separator: " ", omittingEmptySubsequences: false)
         guard requestLine.count == 3, !requestLine[0].isEmpty, requestLine[1].hasPrefix("/"), requestLine[2].hasPrefix("HTTP/1.") else {
             return .invalid(HTTPResponse(status: 400))

@@ -288,16 +288,18 @@ public enum ErrorPage {
 
     /// Escapes text for HTML content and attributes.
     public static func escape(_ text: String) -> String {
+        // By scalar, not by Character: "<" can be part of a larger Character (after U+0600, before a
+        // combining mark) that isn't equal to "<", yet the HTML parser still reads a "<".
         var out = ""
-        out.reserveCapacity(text.count)
-        for character in text {
-            switch character {
+        out.reserveCapacity(text.utf8.count)
+        for scalar in text.unicodeScalars {
+            switch scalar {
             case "&": out += "&amp;"
             case "<": out += "&lt;"
             case ">": out += "&gt;"
             case "\"": out += "&quot;"
             case "'": out += "&#39;"
-            default: out.append(character)
+            default: out.unicodeScalars.append(scalar)
             }
         }
         return out

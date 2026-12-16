@@ -410,7 +410,9 @@ public enum FilterListConverter {
             return .exception([rule])
         }
 
-        guard let filter = Self.urlFilter(pattern) else { return .skip }
+        // Only anchors, wildcards and separators ("^", "*^", "|") match every address, like an empty pattern.
+        let matchesAll = pattern.allSatisfy { $0 == "*" || $0 == "^" || $0 == "|" }
+        guard let filter = matchesAll ? ".*" : Self.urlFilter(pattern) else { return .skip }
         trigger.urlFilter = filter
         // A filter that matches every request everywhere is a mistake (or "@@" alone); don't apply it.
         if filter == ".*" && trigger.ifDomain == nil && trigger.unlessDomain == nil && trigger.loadType == nil
