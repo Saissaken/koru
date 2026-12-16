@@ -247,7 +247,7 @@ extension BrowserModel {
         case .siteClearData:
             return CommandResult(try await clearSiteData())
         // Import from other browsers
-        case .importSources, .importArc, .importChrome, .importSafari:
+        case .importSources, .importArc, .importArcFolders, .importChrome, .importSafari:
             return try await runImportCommand(invocation, from: source)
         // Help
         case .commandsList:
