@@ -2235,6 +2235,15 @@
         }
       }
     },
+    "After 12 hours" : {
+
+    },
+    "After a day" : {
+
+    },
+    "After a week" : {
+
+    },
     "Agent" : {
       "localizations" : {
         "de" : {
@@ -3729,6 +3738,9 @@
         }
       }
     },
+    "An archived tab closes and waits at the bottom of the sidebar for 30 days. ⌘T still finds it. Favorites and tabs playing sound are never archived." : {
+
+    },
     "An embedded page" : {
 
     },
@@ -4032,6 +4044,39 @@
           }
         }
       }
+    },
+    "Archive" : {
+
+    },
+    "Archive Tab" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Archive Tabs After" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Archive Tabs After 12 Hours" : {
+
+    },
+    "Archive Tabs After a Day" : {
+
+    },
+    "Archive Tabs After a Week" : {
+
+    },
+    "Archive unused tabs" : {
+
+    },
+    "Archive, %lld tabs" : {
+
+    },
+    "Archived" : {
+
+    },
+    "Archived Tabs" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Archived · %@" : {
+
     },
     "Area" : {
 
@@ -8554,6 +8599,9 @@
     "Closed · %@" : {
 
     },
+    "Collapsed" : {
+
+    },
     "Command Bar" : {
 
     },
@@ -11592,6 +11640,9 @@
       }
     },
     "Every page visited in this profile is forgotten. This can't be undone." : {
+
+    },
+    "Expanded" : {
 
     },
     "Explain it simply" : {
@@ -17998,6 +18049,9 @@
         }
       }
     },
+    "Never Archive Tabs" : {
+
+    },
     "Never Sleep Tabs" : {
       "localizations" : {
         "de" : {
@@ -20032,6 +20086,9 @@
 
     },
     "Opens a new GitHub issue with this report, for you to read and submit" : {
+
+    },
+    "Opens the tab again" : {
 
     },
     "Other" : {
@@ -24040,6 +24097,9 @@
         }
       }
     },
+    "Restore" : {
+
+    },
     "Resume" : {
       "localizations" : {
         "de" : {
@@ -25046,6 +25106,9 @@
           }
         }
       }
+    },
+    "Search archived tabs" : {
+
     },
     "Search by Meaning" : {
       "comment" : "A command's name in menus and the command bar."
@@ -29647,6 +29710,9 @@
     "Tab Name" : {
 
     },
+    "Tab archived. ⌘T finds it." : {
+
+    },
     "Tab muted." : {
 
     },
@@ -29794,6 +29860,9 @@
       }
     },
     "Tabs live in the sidebar, so the page gets the whole window. Pick a side." : {
+
+    },
+    "Tabs you haven't used for a while. ⌘T finds them too." : {
 
     },
     "Take Screenshot" : {
@@ -32668,6 +32737,9 @@
       }
     },
     "Unmute Tab" : {
+
+    },
+    "Untitled" : {
 
     },
     "Up and Down Arrow choose a result, Return opens it." : {
