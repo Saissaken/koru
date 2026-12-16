@@ -78,6 +78,10 @@ extension CommandID {
     // Ad blocker
     public static let adblockToggleForSite: CommandID = "adblock.toggleForSite"
     public static let adblockStatus: CommandID = "adblock.status"
+    // Site permissions
+    public static let permissionsList: CommandID = "permissions.list"
+    public static let permissionsSet: CommandID = "permissions.set"
+    public static let permissionsReset: CommandID = "permissions.reset"
     // Web compatibility
     public static let userAgentStatus: CommandID = "userAgent.status"
     public static let userAgentSet: CommandID = "userAgent.set"
@@ -194,7 +198,7 @@ extension CommandCatalog {
               symbol: "list.bullet.indent", showsInCommandBar: false),
         // Settings
         .init(.settingsOpen, title: "Settings", summary: "Opens Settings, optionally at one pane.", keywords: ["preferences", "options"],
-              arguments: [.init("pane", required: false, summary: "general, appearance, shortcuts, profiles, performance, features, agents or updates.")],
+              arguments: [.init("pane", required: false, summary: "general, appearance, shortcuts, profiles, websites, performance, features, agents or updates.")],
               symbol: "gearshape", availableToAgents: false),
         .init(.settingsSearchEngine, title: "Search With", summary: "Chooses the search engine.", keywords: ["search engine", "google", "duckduckgo"],
               arguments: [.init("engine", summary: "google or duckduckgo.")], symbol: "magnifyingglass", availableToAgents: false),
@@ -284,6 +288,19 @@ extension CommandCatalog {
               symbol: "shield.lefthalf.filled", availableToAgents: false),
         .init(.adblockStatus, title: "Ad Blocker Status", summary: "Whether ads are blocked, on the current site and overall, with the lists and the allowed sites.",
               keywords: ["adblock", "ads"], symbol: "shield", showsInCommandBar: false),
+        // Site permissions
+        .init(.permissionsList, title: "List Site Permissions", summary: "Lists the sites of the active profile with what each may use: camera, microphone, location, notifications.",
+              keywords: ["permissions", "camera", "microphone"], symbol: "hand.raised", showsInCommandBar: false),
+        .init(.permissionsSet, title: "Site Permission", summary: "Allows or blocks the camera, microphone, location or notifications for a site. Default: the current site, allowed becomes blocked and anything else allowed.",
+              keywords: ["permissions", "allow", "block", "camera", "microphone", "location", "notifications", "privacy"],
+              arguments: [.init("permission", summary: "camera, microphone, location or notifications."),
+                          .init("decision", required: false, summary: "allow, deny or ask. Default: the opposite of now."),
+                          .init("site", required: false, summary: "A site like example.com. Default: the current page's site.")],
+              symbol: "hand.raised", availableToAgents: false),
+        .init(.permissionsReset, title: "Reset Permissions for This Site", summary: "Forgets every permission choice for a site, so it asks again. Default: the current site.",
+              keywords: ["permissions", "forget", "clear", "camera", "microphone", "notifications"],
+              arguments: [.init("site", required: false, summary: "A site like example.com. Default: the current page's site.")],
+              symbol: "arrow.counterclockwise", availableToAgents: false),
         // Web compatibility
         .init(.userAgentStatus, title: "Browser Identity", summary: "Which browser Koru tells sites it is: the user agent for the current site, the default and each site's choice.",
               keywords: ["user agent", "safari", "chrome", "firefox", "compatibility"], symbol: "person.text.rectangle", showsInCommandBar: false),

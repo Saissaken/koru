@@ -1,0 +1,25 @@
+name: Stuck work
+
+# Once a day, one issue lists what's stuck: pull requests open for more than two hours,
+# failing or conflicting ones, and backlog rows nobody is working on.
+on:
+  schedule:
+    - cron: '0 9 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: read
+  checks: read
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Write the report
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -I scripts/stuck_work.py

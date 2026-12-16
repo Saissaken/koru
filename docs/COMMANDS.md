@@ -174,7 +174,7 @@ koru shortcuts.reset                                                 # every com
 | `tabs.reopen` | | Reopens the last closed tab |
 | `tabs.next` | | Next tab |
 | `tabs.previous` | | Previous tab |
-| `tabs.copyLink` | | Copies the current address |
+| `tabs.copyLink` | | Copies the current address (⇧⌘C), with a "Link Copied" confirmation |
 | `tabs.editAddress` | | Opens the command bar on the current address (⌘L) |
 | `tabs.selectPosition` | `position` | Switches to tab 1–9; 9 is the last (⌘1–⌘9) |
 | `page.reload` | | Reloads the page |
@@ -203,7 +203,7 @@ koru shortcuts.reset                                                 # every com
 | `sites.setProfile` | `profile`, `site?` | A site (and its subdomains) always opens in a profile; default the current site |
 | `sites.clearProfile` | `site?` | Removes a site's profile rule; default the current site |
 | `sites.list` | | Site → profile rules as JSON (agents) |
-| `settings.open` | `pane?` | Opens Settings, optionally at `general`, `appearance`, `profiles`, `performance`, `features`, `agents` or `updates` |
+| `settings.open` | `pane?` | Opens Settings, optionally at `general`, `appearance`, `profiles`, `websites`, `performance`, `features`, `agents` or `updates` |
 | `settings.searchEngine` | `engine` | `google` or `duckduckgo` |
 | `settings.hibernation` | `minutes` | Minutes before tabs sleep: 0, 5, 15, 30, 60 |
 | `settings.confirmQuit` | `enabled?` | Whether ⌘Q asks before quitting; toggles without `enabled` |
@@ -229,6 +229,9 @@ koru shortcuts.reset                                                 # every com
 | `app.whatsNew` | | Shows this version's release notes |
 | `adblock.toggleForSite` | `site?`, `enabled?` | Blocks or allows ads on a site; default the current one |
 | `adblock.status` | | Lists, rule count, current site and allowed sites (agents) |
+| `permissions.list` | | Sites of the active profile and what each may use (agents) |
+| `permissions.set` | `permission`, `decision?`, `site?` | Allows, blocks (`deny`) or resets (`ask`) `camera`, `microphone`, `location` or `notifications` for a site; default the current one, toggled |
+| `permissions.reset` | `site?` | Forgets every choice for a site, so it asks again |
 | `userAgent.status` | | Which browser sites see: user agent for the current site, default, per-site choices (agents) |
 | `userAgent.set` | `identity` | Presents as `safari`, `chrome`, `firefox` or `edge` on every site |
 | `userAgent.setForSite` | `identity`, `site?` | Presents as a browser on one site; `default` removes the choice |

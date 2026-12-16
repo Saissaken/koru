@@ -129,7 +129,7 @@ extension BrowserModel {
             }
         case .updatesChannel:
             UpdateChannel.allCases.map { CommandChoice(.string($0.rawValue), title: $0 == .nightly ? String(localized: "Nightly Builds") : String(localized: "Stable Releases")) }
-        case .sitesSetProfile, .agentsProfile, .downloadsStart, .downloadsOpen, .downloadsReveal, .downloadsCancel:
+        case .sitesSetProfile, .permissionsSet, .agentsProfile, .downloadsStart, .downloadsOpen, .downloadsReveal, .downloadsCancel:
             []
         default:
             commandChoices(for: descriptor)

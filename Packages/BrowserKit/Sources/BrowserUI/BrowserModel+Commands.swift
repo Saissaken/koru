@@ -28,7 +28,7 @@ extension BrowserModel {
         }
         if let feature = features.first(where: { $0.commandIDs.contains(descriptor.id) }) { return try await feature.run(invocation) }
         if let handler = commandHandlers[descriptor.id] { return try await handler(invocation) }
-        return try await runBuiltIn(invocation)
+        return try await runBuiltIn(invocation, from: source)
     }
 
     /// Runs a command from the command bar or a menu, where errors have nowhere to go but a beep.
@@ -38,7 +38,7 @@ extension BrowserModel {
         }
     }
 
-    private func runBuiltIn(_ invocation: CommandInvocation) async throws -> CommandResult {
+    private func runBuiltIn(_ invocation: CommandInvocation, from source: CommandSource) async throws -> CommandResult {
         switch invocation.id {
         // Tabs
         case .tabsNew:
@@ -69,6 +69,7 @@ extension BrowserModel {
             guard let url = tabs.selected?.url else { throw CommandError.unavailable("No page is open.") }
             NSPasteboard.general.clearContents()
             NSPasteboard.general.setString(url.absoluteString, forType: .string)
+            if !source.isAgent { showToast(String(localized: "Link Copied"), symbol: "link") }
             return CommandResult(url.absoluteString)
         // Page
         case .pageReload: try requirePage().reload()
@@ -188,6 +189,9 @@ extension BrowserModel {
             guard let choice = AgentProfileChoice(key, in: profiles) else { throw CommandError.invalidValue("profile", key) }
             setAgentProfile(choice)
             return try .json(agentStatus)
+        // Site permissions
+        case .permissionsList, .permissionsSet, .permissionsReset:
+            return try runPermissionCommand(invocation)
         // App
         case .appWhatsNew:
             return showWhatsNew()
@@ -262,6 +266,8 @@ extension BrowserModel {
             }
         case .downloadsStart, .downloadsOpen, .downloadsReveal, .downloadsCancel:
             downloadChoices(for: descriptor.id)
+        case .permissionsSet:
+            permissionChoices
         default:
             []
         }

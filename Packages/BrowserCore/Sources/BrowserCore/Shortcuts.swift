@@ -185,6 +185,7 @@ public struct Shortcuts: Hashable, Codable, Sendable {
             .init(.tabsEditAddress, [:], "cmd+l"),
             .init(.tabsReopen, [:], "cmd+shift+t"),
             .init(.tabsClose, [:], "cmd+w"),
+            .init(.tabsCopyLink, [:], "shift+cmd+c"),
             .init(.tabsNext, [:], "ctrl+tab", "shift+cmd+]"),
             .init(.tabsPrevious, [:], "ctrl+shift+tab", "shift+cmd+["),
             .init(.favoritesToggle, [:], "cmd+d"),

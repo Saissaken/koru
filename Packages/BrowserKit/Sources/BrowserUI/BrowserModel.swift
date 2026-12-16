@@ -48,6 +48,9 @@ public final class BrowserModel {
         didSet { if siteRules != oldValue { try? siteRulesStore.save(siteRules) } }
     }
     @ObservationIgnored private let siteRulesStore: JSONFileStore<SiteProfileRules>
+    /// A short confirmation over the page, like "Link Copied". Nil when none is showing.
+    public internal(set) var toast: Toast?
+    @ObservationIgnored var toastTask: Task<Void, Never>?
     /// Keyboard shortcuts: Koru's defaults with the user's changes.
     public internal(set) var shortcuts: Shortcuts {
         didSet {
@@ -104,6 +107,9 @@ public final class BrowserModel {
         startHibernation()
         downloadManager.onChange = { [weak self] list in self?.downloadsDidChange(list) }
         for feature in features { feature.attach(to: self) }
+        WebNotificationCenter.shared.onClick = { [weak self] profile, tab, id in
+            self?.openNotification(profile: profile, tab: tab, id: id)
+        }
     }
 
     // MARK: Features
@@ -395,6 +401,12 @@ public final class BrowserModel {
     public func saveNow() {
         for session in sessions.values { session.saveNow() }
     }
+}
+
+public struct Toast: Equatable, Sendable, Identifiable {
+    public let id = UUID()
+    public var text: String
+    public var symbol: String
 }
 
 public struct CommandBarState: Equatable, Sendable {

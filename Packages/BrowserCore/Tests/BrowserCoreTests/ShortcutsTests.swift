@@ -54,7 +54,7 @@ import Testing
     func chord(_ text: String) -> KeyChord { KeyChord(parsing: text)! }
     let newTab = CommandInvocation(.tabsNew)
     let reload = CommandInvocation(.pageReload)
-    let copyLink = CommandInvocation(.tabsCopyLink)
+    let swap = CommandInvocation(.splitSwap)
 
     @Test func defaultsAreValidAndUnique() {
         let catalog = CommandCatalog()
@@ -76,15 +76,16 @@ import Testing
         #expect(shortcuts.invocation(for: chord("cmd+}")) == CommandInvocation(.tabsNext))
         #expect(shortcuts.invocation(for: chord("cmd+9")) == CommandInvocation(.tabsSelectPosition, ["position": .integer(9)]))
         #expect(shortcuts.invocation(for: chord("cmd+k")) == nil)
+        #expect(shortcuts.invocation(for: chord("cmd+shift+c")) == CommandInvocation(.tabsCopyLink))
         #expect(!shortcuts.isChanged(newTab))
     }
 
     @Test func addsAndRemovesKeys() throws {
         var shortcuts = Shortcuts()
-        try shortcuts.add(chord("cmd+k"), to: copyLink)
-        #expect(shortcuts.chords(for: copyLink) == [chord("cmd+k")])
-        #expect(shortcuts.invocation(for: chord("cmd+k")) == copyLink)
-        #expect(shortcuts.isChanged(copyLink))
+        try shortcuts.add(chord("cmd+k"), to: swap)
+        #expect(shortcuts.chords(for: swap) == [chord("cmd+k")])
+        #expect(shortcuts.invocation(for: chord("cmd+k")) == swap)
+        #expect(shortcuts.isChanged(swap))
 
         try shortcuts.add(chord("f5"), to: reload)
         #expect(shortcuts.chords(for: reload) == [chord("cmd+r"), chord("f5")])
@@ -102,9 +103,9 @@ import Testing
 
     @Test func refusesConflictsUnlessTakingOver() throws {
         var shortcuts = Shortcuts()
-        #expect(throws: ShortcutError.conflict(chord("cmd+t"), newTab)) { try shortcuts.add(chord("cmd+t"), to: copyLink) }
-        try shortcuts.add(chord("cmd+t"), to: copyLink, takingOver: true)
-        #expect(shortcuts.invocation(for: chord("cmd+t")) == copyLink)
+        #expect(throws: ShortcutError.conflict(chord("cmd+t"), newTab)) { try shortcuts.add(chord("cmd+t"), to: swap) }
+        try shortcuts.add(chord("cmd+t"), to: swap, takingOver: true)
+        #expect(shortcuts.invocation(for: chord("cmd+t")) == swap)
         #expect(shortcuts.chords(for: newTab).isEmpty)
     }
 
@@ -123,12 +124,12 @@ import Testing
 
     @Test func resetsOneOrAll() throws {
         var shortcuts = Shortcuts()
-        try shortcuts.add(chord("cmd+r"), to: copyLink, takingOver: true)
+        try shortcuts.add(chord("cmd+r"), to: swap, takingOver: true)
         try shortcuts.add(chord("f6"), to: newTab)
         shortcuts.reset(reload)
-        // Reload gets ⌘R back, and Copy Link loses it.
+        // Reload gets ⌘R back, and Swap Split Sides loses it.
         #expect(shortcuts.chords(for: reload) == [chord("cmd+r")])
-        #expect(shortcuts.chords(for: copyLink).isEmpty)
+        #expect(shortcuts.chords(for: swap).isEmpty)
         #expect(shortcuts.chords(for: newTab) == [chord("cmd+t"), chord("f6")])
 
         shortcuts.reset(newTab)
@@ -152,7 +153,7 @@ import Testing
 
     @Test func storesOnlyChanges() throws {
         var shortcuts = Shortcuts()
-        try shortcuts.add(chord("cmd+k"), to: copyLink)
+        try shortcuts.add(chord("cmd+k"), to: swap)
         shortcuts.remove(from: newTab)
         let data = try JSONEncoder().encode(shortcuts)
         let decoded = try JSONDecoder().decode(Shortcuts.self, from: data)

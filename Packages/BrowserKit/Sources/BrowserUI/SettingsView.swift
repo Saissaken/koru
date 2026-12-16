@@ -222,6 +222,8 @@ private struct SettingsPaneView: View {
             } footer: {
                 Footer("Changes apply to pages you load next.")
             }
+        case .websites:
+            WebsitesSettingsSection(model: model)
         case .agents:
             AgentSettingsSection(model: model)
         case .updates:
@@ -269,6 +271,7 @@ extension SettingsPane {
         case .appearance: String(localized: "Appearance")
         case .shortcuts: String(localized: "Keyboard Shortcuts")
         case .profiles: String(localized: "Profiles")
+        case .websites: String(localized: "Websites")
         case .performance: String(localized: "Performance")
         case .features: String(localized: "Features")
         case .agents: String(localized: "Agents")
@@ -282,6 +285,7 @@ extension SettingsPane {
         case .appearance: String(localized: "Place the sidebar and choose when it shows.")
         case .shortcuts: String(localized: "Give any command the keys you like, or take keys away.")
         case .profiles: String(localized: "Keep work and personal browsing apart, each with its own sign-ins and tabs.")
+        case .websites: String(localized: "Choose which sites may use your camera, microphone, location and notifications.")
         case .performance: String(localized: "Let tabs you aren't using sleep to save memory and battery.")
         case .features: String(localized: "Turn optional parts of Koru on or off.")
         case .agents: String(localized: "Let AI apps browse for you in the background, with your sign-ins.")
@@ -298,6 +302,7 @@ extension SettingsPane {
         case "purple": .purple
         case "teal": .teal
         case "pink": .pink
+        case "red": .red
         default: .gray
         }
     }
