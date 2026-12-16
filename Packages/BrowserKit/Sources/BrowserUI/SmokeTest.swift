@@ -70,6 +70,7 @@ enum SmokeTest {
 
         try await checkFeatures(model: model)
         try await checkAdBlock(model: model)
+        try await checkDownloads(model: model)
         try await checkCommands(model: model)
         try await checkSplit(model: model)
         try await checkFavoritesAndSleep(model: model)
@@ -115,6 +116,55 @@ enum SmokeTest {
         let after = try await status()
         try expect(after.allowedSites.isEmpty && after.state == "ready", "running it again blocks ads there again")
         try expect(model.suggestions(for: "ads").contains { $0.id.hasPrefix("command:adblock.toggleForSite") }, "⌘T finds the ad blocker")
+    }
+
+    /// A page's download and `downloads.start` both land in the Downloads folder, with unique names.
+    private static func checkDownloads(model: BrowserModel) async throws {
+        func finished(_ count: Int) -> Bool {
+            model.downloads.items.count == count && model.downloads.items.allSatisfy { $0.state == .finished }
+        }
+        let count = model.tabs.tabs.count
+        let previous = model.tabs.selectedID
+
+        // A file the page can't show is downloaded instead of failing silently.
+        model.openInNewTab(URL(string: "data:application/octet-stream;base64,a29ydQ==")!)
+        guard let fileTab = model.tabs.selectedID, fileTab != previous else { return try expect(false, "a tab opens for the file") }
+        try await waitUntil("a file the page can't show is downloaded (\(model.downloads.items.map(\.statusText)))") { finished(1) }
+        try expect(model.isShowingDownloads, "the downloads panel shows when a download starts")
+        guard let first = model.downloads.items.first, let firstFile = first.fileURL else { return try expect(false, "the download has a file") }
+        try expect((try? String(contentsOf: firstFile, encoding: .utf8)) == "koru", "the file has the page's bytes (\(firstFile.lastPathComponent))")
+        model.close(fileTab)
+        if let previous { model.select(previous) }
+        try expect(model.tabs.tabs.count == count, "the file's tab closes")
+
+        try await model.run(CommandInvocation(.downloadsStart, ["url": .string("https://example.com/")]))
+        try await waitUntil("downloads.start downloads an address") { finished(2) }
+        guard let page = model.downloads.items.first?.fileURL else { return try expect(false, "downloads.start saves a file") }
+        try expect((try? String(contentsOf: page, encoding: .utf8))?.contains("Example Domain") == true, "the saved page is complete")
+
+        model.showDownloads(false)
+        try await model.run(CommandInvocation(.downloadsStart, ["url": .string("https://example.com/")]), from: .agent("Smoke"))
+        try await waitUntil("agents can download") { finished(3) }
+        try expect(!model.isShowingDownloads, "an agent's download doesn't open the panel")
+        try expect(model.downloads.items[0].fileName != model.downloads.items[1].fileName, "the same file twice gets a new name (\(model.downloads.items[0].fileName))")
+
+        let list = try await model.run(CommandInvocation(.downloadsList), from: .agent("Smoke")).text
+        try expect(list.contains(first.id.uuidString) && list.contains("\"finished\""), "downloads.list returns them as JSON")
+        do {
+            try await model.run(CommandInvocation(.downloadsCancel, ["id": .string(first.id.uuidString)]))
+            try expect(false, "a finished download can't be cancelled")
+        } catch is CommandError {}
+        do {
+            try await model.run(CommandInvocation(.downloadsOpen, ["id": .string(first.id.uuidString)]), from: .agent("Smoke"))
+            try expect(false, "agents can't open files")
+        } catch is CommandError {}
+
+        try perform(model, "downloads", expecting: "command")
+        try await waitUntil("⌘T Downloads shows the panel") { model.isShowingDownloads }
+        try expect(model.suggestions(for: "open download").contains { $0.id.hasPrefix("command:downloads.open") }, "⌘T can open a download")
+        try await model.run(CommandInvocation(.downloadsClear))
+        try expect(model.downloads.items.isEmpty && FileManager.default.fileExists(atPath: page.path), "downloads.clear empties the list and keeps the files")
+        model.showDownloads(false)
     }
 
     /// The same commands agents use over MCP, and the command bar running them.

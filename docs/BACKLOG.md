@@ -28,9 +28,9 @@ adds, because everything must work from the command bar and for agents
 - Cookie banner rejection, reader mode, per-site settings.
 - Ad blocker: count of blocked requests per page (needs a WebKit callback, or a script that counts).
 - Show the sidebar by pushing the pointer to the edge.
-- Downloads panel.
 - Trusted (native) input events for page tools, for sites that check `isTrusted`.
 - ⌘T **Copy Screenshot of Page** for users, built on `page.screenshot`.
+- Downloads: resume a failed download, ask where to save, a setting for the folder.
 
 ## Done
 
@@ -44,6 +44,8 @@ adds, because everything must work from the command bar and for agents
 - Split view: two tabs side by side (`split.open`, `split.close`, `split.swap`, `split.focusOther`).
 - Page tools for agents: `page.find`, `page.click`, `page.type`, `page.scroll`,
   `page.screenshot`.
+- Downloads to the Downloads folder with a small panel (`downloads.show`, `downloads.list`,
+  `downloads.start`, `downloads.open`, `downloads.reveal`, `downloads.cancel`, `downloads.clear`).
 
 ## Not planned
 

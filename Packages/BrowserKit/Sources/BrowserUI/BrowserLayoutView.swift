@@ -25,6 +25,7 @@ final class BrowserLayoutView: NSView {
     private var shownTabs: [Tab.ID?] = [nil, nil]
     private var clickMonitor: Any?
     private let whatsNew: NSHostingView<WhatsNewCard>
+    private let downloadsPanel: NSHostingView<DownloadsPanel>
     private var layoutConstraints: [NSLayoutConstraint] = []
 
     init(model: BrowserModel) {
@@ -32,6 +33,7 @@ final class BrowserLayoutView: NSView {
         sidebar = NSHostingView(rootView: SidebarView(model: model))
         commandBar = NSHostingView(rootView: CommandBarOverlay(model: model))
         whatsNew = NSHostingView(rootView: WhatsNewCard(model: model))
+        downloadsPanel = NSHostingView(rootView: DownloadsPanel(model: model))
         super.init(frame: .zero)
 
         background.material = .sidebar
@@ -42,7 +44,7 @@ final class BrowserLayoutView: NSView {
 
         sidebar.sizingOptions = []
         commandBar.sizingOptions = []
-        for view in [background, sidebar, card, whatsNew, commandBar] as [NSView] {
+        for view in [background, sidebar, card, whatsNew, downloadsPanel, commandBar] as [NSView] {
             view.translatesAutoresizingMaskIntoConstraints = false
             addSubview(view)
         }
@@ -63,6 +65,9 @@ final class BrowserLayoutView: NSView {
             // A small card in the page's corner, above the page and below the command bar.
             whatsNew.trailingAnchor.constraint(equalTo: card.trailingAnchor, constant: -14),
             whatsNew.bottomAnchor.constraint(equalTo: card.bottomAnchor, constant: -14),
+            // Downloads in the top corner, where Safari puts them.
+            downloadsPanel.trailingAnchor.constraint(equalTo: card.trailingAnchor, constant: -14),
+            downloadsPanel.topAnchor.constraint(equalTo: card.topAnchor, constant: 14),
         ])
         track()
     }
@@ -77,6 +82,7 @@ final class BrowserLayoutView: NSView {
             showPages(model.tabs)
             showCommandBar(model.commandBar != nil)
             whatsNew.isHidden = model.whatsNew.isEmpty
+            downloadsPanel.isHidden = !model.isShowingDownloads
         } onChange: {
             Task { @MainActor [weak self] in self?.track() }
         }
