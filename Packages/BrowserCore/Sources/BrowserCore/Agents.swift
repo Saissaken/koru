@@ -3,48 +3,136 @@ import Foundation
 /// Who asked for a command. Agents work in the background: they never take the user's tab.
 public enum CommandSource: Hashable, Sendable {
     case user
-    case agent(String)
+    /// An agent app, and the connection it came on. Each connection is its own agent with its own
+    /// tab, so two agents (or two windows of one app) can work at once. Without a connection, the
+    /// app's name is the agent.
+    case agent(String, connection: UUID? = nil)
 
     public var isAgent: Bool { if case .agent = self { true } else { false } }
+
+    /// The agent behind this command, nil for the user.
+    public var agentID: AgentID? {
+        if case .agent(let client, let connection) = self { AgentID(client, connection: connection) } else { nil }
+    }
+}
+
+/// One agent at work: an app and, when it has one, its connection.
+public struct AgentID: Hashable, Sendable {
+    public var client: String
+    public var connection: UUID?
+
+    public init(_ client: String, connection: UUID? = nil) {
+        self.client = client
+        self.connection = connection
+    }
+}
+
+/// One agent working now, for `agents.status` and the status bar.
+public struct AgentSummary: Equatable, Sendable, Encodable {
+    public var client: String
+    /// The tab this agent acts on when a command names none.
+    public var tab: UUID?
+    public var lastCommandAt: Date
 }
 
 /// What agents are doing right now, so the UI can show it and the user can follow or stop them.
+/// Each agent has its own tab, so agents working at the same time don't move each other.
 public struct AgentActivity: Equatable, Sendable {
     /// Tabs agents opened. Shown with a badge; never selected for the user unless following.
     public private(set) var tabs: Set<UUID> = []
-    /// The tab agents act on when a command names none.
-    public private(set) var focus: UUID?
     public var isPaused = false
     public var isFollowing = false
-    public private(set) var client: String?
-    public private(set) var lastCommandAt: Date?
+
+    private struct State: Equatable, Sendable {
+        var focus: UUID?
+        var lastCommandAt: Date?
+    }
+
+    private var agents: [AgentID: State] = [:]
+    /// Which agent opened or moved to each tab, so pages a tab opens go to the same agent.
+    private var owners: [UUID: AgentID] = [:]
+    /// The last tab each app used, so a new connection from it (each `koru` command is one)
+    /// picks up where it left off.
+    private var lastFocusByClient: [String: UUID] = [:]
+    /// The agent that ran the last command: the one Follow shows.
+    public private(set) var latest: AgentID?
 
     public static let workingWindow: TimeInterval = 20
 
     public init() {}
+
+    /// The latest agent's tab: the one Follow shows.
+    public var focus: UUID? { latest.flatMap { agents[$0]?.focus } }
+    /// The app that ran the last command.
+    public var client: String? { latest?.client }
+    public var lastCommandAt: Date? { latest.flatMap { agents[$0]?.lastCommandAt } }
 
     public func isWorking(now: Date = Date()) -> Bool {
         guard !isPaused, let last = lastCommandAt else { return false }
         return now.timeIntervalSince(last) < Self.workingWindow
     }
 
-    public mutating func record(_ client: String, now: Date = Date()) {
-        self.client = client
-        lastCommandAt = now
+    /// The tab this agent acts on when a command names none.
+    public func focus(for agent: AgentID) -> UUID? { agents[agent]?.focus }
+
+    /// Agents that ran a command in the last `workingWindow` seconds, latest first.
+    public func activeAgents(now: Date = Date()) -> [AgentSummary] {
+        guard !isPaused else { return [] }
+        return agents.compactMap { entry -> AgentSummary? in
+            guard let last = entry.value.lastCommandAt, now.timeIntervalSince(last) < Self.workingWindow else { return nil }
+            return AgentSummary(client: entry.key.client, tab: entry.value.focus, lastCommandAt: last)
+        }
+        .sorted { $0.lastCommandAt > $1.lastCommandAt }
     }
 
-    /// The agent opened this tab, or moved to it.
-    public mutating func adopt(_ tab: UUID) {
+    public mutating func record(_ agent: AgentID, now: Date = Date()) {
+        var state = agents[agent] ?? State(focus: lastFocusByClient[agent.client])
+        state.lastCommandAt = now
+        agents[agent] = state
+        latest = agent
+    }
+
+    /// For one agent known by its app's name.
+    public mutating func record(_ client: String, now: Date = Date()) { record(AgentID(client), now: now) }
+
+    /// This agent opened this tab, or moved to it. Without an agent: the latest one.
+    public mutating func adopt(_ tab: UUID, by agent: AgentID? = nil) {
         tabs.insert(tab)
-        focus = tab
+        guard let agent = agent ?? latest else { return }
+        owners[tab] = agent
+        agents[agent, default: State()].focus = tab
+        lastFocusByClient[agent.client] = tab
     }
 
-    public mutating func setFocus(_ tab: UUID?) { focus = tab }
+    /// A page in an agent's tab opened a new tab: it belongs to the agent that owns the opener.
+    public mutating func adopt(_ tab: UUID, openedFrom opener: UUID) {
+        adopt(tab, by: owners[opener])
+    }
+
+    public mutating func setFocus(_ tab: UUID?, for agent: AgentID? = nil) {
+        guard let agent = agent ?? latest else { return }
+        agents[agent, default: State()].focus = tab
+    }
+
+    /// Every agent's tab, so none of them is put to sleep while an agent uses it.
+    public var focusedTabs: Set<UUID> { Set(agents.values.compactMap(\.focus)) }
+
+    /// The connection closed: the agent is gone, its tabs stay.
+    public mutating func forget(_ agent: AgentID) {
+        agents[agent] = nil
+        owners = owners.filter { $0.value != agent }
+        guard latest == agent else { return }
+        latest = agents.max { ($0.value.lastCommandAt ?? .distantPast) < ($1.value.lastCommandAt ?? .distantPast) }?.key
+    }
 
     /// Drops tabs that no longer exist.
     public mutating func keep(only open: Set<UUID>) {
         tabs.formIntersection(open)
-        if let focus, !open.contains(focus) { self.focus = nil }
+        owners = owners.filter { open.contains($0.key) }
+        lastFocusByClient = lastFocusByClient.filter { open.contains($0.value) }
+        for (id, state) in agents {
+            if let focus = state.focus, !open.contains(focus) { agents[id]?.focus = nil }
+        }
     }
 }
 
