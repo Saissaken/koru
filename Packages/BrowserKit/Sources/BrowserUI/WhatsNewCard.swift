@@ -1,18 +1,21 @@
 import BrowserCore
 import SwiftUI
 
-/// A small card in the corner of the page after an update: a few short lines, a link, a close
-/// button. It goes away by itself after a while unless the pointer is on it.
+/// A card at the bottom of the sidebar after an update: a few short lines, a link, a close
+/// button. It stays until you close it, out of the page's way.
 struct WhatsNewCard: View {
     let model: BrowserModel
-    @State private var hovering = false
 
     var body: some View {
         let items = model.whatsNew
+        if !items.isEmpty { card(items) }
+    }
+
+    private func card(_ items: [ReleaseNotes.Item]) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
                 Label("What's New in Koru", systemImage: "sparkles")
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.system(size: 12, weight: .semibold))
                 Spacer()
                 Button { model.dismissWhatsNew() } label: {
                     Image(systemName: "xmark").font(.system(size: 10, weight: .bold))
@@ -43,19 +46,12 @@ struct WhatsNewCard: View {
                 .font(.system(size: 12))
             }
         }
-        .padding(12)
-        .frame(width: 320, alignment: .leading)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(.primary.opacity(0.08)))
-        .shadow(color: .black.opacity(0.18), radius: 16, y: 6)
-        .onHover { hovering = $0 }
-        .task(id: items) {
-            // Out of the way after 20 seconds, unless you're reading it.
-            while !Task.isCancelled {
-                try? await Task.sleep(for: .seconds(20))
-                if !hovering { model.dismissWhatsNew(); return }
-            }
-        }
+        .padding(10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(.primary.opacity(0.08)))
+        .shadow(color: .black.opacity(0.10), radius: 6, y: 2)
+        .transition(.move(edge: .bottom).combined(with: .opacity))
     }
 
     private func badge(_ kind: ReleaseNotes.Item.Kind?) -> String {

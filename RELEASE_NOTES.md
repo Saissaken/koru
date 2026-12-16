@@ -12,6 +12,10 @@ Koru shows these lines after an update; the website will use them too.
 - New: With the sidebar hidden (⌘S), push the pointer to the edge and it slides in over the page.
 - New: ⌘Q asks before quitting. Turn it off in Settings › General.
 - New: Settings › General can turn off swiping between pages.
+- Improved: What's New now appears at the bottom of the sidebar and stays until you close it.
+- Improved: Updates download quietly. "Restart to Update" appears in the sidebar; Koru never restarts on its own.
+- Fixed: ⌘T puts the cursor in the search field right away.
+- New: History. ⌘T finds pages you visited; ⌘T "Clear History" forgets them.
 - New: Ad blocker, on by default. If a site breaks, ⌘T "Block or Allow Ads on This Site".
 - Improved: Settings look like System Settings, with a sidebar and search, and fit on any screen.
 - Fixed: Koru 0.1.0 could fail to open on some Macs.
