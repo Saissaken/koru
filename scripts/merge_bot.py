@@ -191,17 +191,6 @@ def changes_update_trust(number, changed_files=None):
     return False
 
 
-def changes_update_trust(number):
-    """The pull request adds or removes a line naming the update key or the update feed."""
-    for f in api(f"pulls/{number}/files?per_page=100"):
-        if f["filename"] not in UPDATE_TRUST_FILES:
-            continue
-        for line in (f.get("patch") or "").splitlines():
-            if line[:1] in "+-" and not line.startswith(("+++", "---")) and any(k in line for k in UPDATE_TRUST):
-                return True
-    return False
-
-
 def state(pr):
     """One of: conflict, update-trust, running, failed, untested, green."""
     number, sha = pr["number"], pr["head"]["sha"]
