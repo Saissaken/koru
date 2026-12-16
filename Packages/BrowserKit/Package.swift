@@ -16,6 +16,8 @@ let package = Package(
         .library(name: "PageAssistant", targets: ["PageAssistant"]),
         // BrowserCore for the koru command line target in the Xcode project.
         .library(name: "CommandLineSupport", targets: ["CommandLineSupport"]),
+        // The site icon decoder's protocol, for the IconDecoder XPC service target in the Xcode project.
+        .library(name: "IconDecoding", targets: ["IconDecoding"]),
     ],
     dependencies: [
         .package(path: "../BrowserCore"),
@@ -24,7 +26,8 @@ let package = Package(
         .package(url: "https://github.com/sparkle-project/Sparkle", from: "2.8.0"),
     ],
     targets: [
-        .target(name: "WebEngine", dependencies: ["BrowserCore"]),
+        .target(name: "WebEngine", dependencies: ["BrowserCore", "IconDecoding"]),
+        .target(name: "IconDecoding", dependencies: ["BrowserCore"]),
         // OnDeviceModel imports Foundation Models (macOS 26): weakly linked so Koru still runs on macOS 15.
         .target(name: "FeatureKit", dependencies: ["BrowserCore"], linkerSettings: [.unsafeFlags(["-Xlinker", "-weak_framework", "-Xlinker", "FoundationModels"])]),
         .target(name: "CommandLineSupport", dependencies: ["BrowserCore"]),

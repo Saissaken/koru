@@ -279,7 +279,6 @@ changes never edit the same lines. Edit a section here only to change that featu
   drag, and the trackpad taps lightly at each new place and when you drop.
 - The same from agents and the command line: `tabs.move`, `favorites.move`, `profiles.move`.
 - ⌃1…⌃9 follow the profiles' order.
-- Site icons are cached on disk.
 
 ## Profiles
 
