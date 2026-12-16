@@ -6,34 +6,50 @@ adds, because everything must work from the command bar and for agents
 
 ## Now
 
-1. **Agent profile.** A profile agents use by default, with its own tabs, so they never touch
-   yours; optionally sharing sign-ins.
-2. **Quiet updates.** Download and install in the background; a small "Restart to Update" in
-   the sidebar instead of a dialog. Never restart on its own.
-3. **Whole window for the page.** No title bar: the traffic lights sit in the sidebar next to
-   back, forward, reload and the sidebar toggle, like Arc. No black band in full screen.
-   Dragging inside the sidebar never moves the window.
-4. **Drag and drop.** Reorder tabs, favorites and profiles by dragging, with haptic feedback on
-   the trackpad. The new-tab button stays above the tabs, always visible.
-5. **Favorites open once.** Clicking a favorite goes to its tab; it never adds a duplicate tab.
-6. **Looks like macOS.** Settings, sidebar and panels follow current macOS design (System
-   Settings layout, Liquid Glass materials, SF Symbols in colored tiles), checked against
-   Apple's own screenshots.
-7. **Web compatibility.** A current user agent that sites accept (Safari's current version, with
-   an option to present as Chrome or Firefox per site); pages that fail show an error page with
-   the reason and Try Again, never a blank page. Commands: `site.userAgent`.
-8. **Site info.** Clicking the lock shows the connection, the certificate, and per-site
-   permissions and settings. It must not select the page.
-9. **Safety prompts and gestures.** Confirm ⌘Q when tabs are open (setting to turn it off);
-   setting to turn off swipe back and forward. Tab back/forward history survives a restart.
+Every point from the latest round of feedback, one line each. Area groups the work that ships
+together.
+
+| # | What | Area | Status |
+|---|------|------|--------|
+| 1 | ⌘T puts the cursor in the search field | Command bar | Done |
+| 2 | ⌘T finds any page from history without retyping it | Command bar | Done |
+| 3 | Updates download and install by themselves; never a dialog, never a restart on their own; "Restart to Update" in the sidebar | Updates | Done |
+| 4 | What's New appears in the sidebar, not over the page; the sidebar is how Koru talks to you | Updates | Done |
+| 5 | No title bar: traffic lights on the same row as sidebar toggle, back, forward, reload, like Arc; the page uses all the height | Window | Planned |
+| 6 | No black band at the top in full screen | Window | Planned |
+| 7 | A visible button to show and hide the sidebar; with it hidden, the traffic lights hide too and come back on hover at the edge (as in Arc) | Window | Planned |
+| 8 | Dragging inside the sidebar never moves the window (only its empty top strip does) | Window | Planned |
+| 9 | Reorder tabs by dragging | Drag and drop | Planned |
+| 10 | Reorder favorites by dragging | Drag and drop | Planned |
+| 11 | Reorder profiles by dragging | Drag and drop | Planned |
+| 12 | Haptic feedback on the trackpad while dragging and when items snap into place | Drag and drop | Planned |
+| 13 | New-tab button above the tab list, always visible while the list scrolls | Sidebar | Planned |
+| 14 | Clicking a favorite goes to its tab; it never adds a duplicate tab | Sidebar | Planned |
+| 15 | Confirm ⌘Q when tabs are open, with a setting to turn it off | Safety | Planned |
+| 16 | Setting to turn off swipe back and forward | Safety | Planned |
+| 17 | Back and forward history of each tab survives a restart | Web compatibility | Planned |
+| 18 | A current user agent: Safari's current version, not the one WebKit reports (sites called Koru "Safari 18.4, outdated") | Web compatibility | Planned |
+| 19 | Present as another browser (latest Chrome, Firefox, Edge, Safari), generated automatically, for everything or per site; `site.userAgent` | Web compatibility | Planned |
+| 20 | Pages that fail show an error page with the reason and Try Again, never a blank page (seen on whatismytools.com); a web process crash reloads with a notice | Web compatibility | Planned |
+| 21 | Clicking the lock shows the connection, the certificate and the site's permissions and settings | Site info | Planned |
+| 22 | Clicking the lock must not select the whole page | Site info | Planned |
+| 23 | Site permissions like other browsers: camera, microphone, location, notifications, screen sharing, pop-ups, autoplay; ask, remember per site, change later | Site info | Planned |
+| 24 | Everything looks like current macOS: System Settings layout, Liquid Glass materials, SF Symbols in colored tiles, checked against Apple's own screenshots | Design | Planned |
+| 25 | Design guide in the repo (`docs/DESIGN.md`): spacing, materials, motion, haptics, so every feature looks and feels the same | Design | Planned |
+| 26 | How Arc, Dia, Zen and Safari handle the window, the sidebar and these features: written down before building | Design | Planned |
+| 27 | Modern web features audit: push notifications, downloads, print, find in page, picture in picture, file uploads, WebAuthn, clipboard, full screen video, DRM; what works, what's missing | Production readiness | Planned |
+| 28 | What a complete browser needs before a public 1.0, as a checklist in `docs/RELEASE_CHECKLIST.md` | Production readiness | Planned |
+| 29 | Security page in the docs: WebKit's per-site processes and sandbox, Koru's entitlements, what's next | Production readiness | Planned |
+| 30 | Answer in the docs which browser Koru says it is, and why | Web compatibility | Planned |
+
+Also now: **Agent profile.** A profile agents use by default, with its own tabs, so they never
+touch yours; optionally sharing sign-ins.
 
 ## Next
 
-10. **ChatGPT.** Needs a remote MCP endpoint; maybe through a tunnel the user turns on.
-11. **Page tools in iframes and shadow DOM.** `page.find`, `page.click`, `page.type` and
-    `page.scroll` reach only the main frame today.
-12. **Security page in the docs.** What WebKit sandboxes (each site in its own process), what
-    Koru's app sandbox and entitlements allow, and what's next.
+1. **ChatGPT.** Needs a remote MCP endpoint; maybe through a tunnel the user turns on.
+2. **Page tools in iframes and shadow DOM.** `page.find`, `page.click`, `page.type` and
+   `page.scroll` reach only the main frame today.
 
 ## Later
 
