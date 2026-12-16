@@ -6,6 +6,7 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+- Fixed: Koru 0.1.0 could fail to open on some Macs.
 - New: Release notes. After an update Koru shows what changed; ⌘T "What's New" shows it again.
 
 ## 0.1.0

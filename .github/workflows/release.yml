@@ -87,6 +87,15 @@ jobs:
         run: |
           rm -rf check && mkdir check
           ditto -x -k Koru.zip check
+          # Every Mach-O inside must be signed like the app: ad hoc, no Team ID.
+          find check/Koru.app -type f -perm -u+x -print0 | while IFS= read -r -d '' f; do
+            if file "$f" | grep -q Mach-O; then
+              info=$(codesign -dv "$f" 2>&1)
+              echo "$info" | grep -q "Signature=adhoc" || { echo "::error::$f is not signed ad hoc"; echo "$info"; exit 1; }
+              echo "$info" | grep -q "TeamIdentifier=not set" || { echo "::error::$f has a Team ID"; echo "$info"; exit 1; }
+            fi
+          done
+          codesign -d --entitlements - check/Koru.app 2>&1 | grep -q disable-library-validation
           scripts/launch-check.sh check/Koru.app
       - name: Publish
         env:
