@@ -19,6 +19,8 @@ adds, because everything must work from the command bar and for agents
 4. **Split view.** Two tabs side by side. Commands: `split.open`, `split.close`, `split.swap`.
 5. **ChatGPT.** Needs a remote MCP endpoint; maybe through a tunnel the user turns on.
 6. **History.** Searchable from the command bar. Commands: `history.search`, `history.clear`.
+7. **Page tools in iframes and shadow DOM.** `page.find`, `page.click`, `page.type` and
+   `page.scroll` reach only the main frame today.
 
 ## Later
 
@@ -29,6 +31,8 @@ adds, because everything must work from the command bar and for agents
 - Cookie banner rejection, reader mode, per-site settings.
 - Show the sidebar by pushing the pointer to the edge.
 - Downloads panel.
+- Trusted (native) input events for page tools, for sites that check `isTrusted`.
+- ⌘T **Copy Screenshot of Page** for users, built on `page.screenshot`.
 
 ## Done
 
@@ -36,6 +40,8 @@ adds, because everything must work from the command bar and for agents
 - MCP server, `koru` command line, Connect Claude / Claude Code / Codex, background agent
   tabs with Follow and Stop, `page.read`.
 - Release notes: `RELEASE_NOTES.md`, "What's New" in the app, GitHub release bodies.
+- Page tools for agents: `page.find`, `page.click`, `page.type`, `page.scroll`,
+  `page.screenshot`.
 
 ## Not planned
 

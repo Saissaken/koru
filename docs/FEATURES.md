@@ -52,6 +52,10 @@ Every feature is also a set of [commands](COMMANDS.md).
   can run every command an agent may run: open, read and close tabs, go back, list favorites…
 - Agents work in their own background tabs, marked ✦. Your tab never changes under you.
 - **Follow** shows what the agent does, live. **Stop** pauses it until you resume.
+- Agents can find, click, type into and scroll page elements, and take screenshots, in their
+  background tabs, without taking focus or moving your view.
+- Agents never see what a password field holds. A few sites that reject synthetic clicks may not
+  respond to them, and content inside iframes is out of reach for now.
 - Local only, one token per app, revocable. Details: [COMMANDS.md › MCP server](COMMANDS.md#mcp-server).
 
 ## Command line

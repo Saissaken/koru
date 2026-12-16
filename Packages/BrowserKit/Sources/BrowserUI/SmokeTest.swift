@@ -20,6 +20,7 @@ enum SmokeTest {
                 try await check(model: model)
                 try await checkAgents(model: model, server: agentServer)
                 try checkWhatsNew(model: model)
+                try await checkPageTools(model: model)
                 print("SMOKE OK")
                 exit(0)
             } catch {
@@ -174,6 +175,64 @@ enum SmokeTest {
         try expect(model.whatsNew.map(\.text) == ["Something brand new."], "after an update, only the new lines show")
         model.loadReleaseNotes(next, version: BrowserApplication.version, channel: "nightly")
         try expect(model.whatsNew.isEmpty, "the same build doesn't show them twice")
+    /// Agents find, type, click, scroll and take screenshots in a background tab, and the user's tab never changes.
+    private static func checkPageTools(model: BrowserModel) async throws {
+        let agent = CommandSource.agent("Smoke")
+        let userTab = model.tabs.selectedID
+        let count = model.tabs.tabs.count
+        try await model.run(CommandInvocation(.tabsOpen, ["text": .string("example.com"), "newTab": .boolean(true)]), from: agent)
+        guard let tab = model.agent.focus else { return try expect(false, "the agent has a tab for page tools") }
+        let page = model.page(for: tab)
+        try await waitUntil("the agent's page loads") { page.state.isLoading == false && page.state.url != nil }
+        page.webView.loadHTMLString("""
+            <!doctype html><title>Page tools</title>
+            <label for="email">Email</label> <input id="email">
+            <button onclick="document.title = 'clicked ' + document.getElementById('email').value">Go</button>
+            <a href="https://example.org/" target="_blank">Open elsewhere</a>
+            <div style="height: 5000px"></div><p>The end</p>
+            """, baseURL: URL(string: "https://example.com/"))
+        try await waitUntil("the test page loads") { page.state.title == "Page tools" && !page.state.isLoading }
+
+        func run(_ id: CommandID, _ arguments: [String: CommandValue] = [:]) async throws -> CommandResult {
+            try await model.run(CommandInvocation(id, arguments), from: agent)
+        }
+        let found = try await run(.pageFind).text
+        try expect(found.contains("\"ref\"") && found.contains("Email"), "page.find lists the fields and buttons (\(found.prefix(300)))")
+
+        let typed = try await run(.pageType, ["field": .string("Email"), "text": .string("agent@example.com")]).text
+        try expect(typed.contains("agent@example.com"), "page.type fills a field by its label (\(typed.prefix(300)))")
+
+        _ = try await run(.pageClick, ["text": .string("Go")])
+        try await waitUntil("page.click presses a button") { page.state.title == "clicked agent@example.com" }
+        try expect(model.tabs.selectedID == userTab, "page tools never change the user's tab")
+
+        let scrolled = try await run(.pageScroll, ["direction": .string("bottom")]).text
+        try expect(scrolled.contains("\"atBottom\" : true"), "page.scroll reaches the bottom (\(scrolled.prefix(300)))")
+        let intoView = try await run(.pageScroll, ["selector": .string("#email")]).text
+        try expect(intoView.contains("scrolledTo"), "page.scroll brings an element into view")
+
+        let shot = try await run(.pageScreenshot)
+        let jpeg = shot.images.first?.data ?? Data()
+        try expect(jpeg.count > 1000 && jpeg.starts(with: [0xFF, 0xD8]), "page.screenshot returns a JPEG of a background tab (\(jpeg.count) bytes)")
+
+        do {
+            _ = try await run(.pageClick, ["ref": .string("e999")])
+            try expect(false, "an unknown ref is refused")
+        } catch let error as CommandError {
+            try expect(error.description.contains("page_find"), "an unknown ref is refused with a hint")
+        }
+
+        // Links that open a new window stay in the background as agent tabs.
+        let before = model.tabs.tabs.count
+        _ = try await run(.pageClick, ["text": .string("Open elsewhere")])
+        try? await Task.sleep(for: .seconds(1))
+        let opened = model.tabs.tabs.count > before
+        print("  · a new window from an agent click \(opened ? "opened in the background" : "was blocked")")
+        try expect(model.tabs.selectedID == userTab, "a new window from an agent tab doesn't take the user's view")
+        for id in model.agent.tabs where model.tabs.tab(id) != nil {
+            try await model.run(CommandInvocation(.tabsClose, ["id": .string(id.uuidString)]), from: agent)
+        }
+        try expect(model.tabs.tabs.count == count, "the agent closes its tabs")
     }
 
     private static func checkFavoritesAndSleep(model: BrowserModel) async throws {

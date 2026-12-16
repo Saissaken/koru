@@ -92,6 +92,19 @@ app as `KORU_TOKEN`. Revoke one in Settings › Agents, or all with `agents.disc
 - Agents work in the active profile, with your sign-ins. A dedicated agent profile is in the
   [backlog](BACKLOG.md).
 
+### Acting on pages
+
+- `page.find` lists the elements an agent can act on, each with a short-lived `ref` like `e12`.
+  Without `text` or `selector` it lists the clickable and editable elements on screen.
+- Refs live in Koru's own isolated script world: the page can't read or fake them. They are
+  lost when the tab navigates; run `page.find` again.
+- `page.click`, `page.type` and `page.scroll` take a `ref`, a CSS `selector` or text. They work in
+  background tabs and never move your selection or take focus. A password field's value is never read.
+- `page.screenshot` returns a JPEG up to 1280 points wide: an image over MCP, a file in the current
+  folder from `koru`.
+- Events are synthetic (`isTrusted` is false), so a few sites ignore them. Main frame only for now:
+  no iframes or shadow DOM.
+
 ## Command line
 
 `koru` lives at `Koru.app/Contents/Helpers/koru`. Its source is
@@ -156,6 +169,11 @@ background too.
 | `updates.check` | | Checks for updates |
 | `updates.channel` | `channel` | `stable` or `nightly` |
 | `page.read` | `id?` | Title, address and visible text of a tab (agents) |
+| `page.find` | `text?`, `selector?`, `limit?`, `id?` | Elements to act on, each with a `ref` (agents) |
+| `page.click` | `ref?`, `selector?`, `text?`, `id?` | Clicks an element in a tab, even in the background (agents) |
+| `page.type` | `text`, `ref?`, `selector?`, `field?`, `clear?`, `submit?`, `id?` | Types into a field; picks an option in a select box (agents) |
+| `page.scroll` | `direction?`, `amount?`, `ref?`, `selector?`, `id?` | Scrolls the page, or inside or to an element (agents) |
+| `page.screenshot` | `id?` | JPEG of what the tab shows, without bringing it to the front (agents) |
 | `agents.status` | | Whether an agent is working, paused or followed (agents) |
 | `agents.follow` | | Shows the agent's tab live; again to stop following |
 | `agents.stop` | | Pauses agents until you resume |

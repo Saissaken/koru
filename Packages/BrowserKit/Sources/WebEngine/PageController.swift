@@ -59,6 +59,86 @@ public final class PageController: NSObject {
             }
         }
     }
+    // MARK: Agents
+
+    /// Agents' scripts run here, apart from the page and from features.
+    static let agentWorld = WKContentWorld.world(name: "koru-agent")
+
+    /// A tab that was never shown has no size, so nothing on it has a place to click.
+    /// Gives it the size of the window's page area before an agent works on it.
+    public func ensureViewport(_ size: CGSize) {
+        guard webView.superview == nil, webView.frame.width < 100 || webView.frame.height < 100 else { return }
+        let fallback = CGSize(width: 1280, height: 800)
+        let usable = size.width >= 320 && size.height >= 240 ? size : fallback
+        webView.frame = CGRect(origin: .zero, size: usable)
+    }
+
+    /// Runs `PageAction.script` with its input and returns the JSON string it answers.
+    public func runAgentScript(_ script: String, input: String) async throws -> String {
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<String, any Error>) in
+            webView.callAsyncJavaScript(script, arguments: ["input": input], in: nil, in: Self.agentWorld) { result in
+                switch result {
+                case .success(let value): continuation.resume(returning: value as? String ?? "")
+                case .failure(let error): continuation.resume(throwing: error)
+                }
+            }
+        }
+    }
+
+    /// A JPEG of what the tab shows, at most `maxWidth` points wide, at 1x so it stays small.
+    /// Works for tabs in the background: they're drawn off screen.
+    public func screenshotJPEG(maxWidth: CGFloat = 1280, quality: Double = 0.75) async throws -> (data: Data, width: Int, height: Int) {
+        let configuration = WKSnapshotConfiguration()
+        configuration.afterScreenUpdates = true
+        if webView.bounds.width > maxWidth { configuration.snapshotWidth = NSNumber(value: Double(maxWidth)) }
+        var image = try? await webView.takeSnapshot(configuration: configuration)
+        if image == nil || image!.size.width < 1, webView.window == nil {
+            image = try await snapshotOffscreen(configuration)
+        }
+        guard let image, image.size.width >= 1, image.size.height >= 1 else {
+            throw SnapshotError.empty
+        }
+        let width = Int(image.size.width.rounded()), height = Int(image.size.height.rounded())
+        guard let rep = NSBitmapImageRep(
+            bitmapDataPlanes: nil, pixelsWide: width, pixelsHigh: height, bitsPerSample: 8, samplesPerPixel: 4,
+            hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0
+        ) else { throw SnapshotError.empty }
+        rep.size = image.size
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
+        NSColor.white.setFill()
+        NSRect(origin: .zero, size: image.size).fill()
+        image.draw(in: NSRect(origin: .zero, size: image.size))
+        NSGraphicsContext.restoreGraphicsState()
+        guard let data = rep.representation(using: .jpeg, properties: [.compressionFactor: quality]) else { throw SnapshotError.empty }
+        return (data, width, height)
+    }
+
+    public enum SnapshotError: Error, LocalizedError {
+        case empty
+        public var errorDescription: String? { "The page has nothing to show yet. Try again once it loads." }
+    }
+
+    /// Some pages draw nothing until they're in a window. Lends the web view a window that is
+    /// never shown on screen, just for the picture, then takes it back.
+    private func snapshotOffscreen(_ configuration: WKSnapshotConfiguration) async throws -> NSImage? {
+        let frame = webView.frame
+        let window = NSWindow(contentRect: NSRect(x: -20_000, y: -20_000, width: frame.width, height: frame.height),
+                              styleMask: .borderless, backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.isExcludedFromWindowsMenu = true
+        window.ignoresMouseEvents = true
+        window.contentView?.addSubview(webView)
+        webView.frame = window.contentView?.bounds ?? frame
+        defer {
+            webView.removeFromSuperview()
+            webView.frame = frame
+            window.close()
+        }
+        try await Task.sleep(for: .milliseconds(150))
+        return try await webView.takeSnapshot(configuration: configuration)
+    }
+
     public func goBack() { webView.goBack() }
     public func goForward() { webView.goForward() }
     public func stopLoading() { webView.stopLoading() }

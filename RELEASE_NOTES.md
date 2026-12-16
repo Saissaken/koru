@@ -7,6 +7,7 @@ Koru shows these lines after an update; the website will use them too.
 ## Unreleased
 
 - New: Release notes. After an update Koru shows what changed; ⌘T "What's New" shows it again.
+- New: Agents can find, click, type, scroll and take screenshots on pages, in their own background tabs, without taking your focus.
 
 ## 0.1.0
 

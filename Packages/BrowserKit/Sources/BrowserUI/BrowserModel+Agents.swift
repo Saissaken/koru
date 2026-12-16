@@ -32,6 +32,9 @@ extension BrowserModel {
         case .pageRead:
             let id = try invocation.string("id").map(tabID) ?? requireAgentFocus()
             return try await readPage(id)
+        case .pageFind, .pageClick, .pageType, .pageScroll, .pageScreenshot:
+            let id = try invocation.string("id").map(tabID) ?? requireAgentFocus()
+            return try await runPageTool(invocation, in: id)
         case .favoritesOpen:
             let key = invocation.string("id")
             guard let favorite = favorites.first(where: { $0.id.uuidString == key }) else {
