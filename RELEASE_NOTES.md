@@ -6,6 +6,7 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+- New: Click the lock to see if a site is secure, its certificate and its cookies. HTTP sites say "Not Secure".
 - New: Ad blocker, on by default. If a site breaks, ⌘T "Block or Allow Ads on This Site".
 - Improved: Settings look like System Settings, with a sidebar and search, and fit on any screen.
 - Fixed: Koru 0.1.0 could fail to open on some Macs.

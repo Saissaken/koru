@@ -45,6 +45,9 @@ adds, because everything must work from the command bar and for agents
 - Page tools for agents: `page.find`, `page.click`, `page.type`, `page.scroll`,
   `page.screenshot`.
 - Agent profile: agents work in a profile of their own, apart from yours (`agents.profile`).
+- Site information: the lock shows connection, certificate and cookies; Not Secure and
+  Not Private warnings (`site.info`, `site.certificate`, `site.clearData`).
+- Security review of the app in [SECURITY.md](SECURITY.md).
 
 ## Not planned
 

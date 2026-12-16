@@ -22,6 +22,7 @@ enum SmokeTest {
                 try await checkAgentProfile(model: model)
                 try checkWhatsNew(model: model)
                 try await checkPageTools(model: model)
+                try await checkSiteSecurity(model: model)
                 say("SMOKE OK")
                 exit(0)
             } catch {
@@ -29,6 +30,41 @@ enum SmokeTest {
                 exit(1)
             }
         }
+    }
+
+    /// The lock: HTTPS is secure with a certificate, HTTP warns, a bad certificate is refused and named.
+    private static func checkSiteSecurity(model: BrowserModel) async throws {
+        func info() async throws -> SiteInfo {
+            let text = try await model.run(CommandInvocation(.siteInfo)).text
+            let decoder = JSONDecoder()
+            decoder.dateDecodingStrategy = .iso8601
+            return try decoder.decode(SiteInfo.self, from: Data(text.utf8))
+        }
+        try await model.run(CommandInvocation(.tabsNew, ["text": .string("https://example.com")]))
+        try await waitUntil("example.com loads over HTTPS") { model.tabs.selectedID.flatMap(model.state(of:))?.isLoading == false && model.tabs.selected?.displayTitle == "Example Domain" }
+        let secure = try await info()
+        try expect(secure.connection == .secure, "an HTTPS site is secure (\(secure.connection))")
+        try expect(secure.certificate?.subject.isEmpty == false, "site.info names who the certificate was issued to")
+        try expect(model.isSiteInfoShown, "site.info from the command bar shows the popover")
+        model.isSiteInfoShown = false
+
+        try await model.run(CommandInvocation(.tabsOpen, ["text": .string("http://neverssl.com")]))
+        try await waitUntil("an HTTP site loads") { model.tabs.selected?.url?.host?.hasSuffix("neverssl.com") == true && model.tabs.selectedID.flatMap(model.state(of:))?.isLoading == false }
+        let plain = try await info()
+        try expect(plain.connection == .notSecure, "plain HTTP is marked Not Secure (\(plain.connection))")
+
+        try await model.run(CommandInvocation(.tabsOpen, ["text": .string("https://expired.badssl.com")]))
+        try await waitUntil("an expired certificate is refused") { model.tabs.selectedID.flatMap(model.state(of:))?.certificateProblem != nil }
+        let broken = try await info()
+        try expect(broken.connection == .certificateError && broken.certificateProblem == .expired, "the address warns about the expired certificate (\(broken.connection))")
+
+        do {
+            try await model.run(CommandInvocation(.tabsOpen, ["text": .string("file:///etc/hosts")]), from: .agent("Smoke"))
+            try expect(false, "agents can't open files")
+        } catch is CommandError {
+            try expect(true, "agents can't open files")
+        }
+        model.closeSelected()
     }
 
     /// Unbuffered, so a run that CI stops still shows how far it got.

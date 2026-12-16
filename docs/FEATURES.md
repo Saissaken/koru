@@ -109,7 +109,24 @@ Every feature is also a set of [commands](COMMANDS.md).
 - Without an Apple Developer ID the app is signed ad-hoc; the release re-signs Sparkle the same
   way and launches the published zip before publishing it.
 
+## Site information (the lock)
+
+- The lock before the address shows the site's information; a click no longer opens the
+  address for editing. ⌘T "Site Information" (`site.info`) does the same.
+- The lock tells the connection apart: secure (HTTPS), partly secure (HTTPS page with HTTP
+  parts), **Not Secure** (plain HTTP, in orange) and **Not Private** (a certificate WebKit
+  refused, in red). Pages on this Mac or the local network show no warning.
+- The popover shows who the certificate was issued to and by, and until when; "Show
+  Certificate" opens the system certificate viewer (`site.certificate`).
+- It counts the site's cookies in this profile and clears its cookies and data after asking
+  (`site.clearData`). It switches the ad blocker for the site and shows when the site uses the
+  camera or microphone.
+- Invalid certificates are always refused; there's no way to continue anyway.
+- Agents get the same facts from `site.info`, and can only open `http` and `https` addresses.
+
 ## Privacy and security
+
+- How the app is protected, and what's missing: [SECURITY.md](SECURITY.md).
 
 - App Sandbox and hardened runtime. No telemetry, no account, no server of our own.
 - Pages can't open windows without a click; non-web content isn't displayed.

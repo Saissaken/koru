@@ -1,4 +1,5 @@
 import AppKit
+import BrowserCore
 import WebKit
 
 /// Live state of a page, published to the UI.
@@ -11,6 +12,17 @@ public struct PageState: Equatable, Sendable {
     public var canGoForward = false
     /// The page's own icon, once it finished loading.
     public var iconURL: URL?
+    /// Everything on the page came over HTTPS.
+    public var hasOnlySecureContent = false
+    /// The last load was refused because of the site's certificate.
+    public var certificateProblem: CertificateProblem?
+    /// The address that was refused, when `certificateProblem` is set.
+    public var certificateProblemURL: URL?
+
+    /// How safe the connection is, for the lock in the address pill.
+    public var security: ConnectionSecurity {
+        ConnectionSecurity.evaluate(url: certificateProblemURL ?? url, hasOnlySecureContent: hasOnlySecureContent, certificateProblem: certificateProblem)
+    }
 }
 
 /// Owns one WKWebView: one tab. Knows nothing about tabs or windows.
@@ -27,6 +39,10 @@ public final class PageController: NSObject {
 
     private var observations: [NSKeyValueObservation] = []
     private var iconURL: URL?
+    /// Set by the security extension when a load is refused for its certificate.
+    var certificateFailure: (problem: CertificateProblem, url: URL?, trust: SecTrust?)? {
+        didSet { refreshState() }
+    }
 
     public init(configuration: WKWebViewConfiguration) {
         webView = WKWebView(frame: .zero, configuration: configuration)
@@ -41,6 +57,7 @@ public final class PageController: NSObject {
     }
 
     public func load(_ url: URL) {
+        certificateFailure = nil
         if url.isFileURL {
             webView.loadFileURL(url, allowingReadAccessTo: url.deletingLastPathComponent())
         } else {
@@ -183,6 +200,7 @@ public final class PageController: NSObject {
             webView.observe(\.estimatedProgress) { _, _ in MainActor.assumeIsolated(refresh) },
             webView.observe(\.canGoBack) { _, _ in MainActor.assumeIsolated(refresh) },
             webView.observe(\.canGoForward) { _, _ in MainActor.assumeIsolated(refresh) },
+            webView.observe(\.hasOnlySecureContent) { _, _ in MainActor.assumeIsolated(refresh) },
         ]
     }
 
@@ -194,7 +212,10 @@ public final class PageController: NSObject {
             progress: webView.estimatedProgress,
             canGoBack: webView.canGoBack,
             canGoForward: webView.canGoForward,
-            iconURL: iconURL
+            iconURL: iconURL,
+            hasOnlySecureContent: webView.hasOnlySecureContent,
+            certificateProblem: certificateFailure?.problem,
+            certificateProblemURL: certificateFailure?.url
         )
         guard next != state else { return }
         state = next
@@ -240,6 +261,10 @@ public final class PageController: NSObject {
 
 extension PageController: WKNavigationDelegate {
     public func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction) async -> WKNavigationActionPolicy {
+        // A new page clears the warning, but not a page shown in place of the refused one.
+        if navigationAction.targetFrame?.isMainFrame == true, navigationAction.request.url != certificateFailure?.url {
+            certificateFailure = nil
+        }
         // ⌘-click opens a background tab, ⌘⇧-click a foreground one, like Safari.
         if navigationAction.navigationType == .linkActivated, navigationAction.modifierFlags.contains(.command) {
             openInNewPage(navigationAction.request, inBackground: !navigationAction.modifierFlags.contains(.shift))
