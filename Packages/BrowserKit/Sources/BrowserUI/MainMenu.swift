@@ -71,8 +71,8 @@ enum MainMenu {
         NSApp.windowsMenu = window.submenu
         main.addItem(window)
         let help = submenu("Help", [
-            item("Send Feedback…", #selector(BrowserWindowController.sendFeedback(_:))),
-            item("What's New", #selector(BrowserWindowController.showReleaseNotes(_:))),
+            command("Send Feedback…", #selector(BrowserWindowController.sendFeedback(_:)), .appFeedback),
+            command("What's New", #selector(BrowserWindowController.showReleaseNotes(_:)), .appWhatsNew),
         ])
         NSApp.helpMenu = help.submenu
         main.addItem(help)
