@@ -95,6 +95,7 @@ jobs:
       - name: Build Release
         run: |
           set -o pipefail
+          # No dSYM: it's never published, and dsymutil only adds time to every nightly.
           xcodebuild build \
             -project Koru.xcodeproj \
             -scheme Koru \
@@ -102,11 +103,16 @@ jobs:
             -destination 'platform=macOS' \
             -derivedDataPath build \
             -skipPackagePluginValidation \
+            -skipMacroValidation \
+            -showBuildTimingSummary \
             COMPILER_INDEX_STORE_ENABLE=NO \
+            DEBUG_INFORMATION_FORMAT=dwarf \
             MARKETING_VERSION="${{ github.run_number }}" \
             CURRENT_PROJECT_VERSION="${{ github.run_number }}" \
             KORU_CHANNEL=release \
             | tee build.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true
+          # Where the build time goes, for docs/CI_TIMINGS.md.
+          sed -n '/Build Timing Summary/,/^\*\*/p' build.log | head -40
           grep -q "BUILD SUCCEEDED" build.log
       - name: Package
         run: |
