@@ -137,3 +137,5 @@ runs only on main. The old repository secret must be deleted so nothing else can
 3. The open PRs (36, 42, 55) fix their High items before they merge.
 4. SC-3, NAV-2, UPD-1 rest, IPC-3, DL-2.
 5. Re-run this audit before the first stable release and after any new listener, entitlement or agent command.
+
+Round 1 of the pentest (2026-12-16) and the weekly rounds after it: [security/](security/).

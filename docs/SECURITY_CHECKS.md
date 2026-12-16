@@ -67,3 +67,12 @@ It also warns when a package with remote dependencies has no `Package.resolved`.
 - Agent pairing can be started by any local process (AR-14 in
   [ARCHITECTURE_REVIEW.md](ARCHITECTURE_REVIEW.md)).
 - A fuzz test for `FilterListConverter` and the MCP parser, which read untrusted input.
+
+## Weekly attack run
+
+- `security-weekly.yml` (Mondays): a long fuzz run with a new seed (`FUZZ_ITERATIONS=50000`),
+  zizmor on the workflows and osv-scanner on the dependencies. A failure opens one issue labeled
+  `security-weekly`.
+- The same morning a scheduled Claude session reviews, as an attacker, every change merged since
+  the last round, tries to exploit it with tests, fixes what it finds in small PRs and writes the
+  round to `docs/audits/security/<date>.md`.
