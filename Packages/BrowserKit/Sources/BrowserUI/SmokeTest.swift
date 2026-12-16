@@ -653,7 +653,7 @@ enum SmokeTest {
             try expect(false, "a key another command uses fails without takeOver")
         } catch is CommandError {}
         try await model.run(CommandInvocation(.shortcutsRemove, ["command": .string("page.reload")]))
-        try expect(menuItem(CommandInvocation(.pageReload))?.keyEquivalent == "", "the menu drops a removed key")
+        try expect(menuItem(CommandInvocation(.pageReload))?.keyEquivalent.isEmpty == true, "the menu drops a removed key")
         let list = try await model.run(CommandInvocation(.shortcutsList))
         try expect(list.text.contains("tabs.copyLink") && list.text.contains("shift+cmd+k"), "shortcuts.list shows the new key")
         try await model.run(CommandInvocation(.shortcutsReset))
