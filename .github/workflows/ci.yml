@@ -88,7 +88,14 @@ jobs:
           fi
       - name: Smoke test (runs the real app)
         timeout-minutes: 3
-        run: build/Build/Products/Debug/Koru.app/Contents/MacOS/Koru -SmokeTest YES
+        run: build/Build/Products/Debug/Koru.app/Contents/MacOS/Koru -SmokeTest YES -SmokeScreenshots "$PWD/screenshots"
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: screenshots
+          path: screenshots
+          if-no-files-found: ignore
       - name: Ad-hoc signing and launch (same steps as the release)
         run: |
           scripts/sign-adhoc.sh build/Build/Products/Debug/Koru.app

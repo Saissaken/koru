@@ -255,6 +255,7 @@ background too.
 | `agents.sharedSignIns` | | Shared sites and the profile each comes from as JSON, never cookie values (agents) |
 | `agents.syncSignIns` | | Copies the shared sign-ins into the agent profile again; answers with counts |
 | `app.whatsNew` | | Shows this version's release notes |
+| `app.releaseNotes` | | Shows every build's release notes, newest first |
 | `adblock.toggleForSite` | `site?`, `enabled?` | Blocks or allows ads on a site; default the current one |
 | `adblock.status` | | Lists, rule count, current site and allowed sites (agents) |
 | `permissions.list` | | Sites of the active profile and what each may use (agents) |

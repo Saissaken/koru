@@ -82,6 +82,7 @@ extension CommandID {
     public static let agentsSyncSignIns: CommandID = "agents.syncSignIns"
     // App
     public static let appWhatsNew: CommandID = "app.whatsNew"
+    public static let appReleaseNotes: CommandID = "app.releaseNotes"
     // Ad blocker
     public static let adblockToggleForSite: CommandID = "adblock.toggleForSite"
     public static let adblockStatus: CommandID = "adblock.status"
@@ -313,6 +314,8 @@ extension CommandCatalog {
         // App
         .init(.appWhatsNew, title: "What's New", summary: "Shows what this version of Koru brings, and returns it as text.",
               keywords: ["release notes", "changelog", "version", "update"], symbol: "sparkles.rectangle.stack"),
+        .init(.appReleaseNotes, title: "Release Notes", summary: "Shows the notes of every Koru build, newest first, and returns them as text.",
+              keywords: ["what's new", "changelog", "history", "versions", "updates"], symbol: "list.bullet.rectangle"),
         // Ad blocker
         .init(.adblockToggleForSite, title: "Block or Allow Ads on This Site", summary: "Turns ad blocking off or on for a site. Default: the current site, the opposite of now.",
               keywords: ["adblock", "ads", "trackers", "allow", "whitelist", "broken"],

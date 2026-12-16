@@ -219,6 +219,8 @@ extension BrowserModel {
         // App
         case .appWhatsNew:
             return showWhatsNew()
+        case .appReleaseNotes:
+            return showReleaseNotes()
         // Web compatibility
         case .userAgentStatus, .userAgentSet, .userAgentSetForSite:
             return try await runUserAgent(invocation)
