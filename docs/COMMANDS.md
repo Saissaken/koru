@@ -176,6 +176,31 @@ The token comes from `KORU_TOKEN`, or from `~/.config/koru/token` (written by `k
 readable only by you). Commands run as an agent named "Terminal", so they work in the
 background too.
 
+## Keyboard shortcuts
+
+Every shortcut runs a command, so any command can have keys: one, several or none. Koru ships
+the usual Mac browser keys (`Shortcuts.defaults` in `BrowserCore/Shortcuts.swift`); the user's
+changes are saved on top in `Shortcuts.json` and can be reset one by one or all at once.
+Settings › Keyboard Shortcuts lists every command; the same changes work over MCP and the CLI:
+
+```sh
+koru shortcuts.set command=tabs.copyLink key=cmd+shift+c
+koru shortcuts.set command=profiles.switch key=ctrl+opt+w 'arguments={"profile":"Work"}'
+koru shortcuts.set command=tabs.copyLink key=cmd+t takeOver=true   # moves ⌘T off New Tab
+koru shortcuts.remove command=page.reload key=cmd+r
+koru shortcuts.reset command=page.reload
+koru shortcuts.reset                                                 # every command
+```
+
+- Keys are written `ctrl+opt+shift+cmd+k`; named keys are `tab`, `return`, `space`, `escape`,
+  `delete`, `forwardDelete`, arrows (`left`…), `home`, `end`, `pageUp`, `pageDown` and `f1`–`f20`.
+  A shifted symbol is its key plus Shift: `cmd+}` is `shift+cmd+]`.
+- A key needs ⌘ or ⌃, except function keys, so shortcuts never get in the way of typing.
+- One key runs one command. Adding a key another command uses fails unless it's taken over.
+- Keys macOS and the Edit menu use (⌘Q, ⌘C, ⌘V, ⌘Z…) can't be taken (`Shortcuts.reserved`).
+- Resetting a command takes its default keys back from any command that holds them.
+- Menus show each command's first key. Shortcuts work in the browser window, before the page sees the key.
+
 ## Adding a command
 
 1. Add an id and a descriptor in `BuiltInCommands.swift` (or in the feature, once features
@@ -196,7 +221,9 @@ background too.
 | `tabs.reopen` | | Reopens the last closed tab |
 | `tabs.next` | | Next tab |
 | `tabs.previous` | | Previous tab |
-| `tabs.copyLink` | | Copies the current address |
+| `tabs.copyLink` | | Copies the current address (⇧⌘C), with a "Link Copied" confirmation |
+| `tabs.editAddress` | | Opens the command bar on the current address (⌘L) |
+| `tabs.selectPosition` | `position` | Switches to tab 1–9; 9 is the last (⌘1–⌘9) |
 | `tabs.move` | `id`, `index` | Moves a tab to a position in `tabs.list`; in the sidebar, drag it |
 | `page.reload` | | Reloads the page |
 | `page.back` | | Back |
@@ -221,6 +248,7 @@ background too.
 | `profiles.new` | `name?` | Creates a profile and switches to it |
 | `profiles.export` | | Saves a backup of the active profile |
 | `profiles.import` | | Adds a profile from a backup |
+| `profiles.switchPosition` | `position` | Switches to profile 1–9 (⌃1–⌃9) |
 | `profiles.move` | `profile`, `index` | Moves a profile to a position; ⌃1…⌃9 follow; in the sidebar, drag it |
 | `sites.setProfile` | `profile`, `site?` | A site (and its subdomains) always opens in a profile; default the current site |
 | `sites.clearProfile` | `site?` | Removes a site's profile rule; default the current site |
@@ -271,7 +299,14 @@ background too.
 | `downloads.reveal` | `id` | Shows a download in Finder |
 | `downloads.cancel` | `id` | Stops a download in progress |
 | `downloads.clear` | | Removes ended downloads from the list; files stay |
+| `shortcuts.show` | | Opens Settings › Keyboard Shortcuts |
+| `shortcuts.list` | | Every shortcut: command, arguments, keys, changed or default (agents) |
+| `shortcuts.set` | `command`, `key`, `arguments?`, `takeOver?` | Adds a key to a command; `takeOver` moves it from another command |
+| `shortcuts.remove` | `command`, `key?`, `arguments?` | Removes one key, or all of a command's keys |
+| `shortcuts.reset` | `command?`, `arguments?` | Default keys again for one command, or for all |
 | `site.info` | `id?` | Connection security, certificate and cookie count of a tab's site; shows the site popover |
 | `site.certificate` | | Shows the current site's certificate in the system viewer |
 | `site.clearData` | | Deletes the current site's cookies and data in this profile, then reloads |
+| `cookieBanners.toggleForSite` | `site?`, `enabled?` | Rejects or leaves cookie banners on a site; default the current one |
+| `cookieBanners.status` | | Recent banners, current site and skipped sites (agents) |
 | `commands.list` | | Every command with its argument schema (agents) |

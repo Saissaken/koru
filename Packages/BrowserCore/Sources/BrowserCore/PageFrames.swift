@@ -159,7 +159,7 @@ public enum PageFrames {
         for depth in path.indices {
             guard let parent = self.frame(at: Array(path[..<depth]), in: layouts), let layout = layouts[parent] else { return .unknown }
             guard let offset = layout.children[path[depth]] else { return .hidden }
-            origin = origin + offset
+            origin = origin + offset // swiftlint:disable:this shorthand_operator - PagePoint has no +=
         }
         return .placed(origin)
     }

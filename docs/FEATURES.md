@@ -24,9 +24,25 @@ Every feature is also a set of [commands](COMMANDS.md).
 - Laid out like System Settings: a sidebar of panes with colored icons and a search field, and a
   scrolling grouped form, so every pane fits on small screens. The window resizes and remembers
   its size.
-- Panes: General (search engine), Appearance, Profiles, Performance, Features, Agents, Updates.
+- Panes: General (search engine), Appearance, Keyboard Shortcuts, Profiles, Performance, Features, Agents, Updates.
 - ⌘, opens it; `settings.open pane=agents` (or ⌘T **Settings**) jumps to a pane.
 - Back and forward in the toolbar (⌘[ and ⌘]) move through the panes you visited.
+
+## Keyboard shortcuts
+
+- Every shortcut runs a command, so any command can have keys: one, several or none.
+- Settings › Keyboard Shortcuts lists every command with its keys and a filter (by name or by
+  key, like `⌘R`). **+** records a key; hovering a key shows its remove button; the arrow resets
+  one command; **Reset All Shortcuts…** goes back to the defaults.
+- Commands with a choice get a line per choice: Tab 1–9, Profile 1–9, each profile by name,
+  each favorite, each feature, each search engine.
+- One key runs one command. A key already in use asks before moving it. Keys macOS and the Edit
+  menu use (⌘Q, ⌘C, ⌘V, ⌘Z…) can't be taken, and a key needs ⌘ or ⌃ (F1–F20 work alone).
+- Defaults are the usual Mac browser keys (⌘T, ⌘L, ⌘W, ⇧⌘T, ⌘R, ⌘[, ⌘], ⌃⇥, ⌘1–⌘9, ⌃1–⌃9…),
+  plus ⇧⌘C to copy the page address, which shows "Link Copied" over the page.
+- Menus show each command's first key, and ⌘T shows it beside each command.
+- Agents and scripts: `shortcuts.list`, `shortcuts.set`, `shortcuts.remove`, `shortcuts.reset`
+  ([COMMANDS.md](COMMANDS.md#keyboard-shortcuts)). Saved in `Shortcuts.json`, only what changed.
 
 ## Look
 
@@ -138,6 +154,18 @@ Every feature is also a set of [commands](COMMANDS.md).
   and its subdomains, for every profile, and reloads the page. `adblock.status` reports the state.
 - Filters WebKit can't express (scriptlets, extended CSS, regex filters) are skipped. If WebKit
   refuses a rule, the part of the list holding it is dropped and the rest still blocks.
+
+## Cookie banners
+
+- Optional feature, on by default (Settings › Features, `features.toggle cookie-banners`).
+- Rejects cookie consent banners with [DuckDuckGo Autoconsent](https://github.com/duckduckgo/autoconsent)
+  (MPL-2.0, bundled with its license; rebuilt by `scripts/update-autoconsent.sh`). It clicks the
+  "reject" path when the banner has one and hides the banner when it doesn't. Also inside frames.
+- Runs in its own script world. Some consent tools can only be answered through their own page
+  API; for those Autoconsent asks Koru to run one of its fixed snippets in the page.
+- ⌘T **Reject or Allow Cookie Banners on This Site** (`cookieBanners.toggleForSite`) leaves a site
+  and its subdomains alone, for every profile, and reloads the page. `cookieBanners.status` lists
+  what was rejected since launch.
 
 ## Agents (MCP)
 
