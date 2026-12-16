@@ -3,6 +3,7 @@ import AppKit
 import BrowserCore
 import Foundation
 import Network
+import WebKit
 
 /// Launch with `-SmokeTest YES` to drive the real app end to end and exit with 0 or 1.
 /// CI uses it so every change is checked in a running browser, not only compiled.
@@ -146,6 +147,10 @@ enum SmokeTest {
         let count = model.tabs.tabs.count
         try await model.run(CommandInvocation(.tabsOpen, ["text": .string("http://127.0.0.1:\(server.port ?? 0)/"), "newTab": .boolean(true)]))
         guard let tab = model.tabs.selectedID else { return try expect(false, "the test page opens in a tab") }
+        try await waitUntil("the test page loads over http://127.0.0.1") { model.tabs.selected?.displayTitle == "Cookie banner test" }
+        let webView = model.page(for: tab).webView
+        let world = await evaluate("typeof koruCookieBanners + ' ' + typeof webkit.messageHandlers.koruCookieBanners", in: webView, world: .world(name: "koru.cookie-banners"))
+        try expect(world == "object object", "Autoconsent runs in its own script world (\(world))")
         let deadline = ContinuousClock.now + .seconds(20)
         var current = try await status()
         while !current.recent.contains(where: { $0.outcome == "rejected" }), ContinuousClock.now < deadline {
@@ -153,8 +158,9 @@ enum SmokeTest {
             current = try await status()
         }
         let seen = current.recent.map { "\($0.site) \($0.cmp) \($0.outcome)" }
+        let inPage = await evaluate("document.getElementById('state').textContent + ' declined=' + Cookiebot.declined", in: webView, world: .page)
         try expect(current.recent.contains { $0.site == "127.0.0.1" && $0.cmp == "Cybotcookiebot" && $0.outcome == "rejected" },
-                   "a Cookiebot banner is rejected (\(seen))")
+                   "a Cookiebot banner is rejected (reported: \(seen); page: \(inPage))")
         let page = try await model.run(CommandInvocation(.pageRead, ["id": .string(tab.uuidString)])).text
         try expect(page.contains("Declined"), "Decline was clicked in the page")
         try await model.run(CommandInvocation(.tabsClose, ["id": .string(tab.uuidString)]))
@@ -167,6 +173,18 @@ enum SmokeTest {
         let after = try await status().skippedSites
         try expect(after.isEmpty, "running it again rejects banners there again")
         try expect(model.suggestions(for: "cookie banners").contains { $0.id.hasPrefix("command:cookieBanners.toggleForSite") }, "⌘T finds cookie banners")
+    }
+
+    /// Runs JavaScript and describes the result, for checks and failure messages.
+    private static func evaluate(_ source: String, in webView: WKWebView, world: WKContentWorld) async -> String {
+        await withCheckedContinuation { (continuation: CheckedContinuation<String, Never>) in
+            webView.evaluateJavaScript(source, in: nil, in: world) { result in
+                switch result {
+                case .success(let value): continuation.resume(returning: "\(value)")
+                case .failure(let error): continuation.resume(returning: "error: \(error.localizedDescription)")
+                }
+            }
+        }
     }
 
     /// Cookiebot's page API, as far as Autoconsent's rule uses it, and its dialog.
