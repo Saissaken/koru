@@ -1,3 +1,0 @@
-- New: Hold or right-click Back and Forward to jump to any earlier or later page of the tab. ⌘T "Back to…" does the same.
-- New: Point at a link and its address shows at the bottom of the page, after a moment and without flicker.
-- New: ⌘T "Play or Pause Media" and "Go to Tab Playing Sound" act on the tab you hear, not the one in front, like the media keys.
