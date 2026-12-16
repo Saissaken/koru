@@ -1,0 +1,31 @@
+{
+  "about": "Browser names the visibility benchmark counts in answers. Patterns are case-insensitive regular expressions matched on word boundaries. Koru's own site and repository count as our citations.",
+  "ours": "Koru",
+  "our_urls": [
+    "saissaken.github.io/koru",
+    "github.com/saissaken/koru"
+  ],
+  "brands": {
+    "Koru": "koru",
+    "Safari": "safari",
+    "Chrome": "(google )?chrome(?! ?os)(?!ium)",
+    "Firefox": "firefox",
+    "Arc": "arc( browser)?(?=[\\s,.;:!?)]|$)",
+    "Zen": "zen( browser)?(?=[\\s,.;:!?)]|$)",
+    "Dia": "dia( browser)?(?=[\\s,.;:!?)]|$)",
+    "Brave": "brave( browser)?(?=[\\s,.;:!?)]|$)",
+    "Orion": "orion",
+    "Vivaldi": "vivaldi",
+    "Edge": "microsoft edge|edge browser",
+    "Opera": "opera( one| gx)?",
+    "Helium": "helium",
+    "SigmaOS": "sigma ?os",
+    "DuckDuckGo": "duckduckgo( browser)?",
+    "Comet": "comet( browser)?",
+    "Floorp": "floorp",
+    "LibreWolf": "librewolf",
+    "Ungoogled Chromium": "ungoogled[- ]chromium",
+    "Min": "min browser",
+    "Thorium": "thorium"
+  }
+}

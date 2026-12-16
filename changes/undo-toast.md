@@ -1,1 +1,0 @@
-- Improved: Clearing downloads can be undone: Undo shows for 5 seconds, and ⌘Z works too.

@@ -14,12 +14,21 @@ extension BrowserModel {
         commandHandlers[id] = handler
     }
 
+    /// Forgets agents' tabs that were closed. Writes `agent` only when something changed, since
+    /// every sidebar row reads it and this runs after every command.
+    private func pruneAgentTabs() {
+        guard !agent.tabs.isEmpty || !agent.focusedTabs.isEmpty else { return }
+        var pruned = agent
+        pruned.keep(only: Set(agentSession.tabs.tabs.map(\.id)))
+        if pruned != agent { agent = pruned }
+    }
+
     /// Runs a command. Agents' commands work on their own tabs in the background and never
     /// change what the user sees, unless the user is following them.
     @discardableResult
     public func run(_ invocation: CommandInvocation, from source: CommandSource = .user) async throws -> CommandResult {
         let descriptor = try commands.validate(invocation)
-        defer { agent.keep(only: Set(agentSession.tabs.tabs.map(\.id))) }
+        defer { pruneAgentTabs() }
         if let agentID = source.agentID {
             guard descriptor.availableToAgents else { throw CommandError.unavailable("Only the user can run \(descriptor.id).") }
             guard !agent.isPaused else { throw CommandError.unavailable("The user paused agents. Wait until they resume, then try again.") }
@@ -189,6 +198,8 @@ extension BrowserModel {
         case .settingsHTTPSUpgrade:
             settings.upgradesToHTTPS = invocation.boolean("enabled") ?? !settings.upgradesToHTTPS
             return CommandResult(settings.upgradesToHTTPS ? "http:// addresses try HTTPS first." : "http:// addresses load as they are.")
+        case .onboardingShow:
+            showOnboarding()
         case .featuresList:
             return try .json(features.map { FeatureInfo(id: $0.id, name: $0.displayName, summary: $0.summary, isEnabled: isEnabled($0)) })
         case .featuresToggle:
