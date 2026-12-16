@@ -217,7 +217,7 @@ public final class BrowserModel {
         }
         if kept != pageBadges { pageBadges = kept }
         for session in Array(sessions.values) + (privateSession.map { [$0] } ?? []) {
-            Task { await session.install(enabled) }
+            session.install(enabled)
         }
     }
 
@@ -295,7 +295,7 @@ public final class BrowserModel {
         session.semantic.start()
         watchMedia(of: session)
         let enabled = enabledFeatures
-        Task { await session.install(enabled) }
+        session.install(enabled)
         return session
     }
 
@@ -408,7 +408,7 @@ public final class BrowserModel {
         connectFeatures(session)
         watchMedia(of: session)
         let enabled = enabledFeatures
-        Task { await session.install(enabled) }
+        session.install(enabled)
         commandBar = nil
         profiles.add(profile)
         return profile

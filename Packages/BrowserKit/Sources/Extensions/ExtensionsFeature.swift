@@ -32,7 +32,7 @@ public final class ExtensionsFeature: BrowserFeature {
         }
     }
 
-    public func install(in controller: WKUserContentController) async {}
+    public func install(in controller: WKUserContentController) {}
 
     // MARK: Pages
 
