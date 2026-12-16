@@ -271,7 +271,7 @@ enum SmokeTest {
         }
         let seen = current.recent.map { "\($0.site) \($0.cmp) \($0.outcome)" }
         let inPage = await evaluate("document.getElementById('state').textContent + ' declined=' + Cookiebot.declined", in: webView, world: .page)
-        let engineState = await evaluate("JSON.stringify(koruAutoconsent && koruAutoconsent.state)", in: webView, world: .world(name: "koru.cookie-banners"))
+        let engineState = await evaluate("typeof koruAutoconsent === 'object' ? JSON.stringify(koruAutoconsent.state) : 'not started: ' + globalThis.koruCookieBannersError", in: webView, world: .world(name: "koru.cookie-banners"))
         let probe = await callAsync("return await webkit.messageHandlers.koruCookieBanners.postMessage({type: 'eval', code: '(() => !!window.Cookiebot)()'})",
                                     in: webView, world: .world(name: "koru.cookie-banners"))
         try expect(current.recent.contains { $0.site == "cookie-banner-test.example" && $0.cmp == "Cybotcookiebot" && $0.outcome == "rejected" },

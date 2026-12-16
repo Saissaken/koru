@@ -19,6 +19,8 @@ mkdir -p "$SRC/koru" && cp "$ROOT/scripts/autoconsent/koru-content.ts" "$SRC/kor
 mkdir tools && (cd tools && npm init -y > /dev/null && npm install --silent --no-audit --no-fund esbuild@0.28 > /dev/null)
 "$WORK/tools/node_modules/.bin/esbuild" "$SRC/koru/content.ts" --bundle --format=iife --target=es2021 --minify \
     --legal-comments=none --banner:js="/* DuckDuckGo Autoconsent $VERSION, MPL-2.0: https://github.com/duckduckgo/autoconsent. Bundled for Koru by scripts/update-autoconsent.sh. */" \
-    --outfile="$OUT/autoconsent.js"
+    --footer:js="/* koru */" --outfile="$WORK/bundle.js"
+# Any exception is kept for cookieBanners.status instead of being lost in the page's console.
+{ echo "try {"; cat "$WORK/bundle.js"; echo "} catch (error) { globalThis.koruCookieBannersError = String(error) + ' ' + (error && error.stack || ''); }"; } > "$OUT/autoconsent.js"
 cp "$SRC/LICENSE" "$OUT/LICENSE-autoconsent.txt"
 echo "Autoconsent $VERSION → $OUT/autoconsent.js ($(wc -c < "$OUT/autoconsent.js") bytes)"
