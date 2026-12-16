@@ -10,6 +10,7 @@ on:
       - 'Packages/**'
       - 'project.yml'
       - '.github/workflows/release.yml'
+      - 'scripts/appcast.py'
   workflow_dispatch:
 
 concurrency:
@@ -61,7 +62,9 @@ jobs:
           cd build/Build/Products/Release
           codesign --verify --deep --strict MacBrowser.app
           ditto -c -k --keepParent MacBrowser.app "$GITHUB_WORKSPACE/MacBrowser.zip"
-          shasum -a 256 "$GITHUB_WORKSPACE/MacBrowser.zip" | tee "$GITHUB_WORKSPACE/MacBrowser.zip.sha256"
+          cd "$GITHUB_WORKSPACE"
+          cp MacBrowser.zip "MacBrowser-${{ github.run_number }}.zip"
+          shasum -a 256 MacBrowser.zip | tee MacBrowser.zip.sha256
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
@@ -71,9 +74,37 @@ jobs:
           NOTES="Build ${{ github.run_number }} from ${GITHUB_SHA::7}."
           if [[ "$CHANNEL" == nightly ]]; then
             gh release delete nightly --yes --cleanup-tag || true
-            gh release create nightly MacBrowser.zip MacBrowser.zip.sha256 \
+            gh release create nightly MacBrowser.zip MacBrowser.zip.sha256 "MacBrowser-${{ github.run_number }}.zip" \
               --title "Nightly" --notes "$NOTES" --prerelease --target "$GITHUB_SHA"
           else
             gh release create "$TAG" MacBrowser.zip MacBrowser.zip.sha256 \
               --title "$TAG" --generate-notes
           fi
+      - name: Update appcast
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SPARKLE_KEY: ${{ secrets.SPARKLE_ED_PRIVATE_KEY }}
+          TAG: ${{ steps.meta.outputs.tag }}
+          CHANNEL: ${{ steps.meta.outputs.channel }}
+          VERSION: ${{ steps.meta.outputs.version }}
+          BUILD: ${{ github.run_number }}
+        run: |
+          if [[ -z "$SPARKLE_KEY" ]]; then
+            echo "::warning::SPARKLE_ED_PRIVATE_KEY is not set; skipping the appcast."
+            exit 0
+          fi
+          SIGN=$(find build/SourcePackages/artifacts -path '*Sparkle*/bin/sign_update' -type f | head -1)
+          if [[ "$CHANNEL" == nightly ]]; then
+            ASSET="MacBrowser-${BUILD}.zip"
+          else
+            ASSET="MacBrowser.zip"
+          fi
+          SIGNATURE=$(echo "$SPARKLE_KEY" | "$SIGN" --ed-key-file - -p "$ASSET")
+          LENGTH=$(stat -f%z "$ASSET")
+          URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/${ASSET}"
+
+          gh release view updates >/dev/null 2>&1 || \
+            gh release create updates --title "Update feed" --notes "Sparkle appcast. Not a release." --prerelease --target "$GITHUB_SHA"
+          gh release download updates --pattern appcast.xml --clobber || true
+          python3 -I scripts/appcast.py appcast.xml "$CHANNEL" "$VERSION" "$BUILD" "$URL" "$LENGTH" "$SIGNATURE"
+          gh release upload updates appcast.xml --clobber

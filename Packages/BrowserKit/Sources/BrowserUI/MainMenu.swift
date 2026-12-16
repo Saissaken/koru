@@ -8,6 +8,7 @@ enum MainMenu {
         let main = NSMenu()
         main.addItem(submenu(appName, [
             item("About \(appName)", #selector(NSApplication.orderFrontStandardAboutPanel(_:))),
+            item("Check for Updates…", #selector(BrowserApplication.checkForUpdates(_:))),
             .separator(),
             item("Settings…", #selector(BrowserApplication.showSettings(_:)), ","),
             .separator(),

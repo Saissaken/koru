@@ -1,5 +1,6 @@
 import AppKit
 import BrowserCore
+import Observation
 
 /// App entry point: owns the model and the windows.
 @MainActor
@@ -7,6 +8,8 @@ public final class BrowserApplication: NSObject, NSApplicationDelegate {
     private var model: BrowserModel?
     private var windowController: BrowserWindowController?
     private var settingsController: SettingsWindowController?
+    private var updater: Updater?
+    private var lastChannel: UpdateChannel?
 
     public static func run() {
         let app = NSApplication.shared
@@ -27,8 +30,9 @@ public final class BrowserApplication: NSObject, NSApplicationDelegate {
         showMainWindow()
         NSApp.activate()
         #if DEBUG
-        if SmokeTest.isRequested { SmokeTest.run(model: model) }
+        if SmokeTest.isRequested { SmokeTest.run(model: model); return }
         #endif
+        startUpdater(model: model)
     }
 
     public func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
@@ -48,6 +52,31 @@ public final class BrowserApplication: NSObject, NSApplicationDelegate {
         for url in urls {
             model?.openInNewTab(url)
         }
+    }
+
+    private func startUpdater(model: BrowserModel) {
+        updater = Updater { [weak model] in model?.settings.updateChannel ?? .stable }
+        lastChannel = model.settings.updateChannel
+        observeChannel(model: model)
+    }
+
+    private func observeChannel(model: BrowserModel) {
+        withObservationTracking {
+            _ = model.settings.updateChannel
+        } onChange: {
+            Task { @MainActor [weak self, weak model] in
+                guard let self, let model else { return }
+                if model.settings.updateChannel != lastChannel {
+                    lastChannel = model.settings.updateChannel
+                    updater?.channelDidChange()
+                }
+                observeChannel(model: model)
+            }
+        }
+    }
+
+    @objc func checkForUpdates(_ sender: Any?) {
+        updater?.checkForUpdates()
     }
 
     private func showMainWindow() {

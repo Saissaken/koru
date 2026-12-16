@@ -11,9 +11,11 @@ let package = Package(
     ],
     dependencies: [
         .package(path: "../BrowserCore"),
+        // Auto-updates. The standard for Mac apps outside the App Store.
+        .package(url: "https://github.com/sparkle-project/Sparkle", from: "2.6.0"),
     ],
     targets: [
         .target(name: "WebEngine", dependencies: ["BrowserCore"]),
-        .target(name: "BrowserUI", dependencies: ["BrowserCore", "WebEngine"]),
+        .target(name: "BrowserUI", dependencies: ["BrowserCore", "WebEngine", .product(name: "Sparkle", package: "Sparkle")]),
     ]
 )
