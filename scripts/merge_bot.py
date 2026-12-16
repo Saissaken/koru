@@ -2,14 +2,16 @@
 """Merges finished pull requests one at a time, so nothing waits for a person or an agent.
 
 A pull request is finished when it is open, not a draft, not labeled `hold`, from this
-repository, up to date with main and green: every check on its head passed (or was skipped),
-including the macOS build when it changes Mac code.
+repository, merges into main without conflicts, and is green: every check on its head passed
+(or was skipped), including the macOS build when it changes Mac code.
 
-Each run moves the oldest pull request that isn't stuck one step forward:
-  - behind main: bring it up to date and start CI on it;
-  - green: squash-merge it, then start the release (merges made with the Actions token don't
-    start workflows by themselves);
-  - CI still running: wait for the next run.
+It doesn't wait to re-test a branch on top of the newest main: that cost 5 to 10 minutes per
+pull request and per merge. Main's own release build (macOS, with a launch check) is the
+integration test, and while it is red the bot stops merging, so a bad combination can't pile up.
+
+Each run merges every finished pull request, oldest first, then starts one release for all of
+them (merges made with the Actions token don't start workflows by themselves). If a pull
+request changes Mac code but the macOS build never ran on its head, the bot starts CI for it.
 Pull requests that conflict or fail are skipped; the daily report lists them.
 
 Needs GH_TOKEN and GITHUB_REPOSITORY. DRY_RUN=1 only prints.
@@ -45,9 +47,11 @@ def checks(sha):
     return [(r["name"], r["status"], r["conclusion"]) for r in runs]
 
 
-def is_release_bookkeeping(commit):
-    message = commit["commit"]["message"]
-    return commit["author"] is not None and commit["author"]["login"] == "github-actions[bot]" and "[skip ci]" in message
+def main_is_red():
+    """The latest finished release build of main failed."""
+    runs = api("actions/workflows/release.yml/runs?branch=main&status=completed&per_page=5")["workflow_runs"]
+    builds = [r for r in runs if r["conclusion"] in ("success", "failure")]
+    return bool(builds) and builds[0]["conclusion"] == "failure"
 
 
 def changes_mac(number):
@@ -56,16 +60,11 @@ def changes_mac(number):
 
 
 def state(pr):
-    """One of: conflict, behind, running, failed, untested, green."""
+    """One of: conflict, running, failed, untested, green."""
     number, sha = pr["number"], pr["head"]["sha"]
     full = api(f"pulls/{number}")
     if full["mergeable_state"] == "dirty":
         return "conflict"
-    # Commits on main the branch doesn't have, leaving out the release's own release-notes commits:
-    # they only move lines in RELEASE_NOTES.md, so re-testing every branch after each would loop.
-    missing = api(f"compare/{sha}...main")["commits"]
-    if any(not is_release_bookkeeping(commit) for commit in missing):
-        return "behind"
     runs = checks(sha)
     if not runs or any(status != "completed" for _, status, _ in runs):
         return "running"
@@ -77,6 +76,10 @@ def state(pr):
 
 
 def main():
+    if main_is_red():
+        print("Main's latest release build failed: not merging until it's fixed.")
+        return
+    merged = 0
     prs = api("pulls?state=open&sort=created&direction=asc&per_page=100")
     for pr in prs:
         number, ref = pr["number"], pr["head"]["ref"]
@@ -85,25 +88,21 @@ def main():
             continue
         current = state(pr)
         print(f"#{number} {pr['title']}: {current}")
-        if current in ("conflict", "failed"):
-            continue
-        if current == "behind":
-            try:
-                act(f"Bring #{number} up to date with main", f"pulls/{number}/update-branch", "PUT")
-            except subprocess.CalledProcessError as error:
-                # For example when main changed workflow files, which the Actions token may not push.
-                print(f"Couldn't update #{number}: {error.stderr.strip()}. Its author has to merge main.")
-                continue
-            act(f"Run CI on {ref}", "actions/workflows/ci.yml/dispatches", "POST", ref=ref)
-        elif current == "untested":
+        if current == "untested":
             act(f"Run CI with the macOS build on {ref}", "actions/workflows/ci.yml/dispatches", "POST", ref=ref)
         elif current == "green":
-            act(f"Merge #{number}", f"pulls/{number}/merge", "PUT", merge_method="squash",
-                sha=pr["head"]["sha"], commit_title=f"{pr['title']} (#{number})")
-            act("Start the release", "actions/workflows/release.yml/dispatches", "POST", ref="main")
-        # One pull request at a time: the next one moves on the next run.
-        return
-    print("Nothing to merge.")
+            try:
+                act(f"Merge #{number}", f"pulls/{number}/merge", "PUT", merge_method="squash",
+                    sha=pr["head"]["sha"], commit_title=f"{pr['title']} (#{number})")
+                merged += 1
+            except subprocess.CalledProcessError as error:
+                # Main moved under it and now it conflicts: its author merges main.
+                print(f"Couldn't merge #{number}: {error.stderr.strip()}")
+    if merged:
+        # One release for everything merged in this run.
+        act("Start the release", "actions/workflows/release.yml/dispatches", "POST", ref="main")
+    else:
+        print("Nothing to merge.")
 
 
 if __name__ == "__main__":

@@ -1,2 +1,0 @@
-- New: Drag tabs, favorites and profiles in the sidebar to reorder them, with a light tap on the trackpad.
-- Fixed: Clicking a favorite no longer shows its tab twice; the tab lives in the favorite.

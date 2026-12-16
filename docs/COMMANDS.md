@@ -7,7 +7,7 @@ Every action in Koru is a **command**. A command is declared once, in
 | Surface | Who uses it | Status |
 |---|---|---|
 | Command bar (⌘T, ⌘L) | people | built |
-| MCP server | AI agents (Claude, Claude Code, Codex, any MCP client) | built |
+| MCP server | AI agents (Claude, Claude Code, Codex, ChatGPT, any MCP client) | built |
 | `koru` command line | scripts and terminals | built |
 
 **Rule:** a feature isn't done until everything it does is a command. Menus, shortcuts and
@@ -56,26 +56,54 @@ text. The protocol lives in `BrowserCore/MCP.swift` (pure, tested on Linux).
 
 ```
 Claude / Codex ──stdio──▶ koru mcp ──127.0.0.1:47821──▶ Koru.app ──▶ BrowserModel.run(_, from: .agent)
+ChatGPT ──HTTPS──▶ Cloudflare quick tunnel ──▶ cloudflared ──127.0.0.1:47822──▶ Koru.app ──▶ (same)
 ```
 
 ### Connecting an app
 
-Settings › Agents, or ⌘T **Connect Claude** / **Connect Claude Code** / **Connect Codex**
-(`agents.connect`):
+Settings › Agents, or ⌘T **Connect Claude** / **Connect Claude Code** / **Connect Codex** /
+**Connect ChatGPT** (`agents.connect`):
 
 | App | What Koru does |
 |---|---|
 | Claude (desktop) | Asks you to allow `~/Library/Application Support/Claude`, then adds `koru` to `claude_desktop_config.json` (a `.koru-backup` copy of the old file is kept). Restart Claude. |
 | Codex | Same with `~/.codex/config.toml`. |
 | Claude Code | Copies a `claude mcp add …` command; paste it in Terminal. |
-| ChatGPT | Not yet: ChatGPT only reaches MCP servers on the internet, and Koru stays on your Mac. |
+| ChatGPT | Copies a `cloudflared tunnel …` command; paste it in Terminal. Koru then copies the connector address; add it in ChatGPT (Developer mode, custom MCP server, No authentication). See [ChatGPT](#chatgpt). |
 
 Each app gets its own token (256 random bits), stored by Koru in `Agents.json` and given to the
 app as `KORU_TOKEN`. Revoke one in Settings › Agents, or all with `agents.disconnect`.
 
+### ChatGPT
+
+ChatGPT only reaches MCP servers on the internet, over HTTPS. Koru stays on your Mac, so it
+borrows a public address for a while:
+
+1. **Connect ChatGPT** turns on a small HTTP server on `127.0.0.1:47822` (MCP's Streamable HTTP
+   transport: each POST is one JSON-RPC message with a JSON answer; GET is 405) and copies
+   `cloudflared tunnel --no-autoupdate --metrics 127.0.0.1:47823 --url http://127.0.0.1:47822`.
+   You need `cloudflared` (`brew install cloudflared`); quick tunnels need no Cloudflare account.
+   Koru is sandboxed and can't start it for you.
+2. Koru reads the tunnel's `https://….trycloudflare.com` address from `cloudflared`'s metrics
+   server (`/quicktunnel`), adds a secret path (256 random bits) and copies the result,
+   `https://….trycloudflare.com/<secret>/mcp`.
+3. In ChatGPT, turn on Developer mode and add a custom MCP server (connector) with that address
+   and **No authentication**. The secret in the address is the key.
+
+ChatGPT works like any agent: as "ChatGPT", in background tabs, in the agent profile, and
+**Stop** pauses it. **Anyone with the address can do the same** until it's off. It turns off
+after an hour (Connect ChatGPT again for another hour, same address), when you quit Koru, with
+**Disconnect ChatGPT** (`agents.remoteStop`) or **Disconnect Agents**. Off, the secret is
+forgotten and every request gets 404, even if `cloudflared` still runs (Control-C stops it).
+**Copy ChatGPT Address** (`agents.remoteStatus`) copies the address again.
+
 ### Security
 
-- Koru listens only on `127.0.0.1`, and only while at least one app is connected.
+- Koru listens only on `127.0.0.1`, and only while at least one app is connected. ChatGPT's
+  server listens only while it's on; the tunnel is what makes it reachable from outside.
+- ChatGPT's requests need the secret path, compared in constant time; anything else gets 404.
+  Requests with an `Origin` other than chatgpt.com or openai.com get 403, so web pages can't
+  use it. Requests are capped at 4 MB.
 - The first line of every connection must carry a known token, compared in constant time.
   Otherwise Koru answers with an error and closes it.
 - `koru pair` asks you, in Koru, to allow a new client; nothing is allowed silently.
@@ -96,19 +124,38 @@ app as `KORU_TOKEN`. Revoke one in Settings › Agents, or all with `agents.disc
   **Agents Work in …** (`agents.profile`). There they have their own tabs, cookies and sign-ins,
   and never see or touch yours. The profile keeps a ✦ in the profile switcher, and **Follow**
   switches to it.
+- To let agents use a few of your sign-ins there, share those sites: Settings › Agents ›
+  **Sign-ins agents can use**, or ⌘T **Share Sign-In with Agents** on the site
+  (`agents.shareSignIn`). Only you can share or stop sharing; agents can only list the sites
+  (`agents.sharedSignIns`) and refresh the copy (`agents.syncSignIns`). No command returns a
+  cookie's value.
 
 ### Acting on pages
 
 - `page.find` lists the elements an agent can act on, each with a short-lived `ref` like `e12`.
   Without `text` or `selector` it lists the clickable and editable elements on screen.
+- It looks inside iframes, cross-origin ones too, and inside open shadow roots. An element in a
+  frame has a ref like `f2:e12` and a `frame` with the frame's address; its `box` is in the
+  page's own coordinates. Elements of hidden frames are left out.
 - Refs live in Koru's own isolated script world: the page can't read or fake them. They are
   lost when the tab navigates; run `page.find` again.
 - `page.click`, `page.type` and `page.scroll` take a `ref`, a CSS `selector` or text. They work in
   background tabs and never move your selection or take focus. A password field's value is never read.
+  With a selector or text, every frame looks and the best match wins.
+- Real input (`trusted`, default true): `page.click` sends real mouse events to the tab's web view
+  at the element's middle, when the element is what's on top there; `page.type` types through the
+  Mac's text input and presses a real Return. The pointer doesn't move and no window comes
+  forward; a background tab borrows a window that is never shown, for the moment. Koru checks
+  the element saw the input, and otherwise falls back to events made in the page, which have
+  `isTrusted` false. The answer's `trusted` says which one happened.
 - `page.screenshot` returns a JPEG up to 1280 points wide: an image over MCP, a file in the current
   folder from `koru`.
-- Events are synthetic (`isTrusted` is false), so a few sites ignore them. Main frame only for now:
-  no iframes or shadow DOM.
+- Limits: closed shadow roots stay out of reach, and a CSS selector doesn't cross into a shadow
+  root (it matches inside each one). Frames without an address of their own (`about:blank`
+  written by script) aren't reached. Boxes ignore CSS transforms on iframes, and a frame inside a
+  shadow root has no box; clicks there use events made in the page. Real key presses stop at
+  Return: typing goes in as text, so sites that watch each key down see only the `input` event.
+  When the tab is zoomed with a pinch, clicks use events made in the page.
 
 ## Command line
 
@@ -188,19 +235,25 @@ background too.
 | `updates.check` | | Checks for updates |
 | `updates.channel` | `channel` | `stable` or `nightly` |
 | `updates.restart` | | Restarts now to finish a downloaded update (you only) |
-| `page.read` | `id?` | Title, address and visible text of a tab (agents) |
+| `page.read` | `id?` | Title, address and visible text of a tab and its visible frames (agents) |
 | `page.find` | `text?`, `selector?`, `limit?`, `id?` | Elements to act on, each with a `ref` (agents) |
-| `page.click` | `ref?`, `selector?`, `text?`, `id?` | Clicks an element in a tab, even in the background (agents) |
-| `page.type` | `text`, `ref?`, `selector?`, `field?`, `clear?`, `submit?`, `id?` | Types into a field; picks an option in a select box (agents) |
+| `page.click` | `ref?`, `selector?`, `text?`, `trusted?`, `id?` | Clicks an element in a tab or its frames, even in the background, with real mouse events where it can (agents) |
+| `page.type` | `text`, `ref?`, `selector?`, `field?`, `clear?`, `submit?`, `trusted?`, `id?` | Types into a field, with the Mac's text input where it can; picks an option in a select box (agents) |
 | `page.scroll` | `direction?`, `amount?`, `ref?`, `selector?`, `id?` | Scrolls the page, or inside or to an element (agents) |
 | `page.screenshot` | `id?` | JPEG of what the tab shows, without bringing it to the front (agents) |
 | `agents.status` | | Whether an agent is working, paused or followed (agents) |
 | `agents.follow` | | Shows the agent's tab live; again to stop following |
 | `agents.stop` | | Pauses agents until you resume |
 | `agents.resume` | | Lets agents run again |
-| `agents.connect` | `client` | Connects `claudeDesktop`, `claudeCode` or `codex` |
+| `agents.connect` | `client` | Connects `claudeDesktop`, `claudeCode`, `codex` or `chatgpt` (through a tunnel, for an hour) |
 | `agents.disconnect` | | Revokes every agent and turns MCP off |
 | `agents.profile` | `profile` | Where agents work: a profile id or name, `new` or `active` |
+| `agents.remoteStop` | | Turns off ChatGPT's access; its address stops working at once |
+| `agents.remoteStatus` | | Copies ChatGPT's connector address; whether it's on, the address and when it turns off, as JSON |
+| `agents.shareSignIn` | `site?`, `profile?` | Copies a site's sign-in (cookies, subdomains too) from your profile into the agent profile; default the current site and the active profile (you only) |
+| `agents.unshareSignIn` | `site?` | Stops sharing a site's sign-in and deletes its cookies from the agent profile (you only) |
+| `agents.sharedSignIns` | | Shared sites and the profile each comes from as JSON, never cookie values (agents) |
+| `agents.syncSignIns` | | Copies the shared sign-ins into the agent profile again; answers with counts |
 | `app.whatsNew` | | Shows this version's release notes |
 | `adblock.toggleForSite` | `site?`, `enabled?` | Blocks or allows ads on a site; default the current one |
 | `adblock.status` | | Lists, rule count, current site and allowed sites (agents) |
@@ -217,4 +270,7 @@ background too.
 | `downloads.reveal` | `id` | Shows a download in Finder |
 | `downloads.cancel` | `id` | Stops a download in progress |
 | `downloads.clear` | | Removes ended downloads from the list; files stay |
+| `site.info` | `id?` | Connection security, certificate and cookie count of a tab's site; shows the site popover |
+| `site.certificate` | | Shows the current site's certificate in the system viewer |
+| `site.clearData` | | Deletes the current site's cookies and data in this profile, then reloads |
 | `commands.list` | | Every command with its argument schema (agents) |

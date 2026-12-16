@@ -7,6 +7,18 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 33
+
+- New: Share sign-ins with agents. Pick sites in Settings › Agents, and agents use those sign-ins in their own profile without seeing anything else.
+- New: Connect ChatGPT. Koru gives ChatGPT a secret address through a Cloudflare tunnel, for an hour at a time.
+- Improved: Agents can click and type inside iframes, like cookie banners, and inside web components, with real clicks and typing where the page allows.
+- New: Click the lock to see if a site is secure, its certificate and its cookies. HTTP sites say "Not Secure".
+
+## 31
+
+- New: Drag tabs, favorites and profiles in the sidebar to reorder them, with a light tap on the trackpad.
+- Fixed: Clicking a favorite no longer shows its tab twice; the tab lives in the favorite.
+
 ## 30
 
 ## 29
