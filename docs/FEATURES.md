@@ -330,7 +330,9 @@ changes never edit the same lines. Edit a section here only to change that featu
   without a white flash. The choices live in `Features/dark-pages/Settings.json`, what was found in
   `Detected.json` (the last 1,000 sites).
 - `darkPages.status` tells agents whether the page is dark and why.
-- Runs Dark Reader (MIT, bundled with its license) in its own script world, so pages can't see it.
+- Runs Dark Reader (MIT, bundled minified with its license) in its own script world, so pages can't see it.
+  It's only added to pages while one can be dark: the Mac in Dark Mode, or a site set to dark. In Light Mode
+  pages load without it; switching the Mac to Dark Mode adds it to open pages without a reload.
 
 ## Ad blocker
 
