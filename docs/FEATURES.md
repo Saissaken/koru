@@ -173,6 +173,28 @@ Every feature is also a set of [commands](COMMANDS.md).
 - Without an Apple Developer ID the app is signed ad-hoc; the release re-signs Sparkle the same
   way and launches the published zip before publishing it.
 
+## Site permissions
+
+- Sites ask before using the camera, microphone or location (location on macOS 27 and later) or
+  showing notifications. Koru shows a sheet on the page: **Allow** or **Don't Allow**, with
+  **Remember for this website** on by default. A choice that isn't remembered lasts until Koru quits.
+- Choices belong to the profile. Settings › Websites lists the current site and every site with
+  a choice, each with Ask, Allow or Block. ⌘T **Allow Camera on example.com** (`permissions.set`)
+  and **Reset Permissions for This Site** (`permissions.reset`) do the same.
+- A page that isn't on screen, like an agent's background tab, is never asked: it's refused
+  unless you allowed the site. Agents can list permissions but not change them.
+- Blocking the camera or microphone stops it at once on that site's open tabs.
+- Screen sharing still uses WebKit's own prompt.
+
+## Web notifications
+
+- Pages get the standard `Notification` API. An allowed site's notifications show in macOS, with the
+  site as subtitle, grouped by site; one with the same tag replaces the last. Clicking one brings its
+  tab forward and runs the page's `onclick`.
+- They work while the site's tab is open, even in the background. Push messages with the tab closed
+  need service worker push, which WebKit doesn't offer to other apps. See [FEATURE_GAPS.md](FEATURE_GAPS.md).
+- The first site you allow makes macOS ask once whether Koru may show notifications.
+
 ## Web compatibility
 
 - Koru presents as the Safari of this Mac (read from Safari, else from the macOS version), so

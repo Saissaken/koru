@@ -113,6 +113,7 @@ If a new feature fits no extension point, first add a small, generic point to `F
   Downloads.json            # the downloads panel's list (files live in ~/Downloads)
   Profiles/<profile-id>/
     Library.json            # favorites, spaces, pinned tabs
+    Permissions.json        # what each site may use (camera, microphone, location, notifications)
     History.sqlite
     Features/<feature-id>/...
 ```
