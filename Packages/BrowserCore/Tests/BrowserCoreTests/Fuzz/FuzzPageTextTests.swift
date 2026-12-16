@@ -48,7 +48,7 @@ extension FuzzTests {
                 let decoded = try? JSONDecoder().decode(String.self, from: Data(literal.utf8))
                 check.require(decoded.map { $0.unicodeScalars.elementsEqual(text.unicodeScalars) } == true, "the literal reads back as \(String(describing: decoded))")
 
-                let page = ErrorPage.html(ErrorPageText(title: text, message: text, retry: text), url: URL(string: text), symbol: text, retriesWhenOnline: true)
+                let page = ErrorPage.html(ErrorPageText(title: text, message: text, retry: text), url: URL(string: text), symbol: ErrorPage.Symbol.allCases[text.utf8.count % ErrorPage.Symbol.allCases.count], retriesWhenOnline: true)
                     for tag in ["<script", "</script", "<title", "</title", "<h1", "<main", "<button"] {
                     let count = Self.occurrences(of: tag, in: page)
                     check.require(count == 1, "\(count) \(tag) in the page")
