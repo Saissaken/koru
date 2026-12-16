@@ -10,7 +10,8 @@ import WebKit
 /// CI uses it so every change is checked in a running browser, not only compiled.
 @MainActor
 enum SmokeTest {
-    static var isRequested: Bool { UserDefaults.standard.bool(forKey: "SmokeTest") }
+    /// Benchmarks use the same throwaway storage, so they start from a first launch too.
+    static var isRequested: Bool { UserDefaults.standard.bool(forKey: "SmokeTest") || PerformanceRun.isRequested }
 
     static func storageDirectory() -> URL {
         FileManager.default.temporaryDirectory.appendingPathComponent("SmokeTest-\(UUID().uuidString)", isDirectory: true)
@@ -871,7 +872,7 @@ enum SmokeTest {
 
         private static func receive(on connection: NWConnection) async throws -> Data {
             try await withCheckedThrowingContinuation { (c: CheckedContinuation<Data, any Error>) in
-                connection.receive(minimumIncompleteLength: 1, maximumLength: 65536) { data, _, isComplete, error in
+                connection.receive(minimumIncompleteLength: 1, maximumLength: 65536) { data, _, _, error in
                     if let error { c.resume(throwing: error) } else { c.resume(returning: data ?? Data()) }
                 }
             }
@@ -934,7 +935,6 @@ enum SmokeTest {
         try await waitUntil("Try Again shows the error again, still on the address", timeout: .seconds(60)) {
             model.state(of: failing)?.failure == "hostNotFound" && model.state(of: failing)?.isLoading == false
         }
-
 
         await model.hibernateIdleTabs(now: Date().addingTimeInterval(24 * 3600))
         try expect(!model.isAwake(id), "the first tab went to sleep")
