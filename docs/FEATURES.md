@@ -53,6 +53,8 @@ Every feature is also a set of [commands](COMMANDS.md).
 - In the sidebar, the address pill, favorite tiles, the active profile and Restart to Update sit
   on interactive glass; the open favorite is tinted with the accent color. What's New is a glass
   card.
+- The app icon is an Icon Composer file (`App/AppIcon.icon`): a fern frond unfolding, which
+  macOS renders in Liquid Glass with dark, clear and tinted versions. See [BRAND.md](BRAND.md).
 
 ## Command bar
 
