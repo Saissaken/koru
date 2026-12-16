@@ -38,6 +38,10 @@ final class BrowserLayoutView: NSView {
     let findBar = FindBar()
     private var clickMonitor: Any?
     private let downloadsPanel: NSHostingView<DownloadsPanel>
+    private let releaseNotesPanel: NSHostingView<ReleaseNotesOverlay>
+    /// Over everything, never taking a click.
+    private let confetti = ConfettiView()
+    private var shownCelebrations = 0
     /// A short confirmation over the page, like "Copied". Never takes clicks.
     private let toast: PassThroughHostingView<ToastView>
     private var layoutConstraints: [NSLayoutConstraint] = []
@@ -51,6 +55,7 @@ final class BrowserLayoutView: NSView {
         commandBar = NSHostingView(rootView: CommandBarOverlay(model: model))
         onboarding = NSHostingView(rootView: OnboardingOverlay(model: model))
         downloadsPanel = NSHostingView(rootView: DownloadsPanel(model: model))
+        releaseNotesPanel = NSHostingView(rootView: ReleaseNotesOverlay(model: model))
         toast = PassThroughHostingView(rootView: ToastView(model: model))
         emptyState = NSHostingView(rootView: EmptyPageView(model: model))
         loadingBar = PassThroughHostingView(rootView: LoadingBar(model: model))
@@ -70,6 +75,8 @@ final class BrowserLayoutView: NSView {
         onboarding.sizingOptions = []
         onboarding.safeAreaRegions = []
         onboarding.isHidden = true
+        releaseNotesPanel.sizingOptions = []
+        releaseNotesPanel.isHidden = true
         peekBackground.material = .sidebar
         peekBackground.blendingMode = .withinWindow
         peekBackground.state = .followsWindowActiveState
@@ -82,7 +89,7 @@ final class BrowserLayoutView: NSView {
         updateColors()
 
         // The sidebar is above the page so it can float over it when it peeks.
-        for view in [background, card, loadingBar, peekBackground, sidebar, downloadsPanel, toast, commandBar, onboarding] as [NSView] {
+        for view in [background, card, loadingBar, peekBackground, sidebar, downloadsPanel, toast, releaseNotesPanel, commandBar, confetti, onboarding] as [NSView] {
             view.translatesAutoresizingMaskIntoConstraints = false
             addSubview(view)
         }
@@ -108,6 +115,14 @@ final class BrowserLayoutView: NSView {
             onboarding.trailingAnchor.constraint(equalTo: trailingAnchor),
             onboarding.topAnchor.constraint(equalTo: topAnchor),
             onboarding.bottomAnchor.constraint(equalTo: bottomAnchor),
+            releaseNotesPanel.leadingAnchor.constraint(equalTo: leadingAnchor),
+            releaseNotesPanel.trailingAnchor.constraint(equalTo: trailingAnchor),
+            releaseNotesPanel.topAnchor.constraint(equalTo: topAnchor),
+            releaseNotesPanel.bottomAnchor.constraint(equalTo: bottomAnchor),
+            confetti.leadingAnchor.constraint(equalTo: leadingAnchor),
+            confetti.trailingAnchor.constraint(equalTo: trailingAnchor),
+            confetti.topAnchor.constraint(equalTo: topAnchor),
+            confetti.bottomAnchor.constraint(equalTo: bottomAnchor),
             // Downloads in the top corner, where Safari puts them.
             downloadsPanel.trailingAnchor.constraint(equalTo: card.trailingAnchor, constant: -14),
             downloadsPanel.topAnchor.constraint(equalTo: card.topAnchor, constant: 14),
@@ -145,6 +160,8 @@ final class BrowserLayoutView: NSView {
             showCommandBar(model.commandBar != nil)
             showOnboarding(model.onboarding != nil)
             downloadsPanel.isHidden = !model.isShowingDownloads
+            showReleaseNotes(model.isReleaseNotesShown)
+            celebrate(model.celebrations)
         } onChange: {
             Task { @MainActor [weak self] in self?.track() }
         }
@@ -280,6 +297,23 @@ final class BrowserLayoutView: NSView {
               let index = card.card(at: event.locationInWindow), index != card.focusedCard,
               let id = shownTabs[index] else { return }
         model.select(id)
+    }
+
+    private func showReleaseNotes(_ open: Bool) {
+        guard releaseNotesPanel.isHidden == open else { return }
+        releaseNotesPanel.isHidden = !open
+        if open {
+            // So Esc reaches the panel's close button, not the page.
+            window?.makeFirstResponder(releaseNotesPanel)
+        } else if let webView = focusedWebView {
+            window?.makeFirstResponder(webView)
+        }
+    }
+
+    private func celebrate(_ count: Int) {
+        guard count > shownCelebrations else { return }
+        shownCelebrations = count
+        confetti.burst()
     }
 
     /// Hidden when closed so it never takes clicks meant for the page.

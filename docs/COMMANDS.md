@@ -337,6 +337,7 @@ koru shortcuts.reset                                                 # every com
 | `agents.sharedSignIns` | | Shared sites and the profile each comes from as JSON, never cookie values (agents) |
 | `agents.syncSignIns` | | Copies the shared sign-ins into the agent profile again; answers with counts |
 | `app.whatsNew` | | Shows this version's release notes |
+| `app.releaseNotes` | | Shows every build's release notes, newest first |
 | `app.makeDefaultBrowser` | | Asks macOS to open web links in Koru (you only) |
 | `page.inspect` | | Opens the Web Inspector for the current page (⌥⌘I, you only) |
 | `page.console` | `id?`, `level?`, `limit?`, `clear?` | A tab's latest console lines and uncaught errors as JSON (agents: their own tab) |

@@ -26,6 +26,7 @@ enum SmokeTest {
                 try await checkAgentProfile(model: model)
                 try checkWhatsNew(model: model)
                 try await checkOnboarding(model: model)
+                try await checkReleaseNotesLook(model: model)
                 try await checkPageTools(model: model)
                 try await checkFindAndPDF(model: model)
                 try await checkPrivate(model: model)
@@ -685,6 +686,7 @@ enum SmokeTest {
         try expect(model.whatsNew.map(\.text) == ["Something brand new."], "after an update, only the new lines show")
         model.loadReleaseNotes(next, version: BrowserApplication.version, channel: "nightly")
         try expect(model.whatsNew.isEmpty, "the same build doesn't show them twice")
+        try expect(model.celebrations == 0, "no confetti on a first launch or on a relaunch")
     }
 
     /// Agents find, type, click, scroll and take screenshots in a background tab, and the user's tab never changes.

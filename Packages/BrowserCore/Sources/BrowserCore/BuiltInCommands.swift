@@ -101,6 +101,7 @@ extension CommandID {
     public static let agentsSyncSignIns: CommandID = "agents.syncSignIns"
     // App
     public static let appWhatsNew: CommandID = "app.whatsNew"
+    public static let appReleaseNotes: CommandID = "app.releaseNotes"
     public static let appMakeDefaultBrowser: CommandID = "app.makeDefaultBrowser"
     public static let appFeedback: CommandID = "app.feedback"
     // Ad blocker
@@ -431,6 +432,8 @@ extension CommandCatalog {
         // App
         .init(.appWhatsNew, title: "What's New", summary: "Shows what this version of Koru brings, and returns it as text.",
               keywords: ["release notes", "changelog", "version", "update"], symbol: "sparkles.rectangle.stack"),
+        .init(.appReleaseNotes, title: "Release Notes", summary: "Shows the notes of every Koru build, newest first, and returns them as text.",
+              keywords: ["what's new", "changelog", "history", "versions", "updates"], symbol: "list.bullet.rectangle"),
         .init(.appMakeDefaultBrowser, title: "Make Koru the Default Browser", summary: "Asks macOS to open web links in Koru. Answers whether Koru is the default browser.",
               keywords: ["default", "browser", "links", "open with"], symbol: "star.circle", availableToAgents: false),
         .init(.appFeedback, title: "Send Feedback",
