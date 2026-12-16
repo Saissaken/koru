@@ -39,7 +39,8 @@ Status: **Fixed** (merged), **In PR** (open, named), **Planned** (next PRs), **O
 | P21 | Spinners animate in hidden tab rows; window-wide `mouseMoved` monitor | Energy | Low | Open |
 | P22 | Release binary not stripped (`xcodebuild build`, no post-processing) | Size | Low-med | Open |
 | P23 | Freezes only known a day later (MetricKit); no live detection | Main thread | Medium | Fixed (#101) |
-| P24 | Pages may draw at 120 Hz on ProMotion displays: double the main-thread and GPU work on heavy pages | Energy | Low-med | In PR (frame pacing) |
+| P24 | Pages may draw at 120 Hz on ProMotion displays: double the main-thread and GPU work on heavy pages | Energy | Low-med | Fixed (#104) |
+| P25 | Sleeping a tab lost its `sessionStorage` (Microsoft 365 signs out) and typed, unsent text | Hibernation | High (correctness) | In PR (hibernation keeps sign-ins) |
 
 ## Findings
 
