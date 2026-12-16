@@ -236,6 +236,8 @@ extension BrowserModel {
         // App
         case .appWhatsNew:
             return showWhatsNew()
+        case .appReleaseNotes:
+            return showReleaseNotes()
         // Mac integration and developer tools
         case .appMakeDefaultBrowser:
             return try await makeDefaultBrowser()
