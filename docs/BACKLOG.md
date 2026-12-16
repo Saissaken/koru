@@ -32,6 +32,12 @@ From [ARCHITECTURE_REVIEW.md](ARCHITECTURE_REVIEW.md) (plans in its section 4) a
   AR-26, duplications D1-D5 and D13.
 - **Security:** commit `Package.resolved` to pin Sparkle; fuzz tests for the filter list and MCP
   parsers ([SECURITY_CHECKS.md](SECURITY_CHECKS.md)).
+- **Privacy, from [audits/PRIVACY_AUDIT.md](audits/PRIVACY_AUDIT.md):** in progress: tracking
+  parameters off links, Global Privacy Control, site icons without cookies or a shared cache
+  (PA-01, 03, 04); clearing cookies and website data, `data.clear` (PA-02). Then: a smoke check
+  that tracking prevention is on (PA-10); fingerprinting protection behind a setting (PA-05);
+  say in Settings › Agents that Cloudflare sees remote-agent traffic (PA-06); more search engines,
+  Brave Search, Kagi, Startpage, Ecosia (PA-11); WebRTC off per site (PA-12); a proxy per profile (PA-13).
 - **Split SmokeTest.swift by area** (one file per feature's checks), then lower the lint limits
   for file and type length back to 700 and 450.
 - **Benchmarks:** Release build for the app run, launch restoring 50 tabs, web content memory,
