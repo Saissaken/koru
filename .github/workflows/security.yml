@@ -75,7 +75,7 @@ jobs:
     name: CodeQL (Swift)
     # A macOS build takes minutes, so weekly and on demand rather than on every push.
     if: github.event.schedule == '7 7 * * 1' || github.event_name == 'workflow_dispatch'
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 45
     permissions:
       contents: read
