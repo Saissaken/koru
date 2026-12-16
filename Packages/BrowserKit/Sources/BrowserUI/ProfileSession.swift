@@ -28,10 +28,15 @@ public final class ProfileSession {
     @ObservationIgnored let dataStore: WKWebsiteDataStore
     /// Shared by every page of the profile, so features apply to all of them.
     @ObservationIgnored let userContentController = WKUserContentController()
+    @ObservationIgnored private let directory: URL
     @ObservationIgnored private let sessionStore: JSONFileStore<TabList>
     /// Back and forward history of each tab, so Back works after a restart or a nap.
-    @ObservationIgnored private var tabHistories: TabHistories
-    @ObservationIgnored private let tabHistoryStore: JSONFileStore<TabHistories>
+    /// One file a tab, read when its page is created and written only when it changed.
+    @ObservationIgnored private var tabHistories: TabHistoryJournal
+    /// Awake pages whose state changed since the last save, so only their history is read again.
+    @ObservationIgnored private var changedPages: Set<Tab.ID> = []
+    /// Session, history and tab history files are written off the main thread.
+    @ObservationIgnored private let writer = BackgroundFileWriter.shared
     @ObservationIgnored private let libraryStore: JSONFileStore<ProfileLibrary>
     @ObservationIgnored private let historyStore: JSONFileStore<BrowsingHistory>
     @ObservationIgnored private var saveTask: Task<Void, Never>?
@@ -61,12 +66,12 @@ public final class ProfileSession {
 
     init(profileID: Profile.ID, directory: URL, tabs initial: TabList? = nil, library initialLibrary: ProfileLibrary? = nil, isEphemeral: Bool = false) {
         self.profileID = profileID
+        self.directory = directory
         self.isEphemeral = isEphemeral
-        sessionStore = JSONFileStore(url: directory.appendingPathComponent("Session.json"))
-        tabHistoryStore = JSONFileStore(url: directory.appendingPathComponent("TabHistory.json"))
-        tabHistories = initial == nil ? tabHistoryStore.load() ?? TabHistories() : TabHistories()
+        sessionStore = JSONFileStore(url: directory.appendingPathComponent("Session.json"), prettyPrinted: false)
+        tabHistories = TabHistoryJournal(folder: TabHistoryFolder(profileDirectory: directory), writer: .shared, readsSaved: initial == nil && !isEphemeral)
         libraryStore = JSONFileStore(url: directory.appendingPathComponent("Library.json"))
-        historyStore = JSONFileStore(url: directory.appendingPathComponent("History.json"))
+        historyStore = JSONFileStore(url: directory.appendingPathComponent("History.json"), prettyPrinted: false)
         permissionsStore = JSONFileStore(url: directory.appendingPathComponent("Permissions.json"))
         if isEphemeral {
             history = BrowsingHistory()
@@ -106,7 +111,7 @@ public final class ProfileSession {
         let page = PageController(configuration: WebEngine.makeConfiguration(dataStore: dataStore, userContentController: userContentController, forAgents: forAgents))
         adopt(page, for: id)
         let url = tabs.tab(id)?.url
-        if let saved = tabHistories[id] {
+        if let saved = tabHistories.state(for: id) {
             page.restore(saved, fallback: url)
         } else if let url {
             page.load(url)
@@ -116,7 +121,11 @@ public final class ProfileSession {
 
     private func adopt(_ page: PageController, for id: Tab.ID) {
         pages[id] = page
-        page.onStateChange = { [weak self] state in self?.pageDidChange(id, state) }
+        page.onStateChange = { [weak self] state in
+            guard let self else { return }
+            changedPages.insert(id)
+            pageDidChange(id, state)
+        }
         page.onPermissionRequest = { [weak self, weak page] request in
             guard let self, let page else { return false }
             return await decide(request, in: page.webView)
@@ -192,8 +201,14 @@ public final class ProfileSession {
     func clearHistory() {
         history.clear()
         historySaveTask?.cancel()
+        historySaveTask = nil
         guard !isEphemeral else { return }
-        try? historyStore.save(history)
+        saveHistory()
+    }
+
+    /// Encodes the history here and writes it off the main thread.
+    private func saveHistory() {
+        if let data = try? historyStore.encode(history) { writer.write(data, to: historyStore.url) }
     }
 
     private func scheduleHistorySave() {
@@ -201,7 +216,8 @@ public final class ProfileSession {
         historySaveTask = Task { [weak self] in
             try? await Task.sleep(for: .seconds(2))
             guard !Task.isCancelled, let self else { return }
-            try? historyStore.save(history)
+            historySaveTask = nil
+            saveHistory()
         }
     }
 
@@ -439,7 +455,8 @@ public final class ProfileSession {
 
     private func discardPage(_ id: Tab.ID) {
         if let page = pages.removeValue(forKey: id) {
-            if let saved = page.sessionState { tabHistories[id] = saved }
+            tabHistories.capture(page.sessionState, for: id)
+            changedPages.remove(id)
             page.stopLoading()
             page.webView.removeFromSuperview()
         }
@@ -449,19 +466,22 @@ public final class ProfileSession {
 
     // MARK: Persistence
 
-    func saveNow() {
+    /// Encodes what changed and hands it to the background writer. `capturingAll` reads every
+    /// awake page's history, not just the ones that changed (scrolling alone doesn't report a change):
+    /// for quitting, followed by `BackgroundFileWriter.flush()`.
+    func saveNow(capturingAll: Bool = false) {
         saveTask?.cancel()
         guard !isEphemeral else { return }
-        try? sessionStore.save(tabs)
-        for (id, page) in pages {
-            if let saved = page.sessionState { tabHistories[id] = saved }
+        if let data = try? sessionStore.encode(tabs) { writer.write(data, to: sessionStore.url) }
+        for id in capturingAll ? Set(pages.keys) : changedPages {
+            if let page = pages[id] { tabHistories.capture(page.sessionState, for: id) }
         }
-        tabHistories.keep(only: Set(tabs.tabs.map(\.id)).union(recentlyClosed.map(\.tab.id)))
-        try? tabHistoryStore.save(tabHistories)
+        changedPages = []
+        tabHistories.save(keeping: Set(tabs.tabs.map(\.id)).union(recentlyClosed.map(\.tab.id)))
         if historySaveTask != nil {
             historySaveTask?.cancel()
             historySaveTask = nil
-            try? historyStore.save(history)
+            saveHistory()
         }
     }
 
@@ -474,5 +494,11 @@ public final class ProfileSession {
         }
     }
 
-    func cancelSave() { saveTask?.cancel() }
+    /// Stops every save of this profile, queued ones too. Used before its folder is deleted.
+    func cancelSave() {
+        saveTask?.cancel()
+        historySaveTask?.cancel()
+        historySaveTask = nil
+        writer.discard(under: directory)
+    }
 }

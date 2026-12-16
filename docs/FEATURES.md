@@ -121,8 +121,10 @@ Koru runs on macOS 15.4 or later. Stable builds run on Apple silicon and Intel M
   tab not on screen does (still sparing ones playing media). Turning hibernation off turns all of
   this off.
 - ⌘W closes, ⌘⇧T reopens, ⌃Tab and ⌘1–⌘9 switch.
-- Each tab keeps its back and forward history across restarts, naps and ⌘⇧T, in the
-  profile's `TabHistory.json` (WebKit's own saved state, at most 512 KB a tab).
+- Each tab keeps its back and forward history across restarts, naps and ⌘⇧T, in one file a tab
+  in the profile's `TabHistory/` folder (WebKit's own saved state, at most 512 KB a tab). Only
+  tabs whose page changed are written, off the main thread, and a tab's file is read when its
+  page is first shown. An older `TabHistory.json` is moved to the folder once.
 - Links opened from a page (⌘-click or a new window) go right below it, in the order you
   opened them. Close one you went to straight away and you're back on the page that opened it;
   after using another tab, closing picks the tab you used last.

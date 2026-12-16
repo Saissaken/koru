@@ -13,7 +13,11 @@ row to "History" with the before and after numbers.
 | Date | Change | Mac PR job p50 | Mac wait p50 | Release build p50 | Release wait p50 | Linux core tests p50 |
 |---|---|---:|---:|---:|---:|---:|
 | 2026-12-16 | Baseline (before any speed work) | 315s | 249s | 180s | 510s | 67s |
-| 2026-12-16 | PR 86: nightlies arm64 only (stable universal), no dSYM, Linux without container, Mac doesn't wait for Linux | pending | pending | pending | pending | pending |
+| 2026-12-16 | PR 86: nightlies arm64 only (stable universal), no dSYM, Linux without container, Mac doesn't wait for Linux | n/a (PR 85 dropped the smoke test the same hour) | n/a | 191s (build 63, universal, an hour of new code later: 289s) | 5 min | 54s |
+
+Release build numbers vary a lot between runs (universal builds 59, 60 and 63 took 154s, 192s
+and 289s within 20 minutes), so compare runs close in time. Nightly 67's timing summary:
+SwiftCompile 128s, SwiftDriver 22s, asset catalog 17s: compiling Swift is the build.
 
 ## Where the time goes (baseline)
 
@@ -35,7 +39,8 @@ Each item is one small PR, measured before and after.
 2. Pull requests skip the smoke test and app benchmarks; they run daily on main (PR 85).
 3. Linux jobs use the Swift toolchain already on the runner instead of pulling a container.
 4. The macOS job doesn't wait for the Linux tests to start.
-5. From the timing summary: cache or skip the most expensive targets and phases.
+5. Nightlies reuse the last nightly's build folder and compile only what changed (file times
+   are reset so a fresh checkout doesn't look like a change).
 
 ## Latest
 

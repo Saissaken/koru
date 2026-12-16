@@ -26,7 +26,7 @@ are slower and use Debug builds.
 | Hibernate idle tabs | `app.tab.hibernate.20tabs`, `core.hibernation.pick.500tabs` | app, core | 50 ms | Runs every minute; must never hitch |
 | Wake a sleeping tab | `app.tab.wake.toLoaded` | app | 300 ms local | The cost of saving memory |
 | Memory | `app.memory.launch`, `app.memory.10tabs`, `app.memory.20tabs`, `app.memory.20tabs.hibernated` | app | 120 MB at launch, +5 MB a tab | Many open tabs is the normal case |
-| Session save and restore | `core.session.save.500tabs`, `core.session.load.500tabs` | core | 5 ms | Saved after every change, read at launch |
+| Session save and restore | `core.session.save.500tabs`, `core.session.save.500tabs.histories`, `core.session.load.500tabs`, `core.history.load.5000` | core | 5 ms | Saved after every change, read at launch |
 | Tab bookkeeping | `core.tabs.openClose.500`, `core.addressInput.resolve.1000` | core | 5 ms | Scales with open tabs |
 | Cookie banner rules for a frame | `core.cookieBanners.rules.mainFrame.15`, `core.cookieBanners.rules.frame.15`, `core.cookieBanners.rules.load` | core | 1 ms a frame (off the main thread); load 100 ms once | Every frame of every page asks for its rules before Autoconsent starts |
 | Ad blocker lists | `core.adblock.convert.20k`, `core.adblock.encode.20k` | core | 250 ms, 100 ms (off the main thread) | Runs after each filter list update |
@@ -133,6 +133,15 @@ wake a tab 460 ms, 47 MB a second after launch. Runners differ by up to 2× (`ap
   Hibernating 20 tabs takes about 300 ms on the main thread. Since the performance audit
   (`docs/audits/PERFORMANCE_AUDIT.md`) only the tabs about to sleep are asked whether they play sound,
   and memory pressure and a 30-awake-tab cap also put tabs to sleep.
+- **Saving the session** used to run on the main thread about a second after any change: it
+  read every awake page's history, encoded every tab's history (up to 512 KB each, base64 in
+  pretty-printed JSON, several MB with 100 tabs) and wrote it all, and launch decoded the whole
+  file. Since 2026-12-16 the main thread only encodes the tab list (compact JSON) and the
+  histories of pages that changed, and hands the bytes to `BackgroundFileWriter`, which writes off
+  the main thread, one file a tab in `TabHistory/`. A tab's file is read when its page is created.
+  Quitting flushes the writer. `core.session.save.500tabs.histories` times that main-thread part
+  (500 tabs, 64 KB of history each, 20 changed); `core.history.load.5000` times reading
+  History.json at launch, which still happens before the first window.
 - **Cold launch** to the first drawn frame is 1.2 s on CI (`app.launch.toInteractive`, Debug), and the
   first page load 1.7 s, most of it starting WebKit's processes. Budget: 400 ms and 300 ms.
 - **Tab switch and ⌘T open** are about 20 ms on CI, just over one frame. Budget: 16 ms.
