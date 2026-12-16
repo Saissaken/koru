@@ -82,6 +82,7 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: write
+      actions: write
       pages: write
       id-token: write
     environment:
@@ -107,12 +108,23 @@ jobs:
             sleep $((attempt * 5))
           done
           echo "::warning::Couldn't commit the results; they're in the browser-bench artifact."
-      # Needs Settings › Pages › Source: GitHub Actions, once. Until then the results still land in the docs.
+      # The website's own workflow (pages.yml) publishes site/ with the new results. Pushes made
+      # with GITHUB_TOKEN start no workflows, so it's started by hand here. Before the website
+      # exists, site/ is published as it is.
+      - name: Publish the website
+        id: dispatch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -f .github/workflows/pages.yml ]; then
+            gh workflow run pages.yml --ref main && echo "dispatched=true" >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/configure-pages@v5
-        continue-on-error: true
+        if: steps.dispatch.outputs.dispatched != 'true'
       - uses: actions/upload-pages-artifact@v3
+        if: steps.dispatch.outputs.dispatched != 'true'
         with:
           path: site
       - id: deploy
+        if: steps.dispatch.outputs.dispatched != 'true'
         uses: actions/deploy-pages@v4
-        continue-on-error: true

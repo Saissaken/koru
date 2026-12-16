@@ -65,8 +65,8 @@ can open one by hand in any browser; the score prints in Terminal.
 - **Every Sunday** and by hand (Actions › Browser benchmarks › Run workflow). It installs the
   latest Koru build from Releases, Zen and Dia from Homebrew; Safari and Chrome come with the
   runner. It takes about two hours.
-- It commits the results to this file and `site/benchmarks/results.json` (`[skip ci]`), and
-  publishes `site/` to GitHub Pages.
+- It commits the results to this file and `site/benchmarks/results.json` (`[skip ci]`), then
+  starts the website's Pages workflow so the page shows them.
 - **Pull requests** that change the harness run a quick check (one iteration, 10 tabs) and only
   show the table in the job summary.
 - A browser that doesn't install, needs a sign-in or doesn't report a score within the timeout gets
