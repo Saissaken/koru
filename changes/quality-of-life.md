@@ -1,6 +1,0 @@
-- Fixed: Links opened with ⌘-click now line up below the page in the order you opened them.
-- Improved: Closing a tab you just opened from a link takes you back to the page that opened it.
-- Improved: ⌘⇧T, or ⌘Z, puts a closed tab back where it was.
-- Improved: Addresses pasted from an email open even when wrapped over lines or in quotes.
-- Improved: Closed ⌘T by mistake? Open it again within a minute and what you typed is still there.
-- Improved: Downloads show progress on the Dock icon, and Finder shows where each file came from.

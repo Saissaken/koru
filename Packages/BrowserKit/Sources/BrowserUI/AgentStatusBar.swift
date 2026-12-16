@@ -5,40 +5,56 @@ import SwiftUI
 /// Hidden otherwise, so the sidebar stays clean.
 struct AgentStatusBar: View {
     let model: BrowserModel
+    /// When the line was last brought up to date. Refreshed when an agent acts and once more when
+    /// its working window ends, instead of a timer that wakes the app every few seconds.
+    @State private var now = Date()
 
     var body: some View {
-        TimelineView(.periodic(from: .now, by: 2)) { context in
-            let agent = model.agent
-            let shown = agent.isPaused || agent.isWorking(now: context.date) || agent.isFollowing
-            ZStack {
-                if shown {
-                    HStack(spacing: 6) {
-                        Image(systemName: agent.isPaused ? "pause.circle" : "sparkles")
-                            .symbolEffect(.pulse, isActive: agent.isWorking(now: context.date))
-                            .foregroundStyle(agent.isPaused ? Color.secondary : Color.accentColor)
-                        Text(title(agent, now: context.date))
-                            .lineLimit(1)
-                            .foregroundStyle(.secondary)
-                        Spacer(minLength: 4)
-                        if agent.isPaused {
-                            Button("Resume") { model.resumeAgents() }
-                        } else {
-                            Button(agent.isFollowing ? String(localized: "Unfollow") : String(localized: "Follow")) { model.toggleFollowAgent() }
-                                .help("Show what the agent does, live. With several agents, the one that acted last")
-                            Button("Pause") { model.stopAgents() }
-                                .help("Pause the agent until you resume it")
-                        }
-                    }
-                    .buttonStyle(.borderless)
-                    .font(.system(size: 12))
-                    .padding(.horizontal, 8)
-                    .frame(height: 28)
-                    // The same surface as Restart to Update, which can sit right below it.
-                    .controlGlass(in: RoundedRectangle(cornerRadius: CornerRadius.row, style: .continuous), fallback: .primary.opacity(0.06))
-                    .transition(.card(from: .bottom))
+        let date = max(now, model.agent.lastCommandAt ?? now)
+        let shown = model.agent.isPaused || model.agent.isWorking(now: date) || model.agent.isFollowing
+        ZStack {
+            Color.clear.frame(width: 0, height: 0)
+            line(model.agent, now: date)
+        }
+        .motion(Motion.standard, value: shown)
+        .task(id: model.agent.lastCommandAt) {
+            now = Date()
+            guard let last = model.agent.lastCommandAt else { return }
+            let remaining = last.addingTimeInterval(AgentActivity.workingWindow).timeIntervalSinceNow
+            guard remaining > 0 else { return }
+            try? await Task.sleep(for: .seconds(remaining), tolerance: .seconds(1))
+            now = Date()
+        }
+    }
+
+    @ViewBuilder
+    private func line(_ agent: AgentActivity, now: Date) -> some View {
+        let working = agent.isWorking(now: now)
+        if agent.isPaused || working || agent.isFollowing {
+            HStack(spacing: 6) {
+                Image(systemName: agent.isPaused ? "pause.circle" : "sparkles")
+                    .symbolEffect(.pulse, isActive: working)
+                    .foregroundStyle(agent.isPaused ? Color.secondary : Color.accentColor)
+                Text(title(agent, now: now))
+                    .lineLimit(1)
+                    .foregroundStyle(.secondary)
+                Spacer(minLength: 4)
+                if agent.isPaused {
+                    Button("Resume") { model.resumeAgents() }
+                } else {
+                    Button(agent.isFollowing ? String(localized: "Unfollow") : String(localized: "Follow")) { model.toggleFollowAgent() }
+                        .help("Show what the agent does, live. With several agents, the one that acted last")
+                    Button("Pause") { model.stopAgents() }
+                        .help("Pause the agent until you resume it")
                 }
             }
-            .motion(Motion.standard, value: shown)
+            .buttonStyle(.borderless)
+            .font(.system(size: 12))
+            .padding(.horizontal, 8)
+            .frame(height: 28)
+            // The same surface as Restart to Update, which can sit right below it.
+            .controlGlass(in: RoundedRectangle(cornerRadius: CornerRadius.row, style: .continuous), fallback: .primary.opacity(0.06))
+            .transition(.card(from: .bottom))
         }
     }
 

@@ -14,12 +14,21 @@ extension BrowserModel {
         commandHandlers[id] = handler
     }
 
+    /// Forgets agents' tabs that were closed. Writes `agent` only when something changed, since
+    /// every sidebar row reads it and this runs after every command.
+    private func pruneAgentTabs() {
+        guard !agent.tabs.isEmpty || !agent.focusedTabs.isEmpty else { return }
+        var pruned = agent
+        pruned.keep(only: Set(agentSession.tabs.tabs.map(\.id)))
+        if pruned != agent { agent = pruned }
+    }
+
     /// Runs a command. Agents' commands work on their own tabs in the background and never
     /// change what the user sees, unless the user is following them.
     @discardableResult
     public func run(_ invocation: CommandInvocation, from source: CommandSource = .user) async throws -> CommandResult {
         let descriptor = try commands.validate(invocation)
-        defer { agent.keep(only: Set(agentSession.tabs.tabs.map(\.id))) }
+        defer { pruneAgentTabs() }
         if let agentID = source.agentID {
             guard descriptor.availableToAgents else { throw CommandError.unavailable("Only the user can run \(descriptor.id).") }
             guard !agent.isPaused else { throw CommandError.unavailable("The user paused agents. Wait until they resume, then try again.") }
@@ -161,6 +170,11 @@ extension BrowserModel {
             let position = try position(invocation)
             guard profiles.profiles.indices.contains(position) else { throw CommandError.unavailable("There is no profile \(position + 1).") }
             switchProfile(position: position)
+        case .profilesNext, .profilesPrevious:
+            let step = invocation.id == .profilesNext ? 1 : -1
+            guard switchProfile(step: step) else {
+                throw CommandError.unavailable(step > 0 ? "This is the last profile." : "This is the first profile.")
+            }
         // Sites that always open in a profile
         case .sitesSetProfile, .sitesClearProfile, .sitesList:
             return try runSiteRuleCommand(invocation)
@@ -260,6 +274,10 @@ extension BrowserModel {
         // Downloads
         case .downloadsShow, .downloadsList, .downloadsStart, .downloadsOpen, .downloadsReveal, .downloadsCancel, .downloadsClear:
             return try await runDownloads(invocation)
+        // Undo
+        case .toastUndo:
+            try undoFromToast()
+        // Watched pages
         case .watchAdd, .watchList, .watchRemove, .watchCheck:
             return try await runPageWatch(invocation, from: source)
         // Keyboard shortcuts

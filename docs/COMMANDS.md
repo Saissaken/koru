@@ -296,6 +296,8 @@ koru shortcuts.reset                                                 # every com
 | `profiles.import` | | Adds a profile from a backup |
 | `profiles.switchPosition` | `position` | Switches to profile 1–9 (⌃1–⌃9) |
 | `profiles.move` | `profile`, `index` | Moves a profile to a position; ⌃1…⌃9 follow; in the sidebar, drag it |
+| `profiles.next` | | Switches to the next profile (⌥⌘→, or swipe left with two fingers on the sidebar) |
+| `profiles.previous` | | Switches to the previous profile (⌥⌘←, or swipe right with two fingers on the sidebar) |
 | `sites.setProfile` | `profile`, `site?` | A site (and its subdomains) always opens in a profile; default the current site |
 | `sites.clearProfile` | `site?` | Removes a site's profile rule; default the current site |
 | `sites.list` | | Site → profile rules as JSON (agents) |
@@ -362,7 +364,8 @@ koru shortcuts.reset                                                 # every com
 | `downloads.open` | `id` | Opens a finished download |
 | `downloads.reveal` | `id` | Shows a download in Finder |
 | `downloads.cancel` | `id` | Stops a download in progress |
-| `downloads.clear` | | Removes ended downloads from the list; files stay |
+| `downloads.clear` | | Removes ended downloads from the list; files stay. Undo for 5 seconds |
+| `toast.undo` | | Puts back what was just cleared or closed, while the Undo toast shows (⌘Z works longer) |
 | `watch.add` | `condition?`, `url?`, `everyMinutes?` | Checks a page in the background and notifies you when the condition is met ("price below 80", "back in stock") or, without one, when it changes; in ⌘T, "Watch This Page for Changes" or type "watch price drops" |
 | `watch.list` | | Watched pages with their condition, last and next check, and whether it was met (agents) |
 | `watch.remove` | `id` | Stops watching a page; ⌘T lists "Stop Watching …" for each |

@@ -4,6 +4,8 @@ import SwiftUI
 /// Favorite sites as tiles above the tabs, like a dock for the profile.
 struct FavoritesGrid: View {
     let model: BrowserModel
+    /// Measures the tiles, so a tab dragged up from the list knows where it would land.
+    var drop: FavoritesDrop?
     @State private var reorder = ReorderState<Favorite.ID>()
     private let columns = Array(repeating: GridItem(.flexible(), spacing: 6), count: 4)
 
@@ -21,6 +23,7 @@ struct FavoritesGrid: View {
                     .reorderable(favorite.id, in: order, state: reorder, space: "favorites") { id, index in
                         model.moveFavorite(id, to: index)
                     }
+                    .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(FavoritesDrop.space)) } action: { drop?.tiles[favorite.id] = $0 }
                     .transition(.tile)
                 }
             }

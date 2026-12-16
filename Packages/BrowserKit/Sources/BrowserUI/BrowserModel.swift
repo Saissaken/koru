@@ -74,6 +74,8 @@ public final class BrowserModel {
     /// A short confirmation over the page, like "Link Copied". Nil when none is showing.
     public internal(set) var toast: Toast?
     @ObservationIgnored var toastTask: Task<Void, Never>?
+    /// What the toast's Undo button puts back. Nil when the toast has no Undo.
+    @ObservationIgnored var toastUndo: UndoOnce?
     /// Keyboard shortcuts: Koru's defaults with the user's changes.
     public internal(set) var shortcuts: Shortcuts {
         didSet {
@@ -116,6 +118,8 @@ public final class BrowserModel {
     @ObservationIgnored private let profilesStore: JSONFileStore<ProfileList>
     @ObservationIgnored private let settingsStore: JSONFileStore<BrowserSettings>
     @ObservationIgnored private var hibernationTask: Task<Void, Never>?
+    /// Wakes hibernation when macOS reports memory pressure (warning, critical).
+    @ObservationIgnored private var memoryPressureSources: [any DispatchSourceMemoryPressure] = []
 
     /// - Parameter downloadsFolder: where downloads go. Default: the user's Downloads folder.
     public init(storageDirectory: URL, features: [any BrowserFeature] = [], downloadsFolder: URL? = nil) {
@@ -182,23 +186,34 @@ public final class BrowserModel {
     /// Scripts installed in the active profile. For tests and diagnostics.
     public var installedScriptCount: Int { session.installedScriptCount }
 
-    /// Checks once a minute for tabs idle long enough to sleep.
+    /// Checks about once a minute for tabs idle long enough to sleep, and right away when macOS
+    /// says memory is low. The tolerance lets macOS group the wakeup with others to save battery.
     private func startHibernation() {
         hibernationTask = Task { [weak self] in
             while !Task.isCancelled {
-                try? await Task.sleep(for: .seconds(60))
+                try? await Task.sleep(for: .seconds(60), tolerance: .seconds(15))
                 await self?.hibernateIdleTabs()
             }
         }
+        let events: [(DispatchSource.MemoryPressureEvent, Hibernation.Pressure)] = [(.warning, .warning), (.critical, .critical)]
+        for (event, pressure) in events {
+            let source = DispatchSource.makeMemoryPressureSource(eventMask: event, queue: .main)
+            source.setEventHandler { [weak self] in
+                guard let self else { return }
+                Task { @MainActor in await self.hibernateIdleTabs(pressure: pressure) }
+            }
+            source.activate()
+            memoryPressureSources.append(source)
+        }
     }
 
-    public func hibernateIdleTabs(now: Date = Date()) async {
+    public func hibernateIdleTabs(pressure: Hibernation.Pressure = .normal, now: Date = Date()) async {
         let minutes = settings.hibernateAfterMinutes
         let active = profiles.activeID
         let agents = profiles.agentWorkspaceID
         for (id, session) in sessions {
             let agentTabs = id == agents ? agent.focusedTabs : []
-            await session.hibernateIdleTabs(after: minutes, keepSelected: id == active, protecting: agentTabs, now: now)
+            await session.hibernateIdleTabs(after: minutes, keepSelected: id == active, protecting: agentTabs, pressure: pressure, now: now)
         }
     }
 
@@ -259,6 +274,22 @@ public final class BrowserModel {
         guard !isPrivate else { return }
         commandBar = nil
         profiles.activate(position: position)
+    }
+
+    /// Switches to the profile `step` places away (1 next, -1 previous): ⌥⌘→, ⌥⌘← and the sidebar
+    /// swipe. False at either end and in a private window.
+    @discardableResult
+    public func switchProfile(step: Int) -> Bool {
+        guard !isPrivate, let target = profiles.neighbor(step) else { return false }
+        switchProfile(to: target.id)
+        return true
+    }
+
+    /// What a profile's sidebar lists, for the swipe's preview of the profile coming in.
+    /// Loads that profile's tabs if needed, so switching to it right after is instant too.
+    func sidebarContent(of id: Profile.ID) -> (favorites: [Favorite], tabs: [Tab], selected: Tab.ID?) {
+        let session = session(for: id)
+        return (session.library.favorites, session.listedTabs, session.tabs.selectedID)
     }
 
     public func addProfile() {
@@ -543,6 +574,8 @@ public struct Toast: Equatable, Sendable, Identifiable {
     public let id = UUID()
     public var text: String
     public var symbol: String
+    /// The button on the toast, like "Undo". Nil for a toast that only says something.
+    public var actionTitle: String?
 }
 
 public struct CommandBarState: Equatable, Sendable {
