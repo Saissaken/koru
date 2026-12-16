@@ -99,7 +99,13 @@ extension DownloadManager: WKDownloadDelegate {
 
     public func downloadDidFinish(_ download: WKDownload) {
         guard let id = id(of: download) else { return }
-        end(download) { $0.finish(id) }
+        // Small files finish before the progress reports any bytes: take the size from the file.
+        let file = list.item(id)?.fileURL
+        let size = file.flatMap { try? FileManager.default.attributesOfItem(atPath: $0.path)[.size] as? NSNumber }?.int64Value
+        end(download) { list in
+            if let size { list.progress(id, received: size, total: size) }
+            list.finish(id)
+        }
     }
 
     public func download(_ download: WKDownload, didFailWithError error: any Error, resumeData: Data?) {

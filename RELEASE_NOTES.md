@@ -13,6 +13,7 @@ Koru shows these lines after an update; the website will use them too.
 - New: Release notes. After an update Koru shows what changed; ⌘T "What's New" shows it again.
 - New: Split view. Two tabs side by side: ⌘\ or ⌘T "Split View"; drag the gap to resize.
 - New: Agents can find, click, type, scroll and take screenshots on pages, in their own background tabs, without taking your focus.
+- New: Agent profile. Give agents a profile of their own in Settings › Agents, so they never touch your tabs or sign-ins.
 
 ## 0.1.0
 

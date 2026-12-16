@@ -26,8 +26,8 @@ extension BrowserModel {
 
     public func showDownloads(_ visible: Bool) { isShowingDownloads = visible }
 
-    /// Runs the `downloads.*` commands. `showPanel` is false for agents.
-    func runDownloads(_ invocation: CommandInvocation, showPanel: Bool = true) async throws -> CommandResult {
+    /// Runs the `downloads.*` commands. Agents pass their own profile, so its sign-ins apply, and no panel.
+    func runDownloads(_ invocation: CommandInvocation, in profileSession: ProfileSession? = nil, showPanel: Bool = true) async throws -> CommandResult {
         switch invocation.id {
         case .downloadsShow:
             isShowingDownloads.toggle()
@@ -39,7 +39,7 @@ extension BrowserModel {
                 throw CommandError.invalidValue("web address", text)
             }
             commandBar = nil
-            guard let id = await downloadManager.start(url, using: session.downloadWebView) else {
+            guard let id = await downloadManager.start(url, using: (profileSession ?? session).downloadWebView) else {
                 throw CommandError.unavailable("The download didn't start.")
             }
             if showPanel { isShowingDownloads = true }
