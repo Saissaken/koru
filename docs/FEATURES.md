@@ -22,7 +22,8 @@ Every feature is also a set of [commands](COMMANDS.md).
 ## Welcome tour
 
 - A clean install opens a short tour over the window, on glass with a slow wash of Koru's
-  greens: the mark unfolds and "Unfold the web." appears; a small ⌘T types examples by itself;
+  greens: the mark unfolds and "Unfold the web." appears; when Arc, Chrome or Safari is on the
+  Mac, one click brings its tabs, spaces, history and sign-ins over; a small ⌘T types examples by itself;
   pick the sidebar's side (it moves behind the card at once); switch the ad blocker, cookie
   banners and dark pages; what agents can do; pick a search engine and Start Browsing, which
   opens ⌘T. Return goes on, Escape skips, pages slide the way you're going.
