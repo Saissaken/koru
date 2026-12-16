@@ -19,7 +19,7 @@ brew tap saissaken/koru https://github.com/Saissaken/koru
 brew install --cask koru
 ```
 
-Koru then updates itself. Pick **Stable** (tested releases) or **Nightly** (every change on main) in Settings › Updates, or with ⌘T "Update Channel".
+Koru then updates itself. Every build has one number (Koru 21, Koru 22…). Pick **Nightly** (each build as soon as it's made) or **Stable** (builds picked after testing) in Settings › Updates, or with ⌘T "Update Channel".
 
 
 ## Build

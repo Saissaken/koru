@@ -1,11 +1,13 @@
 # Release notes
 
 Short and for people. Every change someone would notice gets one line under **Unreleased**,
-starting with **New**, **Improved** or **Fixed**. A stable release renames Unreleased to its version.
+starting with **New**, **Improved** or **Fixed**. Every build has one number, which is its
+version (Koru 21, Koru 22…); when a build ships, the release moves its lines under that number.
 Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+- Improved: One number per version: Koru 21, Koru 22… Stable is a build we picked after testing it.
 - Improved: What's New now appears at the bottom of the sidebar and stays until you close it.
 - Improved: Updates download quietly. "Restart to Update" appears in the sidebar; Koru never restarts on its own.
 - Fixed: ⌘T puts the cursor in the search field right away.

@@ -1,40 +1,119 @@
 #!/usr/bin/env python3
-"""Prints one section of RELEASE_NOTES.md as Markdown, for a GitHub release.
+"""Release notes from RELEASE_NOTES.md.
 
-Same rules as BrowserCore's ReleaseNotes: `## Title` headings, `- Kind: text` lines.
-Falls back to Unreleased when the section doesn't exist.
+Every build has one number, and that number is its version. Lines wait under `## Unreleased`
+until a build ships them; the release then moves them under `## <build>`.
+
+  release_notes.py body FILE SECTION      One section as Markdown, for a GitHub release.
+  release_notes.py lines FILE             The Unreleased lines, raw, one item per block.
+  release_notes.py stamp FILE BUILD LINES Moves those Unreleased lines under `## BUILD`.
+  release_notes.py since FILE FROM TO     Markdown for builds after FROM up to TO, newest first.
+
+Same rules as BrowserCore's ReleaseNotes: `## Title` headings, `- Kind: text` lines, wrapped
+lines indented by two spaces.
 """
 import sys
 
 KINDS = ("New", "Improved", "Fixed")
 
 
-def sections(text):
-    result, current = {}, None
+def parse(text):
+    """(preamble lines, [(title, [item blocks])]). An item block is its raw lines."""
+    preamble, sections = [], []
     for raw in text.splitlines():
-        line = raw.strip()
-        if line.startswith("## "):
-            current = line[3:].strip()
-            result[current] = []
-        elif line.startswith("- ") and current is not None:
-            result[current].append(line[2:])
-        elif line and not line.startswith("#") and raw.startswith("  ") and current and result[current]:
-            result[current][-1] += " " + line
-    return result
+        if raw.startswith("## "):
+            sections.append((raw[3:].strip(), []))
+        elif not sections:
+            preamble.append(raw)
+        elif raw.startswith("- "):
+            sections[-1][1].append([raw])
+        elif raw.startswith("  ") and raw.strip() and sections[-1][1]:
+            sections[-1][1][-1].append(raw)
+    return preamble, sections
 
 
-def main():
-    path, title = sys.argv[1], sys.argv[2]
-    with open(path, encoding="utf-8") as f:
-        found = sections(f.read())
-    items = found.get(title) or found.get("Unreleased") or []
-    for item in items:
+def render(preamble, sections):
+    out = "\n".join(preamble).rstrip("\n") + "\n"
+    for title, items in sections:
+        out += f"\n## {title}\n"
+        if items:
+            out += "\n" + "".join("\n".join(block) + "\n" for block in items)
+    return out
+
+
+def markdown(items):
+    lines = []
+    for block in items:
+        item = " ".join(line.strip() for line in block)[2:]
         for kind in KINDS:
             if item.startswith(kind + ":"):
                 item = f"**{kind}**:{item[len(kind) + 1:]}"
                 break
-        print(f"- {item}")
+        lines.append(f"- {item}")
+    return "\n".join(lines)
+
+
+def read(path):
+    with open(path, encoding="utf-8") as f:
+        return parse(f.read())
+
+
+def body(path, title):
+    _, sections = read(path)
+    found = dict(sections)
+    return markdown(found.get(title) or found.get("Unreleased") or [])
+
+
+def unreleased_lines(path):
+    _, sections = read(path)
+    items = dict(sections).get("Unreleased", [])
+    return "".join("\n".join(block) + "\n" for block in items)
+
+
+def stamp(path, build, shipped_path):
+    """Moves the shipped lines out of Unreleased into a section for the build, right below it.
+    Lines added after the build started stay in Unreleased for the next one."""
+    with open(shipped_path, encoding="utf-8") as f:
+        shipped = {line for line in f.read().splitlines() if line.startswith("- ")}
+    preamble, sections = read(path)
+    if any(title == build for title, _ in sections):
+        return
+    index = next((i for i, (title, _) in enumerate(sections) if title == "Unreleased"), None)
+    if index is None:
+        sections.insert(0, ("Unreleased", []))
+        index = 0
+    waiting = sections[index][1]
+    moved = [block for block in waiting if block[0] in shipped]
+    sections[index] = ("Unreleased", [block for block in waiting if block[0] not in shipped])
+    sections.insert(index + 1, (build, moved))
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(render(preamble, sections))
+
+
+def since(path, start, end):
+    _, sections = read(path)
+    parts = []
+    for title, items in sections:
+        if title.isdigit() and int(start) < int(title) <= int(end) and items:
+            parts.append(markdown(items))
+    return "\n".join(parts)
+
+
+def main(argv):
+    if len(argv) == 2 and argv[0] not in ("body", "lines", "stamp", "since"):
+        argv = ["body"] + argv  # The old form: FILE SECTION.
+    command, args = argv[0], argv[1:]
+    if command == "body" and len(args) == 2:
+        print(body(*args))
+    elif command == "lines" and len(args) == 1:
+        sys.stdout.write(unreleased_lines(*args))
+    elif command == "stamp" and len(args) == 3:
+        stamp(*args)
+    elif command == "since" and len(args) == 3:
+        print(since(*args))
+    else:
+        sys.exit(__doc__)
 
 
 if __name__ == "__main__":
-    main()
+    main(sys.argv[1:])
