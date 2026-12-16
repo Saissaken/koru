@@ -28,6 +28,10 @@ final class BrowserLayoutView: NSView {
     private var hostedWebViews: [NSView?] = [nil, nil]
     /// The tab shown in each card, so a click on a card can select it.
     private var shownTabs: [Tab.ID?] = [nil, nil]
+    /// The page in each card, which tells its card's link preview what the pointer is on.
+    private var hostedPages: [PageController?] = [nil, nil]
+    /// The address of the link under the pointer, at the bottom of each card.
+    private let linkPreviews = [LinkPreviewLabel(), LinkPreviewLabel()]
     private var clickMonitor: Any?
     private let downloadsPanel: NSHostingView<DownloadsPanel>
     /// A short confirmation over the page, like "Copied". Never takes clicks.
@@ -69,6 +73,7 @@ final class BrowserLayoutView: NSView {
             addSubview(view)
         }
         embed(emptyState, in: card.cards[0])
+        for (preview, container) in zip(linkPreviews, card.cards) { preview.place(in: container) }
 
         NSLayoutConstraint.activate([
             background.leadingAnchor.constraint(equalTo: leadingAnchor),
@@ -160,12 +165,14 @@ final class BrowserLayoutView: NSView {
     private func showPages(_ tabs: TabList) {
         let split = tabs.visibleSplit
         let ids: [Tab.ID?] = split.map { [$0.leading, $0.trailing] } ?? [tabs.selectedID, nil]
-        let webViews = ids.map { id in id.map { model.page(for: $0).webView as NSView } }
+        let pages = ids.map { id in id.map { model.page(for: $0) } }
+        let webViews = pages.map { $0?.webView as NSView? }
         for (index, webView) in webViews.enumerated() where webView !== hostedWebViews[index] {
             if let old = hostedWebViews[index], old.superview === card.cards[index] { old.removeFromSuperview() }
-            if let webView { embed(webView, in: card.cards[index]) }
+            if let webView { embed(webView, in: card.cards[index], below: linkPreviews[index]) }
             hostedWebViews[index] = webView
         }
+        showLinkPreviews(for: pages)
         let selectionChanged = shownTabs[card.focusedCard] != tabs.selectedID
         shownTabs = ids
         card.splitFraction = split?.fraction
@@ -244,9 +251,23 @@ final class BrowserLayoutView: NSView {
         }
     }
 
-    private func embed(_ view: NSView, in container: NSView) {
+    /// Each card's page reports the link under the pointer to that card's preview.
+    private func showLinkPreviews(for pages: [PageController?]) {
+        for (index, page) in pages.enumerated() where page !== hostedPages[index] {
+            hostedPages[index]?.onLinkHover = nil
+            linkPreviews[index].reset()
+            page?.onLinkHover = { [weak preview = linkPreviews[index]] url in preview?.hover(url) }
+            hostedPages[index] = page
+        }
+    }
+
+    private func embed(_ view: NSView, in container: NSView, below sibling: NSView? = nil) {
         view.translatesAutoresizingMaskIntoConstraints = false
-        container.addSubview(view)
+        if let sibling, sibling.superview === container {
+            container.addSubview(view, positioned: .below, relativeTo: sibling)
+        } else {
+            container.addSubview(view)
+        }
         NSLayoutConstraint.activate([
             view.leadingAnchor.constraint(equalTo: container.leadingAnchor),
             view.trailingAnchor.constraint(equalTo: container.trailingAnchor),

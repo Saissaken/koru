@@ -80,6 +80,19 @@ Every feature is also a set of [commands](COMMANDS.md).
 - ⌘W closes, ⌘⇧T reopens, ⌃Tab and ⌘1–⌘9 switch.
 - Each tab keeps its back and forward history across restarts, naps and ⌘⇧T, in the
   profile's `TabHistory.json` (WebKit's own saved state, at most 512 KB a tab).
+- Press and hold Back or Forward, or right-click it, to list the tab's earlier or later pages,
+  nearest first (at most 20, like Safari). ⌘T offers each as "Back to…" or "Forward to…"
+  (`page.goToHistory`); `page.history` lists them as JSON for agents and scripts.
+- Pointing at a link shows its address in a small pill at the bottom of the page, after 0.25 s,
+  so sweeping across a page shows nothing. It follows the pointer from link to link at once and
+  lingers 0.2 s between links, so it never flickers; it moves to the other corner when the pointer
+  is over it and never takes clicks. The site part is shown as is, never decoded, so a link
+  can't pass for another site; `javascript:` links show nothing. Timing: `LinkPreview`.
+- Media keys and Control Center's Now Playing control the media that played last, in any tab
+  (WebKit's own Now Playing, which Koru leaves in charge). Koru follows the same tab
+  (`MediaFocus`): ⌘T "Play or Pause Media" (`media.playPause`) pauses or resumes it and
+  "Go to Tab Playing Sound" (`media.showPlaying`) switches to it, in any profile. Muted videos
+  don't count; agents' tabs never take over.
 
 ## Split view
 

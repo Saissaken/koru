@@ -21,6 +21,12 @@ extension CommandID {
     public static let pageZoomIn: CommandID = "page.zoomIn"
     public static let pageZoomOut: CommandID = "page.zoomOut"
     public static let pageActualSize: CommandID = "page.actualSize"
+    // Back and forward history
+    public static let pageHistory: CommandID = "page.history"
+    public static let pageGoToHistory: CommandID = "page.goToHistory"
+    // Media
+    public static let mediaPlayPause: CommandID = "media.playPause"
+    public static let mediaShowPlaying: CommandID = "media.showPlaying"
     // Favorites
     public static let favoritesToggle: CommandID = "favorites.toggle"
     public static let favoritesList: CommandID = "favorites.list"
@@ -176,6 +182,25 @@ extension CommandCatalog {
         .init(.pageZoomIn, title: "Zoom In", summary: "Makes the page bigger.", keywords: ["bigger", "larger"], symbol: "plus.magnifyingglass"),
         .init(.pageZoomOut, title: "Zoom Out", summary: "Makes the page smaller.", keywords: ["smaller"], symbol: "minus.magnifyingglass"),
         .init(.pageActualSize, title: "Actual Size", summary: "Resets the page zoom.", keywords: ["zoom", "reset"], symbol: "1.magnifyingglass"),
+        // Back and forward history
+        .init(.pageHistory, title: "Back and Forward History",
+              summary: "The current tab's earlier and later pages, nearest first, as JSON. Each has the offset page.goToHistory takes.",
+              keywords: ["back", "forward", "history"], arguments: [.init("id", required: false, summary: "The tab id. Default: the current tab.")],
+              symbol: "clock.arrow.circlepath", showsInCommandBar: false),
+        .init(.pageGoToHistory, title: "Go Back or Forward To",
+              summary: "Jumps several pages back or forward in the current tab: -1 is Back, 1 is Forward. Hold or right-click Back and Forward for the same list.",
+              keywords: ["back", "forward", "history", "earlier", "previous page"],
+              arguments: [.init("offset", .integer, summary: "Steps from the current page, from page.history: negative goes back, positive forward.")],
+              symbol: "clock.arrow.circlepath"),
+        // Media
+        .init(.mediaPlayPause, title: "Play or Pause Media",
+              summary: "Pauses or resumes the tab that played sound last, even when it isn't in front, like the media keys.",
+              keywords: ["music", "sound", "audio", "video", "pause", "resume", "play", "now playing"],
+              symbol: "playpause", availableToAgents: false),
+        .init(.mediaShowPlaying, title: "Go to Tab Playing Sound",
+              summary: "Switches to the tab that played sound last, in any profile.",
+              keywords: ["music", "sound", "audio", "video", "now playing", "speaker", "noise"],
+              symbol: "speaker.wave.2", availableToAgents: false),
         // Favorites
         .init(.favoritesToggle, title: "Add or Remove Favorite", summary: "Adds the current site to favorites, or removes it.",
               keywords: ["bookmark", "pin", "star"], symbol: "star"),

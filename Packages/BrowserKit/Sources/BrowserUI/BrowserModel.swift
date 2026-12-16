@@ -89,6 +89,10 @@ public final class BrowserModel {
     @ObservationIgnored var savedDownloadsKey: [String] = []
 
     @ObservationIgnored private var sessions: [Profile.ID: ProfileSession] = [:]
+    /// Every profile opened since launch. See BrowserModel+Media.swift.
+    var liveSessions: [ProfileSession] { Array(sessions.values) }
+    /// The tab the media keys and ⌘T "Play or Pause Media" control.
+    @ObservationIgnored var mediaFocus = MediaFocus()
     @ObservationIgnored let directory: URL
     @ObservationIgnored private let profilesStore: JSONFileStore<ProfileList>
     @ObservationIgnored private let settingsStore: JSONFileStore<BrowserSettings>
@@ -208,6 +212,7 @@ public final class BrowserModel {
         }
         watchDownloads(of: session)
         connectRouting(session)
+        watchMedia(of: session)
         let enabled = enabledFeatures
         Task { await session.install(enabled) }
         return session
@@ -299,6 +304,7 @@ public final class BrowserModel {
         }
         watchDownloads(of: session)
         connectRouting(session)
+        watchMedia(of: session)
         let enabled = enabledFeatures
         Task { await session.install(enabled) }
         commandBar = nil

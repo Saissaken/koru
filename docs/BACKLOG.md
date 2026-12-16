@@ -85,6 +85,11 @@ together.
 
 ## Next
 
+- **Quiet polish: media keys, Back history, link address.** In review: hold Back or Forward
+  for the tab's history (`page.goToHistory`), the link address at the bottom of the page, and
+  `media.playPause` / `media.showPlaying` on the tab that played last. Left: check on a Mac that
+  WebKit's Now Playing follows the last tab with two tabs playing, and a speaker icon with
+  `tabs.mute` (Basics, below).
 - **Gaps before 1.0**, from [FEATURE_GAPS.md](FEATURE_GAPS.md): find in page (⌘F), print and save as
   PDF (⌘P), private window, error pages and certificate errors, HTTPS upgrade, view source and
   Inspect Element commands, Make Default Browser, crash banner. Checklist: [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md).

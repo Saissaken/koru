@@ -51,6 +51,8 @@ public final class ProfileSession {
     @ObservationIgnored private var downloader: WKWebView?
     /// Opens a clicked link in another profile when a site rule says so. True if it did.
     @ObservationIgnored var routeLink: ((URL, Tab.ID) -> Bool)?
+    /// A tab started or stopped making sound. Set by the model, for the media keys.
+    @ObservationIgnored var onSoundChange: ((Tab.ID, Bool) -> Void)?
 
     init(profileID: Profile.ID, directory: URL, tabs initial: TabList? = nil, library initialLibrary: ProfileLibrary? = nil) {
         self.profileID = profileID
@@ -70,6 +72,7 @@ public final class ProfileSession {
         if let initialLibrary { try? libraryStore.save(initialLibrary) }
         connectNotifications()
         PageController.installAgentTools(in: userContentController)
+        PageController.installPageSignals(in: userContentController)
     }
 
     // MARK: Pages
@@ -116,7 +119,9 @@ public final class ProfileSession {
         if let icon = state.iconURL, icon != pageStates[id]?.iconURL {
             FaviconStore.shared.update(icon, for: state.url)
         }
+        let wasPlaying = pageStates[id]?.isPlayingSound ?? false
         pageStates[id] = state
+        if state.isPlayingSound != wasPlaying { onSoundChange?(id, state.isPlayingSound) }
         tabs.update(id) { tab in
             if let url = state.url { tab.url = url }
             if !state.title.isEmpty { tab.title = state.title }
@@ -351,11 +356,12 @@ public final class ProfileSession {
         userContentController.addUserScript(NotificationBridge.userScript)
         for feature in features { await feature.install(in: userContentController) }
         PageController.installAgentTools(in: userContentController)
+        PageController.installPageSignals(in: userContentController)
     }
 
     /// Scripts features installed, not counting Koru's own notifications script or the one agents' page tools use.
     var installedScriptCount: Int {
-        userContentController.userScripts.filter { $0.source != NotificationBridge.userScript.source && !PageController.isAgentScript($0) }.count
+        userContentController.userScripts.filter { $0.source != NotificationBridge.userScript.source && !PageController.isAgentScript($0) && !PageController.isPageSignalScript($0) }.count
     }
 
     /// Releases every page. Used before the profile's data is deleted.

@@ -38,6 +38,11 @@ extension BrowserModel {
         case .pageReload: try agentPage().reload()
         case .pageBack: try agentPage().goBack()
         case .pageForward: try agentPage().goForward()
+        case .pageHistory:
+            let id = try invocation.string("id").map { try tabID($0, in: session) } ?? requireAgentFocus()
+            return try runHistory(invocation, on: session.page(for: id))
+        case .pageGoToHistory:
+            return try runHistory(invocation, on: agentPage())
         case .pageZoomIn, .pageZoomOut, .pageActualSize:
             throw CommandError.unavailable("Zoom is the user's choice.")
         case .pageRead:

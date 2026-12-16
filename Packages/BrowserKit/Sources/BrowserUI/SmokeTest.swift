@@ -1028,8 +1028,25 @@ enum SmokeTest {
         model.select(id)
         try await waitUntil("after waking, Back still works") { model.state(of: id)?.canGoBack == true && model.state(of: id)?.isLoading == false }
         try expect(model.state(of: id)?.url?.query == "second", "it wakes on the page it was on")
+        try await checkHistoryAndLinks(model: model, tab: id)
         model.close(failing)
         model.close(id)
+    }
+
+    /// Holding Back lists the earlier page and jumps to it; pointing at a link reports its address.
+    private static func checkHistoryAndLinks(model: BrowserModel, tab id: Tab.ID) async throws {
+        let history = try await model.run(CommandInvocation(.pageHistory)).text
+        try expect(history.contains("\"offset\" : -1"), "page.history lists the page before")
+        try expect(model.commandEntries.contains { $0.invocation.id == .pageGoToHistory }, "⌘T offers Back to the earlier page")
+        let page = model.page(for: id)
+        var hovered: URL?
+        let previous = page.onLinkHover
+        page.onLinkHover = { hovered = $0 }
+        _ = try await page.webView.evaluateJavaScript("document.querySelector('a').dispatchEvent(new MouseEvent('mouseover', {bubbles: true})); true")
+        try await waitUntil("pointing at a link reports its address") { hovered != nil }
+        page.onLinkHover = previous
+        try await model.run(CommandInvocation(.pageGoToHistory, ["offset": .integer(-1)]))
+        try await waitUntil("page.goToHistory goes back") { model.state(of: id)?.url?.query == nil && model.state(of: id)?.isLoading == false }
     }
 
     private static func expect(_ condition: Bool, _ what: String) throws {
