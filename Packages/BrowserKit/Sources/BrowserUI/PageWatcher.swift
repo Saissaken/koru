@@ -72,7 +72,7 @@ final class PageWatcher {
         }
         do {
             let page = try await HiddenPage.read(watch.url, dataStore: dataStore)
-            let text = PageText.normalized(page.text)
+            let text = PageWatchText.normalized(page.text)
             let outcome = await PageWatchJudge.outcome(for: watch, old: watch.baseline, new: text)
             list.update(watch.id) { $0.checked(text: text, title: page.title, outcome: outcome, at: Date()) }
             if let outcome, let updated = list.watch(watch.id) { notify?(updated, outcome) }
@@ -177,7 +177,7 @@ enum PageWatchJudge {
     static func outcome(for watch: PageWatch, old: String, new: String) async -> WatchOutcome? {
         let rule = watch.rule
         guard case .custom(let condition) = rule else { return rule.evaluate(old: old, new: new) }
-        let diff = PageDiff(old: old, new: new)
+        let diff = PageWatchDiff(old: old, new: new)
         // Nothing changed since the last check: nothing to ask about, and no energy spent.
         if !old.isEmpty, diff.isEmpty { return nil }
         #if canImport(FoundationModels)

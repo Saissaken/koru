@@ -32,8 +32,8 @@ import Testing
         let cheaper = "Cart $0.00\nBlue Kettle\n$74.50\nFree shipping"
         let dearer = "Cart $0.00\nBlue Kettle\n$99.00\nFree shipping"
         let outcome = WatchCondition.priceDrops.evaluate(old: old, new: cheaper)
-        #expect(outcome == .priceChanged(from: Price(amount: Decimal(string: "89.99")!, text: "$89.99"),
-                                         to: Price(amount: Decimal(string: "74.50")!, text: "$74.50")))
+        #expect(outcome == .priceChanged(from: WatchPrice(amount: Decimal(string: "89.99")!, text: "$89.99"),
+                                         to: WatchPrice(amount: Decimal(string: "74.50")!, text: "$74.50")))
         #expect(WatchCondition.priceDrops.evaluate(old: old, new: dearer) == nil)
         #expect(WatchCondition.priceRises.evaluate(old: old, new: dearer) != nil)
         #expect(WatchCondition.priceDrops.evaluate(old: old, new: old) == nil)
@@ -43,7 +43,7 @@ import Testing
 
     @Test func priceBelowNeedsNoBaseline() {
         let page = "Flight to Lisbon\nfrom 79,00 €\nBook"
-        #expect(WatchCondition.priceBelow(80).evaluate(old: "", new: page) == .priceReached(Price(amount: 79, text: "79,00 €")))
+        #expect(WatchCondition.priceBelow(80).evaluate(old: "", new: page) == .priceReached(WatchPrice(amount: 79, text: "79,00 €")))
         #expect(WatchCondition.priceBelow(70).evaluate(old: "", new: page) == nil)
         #expect(WatchCondition.priceAbove(70).evaluate(old: "", new: page) != nil)
     }
@@ -72,22 +72,22 @@ import Testing
 @Suite struct PageTextTests {
     @Test func normalizesAndDropsClocks() {
         let raw = "  Hello   world \n\n10:42\n5 minutes ago\nUpdated 2 hours ago\nPrice\t$5 "
-        #expect(PageText.normalized(raw) == "Hello world\nPrice $5")
+        #expect(PageWatchText.normalized(raw) == "Hello world\nPrice $5")
     }
 
     @Test func diffCountsRepeatedLines() {
-        let diff = PageDiff(old: "a\nb\nb", new: "a\nb\nc")
+        let diff = PageWatchDiff(old: "a\nb\nb", new: "a\nb\nc")
         #expect(diff.added == ["c"])
         #expect(diff.removed == ["b"])
         #expect(diff.summary() == "- b\n+ c\n")
-        #expect(PageDiff(old: "a", new: "a").isEmpty)
+        #expect(PageWatchDiff(old: "a", new: "a").isEmpty)
     }
 
     @Test func pricesInManyFormats() {
         let text = "Was US$1,299.99 now 1.099,00 € or £45 or 3 200 kr, CHF 12.5"
-        #expect(PriceScan.prices(in: text).map(\.amount) == ["1299.99", "1099", "45", "3200", "12.5"].map { Decimal(string: $0)! })
-        #expect(PriceScan.mainPrice(in: "Cart $0.00 then $19") == Price(amount: 19, text: "$19"))
-        #expect(PriceScan.prices(in: "Order 12345 shipped") == [])
+        #expect(WatchPriceScan.prices(in: text).map(\.amount) == ["1299.99", "1099", "45", "3200", "12.5"].map { Decimal(string: $0)! })
+        #expect(WatchPriceScan.mainPrice(in: "Cart $0.00 then $19") == WatchPrice(amount: 19, text: "$19"))
+        #expect(WatchPriceScan.prices(in: "Order 12345 shipped") == [])
     }
 }
 

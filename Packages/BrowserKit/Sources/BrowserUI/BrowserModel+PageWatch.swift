@@ -62,7 +62,7 @@ extension BrowserModel {
         var title = url.host ?? url.absoluteString
         if let current, current.url == url {
             title = current.displayTitle
-            if let page = workspace.awakePage(current.id) { baseline = PageText.normalized(await page.visibleText(limit: 100_000)) }
+            if let page = workspace.awakePage(current.id) { baseline = PageWatchText.normalized(await page.visibleText(limit: 100_000)) }
         }
         let watch = PageWatch(url: url, title: title, profileID: profileID, condition: invocation.string("condition"),
                               everyMinutes: invocation.integer("everyMinutes") ?? PageWatch.defaultMinutes, baseline: baseline)

@@ -129,9 +129,9 @@ public struct PageWatchList: Codable, Hashable, Sendable {
 public enum WatchOutcome: Hashable, Sendable {
     /// The page changed; `sample` is a line that's new.
     case changed(sample: String)
-    case priceChanged(from: Price, to: Price)
+    case priceChanged(from: WatchPrice, to: WatchPrice)
     /// The price is now past the amount you named.
-    case priceReached(Price)
+    case priceReached(WatchPrice)
     case textAppeared(String)
     case backInStock
     /// Apple's on-device model said the condition is met, in its words.
@@ -196,23 +196,23 @@ public enum WatchCondition: Hashable, Sendable {
     /// Checks the condition against the page's text before and after. Nil: not met.
     /// With no earlier text, only conditions that don't need one (a price below 80) can be met.
     public func evaluate(old: String, new: String) -> WatchOutcome? {
-        let diff = PageDiff(old: old, new: new)
+        let diff = PageWatchDiff(old: old, new: new)
         let hasBaseline = !old.isEmpty
         switch self {
         case .anyChange, .custom:
             guard hasBaseline, let sample = diff.added.first ?? diff.removed.first else { return nil }
             return .changed(sample: String(sample.prefix(160)))
         case .priceDrops, .priceRises, .priceChanges:
-            guard hasBaseline, let before = PriceScan.mainPrice(in: old), let after = PriceScan.mainPrice(in: new),
+            guard hasBaseline, let before = WatchPriceScan.mainPrice(in: old), let after = WatchPriceScan.mainPrice(in: new),
                   before.amount != after.amount else { return nil }
             if self == .priceDrops, after.amount > before.amount { return nil }
             if self == .priceRises, after.amount < before.amount { return nil }
             return .priceChanged(from: before, to: after)
         case .priceBelow(let target):
-            guard let price = PriceScan.mainPrice(in: new), price.amount < target else { return nil }
+            guard let price = WatchPriceScan.mainPrice(in: new), price.amount < target else { return nil }
             return .priceReached(price)
         case .priceAbove(let target):
-            guard let price = PriceScan.mainPrice(in: new), price.amount > target else { return nil }
+            guard let price = WatchPriceScan.mainPrice(in: new), price.amount > target else { return nil }
             return .priceReached(price)
         case .backInStock:
             let lower = new.lowercased()
@@ -246,8 +246,8 @@ public enum WatchCondition: Hashable, Sendable {
         for word in words {
             let boundary = word.first?.isLetter == true ? "\\b" + NSRegularExpression.escapedPattern(for: word) + "\\b" : NSRegularExpression.escapedPattern(for: word)
             guard let range = lower.range(of: boundary, options: .regularExpression) else { continue }
-            if let price = PriceScan.prices(in: String(lower[range.upperBound...])).first { return price.amount }
-            if let number = PriceScan.number(in: String(lower[range.upperBound...])) { return number }
+            if let price = WatchPriceScan.prices(in: String(lower[range.upperBound...])).first { return price.amount }
+            if let number = WatchPriceScan.number(in: String(lower[range.upperBound...])) { return number }
         }
         return nil
     }
@@ -267,7 +267,7 @@ public enum WatchCondition: Hashable, Sendable {
 // MARK: - Page text
 
 /// Page text, cleaned up so the same page compares equal from one check to the next.
-public enum PageText {
+public enum PageWatchText {
     /// One trimmed line per line of text, blank lines and clock-like lines ("10:42", "5 minutes ago") dropped.
     public static func normalized(_ raw: String, limit: Int = PageWatch.baselineLimit) -> String {
         var out: [Substring] = []
@@ -291,7 +291,7 @@ public enum PageText {
 }
 
 /// Lines added and removed between two versions of a page's text.
-public struct PageDiff: Hashable, Sendable {
+public struct PageWatchDiff: Hashable, Sendable {
     public var added: [String]
     public var removed: [String]
 
@@ -328,14 +328,14 @@ public struct PageDiff: Hashable, Sendable {
 // MARK: - Prices
 
 /// A price as the page wrote it, and its amount.
-public struct Price: Hashable, Sendable {
+public struct WatchPrice: Hashable, Sendable {
     public var amount: Decimal
     /// As on the page, like "$79.99" or "79,99 €".
     public var text: String
 }
 
 /// Finds prices in page text: a currency symbol or code before or after a number.
-public enum PriceScan {
+public enum WatchPriceScan {
     private static let currency = #"(?:US\$|R\$|A\$|C\$|NZ\$|HK\$|\$|€|£|¥|₹|₩|₺|zł|kr|CHF|USD|EUR|GBP|ARS|MXN|BRL|CAD|AUD|JPY)"#
     private static let amountPattern = #"\d{1,3}(?:[.,\x{00A0} ]\d{3})+(?:[.,]\d{1,2})?|\d+(?:[.,]\d{1,2})?"#
     // Built once; NSRegularExpression is Sendable.
@@ -343,22 +343,22 @@ public enum PriceScan {
         pattern: "\(currency)[ \\x{00A0}]?(\(amountPattern))|(\(amountPattern))[ \\x{00A0}]?\(currency)", options: [.caseInsensitive]
     )
 
-    public static func prices(in text: String, limit: Int = 20) -> [Price] {
+    public static func prices(in text: String, limit: Int = 20) -> [WatchPrice] {
         guard let pattern else { return [] }
         let range = NSRange(text.startIndex..., in: text)
-        var found: [Price] = []
+        var found: [WatchPrice] = []
         for match in pattern.matches(in: text, range: range) {
             let group = match.range(at: 1).location != NSNotFound ? match.range(at: 1) : match.range(at: 2)
             guard let numberRange = Range(group, in: text), let whole = Range(match.range, in: text),
                   let amount = parse(String(text[numberRange])), amount > 0 else { continue }
-            found.append(Price(amount: amount, text: String(text[whole]).trimmingCharacters(in: .whitespaces)))
+            found.append(WatchPrice(amount: amount, text: String(text[whole]).trimmingCharacters(in: .whitespaces)))
             if found.count >= limit { break }
         }
         return found
     }
 
     /// The page's main price: the first one that isn't zero (an empty cart), which on a product page is the product's.
-    public static func mainPrice(in text: String) -> Price? { prices(in: text, limit: 1).first }
+    public static func mainPrice(in text: String) -> WatchPrice? { prices(in: text, limit: 1).first }
 
     /// A bare number, like the 80 in "below 80".
     static func number(in text: String) -> Decimal? {
