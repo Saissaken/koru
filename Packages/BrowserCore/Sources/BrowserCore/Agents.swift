@@ -198,6 +198,39 @@ public enum AgentBridge {
     /// Longest line accepted, so a misbehaving client can't exhaust memory.
     public static let maxLineLength = 4 * 1024 * 1024
 
+    /// Longest line accepted before the hello: a hello is a token or a short name.
+    public static let maxHelloLength = 65_536
+
+    /// Whether a first line can be a hello at all. Anything else (an HTTP request from a web page,
+    /// say) is refused, and nothing after it is read.
+    public static func looksLikeHello(_ line: Data) -> Bool {
+        line.first == UInt8(ascii: "{")
+    }
+
+    /// Cuts a byte stream into lines. Each byte is looked at once, so a peer sending many short
+    /// lines can't make it copy the buffer over and over (a cost that grew with the square of the input).
+    public struct LineFramer: Sendable {
+        private var pending = Data()
+
+        public init() {}
+
+        /// Bytes of a line that hasn't ended yet.
+        public var pendingCount: Int { pending.count }
+
+        /// Adds bytes and returns the lines they complete, without the newline. Empty lines are skipped.
+        public mutating func append(_ data: Data) -> [Data] {
+            pending.append(data)
+            var lines: [Data] = []
+            var start = pending.startIndex
+            while let newline = pending[start...].firstIndex(of: UInt8(ascii: "\n")) {
+                if newline > start { lines.append(Data(pending[start..<newline])) }
+                start = pending.index(after: newline)
+            }
+            if start > pending.startIndex { pending.removeSubrange(pending.startIndex..<start) }
+            return lines
+        }
+    }
+
     public struct Hello: Codable, Equatable, Sendable {
         /// Present when connecting with a token.
         public var token: String?
@@ -341,6 +374,16 @@ public enum CommandLineInput {
             arguments[name] = value(raw, kind: descriptor?.arguments.first { $0.name == name }?.kind)
         }
         return CommandInvocation(id, arguments)
+    }
+
+    /// Text from Koru as it may reach a terminal: without escape and other control characters
+    /// (new lines and tabs stay). Results can carry words a website wrote, and an escape
+    /// sequence printed raw can rewrite the screen, the window title or the clipboard.
+    public static func terminalSafe(_ text: String) -> String {
+        let kept = text.unicodeScalars.filter { scalar in
+            scalar == "\n" || scalar == "\t" || !CharacterSet.controlCharacters.contains(scalar)
+        }
+        return String(String.UnicodeScalarView(kept))
     }
 
     /// Where `koru page.screenshot` saves the picture: `koru-page.screenshot-20261216-041500.jpg`.

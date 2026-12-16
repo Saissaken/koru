@@ -7,6 +7,71 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 117
+_2026-12-16_
+
+- Fixed: Tabs that wake up from sleep stay signed in on sites like Microsoft 365, and a tab with text you haven't sent never goes to sleep.
+- Improved: ⌘T scrolls long result lists and shows site icons, Esc first clears what you typed, the Downloads panel slides in and out, and toasts stay longer for longer messages.
+- Improved: The sidebar feels more polished: buttons respond when pressed, Reload turns into Stop, middle-click closes a tab, favorites show when their tab is open, the hidden sidebar peeks only when you rest at the edge, and the loading line finishes before it fades.
+
+## 116
+_2026-12-16_
+
+- Improved: Heavy pages use less battery on ProMotion displays: they draw at 60 fps while scrolling stays smooth at 120 Hz.
+- Improved: ⌘T scrolls long result lists and shows site icons, Esc first clears what you typed, the Downloads panel slides in and out, and toasts stay longer for longer messages.
+- Improved: The sidebar feels more polished: buttons respond when pressed, Reload turns into Stop, middle-click closes a tab, favorites show when their tab is open, the hidden sidebar peeks only when you rest at the edge, and the loading line finishes before it fades.
+
+## 115
+_2026-12-16_
+
+- Improved: Heavy pages use less battery on ProMotion displays: they draw at 60 fps while scrolling stays smooth at 120 Hz.
+
+## 114
+_2026-12-16_
+
+- Improved: Freezes show up in Crash Reports right away, with what you did just before, so they're easier to report and fix.
+- Fixed: Agents can no longer set up a keyboard shortcut that opens files on your Mac, or take a shortcut you already use.
+- Fixed: A web page sending junk to Koru's agent connection can no longer slow Koru down.
+- Fixed: A PDF an agent saves never replaces a file already in your Downloads folder.
+- Improved: Site icons are decoded in a separate sandboxed process with no network or file access, so a malicious icon can't reach your data.
+- New: ⌃Tab switches to the tab you used before; hold ⌃ to see recent tabs and go further back. ⌥⌘↓ and ⌥⌘↑ go to the next and previous tab.
+
+## 112
+_2026-12-16_
+
+- Improved: Freezes show up in Crash Reports right away, with what you did just before, so they're easier to report and fix.
+- Improved: Site icons are decoded in a separate sandboxed process with no network or file access, so a malicious icon can't reach your data.
+
+## 110
+_2026-12-16_
+
+## 109
+_2026-12-16_
+
+- New: Every download comes with a Sigstore signature, so you can check it was built by Koru's release workflow (see SECURITY.md).
+
+## 107
+_2026-12-16_
+
+## 106
+_2026-12-16_
+
+- Fixed: Homebrew now checks the download of Koru against the checksum of the stable build it installs.
+
+## 102
+_2026-12-16_
+
+## 101
+_2026-12-16_
+
+- Fixed: Agents can no longer give a keyboard shortcut to a command only you may run.
+- Fixed: Agents working in their own profile search that profile's history, not yours.
+- Fixed: The address bar keeps showing the page on screen until a new one actually arrives.
+- Improved: Koru asks before a page opens another app, like Zoom or VS Code.
+- Fixed: A page can no longer make a link to another site count as one you opened yourself.
+- Improved: Downloads are marked as coming from the internet, so macOS checks them before they open.
+- Improved: Koru ignores web pages that try to start an agent connection, and asks about one app at a time.
+
 ## 100
 _2026-12-16_
 

@@ -111,8 +111,41 @@ public struct MCPServer: Sendable {
         tools.first { Self.toolName($0.id) == name }?.id
     }
 
+    /// Deepest nesting of arrays and objects a message may have. MCP messages need a handful;
+    /// decoding is recursive, so a message nested thousands deep must not reach the decoder.
+    public static let maxNesting = 64
+
+    /// Whether arrays and objects in this JSON nest no deeper than `limit`. Looks at each byte once.
+    static func nestsAtMost(_ limit: Int, _ data: Data) -> Bool {
+        var depth = 0
+        var inString = false
+        var escaped = false
+        for byte in data {
+            if inString {
+                if escaped {
+                    escaped = false
+                } else if byte == UInt8(ascii: "\\") {
+                    escaped = true
+                } else if byte == UInt8(ascii: "\"") {
+                    inString = false
+                }
+                continue
+            }
+            switch byte {
+            case UInt8(ascii: "\""): inString = true
+            case UInt8(ascii: "["), UInt8(ascii: "{"):
+                depth += 1
+                if depth > limit { return false }
+            case UInt8(ascii: "]"), UInt8(ascii: "}"): depth -= 1
+            default: break
+            }
+        }
+        return true
+    }
+
     public func receive(_ data: Data) -> MCPAction {
-        guard let message = try? JSONDecoder().decode(JSONValue.self, from: data), case .object = message else {
+        guard Self.nestsAtMost(Self.maxNesting, data),
+              let message = try? JSONDecoder().decode(JSONValue.self, from: data), case .object = message else {
             return .reply(error(id: .null, code: -32700, "Parse error"))
         }
         guard let method = message["method"]?.stringValue else { return .none } // A response to us; we send no requests.

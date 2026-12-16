@@ -1,11 +1,14 @@
 import AppKit
 import BrowserCore
+import IconDecoding
 import Observation
 
 /// Site icons by host: memory, then a disk cache, then the network.
 /// Icons load like a private page: Safari's user agent, no cookies, no shared HTTP cache, so the
 /// request looks like any other and carries nothing from your profiles. Hosts from a private
 /// window stay in memory and never reach the disk.
+/// Icons are decoded only by the sandboxed `IconDecoder` service (`IconDecoderClient`); the disk
+/// keeps the decoded pixels (`IconPixels`), so nothing here parses an image file.
 @MainActor
 @Observable
 public final class FaviconStore {
@@ -17,6 +20,7 @@ public final class FaviconStore {
     @ObservationIgnored private var attempted: Set<String> = []
     /// Hosts whose icon must not be written to disk (seen only in a private window).
     @ObservationIgnored private var memoryOnly: Set<String> = []
+    @ObservationIgnored private let decoder = IconDecoderClient()
     @ObservationIgnored private lazy var urlSession: URLSession = {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.httpCookieAcceptPolicy = .never
@@ -39,7 +43,8 @@ public final class FaviconStore {
         if let image = images[host] { return image }
         if !attempted.contains(host) {
             attempted.insert(host)
-            if keepsOnDisk, let image = NSImage(contentsOf: file(for: host)) {
+            if keepsOnDisk, let data = try? Data(contentsOf: file(for: host)),
+               let image = IconPixels(cacheData: data).flatMap(Self.makeImage) {
                 images[host] = image
                 return image
             }
@@ -66,13 +71,15 @@ public final class FaviconStore {
             request.httpShouldHandleCookies = false
             guard let (data, response) = try? await urlSession.data(for: request),
                   (response as? HTTPURLResponse)?.statusCode ?? 200 < 400,
+                  data.count <= IconPixels.maxSourceBytes,
                   FaviconFormat.isAllowed(data),
-                  let image = NSImage(data: data), image.isValid else { return }
+                  let pixels = await decoder.decode(data),
+                  let image = Self.makeImage(pixels) else { return }
             images[host] = image
             version += 1
             guard !memoryOnly.contains(host) else { return }
             try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-            try? data.write(to: file(for: host), options: .atomic)
+            try? pixels.cacheData.write(to: file(for: host), options: .atomic)
         }
     }
 
@@ -83,6 +90,11 @@ public final class FaviconStore {
         memoryOnly = []
         version += 1
         try? FileManager.default.removeItem(at: directory)
+    }
+
+    nonisolated private static func makeImage(_ pixels: IconPixels) -> NSImage? {
+        guard let cgImage = pixels.cgImage else { return nil }
+        return NSImage(cgImage: cgImage, size: NSSize(width: pixels.width, height: pixels.height))
     }
 
     private func file(for host: String) -> URL {
