@@ -51,8 +51,11 @@ declare const webkit: { messageHandlers: Record<string, { postMessage(message: u
             .catch(() => {});
     };
 
-    consent = new AutoConsent(
-        send,
+    // Built first and initialized after, as Autoconsent's own standalone build does: initializing
+    // from the constructor can reach its DOM helpers before they exist (WebKit, document start).
+    // Without a config the constructor sends "init", which is ignored above.
+    consent = new AutoConsent(send);
+    consent.initialize(
         {
             enabled: true,
             autoAction: 'optOut',
