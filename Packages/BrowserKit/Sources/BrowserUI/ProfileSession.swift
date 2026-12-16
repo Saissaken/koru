@@ -71,6 +71,7 @@ public final class ProfileSession {
         library = initialLibrary ?? libraryStore.load() ?? ProfileLibrary()
         permissionsStore = JSONFileStore(url: directory.appendingPathComponent("Permissions.json"))
         permissions = permissionsStore.load() ?? SitePermissionStore()
+        library.dropMissingTabs(in: tabs)
         if initial != nil { scheduleSave() }
         if let initialLibrary { try? libraryStore.save(initialLibrary) }
         connectNotifications()
@@ -188,6 +189,7 @@ public final class ProfileSession {
 
     func close(_ id: Tab.ID) {
         guard let tab = tabs.close(id) else { return }
+        library.unbind(id)
         discardPage(id)
         recentlyClosed.append(tab)
         if recentlyClosed.count > 25 { recentlyClosed.removeFirst() }
@@ -204,21 +206,42 @@ public final class ProfileSession {
 
     func addFavorite(_ id: Tab.ID) {
         guard let tab = tabs.tab(id), let url = tab.url else { return }
-        library.addFavorite(url: url, title: tab.displayTitle)
+        library.addFavorite(url: url, title: tab.displayTitle, tab: id)
     }
 
     func removeFavorite(_ id: Favorite.ID) { library.removeFavorite(id) }
     func moveFavorite(_ id: Favorite.ID, to index: Int) { library.moveFavorite(id, to: index) }
+    func moveFavorite(_ id: Favorite.ID, before other: Favorite.ID?) { library.moveFavorite(id, before: other) }
 
-    /// Goes to the favorite's tab if one is open on that site, otherwise opens it.
+    /// Goes to the favorite's own tab, takes over an open tab on that site, or opens one.
+    /// The tab belongs to the favorite, so it never shows twice in the sidebar.
     func openFavorite(_ favorite: Favorite) {
-        let open = tabs.tabs.filter { favorite.matches($0.url) }.max { $0.lastActiveAt < $1.lastActiveAt }
-        if let open {
-            tabs.select(open.id)
-            scheduleSave()
-        } else {
-            self.open(favorite.url, inNewTab: true)
+        switch library.opening(favorite.id, in: tabs) {
+        case .select(let id):
+            tabs.select(id)
+        case .adopt(let id):
+            library.bind(favorite.id, to: id)
+            tabs.select(id)
+        case .open(let url):
+            let id = tabs.open(Tab(url: url, title: favorite.title), after: tabs.tabs.last?.id)
+            library.bind(favorite.id, to: id)
+        case nil:
+            return
         }
+        scheduleSave()
+    }
+
+    /// The tabs the sidebar lists: favorites' own tabs live in their tiles.
+    var listedTabs: [Tab] { library.listedTabs(in: tabs) }
+
+    func moveTab(_ id: Tab.ID, before other: Tab.ID?) {
+        tabs.move(id, before: other)
+        scheduleSave()
+    }
+
+    func moveTab(_ id: Tab.ID, to index: Int) {
+        tabs.move(id, to: index)
+        scheduleSave()
     }
 
     // MARK: Hibernation

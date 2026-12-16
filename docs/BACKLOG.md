@@ -19,27 +19,27 @@ together.
 | 6 | No black band at the top in full screen | Window | Done |
 | 7 | A visible button to show and hide the sidebar; with it hidden, the traffic lights hide too and come back on hover at the edge (as in Arc) | Window | Done |
 | 8 | Dragging inside the sidebar never moves the window (only its empty top strip does) | Window | Done |
-| 9 | Reorder tabs by dragging | Drag and drop | Planned |
-| 10 | Reorder favorites by dragging | Drag and drop | Planned |
-| 11 | Reorder profiles by dragging | Drag and drop | Planned |
-| 12 | Haptic feedback on the trackpad while dragging and when items snap into place | Drag and drop | Planned |
+| 9 | Reorder tabs by dragging | Drag and drop | In review (PR 27) |
+| 10 | Reorder favorites by dragging | Drag and drop | In review (PR 27) |
+| 11 | Reorder profiles by dragging | Drag and drop | In review (PR 27) |
+| 12 | Haptic feedback on the trackpad while dragging and when items snap into place | Drag and drop | In review (PR 27) |
 | 13 | New-tab button above the tab list, always visible while the list scrolls | Sidebar | Done |
-| 14 | Clicking a favorite goes to its tab; it never adds a duplicate tab | Sidebar | Planned |
+| 14 | Clicking a favorite goes to its tab; it never adds a duplicate tab | Sidebar | In review (PR 27) |
 | 15 | Confirm ⌘Q when tabs are open, with a setting to turn it off | Safety | Done |
 | 16 | Setting to turn off swipe back and forward | Safety | Done |
 | 17 | Back and forward history of each tab survives a restart | Web compatibility | Done |
 | 18 | A current user agent: Safari's current version, not the one WebKit reports (sites called Koru "Safari 18.4, outdated") | Web compatibility | Done |
 | 19 | Present as another browser (latest Chrome, Firefox, Edge, Safari), generated automatically, for everything or per site; `site.userAgent` | Web compatibility | Done |
 | 20 | Pages that fail show an error page with the reason and Try Again, never a blank page (seen on whatismytools.com); a web process crash reloads with a notice | Web compatibility | Done |
-| 21 | Clicking the lock shows the connection, the certificate and the site's permissions and settings | Site info | Planned |
-| 22 | Clicking the lock must not select the whole page | Site info | Planned |
-| 23 | Site permissions like other browsers: camera, microphone, location, notifications, screen sharing, pop-ups, autoplay; ask, remember per site, change later | Site info | Planned |
+| 21 | Clicking the lock shows the connection, the certificate and the site's permissions and settings | Site info | In review (PR 28) |
+| 22 | Clicking the lock must not select the whole page | Site info | In review (PR 28) |
+| 23 | Site permissions like other browsers: camera, microphone, location, notifications, screen sharing, pop-ups, autoplay; ask, remember per site, change later | Site info | Done |
 | 24 | Everything looks like current macOS: System Settings layout, Liquid Glass materials, SF Symbols in colored tiles, checked against Apple's own screenshots | Design | Started |
 | 25 | Design guide in the repo (`docs/DESIGN.md`): spacing, materials, motion, haptics, so every feature looks and feels the same | Design | Done |
-| 26 | How Arc, Dia, Zen and Safari handle the window, the sidebar and these features: written down before building | Design | Planned |
-| 27 | Modern web features audit: push notifications, downloads, print, find in page, picture in picture, file uploads, WebAuthn, clipboard, full screen video, DRM; what works, what's missing | Production readiness | Planned |
-| 28 | What a complete browser needs before a public 1.0, as a checklist in `docs/RELEASE_CHECKLIST.md` | Production readiness | Planned |
-| 29 | Security page in the docs: WebKit's per-site processes and sandbox, Koru's entitlements, what's next | Production readiness | Planned |
+| 26 | How Arc, Dia, Zen and Safari handle the window, the sidebar and these features: written down before building | Design | Done |
+| 27 | Modern web features audit: push notifications, downloads, print, find in page, picture in picture, file uploads, WebAuthn, clipboard, full screen video, DRM; what works, what's missing | Production readiness | Done |
+| 28 | What a complete browser needs before a public 1.0, as a checklist in `docs/RELEASE_CHECKLIST.md` | Production readiness | Done |
+| 29 | Security page in the docs: WebKit's per-site processes and sandbox, Koru's entitlements, what's next | Production readiness | In review (PR 28) |
 | 30 | Answer in the docs which browser Koru says it is, and why | Web compatibility | Done |
 
 ## Next
@@ -102,8 +102,7 @@ together.
 
 ## Later
 
-- Liquid Glass in the main window sidebar: glass address pill, favorites and profile buttons
-  (`GlassEffectContainer`), tab drag feedback with haptics.
+- Tab drag feedback with trackpad haptics (see [DESIGN.md](DESIGN.md)).
 
 - Extensions, next: updates from the Chrome Web Store on their own, an "Add to Koru" button on
   Web Store pages, per-site access (on click, on some sites), native messaging for password
@@ -111,7 +110,7 @@ together.
   extension's menu items in a page's right-click menu.
 - Apple Passwords and passkeys. Needs an Apple Developer account and Apple's browser
   entitlement; blocked until then.
-- Cookie banner rejection, reader mode, per-site settings.
+- Reader mode. (Cookie banner rejection: PR 23. Per-site settings: PR 28 and 29.)
 - Ad blocker: count of blocked requests per page (needs a WebKit callback, or a script that counts).
 - Trusted (native) input events for page tools, for sites that check `isTrusted`.
 - ⌘T **Copy Screenshot of Page** for users, built on `page.screenshot`.
@@ -123,9 +122,9 @@ together.
   a .zip or a .crx (signatures checked), one controller per profile, popups from ⌘T,
   Settings › Extensions; `extensions.list`, `extensions.install`, `extensions.remove`,
   `extensions.toggle`, `extensions.use`, `extensions.options`.
+- Drag to reorder tabs, favorites and profiles, with trackpad feedback; favorites own their tab (`tabs.move`, `favorites.move`, `profiles.move`).
 - Site permissions: native prompts, remembered per site and profile, Settings › Websites,
   `permissions.list`, `permissions.set`, `permissions.reset`; web notifications while the tab is open.
-
 - Liquid Glass: built with the macOS 26 SDK, glass command bar, Settings back and forward.
 - Design guide ([DESIGN.md](DESIGN.md)) and how Arc, Dia, Zen and Safari do it ([research/BROWSERS.md](research/BROWSERS.md)).
 - Window without a title bar: window buttons in the sidebar's top row on either side, New Tab
