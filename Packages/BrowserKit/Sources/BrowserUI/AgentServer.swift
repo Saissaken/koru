@@ -78,9 +78,13 @@ final class AgentServer {
         // One line at a time, in order: the hello must finish before the first request.
         let (lines, continuation) = AsyncStream.makeStream(of: Data.self)
         connection.onLine = { continuation.yield($0) }
-        connection.onClose = { [weak self] in
+        connection.onClose = { [weak self, weak connection] in
             continuation.finish()
             self?.connections[key] = nil
+            // The agent is gone; its tabs stay, and its app's next connection picks up there.
+            if let self, let connection, let client = connection.client {
+                model.agent.forget(AgentID(client.name, connection: connection.id))
+            }
         }
         Task { [weak self, weak connection] in
             for await line in lines {
@@ -98,7 +102,7 @@ final class AgentServer {
             connection.send(data)
         case .run(let invocation, let id):
             let outcome: Result<CommandResult, any Error>
-            do { outcome = .success(try await model.run(invocation, from: .agent(client.name))) } catch { outcome = .failure(error) }
+            do { outcome = .success(try await model.run(invocation, from: .agent(client.name, connection: connection.id))) } catch { outcome = .failure(error) }
             connection.send(mcp.response(to: id, result: outcome))
         case .none:
             break
@@ -151,6 +155,8 @@ final class AgentConnection {
     private let connection: NWConnection
     private let queue: DispatchQueue
     private var buffer = Data()
+    /// Each connection is its own agent, with its own tab.
+    let id = UUID()
     var client: AgentClient?
     var onLine: ((Data) -> Void)?
     var onClose: (() -> Void)?

@@ -352,6 +352,7 @@ enum SmokeTest {
         try perform(model, "downloads", expecting: "command")
         try await waitUntil("⌘T Downloads shows the panel") { model.isShowingDownloads }
         try expect(model.suggestions(for: "open download").contains { $0.id.hasPrefix("command:downloads.open") }, "⌘T can open a download")
+        try expect(model.suggestions(for: "watch this page").contains { $0.id.hasPrefix("command:watch.add") }, "⌘T can watch a page")
         try await model.run(CommandInvocation(.downloadsClear))
         try expect(model.downloads.items.isEmpty && FileManager.default.fileExists(atPath: page.path), "downloads.clear empties the list and keeps the files")
         model.showDownloads(false)
@@ -536,6 +537,7 @@ enum SmokeTest {
 
         let page = try await model.run(CommandInvocation(.pageRead), from: agent).text
         try expect(page.contains("Example Domain"), "page.read returns the agent tab's text")
+        try expect(page.contains("\"untrusted\" : true"), "page.read marks the text as the website's")
 
         try await model.run(CommandInvocation(.agentsFollow))
         try expect(model.tabs.selectedID == agentTab, "Follow shows the agent's tab")
@@ -700,9 +702,11 @@ enum SmokeTest {
         try await waitUntil("the agent's page loads") { page.state.isLoading == false && page.state.url != nil }
         page.webView.loadHTMLString("""
             <!doctype html><title>Page tools</title>
+            <h1>Page tools</h1>
             <label for="email">Email</label> <input id="email">
             <button onclick="document.title = 'clicked ' + document.getElementById('email').value">Go</button>
             <a href="https://example.org/" target="_blank">Open elsewhere</a>
+            <button onclick="setTimeout(() => document.body.insertAdjacentHTML('beforeend', '<p>Arrived late</p>'), 600)">Later</button>
             <div style="height: 5000px"></div><p>The end</p>
             """, baseURL: URL(string: "https://example.com/"))
         try await waitUntil("the test page loads") { page.state.title == "Page tools" && !page.state.isLoading }
@@ -710,6 +714,9 @@ enum SmokeTest {
         func run(_ id: CommandID, _ arguments: [String: CommandValue] = [:]) async throws -> CommandResult {
             try await model.run(CommandInvocation(id, arguments), from: agent)
         }
+        let outline = try await run(.pageSnapshot).text
+        try expect(outline.contains("heading \\\"Page tools\\\"") && outline.contains("button \\\"Go\\\" [ref=e"),
+                   "page.snapshot outlines the page with refs (\(outline.prefix(800)))")
         let found = try await run(.pageFind).text
         try expect(found.contains("\"ref\"") && found.contains("Email"), "page.find lists the fields and buttons (\(found.prefix(300)))")
 
@@ -719,6 +726,18 @@ enum SmokeTest {
         _ = try await run(.pageClick, ["text": .string("Go")])
         try await waitUntil("page.click presses a button") { page.state.title == "clicked agent@example.com" }
         try expect(model.tabs.selectedID == userTab, "page tools never change the user's tab")
+
+        let pressed = try await run(.pagePress, ["key": .string("Tab"), "selector": .string("#email")]).text
+        try expect(pressed.contains("focused"), "page.press Tab moves the focus (\(pressed.prefix(300)))")
+        _ = try await run(.pageClick, ["text": .string("Later")])
+        let waited = try await run(.pageWait, ["text": .string("Arrived late")]).text
+        try expect(waited.contains("\"found\""), "page.wait sees words that show later (\(waited.prefix(300)))")
+        do {
+            _ = try await run(.pageWait, ["text": .string("Never shows"), "timeout": .integer(1)])
+            try expect(false, "page.wait gives up when time is up")
+        } catch let error as CommandError {
+            try expect(error.description.contains("didn't show"), "page.wait says what didn't show")
+        }
 
         let scrolled = try await run(.pageScroll, ["direction": .string("bottom")]).text
         try expect(scrolled.contains("\"atBottom\" : true"), "page.scroll reaches the bottom (\(scrolled.prefix(300)))")

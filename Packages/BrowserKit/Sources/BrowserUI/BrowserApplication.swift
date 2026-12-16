@@ -14,6 +14,8 @@ public final class BrowserApplication: NSObject, NSApplicationDelegate {
     private var remoteAgentServer: RemoteAgentServer?
     private var crashReporter: CrashReporter?
     private var lastChannel: UpdateChannel?
+    /// Links handed over while Koru starts: AppKit delivers them before `applicationDidFinishLaunching`.
+    private var launchURLs: [URL] = []
 
     private let features: [any BrowserFeature]
 
@@ -50,6 +52,8 @@ public final class BrowserApplication: NSObject, NSApplicationDelegate {
         self.crashReporter = crashReporter
         model.loadReleaseNotes(Self.bundledReleaseNotes, version: Self.version, channel: Self.channel)
         showMainWindow()
+        for url in launchURLs { model.openInNewTab(url) }
+        launchURLs = []
         NSApp.activate()
         let agentServer = AgentServer(model: model)
         self.agentServer = agentServer
@@ -77,6 +81,7 @@ public final class BrowserApplication: NSObject, NSApplicationDelegate {
 
     /// Opens links when the app is the default browser or another app hands one over.
     public func application(_ application: NSApplication, open urls: [URL]) {
+        guard model != nil else { launchURLs += urls; return }
         showMainWindow()
         for url in urls {
             model?.openInNewTab(url)
