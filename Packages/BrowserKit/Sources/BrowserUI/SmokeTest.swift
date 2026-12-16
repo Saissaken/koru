@@ -969,7 +969,7 @@ enum SmokeTest {
         for favorite in model.favorites { model.removeFavorite(favorite.id) }
         try expect(model.listedTabs.count == count, "removing favorites puts their tabs back in the list")
 
-        try await checkProfileEdits(model: model, agent: agent, startProfile: startProfile)
+        try await checkProfileEdits(model: model, startProfile: startProfile)
     }
 
     private static func checkProfiles(model: BrowserModel) async throws {
