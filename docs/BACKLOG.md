@@ -10,9 +10,10 @@ From [ARCHITECTURE_REVIEW.md](ARCHITECTURE_REVIEW.md) (plans in its section 4) a
 [PERFORMANCE.md](PERFORMANCE.md). Big refactors wait until few PRs are open.
 
 - **Opening a page in a new tab got 2× slower** (`app.commandBar.openURL.toLoaded` 311 → 767 ms
-  on CI) while main gained cookie-banner rejection, site rules and more scripts per page; loads in
-  an existing tab rose less (+47%). Find which per-page setup costs it and bring it back under 350 ms.
-  The baseline was raised to 620 ms meanwhile so other PRs aren't blocked.
+  on CI). Started: a new tab's page now starts loading at once instead of when the window next
+  lays it out, and `app.tab.new.toLoaded.featuresOff` / `.without.<feature>` / `.sidebarHidden`
+  show what features and the sidebar add. Cookie banners were nearly all of it; each frame now gets
+  only its own rules, filtered in Swift. Next: check the CI numbers, lower the baseline toward 350 ms.
 - **Measure web content memory** (WebKit's processes) so hibernation's real saving shows; the app
   process alone goes from 152 to 144 MB when 19 of 20 tabs sleep. Then make hibernation off-main
   (about 300 ms for 20 tabs today).
@@ -156,6 +157,15 @@ together.
     Apple's on-device model for the rest (`watch.add`, `watch.list`, `watch.remove`, `watch.check`).
     In review. Next: show the watched pages in Settings, and keep checking while Koru is closed.
 
+- **Quiet polish** (accepted one by one; [FEATURES.md](FEATURES.md) when each ships):
+  - Undo instead of "Are you sure?": closing several tabs, Clean Up, clearing downloads or
+    deleting a folder happens at once, with an Undo toast for 5 seconds.
+  - A background tab's `alert()` or `confirm()` waits until you go back to it, with a dot on the tab.
+  - Closing a tab with unsent text: Undo brings it back with the text, if WebKit allows it reliably.
+  - Media keys and Now Playing control the tab that played last, not the front one.
+  - Press and hold (or right-click) Back or Forward to list that tab's history.
+  - Hovering a link shows its address at the bottom of the page, after a short delay, without flicker.
+
 - **Brand, the rest:** website and Homebrew page with the icon and "Unfold the web.", onboarding
   in the brand colours, a dark-appearance tweak to the icon once it's checked on a real Mac.
 
@@ -185,6 +195,7 @@ together.
   `page.findText`, `page.findNext`, `page.findPrevious`, `page.print`, `page.savePDF`.
 - Private browsing (⌘⇧N): an in-memory session with its own data store, no history or saved
   tabs, notifications refused, invisible to agents (`private.open`, `private.close`).
+- Quality-of-life touches: links from a page open below it in order, closing returns to the opener, ⌘⇧T and ⌘Z reopen a tab in place, pasted addresses unwrapped, ⌘T keeps a dismissed draft for a minute, Dock download progress and Finder's "Where from".
 - Dark pages: automatic darkening of light pages only (a setting), ⇧⌘D per site, remembered (`darkPages.toggleForSite`, `darkPages.resetSite`, `darkPages.auto`, `darkPages.status`).
 - Keyboard shortcuts for every command: Settings › Keyboard Shortcuts, `shortcuts.list`,
   `shortcuts.set`, `shortcuts.remove`, `shortcuts.reset`, `shortcuts.show`.

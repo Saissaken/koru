@@ -34,6 +34,6 @@ let package = Package(
                 resources: [.copy("Resources/darkreader.js"), .copy("Resources/darkpages.js"), .copy("Resources/LICENSE-darkreader.txt")]),
         .target(name: "AdBlock", dependencies: ["FeatureKit", "BrowserCore"]),
         .target(name: "Reader", dependencies: ["FeatureKit", "BrowserCore"], resources: [.copy("Resources/Readability.js"), .copy("Resources/LICENSE-readability.md")]),
-        .target(name: "CookieBanners", dependencies: ["FeatureKit", "BrowserCore"], resources: [.copy("Resources/autoconsent.js"), .copy("Resources/LICENSE-autoconsent.txt")]),
+        .target(name: "CookieBanners", dependencies: ["FeatureKit", "BrowserCore"], resources: [.copy("Resources/autoconsent.js"), .copy("Resources/autoconsent-rules.json"), .copy("Resources/LICENSE-autoconsent.txt")]),
     ]
 )

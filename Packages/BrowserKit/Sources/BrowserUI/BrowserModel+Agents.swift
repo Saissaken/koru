@@ -47,7 +47,7 @@ extension BrowserModel {
             let id = try invocation.string("id").map { try tabID($0, in: session) } ?? requireAgentFocus(agentID)
             return try await runPageTool(invocation, in: id, of: session)
         case .screenshotCapture, .screenshotCopyPage:
-            let id = try invocation.string("id").map { try tabID($0, in: session) } ?? requireAgentFocus()
+            let id = try invocation.string("id").map { try tabID($0, in: session) } ?? requireAgentFocus(agentID)
             return try await runScreenshot(invocation, in: session, tab: id, canPick: false)
         case .pageFindText:
             let id = try invocation.string("id").map { try tabID($0, in: session) } ?? requireAgentFocus(agentID)

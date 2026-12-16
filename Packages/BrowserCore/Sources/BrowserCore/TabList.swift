@@ -7,6 +7,16 @@ public struct TabList: Codable, Sendable, Equatable {
     public private(set) var selectedID: Tab.ID?
     /// Two tabs shown side by side. On screen whenever one of them is selected.
     public private(set) var split: TabSplit?
+    /// A tab opened in front from the selected one. Closing it before using another tab goes
+    /// back to the tab that opened it, like Chrome and Firefox. Not saved.
+    private var returnTarget: (child: Tab.ID, opener: Tab.ID)?
+
+    private enum CodingKeys: String, CodingKey { case tabs, selectedID, split }
+
+    public static func == (lhs: TabList, rhs: TabList) -> Bool {
+        lhs.tabs == rhs.tabs && lhs.selectedID == rhs.selectedID && lhs.split == rhs.split
+            && lhs.returnTarget?.child == rhs.returnTarget?.child && lhs.returnTarget?.opener == rhs.returnTarget?.opener
+    }
 
     public init(tabs: [Tab] = [], selectedID: Tab.ID? = nil) {
         self.tabs = tabs
@@ -40,8 +50,34 @@ public struct TabList: Codable, Sendable, Equatable {
         return tab.id
     }
 
+    /// Opens a tab from a link in `opener`'s page. Several links from one page keep the order
+    /// they were opened in, right below it: 1, 2, 3, not 3, 2, 1.
+    @discardableResult
+    public mutating func open(_ tab: Tab, openedBy opener: Tab.ID, selecting: Bool = true, at date: Date = Date()) -> Tab.ID {
+        guard let anchor = index(of: opener) else { return open(tab, selecting: selecting, at: date) }
+        var tab = tab
+        tab.openerID = opener
+        var position = anchor + 1
+        while position < tabs.endIndex, tabs[position].openerID == opener { position += 1 }
+        let wasSelected = selectedID == opener
+        tabs.insert(tab, at: position)
+        if selecting || selectedID == nil { select(tab.id, at: date) }
+        if selecting, wasSelected { returnTarget = (tab.id, opener) }
+        return tab.id
+    }
+
+    /// Puts a closed tab back where it was: after the tab that was above it, or at its old position.
+    @discardableResult
+    public mutating func restore(_ closed: ClosedTab, at date: Date = Date()) -> Tab.ID {
+        let position = closed.previousID.flatMap(index(of:)).map { $0 + 1 } ?? min(max(closed.index, 0), tabs.endIndex)
+        tabs.insert(closed.tab, at: position)
+        select(closed.tab.id, at: date)
+        return closed.tab.id
+    }
+
     public mutating func select(_ id: Tab.ID, at date: Date = Date()) {
         guard let i = index(of: id) else { return }
+        if returnTarget?.child != id { returnTarget = nil }
         selectedID = id
         tabs[i].lastActiveAt = date
     }
@@ -63,16 +99,29 @@ public struct TabList: Codable, Sendable, Equatable {
         select(tabs[i].id, at: date)
     }
 
-    /// Removes a tab. If it was selected, the most recently used remaining tab gets selected.
+    /// Removes a tab. If it was selected, the tab that opened it gets selected when you went
+    /// straight from that tab to this one; otherwise the most recently used remaining tab.
     @discardableResult
-    public mutating func close(_ id: Tab.ID) -> Tab? {
+    public mutating func close(_ id: Tab.ID, at date: Date = Date()) -> Tab? {
         guard let i = index(of: id) else { return nil }
         let removed = tabs.remove(at: i)
         if split?.contains(id) == true { split = nil }
         if selectedID == id {
-            selectedID = tabs.max { $0.lastActiveAt < $1.lastActiveAt }?.id
+            if let target = returnTarget, target.child == id, tab(target.opener) != nil {
+                select(target.opener, at: date)
+            } else {
+                selectedID = tabs.max { $0.lastActiveAt < $1.lastActiveAt }?.id
+            }
         }
+        if returnTarget?.child == id || returnTarget?.opener == id { returnTarget = nil }
         return removed
+    }
+
+    /// Removes a tab and remembers where it was, for ⌘⇧T.
+    public mutating func closeRemembering(_ id: Tab.ID, at date: Date = Date()) -> ClosedTab? {
+        guard let i = index(of: id) else { return nil }
+        let previousID = i > 0 ? tabs[i - 1].id : nil
+        return close(id, at: date).map { ClosedTab(tab: $0, index: i, previousID: previousID) }
     }
 
     public mutating func move(_ id: Tab.ID, to destination: Int) {
@@ -141,6 +190,20 @@ public struct TabList: Codable, Sendable, Equatable {
     private mutating func normalizeSelection() {
         if let id = selectedID, tab(id) != nil { return }
         selectedID = tabs.first?.id
+    }
+}
+
+/// A closed tab and where it sat, so reopening puts it back in place.
+public struct ClosedTab: Sendable, Equatable {
+    public var tab: Tab
+    public var index: Int
+    /// The tab right above it when it closed.
+    public var previousID: Tab.ID?
+
+    public init(tab: Tab, index: Int, previousID: Tab.ID?) {
+        self.tab = tab
+        self.index = index
+        self.previousID = previousID
     }
 }
 

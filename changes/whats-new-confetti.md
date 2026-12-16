@@ -1,3 +1,0 @@
-- New: Confetti the first time Koru opens after an update.
-- Improved: What's New is easier to read: the build and its date, then lines under New, Improved and Fixed in full width.
-- New: Release Notes shows every build's notes in one place. Open it from What's New or ⌘T "Release Notes".

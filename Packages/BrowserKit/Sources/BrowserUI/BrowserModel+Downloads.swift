@@ -22,6 +22,7 @@ extension BrowserModel {
 
     func downloadsDidChange(_ list: DownloadList) {
         downloads = list
+        DockProgress.shared.show(list.combinedProgress)
         let kept = DownloadList(items: list.items.filter { !privateDownloads.contains($0.id) })
         // Progress changes many times a second; the file only needs to know names and states.
         let key = kept.items.map { "\($0.id) \($0.state.rawValue) \($0.fileName)" }
