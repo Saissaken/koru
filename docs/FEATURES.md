@@ -262,9 +262,10 @@ changes never edit the same lines. Edit a section here only to change that featu
   so it never shows twice. Adding a favorite from a tab moves that tab into the tile; an open tab
   on the same site is taken over on the first click. Removing the favorite puts the tab back in the list.
 - Drag a tab up out of the list to make it a favorite: the favorites light up, the tab turns into a
-  tile under the pointer and a caret shows where it will land. With no favorites yet, the New Tab
-  row becomes the target. Pages already in favorites, new tabs without a page and a full grid
-  (12) aren't taken.
+  tile under the pointer and a caret shows where it will land. Pages already in favorites, new tabs
+  without a page and a full grid (12) aren't taken.
+- With no favorites yet, one dashed tile says "Drag a tab here" with the ⌘D key; it is the drop
+  target, and a click adds the current tab. Private windows, which can't add favorites, don't show it.
 
 ## Reordering
 
@@ -330,7 +331,9 @@ changes never edit the same lines. Edit a section here only to change that featu
   without a white flash. The choices live in `Features/dark-pages/Settings.json`, what was found in
   `Detected.json` (the last 1,000 sites).
 - `darkPages.status` tells agents whether the page is dark and why.
-- Runs Dark Reader (MIT, bundled with its license) in its own script world, so pages can't see it.
+- Runs Dark Reader (MIT, bundled minified with its license) in its own script world, so pages can't see it.
+  It's only added to pages while one can be dark: the Mac in Dark Mode, or a site set to dark. In Light Mode
+  pages load without it; switching the Mac to Dark Mode adds it to open pages without a reload.
 
 ## Ad blocker
 
@@ -600,16 +603,8 @@ changes never edit the same lines. Edit a section here only to change that featu
 - Settings › General › Browser identity, `userAgent.set` and `userAgent.setForSite` present as
   the latest Chrome, Firefox or Edge, everywhere or on one site (and its subdomains). The version is
   worked out from the release calendar, offline. The page reloads to pick it up.
-- When a page can't load, Koru shows a native error page (offline, site not found, can't
-  connect, timed out, invalid certificate, redirect loop, an empty error from the server)
-  with Try Again. Offline pages retry by themselves when the Mac is back online.
-- The error page looks like the rest of macOS: a small line drawing (Wi-Fi with a slash, a warning
-  triangle or a torn page), a pill-shaped Try Again in the accent color with a hover and a keyboard
-  focus ring, full-strength text with Increase Contrast, and a short fade-in unless Reduce Motion
-  is on. It loads nothing from the network.
-- A page whose web process crashes reloads by itself; if it crashes 3 times in 10 minutes, Koru
-  stops and says so. A tab in the background whose process ends goes to sleep instead and reloads
-  when opened, so heavy sites aren't asked for the page again and again. Links to other apps (mailto:, zoommtg:...) open those apps.
+- When a page can't load or keeps crashing, Koru shows its own error page: see
+  [Error pages](features/error-pages.md). Links to other apps (mailto:, zoommtg:...) open those apps.
 
 ## On-device AI (Apple Intelligence)
 

@@ -61,6 +61,12 @@ public struct DarkPagesSettings: Codable, Hashable, Sendable {
         return site
     }
 
+    /// Whether any page could be drawn dark, so Dark Reader has to be in pages at all: while the Mac
+    /// is dark with the automatic setting on, or when a site is set to always dark.
+    public func needsScript(macIsDark: Bool) -> Bool {
+        (autoDarken && macIsDark) || sites.values.contains(.dark)
+    }
+
     /// Whether a page is drawn dark. `pageIsLight` is what the page's own colors say, nil when not known yet.
     public func isDark(host: String, macIsDark: Bool, pageIsLight: Bool?) -> Bool {
         switch mode(forHost: host) {

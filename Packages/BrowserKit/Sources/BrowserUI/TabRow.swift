@@ -33,6 +33,7 @@ struct TabRow: View {
                 // Sleeping tabs (no live page) are a little quieter.
                 .opacity(state == nil && !isSelected ? 0.65 : 1)
             Spacer(minLength: 0)
+            if isMuted || state?.isPlayingSound == true { speaker }
             if isAgentTab && !hovering {
                 Image(systemName: "sparkles")
                     .font(.system(size: 10))
@@ -72,7 +73,25 @@ struct TabRow: View {
         .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
         .accessibilityAction(.default, select)
         .accessibilityAction(named: Text("Close Tab"), close)
+        .accessibilityAction(named: isMuted ? Text("Unmute Tab") : Text("Mute Tab")) { command(.tabsMute) }
         .accessibilityAction(named: isFavorite ? Text("Remove from Favorites") : Text("Add to Favorites"), toggleFavorite)
+    }
+
+    private var isMuted: Bool { state?.isMuted == true }
+
+    /// Shows the tab plays sound, or was muted; a click mutes or unmutes it.
+    private var speaker: some View {
+        Button { command(.tabsMute) } label: {
+            Image(systemName: isMuted ? "speaker.slash.fill" : "speaker.wave.2.fill")
+                .font(.system(size: 11))
+                .frame(width: 20, height: 20)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(.secondary)
+        .help(isMuted ? "Unmute Tab" : "Mute Tab")
+        .accessibilityLabel(isMuted ? "Unmute Tab" : "Mute Tab")
+        .transition(.opacity)
     }
 
     /// Like Safari and Arc: every item runs a command on this tab.
@@ -89,6 +108,7 @@ struct TabRow: View {
             Button(isFavorite ? LocalizedStringKey("Remove from Favorites") : LocalizedStringKey("Add to Favorites"), action: toggleFavorite)
                 .disabled(tab.url == nil)
         }
+        Button(isMuted ? LocalizedStringKey("Unmute Tab") : LocalizedStringKey("Mute Tab")) { command(.tabsMute) }
         Divider()
         Button("Close Tab", action: close)
         Button("Close Other Tabs") { command(.tabsCloseOthers) }
@@ -114,6 +134,11 @@ struct TabRow: View {
         if state?.isLoading == true { parts.append(String(localized: "Loading")) }
         if state == nil { parts.append(String(localized: "Asleep")) }
         if isAgentTab { parts.append(String(localized: "Opened by an agent")) }
+        if isMuted {
+            parts.append(String(localized: "Muted"))
+        } else if state?.isPlayingSound == true {
+            parts.append(String(localized: "Playing sound"))
+        }
         return parts.joined(separator: ", ")
     }
 

@@ -27,6 +27,8 @@ public struct PageState: Equatable, Sendable {
     public var failure: String?
     /// The page is playing something you can hear (muted videos don't count).
     public var isPlayingSound = false
+    /// The tab was muted: whatever it plays, you don't hear it.
+    public var isMuted = false
 }
 
 /// Owns one WKWebView: one tab. Knows nothing about tabs or windows.
@@ -67,6 +69,10 @@ public final class PageController: NSObject {
     /// What the error page on screen stands for, so Reload tries the real address again.
     private var failure: (kind: PageFailure, url: URL?)?
     private var errorNavigation: WKNavigation?
+    /// What the error page on screen offers besides Try Again; a click runs nothing else.
+    var errorActions: [ErrorPageAction] = []
+    /// A secondary button of Koru's error page was clicked. The owner runs its command.
+    public var onErrorAction: ((ErrorPageAction) -> Void)?
     /// The page's own HTTP status, also for `page.network`.
     private(set) var mainFrameStatus: Int?
     /// A new page was allowed and hasn't arrived yet. Until it does, the old page stays on screen
@@ -97,6 +103,8 @@ public final class PageController: NSObject {
     /// Whether the page makes sound, and the frame that played last, so Play can resume it there.
     var playingSound = false { didSet { if playingSound != oldValue { refreshState() } } }
     var soundFrame: WKFrameInfo?
+    /// Set by `setMuted(_:)`, in PageController+Signals.swift.
+    var muted = false { didSet { if muted != oldValue { refreshState() } } }
     /// A user agent that wins over the site's, while responsive design mode shows an iPhone. nil: the usual one.
     public var userAgentOverride: String? {
         didSet {
@@ -180,13 +188,22 @@ public final class PageController: NSObject {
     /// Shows Koru's own page for a failure, keeping the failed address in the address bar.
     public func showError(_ kind: PageFailure, for url: URL?) {
         let text = Self.text(for: kind)
-        let html = ErrorPage.html(text, url: url, symbol: kind.symbol, retriesWhenOnline: kind.retriesWhenOnline)
+        errorActions = kind.actions(for: url, canGoBack: errorPageCanGoBack(for: url), hasCertificate: serverTrust != nil)
+        let buttons = errorActions.map { ErrorPageButton($0, title: Self.buttonTitle(for: $0)) }
+        let html = ErrorPage.html(text, url: url, symbol: kind.symbol, retriesWhenOnline: kind.retriesWhenOnline, buttons: buttons)
         failure = (kind, url)
         guard let pageURL = url ?? URL(string: "about:blank"),
               let response = HTTPURLResponse(url: pageURL, statusCode: 200, httpVersion: "HTTP/1.1",
                                              headerFields: ["Content-Type": "text/html; charset=utf-8"]) else { return }
         errorNavigation = webView.loadSimulatedRequest(URLRequest(url: pageURL), response: response, responseData: Data(html.utf8))
         refreshState()
+    }
+
+    /// A button of the error page on screen was clicked: runs it only if that page offered it.
+    func errorActionClicked(_ identifier: String) {
+        guard failure != nil, errorNavigation == nil,
+              let action = errorActions.first(where: { $0.identifier == identifier }) else { return }
+        onErrorAction?(action)
     }
 
     /// A load failed. Before anything showed, Koru shows why; a page already on screen stays as it is.
@@ -613,11 +630,14 @@ public final class PageController: NSObject {
     public func goForward() { webView.goForward() }
     public func stopLoading() { webView.stopLoading() }
 
-    public func zoom(by step: Double) {
-        webView.pageZoom = min(max(webView.pageZoom + step, 0.5), 3)
+    /// How big the page shows: 1 is 100%. Koru keeps it per site (`SiteZoomStore`).
+    public var zoom: Double {
+        get { Double(webView.pageZoom) }
+        set {
+            let level = SiteZoomStore.clamped(newValue)
+            if abs(Double(webView.pageZoom) - level) > 0.001 { webView.pageZoom = CGFloat(level) }
+        }
     }
-
-    public func resetZoom() { webView.pageZoom = 1 }
 
     private func observeWebView() {
         let refresh: @MainActor () -> Void = { [weak self] in self?.refreshState() }
@@ -649,7 +669,8 @@ public final class PageController: NSObject {
             certificateProblem: certificateFailure?.problem,
             certificateProblemURL: certificateFailure?.url,
             failure: failure?.kind.identifier,
-            isPlayingSound: playingSound
+            isPlayingSound: playingSound,
+            isMuted: muted
         )
         guard next != state else { return }
         state = next
@@ -847,6 +868,7 @@ extension PageController: WKNavigationDelegate {
         guard navigation !== errorNavigation else { return }
         if failure != nil {
             failure = nil
+            errorActions = []
             refreshState()
         }
     }
@@ -854,6 +876,7 @@ extension PageController: WKNavigationDelegate {
     public func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         if navigation === errorNavigation {
             errorNavigation = nil
+            attachErrorActions()
             return
         }
         findIcon()

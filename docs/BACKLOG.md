@@ -124,8 +124,7 @@ together.
 - **Quiet polish: media keys, Back history, link address.** In review: hold Back or Forward
   for the tab's history (`page.goToHistory`), the link address at the bottom of the page, and
   `media.playPause` / `media.showPlaying` on the tab that played last. Left: check on a Mac that
-  WebKit's Now Playing follows the last tab with two tabs playing, and a speaker icon with
-  `tabs.mute` (Basics, below).
+  WebKit's Now Playing follows the last tab with two tabs playing.
 - **Arc gesture parity, the rest** (bugs, from comparing with Arc): drag a tab onto a profile
   icon to move it there (`tabs.moveToProfile`); drag a favorite down into the list to remove it;
   ⌘-click Back or Forward opens it in a new tab and ⌘-click Reload duplicates; middle-click a tab
@@ -141,8 +140,6 @@ together.
 1. **Basics every browser has**, from the 1.0 audit (FEATURE_GAPS.md):
    - HTTPS by default: warn before falling back to HTTP (the upgrade itself is done).
    - Certificate error page with "Visit Anyway" for this site and session.
-   - Mute a tab, speaker icon in the sidebar (`tabs.mute`).
-   - Zoom remembered per site (`site.zoom`).
    - Share the page: Mail, Messages, AirDrop (`page.share`).
    - Spelling and Grammar items in the Edit menu.
    - VoiceOver and Full Keyboard Access audit of the sidebar and the command bar.
