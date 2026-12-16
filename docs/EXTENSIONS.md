@@ -2,7 +2,7 @@
 
 Koru runs Chrome extensions with WebKit's extension engine ([FEATURES.md](FEATURES.md#chrome-extensions)).
 Most Manifest V2 and V3 extensions work. The ones below are checked on every Mac build: CI installs
-each from the Chrome Web Store, checks its signature, starts it and fails the build if one doesn't run
+each from the Chrome Web Store, checks its signature, starts it and flags the run with a warning if one doesn't run
 (`-ExtensionCheck YES`, list in `Packages/BrowserCore/Sources/BrowserCore/SupportedExtensions.swift`).
 
 | Extension | Chrome Web Store id | Notes |

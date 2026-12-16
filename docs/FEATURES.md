@@ -175,7 +175,7 @@ Every feature is also a set of [commands](COMMANDS.md).
 - **Dark Mode for This Site** (⇧⌘D, View menu, ⌘T, `darkPages.toggleForSite`): switches the site you're
   on to the opposite of what it shows now, and remembers it: always dark, or never darkened, whatever
   the automatic setting and the Mac's appearance say. It covers subdomains; the most specific
-  site wins. The open page changes right away, with no reload, and so do other open tabs of the site.
+  site wins. The open page changes right away, with no reload (a page opened before Dark pages was on gets the script then), and so do other open tabs of the site.
   `darkPages.resetSite` hands the site back to the automatic setting. The key can be changed in Settings › Keyboard Shortcuts; ⌥⌘D isn't the default because
   macOS keeps it for showing and hiding the Dock.
 - Sites found light are remembered for 7 days, so the next visit is dark before the page paints,
@@ -305,6 +305,20 @@ Every feature is also a set of [commands](COMMANDS.md).
 - Without an Apple Developer ID the app is signed ad-hoc; the release re-signs Sparkle the same
   way and launches the published zip before publishing it.
 
+## Find, print and save as PDF
+
+- ⌘F (Edit › Find, ⌘T **Find in Page**, `page.findText`) shows the system find bar at the top of
+  the page, which moves down to make room. WebKit searches and highlights as you type. ⌘G and ⌘⇧G
+  (`page.findNext`, `page.findPrevious`) go to the next and previous match; Esc or Done closes it.
+  `page.findText text=…` fills the bar and answers whether the page has the text, as JSON.
+- Agents use `page.findText` with text in their own tab: it selects and scrolls to the match and
+  shows no bar. Next and previous are for the find bar only.
+- ⌘P (File › Print…, `page.print`) opens the print panel as a sheet on the window. Its PDF menu
+  saves paged PDFs. People only: agents can't open panels.
+- File › Save as PDF… (`page.savePDF`) saves the whole page as one PDF, through a save panel that
+  starts in Downloads, or straight to `path`. Agents may save too, but only inside the Downloads
+  folder (a file name, or a path inside it; by default the page's title, never replacing a file):
+  a path from an agent could otherwise overwrite any file Koru can reach.
 ## Feedback
 
 - ⌘T "Send Feedback" (also Help › Send Feedback…) opens a small sheet: pick **Bug**, **Idea** or
@@ -357,6 +371,43 @@ Every feature is also a set of [commands](COMMANDS.md).
   need service worker push, which WebKit doesn't offer to other apps. See [FEATURE_GAPS.md](FEATURE_GAPS.md).
 - The first site you allow makes macOS ask once whether Koru may show notifications.
 
+## Private browsing
+
+- Private works like a temporary profile: hover the profile icons at the foot of the sidebar and an
+  eye icon appears next to them; click it, or press ⌘⇧N (File › New Private Window, ⌘T **New Private
+  Window**, `private.open`), and the window turns private. The sidebar is tinted and a **Private** badge takes the place of the profile icons.
+- A private window has its own in-memory website data store (`WKWebsiteDataStore.nonPersistent()`):
+  cookies, sign-ins and site data from your profiles aren't there, and its own never reach them.
+- Nothing is written to disk: no Session.json, no history, no Permissions.json, no site icons (they
+  are fetched without cookies or cache and kept in memory). Downloads work and save to your
+  Downloads folder, but they are never written to the downloads list on disk. Permission
+  choices last until you leave. Sites can't show notifications. Favorites, profile switching and the
+  ad blocker's per-site switch are refused, since they would write the private site into a profile.
+- Agents never see it: `tabs.list`, `page.read` and the rest keep working in the profiles behind it,
+  and `history.search` and `permissions.list` answer from the active profile. Follow doesn't leave
+  the private window. Private browsing isn't a profile and isn't in Profiles.json.
+- **Close** on the badge, ⌘T **Close Private Window** (`private.close`), ⌘W with no tab left or closing
+  the window discards every private tab, cookie and permission and shows your profile again.
+  Quitting discards it too: a private window is never restored.
+- Why a mode of the main window rather than a second window: Koru has one window and one model,
+  and the window shows one session. Swapping that session for a temporary one reuses the sidebar,
+  command bar, split view and features unchanged; a second window would need multi-window support
+  first. Your profile's tabs are waiting, untouched, when you leave.
+
+## Default browser and developer tools
+
+- Settings › General shows whether Koru is the default browser, with **Make Default**
+  (`app.makeDefaultBrowser`, also in the Koru menu). macOS asks to confirm.
+- The Web Inspector is WebKit's own, the same as Safari's: Elements, Console, Sources with the
+  debugger, Network, Timelines, Storage, Graphics, Layers and Audit. Chrome's DevTools only work
+  with Chrome's engine.
+- Right-click › **Inspect Element**, Develop › Inspect Element (⌥⌘I) or ⌘T (`page.inspect`) opens it;
+  Develop › Show JavaScript Console (⌥⌘C, `dev.showConsole`) opens it at the console.
+- Develop menu: user agent for this site (`userAgent.setForSite`), Empty Caches (⌥⌘E,
+  `dev.emptyCaches`), Reload Page.
+- Agents read a tab's console with `page.console`: the latest 300 lines and uncaught errors per tab,
+  in memory only, filtered by level. Pages that log more than 100 lines a second are cut short.
+
 ## Web compatibility
 
 - Koru presents as the Safari of this Mac (read from Safari, else from the macOS version), so
@@ -370,6 +421,19 @@ Every feature is also a set of [commands](COMMANDS.md).
 - A page whose web process crashes reloads by itself; if it crashes 3 times in 10 minutes, Koru
   stops and says so. A tab in the background whose process ends goes to sleep instead and reloads
   when opened, so heavy sites aren't asked for the page again and again. Links to other apps (mailto:, zoommtg:...) open those apps.
+
+## HTTPS first
+
+- An `http://` address Koru loads (typed, from ⌘T, a restored tab, an agent's `tabs.open`) is tried
+  over HTTPS first, as Safari and Chrome do. If no secure connection can be made (nothing answers,
+  or nothing speaks TLS), the page loads over HTTP and that site stays on HTTP until Koru quits. An
+  HTTPS address that redirects back to HTTP counts the same. A certificate error is shown, never
+  silently downgraded. Private windows keep their own list and forget it when they close.
+- Links and redirects a page starts are left as the page sent them: Koru re-issuing them would make
+  them the browser's own requests, with SameSite=Strict cookies.
+- Local names and addresses (localhost, `.local`, `192.168…`, single-word names) and ports other
+  than 80 load as they are. Going back and forward doesn't upgrade.
+- On by default: Settings › General or `settings.httpsUpgrade`.
 
 ## Privacy and security
 

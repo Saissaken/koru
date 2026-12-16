@@ -124,6 +124,7 @@ forgotten and every request gets 404, even if `cloudflared` still runs (Control-
   **Agents Work in …** (`agents.profile`). There they have their own tabs, cookies and sign-ins,
   and never see or touch yours. The profile keeps a ✦ in the profile switcher, and **Follow**
   switches to it.
+- Agents never see a private window (⌘⇧N): their commands keep working in the profiles behind it.
 - To let agents use a few of your sign-ins there, share those sites: Settings › Agents ›
   **Sign-ins agents can use**, or ⌘T **Share Sign-In with Agents** on the site
   (`agents.shareSignIn`). Only you can share or stop sharing; agents can only list the sites
@@ -259,6 +260,7 @@ koru shortcuts.reset                                                 # every com
 | `settings.hibernation` | `minutes` | Minutes before tabs sleep: 0, 5, 15, 30, 60 |
 | `settings.confirmQuit` | `enabled?` | Whether ⌘Q asks before quitting; toggles without `enabled` |
 | `settings.swipeNavigation` | `enabled?` | Whether a two-finger swipe goes back and forward; toggles without `enabled` |
+| `settings.httpsUpgrade` | `enabled?` | Tries `http://` addresses over HTTPS first, falling back to HTTP (you only) |
 | `features.list` | | Optional features and their state (agents) |
 | `features.toggle` | `feature`, `enabled?` | Turns a feature on or off |
 | `updates.check` | | Checks for updates |
@@ -287,6 +289,11 @@ koru shortcuts.reset                                                 # every com
 | `agents.sharedSignIns` | | Shared sites and the profile each comes from as JSON, never cookie values (agents) |
 | `agents.syncSignIns` | | Copies the shared sign-ins into the agent profile again; answers with counts |
 | `app.whatsNew` | | Shows this version's release notes |
+| `app.makeDefaultBrowser` | | Asks macOS to open web links in Koru (you only) |
+| `page.inspect` | | Opens the Web Inspector for the current page (⌥⌘I, you only) |
+| `page.console` | `id?`, `level?`, `limit?`, `clear?` | A tab's latest console lines and uncaught errors as JSON (agents: their own tab) |
+| `dev.showConsole` | | Opens the Web Inspector at its console (⌥⌘C, you only) |
+| `dev.emptyCaches` | | Removes the profile's cached pages and files; cookies stay (⌥⌘E, you only) |
 | `app.feedback` | `kind?`, `text?`, `title?` | Without text, shows the feedback form; with text, opens GitHub filled in: `bug` an issue, `idea` or `other` a discussion. Agents get the address as JSON |
 | `adblock.toggleForSite` | `site?`, `enabled?` | Blocks or allows ads on a site; default the current one |
 | `adblock.status` | | Lists, rule count, current site and allowed sites (agents) |
@@ -328,3 +335,10 @@ koru shortcuts.reset                                                 # every com
 | `import.chrome` | `signIns?` | Each Chrome profile as a Koru profile with history, bookmarks and sign-ins (you only) |
 | `import.safari` | `signIns?` | Safari's history, bookmarks, Reading List and sign-ins as a profile; needs Full Disk Access (you only) |
 | `commands.list` | | Every command with its argument schema (agents) |
+| `page.findText` | `text?`, `id?` | Shows the find bar (⌘F); with `text`, answers whether the page has it (agents: in their tab, no find bar) |
+| `page.findNext` | | Next match of the find bar (⌘G) |
+| `page.findPrevious` | | Previous match of the find bar (⌘⇧G) |
+| `page.print` | | Prints the current page (⌘P, you only) |
+| `page.savePDF` | `path?`, `id?` | Saves the page as a PDF; without a path, a save panel. Agents write inside Downloads only |
+| `private.open` | | ⌘⇧N: the window turns private; nothing is saved and agents can't see it (you only) |
+| `private.close` | | Leaves private browsing and discards its tabs, cookies and site data (you only) |
