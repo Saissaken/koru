@@ -21,7 +21,7 @@ public final class ProfileSession {
     public private(set) var history: BrowsingHistory
 
     @ObservationIgnored private var pages: [Tab.ID: PageController] = [:]
-    @ObservationIgnored private var recentlyClosed: [Tab] = []
+    @ObservationIgnored private var recentlyClosed: [ClosedTab] = []
     @ObservationIgnored let dataStore: WKWebsiteDataStore
     /// Shared by every page of the profile, so features apply to all of them.
     @ObservationIgnored let userContentController = WKUserContentController()
@@ -107,7 +107,7 @@ public final class ProfileSession {
             let tab = Tab()
             adopt(newPage, for: tab.id)
             let selecting = selectsOpenedPage?(tab.id, id) ?? true
-            tabs.open(tab, after: id, selecting: !inBackground && selecting)
+            tabs.open(tab, openedBy: id, selecting: !inBackground && selecting)
             scheduleSave()
         }
     }
@@ -180,17 +180,17 @@ public final class ProfileSession {
     }
 
     func close(_ id: Tab.ID) {
-        guard let tab = tabs.close(id) else { return }
+        guard let closed = tabs.closeRemembering(id) else { return }
         library.unbind(id)
         discardPage(id)
-        recentlyClosed.append(tab)
+        recentlyClosed.append(closed)
         if recentlyClosed.count > 25 { recentlyClosed.removeFirst() }
         scheduleSave()
     }
 
     func reopenClosedTab() {
-        guard let tab = recentlyClosed.popLast() else { return }
-        tabs.open(tab)
+        guard let closed = recentlyClosed.popLast() else { return }
+        tabs.restore(closed)
         scheduleSave()
     }
 
@@ -372,7 +372,7 @@ public final class ProfileSession {
         for (id, page) in pages {
             if let saved = page.sessionState { tabHistories[id] = saved }
         }
-        tabHistories.keep(only: Set(tabs.tabs.map(\.id)).union(recentlyClosed.map(\.id)))
+        tabHistories.keep(only: Set(tabs.tabs.map(\.id)).union(recentlyClosed.map(\.tab.id)))
         try? tabHistoryStore.save(tabHistories)
         if historySaveTask != nil {
             historySaveTask?.cancel()
