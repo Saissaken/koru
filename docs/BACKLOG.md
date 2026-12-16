@@ -33,16 +33,16 @@ From [ARCHITECTURE_REVIEW.md](ARCHITECTURE_REVIEW.md) (plans in its section 4) a
   AR-26, duplications D1-D5 and D13.
 - **Security:** commit `Package.resolved` to pin Sparkle; fuzz tests for the filter list and MCP
   parsers ([SECURITY_CHECKS.md](SECURITY_CHECKS.md)).
-- **Privacy, from [audits/PRIVACY_AUDIT.md](audits/PRIVACY_AUDIT.md):** done: tracking
-  parameters off links, Global Privacy Control, site icons without cookies or a shared cache,
-  clearing cookies and website data (PA-01 to 04). Next: a smoke check
-  that tracking prevention is on (PA-10); fingerprinting protection behind a setting (PA-05);
-  say in Settings › Agents that Cloudflare sees remote-agent traffic (PA-06); more search engines,
-  Brave Search, Kagi, Startpage, Ecosia (PA-11); WebRTC off per site (PA-12); a proxy per profile (PA-13).
+- **Privacy, from [audits/PRIVACY_AUDIT.md](audits/PRIVACY_AUDIT.md):** a smoke check that
+  tracking prevention is on (PA-10); say in Settings › Agents that Cloudflare sees remote-agent
+  traffic (PA-06). New features it suggests wait for a yes, in the audit's Proposals section.
 - **Split SmokeTest.swift by area** (one file per feature's checks), then lower the lint limits
   for file and type length back to 700 and 450.
 - **Benchmarks:** Release build for the app run, launch restoring 50 tabs, web content memory,
   scrolling smoothness, signposts in the real flows.
+- **Public benchmarks against Safari, Chrome, Zen and Dia** (in progress): Speedometer 3.1, JetStream 3,
+  MotionMark 1.3, memory with 40 tabs and energy impact, weekly in CI ([BENCHMARKS.md](BENCHMARKS.md)).
+  Next: battery results by hand on a real Mac laptop.
 
 ## Now
 
@@ -82,6 +82,7 @@ together.
 | 28 | What a complete browser needs before a public 1.0, as a checklist in `docs/RELEASE_CHECKLIST.md` | Production readiness | Done |
 | 29 | Security page in the docs: WebKit's per-site processes and sandbox, Koru's entitlements, what's next | Production readiness | In review (PR 28) |
 | 30 | Answer in the docs which browser Koru says it is, and why | Web compatibility | Done |
+| 31 | Confetti the first time Koru opens after an update; What's New redesigned (lines by kind, full width, build and date) and a Release Notes view with every build | Updates | In review |
 
 ## Next
 
@@ -150,6 +151,19 @@ together.
 23. **Handoff.** The current tab shows up on your iPhone and iPad to open there (`NSUserActivity`).
 24. **Folders inside folders.** Nest folders at any depth in the sidebar, by dragging
     (`folders.moveToFolder`).
+25. **Watch a page.** "Tell me when the price drops": Koru checks a page in the background and
+    sends a notification when a plain-language condition is met; rules for prices, stock and text,
+    Apple's on-device model for the rest (`watch.add`, `watch.list`, `watch.remove`, `watch.check`).
+    In review. Next: show the watched pages in Settings, and keep checking while Koru is closed.
+
+- **Quiet polish** (accepted one by one; [FEATURES.md](FEATURES.md) when each ships):
+  - Undo instead of "Are you sure?": closing several tabs, Clean Up, clearing downloads or
+    deleting a folder happens at once, with an Undo toast for 5 seconds.
+  - A background tab's `alert()` or `confirm()` waits until you go back to it, with a dot on the tab.
+  - Closing a tab with unsent text: Undo brings it back with the text, if WebKit allows it reliably.
+  - Media keys and Now Playing control the tab that played last, not the front one.
+  - Press and hold (or right-click) Back or Forward to list that tab's history.
+  - Hovering a link shows its address at the bottom of the page, after a short delay, without flicker.
 
 - **Brand, the rest:** website and Homebrew page with the icon and "Unfold the web.", onboarding
   in the brand colours, a dark-appearance tweak to the icon once it's checked on a real Mac.
@@ -182,6 +196,7 @@ together.
   `page.findText`, `page.findNext`, `page.findPrevious`, `page.print`, `page.savePDF`.
 - Private browsing (⌘⇧N): an in-memory session with its own data store, no history or saved
   tabs, notifications refused, invisible to agents (`private.open`, `private.close`).
+- Quality-of-life touches: links from a page open below it in order, closing returns to the opener, ⌘⇧T and ⌘Z reopen a tab in place, pasted addresses unwrapped, ⌘T keeps a dismissed draft for a minute, Dock download progress and Finder's "Where from".
 - Dark pages: automatic darkening of light pages only (a setting), ⇧⌘D per site, remembered (`darkPages.toggleForSite`, `darkPages.resetSite`, `darkPages.auto`, `darkPages.status`).
 - Keyboard shortcuts for every command: Settings › Keyboard Shortcuts, `shortcuts.list`,
   `shortcuts.set`, `shortcuts.remove`, `shortcuts.reset`, `shortcuts.show`.
@@ -204,7 +219,7 @@ together.
 - Split view: two tabs side by side (`split.open`, `split.close`, `split.swap`, `split.focusOther`).
 - Command bar puts the cursor in the search field when it opens.
 - Page tools for agents: `page.find`, `page.click`, `page.type`, `page.scroll`,
-  `page.screenshot`.
+  `page.screenshot`, `page.wait`, `page.press`.
 - Agent profile: agents work in a profile of their own, apart from yours (`agents.profile`).
 - Downloads to the Downloads folder with a small panel (`downloads.show`, `downloads.list`,
   `downloads.start`, `downloads.open`, `downloads.reveal`, `downloads.cancel`, `downloads.clear`).
@@ -222,6 +237,8 @@ together.
 - Website and docs at saissaken.github.io/koru (`website/`, Astro and Starlight): landing page,
   download and Homebrew, docs generated from FEATURES.md, COMMANDS.md and the command registry,
   release notes, benchmarks, FAQ and the Journal (RSS, social images, JSON-LD, llms.txt).
+- Agents read pages cheaply and safely: `page.snapshot` outline with refs, `page.read` in slices
+  (`maxChars`, `offset`), hidden text left out, page content marked untrusted, MCP tool hints.
 
 ## Not planned
 

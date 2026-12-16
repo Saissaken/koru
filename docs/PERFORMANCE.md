@@ -4,7 +4,8 @@ Koru has to feel instant. This file lists the flows people use most, the metric 
 budget it must meet, and how every pull request measures them. To make Koru faster, pick a
 metric here, change the code, run the benchmark again, and repeat.
 
-See also: [ARCHITECTURE.md](ARCHITECTURE.md), [ARCHITECTURE_REVIEW.md](ARCHITECTURE_REVIEW.md).
+See also: [ARCHITECTURE.md](ARCHITECTURE.md), [ARCHITECTURE_REVIEW.md](ARCHITECTURE_REVIEW.md), and
+[BENCHMARKS.md](BENCHMARKS.md) for Koru against other browsers.
 
 ## Flows and metrics
 
@@ -67,9 +68,10 @@ Both write the same JSON report (`PerformanceReport` in `BrowserCore/Performance
 ## How CI checks it
 
 - **Core benchmarks (Linux)** run on every push and pull request.
-- **App benchmarks (macOS)** run in the "Build app (macOS)" job, after the smoke test, when Mac
-  code changes. On PRs they only warn, because shared runners vary 2-3×; the weekly scheduled run
-  fails on a regression. The tight gates are the core benchmarks on Linux.
+- **App benchmarks (macOS)** run in the "Build app (macOS)" job, after the smoke test, on main
+  every day (pull requests skip them to keep macOS runners free for nightlies; dispatch CI with
+  `inputs[full]=true` to run them on a branch, where they only warn because shared runners vary
+  2-3×). The daily scheduled run fails on a regression. The tight gates are the core benchmarks on Linux.
 - Each run also times a fixed workload (`*.calibration`). When the machine is slower than the one
   that made the baseline, timing baselines are scaled up by that factor (at most 3×); they're
   never scaled down.

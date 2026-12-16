@@ -70,3 +70,58 @@ import Testing
         }
     }
 }
+
+@Suite struct ReleaseNotesLayoutTests {
+    let notes = ReleaseNotes(markdown: """
+    ## Unreleased
+
+    - Fixed: Waiting.
+
+    ## 32
+    _2026-12-16_
+
+    - Fixed: A crash.
+    - New: Confetti.
+    - Plain line.
+    - Improved: What's New.
+    - New: Release notes view.
+
+    ## 31
+
+    ## 30
+
+    - New: Older.
+    """)
+
+    @Test func readsTheDateUnderAHeading() {
+        #expect(notes.section("32")?.date == "2026-12-16")
+        #expect(notes.section("30")?.date == nil)
+        #expect(notes.section("32")?.items.count == 5)
+    }
+
+    @Test func dateLinesMustLookLikeDates() {
+        #expect(ReleaseNotes.dateLine("_2026-12-16_") == "2026-12-16")
+        #expect(ReleaseNotes.dateLine("_soon_") == nil)
+        #expect(ReleaseNotes.dateLine("_2026-1-160_") == nil)
+        #expect(ReleaseNotes.dateLine("2026-12-16") == nil)
+    }
+
+    @Test func groupsNewThenImprovedThenFixed() {
+        let groups = notes.section("32")!.groups
+        #expect(groups.map(\.kind) == [.new, .improved, .fixed, nil])
+        #expect(groups[0].items.map(\.text) == ["Confetti.", "Release notes view."])
+    }
+
+    @Test func releasesSkipUnreleasedAndEmptyBuilds() {
+        #expect(notes.releases.map(\.title) == ["32", "30"])
+    }
+
+    @Test func celebratesOnlyAnUpdate() {
+        #expect(!UpdateCelebration.shouldCelebrate(lastLaunched: nil, current: "32"))
+        #expect(!UpdateCelebration.shouldCelebrate(lastLaunched: "32", current: "32"))
+        #expect(!UpdateCelebration.shouldCelebrate(lastLaunched: "33", current: "32"))
+        #expect(UpdateCelebration.shouldCelebrate(lastLaunched: "31", current: "32"))
+        #expect(UpdateCelebration.shouldCelebrate(lastLaunched: "9", current: "10"))
+        #expect(UpdateCelebration.shouldCelebrate(lastLaunched: "0.1.0", current: "32"))
+    }
+}

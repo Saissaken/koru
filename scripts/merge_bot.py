@@ -72,6 +72,12 @@ def main_is_red():
     return False
 
 
+def ci_pending(sha):
+    """A CI run for this commit is queued or running, so starting another one would only queue twice."""
+    runs = api(f"actions/workflows/ci.yml/runs?head_sha={sha}&per_page=20")["workflow_runs"]
+    return any(run["status"] != "completed" for run in runs)
+
+
 def release_waiting():
     """A nightly is waiting for a macOS runner: it comes first, so CI for pull requests waits."""
     for status in ("queued", "in_progress"):
@@ -97,10 +103,12 @@ def state(pr):
     if not runs or any(status != "completed" for _, status, _ in runs):
         return "running"
     if any(conclusion == "cancelled" for _, _, conclusion in runs):
-        return "untested"  # A release took its macOS runner (release.yml cancels queued PR builds).
+        return "running" if ci_pending(sha) else "untested"  # A release took its macOS runner (release.yml cancels queued PR builds).
     if any(conclusion not in OK for _, _, conclusion in runs):
         return "failed"
     if changes_mac(number) and not any(name == MAC_CHECK and c == "success" for name, _, c in runs):
+        if ci_pending(sha):
+            return "running"  # The macOS job hasn't been created yet: it waits for the core tests.
         return "untested"  # Mac code changed but the macOS build never ran on this head.
     return "green"
 
@@ -148,8 +156,16 @@ def build_batch(candidates):
     kept, dropped = [], {}
     # A check main already fails doesn't hold anyone back (a fix-main PR may be the one fixing it).
     failing = gate_checks(core=False)
+    mac_taken = False
     for pr in candidates:
         number = pr["number"]
+        # Two pull requests can each build alone and break the Mac build together (#62 removed an
+        # API that #74 called). This runner can't build the app, so a batch takes one Mac change:
+        # its own macOS build is the build of main plus it. The rest go in the next run.
+        mac = changes_mac(number)
+        if mac and mac_taken:
+            print(f"#{number} waits for the next run: this batch already has a Mac change.")
+            continue
         if git("merge", "--quiet", "--no-edit", pr["head"]["sha"], check=False).returncode != 0:
             git("merge", "--abort", check=False)
             dropped[number] = "it conflicts with main or with an older pull request in this batch"
@@ -160,6 +176,7 @@ def build_batch(candidates):
             dropped[number] = f"{', '.join(sorted(now - failing))} fails on top of main"
             continue
         failing = now
+        mac_taken = mac_taken or mac
         kept.append(pr)
     if kept and any(touches_core(pr["number"]) for pr in kept):
         print("Core tests on the batch:")
