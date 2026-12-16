@@ -24,6 +24,7 @@ struct SidebarView: View {
                 }
             }
             .scrollIndicators(.never)
+            ProfileSwitcher(model: model)
         }
         .padding(.horizontal, 8)
         .padding(.bottom, 8)

@@ -52,6 +52,7 @@ enum MainMenu {
             item("Forward", #selector(BrowserWindowController.goForwardPage(_:)), "]"),
         ]))
         main.addItem(tabsMenu())
+        main.addItem(profilesMenu())
         let window = submenu("Window", [
             item("Minimize", #selector(NSWindow.performMiniaturize(_:)), "m"),
             item("Zoom", #selector(NSWindow.performZoom(_:))),
@@ -76,6 +77,21 @@ enum MainMenu {
             items.append(menuItem)
         }
         return submenu("Tabs", items)
+    }
+
+    private static func profilesMenu() -> NSMenuItem {
+        var items: [NSMenuItem] = [
+            item("New Profile", #selector(BrowserWindowController.newProfile(_:)), "n", [.command, .shift, .option]),
+            item("Export Profile…", #selector(BrowserWindowController.exportProfile(_:))),
+            item("Import Profile…", #selector(BrowserWindowController.importProfile(_:))),
+            .separator(),
+        ]
+        for position in 0..<9 {
+            let menuItem = item("Profile \(position + 1)", #selector(BrowserWindowController.switchProfileByPosition(_:)), "\(position + 1)", [.control])
+            menuItem.tag = position
+            items.append(menuItem)
+        }
+        return submenu("Profiles", items)
     }
 
     private static func submenu(_ title: String, _ items: [NSMenuItem]) -> NSMenuItem {
