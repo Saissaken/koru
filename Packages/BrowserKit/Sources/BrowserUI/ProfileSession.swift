@@ -1,4 +1,5 @@
 import BrowserCore
+import FeatureKit
 import Foundation
 import Observation
 import WebEngine
@@ -19,6 +20,8 @@ public final class ProfileSession {
     @ObservationIgnored private var pages: [Tab.ID: PageController] = [:]
     @ObservationIgnored private var recentlyClosed: [Tab] = []
     @ObservationIgnored let dataStore: WKWebsiteDataStore
+    /// Shared by every page of the profile, so features apply to all of them.
+    @ObservationIgnored let userContentController = WKUserContentController()
     @ObservationIgnored private let sessionStore: JSONFileStore<TabList>
     @ObservationIgnored private let libraryStore: JSONFileStore<ProfileLibrary>
     @ObservationIgnored private var saveTask: Task<Void, Never>?
@@ -41,7 +44,7 @@ public final class ProfileSession {
     /// The live page for a tab, created (and loaded) on first use.
     func page(for id: Tab.ID) -> PageController {
         if let page = pages[id] { return page }
-        let page = PageController(configuration: WebEngine.makeConfiguration(dataStore: dataStore))
+        let page = PageController(configuration: WebEngine.makeConfiguration(dataStore: dataStore, userContentController: userContentController))
         adopt(page, for: id)
         if let url = tabs.tab(id)?.url { page.load(url) }
         return page
@@ -132,6 +135,17 @@ public final class ProfileSession {
     }
 
     var awakeCount: Int { pages.count }
+
+    // MARK: Features
+
+    /// Rebuilds the profile's scripts and rules from the features that are on. Applies from the next page load.
+    func install(_ features: [any BrowserFeature]) async {
+        userContentController.removeAllUserScripts()
+        userContentController.removeAllContentRuleLists()
+        for feature in features { await feature.install(in: userContentController) }
+    }
+
+    var installedScriptCount: Int { userContentController.userScripts.count }
 
     /// Releases every page. Used before the profile's data is deleted.
     func discardAllPages() {

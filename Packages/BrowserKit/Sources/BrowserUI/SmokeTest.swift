@@ -58,8 +58,18 @@ enum SmokeTest {
         model.reopenClosedTab()
         try expect(model.tabs.tabs.count == 2, "⌘⇧T reopens the tab")
 
+        try await checkFeatures(model: model)
         try await checkFavoritesAndSleep(model: model)
         try await checkProfiles(model: model)
+    }
+
+    private static func checkFeatures(model: BrowserModel) async throws {
+        guard let dark = model.features.first(where: { $0.id == "dark-pages" }) else { return try expect(false, "dark pages is built in") }
+        try await waitUntil("enabled features install their scripts") { model.installedScriptCount > 0 }
+        model.setEnabled(dark, false)
+        try await waitUntil("turning a feature off removes its scripts") { model.installedScriptCount == 0 }
+        model.setEnabled(dark, true)
+        try await waitUntil("turning it back on reinstalls them") { model.installedScriptCount > 0 }
     }
 
     private static func checkFavoritesAndSleep(model: BrowserModel) async throws {

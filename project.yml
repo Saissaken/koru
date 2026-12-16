@@ -23,6 +23,10 @@ targets:
     dependencies:
       - package: BrowserKit
         product: BrowserUI
+      - package: BrowserKit
+        product: FeatureKit
+      - package: BrowserKit
+        product: DarkPages
     info:
       path: App/Info.plist
       properties:

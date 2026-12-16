@@ -1,4 +1,5 @@
 import BrowserCore
+import FeatureKit
 import Foundation
 import Observation
 import WebEngine
@@ -12,8 +13,14 @@ public final class BrowserModel {
         didSet { if profiles != oldValue { try? profilesStore.save(profiles) } }
     }
     public var settings: BrowserSettings {
-        didSet { if settings != oldValue { try? settingsStore.save(settings) } }
+        didSet {
+            guard settings != oldValue else { return }
+            try? settingsStore.save(settings)
+            if settings.features != oldValue.features { applyFeatures() }
+        }
     }
+    /// Every optional feature the app was built with, on or off.
+    @ObservationIgnored public let features: [any BrowserFeature]
     /// The command bar, when it's open.
     public private(set) var commandBar: CommandBarState?
 
@@ -23,7 +30,8 @@ public final class BrowserModel {
     @ObservationIgnored private let settingsStore: JSONFileStore<BrowserSettings>
     @ObservationIgnored private var hibernationTask: Task<Void, Never>?
 
-    public init(storageDirectory: URL) {
+    public init(storageDirectory: URL, features: [any BrowserFeature] = []) {
+        self.features = features
         directory = storageDirectory
         profilesStore = JSONFileStore(url: storageDirectory.appendingPathComponent("Profiles.json"))
         settingsStore = JSONFileStore(url: storageDirectory.appendingPathComponent("Settings.json"))
@@ -36,6 +44,29 @@ public final class BrowserModel {
         }
         startHibernation()
     }
+
+    // MARK: Features
+
+    public func isEnabled(_ feature: any BrowserFeature) -> Bool {
+        settings.features[feature.id] ?? feature.isEnabledByDefault
+    }
+
+    public func setEnabled(_ feature: any BrowserFeature, _ on: Bool) {
+        settings.features[feature.id] = on
+    }
+
+    private var enabledFeatures: [any BrowserFeature] { features.filter(isEnabled) }
+
+    /// Reinstalls the features that are on into every open profile.
+    private func applyFeatures() {
+        let enabled = enabledFeatures
+        for session in sessions.values {
+            Task { await session.install(enabled) }
+        }
+    }
+
+    /// Scripts installed in the active profile. For tests and diagnostics.
+    public var installedScriptCount: Int { session.installedScriptCount }
 
     /// Checks once a minute for tabs idle long enough to sleep.
     private func startHibernation() {
@@ -80,6 +111,8 @@ public final class BrowserModel {
         if let session = sessions[id] { return session }
         let session = ProfileSession(profileID: id, directory: profileDirectory(id))
         sessions[id] = session
+        let enabled = enabledFeatures
+        Task { await session.install(enabled) }
         return session
     }
 
@@ -135,7 +168,10 @@ public final class BrowserModel {
     public func importBackup(_ data: Data) throws -> Profile {
         let backup = try ProfileBackup.decode(data)
         let (profile, tabs, library) = backup.importable(existingNames: Set(profiles.profiles.map(\.name)))
-        sessions[profile.id] = ProfileSession(profileID: profile.id, directory: profileDirectory(profile.id), tabs: tabs, library: library)
+        let session = ProfileSession(profileID: profile.id, directory: profileDirectory(profile.id), tabs: tabs, library: library)
+        sessions[profile.id] = session
+        let enabled = enabledFeatures
+        Task { await session.install(enabled) }
         commandBar = nil
         profiles.add(profile)
         return profile

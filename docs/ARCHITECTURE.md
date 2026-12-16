@@ -84,7 +84,7 @@ Features are registered in a single file, `App/Features.swift`. Removing a featu
 |---|---|
 | Split view | `sidebar.sections` + a content layout provided by BrowserUI |
 | Ad blocking | `page.contentRules` |
-| Dark pages | `page.userScripts` (Dark Reader) |
+| Dark pages (built) | `install(in:)` adds Dark Reader in its own content world |
 | Cookie banner rejection | `page.userScripts` (Autoconsent) |
 | Sites that always open in a profile or space | `page.navigationPolicy` |
 | Spaces inside a profile | `sidebar.sections` + `storage` |

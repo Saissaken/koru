@@ -1,0 +1,8 @@
+import DarkPages
+import FeatureKit
+
+/// Every optional feature in the app. Remove a line (and its target) to drop a feature.
+@MainActor
+let features: [any BrowserFeature] = [
+    DarkPagesFeature(),
+]

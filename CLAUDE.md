@@ -9,8 +9,9 @@ Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) first.
 - Swift 6 language mode, strict concurrency. UI and WebKit code is `@MainActor`.
 - UI strings in English through `String(localized:)` / `LocalizedStringKey`; translations come from a String Catalog.
 - No new third-party dependency without a reason written in the PR.
+- Features live in `Packages/BrowserKit/Sources/<Name>`, conform to `FeatureKit.BrowserFeature`, and are listed in `App/Features.swift`. Bundled third-party code keeps its license file next to it.
 
 ## Checks
 
 - `cd Packages/BrowserCore && swift test` (Linux or Mac).
-- CI builds the app on macOS only when `App/`, `Packages/` or `project.yml` change. Keep macOS runs few: the repo is private and macOS minutes are limited.
+- CI builds the app on macOS only when `App/`, `Packages/` or `project.yml` change. Keep macOS runs purposeful: each one takes several minutes.
