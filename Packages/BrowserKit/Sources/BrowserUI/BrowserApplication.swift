@@ -17,11 +17,18 @@ public final class BrowserApplication: NSObject, NSApplicationDelegate {
     }
 
     public func applicationDidFinishLaunching(_ notification: Notification) {
-        let model = BrowserModel(storageDirectory: Self.storageDirectory())
+        var storage = Self.storageDirectory()
+        #if DEBUG
+        if SmokeTest.isRequested { storage = SmokeTest.storageDirectory() }
+        #endif
+        let model = BrowserModel(storageDirectory: storage)
         self.model = model
         NSApp.mainMenu = MainMenu.make(appName: Self.appName)
         showMainWindow()
         NSApp.activate()
+        #if DEBUG
+        if SmokeTest.isRequested { SmokeTest.run(model: model) }
+        #endif
     }
 
     public func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
