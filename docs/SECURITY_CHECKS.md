@@ -14,7 +14,7 @@ the same way [PERFORMANCE.md](PERFORMANCE.md) keeps the app fast. How to report 
 | Dependency review | GitHub dependency review | every PR | a dependency added or updated has a known vulnerability (moderate or worse) |
 | Dependency updates | Dependabot (`.github/dependabot.yml`) | weekly | opens a PR for new Sparkle and GitHub Actions versions |
 | Workflow code | CodeQL `actions` | every push and PR, daily | a workflow can be abused, such as script injection from PR titles |
-| Swift code | CodeQL `swift` | Mondays, and on demand | CodeQL finds a security issue in the app's code |
+| Swift code | CodeQL `swift` | Mondays, and on demand (Run workflow with `codeql_swift`) | CodeQL finds a security issue in the app's code |
 | Signatures | `scripts/sign-adhoc.sh`, `scripts/launch-check.sh` | every Mac build and release | a binary inside the app isn't signed like the app |
 
 All of it lives in `.github/workflows/security.yml`. Results from CodeQL show under the
