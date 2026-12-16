@@ -59,7 +59,7 @@ extension BrowserModel {
         case .tabsSelect:
             select(try tabID(invocation.string("id")))
         case .tabsClose:
-            close(try invocation.string("id").map(tabID) ?? requireSelected())
+            close(try invocation.string("id").map(tabID) ?? requireSelected(), undoable: !source.isAgent)
         case .tabsReopen:
             reopenClosedTab()
         case .tabsNext:
@@ -241,6 +241,8 @@ extension BrowserModel {
         // App
         case .appWhatsNew:
             return showWhatsNew()
+        case .appReleaseNotes:
+            return showReleaseNotes()
         // Mac integration and developer tools
         case .appMakeDefaultBrowser:
             return try await makeDefaultBrowser()
