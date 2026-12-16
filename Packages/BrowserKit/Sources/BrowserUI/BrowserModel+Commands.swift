@@ -19,7 +19,7 @@ extension BrowserModel {
     @discardableResult
     public func run(_ invocation: CommandInvocation, from source: CommandSource = .user) async throws -> CommandResult {
         let descriptor = try commands.validate(invocation)
-        defer { agent.keep(only: Set(tabs.tabs.map(\.id))) }
+        defer { agent.keep(only: Set(agentSession.tabs.tabs.map(\.id))) }
         if case .agent(let client) = source {
             guard descriptor.availableToAgents else { throw CommandError.unavailable("Only the user can run \(descriptor.id).") }
             guard !agent.isPaused else { throw CommandError.unavailable("The user paused agents. Wait until they resume, then try again.") }
@@ -50,7 +50,7 @@ extension BrowserModel {
         case .tabsOpen:
             try openText(invocation.string("text") ?? "", inNewTab: invocation.boolean("newTab") ?? false)
         case .tabsList:
-            return try .json(tabInfos)
+            return try .json(tabInfos(of: session))
         case .tabsSelect:
             select(try tabID(invocation.string("id")))
         case .tabsClose:
@@ -85,6 +85,13 @@ extension BrowserModel {
                 throw CommandError.invalidValue("favorite id", id ?? "")
             }
             openFavorite(favorite)
+        // History
+        case .historySearch:
+            let limit = min(max(invocation.integer("limit") ?? 20, 1), 100)
+            return try .json(session.history.search(invocation.string("query") ?? "", limit: limit))
+        case .historyClear:
+            session.clearHistory()
+            return CommandResult(String(localized: "History cleared."))
         // Window
         case .sidebarToggle:
             settings.isSidebarVisible.toggle()
@@ -108,19 +115,17 @@ extension BrowserModel {
             select(other)
         // Profiles
         case .profilesList:
-            return try .json(profiles.profiles.map { ProfileInfo(profile: $0, isActive: $0.id == profiles.activeID) })
+            return try .json(profiles.profiles.map { profileInfo($0) })
         case .profilesSwitch:
             let key = invocation.string("profile") ?? ""
-            guard let profile = profiles.profiles.first(where: {
-                $0.id.uuidString == key || $0.name.localizedCaseInsensitiveCompare(key) == .orderedSame
-            }) else { throw CommandError.invalidValue("profile", key) }
+            guard let profile = profiles.find(key) else { throw CommandError.invalidValue("profile", key) }
             switchProfile(to: profile.id)
         case .profilesNew:
             addProfile()
             if let name = invocation.string("name"), !name.isEmpty {
                 updateProfile(profiles.activeID) { $0.name = name }
             }
-            return try .json(ProfileInfo(profile: activeProfile, isActive: true))
+            return try .json(profileInfo(activeProfile))
         // Settings
         case .settingsSearchEngine:
             let key = invocation.string("engine") ?? ""
@@ -132,6 +137,12 @@ extension BrowserModel {
             let minutes = invocation.integer("minutes") ?? -1
             guard Hibernation.choices.contains(minutes) else { throw CommandError.invalidValue("number of minutes", String(minutes)) }
             settings.hibernateAfterMinutes = minutes
+        case .settingsConfirmQuit:
+            settings.confirmsQuit = invocation.boolean("enabled") ?? !settings.confirmsQuit
+            return CommandResult(settings.confirmsQuit ? "⌘Q asks before quitting." : "⌘Q quits right away.")
+        case .settingsSwipeNavigation:
+            settings.swipesBetweenPages = invocation.boolean("enabled") ?? !settings.swipesBetweenPages
+            return CommandResult(settings.swipesBetweenPages ? "Swipe goes back and forward." : "Swipe is off.")
         case .featuresList:
             return try .json(features.map { FeatureInfo(id: $0.id, name: $0.displayName, summary: $0.summary, isEnabled: isEnabled($0)) })
         case .featuresToggle:
@@ -153,7 +164,7 @@ extension BrowserModel {
             return try .json(agentStatus)
         case .agentsFollow:
             agent.isFollowing.toggle()
-            if agent.isFollowing, let focus = agent.focus { select(focus) }
+            if agent.isFollowing, let focus = agent.focus { showAgentTab(focus) }
         case .agentsStop:
             agent.isPaused = true
             agent.isFollowing = false
@@ -161,9 +172,17 @@ extension BrowserModel {
             agent.isPaused = false
         case .agentsDisconnect:
             agentAccess.removeAll()
+        case .agentsProfile:
+            let key = invocation.string("profile") ?? ""
+            guard let choice = AgentProfileChoice(key, in: profiles) else { throw CommandError.invalidValue("profile", key) }
+            setAgentProfile(choice)
+            return try .json(agentStatus)
         // App
         case .appWhatsNew:
             return showWhatsNew()
+        // Downloads
+        case .downloadsShow, .downloadsList, .downloadsStart, .downloadsOpen, .downloadsReveal, .downloadsCancel, .downloadsClear:
+            return try await runDownloads(invocation)
         // Help
         case .commandsList:
             return try .json(commands.descriptors.map(CommandInfo.init))
@@ -199,12 +218,16 @@ extension BrowserModel {
                 Hibernation.choices.filter { $0 != settings.hibernateAfterMinutes }.map { minutes in
                     CommandChoice(.integer(minutes), title: minutes == 0 ? String(localized: "Never") : String(localized: "\(minutes) Minutes"))
                 }
+            case .agentsProfile:
+                agentProfileChoices
             case .agentsConnect:
                 AgentClientKind.allCases.map { CommandChoice(.string($0.rawValue), title: String(localized: "Connect \($0.displayName)")) }
             case .updatesChannel:
                 UpdateChannel.allCases.filter { $0 != settings.updateChannel }.map { channel in
                     CommandChoice(.string(channel.rawValue), title: channel == .nightly ? String(localized: "Nightly") : String(localized: "Stable"))
                 }
+            case .downloadsStart, .downloadsOpen, .downloadsReveal, .downloadsCancel:
+                downloadChoices(for: descriptor.id)
             default:
                 []
             }
@@ -221,8 +244,10 @@ extension BrowserModel {
         if inNewTab { openInNewTab(url) } else { go(to: text) }
     }
 
-    func tabID(_ raw: String?) throws -> Tab.ID {
-        guard let raw, let id = UUID(uuidString: raw), tabs.tab(id) != nil else {
+    func tabID(_ raw: String?) throws -> Tab.ID { try tabID(raw, in: session) }
+
+    func tabID(_ raw: String?, in session: ProfileSession) throws -> Tab.ID {
+        guard let raw, let id = UUID(uuidString: raw), session.tabs.tab(id) != nil else {
             throw CommandError.invalidValue("tab id", raw ?? "")
         }
         return id
@@ -238,8 +263,25 @@ extension BrowserModel {
         return page
     }
 
-    var tabInfos: [TabInfo] {
-        tabs.tabs.map { tab in
+    /// ⌘T entries for `agents.profile`: every profile agents could move to, a new one, or back to the active one.
+    private var agentProfileChoices: [CommandChoice] {
+        var choices = profiles.profiles.filter { $0.id != profiles.agentProfileID }.map { profile in
+            CommandChoice(.string(profile.id.uuidString), title: String(localized: "Agents Work in \(profile.name)"))
+        }
+        choices.append(CommandChoice(.string(AgentProfileChoice.new.argument), title: String(localized: "New Profile for Agents")))
+        if profiles.agentProfileID != nil {
+            choices.append(CommandChoice(.string(AgentProfileChoice.active.argument), title: String(localized: "Agents Work in the Active Profile")))
+        }
+        return choices
+    }
+
+    func profileInfo(_ profile: Profile) -> ProfileInfo {
+        ProfileInfo(profile: profile, isActive: profile.id == profiles.activeID, isAgentProfile: profile.id == profiles.agentProfileID)
+    }
+
+    func tabInfos(of session: ProfileSession) -> [TabInfo] {
+        let tabs = session.tabs
+        return tabs.tabs.map { tab in
             TabInfo(
                 id: tab.id, title: tab.displayTitle, url: tab.url,
                 isSelected: tab.id == tabs.selectedID, isAsleep: !session.isAwake(tab.id), lastActiveAt: tab.lastActiveAt,
@@ -268,10 +310,13 @@ struct ProfileInfo: Encodable {
     var id: UUID
     var name: String
     var isActive: Bool
-    init(profile: Profile, isActive: Bool) {
+    /// The profile agents work in, chosen in Settings › Agents.
+    var isAgentProfile: Bool
+    init(profile: Profile, isActive: Bool, isAgentProfile: Bool) {
         id = profile.id
         name = profile.name
         self.isActive = isActive
+        self.isAgentProfile = isAgentProfile
     }
 }
 

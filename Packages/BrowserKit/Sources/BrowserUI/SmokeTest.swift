@@ -19,7 +19,9 @@ enum SmokeTest {
         Task { @MainActor in
             do {
                 try await check(model: model)
+                try await checkWindowChrome(model: model)
                 try await checkAgents(model: model, server: agentServer)
+                try await checkAgentProfile(model: model)
                 try checkWhatsNew(model: model)
                 try await checkPageTools(model: model)
                 say("SMOKE OK")
@@ -48,6 +50,10 @@ enum SmokeTest {
 
         model.newTab()
         try expect(model.commandBar != nil, "⌘T opens the command bar")
+        let typing = try? await waitUntil("the search field has the keyboard", timeout: .seconds(3)) {
+            NSApp.windows.contains { $0.firstResponder is NSTextView && $0.isVisible }
+        }
+        say("  · ⌘T search field focused: \(typing != nil)")
         try perform(model, "swift concurrency", expecting: "search")
         try expect(model.tabs.tabs.count == 2, "a search from ⌘T opens a new tab")
         try await waitUntil("search goes to Google") { model.tabs.selected?.url?.host?.contains("google") == true }
@@ -71,11 +77,62 @@ enum SmokeTest {
 
         try await checkFeatures(model: model)
         try await checkAdBlock(model: model)
+        try await checkDownloads(model: model)
         try await checkCookieBanners(model: model)
         try await checkCommands(model: model)
+        try await checkHistory(model: model)
         try await checkSplit(model: model)
         try await checkFavoritesAndSleep(model: model)
         try await checkProfiles(model: model)
+    }
+
+    /// No title bar: the window buttons sit in the sidebar's top row on either side, only that row
+    /// drags the window, and the quit and swipe settings are commands.
+    private static func checkWindowChrome(model: BrowserModel) async throws {
+        guard let controller = NSApp.windows.lazy.compactMap({ $0.windowController as? BrowserWindowController }).first,
+              let window = controller.window else { return try expect(false, "the browser window is open") }
+        try expect(!window.isMovableByWindowBackground, "dragging in the sidebar doesn't move the window")
+        model.settings.isSidebarVisible = true
+        model.settings.sidebarPosition = .leading
+        try await waitUntil("window buttons sit in a left sidebar") {
+            guard let frame = controller.closeButtonFrame else { return false }
+            return frame.minX < BrowserLayoutView.sidebarWidth / 2
+        }
+        try expect(controller.chrome.topRowHeight <= 40, "the sidebar's top row is no taller than the window buttons need")
+        model.settings.sidebarPosition = .trailing
+        try await waitUntil("window buttons move into a right sidebar") {
+            guard let frame = controller.closeButtonFrame else { return false }
+            return frame.minX > window.frame.width - BrowserLayoutView.sidebarWidth
+        }
+        window.setContentSize(NSSize(width: window.frame.width + 40, height: window.frame.height))
+        try await waitUntil("they stay there after a resize") {
+            guard let frame = controller.closeButtonFrame else { return false }
+            return frame.minX > window.frame.width - BrowserLayoutView.sidebarWidth
+        }
+        model.settings.sidebarPosition = .leading
+        try await model.run(CommandInvocation(.sidebarToggle))
+        try await waitUntil("hiding the sidebar hides the window buttons") { window.standardWindowButton(.closeButton)?.isHidden == true }
+        controller.setSidebarPeeking(true)
+        try await waitUntil("the pointer at the edge shows the sidebar and the buttons") {
+            controller.chrome.isSidebarPeeking && window.standardWindowButton(.closeButton)?.isHidden == false
+        }
+        controller.setSidebarPeeking(false)
+        try await waitUntil("they hide again when it leaves") { window.standardWindowButton(.closeButton)?.isHidden == true }
+        try await model.run(CommandInvocation(.sidebarToggle))
+        try expect(model.settings.isSidebarVisible && !controller.chrome.isSidebarPeeking, "showing the sidebar ends the peek")
+
+        let confirms = model.settings.confirmsQuit
+        try expect(confirms, "⌘Q asks before quitting by default")
+        try await model.run(CommandInvocation(.settingsConfirmQuit))
+        try expect(model.settings.confirmsQuit != confirms, "settings.confirmQuit toggles")
+        try await model.run(CommandInvocation(.settingsConfirmQuit, ["enabled": .boolean(true)]))
+        try expect(model.settings.confirmsQuit, "settings.confirmQuit enabled=true turns it on")
+
+        try await model.run(CommandInvocation(.settingsSwipeNavigation, ["enabled": .boolean(false)]))
+        try await waitUntil("swipe off reaches the page") { controller.swipesOnFocusedPage == false }
+        try await model.run(CommandInvocation(.settingsSwipeNavigation))
+        try await waitUntil("swipe on again") { controller.swipesOnFocusedPage == true }
+        try expect(model.suggestions(for: "swipe").contains { $0.id.hasPrefix("command:settings.swipeNavigation") }, "⌘T finds the swipe setting")
     }
 
     private static func checkFeatures(model: BrowserModel) async throws {
@@ -118,6 +175,58 @@ enum SmokeTest {
         let after = try await status()
         try expect(after.allowedSites.isEmpty && after.state == "ready", "running it again blocks ads there again")
         try expect(model.suggestions(for: "ads").contains { $0.id.hasPrefix("command:adblock.toggleForSite") }, "⌘T finds the ad blocker")
+    }
+
+    /// A page's download and `downloads.start` both land in the Downloads folder, with unique names.
+    private static func checkDownloads(model: BrowserModel) async throws {
+        func finished(_ count: Int) -> Bool {
+            model.downloads.items.count == count && model.downloads.items.allSatisfy { $0.state == .finished }
+        }
+        let count = model.tabs.tabs.count
+        let previous = model.tabs.selectedID
+
+        // A file the page can't show is downloaded instead of failing silently.
+        model.openInNewTab(URL(string: "data:application/octet-stream;base64,a29ydQ==")!)
+        guard let fileTab = model.tabs.selectedID, fileTab != previous else { return try expect(false, "a tab opens for the file") }
+        try await waitUntil("a file the page can't show is downloaded (\(model.downloads.items.map(\.statusText)))") { finished(1) }
+        try expect(model.isShowingDownloads, "the downloads panel shows when a download starts")
+        guard let first = model.downloads.items.first, let firstFile = first.fileURL else { return try expect(false, "the download has a file") }
+        try expect((try? String(contentsOf: firstFile, encoding: .utf8)) == "koru", "the file has the page's bytes (\(firstFile.lastPathComponent))")
+        model.close(fileTab)
+        if let previous { model.select(previous) }
+        try expect(model.tabs.tabs.count == count, "the file's tab closes")
+
+        try await model.run(CommandInvocation(.downloadsStart, ["url": .string("https://example.com/")]))
+        try await waitUntil("downloads.start downloads an address") { finished(2) }
+        guard let page = model.downloads.items.first?.fileURL else { return try expect(false, "downloads.start saves a file") }
+        try expect((try? String(contentsOf: page, encoding: .utf8))?.contains("Example Domain") == true, "the saved page is complete")
+        try expect((model.downloads.items.first?.receivedBytes ?? 0) > 0, "a finished download knows its size")
+
+        model.showDownloads(false)
+        try await model.run(CommandInvocation(.downloadsStart, ["url": .string("https://example.com/")]), from: .agent("Smoke"))
+        let deadline = ContinuousClock.now + .seconds(30)
+        while !finished(3), ContinuousClock.now < deadline { try await Task.sleep(for: .milliseconds(200)) }
+        try expect(finished(3), "agents can download (\(model.downloads.items.map { "\($0.fileName) \($0.state.rawValue) \($0.statusText)" }))")
+        try expect(!model.isShowingDownloads, "an agent's download doesn't open the panel")
+        try expect(model.downloads.items[0].fileName != model.downloads.items[1].fileName, "the same file twice gets a new name (\(model.downloads.items[0].fileName))")
+
+        let list = try await model.run(CommandInvocation(.downloadsList), from: .agent("Smoke")).text
+        try expect(list.contains(first.id.uuidString) && list.contains("\"finished\""), "downloads.list returns them as JSON")
+        do {
+            try await model.run(CommandInvocation(.downloadsCancel, ["id": .string(first.id.uuidString)]))
+            try expect(false, "a finished download can't be cancelled")
+        } catch is CommandError {}
+        do {
+            try await model.run(CommandInvocation(.downloadsOpen, ["id": .string(first.id.uuidString)]), from: .agent("Smoke"))
+            try expect(false, "agents can't open files")
+        } catch is CommandError {}
+
+        try perform(model, "downloads", expecting: "command")
+        try await waitUntil("⌘T Downloads shows the panel") { model.isShowingDownloads }
+        try expect(model.suggestions(for: "open download").contains { $0.id.hasPrefix("command:downloads.open") }, "⌘T can open a download")
+        try await model.run(CommandInvocation(.downloadsClear))
+        try expect(model.downloads.items.isEmpty && FileManager.default.fileExists(atPath: page.path), "downloads.clear empties the list and keeps the files")
+        model.showDownloads(false)
     }
 
     /// Loads a page with a Cookiebot banner: Autoconsent finds it through Cookiebot's page API
@@ -229,6 +338,21 @@ enum SmokeTest {
         try expect(model.commands.descriptors.allSatisfy { all.contains("\"\($0.id.rawValue)\"") }, "commands.list lists every command")
     }
 
+    /// Visited pages: found by ⌘T once their tab is closed, searchable by agents, cleared by you.
+    private static func checkHistory(model: BrowserModel) async throws {
+        try await model.run(CommandInvocation(.tabsOpen, ["text": .string("example.org"), "newTab": .boolean(true)]))
+        try await waitUntil("example.org loads") { model.tabs.selected?.url?.host == "example.org" && model.tabs.selected?.displayTitle == "Example Domain" }
+        model.closeSelected()
+        let found = try await model.run(CommandInvocation(.historySearch, ["query": .string("example")])).text
+        try expect(found.contains("https://example.com/") && found.contains("https://example.org/"), "history.search finds visited pages")
+        let closed = model.suggestions(for: "example").map(\.id)
+        try expect(closed.contains("history:https://example.org/"), "⌘T offers a visited page that isn't open")
+        try expect(!closed.contains("history:https://example.com/"), "⌘T doesn't offer history for an open tab")
+        try await model.run(CommandInvocation(.historyClear))
+        let empty = try await model.run(CommandInvocation(.historySearch)).text
+        try expect(!empty.contains("example"), "history.clear forgets every page")
+    }
+
     /// Two tabs side by side: opened from ⌘T, swapped, focused, kept awake and closed.
     private static func checkSplit(model: BrowserModel) async throws {
         guard model.tabs.tabs.count >= 2, let first = model.tabs.selectedID else { return try expect(false, "two tabs are open for the split") }
@@ -307,6 +431,41 @@ enum SmokeTest {
 
         try await model.run(CommandInvocation(.tabsClose, ["id": .string(agentTab.uuidString)]), from: agent)
         try expect(model.tabs.tabs.count == count, "the agent closes its tab")
+    }
+
+    /// With a profile of their own, agents never see or touch the user's tabs; Follow goes there.
+    private static func checkAgentProfile(model: BrowserModel) async throws {
+        let agent = CommandSource.agent("Smoke")
+        let userProfile = model.activeProfile.id
+        let userTabs = model.tabs.tabs.map(\.id)
+        let userSelected = model.tabs.selectedID
+
+        try await model.run(CommandInvocation(.agentsProfile, ["profile": .string("new")]))
+        guard let agentProfile = model.agentProfile else { return try expect(false, "agents.profile new makes an agent profile") }
+        try expect(model.activeProfile.id == userProfile && agentProfile.id != userProfile, "a new agent profile doesn't switch yours")
+
+        try await model.run(CommandInvocation(.tabsOpen, ["text": .string("example.org"), "newTab": .boolean(true)]), from: agent)
+        try expect(model.tabs.tabs.map(\.id) == userTabs && model.tabs.selectedID == userSelected, "an agent in its own profile leaves your tabs alone")
+        let listed = try await model.run(CommandInvocation(.tabsList), from: agent).text
+        try expect(listed.contains("example.org") && !userTabs.contains { listed.contains($0.uuidString) }, "agents list only their profile's tabs")
+        let page = try await model.run(CommandInvocation(.pageRead), from: agent).text
+        try expect(page.contains("Example Domain"), "page.read works in the agent profile")
+
+        do {
+            try await model.run(CommandInvocation(.agentsProfile, ["profile": .string("active")]), from: agent)
+            try expect(false, "agents can't change their profile")
+        } catch is CommandError {
+            try expect(true, "agents can't change their profile")
+        }
+
+        try await model.run(CommandInvocation(.agentsFollow))
+        try expect(model.activeProfile.id == agentProfile.id && model.tabs.selectedID == model.agent.focus, "Follow shows the agent profile")
+        try await model.run(CommandInvocation(.agentsFollow))
+        model.switchProfile(to: userProfile)
+
+        try await model.run(CommandInvocation(.agentsProfile, ["profile": .string("active")]))
+        try expect(model.agentProfile == nil && model.agent.focus == nil, "agents go back to the active profile")
+        await model.deleteProfile(agentProfile.id)
     }
 
     /// Release notes ship in the app and show once per new line, never on a first launch.

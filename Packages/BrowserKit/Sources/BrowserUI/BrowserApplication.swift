@@ -29,10 +29,14 @@ public final class BrowserApplication: NSObject, NSApplicationDelegate {
 
     public func applicationDidFinishLaunching(_ notification: Notification) {
         var storage = Self.storageDirectory()
+        var downloadsFolder: URL?
         #if DEBUG
-        if SmokeTest.isRequested { storage = SmokeTest.storageDirectory() }
+        if SmokeTest.isRequested {
+            storage = SmokeTest.storageDirectory()
+            downloadsFolder = storage.appendingPathComponent("Downloads", isDirectory: true)
+        }
         #endif
-        let model = BrowserModel(storageDirectory: storage, features: features)
+        let model = BrowserModel(storageDirectory: storage, features: features, downloadsFolder: downloadsFolder)
         self.model = model
         NSApp.mainMenu = MainMenu.make(appName: Self.appName)
         registerCommands(model: model)
@@ -69,7 +73,10 @@ public final class BrowserApplication: NSObject, NSApplicationDelegate {
     }
 
     private func startUpdater(model: BrowserModel) {
-        updater = Updater { [weak model] in model?.settings.updateChannel ?? .stable }
+        updater = Updater(channel: { [weak model] in model?.settings.updateChannel ?? .stable }) { [weak model] version, restart in
+            model?.updateReady = version
+            model?.restartToUpdate = restart
+        }
         lastChannel = model.settings.updateChannel
         observeChannel(model: model)
     }
@@ -105,6 +112,23 @@ public final class BrowserApplication: NSObject, NSApplicationDelegate {
 
     @objc func checkForUpdates(_ sender: Any?) { model?.perform(CommandInvocation(.updatesCheck)) }
 
+    /// ⌘Q. Asks first when the setting is on. Quits from the Dock, logout or an update don't ask.
+    @objc func quitAfterAsking(_ sender: Any?) {
+        guard let model, model.settings.confirmsQuit else { return NSApp.terminate(sender) }
+        let alert = NSAlert()
+        alert.messageText = String(localized: "Quit \(Self.appName)?")
+        alert.informativeText = String(localized: "Your tabs will be here when you open it again.")
+        alert.addButton(withTitle: String(localized: "Quit"))
+        alert.addButton(withTitle: String(localized: "Cancel"))
+        alert.showsSuppressionButton = true
+        alert.suppressionButton?.title = String(localized: "Don't ask again")
+        NSApp.activate()
+        let response = alert.runModal()
+        guard response == .alertFirstButtonReturn else { return }
+        if alert.suppressionButton?.state == .on { model.settings.confirmsQuit = false }
+        NSApp.terminate(sender)
+    }
+
     /// Commands that need the app rather than the model.
     private func registerCommands(model: BrowserModel) {
         model.handle(.settingsOpen) { [weak self] invocation in
@@ -124,6 +148,12 @@ public final class BrowserApplication: NSObject, NSApplicationDelegate {
         model.handle(.updatesCheck) { [weak self] _ in
             guard let updater = self?.updater else { throw CommandError.unavailable("Updates aren't available in this build.") }
             updater.checkForUpdates()
+            return CommandResult()
+        }
+        model.handle(.updatesRestart) { [weak model] _ in
+            guard let model, let restart = model.restartToUpdate else { throw CommandError.unavailable("No update is ready yet.") }
+            model.saveNow()
+            restart()
             return CommandResult()
         }
     }
