@@ -238,6 +238,7 @@ koru shortcuts.reset                                                 # every com
 | `favorites.move` | `id`, `index` | Moves a favorite to a position; in the sidebar, drag it |
 | `history.search` | `query?`, `limit?` | Visited pages as JSON, best matches first (agents) |
 | `history.clear` | | Forgets every visited page of the profile (you only) |
+| `privacy.clearWebsiteData` | `site?` | Clears cookies, storage and cache of the profile, or of one site (you only) |
 | `sidebar.toggle` | | Shows or hides the sidebar |
 | `sidebar.switchSide` | | Moves the sidebar left or right |
 | `split.open` | `id?` | Shows the current tab beside another (the last used by default) |

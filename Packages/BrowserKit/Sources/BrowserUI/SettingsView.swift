@@ -245,6 +245,7 @@ private struct SettingsPaneView: View {
             }
         case .websites:
             WebsitesSettingsSection(model: model)
+            WebsiteDataSection(model: model)
         case .agents:
             AgentSettingsSection(model: model)
             SharedSignInsSection(model: model)
@@ -307,7 +308,7 @@ extension SettingsPane {
         case .appearance: String(localized: "Place the sidebar and choose when it shows.")
         case .shortcuts: String(localized: "Give any command the keys you like, or take keys away.")
         case .profiles: String(localized: "Keep work and personal browsing apart, each with its own sign-ins and tabs.")
-        case .websites: String(localized: "Choose which sites may use your camera, microphone, location and notifications.")
+        case .websites: String(localized: "Choose which sites may use your camera, microphone, location and notifications, and clear what they stored.")
         case .performance: String(localized: "Let tabs you aren't using sleep to save memory and battery.")
         case .features: String(localized: "Turn optional parts of Koru on or off.")
         case .agents: String(localized: "Let AI apps browse for you in the background, with your sign-ins.")

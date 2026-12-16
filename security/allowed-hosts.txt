@@ -2,6 +2,6 @@
 # Subdomains are included. scripts/privacy-check.py fails the build on any other host.
 github.com          # update feed, releases and release notes for this repository
 easylist.to         # ad blocker filter lists (EasyList, EasyPrivacy), when enabled
-google.com          # search engine choice and its suggestions
+google.com          # search engine choice (only your search, when you press Return; no suggestions)
 duckduckgo.com      # search engine choice
 raw.githubusercontent.com  # Sparkle update feed (appcast branch of this repository)

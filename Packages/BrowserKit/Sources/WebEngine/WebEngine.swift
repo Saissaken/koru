@@ -55,7 +55,21 @@ public enum WebEngine {
         if configuration.preferences.responds(to: NSSelectorFromString("_setDeveloperExtrasEnabled:")) {
             configuration.preferences.setValue(true, forKey: "developerExtrasEnabled")
         }
+        enableGlobalPrivacyControl(configuration.defaultWebpagePreferences)
         if forAgents { configuration.preferences.inactiveSchedulingPolicy = WKPreferences.InactiveSchedulingPolicy.none }
         return configuration
+    }
+
+    /// Global Privacy Control: `Sec-GPC: 1` and `navigator.globalPrivacyControl`, telling sites not to
+    /// sell or share your data (a legal opt-out in California and Colorado). WebKit has the switch from
+    /// macOS 27; set by name so the app builds and runs on older SDKs, where it does nothing.
+    static func enableGlobalPrivacyControl(_ preferences: WKWebpagePreferences) {
+        guard preferences.responds(to: NSSelectorFromString("setGlobalPrivacyControlEnabled:")) else { return }
+        preferences.setValue(true, forKey: "globalPrivacyControlEnabled")
+    }
+
+    /// Whether this macOS sends Global Privacy Control, for Settings and the smoke test.
+    public static var sendsGlobalPrivacyControl: Bool {
+        WKWebpagePreferences().responds(to: NSSelectorFromString("setGlobalPrivacyControlEnabled:"))
     }
 }

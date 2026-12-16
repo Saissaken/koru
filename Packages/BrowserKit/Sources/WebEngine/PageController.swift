@@ -550,6 +550,14 @@ extension PageController: WKNavigationDelegate {
             fallbackHosts.insert(host)
             pendingUpgrade = nil
         }
+        // Tracking parameters (fbclid, gclid, utm_...) come off before the page loads.
+        if (navigationAction.request.httpMethod ?? "GET") == "GET", navigationAction.navigationType != .backForward,
+           let clean = LinkTracking.stripped(url) {
+            var request = navigationAction.request
+            request.url = clean
+            webView.load(request)
+            return .cancel
+        }
         // Present as the browser chosen for this site. The user agent is part of the request,
         // so a fresh load restarts with the new one; moves in history keep their place.
         let agent = WebEngine.customUserAgent(for: url)
