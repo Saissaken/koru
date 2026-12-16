@@ -7,6 +7,11 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 36
+
+- Fixed: Agents' screenshots of background tabs no longer time out now and then.
+- New: Cookie banners are rejected for you. If a site breaks, ⌘T "Reject or Allow Cookie Banners on This Site".
+
 ## 33
 
 - New: Share sign-ins with agents. Pick sites in Settings › Agents, and agents use those sign-ins in their own profile without seeing anything else.
