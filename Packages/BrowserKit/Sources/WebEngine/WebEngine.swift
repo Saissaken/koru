@@ -34,7 +34,10 @@ public enum WebEngine {
         UserAgent.string(for: userAgentRules.identity(for: url), safariVersion: safariVersion)
     }
 
-    public static func makeConfiguration(dataStore: WKWebsiteDataStore, userContentController: WKUserContentController) -> WKWebViewConfiguration {
+    /// `forAgents`: the page runs at full speed while it isn't on screen. WebKit otherwise
+    /// throttles web views outside a window, so agents' background tabs load and settle slowly.
+    /// Your own tabs keep the default, to save battery. Popups inherit it from their opener.
+    public static func makeConfiguration(dataStore: WKWebsiteDataStore, userContentController: WKUserContentController, forAgents: Bool = false) -> WKWebViewConfiguration {
         let configuration = WKWebViewConfiguration()
         configuration.websiteDataStore = dataStore
         configuration.userContentController = userContentController
@@ -48,6 +51,7 @@ public enum WebEngine {
         if configuration.preferences.responds(to: NSSelectorFromString("_setDeveloperExtrasEnabled:")) {
             configuration.preferences.setValue(true, forKey: "developerExtrasEnabled")
         }
+        if forAgents { configuration.preferences.inactiveSchedulingPolicy = WKPreferences.InactiveSchedulingPolicy.none }
         return configuration
     }
 }
