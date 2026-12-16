@@ -193,14 +193,17 @@ enum SmokeTest {
     /// Release notes ship in the app and show once per new line, never on a first launch.
     /// Every pane opens from `settings.open`, and the window fits on the screen.
     private static func checkSettings(model: BrowserModel) async throws {
+        func settings() -> SettingsWindowController? {
+            NSApp.windows.lazy.compactMap { $0.windowController as? SettingsWindowController }.first
+        }
         for pane in SettingsPane.allCases {
             try await model.run(CommandInvocation(.settingsOpen, ["pane": .string(pane.rawValue)]))
             try await waitUntil("Settings shows \(pane.rawValue)") {
-                NSApp.windows.contains { $0.isVisible && $0.title == pane.title }
+                guard let controller = settings() else { return false }
+                return controller.window?.isVisible == true && controller.navigation.pane == pane
             }
         }
-        guard let window = NSApp.windows.first(where: { $0.isVisible && $0.title == SettingsPane.updates.title }),
-              let screen = window.screen ?? NSScreen.main else { return try expect(false, "Settings is open") }
+        guard let window = settings()?.window, let screen = window.screen ?? NSScreen.main else { return try expect(false, "Settings is open") }
         try expect(window.frame.height <= screen.visibleFrame.height, "Settings fits on the screen")
         do {
             try await model.run(CommandInvocation(.settingsOpen, ["pane": .string("nope")]))

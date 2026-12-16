@@ -277,7 +277,7 @@ private struct ProfileSettingsRow: View {
 
 @MainActor
 final class SettingsWindowController: NSWindowController {
-    private let navigation = SettingsNavigation()
+    let navigation = SettingsNavigation()
 
     init(model: BrowserModel) {
         let controller = NSHostingController(rootView: SettingsView(model: model, navigation: navigation))
