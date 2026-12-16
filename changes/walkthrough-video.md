@@ -1,1 +1,0 @@
-- New: Stable releases come with a video tour of the app on their release page.

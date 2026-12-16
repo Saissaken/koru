@@ -5,6 +5,10 @@
 #
 #   build-release.sh BUILD "ARCHS"      e.g. build-release.sh 61 arm64
 #                                            build-release.sh 61 "arm64 x86_64"
+#
+# SWIFT_COMPILATION_MODE=incremental (nightlies) compiles only the files that changed since the
+# cached build; the default, wholemodule (stable), optimizes across files and compiles every
+# file of a changed module again.
 set -euo pipefail
 BUILD="$1"
 ARCHS="$2"
@@ -23,8 +27,10 @@ xcodebuild build \
   -skipMacroValidation \
   -showBuildTimingSummary \
   COMPILER_INDEX_STORE_ENABLE=NO \
+  SWIFT_EMIT_LOC_STRINGS=YES \
   DEBUG_INFORMATION_FORMAT=dwarf \
   ARCHS="$ARCHS" \
+  SWIFT_COMPILATION_MODE="${SWIFT_COMPILATION_MODE:-wholemodule}" \
   ONLY_ACTIVE_ARCH=NO \
   MARKETING_VERSION="$BUILD" \
   CURRENT_PROJECT_VERSION="$BUILD" \

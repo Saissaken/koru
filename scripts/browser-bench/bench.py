@@ -5,6 +5,9 @@ tabs and an energy proxy. See docs/BENCHMARKS.md.
     bench.py fetch  --suites DIR                  clone the three suites at their release branches
     bench.py run    --suites DIR --output FILE    run every browser, one after another (macOS)
     bench.py render FILE                          update docs/BENCHMARKS.md and benchmarks/browsers.json
+    bench.py install --browsers a,b               install browsers with Homebrew
+    bench.py list   --tier 1                      browser ids, as JSON, for the CI matrix
+    bench.py merge  A.json B.json --output FILE   one report from per-browser reports
     bench.py serve  --suites DIR                  serve the suites to try one by hand
     bench.py battery --browser ID --minutes 60    log battery drain while a browser plays video
 
@@ -87,18 +90,72 @@ user_pref("zen.welcome-screen.seen", true);
 user_pref("app.update.auto", false);
 """
 
+def chromium(name, app, cask, tier=1):
+    return {"name": name, "app": f"/Applications/{app}.app", "engine": "Blink", "args": CHROMIUM_ARGS, "cask": cask,
+            "tier": tier}
+
+
+def gecko(name, app, cask, tier=1):
+    return {"name": name, "app": f"/Applications/{app}.app", "engine": "Gecko", "args": ["-profile", "{profile}"],
+            "prefs": GECKO_PREFS, "cask": cask, "tier": tier}
+
+
+def webkit(name, app, cask, tier=1, **extra):
+    # Apps on the system WebKit: their pages run in com.apple.WebKit.* processes. Their data is
+    # removed before each launch, so a relaunch never restores the last test's tab.
+    return {"name": name, "app": f"/Applications/{app}.app", "engine": "WebKit", "webkit": True, "fresh": "container",
+            "cask": cask, "tier": tier, **extra}
+
+
+# Tier 1: the browsers reviews compare. See docs/BENCHMARKS.md.
 BROWSERS = {
-    "koru": {"name": "Koru", "app": "/Applications/Koru.app", "engine": "WebKit", "webkit": True, "fresh": "container",
-             # Builds before the launch-links fix dropped a link handed over while Koru was starting.
-             "open_after_launch": True},
+    "koru": webkit("Koru", "Koru", None),
     "safari": {"name": "Safari", "app": "/Applications/Safari.app", "engine": "WebKit", "webkit": True,
-               "extra": r"Safari"},
-    "chrome": {"name": "Chrome", "app": "/Applications/Google Chrome.app", "engine": "Blink", "args": CHROMIUM_ARGS,
-               "cask": "google-chrome"},
-    "zen": {"name": "Zen", "app": "/Applications/Zen.app", "engine": "Gecko", "args": ["-profile", "{profile}"],
-            "prefs": GECKO_PREFS, "cask": "zen"},
-    "dia": {"name": "Dia", "app": "/Applications/Dia.app", "engine": "Blink", "args": CHROMIUM_ARGS,
-            "cask": "thebrowsercompany-dia"},
+               "extra": r"Safari", "tier": 1},
+    "chrome": chromium("Chrome", "Google Chrome", "google-chrome"),
+    "firefox": gecko("Firefox", "Firefox", "firefox"),
+    "edge": chromium("Edge", "Microsoft Edge", "microsoft-edge"),
+    "brave": chromium("Brave", "Brave Browser", "brave-browser"),
+    "arc": chromium("Arc", "Arc", "arc"),
+    "dia": chromium("Dia", "Dia", "thebrowsercompany-dia"),
+    "zen": gecko("Zen", "Zen", "zen"),
+    "helium": chromium("Helium", "Helium", "helium-browser"),
+    "orion": webkit("Orion", "Orion", "orion", data=["Library/Application Support/Orion"]),
+    "vivaldi": chromium("Vivaldi", "Vivaldi", "vivaldi"),
+    "opera": chromium("Opera", "Opera", "opera"),
+    "duckduckgo": webkit("DuckDuckGo", "DuckDuckGo", "duckduckgo"),
+    # Tier 2: small Mac browsers, most of them Arc replacements. App names come from the cask
+    # when they differ from the browser's name.
+    "search": webkit("Search", "Search", "search-browser", tier=2),
+    "crest": chromium("Crest", "Crest", "crest-browser", tier=2),
+    "nook": webkit("Nook", "Nook", "nook", tier=2),
+    "cra": chromium("Cra", "Cra", "cra", tier=2),
+    "ardia": chromium("Ardia", "Ardia", "ardia-browser/tap/ardia", tier=2),
+    "zigzag": webkit("Zigzag", "Zigzag", "zigaowang/tap/zigzag", tier=2),
+    "yab": webkit("YAB", "YAB", "yetanotherbrowser/tap/yab", tier=2),
+    "phi": chromium("Phi", "Phi", "phibrowser/tap/phi", tier=2),
+    "meridian": chromium("Meridian", "Meridian", "undermove/tap/meridian", tier=2),
+    # Tier 3: AI browsers, privacy forks and the rest. Monthly, they add two hours.
+    # Not here: Tor Browser (it never loads 127.0.0.1) and Brave Origin (paid on Mac).
+    "comet": chromium("Comet", "Comet", "comet", tier=3),
+    "browseros": chromium("BrowserOS", "BrowserOS", "browseros", tier=3),
+    "aside": chromium("Aside", "Aside", "aside", tier=3),
+    "strawberry": chromium("Strawberry", "Strawberry", "strawberry", tier=3),
+    "opera-gx": chromium("Opera GX", "Opera GX", "opera-gx", tier=3),
+    "opera-air": chromium("Opera Air", "Opera Air", "opera-air", tier=3),
+    "waterfox": gecko("Waterfox", "Waterfox", "waterfox", tier=3),
+    "librewolf": gecko("LibreWolf", "LibreWolf", "librewolf", tier=3),
+    "mullvad": gecko("Mullvad Browser", "Mullvad Browser", "mullvad-browser", tier=3),
+    "pale-moon": gecko("Pale Moon", "Pale Moon", "pale-moon", tier=3),
+    "glide": gecko("Glide", "Glide", "glide-browser", tier=3),
+    "ladybird": {"name": "Ladybird", "app": "/Applications/Ladybird.app", "engine": "LibWeb", "cask": "ladybird",
+                 "tier": 3},
+    "ungoogled-chromium": chromium("Ungoogled Chromium", "Chromium", "ungoogled-chromium", tier=3),
+    "wavebox": chromium("Wavebox", "Wavebox", "wavebox", tier=3),
+    "polypane": chromium("Polypane", "Polypane", "polypane", tier=3),
+    "yandex": chromium("Yandex", "Yandex", "yandex", tier=3),
+    "whale": chromium("Whale", "Whale", "naver-whale", tier=3),
+    "ulaa": chromium("Ulaa", "Ulaa", "ulaa", tier=3),
 }
 
 TABS = 40
@@ -167,6 +224,9 @@ class Server:
                     server.requests[self.suite()] = server.requests.get(self.suite(), 0) + 1
                 if path == "/__koru-bench/reporter.js":
                     return self.reply(200, "text/javascript", reporter)
+                if path == "/__koru-bench/hello.html":
+                    server.requests["launch"] = server.requests.get("launch", 0) + 1
+                    return self.reply(200, "text/html; charset=utf-8", HELLO)
                 name = self.suite()
                 if name and path.rstrip("/") in (f"/{name}", f"/{name}/index.html"):
                     page = pathlib.Path(self.translate_path(f"/{name}/index.html")).read_text(encoding="utf-8")
@@ -183,6 +243,7 @@ class Server:
                     message = json.loads(body)
                 except ValueError:
                     message = {}
+                message["received"] = time.monotonic()
                 if "progress" in message:
                     server.progress[message.get("suite")] = message["progress"]
                 elif message:
@@ -219,6 +280,9 @@ class Server:
         last = self.progress.get(suite)
         return {"error": f"no result after {timeout // 60} minutes" + (f"; last seen: {last}" if last else "; the page loaded, the script never reported")}
 
+    def hello(self, run):
+        return f"http://127.0.0.1:{self.port}/__koru-bench/hello.html?run={run}"
+
     def drain(self):
         self.requests.clear()
         self.progress.clear()
@@ -227,6 +291,11 @@ class Server:
 
     def stop(self):
         self.httpd.shutdown()
+
+
+# The launch test's page: as small as a page gets. It reports once it has loaded.
+HELLO = (b'<!DOCTYPE html><title>Hello</title><h1>Hello</h1><script>addEventListener("load", () => '
+         b'fetch("/__koru-bench/result", {method: "POST", body: JSON.stringify({suite: "launch"})}))</script>')
 
 
 # MARK: Browsers
@@ -247,6 +316,8 @@ class Browser:
         self.id = browser_id
         self.spec = BROWSERS[browser_id]
         self.app = app or self.spec["app"]
+        if not pathlib.Path(self.app).exists() and self.spec.get("cask"):
+            self.app = cask_app(self.spec["cask"]) or self.app
         self.before = set()
         self.profile = None
 
@@ -293,21 +364,21 @@ class Browser:
             if bundle:
                 shutil.rmtree(pathlib.Path.home() / "Library/Containers" / bundle, ignore_errors=True)
                 shutil.rmtree(pathlib.Path.home() / "Library/Application Support" / bundle, ignore_errors=True)
+            for folder in self.spec.get("data", []):
+                shutil.rmtree(pathlib.Path.home() / folder, ignore_errors=True)
         self.profile = tempfile.mkdtemp(prefix=f"koru-bench-{self.id}-")
         if self.spec.get("prefs"):
             pathlib.Path(self.profile, "user.js").write_text(self.spec["prefs"])
 
-    def launch(self, url):
-        self.quit()
-        self.fresh_state()
+    def launch(self, url, fresh=True):
+        """Starts the browser on url. fresh=False keeps the profile of the last launch (a warm start)."""
+        self.quit(keep=not fresh)
+        if fresh or not self.profile:
+            self.fresh_state()
         self.before = set(processes())
         args = [a.format(profile=self.profile) for a in self.spec.get("args", [])]
         if args:
             command = ["open", "-n", "-a", self.app, "--args", *args, url]
-        elif self.spec.get("open_after_launch"):
-            subprocess.run(["open", "-a", self.app, "--args", "-ApplePersistenceIgnoreState", "YES"], check=True)
-            time.sleep(5)
-            command = ["open", "-a", self.app, url]
         else:
             # Ignore saved windows, so a relaunch never reopens the last run's page.
             command = ["open", "-a", self.app, url, "--args", "-ApplePersistenceIgnoreState", "YES"]
@@ -317,7 +388,7 @@ class Browser:
         """Opens another tab in the running browser, the way clicking a link in another app does."""
         subprocess.run(["open", "-a", self.app, url], check=False)
 
-    def quit(self):
+    def quit(self, keep=False):
         main = [pid for pid, command in processes().items() if self.is_main(command)]
         for sig in (signal.SIGTERM, signal.SIGKILL):
             for pid in main:
@@ -329,7 +400,7 @@ class Browser:
                 if not any(self.is_main(command) for command in processes().values()):
                     break
                 time.sleep(0.5)
-        if self.profile:
+        if self.profile and not keep:
             shutil.rmtree(self.profile, ignore_errors=True)
             self.profile = None
         time.sleep(2)
@@ -403,6 +474,23 @@ def measure_tabs(browser, urls, settle, energy):
              "cpuSeconds": round(cpu, 1)})
 
 
+def measure_launch(browser, server, runs):
+    """Time from `open` to a small local page loaded: once with a new profile (cold), then
+    `runs` times with the same profile, as people start a browser every day (warm)."""
+    times = []
+    for run in range(runs + 1):
+        server.drain()
+        start = time.monotonic()
+        browser.launch(server.hello(run), fresh=run == 0)
+        result = server.wait("launch", 120)
+        if "error" in result:
+            browser.quit()
+            return {"error": result["error"]}
+        times.append(result["received"] - start)
+    browser.quit()
+    return {"coldMs": round(times[0] * 1000), "warmMs": round(statistics.median(times[1:]) * 1000), "runs": runs}
+
+
 # MARK: Commands
 
 def git(*args, cwd=None):
@@ -422,6 +510,48 @@ def fetch(args):
             # JetStream ships some files compressed; its own test runner expands them first.
             subprocess.run(["npm", "install", "--no-audit", "--no-fund"], cwd=target, check=False)
             subprocess.run(["npm", "run", "decompress"], cwd=target, check=False)
+
+
+def cask_app(cask):
+    """Where an installed cask put its app, from Homebrew, for apps not named like the browser."""
+    out = subprocess.run(["brew", "info", "--cask", "--json=v2", cask], capture_output=True, text=True).stdout
+    try:
+        for artifact in json.loads(out)["casks"][0].get("artifacts", []):
+            for entry in artifact.get("app", []):
+                if isinstance(entry, str):
+                    return f"/Applications/{entry}"
+    except (ValueError, KeyError, IndexError):
+        pass
+    return None
+
+
+def install(args):
+    """Installs the chosen browsers with Homebrew. One that fails is reported and skipped."""
+    for browser_id in args.browsers.split(","):
+        spec = BROWSERS[browser_id]
+        if not spec.get("cask") or Browser(browser_id).installed():
+            continue
+        say(f"Installing {spec['name']} ({spec['cask']})")
+        if subprocess.run(["brew", "install", "--cask", spec["cask"]]).returncode != 0:
+            say(f"::warning::{spec['name']} didn't install")
+
+
+def list_browsers(args):
+    """The browser ids of a tier and below, as JSON, for the workflow's job matrix."""
+    print(json.dumps([b for b, spec in BROWSERS.items() if spec["tier"] <= args.tier]))
+
+
+def merge(args):
+    """One report from the per-browser reports of a run, in the order of BROWSERS."""
+    reports = [json.loads(pathlib.Path(f).read_text()) for f in args.reports]
+    if not reports:
+        sys.exit("No reports.")
+    merged = dict(reports[0])
+    browsers = [b for r in reports for b in r["browsers"]]
+    order = list(BROWSERS)
+    merged["browsers"] = sorted(browsers, key=lambda b: order.index(b["id"]) if b["id"] in order else len(order))
+    merged["date"] = min(r["date"] for r in reports)
+    write(merged, args.output)
 
 
 def machine():
@@ -481,8 +611,14 @@ def run(args):
                                check=False)
             browser.quit()
             result.pop("suite", None)
+            result.pop("received", None)
             entry["results"][suite] = result
             say(f"  {result.get('score', result.get('error'))}")
+            write(report, args.output)
+        if "launch" in tests:
+            say(f"{browser.name}: launch")
+            entry["results"]["launch"] = measure_launch(browser, server, 3 if args.quick else 5)
+            say(f"  {entry['results']['launch']}")
             write(report, args.output)
         if "memory" in tests:
             say(f"{browser.name}: {len(urls)} tabs")
@@ -545,6 +681,7 @@ COLUMNS = [
     ("speedometer", "Speedometer 3.1", "higher", lambda r: r.get("score"), "{:.1f}"),
     ("jetstream", "JetStream 3", "higher", lambda r: r.get("score"), "{:.1f}"),
     ("motionmark", "MotionMark 1.3.1", "higher", lambda r: r.get("score"), "{:.0f}"),
+    ("launch", "Launch", "lower", lambda r: r.get("warmMs"), "{:,.0f} ms"),
     ("memory", "Memory, 40 tabs", "lower", lambda r: r.get("totalMB"), "{:,.0f} MB"),
     ("energy", "Energy impact, idle", "lower", lambda r: r.get("energyImpact"), "{:.1f}"),
 ]
@@ -618,7 +755,7 @@ def main():
     p.add_argument("--suites", required=True)
     p.add_argument("--output", required=True)
     p.add_argument("--browsers", default=",".join(BROWSERS))
-    p.add_argument("--tests", default="speedometer,jetstream,motionmark,memory")
+    p.add_argument("--tests", default="speedometer,jetstream,motionmark,launch,memory")
     p.add_argument("--koru-app", default=None, help="path to Koru.app (default /Applications/Koru.app)")
     p.add_argument("--quick", action="store_true", help="fewer iterations, to check the setup")
     p.add_argument("--screenshots", default=None, help="folder for a screenshot of each test that fails")
@@ -626,6 +763,16 @@ def main():
     p.add_argument("--settle", type=int, default=SETTLE_SECONDS)
     p.add_argument("--energy", type=int, default=ENERGY_SECONDS)
     p.set_defaults(func=run)
+    p = sub.add_parser("install")
+    p.add_argument("--browsers", required=True)
+    p.set_defaults(func=install)
+    p = sub.add_parser("list")
+    p.add_argument("--tier", type=int, default=1)
+    p.set_defaults(func=list_browsers)
+    p = sub.add_parser("merge")
+    p.add_argument("reports", nargs="+")
+    p.add_argument("--output", required=True)
+    p.set_defaults(func=merge)
     p = sub.add_parser("render")
     p.add_argument("results")
     p.add_argument("--doc", default=str(ROOT / "docs/BENCHMARKS.md"))

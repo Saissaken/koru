@@ -18,6 +18,7 @@ are slower and use Debug builds.
 | Cold launch | `app.launch.toWindow`, `app.launch.toInteractive` | app | 300 ms, 400 ms | First impression, every login |
 | ⌘T opens the command bar | `app.commandBar.open`, `core.commandBar.open.500tabs` | app, core | 16 ms (1 frame) | The main way to do anything |
 | Typing in ⌘T | `app.commandBar.keystroke`, `core.commandBar.keystroke.500tabs.100commands` (per phrase of 25 keystrokes) | app, core | 4 ms a keystroke | Runs on every key; must fit inside a frame at 120 Hz |
+| Natural-language command in ⌘T | `app.ask.toPlan`, `app.ask.planMiss` (wrong plans out of 15 English and Spanish requests) | app, only on Macs with Apple Intelligence | 1.5 s to a plan; 0 misses | Must feel quicker than doing it by hand, and never do the wrong thing |
 | ⌘T, type an address, Enter | `app.commandBar.openURL.toLoaded` | app | 150 ms on a local page | The full "open something" flow |
 | New tab with a page | `app.tab.new.toLoaded`, `.featuresOff`, `.without.<feature>`, `.sidebarHidden` | app | 150 ms local | The variants are diagnostics: the gap to the first says what all features, each feature and the sidebar add to every new tab |
 | Load a page | `app.page.load`, `app.page.load.first` | app | 100 ms local; first one 300 ms | Browser overhead on top of the network |
@@ -30,8 +31,13 @@ are slower and use Debug builds.
 | Tab bookkeeping | `core.tabs.openClose.500`, `core.addressInput.resolve.1000` | core | 5 ms | Scales with open tabs |
 | Cookie banner rules for a frame | `core.cookieBanners.rules.mainFrame.15`, `core.cookieBanners.rules.frame.15`, `core.cookieBanners.rules.load` | core | 1 ms a frame (off the main thread); load 100 ms once | Every frame of every page asks for its rules before Autoconsent starts |
 | Ad blocker lists | `core.adblock.convert.20k`, `core.adblock.encode.20k` | core | 250 ms, 100 ms (off the main thread) | Runs after each filter list update |
+| ⌘T by meaning | `core.semantic.search.5000`, `core.semantic.blend`, `app.semantic.embedQuery` | core, app | 5 ms search off the main thread; 30 ms to read a query | Related pages must arrive within a beat of typing |
+| Search by meaning quality | `app.semantic.recallMiss.<model>`, `app.semantic.shownMiss.<model>`, `app.semantic.falseRelated.<model>` (counts) | app | 0 misses of 25, 0 false of 10 | Fixed English and Spanish pages and queries (`SemanticEval.swift`); also prints raw, centered and other weightings, so the model and thresholds are picked from data |
 | Work inside pages | `app.page.dom`, `app.page.script`, `app.page.frames20.toLoaded`, each also `.featuresOff` and `.without.<feature>` | app | Same with features on as off | Speedometer and JetStream run inside pages; on the same WebKit as Safari any gap is Koru's |
 | Commands, MCP | `core.commands.validate.10000`, `core.commands.entries.100`, `core.mcp.toolsList.100` | core | 1 ms | Every ⌘T line, agent call and CLI call |
+| On-device AI: prepare a page | `core.assistant.prepare.longPage` (cut a 100,000-character page into parts and pick the passages for a question) | core | 20 ms | Runs before every Summarize, Translate and Ask; the model's own time is Apple's and runs on the Neural Engine |
+
+Quality metrics (search by meaning) count misses, in the `count` unit: a change of one is noise.
 
 Memory is the app process's physical footprint, the number Activity Monitor shows, read after a
 second idle as the lowest of three readings. It still varies by about 50% between CI runners, so

@@ -5,6 +5,9 @@ Every feature is also a set of [commands](COMMANDS.md).
 
 Koru runs on macOS 15.4 or later. Stable builds run on Apple silicon and Intel Macs; nightly builds on Apple silicon only, so they ship faster.
 
+**A new feature gets its own file** in [features/](features/) (see its README), so parallel
+changes never edit the same lines. Edit a section here only to change that feature.
+
 ## Window and sidebar
 
 - The page fills the window as a rounded card. No toolbar and no title bar strip, in a window or
@@ -20,6 +23,17 @@ Koru runs on macOS 15.4 or later. Stable builds run on Apple silicon and Intel M
 - ⌘Q asks before quitting, with "Don't ask again" (Settings › General, `settings.confirmQuit`).
   Quitting from the Dock, at logout or for an update doesn't ask.
 - Two-finger swipe goes back and forward; Settings › General turns it off (`settings.swipeNavigation`).
+- In the ⌘Q prompt, ⌘Q again quits, like Safari; Return quits too and Escape cancels.
+- Menus show only what can run now: Back and Forward follow the page, split view items need a
+  split, Tab 1–8 need that many tabs. Profiles › Profile 1–9 show each profile's name, with a
+  checkmark on the active one. View › Show Sidebar / Hide Sidebar says what it will do.
+- History menu: Back, Forward, Reopen Closed Tab (⇧⌘T) and Clear History…, which asks first.
+  Tabs menu: Copy Link (⇧⌘C).
+- Help › Search Commands… opens the command bar; macOS adds its menu search field to Help.
+- Window › Bring All to Front.
+- About Koru shows the build number once, with the copyright and license.
+- The Dock icon's menu has New Tab and each profile by name (the active one checked); picking one
+  runs the same command as the menu bar.
 - Two fingers sideways on the sidebar switch to the next or previous profile, like Arc's spaces.
   The favorites and tabs follow the fingers with the other profile sliding in beside them; letting
   go past about a quarter of the width, or with a flick, switches, and less springs back. The
@@ -43,7 +57,7 @@ Koru runs on macOS 15.4 or later. Stable builds run on Apple silicon and Intel M
 - Laid out like System Settings: a sidebar of panes with colored icons and a search field, and a
   scrolling grouped form, so every pane fits on small screens. The window resizes and remembers
   its size.
-- Panes: General (search engine), Appearance, Keyboard Shortcuts, Profiles, Performance, Features, Agents, Updates.
+- Panes: General (search engine, downloads), Appearance, Keyboard Shortcuts, Profiles, Performance, Features, Agents, Updates.
 - ⌘, opens it; `settings.open pane=agents` (or ⌘T **Settings**) jumps to a pane.
 - Back and forward in the toolbar (⌘[ and ⌘]) move through the panes you visited.
 
@@ -57,10 +71,13 @@ Koru runs on macOS 15.4 or later. Stable builds run on Apple silicon and Intel M
   each favorite, each feature, each search engine.
 - One key runs one command. A key already in use asks before moving it. Keys macOS and the Edit
   menu use (⌘Q, ⌘C, ⌘V, ⌘Z…) can't be taken, and a key needs ⌘ or ⌃ (F1–F20 work alone).
-- Defaults are the usual Mac browser keys (⌘T, ⌘L, ⌘W, ⇧⌘T, ⌘R, ⌘[, ⌘], ⌃⇥, ⌘1–⌘9, ⌃1–⌃9…),
-  plus ⇧⌘C to copy the page address, which shows "Link Copied" over the page.
+- Defaults are the usual Mac browser keys (⌘T, ⌘L, ⌘W, ⇧⌘T, ⌘R, ⌘[, ⌘], ⌃⇥, ⌥⌘↓, ⌘1–⌘9, ⌃1–⌃9…),
+  plus ⇧⌘C to copy the page address, which shows "Link Copied" over the page, ⇧⌘R for reader
+  mode and ⇧⌘2 for a screenshot.
 - Menus show each command's first key, and ⌘T shows it beside each command.
-- Agents and scripts: `shortcuts.list`, `shortcuts.set`, `shortcuts.remove`, `shortcuts.reset`
+- Agents and scripts: `shortcuts.list`, `shortcuts.set`, `shortcuts.remove`, `shortcuts.reset`.
+  A key runs its command as you, so agents can only change keys of commands they may run themselves,
+  without arguments, never take a key another command uses and never reset them all
   ([COMMANDS.md](COMMANDS.md#keyboard-shortcuts)). Saved in `Shortcuts.json`, only what changed.
 
 ## Look
@@ -97,11 +114,55 @@ Koru runs on macOS 15.4 or later. Stable builds run on Apple silicon and Intel M
 - No blank tab is created until you pick something.
 - It also finds pages you visited before (history), leaving out the ones already open.
 - Ranking: [COMMANDS.md › Command bar](COMMANDS.md#command-bar-t).
+- A command picked in ⌘T says what it did in a short toast over the page when its answer is one
+  short sentence (like "History cleared."); lists and data stay quiet.
+- A command that can't run, from ⌘T, a menu, a shortcut or a button, says why in a toast with a
+  warning sign instead of beeping. Agents, MCP and the `koru` CLI still get the error as before.
 - Close ⌘T by mistake (Esc or a click outside) and open it again within a minute: what you typed
   is back, selected, so typing replaces it.
 - An address pasted from an email or a document opens even with quotes or angle brackets around
   it, or wrapped over several lines. A search for "an exact phrase" keeps its quotes.
 - No autocorrect in the field.
+
+## Search by meaning
+
+- ⌘T also finds pages by what they're about, not only by the words in their title or address:
+  "that article about sleep and memory" finds it even if the title says "The science of rest".
+  A search in Spanish can find a page in English and the other way round.
+- Related pages arrive a moment after the other lines, under them, marked with a sparkle, so the
+  line you're on never moves. At most three; an open page shows as its tab.
+- How: when a page finishes loading, Koru reads its title, description and the start of its main
+  text (never a page with a password field) and keeps a fingerprint of its meaning in
+  `SemanticIndex.bin`, per profile, on this Mac only. Pages already in history are added by title.
+- The fingerprints come from Apple's on-device language models (Natural Language: the contextual
+  model for Latin-script languages, or the sentence model while macOS fetches it). Nothing leaves
+  the Mac. The model loads when ⌘T opens and is let go after a few idle minutes.
+- Ranking mixes meaning and words: vectors are compared after taking out what all pages share
+  (centered cosine), and the query's rare words that a page has (title first) add to its score.
+  On the English and Spanish test set it shows the right page for 14 of 25 queries worded unlike
+  the page (plain vectors: 6) and nothing at all for 10 of 10 unrelated queries: when it isn't
+  sure, it stays quiet.
+- Indexing runs in the background only while the Mac is plugged in, or idle for a minute on battery
+  without Low Power Mode, and never while it runs hot. Typing in ⌘T never waits for it.
+- Settings › General › Search by meaning (on by default), or `search.meaning`. Turning it off
+  deletes every profile's index; clearing history clears it too. `search.meaningStatus` tells
+  agents what's indexed and why indexing waits.
+- Quality is measured on every macOS benchmark run with fixed English and Spanish pages
+  ([PERFORMANCE.md](PERFORMANCE.md)).
+
+## Natural-language commands
+
+- Type what you want in ⌘T, in English or another language: "close all YouTube tabs",
+  "clear my history". An **Ask Koru** row offers to do it; Return asks Apple's on-device model.
+- While it thinks, the bar glows in Apple Intelligence colors and "Thinking…" shimmers; with
+  Reduce Motion both stay still.
+- One safe command runs at once. Anything that closes, clears or deletes, or more than one
+  command, shows a preview first (the tabs with their icons): Return runs it, Esc goes back.
+  A confirmation follows, like "Closed 4 Tabs · ⇧⌘T Reopens".
+- It works only on Macs with Apple Intelligence (Apple silicon, macOS 26 or later) and is free
+  and private: nothing leaves the Mac. Elsewhere the row never appears.
+- Settings › General › Natural-language commands turns it off (`settings.naturalLanguageCommands`).
+- It's the command `commandBar.ask`. Agents don't get it: they already call the real commands.
 
 ## History
 
@@ -125,7 +186,7 @@ Koru runs on macOS 15.4 or later. Stable builds run on Apple silicon and Intel M
   macOS reports low memory, tabs unused for a minute sleep right away; when it's critical, every
   tab not on screen does (still sparing ones playing media). Turning hibernation off turns all of
   this off.
-- ⌘W closes, ⌘⇧T reopens, ⌃Tab and ⌘1–⌘9 switch.
+- ⌘W closes, ⌘⇧T reopens, ⌃Tab and ⌘1–⌘9 switch ([Tab keys](features/tab-keys.md)).
 - Each tab keeps its back and forward history across restarts, naps and ⌘⇧T, in one file a tab
   in the profile's `TabHistory/` folder (WebKit's own saved state, at most 512 KB a tab). Only
   tabs whose page changed are written, off the main thread, and a tab's file is read when its
@@ -178,11 +239,33 @@ Koru runs on macOS 15.4 or later. Stable builds run on Apple silicon and Intel M
   downloads that started since.
 - Agents can start, list and cancel downloads (`downloads.start` uses the profile's sign-ins).
   Their downloads don't open the panel. Opening or revealing files is user-only.
-- Only the page itself can download: a hidden frame can't drop files on you. macOS quarantines
-  downloaded files, so Gatekeeper checks apps before they first open.
+- A failed or cancelled download shows a Resume button (⌘T "Resume Download", `downloads.resume`).
+  It continues where it stopped when WebKit kept the partial download in this launch, and
+  otherwise starts again from its address.
+- Settings › General › Download folder chooses where files go (`settings.downloadFolder`).
+  The folder picked in the panel stays allowed across launches (a security-scoped bookmark); a
+  path given by command works only where the sandbox already lets Koru write, and is refused
+  with an explanation otherwise. If the folder goes away, files go to Downloads.
+- "Ask where to save each file" (`settings.askWhereToSave`) opens a save panel for every download,
+  starting in the download folder. Agents' downloads never ask.
+- Only the page itself can download: a hidden frame can't drop files on you. Koru marks every
+  finished download as coming from the internet (the quarantine flag, with the site it came
+  from), so Gatekeeper checks apps, scripts and installers before they first open.
 - Like Safari: Finder shows where a finished file came from (Get Info › Where from; the web
   address without any user name or password; never for private browsing), the Dock's Downloads stack bounces, and the Koru
   icon in the Dock shows a progress bar while files download.
+
+## Screenshots
+
+- ⇧⌘2 or ⌘T "Take Screenshot" (`screenshot.capture`) dims the page: drag over an area, or switch
+  to Element, hover to highlight one and click it. A small glass control at the top picks Area,
+  Element or Full Page; Esc cancels.
+- The picture goes to the clipboard as a PNG at the screen's resolution, and "Screenshot Copied"
+  shows for a moment. ⌘T "Copy Screenshot of Full Page" (`screenshot.copyPage`) takes the whole
+  scrolling page in one go; very long pages are scaled down to stay a reasonable size.
+- Agents and `koru` say what to take: `mode=area` with `x`, `y`, `width`, `height` (CSS pixels),
+  `mode=element selector=…`, or `mode=page`. They work on the agent's own tab, copy to the
+  clipboard too and return the PNG.
 
 ## Favorites
 
@@ -202,7 +285,6 @@ Koru runs on macOS 15.4 or later. Stable builds run on Apple silicon and Intel M
   drag, and the trackpad taps lightly at each new place and when you drop.
 - The same from agents and the command line: `tabs.move`, `favorites.move`, `profiles.move`.
 - ⌃1…⌃9 follow the profiles' order.
-- Site icons are cached on disk.
 
 ## Profiles
 
@@ -272,12 +354,27 @@ Koru runs on macOS 15.4 or later. Stable builds run on Apple silicon and Intel M
   the app's folder and downloaded again when older than 4 days. Compiled rules are reused at launch.
 - ⌘T **Block or Allow Ads on This Site** (`adblock.toggleForSite`) turns blocking off for a site
   and its subdomains, for every profile, and reloads the page. `adblock.status` reports the state.
+- A small shield and number by the address show about how many ads and trackers were blocked on
+  the page; it starts again at each page load (`blockedOnPage` in `adblock.status`). The count is
+  an estimate: WebKit doesn't report what its rules block, so a script in the ad blocker's own
+  world collects the addresses the page's elements and resource timing ask for, and Koru checks
+  them against the lists' plain `||host^` filters. Requests a page's scripts make with `fetch` or
+  `XMLHttpRequest`, and path-only filters, aren't counted.
 - Hiding rules for every site are kept only when they name a class or an id (`##.ad`, `##div#banner`).
   Others (`##a[href*="ads."]`, `##div > span`) would be tested against every element of every page on
   each change, which made DOM-heavy pages about 30% slower; they still apply on the sites a list
   names. Network blocking, which stops most ads, is unchanged.
 - Filters WebKit can't express (scriptlets, extended CSS, regex filters) are skipped. If WebKit
   refuses a rule, the part of the list holding it is dropped and the rest still blocks.
+
+## Reader mode
+
+- Optional feature, on by default (Settings › Features, `features.toggle reader`).
+- ⇧⌘R or ⌘T **Reader Mode** (`reader.toggle`) shows the current page as a clean article: title,
+  byline and text in the system font at a comfortable width, light or dark with the Mac. Again
+  reloads the original page. Pages without an article stay as they are and the command says so.
+- Runs Mozilla's Readability (Apache-2.0, bundled with its license) only when asked, in its own
+  script world, so pages can't see it.
 
 ## Cookie banners
 
@@ -379,7 +476,7 @@ Koru runs on macOS 15.4 or later. Stable builds run on Apple silicon and Intel M
   screen can't open it.
 - File › Save as PDF… (`page.savePDF`) saves the whole page as one PDF, through a save panel that
   starts in Downloads, or straight to `path`. Agents may save too, but only inside the Downloads
-  folder (a file name, or a path inside it; by default the page's title, never replacing a file):
+  folder (a file name, or a path inside it; by default the page's title; a name already taken gets a number):
   a path from an agent could otherwise overwrite any file Koru can reach.
 ## Feedback
 
@@ -410,12 +507,15 @@ Koru runs on macOS 15.4 or later. Stable builds run on Apple silicon and Intel M
   camera or microphone.
 - Invalid certificates are always refused; there's no way to continue anyway.
 - Agents get the same facts from `site.info`, and can only open `http` and `https` addresses.
+- The popover lists its sections plainly, separated by lines, and shows the site's permissions
+  (Ask, Allow or Block), like Settings › Websites. Clearing data says what it cleared.
 
 ## Site permissions
 
 - Sites ask before using the camera, microphone or location (location on macOS 27 and later) or
   showing notifications. Koru shows a sheet on the page: **Allow** or **Don't Allow**, with
   **Remember for this website** on by default. A choice that isn't remembered lasts until Koru quits.
+- Esc answers **Don't Allow**, as in Safari.
 - Choices belong to the profile. Settings › Websites lists the current site and every site with
   a choice, each with Ask, Allow or Block. ⌘T **Allow Camera on example.com** (`permissions.set`)
   and **Reset Permissions for This Site** (`permissions.reset`) do the same.
@@ -504,10 +604,38 @@ Koru runs on macOS 15.4 or later. Stable builds run on Apple silicon and Intel M
 - When a page can't load, Koru shows a native error page (offline, site not found, can't
   connect, timed out, invalid certificate, redirect loop, an empty error from the server)
   with Try Again. Offline pages retry by themselves when the Mac is back online.
+- The error page looks like the rest of macOS: a small line drawing (Wi-Fi with a slash, a warning
+  triangle or a torn page), a pill-shaped Try Again in the accent color with a hover and a keyboard
+  focus ring, full-strength text with Increase Contrast, and a short fade-in unless Reduce Motion
+  is on. It loads nothing from the network.
 - A page whose web process crashes reloads by itself; if it crashes 3 times in 10 minutes, Koru
   stops and says so. A tab in the background whose process ends goes to sleep instead and reloads
   when opened, so heavy sites aren't asked for the page again and again. Links to other apps (mailto:, zoommtg:...) open those apps.
 
+## On-device AI (Apple Intelligence)
+
+- ⌘T **Summarize Page**, **Translate Page** and **Ask About This Page…** use Apple's on-device
+  model (Foundation Models, macOS 26). It's free, needs no key or account, and nothing leaves the
+  Mac: the model ships with macOS and runs on its Neural Engine. Koru adds nothing to download.
+- Needs a Mac with Apple silicon and Apple Intelligence on. Otherwise the commands don't appear
+  in ⌘T, and Settings › Features says why (`ai.status` for agents).
+- The answer streams into a Liquid Glass card in the page's top corner. While the model works,
+  the card's edge glows in Apple Intelligence's colors and a line says what it's doing ("Reading
+  part 2 of 5"); new words fade in as they arrive. Stop, Copy and Close are on the card and in ⌘T
+  (`ai.stop`, `ai.copy`, `ai.close`); Esc closes it.
+- With text selected, Summarize and Translate work on the selection.
+- Long pages: the model reads about 4,000 tokens at once, so a long page is summarized part by
+  part, then the notes are combined (up to 12 parts; the card says when it stopped early).
+  Translations go part by part and stream in order. Questions get the passages that match them
+  best, plus the page's opening.
+- Ask: type a question in ⌘T ending in "?" and it's offered as **Ask About This Page**. The card
+  keeps a field for follow-ups, which continue the same conversation about that page. Without a
+  question the card opens with a field and a few starters.
+- Translate goes to your language, or to English when the page is already in yours
+  (`ai.translate language=fr` for another).
+- The card belongs to its tab: switching tabs hides it, coming back shows it, closing the tab
+  stops it. It runs only when asked; at rest it costs nothing.
+- Off in Settings › Features (`features.toggle feature=page-assistant`).
 ## HTTPS first
 
 - An `http://` address Koru loads (typed, from ⌘T, a restored tab, an agent's `tabs.open`) is tried
@@ -544,6 +672,10 @@ Koru runs on macOS 15.4 or later. Stable builds run on Apple silicon and Intel M
 - macOS delivers crash and hang diagnostics through MetricKit, usually the day after. Koru keeps
   the last 20 in its own container, with versions, the kind of failure and the call stack only:
   no addresses, titles, page content, file paths or profile names.
+- Freezes show up right away: while Koru is the active app, a background queue checks about once a
+  second that the main thread answers. One that takes half a second or more is kept as a report
+  like "Freeze 1.2 s after tabs.open" (at most 10 a launch, no call stack; macOS's own report with
+  the stack follows a day later), logged, and marked as a "Freeze" signpost for Instruments.
 - ⌘T **Show Crash Reports** (`diagnostics.list`) lists them. **Report a Crash**
   (`diagnostics.share`) opens a new GitHub issue filled in with one report, for you to read and
   submit; nothing is sent by itself. **Delete Crash Reports** (`diagnostics.clear`).

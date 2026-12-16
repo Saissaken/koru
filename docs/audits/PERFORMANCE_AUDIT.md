@@ -38,6 +38,7 @@ Status: **Fixed** (merged), **In PR** (open, named), **Planned** (next PRs), **O
 | P20 | Separate glass shapes with no `GlassEffectContainer`; behind-window material under an opaque page | GPU, energy | Low-med | Open |
 | P21 | Spinners animate in hidden tab rows; window-wide `mouseMoved` monitor | Energy | Low | Open |
 | P22 | Release binary not stripped (`xcodebuild build`, no post-processing) | Size | Low-med | Open |
+| P23 | Freezes only known a day later (MetricKit); no live detection | Main thread | Medium | Fixed (#101) |
 | P25 | Sleeping a tab lost its `sessionStorage` (Microsoft 365 signs out) and typed, unsent text | Hibernation | High (correctness) | In PR (hibernation keeps sign-ins) |
 
 ## Findings
@@ -181,6 +182,13 @@ footprint of `com.apple.WebKit.WebContent` children from the CI job (outside the
   window-wide `mouseMoved` monitor runs on every pointer move even with the sidebar visible.
 - **P22.** `release.yml` runs `xcodebuild build`, so `STRIP_INSTALLED_PRODUCT` never applies.
   The scripts (1.2 MB raw) and Sparkle (estimate 3-4 MB) are most of the bundle.
+
+### P23. Live freeze detection (medium)
+
+MetricKit delivers hang reports about a day later, so a freeze caused by a change can't be tied to
+what the person did. Fix: `MainThreadWatchdog` pings the main thread about once a second (with
+leeway, only while Koru is active); `HangDetector` turns a ping that waited 0.5 s or more into one
+report per freeze, with the command that ran before it, a log line and a "Freeze" signpost.
 
 ## What already works
 

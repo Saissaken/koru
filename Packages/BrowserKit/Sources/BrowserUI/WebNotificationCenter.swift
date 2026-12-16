@@ -34,7 +34,7 @@ final class WebNotificationCenter: NSObject {
     /// Asks macOS once to let Koru show notifications. Called when a person allows a site.
     func requestAuthorization() {
         guard deliversToSystem else { return }
-        center.requestAuthorization(options: [.alert, .sound, .badge]) { _, _ in }
+        center.requestAuthorization(options: [.alert, .sound]) { _, _ in }
     }
 
     func post(_ notification: WebNotification, profile: Profile.ID, tab: Tab.ID) {

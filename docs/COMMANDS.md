@@ -44,9 +44,23 @@ search, then other matches: tabs, commands, then history (pages not open in a ta
 match, visits and recency). Commands only appear once you type; one letter only matches the
 start of a title.
 
+A sentence of three words or more also gets an **Ask Koru** row (first when it starts like an
+order, like "close…"; otherwise second), where Apple's on-device model is available
+(`CommandIntent` in BrowserCore, `CommandAssistant` in BrowserUI). Return asks the model, which
+can pick only among about a dozen commands chosen for the sentence, names tabs in words that
+Koru turns into ids (`TabQuery`), and never writes ids itself. Every step is checked against the
+catalog. One safe step runs right away; more than one step, or any command marked
+`isDestructive` (closing tabs, clearing history or site data…), shows a preview first: Return
+runs it, Esc goes back. Then each step runs through `BrowserModel.run(_:)` like any other.
+
 A command with one required argument appears once per choice, for example
 **Work — Switch to Profile** or **Turn Off Dark Pages**. The choices come from
 `BrowserModel.commandEntries`.
+
+With **Search by meaning** on (`search.meaning`), pages that match what you typed by meaning,
+not by its words, arrive a moment later under the other lines, marked with a sparkle: at most
+three, only for two words or one of four letters or more, and never a page already listed. An open
+page shows as its tab. See [FEATURES.md](FEATURES.md#search-by-meaning).
 
 ## MCP server
 
@@ -123,7 +137,7 @@ forgotten and every request gets 404, even if `cloudflared` still runs (Control-
   **Follow** and **Stop**.
 - **Follow** (`agents.follow`) shows the agent's tab and keeps showing it as it moves. With
   several agents, it shows the one that acted last.
-- **Stop** (`agents.stop`) refuses every agent command until you **Resume**.
+- **Pause Agents** (`agents.stop`, also the bar's **Stop**) refuses every agent command until you **Resume**.
 - Agents work in the active profile, with your sign-ins, unless you give them a profile of their
   own: Settings › Agents › **Agents work in**, or ⌘T **New Profile for Agents** /
   **Agents Work in …** (`agents.profile`). There they have their own tabs, cookies and sign-ins,
@@ -202,6 +216,14 @@ forgotten and every request gets 404, even if `cloudflared` still runs (Control-
   ignore them, and system shortcuts like cmd+c don't reach the Mac.
   When the tab is zoomed with a pinch, clicks use events made in the page.
 
+### On-device AI for agents
+
+`ai.summarize`, `ai.translate` and `ai.ask` run on the agent's own tab and answer with the text;
+no card appears over the user's page. They use Apple's on-device model, so nothing is sent
+anywhere and there's no key or account; they fail with the reason (`ai.status`) on Macs that
+can't run Apple Intelligence. `ai.ask` needs `question` from agents, and an agent's questions
+never continue the user's conversation.
+
 ## Command line
 
 `koru` lives at `Koru.app/Contents/Helpers/koru`. Its source is
@@ -229,13 +251,16 @@ changes are saved on top in `Shortcuts.json` and can be reset one by one or all 
 Settings › Keyboard Shortcuts lists every command; the same changes work over MCP and the CLI:
 
 ```sh
-koru shortcuts.set command=tabs.copyLink key=cmd+shift+c
-koru shortcuts.set command=profiles.switch key=ctrl+opt+w 'arguments={"profile":"Work"}'
-koru shortcuts.set command=tabs.copyLink key=cmd+t takeOver=true   # moves ⌘T off New Tab
+koru shortcuts.set command=tabs.copyLink key=cmd+opt+c
 koru shortcuts.remove command=page.reload key=cmd+r
 koru shortcuts.reset command=page.reload
-koru shortcuts.reset                                                 # every command
 ```
+
+- A key runs its command as the user, so agents (and the `koru` CLI, which connects as one) change
+  keys only for commands they may run themselves, without `arguments`, only on free keys (no
+  `takeOver`), and can't reset every key at once (`CommandCatalog.agentShortcutRefusal`). Keys
+  with arguments, like `profiles.switch` for one profile, and taking a key from another command
+  are done in Settings › Keyboard Shortcuts.
 
 - Keys are written `ctrl+opt+shift+cmd+k`; named keys are `tab`, `return`, `space`, `escape`,
   `delete`, `forwardDelete`, arrows (`left`…), `home`, `end`, `pageUp`, `pageDown` and `f1`–`f20`.
@@ -251,10 +276,15 @@ koru shortcuts.reset                                                 # every com
 1. Add an id and a descriptor in `BuiltInCommands.swift` (or in the feature, once features
    contribute commands).
 2. Handle it in `BrowserModel+Commands.swift`, or register a handler where the UI lives.
-3. Add a row below. Add or extend a test in `CommandTests.swift` and, if it touches the page,
+3. Add a row below, or for a new area its rows in `docs/commands/<area>.md` (see
+   [commands/README.md](commands/README.md)). An area's rows live in one place: to grow an area
+   still in this table past the limit, move all its rows to its own file first. Add or extend a test in `CommandTests.swift` and, if it touches the page,
    a check in `SmokeTest.swift`.
 
 ## All commands
+
+Newer areas keep their rows in [docs/commands/](commands/), one file each; the website and
+the docs test read both.
 
 | Id | Arguments | What it does |
 |---|---|---|
@@ -264,12 +294,14 @@ koru shortcuts.reset                                                 # every com
 | `tabs.select` | `id` | Switches to a tab (agents) |
 | `tabs.close` | `id?` | Closes a tab, the current one by default |
 | `tabs.reopen` | | Reopens the last closed tab |
-| `tabs.next` | | Next tab |
-| `tabs.previous` | | Previous tab |
+| `tabs.next` | | Next tab in the sidebar (⌥⌘↓, ⇧⌘]) |
+| `tabs.previous` | | Previous tab in the sidebar (⌥⌘↑, ⇧⌘[) |
 | `tabs.copyLink` | | Copies the current address (⇧⌘C), with a "Link Copied" confirmation |
 | `tabs.editAddress` | | Opens the command bar on the current address (⌘L) |
-| `tabs.selectPosition` | `position` | Switches to tab 1–9; 9 is the last (⌘1–⌘9) |
+| `tabs.selectPosition` | `position` | Switches to tab 1–9 in the sidebar; 9 is the last (⌘1–⌘9) |
 | `tabs.move` | `id`, `index` | Moves a tab to a position in `tabs.list`; in the sidebar, drag it |
+| `tabs.recentNext` | | Previous Tab Used (⌃Tab): holding ⌃, each Tab goes further back; letting go switches |
+| `tabs.recentPrevious` | | Next Tab Used (⌃⇧Tab): the same list the other way, from the tab used longest ago |
 | `page.reload` | | Reloads the page |
 | `page.back` | | Back |
 | `page.forward` | | Forward |
@@ -305,7 +337,7 @@ koru shortcuts.reset                                                 # every com
 | `sites.setProfile` | `profile`, `site?` | A site (and its subdomains) always opens in a profile; default the current site |
 | `sites.clearProfile` | `site?` | Removes a site's profile rule; default the current site |
 | `sites.list` | | Site → profile rules as JSON (agents) |
-| `settings.open` | `pane?` | Opens Settings, optionally at `general`, `appearance`, `profiles`, `websites`, `performance`, `features`, `agents` or `updates` |
+| `settings.open` | `pane?` | Opens Settings, optionally at `general`, `appearance`, `profiles`, `websites`, `performance`, `features`, `extensions`, `agents` or `updates` |
 | `settings.searchEngine` | `engine` | `google` or `duckduckgo` |
 | `settings.hibernation` | `minutes` | Minutes before tabs sleep: 0, 5, 15, 30, 60 |
 | `settings.confirmQuit` | `enabled?` | Whether ⌘Q asks before quitting; toggles without `enabled` |
@@ -331,7 +363,7 @@ koru shortcuts.reset                                                 # every com
 | `page.press` | `key`, `ref?`, `selector?`, `text?`, `id?` | Presses a key or chord like Enter, Tab, ArrowDown or cmd+a in the focused element or the one given (agents) |
 | `agents.status` | | Whether agents are working, paused or followed, and each working agent's tab (agents) |
 | `agents.follow` | | Shows the agent's tab live; again to stop following |
-| `agents.stop` | | Pauses agents until you resume |
+| `agents.stop` | | Pause Agents: refuses agent commands until you resume |
 | `agents.resume` | | Lets agents run again |
 | `agents.connect` | `client` | Connects `claudeDesktop`, `claudeCode`, `codex` or `chatgpt` (through a tunnel, for an hour) |
 | `agents.disconnect` | | Revokes every agent and turns MCP off |
@@ -351,7 +383,7 @@ koru shortcuts.reset                                                 # every com
 | `dev.emptyCaches` | | Removes the profile's cached pages and files; cookies stay (⌥⌘E, you only) |
 | `app.feedback` | `kind?`, `text?`, `title?` | Without text, shows the feedback form; with text, opens GitHub filled in: `bug` an issue, `idea` or `other` a discussion. Agents get the address as JSON |
 | `adblock.toggleForSite` | `site?`, `enabled?` | Blocks or allows ads on a site; default the current one |
-| `adblock.status` | | Lists, rule count, current site and allowed sites (agents) |
+| `adblock.status` | | Lists, rule count, current site, `blockedOnPage` (an estimate) and allowed sites (agents) |
 | `darkPages.toggleForSite` | `site?`, `enabled?` | Draws a site dark or as it is from now on; default the current one, the opposite of now (⇧⌘D) |
 | `darkPages.resetSite` | `site?` | Forgets a site's choice, so the automatic setting decides again |
 | `darkPages.auto` | `enabled?` | Turns automatic darkening of light pages on or off |
@@ -369,6 +401,12 @@ koru shortcuts.reset                                                 # every com
 | `downloads.reveal` | `id` | Shows a download in Finder |
 | `downloads.cancel` | `id` | Stops a download in progress |
 | `downloads.clear` | | Removes ended downloads from the list; files stay. Undo for 5 seconds |
+| `reader.toggle` | | Shows the page as a clean article, or the original again (⇧⌘R) |
+| `screenshot.capture` | `mode?`, `selector?`, `x?`, `y?`, `width?`, `height?`, `id?` | PNG to the clipboard (⇧⌘2): without `mode`, drag over an area or click an element; `area` (a rectangle in CSS pixels, or what's on screen), `element` (a CSS `selector`) or `page` |
+| `screenshot.copyPage` | `id?` | PNG of the whole scrolling page to the clipboard |
+| `downloads.resume` | `id` | Starts a failed or cancelled download again, from where it stopped when possible |
+| `settings.downloadFolder` | `path?` | The folder downloads go to; without `path`, a folder panel. A typed path must be one Koru may write to |
+| `settings.askWhereToSave` | `enabled?` | Whether each download asks where to save; toggles without `enabled` |
 | `toast.undo` | | Puts back what was just cleared or closed, while the Undo toast shows (⌘Z works longer) |
 | `watch.add` | `condition?`, `url?`, `everyMinutes?` | Checks a page in the background and notifies you when the condition is met ("price below 80", "back in stock") or, without one, when it changes; in ⌘T, "Watch This Page for Changes" or type "watch price drops" |
 | `watch.list` | | Watched pages with their condition, last and next check, and whether it was met (agents) |
@@ -376,14 +414,25 @@ koru shortcuts.reset                                                 # every com
 | `watch.check` | | Checks every watched page now and answers what it found |
 | `shortcuts.show` | | Opens Settings › Keyboard Shortcuts |
 | `shortcuts.list` | | Every shortcut: command, arguments, keys, changed or default (agents) |
-| `shortcuts.set` | `command`, `key`, `arguments?`, `takeOver?` | Adds a key to a command; `takeOver` moves it from another command |
+| `shortcuts.set` | `command`, `key`, `arguments?`, `takeOver?` | Adds a key to a command; `takeOver` moves it from another command. Agents: no `arguments`, no `takeOver` |
 | `shortcuts.remove` | `command`, `key?`, `arguments?` | Removes one key, or all of a command's keys |
-| `shortcuts.reset` | `command?`, `arguments?` | Default keys again for one command, or for all |
+| `shortcuts.reset` | `command?`, `arguments?` | Default keys again for one command, or for all (all: the user only) |
 | `site.info` | `id?` | Connection security, certificate and cookie count of a tab's site; shows the site popover |
 | `site.certificate` | | Shows the current site's certificate in the system viewer |
 | `site.clearData` | | Deletes the current site's cookies and data in this profile, then reloads |
 | `cookieBanners.toggleForSite` | `site?`, `enabled?` | Rejects or leaves cookie banners on a site; default the current one |
 | `cookieBanners.status` | | Recent banners, current site and skipped sites (agents) |
+| `search.meaning` | `enabled?` | Whether ⌘T also finds pages by meaning; toggles without `enabled`. Off deletes the index |
+| `search.meaningStatus` | | Search by meaning as JSON: on or off, model, pages indexed and waiting, why indexing waits (agents) |
+| `commandBar.ask` | `text` | Does what a sentence asks, like "close all YouTube tabs", with Apple's on-device model; previews first when it can't be undone (not for agents) |
+| `settings.naturalLanguageCommands` | `enabled?` | Whether ⌘T offers to do what a sentence asks; toggles without `enabled` |
+| `ai.summarize` | `id?` | Summarizes a page, or its selected text, with Apple's on-device model; private and offline |
+| `ai.translate` | `language?`, `id?` | Translates a page or its selection on the Mac; default the user's language (English if the page is already in it) |
+| `ai.ask` | `question?`, `id?` | Answers a question from the page's text on the Mac; asking again continues the conversation. In ⌘T without a question it opens the card |
+| `ai.stop` | | Stops the answer being written |
+| `ai.copy` | | Copies the last answer (you only) |
+| `ai.close` | | Closes the answer card (you only) |
+| `ai.status` | | Whether this Mac can run the model, why not, and the answer shown (agents) |
 | `import.sources` | | Browsers on this Mac to import from (Arc, Chrome, Safari), with spaces and profiles, as JSON (you only) |
 | `import.arc` | `spacesAs?`, `signIns?` | Arc's spaces as profiles (or `spacesAs=folders`), pinned tabs with folders, open tabs, favorites, history, bookmarks and sign-ins (you only) |
 | `import.chrome` | `signIns?` | Each Chrome profile as a Koru profile with history, bookmarks and sign-ins (you only) |
@@ -393,6 +442,6 @@ koru shortcuts.reset                                                 # every com
 | `page.findNext` | | Next match of the find bar (⌘G) |
 | `page.findPrevious` | | Previous match of the find bar (⌘⇧G) |
 | `page.print` | | Prints the current page (⌘P, you only) |
-| `page.savePDF` | `path?`, `id?` | Saves the page as a PDF; without a path, a save panel. Agents write inside Downloads only |
+| `page.savePDF` | `path?`, `id?` | Saves the page as a PDF; without a path, a save panel. Agents write inside Downloads only, and never replace a file |
 | `private.open` | | ⌘⇧N: the window turns private; nothing is saved and agents can't see it (you only) |
 | `private.close` | | Leaves private browsing and discards its tabs, cookies and site data (you only) |

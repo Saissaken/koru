@@ -7,6 +7,129 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 110
+_2026-12-16_
+
+## 109
+_2026-12-16_
+
+- New: Every download comes with a Sigstore signature, so you can check it was built by Koru's release workflow (see SECURITY.md).
+
+## 107
+_2026-12-16_
+
+## 106
+_2026-12-16_
+
+- Fixed: Homebrew now checks the download of Koru against the checksum of the stable build it installs.
+
+## 102
+_2026-12-16_
+
+## 101
+_2026-12-16_
+
+- Fixed: Agents can no longer give a keyboard shortcut to a command only you may run.
+- Fixed: Agents working in their own profile search that profile's history, not yours.
+- Fixed: The address bar keeps showing the page on screen until a new one actually arrives.
+- Improved: Koru asks before a page opens another app, like Zoom or VS Code.
+- Fixed: A page can no longer make a link to another site count as one you opened yourself.
+- Improved: Downloads are marked as coming from the internet, so macOS checks them before they open.
+- Improved: Koru ignores web pages that try to start an agent connection, and asks about one app at a time.
+
+## 100
+_2026-12-16_
+
+## 99
+_2026-12-16_
+
+- Improved: Once a month the benchmarks also cover 18 more browsers, AI browsers such as Comet and privacy forks such as LibreWolf among them.
+
+## 97
+_2026-12-16_
+
+- Improved: The weekly benchmarks add nine small Mac browsers, among them Nook, Zigzag, Crest and Ardia.
+- New: Chrome extensions. Install them from the Chrome Web Store, a folder, a .zip or a .crx, and use them from ⌘T. Settings › Extensions lists them.
+- Improved: Popular extensions (uBlock Origin Lite, 1Password, Bitwarden, Dark Reader, Grammarly and more) are checked on every build. docs/EXTENSIONS.md lists them.
+
+## 96
+_2026-12-16_
+
+- Improved: The weekly benchmarks add nine small Mac browsers, among them Nook, Zigzag, Crest and Ardia.
+- New: Chrome extensions. Install them from the Chrome Web Store, a folder, a .zip or a .crx, and use them from ⌘T. Settings › Extensions lists them.
+- Improved: Popular extensions (uBlock Origin Lite, 1Password, Bitwarden, Dark Reader, Grammarly and more) are checked on every build. docs/EXTENSIONS.md lists them.
+
+## 95
+_2026-12-16_
+
+- Improved: The weekly benchmarks also time how fast each browser starts.
+- New: Koru speaks your Mac's language: Spanish, Portuguese, French, German, Italian, Japanese, Chinese, Korean, Russian and Dutch, besides English.
+
+## 93
+_2026-12-16_
+
+- New: Koru speaks your Mac's language: Spanish, Portuguese, French, German, Italian, Japanese, Chinese, Korean, Russian and Dutch, besides English.
+
+## 91
+_2026-12-16_
+
+- New: Tell ⌘T what to do in your own words, like "close all YouTube tabs". Apple Intelligence works it out on your Mac and shows you first when something can't be undone.
+- New: ⌘T finds pages by what they're about, not just their words, with Apple's on-device models. Turn it off in Settings › General.
+
+## 89
+_2026-12-16_
+
+- New: Tell ⌘T what to do in your own words, like "close all YouTube tabs". Apple Intelligence works it out on your Mac and shows you first when something can't be undone.
+- New: ⌘T finds pages by what they're about, not just their words, with Apple's on-device models. Turn it off in Settings › General.
+
+## 88
+_2026-12-16_
+
+- New: The address shows about how many ads and trackers were blocked on the page.
+- New: Resume failed or cancelled downloads, choose the download folder, and optionally pick where to save each file.
+- New: Reader mode. ⇧⌘R shows an article without clutter, in a clean layout that follows light and dark mode.
+- New: Screenshots. ⇧⌘2 copies an area, an element or the full page to the clipboard.
+
+## 87
+_2026-12-16_
+
+- New: The address shows about how many ads and trackers were blocked on the page.
+- Improved: The weekly benchmarks now compare Koru with 13 browsers, Firefox, Edge, Brave, Arc, Orion and more.
+- New: Resume failed or cancelled downloads, choose the download folder, and optionally pick where to save each file.
+- New: Reader mode. ⇧⌘R shows an article without clutter, in a clean layout that follows light and dark mode.
+- New: Screenshots. ⇧⌘2 copies an area, an element or the full page to the clipboard.
+
+## 81
+_2026-12-16_
+
+- Improved: The weekly benchmarks now compare Koru with 13 browsers, Firefox, Edge, Brave, Arc, Orion and more.
+- Improved: Commands from ⌘T say what they did, errors explain themselves instead of beeping, and error pages look like the rest of macOS.
+- Improved: Menus show only what you can do now and profiles by name, Help searches the menus, and the Dock menu opens a new tab or switches profile.
+- New: Summarize, translate and ask about any page with Apple Intelligence, on your Mac. Nothing is sent anywhere. Try ⌘T › Summarize Page.
+- New: Type a question in ⌘T, like "what does it cost?", to ask the page.
+- Improved: Settings look and read more like System Settings, with clearer labels, shortcuts grouped by area and a VoiceOver name for every button.
+
+## 79
+_2026-12-16_
+
+- Improved: Commands from ⌘T say what they did, errors explain themselves instead of beeping, and error pages look like the rest of macOS.
+- Improved: Menus show only what you can do now and profiles by name, Help searches the menus, and the Dock menu opens a new tab or switches profile.
+- New: Summarize, translate and ask about any page with Apple Intelligence, on your Mac. Nothing is sent anywhere. Try ⌘T › Summarize Page.
+- New: Type a question in ⌘T, like "what does it cost?", to ask the page.
+- Improved: The welcome screen says what Koru is: a quiet browser for Mac.
+- Improved: Settings look and read more like System Settings, with clearer labels, shortcuts grouped by area and a VoiceOver name for every button.
+- New: Stable releases come with a video tour of the app on their release page.
+
+## 77
+_2026-12-16_
+
+- New: Hold or right-click Back and Forward to jump to any earlier or later page of the tab. ⌘T "Back to…" does the same.
+- New: Point at a link and its address shows at the bottom of the page, after a moment and without flicker.
+- New: ⌘T "Play or Pause Media" and "Go to Tab Playing Sound" act on the tab you hear, not the one in front, like the media keys.
+- Improved: The welcome screen says what Koru is: a quiet browser for Mac.
+- Improved: Saving open tabs no longer pauses the browser with many tabs open: each tab's back and forward history is saved on its own, in the background.
+- New: Stable releases come with a video tour of the app on their release page.
+
 ## 75
 _2026-12-16_
 

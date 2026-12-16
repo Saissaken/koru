@@ -1,7 +1,9 @@
-// Serves dist/ under /koru, as GitHub Pages does, for the layout and Lighthouse checks.
+// Serves dist/ under /koru as GitHub Pages does (gzip for text, a 10-minute cache), for the
+// layout and Lighthouse checks. Without compression Lighthouse scores a page slower than visitors see it.
 import { createServer } from 'node:http';
-import { readFile } from 'node:fs/promises';
-import { extname, join } from 'node:path';
+import { readFile, readdir } from 'node:fs/promises';
+import { extname, join, relative } from 'node:path';
+import { gzipSync } from 'node:zlib';
 
 export const DIST = new URL('../dist/', import.meta.url).pathname;
 export const BASE = '/koru';
@@ -16,11 +18,32 @@ export function serve(port = 0) {
     path = path.slice(BASE.length) || '/';
     if (path.endsWith('/')) path += 'index.html';
     try {
-      const body = await readFile(join(DIST, path));
-      res.writeHead(200, { 'content-type': types[extname(path)] ?? 'application/octet-stream' }).end(body);
+      let body = await readFile(join(DIST, path));
+      const type = types[extname(path)] ?? 'application/octet-stream';
+      const headers = { 'content-type': type, 'cache-control': 'max-age=600' };
+      if (/text|javascript|json|xml|svg/.test(type) && /gzip/.test(req.headers['accept-encoding'] ?? '')) {
+        body = gzipSync(body);
+        headers['content-encoding'] = 'gzip';
+      }
+      res.writeHead(200, headers).end(body);
     } catch {
       res.writeHead(404).end('not found');
     }
   });
   return new Promise((resolve) => server.listen(port, '127.0.0.1', () => resolve(server)));
+}
+
+/** Every built page's path, like /koru/docs/. */
+export async function pages(dir = DIST) {
+  const out = [];
+  for (const entry of await readdir(dir, { withFileTypes: true })) {
+    const full = join(dir, entry.name);
+    if (entry.isDirectory()) out.push(...(await pages(full)));
+    // Search-console verification files (google….html) are not pages.
+    else if (entry.name === 'index.html' || (entry.name.endsWith('.html') && entry.name !== '404.html' && !entry.name.startsWith('google'))) {
+      const rel = relative(DIST, full).replace(/index\.html$/, '');
+      out.push(`${BASE}/${rel}`);
+    }
+  }
+  return out.sort();
 }
