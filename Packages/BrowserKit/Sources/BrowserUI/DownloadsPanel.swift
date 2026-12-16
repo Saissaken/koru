@@ -24,26 +24,29 @@ struct DownloadsPanel: View {
                         .help("Remove ended downloads from the list. Files stay.")
                 }
                 Button { model.showDownloads(false) } label: {
-                    Image(systemName: "xmark").font(.system(size: 10, weight: .bold))
+                    Image(systemName: "xmark")
+                        .font(.system(size: 10, weight: .bold))
+                        .frame(width: 24, height: 24)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .foregroundStyle(.secondary)
                 .help("Close")
+                .accessibilityLabel("Close Downloads")
             }
             if items.isEmpty {
-                Text("No downloads yet.")
+                Text("No downloads yet")
                     .font(.system(size: 12))
                     .foregroundStyle(.secondary)
             }
             ForEach(items) { item in
-                DownloadRow(item: item, model: model)
+                DownloadRow(item: item, model: model).transition(.row)
             }
         }
         .padding(12)
         .frame(width: 300, alignment: .leading)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(.primary.opacity(0.08)))
-        .shadow(color: .black.opacity(0.18), radius: 16, y: 6)
+        .floatingGlass(in: RoundedRectangle(cornerRadius: CornerRadius.card, style: .continuous))
+        .motion(Motion.standard, value: items.map(\.id))
         .onHover { hovering = $0 }
         .task(id: model.downloads.active.isEmpty) {
             guard model.downloads.active.isEmpty else { return }
@@ -73,6 +76,7 @@ private struct DownloadRow: View {
                 if item.isActive {
                     if let fraction = item.fraction {
                         ProgressView(value: fraction).controlSize(.small)
+                            .motion(Motion.standard, value: fraction)
                     } else {
                         ProgressView().progressViewStyle(.linear).controlSize(.small)
                     }
@@ -90,10 +94,13 @@ private struct DownloadRow: View {
         }
         .padding(.horizontal, 6)
         .padding(.vertical, 4)
-        .background(RoundedRectangle(cornerRadius: 8).fill(.primary.opacity(hovering && item.state == .finished ? 0.06 : 0)))
+        .background { RowHighlight(isSelected: false, hovering: hovering && item.state == .finished) }
         .contentShape(Rectangle())
         .onHover { hovering = $0 }
+        .motion(Motion.quick, value: hovering)
         .onTapGesture { if item.state == .finished { run(.downloadsOpen) } }
+        .accessibilityElement(children: .contain)
+        .accessibilityAction(named: Text("Open")) { if item.state == .finished { run(.downloadsOpen) } }
     }
 
     private var icon: NSImage {
@@ -121,5 +128,6 @@ private struct RowButton: View {
         .buttonStyle(.plain)
         .foregroundStyle(.secondary)
         .help(Text(help))
+        .accessibilityLabel(Text(help))
     }
 }

@@ -7,6 +7,23 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 67
+_2026-12-16_
+
+- Improved: Pages that change a lot, like web apps, run faster with the ad blocker on.
+- Improved: Nightly builds are for Apple silicon Macs only, so they ship faster. Stable builds still run on Intel Macs.
+- New: Swipe sideways with two fingers on the sidebar to switch profile; the sidebar follows your fingers. ⌥⌘→ and ⌥⌘← work too.
+- New: Drag a tab up onto your favorites to add it there.
+- Improved: Pages load faster with cookie banner rejection on: each page gets only the rules for its own site.
+- Improved: When your Mac runs low on memory, or more than 30 tabs are awake, Koru puts the least recently used tabs to sleep, and loading pages uses less battery.
+- Improved: Pages opened in a new tab start loading right away, instead of after the window redraws.
+- Improved: Clearing downloads can be undone: Undo shows for 5 seconds, and ⌘Z works too.
+- Fixed: A sign-in popup that closes itself no longer closes the whole window; Koru goes back to the page that opened it.
+- Fixed: Screen sharing works in Meet, Zoom, Teams and Discord, with macOS's own picker.
+- New: Sites that ask for a user name and password before the page (routers, intranets) show a sign-in sheet.
+- Improved: Google, Microsoft and Apple sign-in pages stay Safari when Koru presents as Chrome, so they don't call it unsafe.
+- Fixed: The Print button on web pages (tickets, boarding passes) opens the print panel.
+
 ## 63
 _2026-12-16_
 
