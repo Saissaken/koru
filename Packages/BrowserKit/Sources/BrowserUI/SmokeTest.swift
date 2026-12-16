@@ -3,6 +3,7 @@ import AppKit
 import BrowserCore
 import Foundation
 import Network
+import WebEngine
 
 /// Launch with `-SmokeTest YES` to drive the real app end to end and exit with 0 or 1.
 /// CI uses it so every change is checked in a running browser, not only compiled.
@@ -24,6 +25,7 @@ enum SmokeTest {
                 try checkWhatsNew(model: model)
                 try await checkPageTools(model: model)
                 try await checkSiteSecurity(model: model)
+                try await checkWebCompatibility(model: model)
                 say("SMOKE OK")
                 exit(0)
             } catch {
@@ -124,6 +126,7 @@ enum SmokeTest {
         try await checkSplit(model: model)
         try await checkFavoritesAndSleep(model: model)
         try await checkProfiles(model: model)
+        try await checkSiteRules(model: model)
     }
 
     /// No title bar: the window buttons sit in the sidebar's top row on either side, only that row
@@ -443,6 +446,12 @@ enum SmokeTest {
                 return controller.window?.isVisible == true && controller.navigation.pane == pane
             }
         }
+        guard let navigation = settings()?.navigation else { return try expect(false, "Settings is open") }
+        navigation.goBack()
+        try expect(navigation.pane == SettingsPane.allCases.dropLast().last, "Settings › Back returns to the previous pane")
+        navigation.goForward()
+        try expect(navigation.pane == SettingsPane.allCases.last, "Settings › Forward goes ahead again")
+        try checkSystemLook()
         guard let window = settings()?.window, let screen = window.screen ?? NSScreen.main else { return try expect(false, "Settings is open") }
         try expect(window.frame.height <= screen.visibleFrame.height, "Settings fits on the screen")
         do {
@@ -450,6 +459,13 @@ enum SmokeTest {
             try expect(false, "an unknown pane fails")
         } catch is CommandError {}
         window.close()
+    }
+
+    /// Built with the macOS 26 SDK, so a Mac on macOS 26 or later draws Liquid Glass instead of the older look.
+    private static func checkSystemLook() throws {
+        let sdk = Bundle.main.infoDictionary?["DTSDKName"] as? String ?? ""
+        let major = Int(sdk.drop(while: { !$0.isNumber }).prefix(while: \.isNumber)) ?? 0
+        try expect(major >= 26, "built with the macOS 26 SDK or later (found \(sdk.isEmpty ? "none" : sdk))")
     }
 
     private static func checkWhatsNew(model: BrowserModel) throws {
@@ -572,6 +588,39 @@ enum SmokeTest {
         try expect(model.profiles.profile(imported.id) == nil && model.profiles.profiles.count == 2, "deleting a profile removes it")
     }
 
+    /// Sites that always open in one profile: typed or opened addresses, and clicked links.
+    private static func checkSiteRules(model: BrowserModel) async throws {
+        let before = model.activeProfile.id
+        model.switchProfile(position: 0)
+        let personal = model.activeProfile.id
+        guard let work = model.profiles.profiles.first(where: { $0.id != personal }) else { return try expect(false, "a second profile for site rules") }
+
+        try await model.run(CommandInvocation(.sitesSetProfile, ["profile": .string(work.name), "site": .string("www.example.org")]))
+        let list = try await model.run(CommandInvocation(.sitesList)).text
+        try expect(list.contains("\"example.org\"") && list.contains(work.id.uuidString), "sites.list shows the new rule")
+        model.openInNewTab(URL(string: "https://example.org/")!)
+        try expect(model.activeProfile.id == work.id && model.tabs.selected?.url?.host == "example.org", "a site with a rule opens in its profile")
+
+        model.switchProfile(to: personal)
+        model.go(to: "example.com")
+        try await waitUntil("example.com loads in the first profile") {
+            model.tabs.selected?.displayTitle == "Example Domain" && model.selectedPage?.state.isLoading == false
+        }
+        try expect(model.suggestions(for: "always open").contains { $0.id.hasPrefix("command:sites.setProfile") }, "⌘T offers Always Open Site in Profile")
+        try await model.run(CommandInvocation(.sitesSetProfile, ["profile": .string(work.id.uuidString), "site": .string("iana.org")]))
+        _ = try await model.selectedPage?.webView.evaluateJavaScript("document.querySelector('a').click(); true")
+        try await waitUntil("a clicked link to a site with a rule opens in its profile") {
+            model.activeProfile.id == work.id && model.tabs.selected?.url?.host?.hasSuffix("iana.org") == true
+        }
+        model.switchProfile(to: personal)
+        try expect(model.tabs.selected?.url?.host == "example.com", "the page with the link stays where it was")
+
+        try await model.run(CommandInvocation(.sitesClearProfile, ["site": .string("example.org")]))
+        try await model.run(CommandInvocation(.sitesClearProfile, ["site": .string("iana.org")]))
+        try expect(model.siteRules.rules.isEmpty, "sites.clearProfile removes rules")
+        model.switchProfile(to: before)
+    }
+
     /// Types into the command bar and presses Enter on the first suggestion, as a person would.
     private static func perform(_ model: BrowserModel, _ text: String, expecting kind: String) throws {
         guard let first = model.suggestions(for: text).first else { return try expect(false, "suggestions for \(text)") }
@@ -619,7 +668,75 @@ enum SmokeTest {
         }
     }
 
+    /// Safari's user agent by default, Chrome on one site, native error pages, and Back after a nap.
+    private static func checkWebCompatibility(model: BrowserModel) async throws {
+        func userAgent(_ id: Tab.ID) async -> String {
+            await withCheckedContinuation { (continuation: CheckedContinuation<String, Never>) in
+                model.page(for: id).webView.evaluateJavaScript("navigator.userAgent") { result, _ in
+                    continuation.resume(returning: result as? String ?? "")
+                }
+            }
+        }
+        model.openInNewTab(URL(string: "https://example.com/")!)
+        guard let id = model.tabs.selectedID else { return try expect(false, "a tab opens") }
+        try await waitUntil("example.com loads") { model.state(of: id)?.title == "Example Domain" && model.state(of: id)?.isLoading == false }
+        let safari = await userAgent(id)
+        try expect(safari.hasSuffix("Version/\(WebEngine.safariVersion) Safari/605.1.15"), "sites see this Mac's Safari: \(safari)")
+
+        // FairPlay (Netflix, Spotify) through EME. Reported, not required: CI Macs are virtual machines.
+        let fairPlay = await withCheckedContinuation { (continuation: CheckedContinuation<String, Never>) in
+            let script = """
+            try {
+              await navigator.requestMediaKeySystemAccess('com.apple.fps', [{ initDataTypes: ['sinf', 'skd'],
+                videoCapabilities: [{ contentType: 'video/mp4; codecs="avc1.42E01E"' }] }]);
+              return 'available';
+            } catch (error) { return 'unavailable: ' + error.name; }
+            """
+            model.page(for: id).webView.callAsyncJavaScript(script, arguments: [:], in: nil, in: .page) { result in
+                continuation.resume(returning: (try? result.get()) as? String ?? "no answer")
+            }
+        }
+        say("  · FairPlay DRM (com.apple.fps): \(fairPlay)")
+
+        try await model.run(CommandInvocation(.userAgentSetForSite, ["identity": .string("chrome")]))
+        try await waitUntil("presenting as Chrome reloads the page") { model.state(of: id)?.isLoading == false && model.state(of: id)?.title == "Example Domain" }
+        try await Task.sleep(for: .milliseconds(500))
+        let chrome = await userAgent(id)
+        try expect(chrome.contains("Chrome/") && !chrome.contains("Version/"), "userAgent.setForSite presents as Chrome on the site: \(chrome)")
+        let status = try await model.run(CommandInvocation(.userAgentStatus)).text
+        try expect(status.contains("\"currentIdentity\" : \"chrome\"") && status.contains("example.com"), "userAgent.status shows the site's choice")
+        try expect(model.suggestions(for: "present as").contains { $0.id.hasPrefix("command:userAgent.") }, "⌘T finds Present As")
+        try await model.run(CommandInvocation(.userAgentSetForSite, ["identity": .string("default"), "site": .string("example.com")]))
+        try expect(model.settings.userAgents.sites.isEmpty, "default removes the site's choice")
+
+        // Back history survives the tab going to sleep.
+        try await waitUntil("the page settles") { model.state(of: id)?.isLoading == false }
+        model.go(to: "https://example.com/?second")
+        try await waitUntil("a second page loads, Back is possible") { model.state(of: id)?.canGoBack == true && model.state(of: id)?.isLoading == false }
+        // .invalid never resolves (RFC 2606), so this fails fast and the same everywhere.
+        model.openInNewTab(URL(string: "https://koru-smoke-test.invalid/")!)
+        guard let failing = model.tabs.selectedID else { return try expect(false, "a tab opens") }
+        try await waitUntil("a site that doesn't exist shows an error page", timeout: .seconds(60)) { model.state(of: failing)?.failure != nil }
+        let failure = model.state(of: failing)?.failure ?? ""
+        try expect(failure == "hostNotFound", "the error page says the site wasn't found (\(failure))")
+        try expect(model.state(of: failing)?.url?.host == "koru-smoke-test.invalid", "the error page keeps the address that failed")
+        model.page(for: failing).reload()
+        try await waitUntil("Try Again shows the error again, still on the address", timeout: .seconds(60)) {
+            model.state(of: failing)?.failure == "hostNotFound" && model.state(of: failing)?.isLoading == false
+        }
+
+
+        await model.hibernateIdleTabs(now: Date().addingTimeInterval(24 * 3600))
+        try expect(!model.isAwake(id), "the first tab went to sleep")
+        model.select(id)
+        try await waitUntil("after waking, Back still works") { model.state(of: id)?.canGoBack == true && model.state(of: id)?.isLoading == false }
+        try expect(model.state(of: id)?.url?.query == "second", "it wakes on the page it was on")
+        model.close(failing)
+        model.close(id)
+    }
+
     private static func expect(_ condition: Bool, _ what: String) throws {
+
         say(condition ? "  ✓ \(what)" : "  ✗ \(what)")
         if !condition { throw Failure(description: what) }
     }

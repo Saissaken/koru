@@ -60,13 +60,11 @@ struct CommandBarView: View {
                             .onHover { if $0 { selection = index } }
                     }
                 }
-                .padding(6)
+                .padding(8)
             }
         }
         .frame(width: 620)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(.primary.opacity(0.08)))
-        .shadow(color: .black.opacity(0.25), radius: 30, y: 12)
+        .floatingGlass(in: RoundedRectangle(cornerRadius: CornerRadius.floatingPanel, style: .continuous))
         .onAppear {
             text = state.initialText
             focused = true
@@ -118,7 +116,7 @@ private struct SuggestionRow: View {
         .font(.system(size: 14))
         .padding(.horizontal, 10)
         .frame(height: subtitle == nil ? 34 : 42)
-        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(.primary.opacity(isSelected ? 0.09 : 0)))
+        .background(RoundedRectangle(cornerRadius: CornerRadius.row, style: .continuous).fill(.primary.opacity(isSelected ? 0.1 : 0)))
         .contentShape(Rectangle())
     }
 

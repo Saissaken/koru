@@ -126,6 +126,9 @@ extension BrowserModel {
                 updateProfile(profiles.activeID) { $0.name = name }
             }
             return try .json(profileInfo(activeProfile))
+        // Sites that always open in a profile
+        case .sitesSetProfile, .sitesClearProfile, .sitesList:
+            return try runSiteRuleCommand(invocation)
         // Settings
         case .settingsSearchEngine:
             let key = invocation.string("engine") ?? ""
@@ -180,6 +183,9 @@ extension BrowserModel {
         // App
         case .appWhatsNew:
             return showWhatsNew()
+        // Web compatibility
+        case .userAgentStatus, .userAgentSet, .userAgentSetForSite:
+            return try await runUserAgent(invocation)
         // Downloads
         case .downloadsShow, .downloadsList, .downloadsStart, .downloadsOpen, .downloadsReveal, .downloadsCancel, .downloadsClear:
             return try await runDownloads(invocation)
@@ -208,6 +214,14 @@ extension BrowserModel {
             case .profilesSwitch:
                 profiles.profiles.filter { $0.id != profiles.activeID }
                     .map { CommandChoice(.string($0.id.uuidString), title: $0.name) }
+            case .sitesSetProfile:
+                if let url = tabs.selected?.url, let site = SiteProfileRules.site(for: url) {
+                    profiles.profiles.filter { siteRules.rule(forSite: site)?.profileID != $0.id }.map {
+                        CommandChoice(.string($0.id.uuidString), title: String(localized: "Always Open \(site) in \($0.name)"), keywords: [$0.name])
+                    }
+                } else {
+                    []
+                }
             case .favoritesOpen:
                 favorites.map { CommandChoice(.string($0.id.uuidString), title: $0.title, keywords: [$0.url.host ?? ""]) }
             case .featuresToggle:
@@ -227,7 +241,10 @@ extension BrowserModel {
                 }
             case .agentsProfile:
                 agentProfileChoices
+            case .userAgentSet, .userAgentSetForSite:
+                userAgentChoices(for: descriptor.id)
             case .agentsConnect:
+
                 AgentClientKind.allCases.map { CommandChoice(.string($0.rawValue), title: String(localized: "Connect \($0.displayName)")) }
             case .updatesChannel:
                 UpdateChannel.allCases.filter { $0 != settings.updateChannel }.map { channel in

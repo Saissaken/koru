@@ -52,9 +52,3 @@ extension PageController {
         return true
     }
 }
-
-extension PageController {
-    @objc public func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: any Error) {
-        noteCertificateFailure(error)
-    }
-}
