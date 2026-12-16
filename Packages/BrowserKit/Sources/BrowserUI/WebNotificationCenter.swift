@@ -1,7 +1,7 @@
 import AppKit
 import BrowserCore
 import Foundation
-import UserNotifications
+@preconcurrency import UserNotifications
 import WebEngine
 
 /// Shows websites' notifications as macOS notifications, grouped by site, and brings their tab
@@ -60,8 +60,11 @@ final class WebNotificationCenter: NSObject {
     /// Whether macOS lets Koru show notifications, for Settings.
     func systemAllows() async -> Bool? {
         guard deliversToSystem else { return nil }
-        let settings = await center.notificationSettings()
-        switch settings.authorizationStatus {
+        let center = center
+        let status = await withCheckedContinuation { (continuation: CheckedContinuation<UNAuthorizationStatus, Never>) in
+            center.getNotificationSettings { settings in continuation.resume(returning: settings.authorizationStatus) }
+        }
+        switch status {
         case .authorized, .provisional: return true
         case .denied: return false
         default: return nil
