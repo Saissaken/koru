@@ -59,6 +59,12 @@ jobs:
           grep -q "BUILD SUCCEEDED" build.log
       - name: Package
         run: |
+          PLIST=build/Build/Products/Release/Koru.app/Contents/Info.plist
+          BUILT=$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$PLIST")
+          if [[ "$BUILT" != "${{ github.run_number }}" ]]; then
+            echo "::error::CFBundleVersion is $BUILT, expected ${{ github.run_number }}. Sparkle would offer the same update forever."
+            exit 1
+          fi
           scripts/sign-adhoc.sh build/Build/Products/Release/Koru.app
           ditto -c -k --keepParent build/Build/Products/Release/Koru.app Koru.zip
           cp Koru.zip "Koru-${{ github.run_number }}.zip"

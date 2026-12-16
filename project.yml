@@ -32,6 +32,8 @@ targets:
       properties:
         CFBundleDisplayName: Koru
         CFBundleName: Koru
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         LSApplicationCategoryType: public.app-category.productivity
         LSMinimumSystemVersion: "15.4"
         NSPrincipalClass: NSApplication
