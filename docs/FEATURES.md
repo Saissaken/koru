@@ -177,6 +177,9 @@ Every feature is also a set of [commands](COMMANDS.md).
   Those tabs, and the popups they open, run at full speed while off screen; your own background
   tabs stay throttled by WebKit to save battery.
 - **Follow** shows what the agent does, live. **Stop** pauses it until you resume.
+- **Several agents at once.** Each connection gets its own tab, so Claude Code and Codex (or two
+  Claude Code windows) work side by side without stepping on each other. The line above the
+  profiles says "2 agents working"; **Follow** shows the one that acted last; **Stop** pauses all.
 - **Agent profile.** Settings › Agents › **Agents work in** (or ⌘T **New Profile for Agents**)
   gives agents a profile of their own: their tabs, cookies and sign-ins stay there, and yours
   stay out of reach. It keeps a ✦ in the profile switcher; **Follow** switches to it. Default:

@@ -115,9 +115,14 @@ forgotten and every request gets 404, even if `cloudflared` still runs (Control-
 
 - An agent's `tabs.open` opens a **background tab**. Your selected tab never changes.
 - Without a tab id, agent commands act on the agent's own tab (`agents.status` shows it), not yours.
+- **Several agents at once.** Each connection is its own agent with its own tab: two Claude Code
+  windows, or Claude and Codex, can work side by side without moving each other. Each `koru`
+  command is a connection of its own, so a new connection starts on the last tab its app used.
+  `agents.status` lists every agent working (`agents`: app, tab, last command), latest first.
 - Agent tabs have a ✦ in the sidebar. While an agent works, a line above the profiles shows
   **Follow** and **Stop**.
-- **Follow** (`agents.follow`) shows the agent's tab and keeps showing it as it moves.
+- **Follow** (`agents.follow`) shows the agent's tab and keeps showing it as it moves. With
+  several agents, it shows the one that acted last.
 - **Stop** (`agents.stop`) refuses every agent command until you **Resume**.
 - Agents work in the active profile, with your sign-ins, unless you give them a profile of their
   own: Settings › Agents › **Agents work in**, or ⌘T **New Profile for Agents** /
@@ -272,7 +277,7 @@ koru shortcuts.reset                                                 # every com
 | `page.type` | `text`, `ref?`, `selector?`, `field?`, `clear?`, `submit?`, `trusted?`, `id?` | Types into a field, with the Mac's text input where it can; picks an option in a select box (agents) |
 | `page.scroll` | `direction?`, `amount?`, `ref?`, `selector?`, `id?` | Scrolls the page, or inside or to an element (agents) |
 | `page.screenshot` | `id?` | JPEG of what the tab shows, without bringing it to the front (agents) |
-| `agents.status` | | Whether an agent is working, paused or followed (agents) |
+| `agents.status` | | Whether agents are working, paused or followed, and each working agent's tab (agents) |
 | `agents.follow` | | Shows the agent's tab live; again to stop following |
 | `agents.stop` | | Pauses agents until you resume |
 | `agents.resume` | | Lets agents run again |
