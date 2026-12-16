@@ -110,7 +110,10 @@ extension BrowserModel {
             return try .json(session.history.search(invocation.string("query") ?? "", limit: limit))
         case .historyClear:
             session.clearHistory()
+            FaviconStore.shared.clear()
             return CommandResult(String(localized: "History cleared."))
+        case .privacyClearWebsiteData:
+            return try await clearWebsiteData(site: invocation.string("site"))
         // Window
         case .sidebarToggle:
             settings.isSidebarVisible.toggle()
@@ -246,6 +249,9 @@ extension BrowserModel {
             try showCertificate()
         case .siteClearData:
             return CommandResult(try await clearSiteData())
+        // Import from other browsers
+        case .importSources, .importArc, .importChrome, .importSafari:
+            return try await runImportCommand(invocation, from: source)
         // Help
         case .commandsList:
             return try .json(commands.descriptors.map(CommandInfo.init))

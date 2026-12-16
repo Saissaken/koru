@@ -1,4 +1,5 @@
 import BrowserCore
+import FeatureKit
 import SwiftUI
 
 /// Which pane Settings shows and what its search field holds. Kept by the window so
@@ -218,12 +219,18 @@ private struct SettingsPaneView: View {
                         Text(feature.displayName)
                         Text(feature.summary)
                     }
+                    ForEach(feature.settingsToggles) { toggle in
+                        FeatureToggleRow(model: model, toggle: toggle)
+                            .padding(.leading, 20)
+                            .disabled(!model.isEnabled(feature))
+                    }
                 }
             } footer: {
                 Footer("Changes apply to pages you load next.")
             }
         case .websites:
             WebsitesSettingsSection(model: model)
+            WebsiteDataSection(model: model)
         case .agents:
             AgentSettingsSection(model: model)
             SharedSignInsSection(model: model)
@@ -286,7 +293,7 @@ extension SettingsPane {
         case .appearance: String(localized: "Place the sidebar and choose when it shows.")
         case .shortcuts: String(localized: "Give any command the keys you like, or take keys away.")
         case .profiles: String(localized: "Keep work and personal browsing apart, each with its own sign-ins and tabs.")
-        case .websites: String(localized: "Choose which sites may use your camera, microphone, location and notifications.")
+        case .websites: String(localized: "Choose which sites may use your camera, microphone, location and notifications, and clear what they stored.")
         case .performance: String(localized: "Let tabs you aren't using sleep to save memory and battery.")
         case .features: String(localized: "Turn optional parts of Koru on or off.")
         case .agents: String(localized: "Let AI apps browse for you in the background, with your sign-ins.")
@@ -484,5 +491,29 @@ private struct RemoteAccessRow: View {
                     .foregroundStyle(.secondary)
             }
         }
+    }
+}
+
+/// A feature's own choice under its toggle. It runs the feature's command, so the change is a command too.
+private struct FeatureToggleRow: View {
+    let model: BrowserModel
+    let toggle: FeatureToggle
+    @State private var isOn: Bool
+
+    init(model: BrowserModel, toggle: FeatureToggle) {
+        self.model = model
+        self.toggle = toggle
+        _isOn = State(initialValue: toggle.isOn())
+    }
+
+    var body: some View {
+        Toggle(isOn: Binding(get: { isOn }, set: { value in
+            isOn = value
+            model.perform(CommandInvocation(toggle.command, ["enabled": .boolean(value)]))
+        })) {
+            Text(toggle.title)
+            Text(toggle.summary)
+        }
+        .onAppear { isOn = toggle.isOn() }
     }
 }

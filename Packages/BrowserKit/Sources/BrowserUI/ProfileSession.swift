@@ -136,6 +136,14 @@ public final class ProfileSession {
         return webView
     }
 
+    /// Reloads the open pages whose host passes `matches`, after their site data was cleared.
+    func reloadPages(where matches: (String) -> Bool) {
+        for page in pages.values {
+            guard let host = page.webView.url?.host?.lowercased(), matches(host) else { continue }
+            page.webView.reload()
+        }
+    }
+
     // MARK: History
 
     func clearHistory() {
@@ -250,6 +258,8 @@ public final class ProfileSession {
     }
 
     var awakeCount: Int { pages.count }
+    /// Pages that are loaded, not asleep.
+    var awakePages: [PageController] { Array(pages.values) }
     func isAwake(_ id: Tab.ID) -> Bool { pages[id] != nil }
 
     // MARK: Permissions

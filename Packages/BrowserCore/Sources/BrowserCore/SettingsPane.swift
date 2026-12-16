@@ -51,7 +51,7 @@ public enum SettingsPane: String, CaseIterable, Identifiable, Sendable {
         case .appearance: ["sidebar", "left", "right", "layout"]
         case .shortcuts: ["keyboard", "keys", "hotkeys", "bindings", "command", "customize"]
         case .profiles: ["profile", "work", "personal", "accounts", "sign-ins", "cookies", "sites", "always open", "rules"]
-        case .websites: ["permissions", "camera", "microphone", "location", "notifications", "privacy", "sites"]
+        case .websites: ["permissions", "camera", "microphone", "location", "notifications", "privacy", "sites", "cookies", "website data", "clear", "cache"]
         case .performance: ["sleep", "hibernate", "memory", "tabs", "battery"]
         case .features: ["extensions", "dark pages", "optional", "modules"]
         case .agents: ["ai", "mcp", "claude", "codex", "chatgpt", "connect", "revoke", "pause"]

@@ -212,11 +212,11 @@ public final class PageController: NSObject {
         }
     }
 
-    /// Runs a script in the page's own world and returns its result as text. For page features
+    /// Runs a script in the page's own world, or another one, and returns its result as text. For page features
     /// like notifications, which must talk to the page's scripts, and for tests.
-    public func pageValue(_ script: String, arguments: [String: String] = [:]) async -> String? {
+    public func pageValue(_ script: String, arguments: [String: String] = [:], in world: WKContentWorld = .page) async -> String? {
         await withCheckedContinuation { (continuation: CheckedContinuation<String?, Never>) in
-            webView.callAsyncJavaScript(script, arguments: arguments, in: nil, in: .page) { result in
+            webView.callAsyncJavaScript(script, arguments: arguments, in: nil, in: world) { result in
                 MainActor.assumeIsolated {
                     switch result {
                     case .success(let value): continuation.resume(returning: value is NSNull ? nil : "\(value)")
@@ -478,6 +478,14 @@ extension PageController: WKNavigationDelegate {
         // Links to other apps open those apps, instead of an error. Only when the person clicked.
         if let scheme = url.scheme?.lowercased(), !webSchemes.contains(scheme) {
             if navigationAction.navigationType == .linkActivated { NSWorkspace.shared.open(url) }
+            return .cancel
+        }
+        // Tracking parameters (fbclid, gclid, utm_...) come off before the page loads.
+        if (navigationAction.request.httpMethod ?? "GET") == "GET", navigationAction.navigationType != .backForward,
+           let clean = LinkTracking.stripped(url) {
+            var request = navigationAction.request
+            request.url = clean
+            webView.load(request)
             return .cancel
         }
         // Present as the browser chosen for this site. The user agent is part of the request,

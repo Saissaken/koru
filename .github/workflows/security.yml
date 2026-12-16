@@ -8,7 +8,14 @@ on:
   schedule:
     - cron: '41 6 * * *'     # daily: new advisories and rules apply to unchanged code too
     - cron: '7 7 * * 1'      # Mondays: also CodeQL for Swift, which needs a macOS build
+  # The merge bot starts this on main after every batch; that run stays on Linux. CodeQL for
+  # Swift takes a macOS runner for about 20 minutes, so it runs only when asked for.
   workflow_dispatch:
+    inputs:
+      swift:
+        description: 'Also run CodeQL for Swift (macOS, about 20 minutes)'
+        type: boolean
+        default: false
 
 concurrency:
   group: security-${{ github.ref }}-${{ github.event_name }}
@@ -39,6 +46,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: Entitlements, contacted hosts, plain http, tracking SDKs, ATS
         run: python3 scripts/privacy-check.py
+      - name: Everything in English (no Spanish in code, docs or test data)
+        run: python3 -I scripts/english-check.py
 
   dependencies:
     name: Dependency review
@@ -76,8 +85,8 @@ jobs:
 
   codeql-swift:
     name: CodeQL (Swift)
-    # A macOS build takes minutes, so weekly and on demand rather than on every push.
-    if: github.event.schedule == '7 7 * * 1' || github.event_name == 'workflow_dispatch'
+    # A macOS build takes minutes, so weekly and on demand (Run workflow › Swift) only.
+    if: github.event.schedule == '7 7 * * 1' || (github.event_name == 'workflow_dispatch' && inputs.swift)
     runs-on: macos-26
     timeout-minutes: 45
     permissions:
@@ -85,14 +94,18 @@ jobs:
       security-events: write
     steps:
       - uses: actions/checkout@v4
+      # Before CodeQL's init: after it, every process runs under its x86 tracer, and Homebrew
+      # refuses to install under Rosetta in the ARM prefix.
+      - name: Generate the project
+        run: |
+          HOMEBREW_NO_AUTO_UPDATE=1 brew install xcodegen
+          xcodegen generate
       - uses: github/codeql-action/init@v4
         with:
           languages: swift
           build-mode: manual
       - name: Build
         run: |
-          brew install xcodegen
-          xcodegen generate
           xcodebuild build -project Koru.xcodeproj -scheme Koru -configuration Debug \
             -destination 'platform=macOS' -derivedDataPath build -skipPackagePluginValidation \
             CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO | tail -5

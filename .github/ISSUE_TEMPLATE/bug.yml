@@ -1,0 +1,45 @@
+name: Bug report
+description: Something in Koru isn't working. ⌘T "Send Feedback" fills this in for you.
+title: ""
+labels: ["bug", "needs triage"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you saw and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to make it happen again
+      description: Optional, but it helps a lot. A site where it happens is useful too, if you're happy to share it.
+      placeholder: |
+        1. Open …
+        2. Click …
+    validations:
+      required: false
+  - type: textarea
+    id: screenshot
+    attributes:
+      label: Screenshot
+      description: Optional. Paste or drag an image here.
+    validations:
+      required: false
+  - type: input
+    id: version
+    attributes:
+      label: Koru version
+      description: Koru › About Koru. Send Feedback fills it in.
+      placeholder: Koru 33 (nightly)
+    validations:
+      required: true
+  - type: input
+    id: macos
+    attributes:
+      label: macOS version
+      description: Apple menu › About This Mac. Send Feedback fills it in.
+      placeholder: macOS 26.1
+    validations:
+      required: true
