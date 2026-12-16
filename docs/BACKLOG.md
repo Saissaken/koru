@@ -151,7 +151,7 @@ together.
 3. **Folders in the sidebar.** Collapsible folders of tabs; drag tabs in and out
    (`folders.create`, `folders.rename`, `folders.delete`, `tabs.moveToFolder`).
 4. **Search shortcuts in ⌘T.** "yt cats" searches YouTube, "gh koru" GitHub. Common ones built
-   in; add, edit or remove your own in Settings (`searchShortcuts.add`, `searchShortcuts.remove`).
+   in; add, edit or remove your own in Settings (`searchShortcuts.add`, `searchShortcuts.remove`). Done.
 5. **Import from Arc, Chrome and Safari.** Favorites, history and cookies, so you stay signed in;
    macOS asks before Koru reads another browser's data (`import.fromBrowser`).
 6. **Screenshots.** ⇧⌘2: an area, one element, or the whole page (even what's scrolled off), to

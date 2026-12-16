@@ -322,7 +322,7 @@ private struct SuggestionRow: View {
     private var symbol: String {
         switch suggestion {
         case .open: "globe"
-        case .search: "magnifyingglass"
+        case .search, .searchSite: "magnifyingglass"
         case .switchToTab: "square.on.square"
         case .history: "clock"
         case .related: "sparkle"
@@ -335,7 +335,7 @@ private struct SuggestionRow: View {
     private var title: String {
         switch suggestion {
         case .open(let url): AddressInput.display(url)
-        case .search(let query): query
+        case .search(let query), .searchSite(_, let query): query
         case .switchToTab(_, let title, let url), .reopenTab(_, let title, let url): title.isEmpty ? (url.map(AddressInput.display) ?? "") : title
         case .history(let url, let title), .related(let url, let title, _): title.isEmpty ? AddressInput.display(url) : title
         case .ask(let text): "“\(text)”"
@@ -353,6 +353,7 @@ private struct SuggestionRow: View {
         case .related(let url, _, _): String(localized: "Related · \(AddressInput.display(url))")
         case .reopenTab(_, _, let url): url.map { String(localized: "Closed · \(AddressInput.display($0))") } ?? String(localized: "Closed")
         case .ask: String(localized: "Ask Koru · Apple Intelligence")
+        case .searchSite(let shortcut, _): String(localized: "\(shortcut.keyword) · \(shortcut.name)")
         case .command(let entry) where entry.choiceTitle != nil: String(localized: String.LocalizationValue(entry.descriptor.title))
         default: nil
         }
@@ -362,6 +363,7 @@ private struct SuggestionRow: View {
         switch suggestion {
         case .open: String(localized: "Open")
         case .search: String(localized: "Search \(searchEngine)")
+        case .searchSite(let shortcut, _): String(localized: "Search \(shortcut.name)")
         case .switchToTab: String(localized: "Switch to Tab")
         case .reopenTab: String(localized: "Reopen")
         case .history: String(localized: "Open")

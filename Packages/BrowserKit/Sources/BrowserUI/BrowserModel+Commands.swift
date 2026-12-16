@@ -212,6 +212,8 @@ extension BrowserModel {
                 throw CommandError.invalidValue("search engine", key)
             }
             settings.searchEngine = engine
+        case .searchShortcutsAdd, .searchShortcutsRemove, .searchShortcutsList:
+            return try await runSearchShortcut(invocation, from: source)
         case .settingsHibernation:
             let minutes = invocation.integer("minutes") ?? -1
             guard Hibernation.choices.contains(minutes) else { throw CommandError.invalidValue("number of minutes", String(minutes)) }
@@ -411,6 +413,8 @@ extension BrowserModel {
             historyChoices
         case .watchRemove:
             watchChoices
+        case .searchShortcutsRemove:
+            searchShortcutChoices
         default:
             features.first { $0.commandIDs.contains(descriptor.id) }?.commandChoices(for: descriptor.id) ?? []
         }
@@ -426,7 +430,7 @@ extension BrowserModel {
     }
 
     private func openText(_ text: String, inNewTab: Bool) throws {
-        guard let url = AddressInput.url(for: text, searchEngine: settings.searchEngine) else {
+        guard let url = settings.searchShortcuts.url(for: text) ?? AddressInput.url(for: text, searchEngine: settings.searchEngine) else {
             throw CommandError.invalidValue("address or search", text)
         }
         commandBar = nil

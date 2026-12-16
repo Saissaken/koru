@@ -6,3 +6,10 @@ google.com          # search engine choice (only your search, when you press Ret
 duckduckgo.com      # search engine choice
 raw.githubusercontent.com  # Sparkle update feed (appcast branch of this repository)
 googleusercontent.com  # Chrome Web Store packages: the store's download address redirects here
+youtube.com         # built-in search shortcut "yt" (only your search, when you press Return)
+wikipedia.org       # built-in search shortcut "wiki" (only your search, when you press Return)
+amazon.com          # built-in search shortcut "amazon" (only your search, when you press Return)
+reddit.com          # built-in search shortcut "reddit" (only your search, when you press Return)
+imdb.com            # built-in search shortcut "imdb" (only your search, when you press Return)
+mozilla.org         # built-in search shortcut "mdn" (only your search, when you press Return)
+npmjs.com           # built-in search shortcut "npm" (only your search, when you press Return)
