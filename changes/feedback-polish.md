@@ -1,1 +1,0 @@
-- Improved: Commands from ⌘T say what they did, errors explain themselves instead of beeping, and error pages look like the rest of macOS.

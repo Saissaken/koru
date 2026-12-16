@@ -1,1 +1,0 @@
-- Improved: Menus show only what you can do now and profiles by name, Help searches the menus, and the Dock menu opens a new tab or switches profile.
