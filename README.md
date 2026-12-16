@@ -11,6 +11,14 @@ A fast, light, minimal browser for Mac. Native Swift on the WebKit that ships wi
 - **Private.** No account, no telemetry.
 - **Small core, optional features.** See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
+## Install
+
+```sh
+brew tap saissaken/mac-browser https://github.com/Saissaken/mac-browser
+brew install --cask mac-browser          # stable
+brew install --cask mac-browser@nightly  # every change on main
+```
+
 ## Build
 
 Requires macOS 15.4+, Xcode 16.3+ and [XcodeGen](https://github.com/yonaskolb/XcodeGen).
