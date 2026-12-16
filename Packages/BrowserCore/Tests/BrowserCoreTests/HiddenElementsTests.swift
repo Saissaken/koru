@@ -63,7 +63,7 @@ import Testing
     }
 
     @Test func readsThePagesAnswers() throws {
-        #expect(try HiddenElementAnswer(#"{"ok":true,"selector":"#ad"}"#) == .picked(selector: "#ad"))
+        #expect(try HiddenElementAnswer(##"{"ok":true,"selector":"#ad"}"##) == .picked(selector: "#ad"))
         #expect(try HiddenElementAnswer(#"{"ok":true,"count":3}"#) == .matched(count: 3))
         #expect(try HiddenElementAnswer(#"{"ok":false,"cancelled":true}"#) == .cancelled)
         #expect(throws: CommandError.unavailable("That isn't a valid CSS selector.")) {
