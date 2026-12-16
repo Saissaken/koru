@@ -9,11 +9,6 @@ on:
     - cron: '41 6 * * *'     # daily: new advisories and rules apply to unchanged code too
     - cron: '7 7 * * 1'      # Mondays: also CodeQL for Swift, which needs a macOS build
   workflow_dispatch:
-    inputs:
-      codeql_swift:
-        description: Also run CodeQL for Swift (a macOS build, about 20 minutes)
-        type: boolean
-        default: false
 
 concurrency:
   group: security-${{ github.ref }}-${{ github.event_name }}
@@ -82,8 +77,7 @@ jobs:
   codeql-swift:
     name: CodeQL (Swift)
     # A macOS build takes minutes, so weekly and on demand rather than on every push.
-    # Not on every dispatch: the merge bot dispatches this workflow on main after each batch.
-    if: github.event.schedule == '7 7 * * 1' || inputs.codeql_swift
+    if: github.event.schedule == '7 7 * * 1' || github.event_name == 'workflow_dispatch'
     runs-on: macos-26
     timeout-minutes: 45
     permissions:
@@ -91,17 +85,14 @@ jobs:
       security-events: write
     steps:
       - uses: actions/checkout@v4
-      # Before CodeQL starts tracing: under its tracer Homebrew thinks it runs in Rosetta and refuses.
-      - name: Generate the Xcode project
-        run: |
-          brew install xcodegen
-          xcodegen generate
       - uses: github/codeql-action/init@v4
         with:
           languages: swift
           build-mode: manual
       - name: Build
         run: |
+          brew install xcodegen
+          xcodegen generate
           xcodebuild build -project Koru.xcodeproj -scheme Koru -configuration Debug \
             -destination 'platform=macOS' -derivedDataPath build -skipPackagePluginValidation \
             CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO | tail -5
