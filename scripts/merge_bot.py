@@ -23,7 +23,12 @@ import sys
 
 REPO = os.environ["GITHUB_REPOSITORY"]
 DRY = os.environ.get("DRY_RUN") == "1"
-MAC_PATHS = ("App/", "Packages/", "project.yml", "scripts/", ".github/workflows/ci.yml")
+MAC_PATHS = ("App/", "Packages/", "project.yml", "scripts/autoconsent/", ".github/workflows/ci.yml")
+
+
+def is_mac_path(name):
+    """Same paths as the `mac` filter in ci.yml: shell scripts in scripts/ are part of the Mac build."""
+    return name.startswith(MAC_PATHS) or (name.startswith("scripts/") and name.endswith(".sh") and name.count("/") == 1)
 MAC_CHECK = "Build app (macOS)"
 OK = {"success", "skipped", "neutral"}
 # Workflows that check main. Merges made with the Actions token don't start them, so the bot
@@ -63,7 +68,7 @@ def main_is_red():
 
 def changes_mac(number):
     files = api(f"pulls/{number}/files?per_page=100")
-    return any(f["filename"].startswith(MAC_PATHS) for f in files)
+    return any(is_mac_path(f["filename"]) for f in files)
 
 
 def state(pr):

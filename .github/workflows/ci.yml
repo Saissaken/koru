@@ -98,7 +98,9 @@ jobs:
               - 'Packages/**'
               - 'project.yml'
               - '.github/workflows/ci.yml'
-              - 'scripts/**'
+              # Scripts the Mac build runs; the Python ones (merge bot, checks, release notes) never touch the app.
+              - 'scripts/*.sh'
+              - 'scripts/autoconsent/**'
 
   mac:
     name: Build app (macOS)
