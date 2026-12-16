@@ -7,6 +7,11 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 146
+_2026-12-16_
+
+- New: Tabs you haven't used for 12 hours move to an Archive at the bottom of the sidebar. ⌘T still finds them; change the time or turn it off in Settings › Performance.
+
 ## 145
 _2026-12-16_
 
