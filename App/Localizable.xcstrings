@@ -9227,6 +9227,12 @@
         }
       }
     },
+    "Container" : {
+
+    },
+    "Container: %@" : {
+
+    },
     "Continue" : {
 
     },
@@ -14343,6 +14349,9 @@
         }
       }
     },
+    "In container %@" : {
+
+    },
     "In the selection" : {
 
     },
@@ -16508,6 +16517,9 @@
           }
         }
       }
+    },
+    "List Containers" : {
+      "comment" : "A command's name in menus and the command bar."
     },
     "List Downloads" : {
       "comment" : "A command's name in menus and the command bar.",
@@ -20173,6 +20185,9 @@
     "Open github.com" : {
 
     },
+    "Open in New Container" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
     "Open in New Tab" : {
 
     },
@@ -23284,6 +23299,9 @@
     "Remove %@" : {
 
     },
+    "Remove Container" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
     "Remove Extension" : {
       "comment" : "A command's name in menus and the command bar."
     },
@@ -23588,6 +23606,9 @@
 
     },
     "Remove from Selection" : {
+
+    },
+    "Removed %@ with its sign-ins." : {
 
     },
     "Removed the search shortcut %@ for %@." : {
