@@ -1,0 +1,89 @@
+name: Security (weekly attack run)
+
+# Once a week, the checks that are too slow for every change: a long fuzz run of every parser of
+# untrusted input, a workflow security lint (zizmor) and a known-vulnerability scan of the
+# dependencies (OSV). A failure opens, or comments on, one issue labeled `security-weekly`.
+# The manual red-team review of what changed that week runs alongside it (docs/SECURITY_CHECKS.md).
+on:
+  schedule:
+    - cron: '23 9 * * 1'   # Mondays
+  workflow_dispatch:
+    inputs:
+      iterations:
+        description: 'Fuzz cases per parser'
+        default: '50000'
+
+concurrency:
+  group: security-weekly
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  fuzz:
+    name: Long fuzz run (Linux)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - run: swift --version
+      - name: Fuzz every parser
+        working-directory: Packages/BrowserCore
+        env:
+          FUZZ_ITERATIONS: ${{ inputs.iterations || '50000' }}
+          # A new seed every week, printed on failure so the case can be run again.
+          FUZZ_SEED: ${{ github.run_id }}
+        run: swift test --filter Fuzz
+
+  workflows:
+    name: Workflow security lint (zizmor)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: zizmor
+        run: |
+          python3 -m pip install --quiet 'zizmor==1.*'
+          zizmor --offline --min-severity medium .github/workflows
+
+  dependencies:
+    name: Known vulnerabilities in dependencies (OSV)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: osv-scanner
+        run: |
+          go install github.com/google/osv-scanner/v2/cmd/osv-scanner@v2
+          "$(go env GOPATH)/bin/osv-scanner" scan source --recursive .
+
+  report:
+    name: Open an issue when the weekly run fails
+    needs: [fuzz, workflows, dependencies]
+    if: failure() && github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Open or update the security-weekly issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          number=$(gh issue list -R "$REPO" --label security-weekly --state open --json number --jq '.[0].number')
+          if [[ -n "$number" ]]; then
+            gh issue comment "$number" -R "$REPO" --body "This week's attack run failed again: $RUN"
+          else
+            gh label create security-weekly -R "$REPO" --color B60205 --force >/dev/null
+            gh issue create -R "$REPO" --label security-weekly --title "Weekly security run failed" \
+              --body "The weekly fuzz, workflow lint or dependency scan failed: $RUN. A fuzz failure prints its FUZZ_SEED; run it again with that seed (docs/SECURITY_CHECKS.md)."
+          fi
