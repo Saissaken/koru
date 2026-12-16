@@ -47,6 +47,8 @@ targets:
         product: Extensions
       - package: BrowserKit
         product: CookieBanners
+      - package: BrowserKit
+        product: PageAssistant
       # The command line and MCP bridge, at Koru.app/Contents/Helpers/koru.
       - target: KoruCLI
         embed: true

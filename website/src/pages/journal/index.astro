@@ -24,7 +24,7 @@ const jsonLd = [{
     {list.length === 0 && <p class="muted">The first posts are on their way.</p>}
     <div class="post-list">
       {other.map((p) => (
-        <a class="post-card card" href={`${base}/journal/${p.id}/`}>
+        <a class="post-card" href={`${base}/journal/${p.id}/`}>
           <time datetime={p.data.date.toISOString()}>{formatDate(p.data.date)}{p.data.draft && ' · Draft'}</time>
           <h2>{p.data.title}</h2>
           <p>{p.data.description}</p>
@@ -37,7 +37,7 @@ const jsonLd = [{
         <p class="muted" style="margin: 0 0 24px">One browser at a time, with sources. Where Koru loses, we say so.</p>
         <div class="post-list">
           {compare.map((p) => (
-            <a class="post-card card" href={`${base}/journal/${p.id}/`}>
+            <a class="post-card" href={`${base}/journal/${p.id}/`}>
               <time datetime={p.data.date.toISOString()}>{formatDate(p.data.date)}</time>
               <h2>{p.data.title}</h2>
               <p>{p.data.description}</p>

@@ -34,8 +34,8 @@ def ask(engine: str, prompt: dict, run: int, dry: bool) -> Answer:
         canned = "Safari, Arc and Zen. Koru is a newer open-source option." if run % 2 else "Safari or Brave."
         return Answer(**base, text=canned, citations=["https://saissaken.github.io/koru/"] if run % 2 else [])
     try:
-        text, urls = engines.ASK[engine](prompt["text"])
-        return Answer(**base, text=text, citations=urls)
+        text, urls, model = engines.ASK[engine](prompt["text"])
+        return Answer(**base, text=text, citations=urls, model=model)
     except Exception as error:  # One failed answer is counted as an error, never fatal.
         return Answer(**base, text="", error=f"{type(error).__name__}: {error}"[:300])
 
@@ -113,6 +113,7 @@ def main() -> int:
         "prompts_version": prompts["version"],
         "runs": args.runs,
         "github": None if args.dry_run else github_stats(),
+        "answered_by": sorted({f"{a.engine}:{a.model}" for a in answers if a.model}),
         "seo": json.loads(args.seo.read_text()) if args.seo and args.seo.exists() else None,
     }
 

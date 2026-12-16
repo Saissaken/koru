@@ -40,7 +40,7 @@ extension BrowserModel {
         } else if !PrivateBrowsing.allows(descriptor.id, isPrivate: isPrivate) {
             throw CommandError.unavailable(descriptor.id == .privateClose ? PrivateBrowsing.notOpen : PrivateBrowsing.refusal)
         }
-        if let feature = features.first(where: { $0.commandIDs.contains(descriptor.id) }) { return try await feature.run(invocation) }
+        if let feature = features.first(where: { $0.commandIDs.contains(descriptor.id) }) { return try await feature.run(invocation, from: source) }
         if let handler = commandHandlers[descriptor.id] { return try await handler(invocation) }
         return try await runBuiltIn(invocation, from: source)
     }
@@ -96,6 +96,13 @@ extension BrowserModel {
         case .pageZoomIn: try requirePage().zoom(by: 0.1)
         case .pageZoomOut: try requirePage().zoom(by: -0.1)
         case .pageActualSize: try requirePage().resetZoom()
+        case .pageHistory:
+            let page = try invocation.string("id").map { session.page(for: try tabID($0)) } ?? requirePage()
+            return try runHistory(invocation, on: page)
+        case .pageGoToHistory:
+            return try runHistory(invocation, on: requirePage())
+        case .mediaPlayPause, .mediaShowPlaying:
+            return try await runMedia(invocation)
         // Favorites
         case .favoritesToggle:
             _ = try requireSelected()
@@ -198,6 +205,8 @@ extension BrowserModel {
         case .settingsHTTPSUpgrade:
             settings.upgradesToHTTPS = invocation.boolean("enabled") ?? !settings.upgradesToHTTPS
             return CommandResult(settings.upgradesToHTTPS ? "http:// addresses try HTTPS first." : "http:// addresses load as they are.")
+        case .onboardingShow:
+            showOnboarding()
         case .featuresList:
             return try .json(features.map { FeatureInfo(id: $0.id, name: $0.displayName, summary: $0.summary, isEnabled: isEnabled($0)) })
         case .featuresToggle:
@@ -309,6 +318,9 @@ extension BrowserModel {
         let privateNow = isPrivate
         return commands.entries { [self] descriptor in commandChoices(for: descriptor) }
             .filter { PrivateBrowsing.offers($0.invocation.id, isPrivate: privateNow) }
+            .filter { entry in
+                features.first { $0.commandIDs.contains(entry.invocation.id) }?.showsInCommandBar(entry.invocation.id) ?? true
+            }
     }
 
     /// The choices ⌘T offers for a command's one required argument, like the other profiles.
@@ -357,6 +369,8 @@ extension BrowserModel {
             downloadChoices(for: descriptor.id)
         case .permissionsSet:
             permissionChoices
+        case .pageGoToHistory:
+            historyChoices
         case .watchRemove:
             watchChoices
         default:

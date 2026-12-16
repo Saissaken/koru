@@ -202,6 +202,14 @@ forgotten and every request gets 404, even if `cloudflared` still runs (Control-
   ignore them, and system shortcuts like cmd+c don't reach the Mac.
   When the tab is zoomed with a pinch, clicks use events made in the page.
 
+### On-device AI for agents
+
+`ai.summarize`, `ai.translate` and `ai.ask` run on the agent's own tab and answer with the text;
+no card appears over the user's page. They use Apple's on-device model, so nothing is sent
+anywhere and there's no key or account; they fail with the reason (`ai.status`) on Macs that
+can't run Apple Intelligence. `ai.ask` needs `question` from agents, and an agent's questions
+never continue the user's conversation.
+
 ## Command line
 
 `koru` lives at `Koru.app/Contents/Helpers/koru`. Its source is
@@ -276,6 +284,10 @@ koru shortcuts.reset                                                 # every com
 | `page.zoomIn` | | Zoom in |
 | `page.zoomOut` | | Zoom out |
 | `page.actualSize` | | Resets zoom |
+| `page.history` | `id?` | A tab's earlier and later pages as JSON, nearest first, with their offsets |
+| `page.goToHistory` | `offset` | Jumps several pages back (negative) or forward; hold or right-click Back and Forward for the list |
+| `media.playPause` | | Pauses or resumes the tab that played sound last, like the media keys (you only) |
+| `media.showPlaying` | | Switches to the tab that played sound last (you only) |
 | `favorites.toggle` | | Adds or removes the current site |
 | `favorites.list` | | Favorites as JSON (agents) |
 | `favorites.open` | `id` | Opens a favorite |
@@ -307,6 +319,7 @@ koru shortcuts.reset                                                 # every com
 | `settings.confirmQuit` | `enabled?` | Whether ⌘Q asks before quitting; toggles without `enabled` |
 | `settings.swipeNavigation` | `enabled?` | Whether a two-finger swipe goes back and forward; toggles without `enabled` |
 | `settings.httpsUpgrade` | `enabled?` | Tries `http://` addresses over HTTPS first, falling back to HTTP (you only) |
+| `onboarding.show` | | Shows the welcome tour again (people only) |
 | `features.list` | | Optional features and their state (agents) |
 | `features.toggle` | `feature`, `enabled?` | Turns a feature on or off |
 | `updates.check` | | Checks for updates |
@@ -385,6 +398,13 @@ koru shortcuts.reset                                                 # every com
 | `site.clearData` | | Deletes the current site's cookies and data in this profile, then reloads |
 | `cookieBanners.toggleForSite` | `site?`, `enabled?` | Rejects or leaves cookie banners on a site; default the current one |
 | `cookieBanners.status` | | Recent banners, current site and skipped sites (agents) |
+| `ai.summarize` | `id?` | Summarizes a page, or its selected text, with Apple's on-device model; private and offline |
+| `ai.translate` | `language?`, `id?` | Translates a page or its selection on the Mac; default the user's language (English if the page is already in it) |
+| `ai.ask` | `question?`, `id?` | Answers a question from the page's text on the Mac; asking again continues the conversation. In ⌘T without a question it opens the card |
+| `ai.stop` | | Stops the answer being written |
+| `ai.copy` | | Copies the last answer (you only) |
+| `ai.close` | | Closes the answer card (you only) |
+| `ai.status` | | Whether this Mac can run the model, why not, and the answer shown (agents) |
 | `import.sources` | | Browsers on this Mac to import from (Arc, Chrome, Safari), with spaces and profiles, as JSON (you only) |
 | `import.arc` | `spacesAs?`, `signIns?` | Arc's spaces as profiles (or `spacesAs=folders`), pinned tabs with folders, open tabs, favorites, history, bookmarks and sign-ins (you only) |
 | `import.chrome` | `signIns?` | Each Chrome profile as a Koru profile with history, bookmarks and sign-ins (you only) |

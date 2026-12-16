@@ -44,6 +44,13 @@ public protocol BrowserFeature: AnyObject {
     var settingsPane: SettingsPane? { get }
     func settingsView() -> AnyView
 
+    /// Runs one of `commandIDs` for someone: the user, or an agent working in its own tabs.
+    /// By default the same as `run(_:)`.
+    func run(_ invocation: CommandInvocation, from source: CommandSource) async throws -> CommandResult
+
+    /// Whether ⌘T offers one of `commandIDs` right now. For example, not while the Mac can't run it.
+    func showsInCommandBar(_ id: CommandID) -> Bool
+
     /// On/off choices shown under the feature in Settings › Features. Each one runs a command.
     var settingsToggles: [FeatureToggle] { get }
 }
@@ -72,6 +79,10 @@ extension BrowserFeature {
     public func run(_ invocation: CommandInvocation) async throws -> CommandResult {
         throw CommandError.unknownCommand(invocation.id)
     }
+    public func run(_ invocation: CommandInvocation, from source: CommandSource) async throws -> CommandResult {
+        try await run(invocation)
+    }
+    public func showsInCommandBar(_ id: CommandID) -> Bool { true }
     public func commandChoices(for id: CommandID) -> [CommandChoice] { [] }
     public func configure(_ configuration: WKWebViewConfiguration, profileID: Profile.ID) {}
     public func pagesDidChange(in profileID: Profile.ID) {}
@@ -113,6 +124,16 @@ public protocol FeatureHost: AnyObject {
     /// A folder of the feature's own, created if needed.
     func storageDirectory(featureID: String) -> URL
 
+    /// The readable text of a tab: the user's current tab, or for an agent its own tab.
+    /// `tabID` picks another tab of the same profile.
+    func pageContent(for source: CommandSource, tabID: String?) async throws -> PageContent
+    /// Shows a card over the page of `card.tabID` (the current tab when nil). One card at a time:
+    /// a new one replaces the one shown.
+    func present(_ card: FeatureCard)
+    /// Takes the card away, with its animation.
+    func dismiss(_ card: FeatureCard)
+    /// A short confirmation over the page, like "Copied".
+    func showConfirmation(_ text: String, symbol: String)
     /// The profile on screen.
     var activeProfileID: Profile.ID { get }
     /// The tabs of a profile, in sidebar order. Empty for a profile that hasn't been opened since launch.
@@ -133,4 +154,26 @@ public protocol FeatureHost: AnyObject {
     /// Runs a script in the main frame of every page that's loaded, in every profile. For choices
     /// that should reach open pages without a reload.
     func runInEveryPage(_ script: String, in world: WKContentWorld)
+}
+
+/// A tab's text, for features that read pages.
+public struct PageContent: Sendable, Equatable {
+    public var tabID: UUID
+    public var title: String
+    public var url: URL?
+    /// The page's main text: its article or main element when it has one, else the whole body.
+    public var text: String
+    /// The text the user selected, if any.
+    public var selection: String
+    /// The page's declared language, like `en` or `pt-BR`, when it has one.
+    public var language: String?
+
+    public init(tabID: UUID, title: String, url: URL?, text: String, selection: String = "", language: String? = nil) {
+        self.tabID = tabID
+        self.title = title
+        self.url = url
+        self.text = text
+        self.selection = selection
+        self.language = language
+    }
 }

@@ -287,6 +287,26 @@ jobs:
           name: performance-app
           path: app-report.json
           if-no-files-found: ignore
+      - name: UX screenshots (every main screen, Light and Dark)
+        # Never fails the build: it is for people to look at. See docs/audits/UX_AUDIT.md.
+        continue-on-error: true
+        timeout-minutes: 4
+        run: |
+          mkdir -p ux-screenshots/screen
+          build/Build/Products/Debug/Koru.app/Contents/MacOS/Koru -UXScreenshots YES | while IFS= read -r line; do
+            echo "$line"
+            # A real capture of the screen too, Liquid Glass included, while the app waits.
+            case "$line" in UXSHOT\ *) screencapture -x "ux-screenshots/screen/${line#UXSHOT }.png" || true ;; esac
+            case "$line" in "UXSHOTS DIR "*) echo "${line#UXSHOTS DIR }" > ux-dir.txt ;; esac
+          done
+          cp "$(cat ux-dir.txt)"/*.png ux-screenshots/ 2>/dev/null || true
+          ls ux-screenshots ux-screenshots/screen
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: ux-screenshots
+          path: ux-screenshots
+          if-no-files-found: ignore
       - name: Ad-hoc signing and launch (same steps as the release)
         run: |
           scripts/sign-adhoc.sh build/Build/Products/Debug/Koru.app
