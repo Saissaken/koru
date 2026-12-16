@@ -5,7 +5,8 @@ import WebEngine
 import WebKit
 
 /// Agents' hands on a page: find, click, type, scroll and look. They work in the tab's own
-/// web view, in the background, so the user's selection and focus never move.
+/// web view, in the background, so the user's selection and focus never move. They reach into
+/// the page's frames and open shadow roots; see `PageController.perform(_:)`.
 extension BrowserModel {
     func runPageTool(_ invocation: CommandInvocation, in id: Tab.ID, of session: ProfileSession? = nil) async throws -> CommandResult {
         let page = (session ?? self.session).page(for: id)
@@ -24,8 +25,7 @@ extension BrowserModel {
             throw CommandError.unavailable("\(invocation.id) isn't a page tool.")
         }
         let before = page.state.url
-        let raw = try await page.runAgentScript(PageAction.script, input: action.input)
-        guard case .object(var details) = try PageAction.result(from: raw) else { return CommandResult(raw) }
+        var details = try await page.perform(action)
 
         if action.mayNavigate {
             // Give a click or a submit a moment to start loading, then let it finish.

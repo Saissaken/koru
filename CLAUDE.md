@@ -17,13 +17,15 @@ Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) first.
 ## Merging
 
 - **The merge bot merges.** `.github/workflows/merge-bot.yml` runs after every CI run and every
-  15 minutes. It takes the oldest open PR that isn't stuck, brings it up to date with main, runs
-  CI, and squash-merges it once every check is green (the macOS build too when Mac code changed),
-  then starts the release. One PR at a time, nobody has to be awake. Don't merge by hand.
+  15 minutes. It squash-merges every open PR that merges cleanly and whose checks are green on its
+  own head (the macOS build too when Mac code changed), oldest first, then starts one release for
+  the batch. It doesn't re-test branches on top of main; main's release build is the integration
+  test, and the bot stops merging while it's red. Nobody has to be awake. Don't merge by hand.
 - To keep a PR out: mark it draft or add the `hold` label. A PR that conflicts or fails is
-  skipped until its author fixes it; when main changed workflow files the author merges main.
-- **Stuck work** (`stuck-work.yml`, daily): one issue lists PRs open more than two hours,
-  failing or conflicting PRs, and backlog Now rows still Planned with nobody on them.
+  skipped until its author fixes it (for a conflict: merge main).
+- **Stuck work** (`stuck-work.yml`, every 6 hours): one issue lists PRs open more than two hours,
+  failing or conflicting PRs, backlog Now rows still Planned with nobody on them, and how fast
+  PRs went from opened to merged in the last 7 days.
 - Shared files take lines, not edits: release notes go in `changes/<feature>.md`; add rows to
   `docs/COMMANDS.md` and commands to `BuiltInCommands.swift` inside your own feature's group;
   `docs/BACKLOG.md`'s Now table is updated by the release owner when a PR merges.
@@ -31,4 +33,14 @@ Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) first.
 ## Checks
 
 - `cd Packages/BrowserCore && swift test` (Linux or Mac).
+- **Performance stays measured.** A change to a flow in [docs/PERFORMANCE.md](docs/PERFORMANCE.md)
+  keeps its benchmark; a new main flow gets one. CI fails when a flow gets slower than its baseline in
+  `benchmarks/`. Update a baseline only in the PR that moves it, and say why.
+- **Quality gates.** SwiftLint (`.swiftlint.yml`, strict) and the duplicated-code check (`.jscpd.json`)
+  fail the build. Lower a limit when the code allows it; never raise one to fit new code.
+- **Security and privacy.** Secret scan, privacy check (`scripts/privacy-check.py`), dependency review and
+  CodeQL run on every change and daily ([docs/SECURITY_CHECKS.md](docs/SECURITY_CHECKS.md)). A new entitlement or
+  contacted host needs its line, with a reason, in `security/`.
+- **Architecture reviews** every 10 merged PRs or before a stable release:
+  [docs/ARCHITECTURE_REVIEW.md](docs/ARCHITECTURE_REVIEW.md).
 - CI builds the app on macOS only when `App/`, `Packages/` or `project.yml` change. Keep macOS runs purposeful: each one takes several minutes.

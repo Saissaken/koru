@@ -90,6 +90,7 @@ public final class ProfileSession {
             guard let self, let tab = tabID(of: webView) else { return }
             consoleLogs[tab, default: ConsoleLog()].append(entry)
         }
+        PageController.installAgentTools(in: userContentController)
     }
 
     func clearConsole(_ id: Tab.ID) { consoleLogs[id] = nil }
@@ -362,15 +363,20 @@ public final class ProfileSession {
     func install(_ features: [any BrowserFeature]) async {
         userContentController.removeAllUserScripts()
         userContentController.removeAllContentRuleLists()
+        userContentController.removeAllScriptMessageHandlers()
+        // Koru's own bridges (notifications, console) go back first, then each feature's.
+        notifications.installHandler(in: userContentController)
+        console.installHandler(in: userContentController)
         userContentController.addUserScript(NotificationBridge.userScript)
         userContentController.addUserScript(ConsoleBridge.userScript)
         for feature in features { await feature.install(in: userContentController) }
+        PageController.installAgentTools(in: userContentController)
     }
 
-    /// Scripts features installed, not counting Koru's own notifications script.
+    /// Scripts features installed, not counting Koru's own notifications and console scripts or the one agents' page tools use.
     var installedScriptCount: Int {
         let own: Set<String> = [NotificationBridge.userScript.source, ConsoleBridge.userScript.source]
-        return userContentController.userScripts.filter { !own.contains($0.source) }.count
+        return userContentController.userScripts.filter { !own.contains($0.source) && !PageController.isAgentScript($0) }.count
     }
 
     /// Releases every page. Used before the profile's data is deleted.

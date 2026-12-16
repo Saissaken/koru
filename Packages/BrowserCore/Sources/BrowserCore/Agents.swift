@@ -138,12 +138,15 @@ public enum AgentBridge {
 /// The AI apps Koru can connect to, and how each one finds MCP servers.
 public enum AgentClientKind: String, CaseIterable, Sendable, Codable {
     case claudeDesktop, claudeCode, codex
+    /// ChatGPT reaches MCP servers only on the internet: it connects through a tunnel the user runs (`RemoteAccess`).
+    case chatGPT = "chatgpt"
 
     public var displayName: String {
         switch self {
         case .claudeDesktop: "Claude"
         case .claudeCode: "Claude Code"
         case .codex: "Codex"
+        case .chatGPT: "ChatGPT"
         }
     }
 
@@ -152,7 +155,7 @@ public enum AgentClientKind: String, CaseIterable, Sendable, Codable {
         switch self {
         case .claudeDesktop: "Library/Application Support/Claude"
         case .codex: ".codex"
-        case .claudeCode: nil
+        case .claudeCode, .chatGPT: nil
         }
     }
 
@@ -160,7 +163,7 @@ public enum AgentClientKind: String, CaseIterable, Sendable, Codable {
         switch self {
         case .claudeDesktop: "claude_desktop_config.json"
         case .codex: "config.toml"
-        case .claudeCode: nil
+        case .claudeCode, .chatGPT: nil
         }
     }
 
@@ -172,6 +175,8 @@ public enum AgentClientKind: String, CaseIterable, Sendable, Codable {
     /// Returns the config file with Koru's server added or replaced, keeping everything else.
     public func updatedConfig(_ existing: String?, helper: String, token: String) throws -> String {
         switch self {
+        case .chatGPT:
+            throw CommandError.unavailable("ChatGPT connects through a tunnel, not a config file.")
         case .claudeDesktop, .claudeCode:
             var root: [String: JSONValue] = [:]
             if let existing, !existing.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {

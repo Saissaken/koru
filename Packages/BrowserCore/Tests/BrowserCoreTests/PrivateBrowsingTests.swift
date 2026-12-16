@@ -20,7 +20,7 @@ import Testing
     }
 
     @Test func commandsThatWouldWriteToTheProfileAreRefused() {
-        for id in [CommandID.favoritesToggle, .profilesSwitch, .profilesNew, .profilesImport, .adblockToggleForSite] {
+        for id in [CommandID.favoritesToggle, .profilesSwitch, .profilesSwitchPosition, .profilesNew, .profilesImport, .adblockToggleForSite] {
             #expect(!PrivateBrowsing.allows(id, isPrivate: true))
             #expect(PrivateBrowsing.allows(id, isPrivate: false))
         }

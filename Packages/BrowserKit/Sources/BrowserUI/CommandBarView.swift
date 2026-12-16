@@ -55,7 +55,8 @@ struct CommandBarView: View {
                 Divider().opacity(0.5)
                 VStack(spacing: 2) {
                     ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
-                        SuggestionRow(suggestion: item, searchEngine: model.settings.searchEngine.name, isSelected: index == selection)
+                        SuggestionRow(suggestion: item, searchEngine: model.settings.searchEngine.name, isSelected: index == selection,
+                                      shortcut: model.shortcutSymbols(for: item))
                             .onTapGesture { model.perform(item) }
                             .onHover { if $0 { selection = index } }
                     }
@@ -94,6 +95,8 @@ private struct SuggestionRow: View {
     let suggestion: CommandSuggestion
     let searchEngine: String
     let isSelected: Bool
+    /// The command's first key, like ⇧⌘T, shown at all times so people learn it.
+    let shortcut: String?
 
     var body: some View {
         HStack(spacing: 10) {
@@ -112,6 +115,11 @@ private struct SuggestionRow: View {
                 .font(.system(size: 11))
                 .foregroundStyle(.secondary)
                 .opacity(isSelected ? 1 : 0)
+            if let shortcut {
+                Text(shortcut)
+                    .font(.system(size: 12, design: .rounded))
+                    .foregroundStyle(.secondary)
+            }
         }
         .font(.system(size: 14))
         .padding(.horizontal, 10)

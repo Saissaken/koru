@@ -92,7 +92,7 @@ Features are registered in a single file, `App/Features.swift`. Removing a featu
 | Split view | `sidebar.sections` + a content layout provided by BrowserUI |
 | Ad blocking | `page.contentRules` |
 | Dark pages (built) | `install(in:)` adds Dark Reader in its own content world |
-| Cookie banner rejection | `page.userScripts` (Autoconsent) |
+| Cookie banners (built) | `install(in:)` adds Autoconsent in its own content world, with a message handler there |
 | Sites that always open in a profile (built, in the core: `SiteProfileRules` + `PageController.opensLinkElsewhere`) or space | `page.navigationPolicy` |
 | Spaces inside a profile | `sidebar.sections` + `storage` |
 | Chrome extensions | `WKWebExtensionController` (macOS 15.4+), its own feature |
@@ -111,6 +111,7 @@ If a new feature fits no extension point, first add a small, generic point to `F
   Session.json              # open tabs (moves under Profiles/ with profiles)
   Profiles.json
   Downloads.json            # the downloads panel's list (files live in ~/Downloads)
+  Shortcuts.json            # keyboard shortcuts the user changed (the rest are defaults)
   Profiles/<profile-id>/
     Library.json            # favorites, spaces, pinned tabs
     Permissions.json        # what each site may use (camera, microphone, location, notifications)
@@ -128,7 +129,7 @@ If a new feature fits no extension point, first add a small, generic point to `F
 - Web content already runs in WebKit's separate, sandboxed processes. Engine fixes ship with macOS.
 - Each feature's scripts run in their own `WKContentWorld`, isolated from the page.
 - The MCP server is off until an app is connected, listens on 127.0.0.1 only and needs a per-app token. Agents work in background tabs, in the active profile or in a profile of their own (Settings › Agents), and can be stopped at any time. They can't read passwords. Details in [COMMANDS.md](COMMANDS.md#security).
-- Nothing leaves the Mac except the pages you open, search suggestions (can be turned off), update checks and, when enabled, filter lists.
+- Nothing leaves the Mac except the pages you open, search suggestions (can be turned off), update checks, filter lists when enabled, and ChatGPT's tunnel while it's connected ([COMMANDS.md](COMMANDS.md#chatgpt)).
 
 ## Known risks
 

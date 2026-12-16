@@ -6,7 +6,7 @@ public enum PrivateBrowsing {
     /// Commands refused while browsing privately: they would write the private page to the profile
     /// on disk, or swap the profile behind the private session.
     public static let blockedCommands: Set<CommandID> = [
-        .favoritesToggle, .profilesSwitch, .profilesNew, .profilesImport, .adblockToggleForSite,
+        .favoritesToggle, .profilesSwitch, .profilesSwitchPosition, .profilesNew, .profilesImport, .adblockToggleForSite,
     ]
 
     /// What a refused command says.

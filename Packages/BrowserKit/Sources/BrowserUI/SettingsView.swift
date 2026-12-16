@@ -194,6 +194,8 @@ private struct SettingsPaneView: View {
             } footer: {
                 Footer("Show or hide it any time with ⌘S.")
             }
+        case .shortcuts:
+            ShortcutsSettings(model: model)
         case .profiles:
             Section {
                 ForEach(model.profiles.profiles) { profile in
@@ -239,6 +241,7 @@ private struct SettingsPaneView: View {
             WebsitesSettingsSection(model: model)
         case .agents:
             AgentSettingsSection(model: model)
+            SharedSignInsSection(model: model)
         case .updates:
             Section {
                 Picker("Channel", selection: $model.settings.updateChannel) {
@@ -282,6 +285,7 @@ extension SettingsPane {
         switch self {
         case .general: String(localized: "General")
         case .appearance: String(localized: "Appearance")
+        case .shortcuts: String(localized: "Keyboard Shortcuts")
         case .profiles: String(localized: "Profiles")
         case .websites: String(localized: "Websites")
         case .performance: String(localized: "Performance")
@@ -295,6 +299,7 @@ extension SettingsPane {
         switch self {
         case .general: String(localized: "Choose how Koru searches the web.")
         case .appearance: String(localized: "Place the sidebar and choose when it shows.")
+        case .shortcuts: String(localized: "Give any command the keys you like, or take keys away.")
         case .profiles: String(localized: "Keep work and personal browsing apart, each with its own sign-ins and tabs.")
         case .websites: String(localized: "Choose which sites may use your camera, microphone, location and notifications.")
         case .performance: String(localized: "Let tabs you aren't using sleep to save memory and battery.")
@@ -312,6 +317,7 @@ extension SettingsPane {
         case "orange": .orange
         case "purple": .purple
         case "teal": .teal
+        case "pink": .pink
         case "red": .red
         default: .gray
         }
@@ -426,6 +432,9 @@ private struct AgentSettingsSection: View {
                     Button("Revoke", role: .destructive) { model.revokeAgent(client.id) }
                 }
             }
+            if model.remoteAccess.isOn {
+                RemoteAccessRow(model: model)
+            }
             Picker("Agents work in", selection: Binding(
                 get: { model.profiles.agentProfileID?.uuidString ?? AgentProfileChoice.active.argument },
                 set: { model.perform(CommandInvocation(.agentsProfile, ["profile": .string($0)])) }
@@ -437,16 +446,58 @@ private struct AgentSettingsSection: View {
                 Divider()
                 Text("New profile for agents").tag(AgentProfileChoice.new.argument)
             }
-            if !model.agentAccess.clients.isEmpty {
+            if !model.agentAccess.clients.isEmpty || model.remoteAccess.isOn {
                 Toggle("Pause agents", isOn: Binding(
                     get: { model.agent.isPaused },
                     set: { $0 ? model.stopAgents() : model.resumeAgents() }
                 ))
             }
         } footer: {
-            Text("Connected apps use Koru over MCP and work in their own tabs without taking yours. In the active profile they use your sign-ins; in a profile of their own they never see your tabs or cookies. Only this Mac can connect.")
+            Text("Connected apps use Koru over MCP and work in their own tabs without taking yours. In the active profile they use your sign-ins; in a profile of their own they never see your tabs or cookies. Only this Mac can connect, except ChatGPT while you have it connected.")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
+        }
+    }
+}
+
+/// ChatGPT's connection while it's on: the address to give ChatGPT, and how to turn it off.
+private struct RemoteAccessRow: View {
+    let model: BrowserModel
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Image(systemName: "network").foregroundStyle(.secondary)
+                Text("ChatGPT")
+                Spacer()
+                if model.remoteAccess.connectorURL != nil {
+                    Button("Copy Address") { model.perform(CommandInvocation(.agentsRemoteStatus)) }
+                } else {
+                    Button("Copy Tunnel Command") {
+                        model.perform(CommandInvocation(.agentsConnect, ["client": .string(AgentClientKind.chatGPT.rawValue)]))
+                    }
+                }
+                Button("Disconnect", role: .destructive) { model.perform(CommandInvocation(.agentsRemoteStop)) }
+            }
+            if let url = model.remoteAccess.connectorURL {
+                Text(url.absoluteString)
+                    .font(.callout.monospaced())
+                    .textSelection(.enabled)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+            } else {
+                Text("Waiting for the tunnel. Paste the copied command in Terminal.")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+            }
+            Text("Anyone with this address can control Koru as an agent, in the agent profile, until you disconnect it.")
+                .font(.footnote)
+                .foregroundStyle(.orange)
+            if let end = model.remoteAccess.expiresAt {
+                Text("Turns off at \(end.formatted(date: .omitted, time: .shortened)), or when you quit Koru.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
         }
     }
 }

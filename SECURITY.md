@@ -5,6 +5,9 @@ Please report vulnerabilities privately through
 
 ## Design
 
+The full review, with what's still missing: [docs/SECURITY.md](docs/SECURITY.md).
+
+
 - Web content runs in WebKit's own sandboxed processes. Engine fixes arrive with macOS updates.
 - The app runs with App Sandbox and Hardened Runtime.
 - Feature scripts run in isolated content worlds, never in the page's own JavaScript world.

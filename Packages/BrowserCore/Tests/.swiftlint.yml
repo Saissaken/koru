@@ -1,0 +1,4 @@
+# Tests may crash on purpose: a failed cast or try there is a failed test.
+disabled_rules:
+  - force_cast
+  - force_try
