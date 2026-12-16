@@ -81,6 +81,9 @@ jobs:
         run: |
           npx playwright install --with-deps chromium
           npm run check:layout
+      - name: Accessibility (axe, WCAG 2.2 AA, every page)
+        working-directory: website
+        run: npm run check:axe
       - name: Lighthouse (phone and desktop; floors in scripts/lighthouse.mjs)
         working-directory: website
         run: npm run check:lighthouse
