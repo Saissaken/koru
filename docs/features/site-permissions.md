@@ -1,7 +1,7 @@
 ## Site permissions
 
 - Sites ask before using the camera, microphone or location (location on macOS 27 and later) or
-  showing notifications. Screen sharing, pop-ups and autoplay have a choice per site too (below).
+  showing notifications. Screen sharing, pop-ups, autoplay and JavaScript have a choice per site too (below).
   Koru shows a sheet on the page: **Allow** or **Don't Allow**, with **Remember for this website**
   on by default. A choice that isn't remembered lasts until Koru quits. Return answers **Don't
   Allow**: a page can ask while you're typing in it, so allowing takes a click.
@@ -28,6 +28,10 @@
 - **Autoplay** (`permissions.set autoplay`): by default video can start by itself only muted;
   sound waits for a click. Allow lets a site play sound by itself, Block stops any video until you
   click. Pop-up and autoplay choices count from the site's next load.
+- **JavaScript** (`site.javascript`, or `permissions.set javascript`): on for every site until you
+  turn it off for one, from the lock, Settings › Websites or ⌘T **Turn JavaScript Off or On for
+  This Site**. Koru reloads the page at once. Only the site's own scripts stop: Koru's ad blocker,
+  reading and agent tools keep working.
 - Sites that ask for a password before the page (HTTP sign-in: routers, NAS, intranets) get a
   sheet with user name and password, kept until Koru quits. It warns when the connection isn't
   secure.

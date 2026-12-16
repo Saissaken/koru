@@ -106,7 +106,32 @@ import Testing
     }
 
     @Test func onlyPromptedPermissionsAsk() {
-        #expect(SitePermission.allCases.filter { !$0.asks } == [.popups, .autoplay])
+        #expect(SitePermission.allCases.filter { !$0.asks } == [.popups, .autoplay, .javascript])
+    }
+
+    @Test func javaScriptRunsUntilBlocked() {
+        var store = SitePermissionStore()
+        #expect(store.allowsJavaScript(on: "news.example"))
+        #expect(store.toggled(.javascript, for: "news.example") == .deny, "on by default, so the toggle turns it off")
+        store.set(.javascript, .deny, for: "news.example")
+        #expect(!store.allowsJavaScript(on: "news.example"))
+        #expect(store.toggled(.javascript, for: "news.example") == .allow)
+        store.set(.javascript, .allow, for: "news.example")
+        #expect(store.allowsJavaScript(on: "news.example"))
+        #expect(store.siteNames.isEmpty, "allowing what is allowed by default stores nothing")
+        #expect(SitePolicy.allowsJavaScript(.ask))
+        #expect(SitePolicy.allowsJavaScript(.allow))
+        #expect(!SitePolicy.allowsJavaScript(.deny))
+    }
+
+    @Test func javaScriptNamesAndCommand() throws {
+        #expect(SitePermissionStore.permission(named: "JavaScript") == .javascript)
+        #expect(SitePermissionStore.permission(named: "js") == .javascript)
+        #expect(SitePermissionStore.permission(named: "scripts") == .javascript)
+        let command = try #require(CommandCatalog.builtIn.first { $0.id == .siteJavaScript })
+        #expect(command.availableToAgents == false, "agents can't turn a site's scripts on or off")
+        #expect(command.arguments.map(\.name) == ["site", "enabled"])
+        #expect(SettingsPane.matching("javascript") == [.websites])
     }
 
     @Test func autoplayBlocksSoundByDefault() {
