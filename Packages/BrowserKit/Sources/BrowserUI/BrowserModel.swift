@@ -24,6 +24,9 @@ public final class BrowserModel {
     @ObservationIgnored public let features: [any BrowserFeature]
     /// The command bar, when it's open.
     public internal(set) var commandBar: CommandBarState?
+    /// The command bar's folded text, built on the first typed key after it opens and reused while it stays open.
+    @ObservationIgnored private var commandBarIndex: CommandBarIndex?
+    @ObservationIgnored private var commandBarIndexProfile: Profile.ID?
     /// Every command the app can run. The command bar, the menus and agents all go through it.
     @ObservationIgnored public private(set) var commands = CommandCatalog()
     @ObservationIgnored var commandHandlers: [CommandID: CommandHandler] = [:]
@@ -423,20 +426,49 @@ public final class BrowserModel {
 
     public func openCommandBar(_ mode: CommandBarState.Mode) {
         let text = mode == .currentTab ? (tabs.selected?.url?.absoluteString ?? "") : ""
+        commandBarIndex = nil
         commandBar = CommandBarState(mode: tabs.isEmpty ? .newTab : mode, initialText: text)
     }
 
-    public func dismissCommandBar() { commandBar = nil }
+    public func dismissCommandBar() {
+        commandBar = nil
+        commandBarIndex = nil
+    }
 
     public func suggestions(for text: String) -> [CommandSuggestion] {
-        let entries = commandEntries
-        var results = CommandBarSearch.suggestions(for: text, tabs: tabs.tabs, excluding: tabs.selectedID, commands: entries,
-                                                   history: session.history)
+        let tabList = tabs
+        // Nothing typed lists recent tabs: nothing to fold.
+        if text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            return CommandBarSearch.suggestions(for: text, tabs: tabList.tabs, excluding: tabList.selectedID)
+        }
+        // Without the bar open (agents, the smoke test) there's no typing to reuse the folded text for.
+        var results = commandBar == nil
+            ? CommandBarSearch.suggestions(for: text, tabs: tabList.tabs, excluding: tabList.selectedID, commands: commandEntries,
+                                           history: session.history)
+            : CommandBarSearch.suggestions(for: text, in: currentCommandBarIndex())
         // Typed a question: offer to ask the page, right after the best match.
-        if entries.contains(where: { $0.invocation.id == .aiAsk }), let ask = AssistantQuestion.suggestion(for: text, in: commands) {
+        if AssistantQuestion.looksLikeQuestion(text), commandEntries.contains(where: { $0.invocation.id == .aiAsk }),
+           let ask = AssistantQuestion.suggestion(for: text, in: commands) {
             results.insert(.command(ask), at: min(1, results.count))
         }
         return results
+    }
+
+    /// Folds tab, history and command text once per open of the bar. Tabs or history that change
+    /// while it's open (a title arriving) are folded again; the commands are kept.
+    private func currentCommandBarIndex() -> CommandBarIndex {
+        let tabList = tabs
+        let history = session.history
+        let index: CommandBarIndex
+        if let cached = commandBarIndex, commandBarIndexProfile == profiles.activeID {
+            if cached.isCurrent(tabs: tabList.tabs, excluding: tabList.selectedID, history: history) { return cached }
+            index = cached.updating(tabs: tabList.tabs, excluding: tabList.selectedID, history: history)
+        } else {
+            index = CommandBarIndex(tabs: tabList.tabs, excluding: tabList.selectedID, commands: commandEntries, history: history)
+        }
+        commandBarIndex = index
+        commandBarIndexProfile = profiles.activeID
+        return index
     }
 
     public func perform(_ suggestion: CommandSuggestion) {
