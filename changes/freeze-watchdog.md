@@ -1,0 +1,1 @@
+- Improved: Freezes show up in Crash Reports right away, with what you did just before, so they're easier to report and fix.
