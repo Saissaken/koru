@@ -7,10 +7,15 @@ on:
   pull_request:
   schedule:
     - cron: '17 6 * * *'     # daily: core benchmarks, lint and tests on main, to catch drift
-    - cron: '23 6 * * 1'     # Mondays: also the macOS build, smoke test and app benchmarks
+    - cron: '23 6 * * *'     # daily: also the macOS build, smoke test and app benchmarks on main
   # The merge bot runs CI this way after it brings a branch up to date (pushes it makes don't
   # start workflows by themselves).
   workflow_dispatch:
+    inputs:
+      full:
+        description: 'Also run the smoke test and app benchmarks on the Mac (pull requests skip them).'
+        type: boolean
+        default: false
 
 concurrency:
   group: ci-${{ github.ref }}-${{ github.event_name }}
@@ -22,6 +27,9 @@ permissions:
 jobs:
   core:
     name: Core tests (Linux)
+    needs: changes
+    # Only when Swift code, or a file the Swift tests read, changed (scheduled runs always).
+    if: always() && (github.event_name == 'schedule' || needs.changes.outputs.swift == 'true')
     runs-on: ubuntu-latest
     container: swift:6.1
     timeout-minutes: 15
@@ -33,6 +41,9 @@ jobs:
 
   bench:
     name: Core benchmarks (Linux)
+    needs: changes
+    # Only when Swift code, or a file the Swift tests read, changed (scheduled runs always).
+    if: always() && (github.event_name == 'schedule' || needs.changes.outputs.swift == 'true')
     runs-on: ubuntu-latest
     container: swift:6.1
     timeout-minutes: 15
@@ -60,6 +71,9 @@ jobs:
 
   lint:
     name: Lint (SwiftLint)
+    needs: changes
+    # Only when Swift code, or a file the Swift tests read, changed (scheduled runs always).
+    if: always() && (github.event_name == 'schedule' || needs.changes.outputs.swift == 'true')
     runs-on: ubuntu-latest
     container: ghcr.io/realm/swiftlint:0.65.1
     timeout-minutes: 10
@@ -70,6 +84,9 @@ jobs:
 
   duplication:
     name: Duplicated code (jscpd)
+    needs: changes
+    # Only when Swift code, or a file the Swift tests read, changed (scheduled runs always).
+    if: always() && (github.event_name == 'schedule' || needs.changes.outputs.swift == 'true')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -78,7 +95,7 @@ jobs:
         run: npx --yes jscpd@4.3.0 --config .jscpd.json Packages App
 
   changes:
-    name: Detect Mac changes
+    name: Detect changes
     if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     permissions:
@@ -86,6 +103,7 @@ jobs:
       pull-requests: read
     outputs:
       mac: ${{ steps.filter.outputs.mac }}
+      swift: ${{ steps.filter.outputs.swift }}
     steps:
       - uses: actions/checkout@v4
       - uses: dorny/paths-filter@v4
@@ -93,6 +111,19 @@ jobs:
         with:
           base: main
           filters: |
+            # Swift code and the files its tests and checks read. Workflow, docs and script-only
+            # changes skip the Swift jobs: their own checks run in security.yml.
+            swift:
+              - 'App/**'
+              - 'Packages/**'
+              - 'project.yml'
+              - 'benchmarks/**'
+              - 'changes/**'
+              - 'RELEASE_NOTES.md'
+              - 'docs/COMMANDS.md'
+              - '.swiftlint.yml'
+              - '.jscpd.json'
+              - '.github/workflows/ci.yml'
             mac:
               - 'App/**'
               - 'Packages/**'
@@ -105,12 +136,15 @@ jobs:
   mac:
     name: Build app (macOS)
     needs: [core, changes]
-    # On main, release.yml builds the nightly instead, so the Mac build isn't paid twice.
-    # Scheduled runs have no diff to filter, so the weekly one always builds.
+    # There are only 5 macOS runners and the nightly needs one, so pull requests only check that
+    # the app builds, launches signed and has its command line helper (a few minutes). The smoke
+    # test and the app benchmarks run on main every day. On main, release.yml builds the nightly,
+    # so the Mac build isn't paid twice.
     if: >-
       always() && needs.core.result == 'success' && (
-        ((github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch') && needs.changes.outputs.mac == 'true')
-        || github.event.schedule == '23 6 * * 1')
+        ((github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch')
+          && github.ref != 'refs/heads/main' && needs.changes.outputs.mac == 'true')
+        || github.event.schedule == '23 6 * * *')
     runs-on: macos-26
     timeout-minutes: 30
     steps:
@@ -143,6 +177,7 @@ jobs:
             exit 1
           fi
       - name: Serve a bad certificate on this Mac (the smoke test must not depend on the internet for it)
+        if: (github.event_name == 'schedule' || inputs.full)
         run: |
           mkdir -p "$RUNNER_TEMP/badcert" && cd "$RUNNER_TEMP/badcert"
           openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj "/CN=127.0.0.1" -keyout key.pem -out cert.pem 2>/dev/null
@@ -162,6 +197,7 @@ jobs:
       # shows as a warning on the run and in the job summary for the feature's owner to fix.
       # What blocks is the build, the ad-hoc signed launch below and the command line helper.
       - name: Smoke test (runs the real app; reports, doesn't block)
+        if: (github.event_name == 'schedule' || inputs.full)
         id: smoke
         continue-on-error: true
         timeout-minutes: 6
@@ -169,7 +205,7 @@ jobs:
           set -o pipefail
           build/Build/Products/Debug/Koru.app/Contents/MacOS/Koru -SmokeTest YES -SmokeScreenshots YES -SmokeBadCertificateURL https://127.0.0.1:8443/ | tee smoke.log
       - name: Smoke test result
-        if: steps.smoke.outcome == 'failure'
+        if: (github.event_name == 'schedule' || inputs.full) && steps.smoke.outcome == 'failure'
         run: |
           failed=$(grep -m1 "SMOKE FAILED" smoke.log || echo "SMOKE FAILED: the app stopped or timed out (see the smoke step)")
           echo "::warning title=Smoke test::$failed"
@@ -221,6 +257,7 @@ jobs:
           test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIconName' "$APP/Contents/Info.plist")" = AppIcon
           test -f "$APP/Contents/Resources/Assets.car"
       - name: Benchmarks (runs the real app, compares with benchmarks/app-macos.json)
+        if: (github.event_name == 'schedule' || inputs.full)
         timeout-minutes: 5
         run: |
           # The app is sandboxed: the baseline goes in as an argument, results come out of its container.
@@ -235,10 +272,10 @@ jobs:
             echo "::warning::App benchmarks are slower than the baseline (see the summary). Not failing on a PR runner."
           fi
       - name: Benchmark summary
-        if: always()
+        if: always() && (github.event_name == 'schedule' || inputs.full)
         run: cat app-summary.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
       - uses: actions/upload-artifact@v7
-        if: always()
+        if: always() && (github.event_name == 'schedule' || inputs.full)
         with:
           name: performance-app
           path: app-report.json
