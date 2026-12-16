@@ -64,6 +64,11 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}  # Reads the latest release without the anonymous rate limit.
         run: npm run build
+      - name: Check the layout on phone, tablet, laptop and desktop
+        working-directory: website
+        run: |
+          npx playwright install --with-deps chromium
+          npm run check:layout
       - uses: actions/upload-pages-artifact@v3
         if: ${{ github.event_name != 'pull_request' }}
         with:

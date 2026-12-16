@@ -9,6 +9,7 @@ cd website
 npm ci
 npm run dev      # http://localhost:4321/koru/ (drafts show here)
 npm run build    # into dist/
+npm run check:layout   # every page at iPhone, iPad, MacBook and desktop sizes
 ```
 
 ## Where things come from
