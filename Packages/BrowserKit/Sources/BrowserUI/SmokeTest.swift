@@ -19,6 +19,7 @@ enum SmokeTest {
             do {
                 try await check(model: model)
                 try await checkAgents(model: model, server: agentServer)
+                try checkWhatsNew(model: model)
                 print("SMOKE OK")
                 exit(0)
             } catch {
@@ -157,6 +158,22 @@ enum SmokeTest {
 
         try await model.run(CommandInvocation(.tabsClose, ["id": .string(agentTab.uuidString)]), from: agent)
         try expect(model.tabs.tabs.count == count, "the agent closes its tab")
+    }
+
+    /// Release notes ship in the app and show once per new line, never on a first launch.
+    private static func checkWhatsNew(model: BrowserModel) throws {
+        let bundled = BrowserApplication.bundledReleaseNotes
+        try expect(bundled.sections.first?.isUnreleased == true, "RELEASE_NOTES.md is in the app")
+        try expect(model.whatsNew.isEmpty, "nothing shows on a first launch")
+        _ = model.showWhatsNew()
+        try expect(!model.whatsNew.isEmpty, "⌘T What's New shows this build's notes")
+        model.dismissWhatsNew()
+
+        let next = ReleaseNotes(markdown: "## Unreleased\n- New: Something brand new.\n" + bundled.sections.flatMap(\.items).map { "- \($0.kind?.rawValue ?? "New"): \($0.text)" }.joined(separator: "\n"))
+        model.loadReleaseNotes(next, version: BrowserApplication.version, channel: "nightly")
+        try expect(model.whatsNew.map(\.text) == ["Something brand new."], "after an update, only the new lines show")
+        model.loadReleaseNotes(next, version: BrowserApplication.version, channel: "nightly")
+        try expect(model.whatsNew.isEmpty, "the same build doesn't show them twice")
     }
 
     private static func checkFavoritesAndSleep(model: BrowserModel) async throws {

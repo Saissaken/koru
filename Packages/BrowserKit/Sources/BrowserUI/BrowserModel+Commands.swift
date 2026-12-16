@@ -142,6 +142,9 @@ extension BrowserModel {
             agent.isPaused = false
         case .agentsDisconnect:
             agentAccess.removeAll()
+        // App
+        case .appWhatsNew:
+            return showWhatsNew()
         // Help
         case .commandsList:
             return try .json(commands.descriptors.map(CommandInfo.init))

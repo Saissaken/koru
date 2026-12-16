@@ -11,6 +11,7 @@ on:
       - 'project.yml'
       - '.github/workflows/release.yml'
       - 'scripts/**'
+      - 'RELEASE_NOTES.md'
   workflow_dispatch:
     inputs:
       stable:
@@ -67,6 +68,7 @@ jobs:
             COMPILER_INDEX_STORE_ENABLE=NO \
             MARKETING_VERSION="${{ steps.meta.outputs.version }}" \
             CURRENT_PROJECT_VERSION="${{ github.run_number }}" \
+            KORU_CHANNEL="${{ steps.meta.outputs.channel }}" \
             | tee build.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true
           grep -q "BUILD SUCCEEDED" build.log
       - name: Package
@@ -92,14 +94,17 @@ jobs:
           TAG: ${{ steps.meta.outputs.tag }}
           CHANNEL: ${{ steps.meta.outputs.channel }}
         run: |
-          NOTES="Build ${{ github.run_number }} from ${GITHUB_SHA::7}."
+          # The same lines the app shows, from RELEASE_NOTES.md.
+          if [[ "$CHANNEL" == nightly ]]; then SECTION=Unreleased; else SECTION="${TAG#v}"; fi
+          python3 -I scripts/release_notes.py RELEASE_NOTES.md "$SECTION" > notes.md
+          printf '\n\nBuild ${{ github.run_number }} from %s.\n' "${GITHUB_SHA::7}" >> notes.md
           if [[ "$CHANNEL" == nightly ]]; then
             gh release delete nightly --yes --cleanup-tag || true
             gh release create nightly Koru.zip Koru.zip.sha256 "Koru-${{ github.run_number }}.zip" \
-              --title "Nightly" --notes "$NOTES" --prerelease --target "$GITHUB_SHA"
+              --title "Nightly ${{ github.run_number }}" --notes-file notes.md --prerelease --target "$GITHUB_SHA"
           else
             gh release create "$TAG" Koru.zip Koru.zip.sha256 \
-              --title "$TAG" --generate-notes --target "$GITHUB_SHA"
+              --title "Koru ${TAG#v}" --notes-file notes.md --target "$GITHUB_SHA"
           fi
       - name: Update appcast
         env:
