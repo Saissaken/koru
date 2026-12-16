@@ -89,6 +89,11 @@ jobs:
       - name: Smoke test (runs the real app)
         timeout-minutes: 3
         run: build/Build/Products/Debug/Koru.app/Contents/MacOS/Koru -SmokeTest YES
+      - name: App icon is in the bundle
+        run: |
+          APP=build/Build/Products/Debug/Koru.app
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIconName' "$APP/Contents/Info.plist")" = AppIcon
+          test -f "$APP/Contents/Resources/Assets.car"
       - name: Ad-hoc signing and launch (same steps as the release)
         run: |
           scripts/sign-adhoc.sh build/Build/Products/Debug/Koru.app

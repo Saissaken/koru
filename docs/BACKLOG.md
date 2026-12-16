@@ -98,6 +98,9 @@ together.
     requests, issues) or an RSS/Atom feed; new items get a dot. Checks every 30 minutes
     (`folders.createLive`, `folders.refresh`).
 
+- **Brand, the rest:** website and Homebrew page with the icon and "Unfold the web.", onboarding
+  in the brand colours, a dark-appearance tweak to the icon once it's checked on a real Mac.
+
 ## Later
 
 - Tab drag feedback with trackpad haptics (see [DESIGN.md](DESIGN.md)).
