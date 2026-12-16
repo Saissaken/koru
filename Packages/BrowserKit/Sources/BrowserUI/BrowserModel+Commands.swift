@@ -337,15 +337,8 @@ extension BrowserModel {
         case .shortcutsList, .shortcutsSet, .shortcutsRemove, .shortcutsReset:
             return try runShortcutCommand(invocation)
         // Site security
-        case .siteInfo:
-            return try await showSiteInfo(for: try invocation.string("id").map(tabID) ?? requireSelected())
-        case .siteCertificate:
-            try showCertificate()
-        case .siteVisitAnyway:
-            guard let page = selectedPage else { throw CommandError.unavailable("No page is open.") }
-            try page.visitAnyway()
-        case .siteClearData:
-            return CommandResult(try await clearSiteData())
+        case .siteInfo, .siteCertificate, .siteVisitAnyway, .siteClearData:
+            return try await runSiteCommand(invocation)
         // Search by meaning
         case .searchMeaning, .searchMeaningStatus:
             return try await runSemanticCommand(invocation)
