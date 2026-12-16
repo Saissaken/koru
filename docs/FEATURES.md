@@ -27,6 +27,12 @@ Every feature is also a set of [commands](COMMANDS.md).
 - Panes: General (search engine), Appearance, Keyboard Shortcuts, Profiles, Performance, Features, Agents, Updates.
 - ⌘, opens it; `settings.open pane=agents` (or ⌘T **Settings**) jumps to a pane.
 - Back and forward in the toolbar (⌘[ and ⌘]) move through the panes you visited.
+- **Reset Koru…** (Settings › General, or ⌘T **Reset Koru**, `app.reset`) starts over like a new
+  install. It asks first and lists what goes: tabs, history, favorites, every profile with its
+  sign-ins, cookies and website data, settings, shortcuts, connected agents and site rules.
+  Downloaded files stay. Koru quits and opens again; the new launch waits for the old one to finish
+  quitting, deletes everything, then starts with first-run defaults. If the relaunch doesn't happen,
+  the next launch finishes the reset. Agents can't run it.
 
 ## Keyboard shortcuts
 

@@ -30,6 +30,16 @@ public final class BrowserApplication: NSObject, NSApplicationDelegate {
     }
 
     public func applicationDidFinishLaunching(_ notification: Notification) {
+        let storage = Self.storageDirectory()
+        guard AppReset(storage: storage).pending != nil else { return launch() }
+        // "Reset Koru" asked for a clean install: delete everything before reading any of it.
+        Task {
+            await AppResetFlow.finishPending(storage: storage)
+            launch()
+        }
+    }
+
+    private func launch() {
         var storage = Self.storageDirectory()
         var downloadsFolder: URL?
         #if DEBUG
@@ -44,7 +54,7 @@ public final class BrowserApplication: NSObject, NSApplicationDelegate {
         NSApp.mainMenu = MainMenu.make(appName: Self.appName)
         MainMenu.apply(model.shortcuts, to: NSApp.mainMenu)
         model.shortcutsDidChange = { MainMenu.apply($0, to: NSApp.mainMenu) }
-        registerCommands(model: model)
+        registerCommands(model: model, storage: storage)
         let crashReporter = CrashReporter(directory: storage)
         crashReporter.registerCommands(on: model)
         self.crashReporter = crashReporter
@@ -143,7 +153,10 @@ public final class BrowserApplication: NSObject, NSApplicationDelegate {
     }
 
     /// Commands that need the app rather than the model.
-    private func registerCommands(model: BrowserModel) {
+    private func registerCommands(model: BrowserModel, storage: URL) {
+        model.handle(.appReset) { _ in
+            try await AppResetFlow.confirmAndRelaunch(storage: storage)
+        }
         model.handle(.settingsOpen) { [weak self] invocation in
             var pane: SettingsPane?
             if let raw = invocation.string("pane") {

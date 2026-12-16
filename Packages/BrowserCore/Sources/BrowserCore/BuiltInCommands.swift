@@ -90,6 +90,7 @@ extension CommandID {
     // App
     public static let appWhatsNew: CommandID = "app.whatsNew"
     public static let appFeedback: CommandID = "app.feedback"
+    public static let appReset: CommandID = "app.reset"
     // Ad blocker
     public static let adblockToggleForSite: CommandID = "adblock.toggleForSite"
     public static let adblockStatus: CommandID = "adblock.status"
@@ -364,6 +365,10 @@ extension CommandCatalog {
                           .init("text", required: false, summary: "What happened, or the idea."),
                           .init("title", required: false, summary: "A short summary. Default: the text's first line.")],
               symbol: "exclamationmark.bubble"),
+        .init(.appReset, title: "Reset Koru",
+              summary: "Deletes everything Koru keeps on this Mac (tabs, history, favorites, profiles with their sign-ins and website data, settings, shortcuts) and opens it again like a new install. Asks first. Downloaded files stay.",
+              keywords: ["reset", "clean install", "start over", "fresh", "erase", "wipe", "factory", "delete all data", "restore defaults"],
+              symbol: "arrow.counterclockwise.circle", availableToAgents: false),
         // Ad blocker
         .init(.adblockToggleForSite, title: "Block or Allow Ads on This Site", summary: "Turns ad blocking off or on for a site. Default: the current site, the opposite of now.",
               keywords: ["adblock", "ads", "trackers", "allow", "whitelist", "broken"],
