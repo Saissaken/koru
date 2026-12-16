@@ -114,6 +114,10 @@ public final class BrowserModel {
     /// An import is running; the card shows progress.
     public internal(set) var isImporting = false
 
+    /// Crash and hang reports kept on this Mac, newest first, for Settings › Privacy.
+    /// `CrashReporter` keeps it current.
+    public internal(set) var crashReports: [CrashReport] = []
+
     /// Every download, newest first, for the panel and `downloads.list`.
     public internal(set) var downloads = DownloadList()
     /// The downloads panel is on screen.
@@ -217,7 +221,7 @@ public final class BrowserModel {
         }
         if kept != pageBadges { pageBadges = kept }
         for session in Array(sessions.values) + (privateSession.map { [$0] } ?? []) {
-            Task { await session.install(enabled) }
+            session.install(enabled)
         }
     }
 
@@ -295,7 +299,7 @@ public final class BrowserModel {
         session.semantic.start()
         watchMedia(of: session)
         let enabled = enabledFeatures
-        Task { await session.install(enabled) }
+        session.install(enabled)
         return session
     }
 
@@ -408,7 +412,7 @@ public final class BrowserModel {
         connectFeatures(session)
         watchMedia(of: session)
         let enabled = enabledFeatures
-        Task { await session.install(enabled) }
+        session.install(enabled)
         commandBar = nil
         profiles.add(profile)
         return profile
@@ -441,7 +445,11 @@ public final class BrowserModel {
 
     /// ⌘D: adds the current site to favorites, or removes it if it's there.
     public func toggleFavoriteForSelectedTab() {
-        guard let id = tabs.selectedID else { return }
+        if let id = tabs.selectedID { toggleFavorite(id) }
+    }
+
+    /// Adds the tab's site to favorites, or removes it if it's there.
+    public func toggleFavorite(_ id: Tab.ID) {
         if let favorite = favorites.first(where: { $0.matches(tabs.tab(id)?.url) }) {
             removeFavorite(favorite.id)
         } else {

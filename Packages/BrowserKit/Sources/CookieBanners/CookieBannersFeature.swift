@@ -48,7 +48,7 @@ public final class CookieBannersFeature: BrowserFeature {
         }
     }
 
-    public func install(in controller: WKUserContentController) async {
+    public func install(in controller: WKUserContentController) {
         guard let engine else { return }
         _ = rules
         controller.addScriptMessageHandler(messages, contentWorld: Self.world, name: Self.handlerName)

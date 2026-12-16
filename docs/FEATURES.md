@@ -674,3 +674,5 @@ changes never edit the same lines. Edit a section here only to change that featu
 - ⌘T **Show Crash Reports** (`diagnostics.list`) lists them. **Report a Crash**
   (`diagnostics.share`) opens a new GitHub issue filled in with one report, for you to read and
   submit; nothing is sent by itself. **Delete Crash Reports** (`diagnostics.clear`).
+- Settings › Privacy lists the same reports, newest first: open one to read its full text, Share
+  runs `diagnostics.share` for it, and Delete All runs `diagnostics.clear`.

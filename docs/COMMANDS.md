@@ -296,10 +296,13 @@ the docs test read both.
 | `tabs.reopen` | | Reopens the last closed tab |
 | `tabs.next` | | Next tab in the sidebar (⌥⌘↓, ⇧⌘]) |
 | `tabs.previous` | | Previous tab in the sidebar (⌥⌘↑, ⇧⌘[) |
-| `tabs.copyLink` | | Copies the current address (⇧⌘C), with a "Link Copied" confirmation |
+| `tabs.copyLink` | `id?` | Copies a tab's address, the current one by default (⇧⌘C), with a "Link Copied" confirmation |
 | `tabs.editAddress` | | Opens the command bar on the current address (⌘L) |
 | `tabs.selectPosition` | `position` | Switches to tab 1–9 in the sidebar; 9 is the last (⌘1–⌘9) |
 | `tabs.move` | `id`, `index` | Moves a tab to a position in `tabs.list`; in the sidebar, drag it |
+| `tabs.duplicate` | `id?` | Opens the same page in a new tab right below (agents: in the background) |
+| `tabs.closeOthers` | `id?` | Closes the sidebar's other tabs; favorites stay, ⌘Z brings them back (you only) |
+| `tabs.closeBelow` | `id?` | Closes the tabs below in the sidebar; ⌘Z brings them back (you only) |
 | `tabs.recentNext` | | Previous Tab Used (⌃Tab): holding ⌃, each Tab goes further back; letting go switches |
 | `tabs.recentPrevious` | | Next Tab Used (⌃⇧Tab): the same list the other way, from the tab used longest ago |
 | `page.reload` | | Reloads the page |
@@ -313,7 +316,7 @@ the docs test read both.
 | `page.goToHistory` | `offset` | Jumps several pages back (negative) or forward; hold or right-click Back and Forward for the list |
 | `media.playPause` | | Pauses or resumes the tab that played sound last, like the media keys (you only) |
 | `media.showPlaying` | | Switches to the tab that played sound last (you only) |
-| `favorites.toggle` | | Adds or removes the current site |
+| `favorites.toggle` | `id?` | Adds or removes a tab's site, the current one by default |
 | `favorites.list` | | Favorites as JSON (agents) |
 | `favorites.open` | `id` | Opens a favorite |
 | `favorites.move` | `id`, `index` | Moves a favorite to a position; in the sidebar, drag it |
@@ -339,7 +342,7 @@ the docs test read both.
 | `sites.setProfile` | `profile`, `site?` | A site (and its subdomains) always opens in a profile; default the current site |
 | `sites.clearProfile` | `site?` | Removes a site's profile rule; default the current site |
 | `sites.list` | | Site → profile rules as JSON (agents) |
-| `settings.open` | `pane?` | Opens Settings, optionally at `general`, `appearance`, `profiles`, `websites`, `performance`, `features`, `extensions`, `agents` or `updates` |
+| `settings.open` | `pane?` | Opens Settings, optionally at `general`, `appearance`, `profiles`, `websites`, `privacy`, `performance`, `features`, `extensions`, `agents` or `updates` |
 | `settings.searchEngine` | `engine` | `google` or `duckduckgo` |
 | `settings.hibernation` | `minutes` | Minutes before tabs sleep: 0, 5, 15, 30, 60 |
 | `settings.confirmQuit` | `enabled?` | Whether ⌘Q asks before quitting; toggles without `enabled` |

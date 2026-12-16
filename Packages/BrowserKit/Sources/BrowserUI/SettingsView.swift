@@ -288,6 +288,8 @@ private struct SettingsPaneView: View {
         case .websites:
             WebsitesSettingsSection(model: model)
             WebsiteDataSection(model: model)
+        case .privacy:
+            CrashReportsSection(model: model)
         case .extensions:
             let providers = model.features.filter { $0.settingsPane == .extensions }
             if providers.isEmpty {
@@ -374,6 +376,7 @@ extension SettingsPane {
         case .shortcuts: String(localized: "Keyboard Shortcuts")
         case .profiles: String(localized: "Profiles")
         case .websites: String(localized: "Websites")
+        case .privacy: String(localized: "Privacy")
         case .performance: String(localized: "Performance")
         case .features: String(localized: "Features")
         case .extensions: String(localized: "Extensions")
@@ -389,6 +392,7 @@ extension SettingsPane {
         case .shortcuts: String(localized: "Give any command the keys you like, or take keys away.")
         case .profiles: String(localized: "Keep work and personal browsing apart, each with its own sign-ins and tabs.")
         case .websites: String(localized: "Choose which sites may use your camera, microphone, location and notifications, and clear what they stored.")
+        case .privacy: String(localized: "See the crash reports kept on this Mac, and share one if you want to.")
         case .performance: String(localized: "Let tabs you aren't using sleep to save memory and battery.")
         case .features: String(localized: "Turn optional parts of Koru on or off.")
         case .extensions: String(localized: "Add Chrome extensions from the Chrome Web Store or from files.")
@@ -408,6 +412,7 @@ extension SettingsPane {
         case "pink": .pink
         case "red": .red
         case "mint": .mint
+        case "cyan": .cyan
         default: .gray
         }
     }

@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 
 /// Liquid Glass where the system has it (macOS 26 and later), the closest material before that.
@@ -92,5 +93,16 @@ struct RowHighlight: View {
             return colorScheme == .dark ? AnyShapeStyle(Color.white.opacity(0.12)) : AnyShapeStyle(.background.opacity(0.85))
         }
         return AnyShapeStyle(.primary.opacity(hovering ? (contrast == .increased ? 0.12 : 0.06) : 0))
+    }
+}
+
+/// The keyboard focus ring of a sidebar row, in RowHighlight's shape, for Full Keyboard Access.
+struct RowFocusRing: View {
+    var radius: CGFloat = CornerRadius.row
+
+    var body: some View {
+        RoundedRectangle(cornerRadius: radius, style: .continuous)
+            .strokeBorder(Color(nsColor: .keyboardFocusIndicatorColor), lineWidth: 2)
+            .allowsHitTesting(false)
     }
 }
