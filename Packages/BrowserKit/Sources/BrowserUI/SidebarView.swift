@@ -9,6 +9,7 @@ struct SidebarView: View {
         VStack(alignment: .leading, spacing: 10) {
             TopRow(model: model)
             AddressPill(model: model)
+            FavoritesGrid(model: model)
             ScrollView {
                 LazyVStack(spacing: 2) {
                     ForEach(model.tabs.tabs) { tab in
@@ -16,8 +17,16 @@ struct SidebarView: View {
                             tab: tab,
                             state: model.state(of: tab.id),
                             isSelected: tab.id == model.tabs.selectedID,
+                            isFavorite: model.isFavorite(tab.id),
                             select: { model.select(tab.id) },
-                            close: { model.close(tab.id) }
+                            close: { model.close(tab.id) },
+                            toggleFavorite: {
+                                if let favorite = model.favorites.first(where: { $0.matches(tab.url) }) {
+                                    model.removeFavorite(favorite.id)
+                                } else {
+                                    model.addFavorite(tab.id)
+                                }
+                            }
                         )
                     }
                     NewTabRow { model.newTab() }

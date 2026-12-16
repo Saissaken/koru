@@ -23,6 +23,7 @@ enum MainMenu {
             item("New Tab", #selector(BrowserWindowController.newTab(_:)), "t"),
             item("Open Location…", #selector(BrowserWindowController.focusAddressBar(_:)), "l"),
             item("Reopen Closed Tab", #selector(BrowserWindowController.reopenClosedTab(_:)), "t", [.command, .shift]),
+            item("Add to Favorites", #selector(BrowserWindowController.toggleFavorite(_:)), "d"),
             .separator(),
             item("Close Tab", #selector(BrowserWindowController.closeTab(_:)), "w"),
             item("Close Window", #selector(NSWindow.performClose(_:)), "w", [.command, .shift]),

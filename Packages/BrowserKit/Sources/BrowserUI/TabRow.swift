@@ -7,8 +7,10 @@ struct TabRow: View {
     let tab: Tab
     let state: PageState?
     let isSelected: Bool
+    let isFavorite: Bool
     let select: () -> Void
     let close: () -> Void
+    let toggleFavorite: () -> Void
     @State private var hovering = false
 
     var body: some View {
@@ -17,6 +19,8 @@ struct TabRow: View {
             Text(tab.displayTitle.isEmpty ? String(localized: "New Tab") : tab.displayTitle)
                 .lineLimit(1)
                 .truncationMode(.tail)
+                // Sleeping tabs (no live page) are a little quieter.
+                .opacity(state == nil && !isSelected ? 0.65 : 1)
             Spacer(minLength: 0)
             if hovering || isSelected {
                 Button(action: close) {
@@ -48,6 +52,8 @@ struct TabRow: View {
                 NSPasteboard.general.setString(url.absoluteString, forType: .string)
             }
             .disabled(tab.url == nil)
+            Button(isFavorite ? LocalizedStringKey("Remove from Favorites") : LocalizedStringKey("Add to Favorites"), action: toggleFavorite)
+                .disabled(tab.url == nil)
             Divider()
             Button("Close Tab", action: close)
         }
@@ -59,9 +65,7 @@ struct TabRow: View {
         if state?.isLoading == true {
             ProgressView().controlSize(.mini)
         } else {
-            Image(systemName: "globe")
-                .font(.system(size: 12))
-                .foregroundStyle(.secondary)
+            FaviconView(url: tab.url, size: 16)
         }
     }
 }

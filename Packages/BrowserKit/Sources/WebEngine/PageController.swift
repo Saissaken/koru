@@ -9,6 +9,8 @@ public struct PageState: Equatable, Sendable {
     public var progress: Double = 0
     public var canGoBack = false
     public var canGoForward = false
+    /// The page's own icon, once it finished loading.
+    public var iconURL: URL?
 }
 
 /// Owns one WKWebView: one tab. Knows nothing about tabs or windows.
@@ -24,6 +26,7 @@ public final class PageController: NSObject {
     public var onOpenNewPage: ((PageController, _ inBackground: Bool) -> Void)?
 
     private var observations: [NSKeyValueObservation] = []
+    private var iconURL: URL?
 
     public init(configuration: WKWebViewConfiguration) {
         webView = WKWebView(frame: .zero, configuration: configuration)
@@ -75,11 +78,41 @@ public final class PageController: NSObject {
             isLoading: webView.isLoading,
             progress: webView.estimatedProgress,
             canGoBack: webView.canGoBack,
-            canGoForward: webView.canGoForward
+            canGoForward: webView.canGoForward,
+            iconURL: iconURL
         )
         guard next != state else { return }
         state = next
         onStateChange?(next)
+    }
+
+    /// Whether the page is doing something you'd notice if it went to sleep.
+    public func isBusy() async -> Bool {
+        if webView.cameraCaptureState == .active || webView.microphoneCaptureState == .active { return true }
+        return await webView.requestMediaPlaybackState() == .playing
+    }
+
+    /// Finds the largest declared icon, in an isolated world so the page can't interfere.
+    private func findIcon() {
+        let script = """
+        (() => {
+          let best = null, bestSize = -1;
+          for (const link of document.querySelectorAll("link[rel~='icon'], link[rel='apple-touch-icon']")) {
+            const declared = parseInt(((link.sizes && link.sizes.value) || '').split('x')[0]);
+            const size = declared || (link.rel.includes('apple') ? 180 : 32);
+            if (size > bestSize && size <= 512) { bestSize = size; best = link.href; }
+          }
+          return best || new URL('/favicon.ico', location.href).href;
+        })()
+        """
+        webView.evaluateJavaScript(script, in: nil, in: .defaultClient) { [weak self] result in
+            guard case .success(let value) = result, let string = value as? String, let url = URL(string: string) else { return }
+            MainActor.assumeIsolated {
+                guard let self, self.iconURL != url else { return }
+                self.iconURL = url
+                self.refreshState()
+            }
+        }
     }
 
     private func openInNewPage(_ request: URLRequest, inBackground: Bool) {
@@ -103,6 +136,10 @@ extension PageController: WKNavigationDelegate {
     public func webView(_ webView: WKWebView, decidePolicyFor navigationResponse: WKNavigationResponse) async -> WKNavigationResponsePolicy {
         // Downloads arrive in a later step; until then, refuse what we can't show instead of failing silently.
         navigationResponse.canShowMIMEType ? .allow : .cancel
+    }
+
+    public func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        findIcon()
     }
 
     public func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {

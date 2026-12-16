@@ -58,7 +58,31 @@ enum SmokeTest {
         model.reopenClosedTab()
         try expect(model.tabs.tabs.count == 2, "⌘⇧T reopens the tab")
 
+        try await checkFavoritesAndSleep(model: model)
         try await checkProfiles(model: model)
+    }
+
+    private static func checkFavoritesAndSleep(model: BrowserModel) async throws {
+        guard let example = model.tabs.tabs.first(where: { $0.displayTitle == "Example Domain" }) else {
+            return try expect(false, "example tab is open")
+        }
+        model.addFavorite(example.id)
+        try expect(model.favorites.count == 1 && model.isFavorite(example.id), "a tab can be added to favorites")
+        model.selectAdjacent(1)
+        if model.tabs.selectedID == example.id { model.selectAdjacent(1) }
+        model.openFavorite(model.favorites[0])
+        try expect(model.tabs.selectedID == example.id && model.tabs.tabs.count == 2, "a favorite goes to its open tab instead of opening another")
+
+        let awake = model.awakePageCount
+        await model.hibernateIdleTabs(now: Date().addingTimeInterval(24 * 3600))
+        try expect(model.awakePageCount < awake && model.awakePageCount >= 1, "idle tabs go to sleep, the visible one stays awake")
+        model.selectAdjacent(1)
+        try await waitUntil("a sleeping tab wakes up when opened") { model.state(of: model.tabs.selectedID!)?.isLoading == false && model.state(of: model.tabs.selectedID!)?.url != nil }
+
+        model.toggleFavoriteForSelectedTab()
+        model.select(example.id)
+        model.toggleFavoriteForSelectedTab()
+        try expect(!model.favorites.contains { $0.matches(example.url) }, "⌘D removes a favorite")
     }
 
     private static func checkProfiles(model: BrowserModel) async throws {

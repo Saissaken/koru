@@ -71,12 +71,21 @@ import Testing
         tabs.open(Tab(url: URL(string: "https://a.com"), title: "A"), at: Date(timeIntervalSince1970: 1))
         let b = tabs.open(Tab(url: URL(string: "https://b.com"), title: "B"), at: Date(timeIntervalSince1970: 2))
         tabs.select(b, at: Date(timeIntervalSince1970: 3))
-        return ProfileBackup(profile: Profile(name: "Work", symbol: "briefcase"), tabs: tabs, exportedAt: Date(timeIntervalSince1970: 4))
+        var library = ProfileLibrary()
+        library.addFavorite(url: URL(string: "https://mail.example.com")!, title: "Mail")
+        return ProfileBackup(profile: Profile(name: "Work", symbol: "briefcase"), tabs: tabs, library: library, exportedAt: Date(timeIntervalSince1970: 4))
     }
 
     @Test func roundTrip() throws {
         let backup = sample()
         #expect(try ProfileBackup.decode(backup.encoded()) == backup)
+    }
+
+    @Test func backupsWithoutFavoritesStillImport() throws {
+        var backup = sample()
+        backup.library = nil
+        let decoded = try ProfileBackup.decode(backup.encoded())
+        #expect(decoded.importable(existingNames: []).2.favorites.isEmpty)
     }
 
     @Test func rejectsGarbageAndNewerFormats() throws {
@@ -89,7 +98,9 @@ import Testing
 
     @Test func importGetsFreshIdsAndUniqueName() {
         let backup = sample()
-        let (profile, tabs) = backup.importable(existingNames: ["Work", "Work 2"])
+        let (profile, tabs, library) = backup.importable(existingNames: ["Work", "Work 2"])
+        #expect(library.favorites.map(\.title) == ["Mail"])
+        #expect(library.favorites[0].id != backup.library?.favorites[0].id)
         #expect(profile.name == "Work 3")
         #expect(profile.id != backup.profile.id)
         #expect(profile.symbol == "briefcase")

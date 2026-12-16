@@ -15,6 +15,8 @@ public struct BrowserSettings: Codable, Sendable, Equatable {
     public var isSidebarVisible: Bool = true
     public var searchEngine: SearchEngine = .google
     public var updateChannel: UpdateChannel = .stable
+    /// Minutes before an unused tab goes to sleep. 0 means never.
+    public var hibernateAfterMinutes: Int = 15
 
     public init() {}
 
@@ -25,5 +27,6 @@ public struct BrowserSettings: Codable, Sendable, Equatable {
         isSidebarVisible = (try? c.decodeIfPresent(Bool.self, forKey: .isSidebarVisible)) ?? d.isSidebarVisible
         searchEngine = (try? c.decodeIfPresent(SearchEngine.self, forKey: .searchEngine)) ?? d.searchEngine
         updateChannel = (try? c.decodeIfPresent(UpdateChannel.self, forKey: .updateChannel)) ?? d.updateChannel
+        hibernateAfterMinutes = (try? c.decodeIfPresent(Int.self, forKey: .hibernateAfterMinutes)) ?? d.hibernateAfterMinutes
     }
 }

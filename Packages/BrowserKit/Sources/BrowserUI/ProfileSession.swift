@@ -12,19 +12,26 @@ public final class ProfileSession {
     public let profileID: Profile.ID
     public var tabs: TabList
     public private(set) var pageStates: [Tab.ID: PageState] = [:]
+    public private(set) var library: ProfileLibrary {
+        didSet { if library != oldValue { try? libraryStore.save(library) } }
+    }
 
     @ObservationIgnored private var pages: [Tab.ID: PageController] = [:]
     @ObservationIgnored private var recentlyClosed: [Tab] = []
     @ObservationIgnored let dataStore: WKWebsiteDataStore
     @ObservationIgnored private let sessionStore: JSONFileStore<TabList>
+    @ObservationIgnored private let libraryStore: JSONFileStore<ProfileLibrary>
     @ObservationIgnored private var saveTask: Task<Void, Never>?
 
-    init(profileID: Profile.ID, directory: URL, tabs initial: TabList? = nil) {
+    init(profileID: Profile.ID, directory: URL, tabs initial: TabList? = nil, library initialLibrary: ProfileLibrary? = nil) {
         self.profileID = profileID
         sessionStore = JSONFileStore(url: directory.appendingPathComponent("Session.json"))
+        libraryStore = JSONFileStore(url: directory.appendingPathComponent("Library.json"))
         dataStore = WKWebsiteDataStore(forIdentifier: profileID)
         tabs = initial ?? sessionStore.load() ?? TabList()
+        library = initialLibrary ?? libraryStore.load() ?? ProfileLibrary()
         if initial != nil { scheduleSave() }
+        if let initialLibrary { try? libraryStore.save(initialLibrary) }
     }
 
     // MARK: Pages
@@ -53,6 +60,9 @@ public final class ProfileSession {
     }
 
     private func pageDidChange(_ id: Tab.ID, _ state: PageState) {
+        if let icon = state.iconURL, icon != pageStates[id]?.iconURL {
+            FaviconStore.shared.update(icon, for: state.url)
+        }
         pageStates[id] = state
         tabs.update(id) { tab in
             if let url = state.url { tab.url = url }
@@ -86,6 +96,42 @@ public final class ProfileSession {
         tabs.open(tab)
         scheduleSave()
     }
+
+    // MARK: Favorites
+
+    func addFavorite(_ id: Tab.ID) {
+        guard let tab = tabs.tab(id), let url = tab.url else { return }
+        library.addFavorite(url: url, title: tab.displayTitle)
+    }
+
+    func removeFavorite(_ id: Favorite.ID) { library.removeFavorite(id) }
+    func moveFavorite(_ id: Favorite.ID, to index: Int) { library.moveFavorite(id, to: index) }
+
+    /// Goes to the favorite's tab if one is open on that site, otherwise opens it.
+    func openFavorite(_ favorite: Favorite) {
+        let open = tabs.tabs.filter { favorite.matches($0.url) }.max { $0.lastActiveAt < $1.lastActiveAt }
+        if let open {
+            tabs.select(open.id)
+            scheduleSave()
+        } else {
+            self.open(favorite.url, inNewTab: true)
+        }
+    }
+
+    // MARK: Hibernation
+
+    /// Puts idle tabs to sleep. A sleeping tab keeps its place, title and address and reloads when you open it.
+    func hibernateIdleTabs(after minutes: Int, keepSelected: Bool, now: Date = Date()) async {
+        guard minutes > 0 else { return }
+        var busy: Set<Tab.ID> = []
+        for (id, page) in pages {
+            if await page.isBusy() { busy.insert(id) }
+        }
+        let sleepers = Hibernation.tabsToHibernate(in: tabs, awake: Set(pages.keys), protected: busy, after: minutes, keepSelected: keepSelected, now: now)
+        for id in sleepers { discardPage(id) }
+    }
+
+    var awakeCount: Int { pages.count }
 
     /// Releases every page. Used before the profile's data is deleted.
     func discardAllPages() {
