@@ -19,12 +19,12 @@ together.
 | 6 | No black band at the top in full screen | Window | Done |
 | 7 | A visible button to show and hide the sidebar; with it hidden, the traffic lights hide too and come back on hover at the edge (as in Arc) | Window | Done |
 | 8 | Dragging inside the sidebar never moves the window (only its empty top strip does) | Window | Done |
-| 9 | Reorder tabs by dragging | Drag and drop | In review (PR 27) |
-| 10 | Reorder favorites by dragging | Drag and drop | In review (PR 27) |
-| 11 | Reorder profiles by dragging | Drag and drop | In review (PR 27) |
-| 12 | Haptic feedback on the trackpad while dragging and when items snap into place | Drag and drop | In review (PR 27) |
+| 9 | Reorder tabs by dragging | Drag and drop | Done |
+| 10 | Reorder favorites by dragging | Drag and drop | Done |
+| 11 | Reorder profiles by dragging | Drag and drop | Done |
+| 12 | Haptic feedback on the trackpad while dragging and when items snap into place | Drag and drop | Done |
 | 13 | New-tab button above the tab list, always visible while the list scrolls | Sidebar | Done |
-| 14 | Clicking a favorite goes to its tab; it never adds a duplicate tab | Sidebar | In review (PR 27) |
+| 14 | Clicking a favorite goes to its tab; it never adds a duplicate tab | Sidebar | Done |
 | 15 | Confirm ⌘Q when tabs are open, with a setting to turn it off | Safety | Done |
 | 16 | Setting to turn off swipe back and forward | Safety | Done |
 | 17 | Back and forward history of each tab survives a restart | Web compatibility | Done |
