@@ -7,6 +7,10 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 29
+
+- Improved: The sidebar uses Liquid Glass too: address, favorites, profiles and What's New.
+
 ## 28
 
 - New: Site permissions. Sites ask before using your camera, microphone or location, and Koru remembers your answer. Change it in Settings › Websites or ⌘T "Allow Camera on…".
