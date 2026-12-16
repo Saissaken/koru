@@ -321,11 +321,6 @@ the docs test read both.
 | `page.actualSize` | | Resets zoom |
 | `page.history` | `id?` | A tab's earlier and later pages as JSON, nearest first, with their offsets |
 | `page.goToHistory` | `offset` | Jumps several pages back (negative) or forward; hold or right-click Back and Forward for the list |
-| `favorites.toggle` | `id?` | Adds or removes a tab's site, the current one by default |
-| `favorites.list` | | Favorites as JSON (agents) |
-| `favorites.open` | `id` | Opens a favorite |
-| `favorites.move` | `id`, `index` | Moves a favorite to a position; in the sidebar, drag it |
-| `favorites.remove` | `id` | Removes a favorite; its tab goes back to the list. In the sidebar, its context menu (you only) |
 | `history.search` | `query?`, `limit?` | Visited pages as JSON, best matches first (agents) |
 | `history.clear` | | Forgets every visited page of the profile (you only) |
 | `privacy.clearWebsiteData` | `site?` | Clears cookies, storage and cache of the profile, or of one site (you only) |

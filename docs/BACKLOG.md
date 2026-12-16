@@ -170,7 +170,7 @@ together.
     requests, issues) or an RSS/Atom feed; new items get a dot. Checks every 30 minutes
     (`folders.createLive`, `folders.refresh`).
 17. **Favorites go home.** Clicking a favorite whose tab has wandered off takes it back to the
-    page you saved; a command resets it too (`favorites.resetToSaved`).
+    page you saved; a command resets it too (`favorites.resetToSaved`). Done.
 18. **Split view, more.** Up to four tabs; drag a tab to the edge of the page to split; drag the
     divider to resize (`split.add`, `split.resize`).
 19. **Containers.** A tab can have its own sign-ins inside a profile, so two accounts on the same

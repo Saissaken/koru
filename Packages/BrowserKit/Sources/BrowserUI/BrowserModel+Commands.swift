@@ -154,6 +154,7 @@ extension BrowserModel {
                 throw CommandError.invalidValue("favorite id", id ?? "")
             }
             openFavorite(favorite)
+        case .favoritesResetToSaved: try resetFavorite(invocation)
         case .favoritesMove:
             let id = invocation.string("id")
             guard let favorite = favorites.first(where: { $0.id.uuidString == id }) else {
@@ -379,7 +380,7 @@ extension BrowserModel {
             } else {
                 []
             }
-        case .favoritesOpen, .favoritesRemove:
+        case .favoritesOpen, .favoritesRemove, .favoritesResetToSaved:
             favorites.map { CommandChoice(.string($0.id.uuidString), title: $0.title, keywords: [$0.url.host ?? ""]) }
         case .featuresToggle:
             features.map { feature in
@@ -487,6 +488,19 @@ extension BrowserModel {
         }
         removeFavorite(favorite.id)
         return try .json(favorites)
+    }
+
+    /// `favorites.resetToSaved`: the favorite with the `id` argument, or the one owning the current tab.
+    private func resetFavorite(_ invocation: CommandInvocation) throws {
+        let favorite: Favorite?
+        if let id = invocation.string("id") {
+            favorite = favorites.first { $0.id.uuidString == id }
+            guard favorite != nil else { throw CommandError.invalidValue("favorite id", id) }
+        } else {
+            favorite = tabs.selectedID.flatMap { session.library.favorite(owning: $0) }
+        }
+        guard let favorite else { throw CommandError.unavailable("The current tab isn't a favorite.") }
+        resetFavorite(favorite)
     }
 
     private func requirePage() throws -> PageController {
