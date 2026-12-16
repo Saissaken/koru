@@ -54,6 +54,8 @@ extension BrowserModel {
             throw CommandError.unavailable("Favorites are the user's choice.")
         case .appWhatsNew:
             return showWhatsNew(onScreen: false)
+        case .downloadsStart:
+            return try await runDownloads(invocation, in: agentSession, showPanel: false)
         case .siteInfo:
             let id = try invocation.string("id").map { try tabID($0, in: session) } ?? requireAgentFocus()
             return try .json(await siteInfo(for: id, of: session))
