@@ -31,7 +31,7 @@ extension BrowserModel {
         }
         if let feature = features.first(where: { $0.commandIDs.contains(descriptor.id) }) { return try await feature.run(invocation) }
         if let handler = commandHandlers[descriptor.id] { return try await handler(invocation) }
-        return try await runBuiltIn(invocation)
+        return try await runBuiltIn(invocation, from: source)
     }
 
     /// Runs a command from the command bar or a menu, where errors have nowhere to go but a beep.
@@ -41,7 +41,7 @@ extension BrowserModel {
         }
     }
 
-    private func runBuiltIn(_ invocation: CommandInvocation) async throws -> CommandResult {
+    private func runBuiltIn(_ invocation: CommandInvocation, from source: CommandSource) async throws -> CommandResult {
         switch invocation.id {
         // Tabs
         case .tabsNew:
@@ -64,6 +64,10 @@ extension BrowserModel {
             selectAdjacent(1)
         case .tabsPrevious:
             selectAdjacent(-1)
+        case .tabsEditAddress:
+            openCommandBar(.currentTab)
+        case .tabsSelectPosition:
+            select(position: try position(invocation))
         case .tabsMove:
             let id = try tabID(invocation.string("id"))
             moveTab(id, to: try index(invocation, count: tabs.tabs.count))
@@ -72,6 +76,7 @@ extension BrowserModel {
             guard let url = tabs.selected?.url else { throw CommandError.unavailable("No page is open.") }
             NSPasteboard.general.clearContents()
             NSPasteboard.general.setString(url.absoluteString, forType: .string)
+            if !source.isAgent { showToast(String(localized: "Link Copied"), symbol: "link") }
             return CommandResult(url.absoluteString)
         // Page
         case .pageReload: try requirePage().reload()
@@ -147,6 +152,10 @@ extension BrowserModel {
                 updateProfile(profiles.activeID) { $0.name = name }
             }
             return try .json(profileInfo(activeProfile))
+        case .profilesSwitchPosition:
+            let position = try position(invocation)
+            guard profiles.profiles.indices.contains(position) else { throw CommandError.unavailable("There is no profile \(position + 1).") }
+            switchProfile(position: position)
         // Sites that always open in a profile
         case .sitesSetProfile, .sitesClearProfile, .sitesList:
             return try runSiteRuleCommand(invocation)
@@ -225,6 +234,11 @@ extension BrowserModel {
         // Downloads
         case .downloadsShow, .downloadsList, .downloadsStart, .downloadsOpen, .downloadsReveal, .downloadsCancel, .downloadsClear:
             return try await runDownloads(invocation)
+        // Keyboard shortcuts
+        case .shortcutsShow:
+            return try await run(CommandInvocation(.settingsOpen, ["pane": .string(SettingsPane.shortcuts.rawValue)]))
+        case .shortcutsList, .shortcutsSet, .shortcutsRemove, .shortcutsReset:
+            return try runShortcutCommand(invocation)
         // Site security
         case .siteInfo:
             return try await showSiteInfo(for: try invocation.string("id").map(tabID) ?? requireSelected())
@@ -245,58 +259,68 @@ extension BrowserModel {
 
     /// What the command bar can run right now, with choices like the other profiles.
     var commandEntries: [CommandEntry] {
-        commands.entries { [self] descriptor in
-            switch descriptor.id {
-            case .profilesSwitch:
-                profiles.profiles.filter { $0.id != profiles.activeID }
-                    .map { CommandChoice(.string($0.id.uuidString), title: $0.name) }
-            case .sitesSetProfile:
-                if let url = tabs.selected?.url, let site = SiteProfileRules.site(for: url) {
-                    profiles.profiles.filter { siteRules.rule(forSite: site)?.profileID != $0.id }.map {
-                        CommandChoice(.string($0.id.uuidString), title: String(localized: "Always Open \(site) in \($0.name)"), keywords: [$0.name])
-                    }
-                } else {
-                    []
-                }
-            case .favoritesOpen:
-                favorites.map { CommandChoice(.string($0.id.uuidString), title: $0.title, keywords: [$0.url.host ?? ""]) }
-            case .featuresToggle:
-                features.map { feature in
-                    let on = isEnabled(feature)
-                    let title = on
-                        ? String(localized: "Turn Off \(feature.displayName)")
-                        : String(localized: "Turn On \(feature.displayName)")
-                    return CommandChoice(.string(feature.id), title: title)
-                }
-            case .settingsSearchEngine:
-                SearchEngine.builtIn.filter { $0 != settings.searchEngine }
-                    .map { CommandChoice(.string($0.id), title: $0.name) }
-            case .settingsHibernation:
-                Hibernation.choices.filter { $0 != settings.hibernateAfterMinutes }.map { minutes in
-                    CommandChoice(.integer(minutes), title: minutes == 0 ? String(localized: "Never") : String(localized: "\(minutes) Minutes"))
-                }
-            case .agentsProfile:
-                agentProfileChoices
-            case .permissionsSet:
-                permissionChoices
-            case .userAgentSet, .userAgentSetForSite:
-                userAgentChoices(for: descriptor.id)
-            case .agentsConnect:
+        commands.entries { [self] descriptor in commandChoices(for: descriptor) }
+    }
 
-                AgentClientKind.allCases.map { CommandChoice(.string($0.rawValue), title: String(localized: "Connect \($0.displayName)")) }
-            case .updatesChannel:
-                UpdateChannel.allCases.filter { $0 != settings.updateChannel }.map { channel in
-                    CommandChoice(.string(channel.rawValue), title: channel == .nightly ? String(localized: "Nightly") : String(localized: "Stable"))
+    /// The choices ⌘T offers for a command's one required argument, like the other profiles.
+    func commandChoices(for descriptor: CommandDescriptor) -> [CommandChoice] {
+        switch descriptor.id {
+        case .profilesSwitch:
+            profiles.profiles.filter { $0.id != profiles.activeID }
+                .map { CommandChoice(.string($0.id.uuidString), title: $0.name) }
+        case .sitesSetProfile:
+            if let url = tabs.selected?.url, let site = SiteProfileRules.site(for: url) {
+                profiles.profiles.filter { siteRules.rule(forSite: site)?.profileID != $0.id }.map {
+                    CommandChoice(.string($0.id.uuidString), title: String(localized: "Always Open \(site) in \($0.name)"), keywords: [$0.name])
                 }
-            case .downloadsStart, .downloadsOpen, .downloadsReveal, .downloadsCancel:
-                downloadChoices(for: descriptor.id)
-            default:
+            } else {
                 []
             }
+        case .favoritesOpen:
+            favorites.map { CommandChoice(.string($0.id.uuidString), title: $0.title, keywords: [$0.url.host ?? ""]) }
+        case .featuresToggle:
+            features.map { feature in
+                let on = isEnabled(feature)
+                let title = on
+                    ? String(localized: "Turn Off \(feature.displayName)")
+                    : String(localized: "Turn On \(feature.displayName)")
+                return CommandChoice(.string(feature.id), title: title)
+            }
+        case .settingsSearchEngine:
+            SearchEngine.builtIn.filter { $0 != settings.searchEngine }
+                .map { CommandChoice(.string($0.id), title: $0.name) }
+        case .settingsHibernation:
+            Hibernation.choices.filter { $0 != settings.hibernateAfterMinutes }.map { minutes in
+                CommandChoice(.integer(minutes), title: minutes == 0 ? String(localized: "Never") : String(localized: "\(minutes) Minutes"))
+            }
+        case .agentsProfile:
+            agentProfileChoices
+        case .userAgentSet, .userAgentSetForSite:
+            userAgentChoices(for: descriptor.id)
+        case .agentsConnect:
+
+            AgentClientKind.allCases.map { CommandChoice(.string($0.rawValue), title: String(localized: "Connect \($0.displayName)")) }
+        case .updatesChannel:
+            UpdateChannel.allCases.filter { $0 != settings.updateChannel }.map { channel in
+                CommandChoice(.string(channel.rawValue), title: channel == .nightly ? String(localized: "Nightly") : String(localized: "Stable"))
+            }
+        case .downloadsStart, .downloadsOpen, .downloadsReveal, .downloadsCancel:
+            downloadChoices(for: descriptor.id)
+        case .permissionsSet:
+            permissionChoices
+        default:
+            []
         }
     }
 
     // MARK: Helpers
+
+    /// A 1-based `position` argument from 1 to 9, as a 0-based index.
+    private func position(_ invocation: CommandInvocation) throws -> Int {
+        let position = invocation.integer("position") ?? 0
+        guard (1...9).contains(position) else { throw CommandError.invalidValue("position", String(position)) }
+        return position - 1
+    }
 
     private func openText(_ text: String, inNewTab: Bool) throws {
         guard let url = AddressInput.url(for: text, searchEngine: settings.searchEngine) else {

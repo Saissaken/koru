@@ -179,6 +179,8 @@ private struct SettingsPaneView: View {
             } footer: {
                 Footer("Show or hide it any time with ⌘S.")
             }
+        case .shortcuts:
+            ShortcutsSettings(model: model)
         case .profiles:
             Section {
                 ForEach(model.profiles.profiles) { profile in
@@ -268,6 +270,7 @@ extension SettingsPane {
         switch self {
         case .general: String(localized: "General")
         case .appearance: String(localized: "Appearance")
+        case .shortcuts: String(localized: "Keyboard Shortcuts")
         case .profiles: String(localized: "Profiles")
         case .websites: String(localized: "Websites")
         case .performance: String(localized: "Performance")
@@ -281,6 +284,7 @@ extension SettingsPane {
         switch self {
         case .general: String(localized: "Choose how Koru searches the web.")
         case .appearance: String(localized: "Place the sidebar and choose when it shows.")
+        case .shortcuts: String(localized: "Give any command the keys you like, or take keys away.")
         case .profiles: String(localized: "Keep work and personal browsing apart, each with its own sign-ins and tabs.")
         case .websites: String(localized: "Choose which sites may use your camera, microphone, location and notifications.")
         case .performance: String(localized: "Let tabs you aren't using sleep to save memory and battery.")
@@ -298,6 +302,7 @@ extension SettingsPane {
         case "orange": .orange
         case "purple": .purple
         case "teal": .teal
+        case "pink": .pink
         case "red": .red
         default: .gray
         }
