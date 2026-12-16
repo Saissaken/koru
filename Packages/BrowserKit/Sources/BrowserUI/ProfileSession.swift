@@ -127,15 +127,24 @@ public final class ProfileSession {
         page.onDownload = { [weak self] download in self?.onDownload?(download, id) }
         page.onBackgroundTermination = { [weak self] in self?.discardPage(id) }
         page.opensLinkElsewhere = { [weak self] url in self?.routeLink?(url, id) ?? false }
+        page.onClose = { [weak self] in self?.close(id) }
         page.onOpenNewPage = { [weak self] newPage, inBackground in
 
             guard let self else { return }
             let tab = Tab()
             adopt(newPage, for: tab.id)
+            newPage.onClose = { [weak self] in self?.closePopup(tab.id, returningTo: id) }
             let selecting = selectsOpenedPage?(tab.id, id) ?? true
             tabs.open(tab, openedBy: id, selecting: !inBackground && selecting)
             scheduleSave()
         }
+    }
+
+    /// A popup closed itself, like a sign-in window when it's done: back to the page that opened it.
+    private func closePopup(_ id: Tab.ID, returningTo opener: Tab.ID) {
+        let wasSelected = tabs.selectedID == id
+        close(id)
+        if wasSelected, tabs.tab(opener) != nil { tabs.select(opener) }
     }
 
     private func pageDidChange(_ id: Tab.ID, _ state: PageState) {
@@ -194,7 +203,9 @@ public final class ProfileSession {
 
     func open(_ url: URL, inNewTab: Bool) {
         if inNewTab || tabs.selectedID == nil {
-            tabs.open(Tab(url: url), after: tabs.selectedID)
+            let id = tabs.open(Tab(url: url), after: tabs.selectedID)
+            // Start loading now, not when the window next lays out the new tab.
+            _ = page(for: id)
         } else if let id = tabs.selectedID {
             tabs.update(id) { $0.url = url }
             page(for: id).load(url)
@@ -263,6 +274,7 @@ public final class ProfileSession {
         case .open(let url):
             let id = tabs.open(Tab(url: url, title: favorite.title), after: tabs.tabs.last?.id)
             library.bind(favorite.id, to: id)
+            _ = page(for: id)
         case nil:
             return
         }

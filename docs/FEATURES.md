@@ -18,6 +18,12 @@ Every feature is also a set of [commands](COMMANDS.md).
 - ⌘Q asks before quitting, with "Don't ask again" (Settings › General, `settings.confirmQuit`).
   Quitting from the Dock, at logout or for an update doesn't ask.
 - Two-finger swipe goes back and forward; Settings › General turns it off (`settings.swipeNavigation`).
+- Two fingers sideways on the sidebar switch to the next or previous profile, like Arc's spaces.
+  The favorites and tabs follow the fingers with the other profile sliding in beside them; letting
+  go past about a quarter of the width, or with a flick, switches, and less springs back. The
+  trackpad taps once when letting go would switch. At the first or last profile it stretches and
+  springs back. Vertical scrolling never switches. ⌥⌘→ and ⌥⌘← do the same
+  (`profiles.next`, `profiles.previous`). With Reduce Motion it switches without sliding.
 
 ## Settings
 
@@ -127,7 +133,10 @@ Every feature is also a set of [commands](COMMANDS.md).
   progress. From ⌘T: "Open Download", "Show Download in Finder", "Cancel Download", "Clear
   Downloads", and "Download This Page" (`downloads.start`).
 - The list (up to 50) is kept between launches. Downloads running when Koru quit show as
-  interrupted. Clearing the list never deletes files.
+  interrupted. Clearing the list never deletes files, and it doesn't ask: a toast says how many
+  were cleared, with Undo for 5 seconds. ⌘Z (Edit › Undo Clear Downloads) works after it fades,
+  and ⌘T "Undo" (`toast.undo`) while it shows. Undo puts them back in their places, below
+  downloads that started since.
 - Agents can start, list and cancel downloads (`downloads.start` uses the profile's sign-ins).
   Their downloads don't open the panel. Opening or revealing files is user-only.
 - Only the page itself can download: a hidden frame can't drop files on you. macOS quarantines
@@ -143,6 +152,10 @@ Every feature is also a set of [commands](COMMANDS.md).
 - A favorite owns its tab, like a pinned tab: the tab lives in the tile and not in the tab list,
   so it never shows twice. Adding a favorite from a tab moves that tab into the tile; an open tab
   on the same site is taken over on the first click. Removing the favorite puts the tab back in the list.
+- Drag a tab up out of the list to make it a favorite: the favorites light up, the tab turns into a
+  tile under the pointer and a caret shows where it will land. With no favorites yet, the New Tab
+  row becomes the target. Pages already in favorites, new tabs without a page and a full grid
+  (12) aren't taken.
 
 ## Reordering
 
@@ -164,7 +177,8 @@ Every feature is also a set of [commands](COMMANDS.md).
   Settings › Profiles. A rule covers subdomains; the most specific one wins. Clicked links,
   typed addresses and links from other apps (Koru as default browser) open in a new tab of that
   profile and switch to it. Searches, popups such as sign-in windows and agents' tabs stay where
-  they are. Rules live in `SiteProfileRules.json`; deleting a profile drops its rules.
+  they are. A popup that closes itself, like a sign-in window when it's done, closes only
+  its tab and returns to the page that opened it. Rules live in `SiteProfileRules.json`; deleting a profile drops its rules.
 
 ## Import from Arc, Chrome and Safari
 
@@ -219,6 +233,10 @@ Every feature is also a set of [commands](COMMANDS.md).
   the app's folder and downloaded again when older than 4 days. Compiled rules are reused at launch.
 - ⌘T **Block or Allow Ads on This Site** (`adblock.toggleForSite`) turns blocking off for a site
   and its subdomains, for every profile, and reloads the page. `adblock.status` reports the state.
+- Hiding rules for every site are kept only when they name a class or an id (`##.ad`, `##div#banner`).
+  Others (`##a[href*="ads."]`, `##div > span`) would be tested against every element of every page on
+  each change, which made DOM-heavy pages about 30% slower; they still apply on the sites a list
+  names. Network blocking, which stops most ads, is unchanged.
 - Filters WebKit can't express (scriptlets, extended CSS, regex filters) are skipped. If WebKit
   refuses a rule, the part of the list holding it is dropped and the rest still blocks.
 
@@ -230,6 +248,8 @@ Every feature is also a set of [commands](COMMANDS.md).
   "reject" path when the banner has one and hides the banner when it doesn't. Also inside frames.
 - Runs in its own script world. Some consent tools can only be answered through their own page
   API; for those Autoconsent asks Koru to run one of its fixed snippets in the page.
+- Koru keeps the rules and gives each frame only the ones for its address, so a page never parses
+  the rules of every site.
 - ⌘T **Reject or Allow Cookie Banners on This Site** (`cookieBanners.toggleForSite`) leaves a site
   and its subdomains alone, for every profile, and reloads the page. `cookieBanners.status` lists
   what was rejected since launch.
@@ -316,6 +336,8 @@ Every feature is also a set of [commands](COMMANDS.md).
   shows no bar. Next and previous are for the find bar only.
 - ⌘P (File › Print…, `page.print`) opens the print panel as a sheet on the window. Its PDF menu
   saves paged PDFs. People only: agents can't open panels.
+- A page's own Print button (`window.print()`) opens the same panel. Pages that aren't on
+  screen can't open it.
 - File › Save as PDF… (`page.savePDF`) saves the whole page as one PDF, through a save panel that
   starts in Downloads, or straight to `path`. Agents may save too, but only inside the Downloads
   folder (a file name, or a path inside it; by default the page's title, never replacing a file):
@@ -361,7 +383,10 @@ Every feature is also a set of [commands](COMMANDS.md).
 - A page that isn't on screen, like an agent's background tab, is never asked: it's refused
   unless you allowed the site. Agents can list permissions but not change them.
 - Blocking the camera or microphone stops it at once on that site's open tabs.
-- Screen sharing still uses WebKit's own prompt.
+- Screen sharing (`getDisplayMedia`) shows macOS's own picker, where you choose a screen or a
+  window, or cancel. It isn't remembered, like in Safari. Tabs nobody sees (agents) can't share.
+- Sites that ask for a password before the page (HTTP sign-in: routers, NAS, intranets) get a
+  sheet with user name and password, kept until Koru quits. It warns when the connection isn't secure.
 
 ## Web notifications
 

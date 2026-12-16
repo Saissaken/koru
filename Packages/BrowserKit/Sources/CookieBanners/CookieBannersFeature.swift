@@ -26,6 +26,13 @@ public final class CookieBannersFeature: BrowserFeature {
     private lazy var engine: String? = Bundle.module.url(forResource: "autoconsent", withExtension: "js")
         .flatMap { try? String(contentsOf: $0, encoding: .utf8) }
 
+    /// Loaded off the main thread once; every frame then asks for its own share (CookieBannerRules).
+    lazy var rules: Task<CookieBannerRules?, Never> = Task.detached(priority: .userInitiated) {
+        guard let url = Bundle.module.url(forResource: "autoconsent-rules", withExtension: "json"),
+              let data = try? Data(contentsOf: url) else { return nil }
+        return try? CookieBannerRules(data: data)
+    }
+
     /// "19.1.0", from the bundle's first line.
     private lazy var engineVersion: String? = engine.flatMap { source in
         guard let range = source.prefix(200).range(of: #"Autoconsent [0-9.]+"#, options: .regularExpression) else { return nil }
@@ -43,6 +50,7 @@ public final class CookieBannersFeature: BrowserFeature {
 
     public func install(in controller: WKUserContentController) async {
         guard let engine else { return }
+        _ = rules
         controller.addScriptMessageHandler(messages, contentWorld: Self.world, name: Self.handlerName)
         let script = WKUserScript(
             source: CookieBannerScript.settings(skipping: sites) + engine,
@@ -152,6 +160,16 @@ final class CookieBannerMessages: NSObject, WKScriptMessageHandlerWithReply {
     ) {
         guard let body = message.body as? [String: Any], let type = body["type"] as? String else {
             return replyHandler(nil, "Unexpected message.")
+        }
+        if type == "rules" {
+            // The rules for this frame's address, filtered off the main thread.
+            guard let url = body["url"] as? String, let rules = feature?.rules else { return replyHandler(nil, "No rules.") }
+            let mainFrame = body["mainFrame"] as? Bool ?? message.frameInfo.isMainFrame
+            Task.detached(priority: .userInitiated) {
+                let json = await rules.value?.json(url: url, mainFrame: mainFrame)
+                await MainActor.run { replyHandler(json, json == nil ? "No rules." : nil) }
+            }
+            return
         }
         if type == "eval" {
             // One of Autoconsent's fixed snippets, run in the page's own world of the frame that asked.

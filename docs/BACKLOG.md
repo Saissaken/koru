@@ -10,9 +10,10 @@ From [ARCHITECTURE_REVIEW.md](ARCHITECTURE_REVIEW.md) (plans in its section 4) a
 [PERFORMANCE.md](PERFORMANCE.md). Big refactors wait until few PRs are open.
 
 - **Opening a page in a new tab got 2× slower** (`app.commandBar.openURL.toLoaded` 311 → 767 ms
-  on CI) while main gained cookie-banner rejection, site rules and more scripts per page; loads in
-  an existing tab rose less (+47%). Find which per-page setup costs it and bring it back under 350 ms.
-  The baseline was raised to 620 ms meanwhile so other PRs aren't blocked.
+  on CI). Started: a new tab's page now starts loading at once instead of when the window next
+  lays it out, and `app.tab.new.toLoaded.featuresOff` / `.without.<feature>` / `.sidebarHidden`
+  show what features and the sidebar add. Cookie banners were nearly all of it; each frame now gets
+  only its own rules, filtered in Swift. Next: check the CI numbers, lower the baseline toward 350 ms.
 - **Measure web content memory** (WebKit's processes) so hibernation's real saving shows; the app
   process alone goes from 152 to 144 MB when 19 of 20 tabs sleep. Then make hibernation off-main
   (about 300 ms for 20 tabs today).
@@ -91,6 +92,10 @@ together.
   `media.playPause` / `media.showPlaying` on the tab that played last. Left: check on a Mac that
   WebKit's Now Playing follows the last tab with two tabs playing, and a speaker icon with
   `tabs.mute` (Basics, below).
+- **Arc gesture parity, the rest** (bugs, from comparing with Arc): drag a tab onto a profile
+  icon to move it there (`tabs.moveToProfile`); drag a favorite down into the list to remove it;
+  ⌘-click Back or Forward opens it in a new tab and ⌘-click Reload duplicates; middle-click a tab
+  closes it; tabs animate when they close; hovering a favorite shows its title sooner.
 - **Gaps before 1.0**, from [FEATURE_GAPS.md](FEATURE_GAPS.md): certificate error "visit anyway", crash banner polish. Checklist: [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md).
 - **Developer tools, the rest:** responsive design mode (page at iPhone and iPad sizes,
   `dev.responsive`), disable caches while the inspector is open, network log for agents.
@@ -100,6 +105,10 @@ together.
   ([SECURITY.md](../SECURITY.md#sandbox-and-hardened-runtime)).
 - **Site permissions, the rest:** screen sharing, pop-ups and autoplay per site, in the same
   `permissions.set` command and Settings › Websites.
+- **Web compatibility fixes, from [audits/COMPAT_AUDIT.md](audits/COMPAT_AUDIT.md):** a
+  "Pop-up blocked" notice with Open; client
+  certificates; open-panel `accept` filters; a weekly report-only sweep of about 30 public sites on
+  the CI Mac. Passkeys wait for the Developer ID.
 
 1. **Basics every browser has**, from the 1.0 audit (FEATURE_GAPS.md):
    - HTTPS by default: warn before falling back to HTTP (the upgrade itself is done).
@@ -189,6 +198,9 @@ together.
 
 ## Done
 
+- Undo instead of "Are you sure?": clearing downloads happens at once with a 5-second Undo toast
+  and ⌘Z (`toast.undo`). Closing several tabs, Clean Up and deleting folders use the same toast
+  when they land.
 - Develop menu: Show JavaScript Console (`dev.showConsole`), Empty Caches (`dev.emptyCaches`), user
   agent for this site; `page.console` for agents.
 
@@ -207,6 +219,7 @@ together.
   `shortcuts.set`, `shortcuts.remove`, `shortcuts.reset`, `shortcuts.show`.
 - ⇧⌘C copies the page address with a "Link Copied" confirmation (`tabs.copyLink`).
 - Drag to reorder tabs, favorites and profiles, with trackpad feedback; favorites own their tab (`tabs.move`, `favorites.move`, `profiles.move`).
+- Arc gestures: swipe sideways on the sidebar to switch profile, following the fingers (`profiles.next`, `profiles.previous`, ⌥⌘→ ⌥⌘←); drag a tab up into the favorites.
 - Site permissions: native prompts, remembered per site and profile, Settings › Websites,
   `permissions.list`, `permissions.set`, `permissions.reset`; web notifications while the tab is open.
 - Liquid Glass: built with the macOS 26 SDK, glass command bar, Settings back and forward.

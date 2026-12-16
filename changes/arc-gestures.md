@@ -1,0 +1,2 @@
+- New: Swipe sideways with two fingers on the sidebar to switch profile; the sidebar follows your fingers. ⌥⌘→ and ⌥⌘← work too.
+- New: Drag a tab up onto your favorites to add it there.
