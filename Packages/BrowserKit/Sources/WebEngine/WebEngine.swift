@@ -42,7 +42,7 @@ public enum WebEngine {
         configuration.preferences.isElementFullscreenEnabled = true
         configuration.preferences.isFraudulentWebsiteWarningEnabled = true
         configuration.preferences.javaScriptCanOpenWindowsAutomatically = false
-        if forAgents { configuration.preferences.inactiveSchedulingPolicy = WKInactiveSchedulingPolicy.none }
+        if forAgents { configuration.preferences.inactiveSchedulingPolicy = WKPreferences.InactiveSchedulingPolicy.none }
         return configuration
     }
 }
