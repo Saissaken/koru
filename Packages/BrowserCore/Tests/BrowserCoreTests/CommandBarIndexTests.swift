@@ -28,7 +28,7 @@ import Testing
         }
     }
 
-    static let phrases = ["github pull request review", "ECONOMÍA", "reload", "resume", "swift.org/cafe", "trabajo dia", "  www.lanac", "ítem1", "z"]
+    static let phrases = ["github pull request review", "ECONOMÍA", "reload", "resume", "swift.org/pagina", "trabajo dia", "  www.lanac", "ítem1", "z"]
 
     static var queries: [String] {
         phrases.flatMap { phrase in phrase.indices.map { String(phrase[...$0]) } }
@@ -80,7 +80,7 @@ import Testing
         #expect(!index.isCurrent(tabs: renamed, excluding: tabs[0].id, history: history))
         let updated = index.updating(tabs: renamed, excluding: tabs[0].id, history: history)
         #expect(updated.isCurrent(tabs: renamed, excluding: tabs[0].id, history: history))
-        #expect(CommandBarSearch.suggestions(for: "cafe", in: updated).contains { $0.id == "tab:\(renamed[3].id.uuidString)" })
+        #expect(CommandBarSearch.suggestions(for: "senal", in: updated).contains { $0.id == "tab:\(renamed[3].id.uuidString)" })
         #expect(CommandBarSearch.suggestions(for: "reload", in: updated) == CommandBarSearch.suggestions(for: "reload", in: index))
     }
 
