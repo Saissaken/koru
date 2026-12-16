@@ -17,7 +17,7 @@ extension BrowserModel {
             // The directory is never read or written: an ephemeral session only lives in memory.
             let session = ProfileSession(profileID: UUID(), directory: FileManager.default.temporaryDirectory, isEphemeral: true)
             let enabled = enabledFeatures
-            Task { await session.install(enabled) }
+            session.install(enabled)
             watchDownloads(of: session)
             watchMedia(of: session)
             privateSession = session

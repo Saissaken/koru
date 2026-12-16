@@ -470,7 +470,8 @@ public final class ProfileSession {
     // MARK: Features
 
     /// Rebuilds the profile's scripts and rules from the features that are on. Applies from the next page load.
-    func install(_ features: [any BrowserFeature]) async {
+    /// Emptying and filling happen in one step with no suspension, so no page is made in between.
+    func install(_ features: [any BrowserFeature]) {
         userContentController.removeAllUserScripts()
         userContentController.removeAllContentRuleLists()
         userContentController.removeAllScriptMessageHandlers()
@@ -479,7 +480,7 @@ public final class ProfileSession {
         console.installHandler(in: userContentController)
         userContentController.addUserScript(NotificationBridge.userScript)
         userContentController.addUserScript(ConsoleBridge.userScript)
-        for feature in features { await feature.install(in: userContentController) }
+        for feature in features { feature.install(in: userContentController) }
         PageController.installAgentTools(in: userContentController)
         PageController.installPageSignals(in: userContentController)
     }
