@@ -320,3 +320,12 @@ Every feature is also a set of [commands](COMMANDS.md).
 
 - App Sandbox and hardened runtime. No telemetry, no account, no server of our own.
 - Pages can't open windows without a click; non-web content isn't displayed.
+
+## Crash reports
+
+- macOS delivers crash and hang diagnostics through MetricKit, usually the day after. Koru keeps
+  the last 20 in its own container, with versions, the kind of failure and the call stack only:
+  no addresses, titles, page content, file paths or profile names.
+- ⌘T **Show Crash Reports** (`diagnostics.list`) lists them. **Report a Crash**
+  (`diagnostics.share`) opens a new GitHub issue filled in with one report, for you to read and
+  submit; nothing is sent by itself. **Delete Crash Reports** (`diagnostics.clear`).
