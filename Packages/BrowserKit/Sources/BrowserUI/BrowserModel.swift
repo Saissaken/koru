@@ -17,7 +17,10 @@ public final class BrowserModel {
             guard settings != oldValue else { return }
             try? settingsStore.save(settings)
             if settings.features != oldValue.features { applyFeatures() }
+            if settings.searchesByMeaning != oldValue.searchesByMeaning { searchByMeaningChanged() }
             WebEngine.userAgentRules = settings.userAgents
+            if settings.downloadLocation != oldValue.downloadLocation { applyDownloadLocation() }
+            downloadManager.asksWhereToSave = settings.asksWhereToSave
             WebEngine.upgradesToHTTPS = settings.upgradesToHTTPS
         }
     }
@@ -29,6 +32,8 @@ public final class BrowserModel {
     @ObservationIgnored private var commandBarText = ""
     /// The command bar, when it's open.
     public internal(set) var commandBar: CommandBarState?
+    /// Natural-language commands in the command bar: thinking, a preview, or why it couldn't.
+    public let assistant = CommandAssistant()
     /// The command bar's folded text, built on the first typed key after it opens and reused while it stays open.
     @ObservationIgnored private var commandBarIndex: CommandBarIndex?
     @ObservationIgnored private var commandBarIndexProfile: Profile.ID?
@@ -69,9 +74,13 @@ public final class BrowserModel {
         didSet { if siteRules != oldValue { try? siteRulesStore.save(siteRules) } }
     }
     @ObservationIgnored private let siteRulesStore: JSONFileStore<SiteProfileRules>
+    /// The welcome tour's page while it is open. Nil when it isn't.
+    public internal(set) var onboarding: OnboardingStep?
     /// A short confirmation over the page, like "Link Copied". Nil when none is showing.
     public internal(set) var toast: Toast?
     @ObservationIgnored var toastTask: Task<Void, Never>?
+    /// A feature's card over the page, like an on-device AI answer. Nil when none is showing.
+    public internal(set) var featureCard: FeatureCard?
     /// What the toast's Undo button puts back. Nil when the toast has no Undo.
     @ObservationIgnored var toastUndo: UndoOnce?
     /// Keyboard shortcuts: Koru's defaults with the user's changes.
@@ -103,12 +112,23 @@ public final class BrowserModel {
     @ObservationIgnored let downloadManager: DownloadManager
     @ObservationIgnored let downloadsStore: JSONFileStore<DownloadList>
     @ObservationIgnored var savedDownloadsKey: [String] = []
+    /// The screenshot picker over the page, while it's open, in the mode it's in.
+    public internal(set) var screenshotPicker: ScreenshotMode?
+
+    /// Numbers features show by a tab's address, by tab and feature.
+    public internal(set) var pageBadges: [Tab.ID: [String: PageBadge]] = [:]
+    /// The chosen download folder while Koru holds its security-scoped access.
+    @ObservationIgnored var downloadFolderAccess: URL?
     /// Pages checked in the background for a condition (`watch.*`).
     @ObservationIgnored let pageWatcher: PageWatcher
     /// Downloads started in a private window: listed until Koru quits, never written to Downloads.json.
     @ObservationIgnored var privateDownloads: Set<Download.ID> = []
 
-    @ObservationIgnored private var sessions: [Profile.ID: ProfileSession] = [:]
+    @ObservationIgnored private(set) var sessions: [Profile.ID: ProfileSession] = [:]
+    /// Every profile opened since launch. See BrowserModel+Media.swift.
+    var liveSessions: [ProfileSession] { Array(sessions.values) + [privateSession].compactMap { $0 } }
+    /// The tab the media keys and ⌘T "Play or Pause Media" control.
+    @ObservationIgnored var mediaFocus = MediaFocus()
     /// The private session the window shows instead of the active profile, while browsing privately.
     /// Never in `sessions`, so agents, saving and Profiles.json never reach it. See BrowserModel+Private.swift.
     var privateSession: ProfileSession?
@@ -116,6 +136,8 @@ public final class BrowserModel {
     @ObservationIgnored private let profilesStore: JSONFileStore<ProfileList>
     @ObservationIgnored private let settingsStore: JSONFileStore<BrowserSettings>
     @ObservationIgnored private var hibernationTask: Task<Void, Never>?
+    /// Wakes hibernation when macOS reports memory pressure (warning, critical).
+    @ObservationIgnored private var memoryPressureSources: [any DispatchSourceMemoryPressure] = []
 
     /// - Parameter downloadsFolder: where downloads go. Default: the user's Downloads folder.
     public init(storageDirectory: URL, features: [any BrowserFeature] = [], downloadsFolder: URL? = nil) {
@@ -151,6 +173,9 @@ public final class BrowserModel {
         }
         startHibernation()
         downloadManager.onChange = { [weak self] list in self?.downloadsDidChange(list) }
+        downloadManager.chooseDestination = { [weak self] suggested in await self?.askWhereToSave(suggested) }
+        downloadManager.asksWhereToSave = settings.asksWhereToSave
+        applyDownloadLocation()
         downloadManager.recordsWhereFrom = { [weak self] id in self?.privateDownloads.contains(id) == false }
         for feature in features { feature.attach(to: self) }
         WebNotificationCenter.shared.onClick = { [weak self] profile, tab, id in
@@ -174,6 +199,12 @@ public final class BrowserModel {
     /// Reinstalls the features that are on into every open profile.
     func applyFeatures() {
         let enabled = enabledFeatures
+        let on = Set(enabled.map { $0.id })
+        let kept = pageBadges.compactMapValues { badges in
+            let left = badges.filter { on.contains($0.key) }
+            return left.isEmpty ? nil : left
+        }
+        if kept != pageBadges { pageBadges = kept }
         for session in Array(sessions.values) + (privateSession.map { [$0] } ?? []) {
             Task { await session.install(enabled) }
         }
@@ -182,23 +213,34 @@ public final class BrowserModel {
     /// Scripts installed in the active profile. For tests and diagnostics.
     public var installedScriptCount: Int { session.installedScriptCount }
 
-    /// Checks once a minute for tabs idle long enough to sleep.
+    /// Checks about once a minute for tabs idle long enough to sleep, and right away when macOS
+    /// says memory is low. The tolerance lets macOS group the wakeup with others to save battery.
     private func startHibernation() {
         hibernationTask = Task { [weak self] in
             while !Task.isCancelled {
-                try? await Task.sleep(for: .seconds(60))
+                try? await Task.sleep(for: .seconds(60), tolerance: .seconds(15))
                 await self?.hibernateIdleTabs()
             }
         }
+        let events: [(DispatchSource.MemoryPressureEvent, Hibernation.Pressure)] = [(.warning, .warning), (.critical, .critical)]
+        for (event, pressure) in events {
+            let source = DispatchSource.makeMemoryPressureSource(eventMask: event, queue: .main)
+            source.setEventHandler { [weak self] in
+                guard let self else { return }
+                Task { @MainActor in await self.hibernateIdleTabs(pressure: pressure) }
+            }
+            source.activate()
+            memoryPressureSources.append(source)
+        }
     }
 
-    public func hibernateIdleTabs(now: Date = Date()) async {
+    public func hibernateIdleTabs(pressure: Hibernation.Pressure = .normal, now: Date = Date()) async {
         let minutes = settings.hibernateAfterMinutes
         let active = profiles.activeID
         let agents = profiles.agentWorkspaceID
         for (id, session) in sessions {
             let agentTabs = id == agents ? agent.focusedTabs : []
-            await session.hibernateIdleTabs(after: minutes, keepSelected: id == active, protecting: agentTabs, now: now)
+            await session.hibernateIdleTabs(after: minutes, keepSelected: id == active, protecting: agentTabs, pressure: pressure, now: now)
         }
     }
 
@@ -237,6 +279,9 @@ public final class BrowserModel {
         }
         watchDownloads(of: session)
         connectRouting(session)
+        session.semantic.isEnabled = { [weak self] in self?.settings.searchesByMeaning ?? false }
+        session.semantic.start()
+        watchMedia(of: session)
         let enabled = enabledFeatures
         Task { await session.install(enabled) }
         return session
@@ -259,6 +304,22 @@ public final class BrowserModel {
         guard !isPrivate else { return }
         commandBar = nil
         profiles.activate(position: position)
+    }
+
+    /// Switches to the profile `step` places away (1 next, -1 previous): ⌥⌘→, ⌥⌘← and the sidebar
+    /// swipe. False at either end and in a private window.
+    @discardableResult
+    public func switchProfile(step: Int) -> Bool {
+        guard !isPrivate, let target = profiles.neighbor(step) else { return false }
+        switchProfile(to: target.id)
+        return true
+    }
+
+    /// What a profile's sidebar lists, for the swipe's preview of the profile coming in.
+    /// Loads that profile's tabs if needed, so switching to it right after is instant too.
+    func sidebarContent(of id: Profile.ID) -> (favorites: [Favorite], tabs: [Tab], selected: Tab.ID?) {
+        let session = session(for: id)
+        return (session.library.favorites, session.listedTabs, session.tabs.selectedID)
     }
 
     public func addProfile() {
@@ -332,6 +393,7 @@ public final class BrowserModel {
         }
         watchDownloads(of: session)
         connectRouting(session)
+        watchMedia(of: session)
         let enabled = enabledFeatures
         Task { await session.install(enabled) }
         commandBar = nil
@@ -403,6 +465,8 @@ public final class BrowserModel {
     /// Closes a tab. A person's close can be undone with ⌘Z (Edit › Undo Close Tab), like Safari;
     /// typing in a page after it comes first, as the undo stack is the window's.
     public func close(_ id: Tab.ID, undoable: Bool = true) {
+        // A card about this tab has nothing left to show: stop its work too.
+        if let card = featureCard, card.tabID == id { card.onClose?() }
         guard session.close(id), undoable, let undoManager else { return }
         undoManager.registerUndo(withTarget: session) { target in
             MainActor.assumeIsolated { target.reopenClosedTab(id) }
@@ -463,13 +527,17 @@ public final class BrowserModel {
         let mode = tabs.isEmpty ? .newTab : mode
         let text = mode == .currentTab ? (tabs.selected?.url?.absoluteString ?? "") : (commandBarDraft.text() ?? "")
         commandBarText = text
+        assistant.cancel()
+        assistant.refreshAvailability()
         commandBarIndex = nil
         commandBar = CommandBarState(mode: mode, initialText: text)
+        prewarmSearchByMeaning()
     }
 
     /// Closes the command bar without opening anything. What was typed in ⌘T comes back if it
     /// opens again within a minute.
     public func dismissCommandBar() {
+        assistant.cancel()
         if commandBar?.mode == .newTab { commandBarDraft.keep(commandBarText) }
         commandBar = nil
         commandBarIndex = nil
@@ -479,7 +547,7 @@ public final class BrowserModel {
     public func commandBarTextChanged(_ text: String) { commandBarText = text }
 
     public func suggestions(for text: String) -> [CommandSuggestion] {
-        let found = searchSuggestions(for: text)
+        let found = addingAsk(to: searchSuggestions(for: text), for: text)
         guard let watch = typedWatchSuggestion(for: text) else { return found }
         return [watch] + found
     }
@@ -491,11 +559,16 @@ public final class BrowserModel {
             return CommandBarSearch.suggestions(for: text, tabs: tabList.tabs, excluding: tabList.selectedID)
         }
         // Without the bar open (agents, the smoke test) there's no typing to reuse the folded text for.
-        guard commandBar != nil else {
-            return CommandBarSearch.suggestions(for: text, tabs: tabList.tabs, excluding: tabList.selectedID, commands: commandEntries,
-                                                history: session.history)
+        var results = commandBar == nil
+            ? CommandBarSearch.suggestions(for: text, tabs: tabList.tabs, excluding: tabList.selectedID, commands: commandEntries,
+                                           history: session.history)
+            : CommandBarSearch.suggestions(for: text, in: currentCommandBarIndex())
+        // Typed a question: offer to ask the page, right after the best match.
+        if AssistantQuestion.looksLikeQuestion(text), commandEntries.contains(where: { $0.invocation.id == .aiAsk }),
+           let ask = AssistantQuestion.suggestion(for: text, in: commands) {
+            results.insert(.command(ask), at: min(1, results.count))
         }
-        return CommandBarSearch.suggestions(for: text, in: currentCommandBarIndex())
+        return results
     }
 
     /// Folds tab, history and command text once per open of the bar. Tabs or history that change
@@ -516,6 +589,8 @@ public final class BrowserModel {
     }
 
     public func perform(_ suggestion: CommandSuggestion) {
+        // Asking keeps the bar open: it shows the model thinking, then what will happen.
+        if case .ask(let text) = suggestion { return startAsk(text) }
         let newTab = (commandBar?.mode ?? .newTab) == .newTab
         commandBar = nil
         commandBarDraft.clear()
@@ -525,17 +600,30 @@ public final class BrowserModel {
         case .open(let url), .history(let url, _):
             if openInRuleProfile(url) { return }
             session.open(url, inNewTab: newTab)
+        case .related(let url, _, let tab):
+            if let tab, tabs.tab(tab) != nil {
+                select(tab)
+            } else if !openInRuleProfile(url) {
+                session.open(url, inNewTab: newTab)
+            }
         case .search(let query):
             if let url = settings.searchEngine.url(for: query) { session.open(url, inNewTab: newTab) }
         case .command(let entry):
-            perform(entry.invocation)
+            perform(entry.invocation, showsResult: true)
+        case .ask:
+            break
         }
     }
 
     // MARK: Persistence
 
+    /// Saves every profile and waits until it's on disk: for quitting, closing the window and restarting.
     public func saveNow() {
-        for session in sessions.values { session.saveNow() }
+        for session in sessions.values {
+            session.saveNow(capturingAll: true)
+            session.semantic.saveNow()
+        }
+        BackgroundFileWriter.shared.flush()
     }
 }
 
@@ -572,6 +660,29 @@ extension BrowserModel: FeatureHost {
     public func reloadCurrentPage() { selectedPage?.reload() }
 
     public func reinstallFeatures() { applyFeatures() }
+
+    public func evaluateInCurrentPage(_ functionBody: String, in world: WKContentWorld) async throws -> String? {
+        guard let page = selectedPage else { throw CommandError.unavailable("No page is open.") }
+        return try await page.runScript(functionBody, in: world)
+    }
+
+    public func setBadge(_ badge: PageBadge?, featureID: String, for webView: WKWebView) {
+        guard let tab = sessions.values.lazy.compactMap({ $0.tabID(of: webView) }).first,
+              pageBadges[tab]?[featureID] != badge else { return }
+        var badges = pageBadges[tab] ?? [:]
+        badges[featureID] = badge
+        pageBadges[tab] = badges.isEmpty ? nil : badges
+    }
+
+    public func pageBadge(featureID: String) -> PageBadge? {
+        tabs.selectedID.flatMap { pageBadges[$0]?[featureID] }
+    }
+
+    /// The badges of the tab the user is looking at, in a stable order.
+    public var selectedPageBadges: [PageBadge] {
+        guard let id = tabs.selectedID, let badges = pageBadges[id] else { return [] }
+        return badges.sorted { $0.key < $1.key }.map(\.value)
+    }
 
     public func runInCurrentPage(_ script: String, in world: WKContentWorld) async -> String? {
         await selectedPage?.pageValue(script, in: world)

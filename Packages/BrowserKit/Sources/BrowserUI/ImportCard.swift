@@ -23,6 +23,7 @@ struct ImportCard: View {
                 .buttonStyle(.plain)
                 .foregroundStyle(.secondary)
                 .help("Close")
+                .accessibilityLabel("Close")
             }
             Text(message(main))
                 .font(.system(size: 12))
@@ -51,7 +52,7 @@ struct ImportCard: View {
         .padding(10)
         .frame(maxWidth: .infinity, alignment: .leading)
         .floatingGlass(in: RoundedRectangle(cornerRadius: CornerRadius.card, style: .continuous))
-        .transition(.move(edge: .bottom).combined(with: .opacity))
+        .transition(.card(from: .bottom))
     }
 
     private func message(_ info: ImportSourceInfo) -> String {
