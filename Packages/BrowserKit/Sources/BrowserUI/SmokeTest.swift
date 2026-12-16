@@ -104,6 +104,7 @@ enum SmokeTest {
         } catch let error as CommandError {
             try expect(error == .unknownCommand("tabs.fly"), "unknown commands fail")
         }
+        try await checkSettings(model: model)
         let all = try await model.run(CommandInvocation(.commandsList)).text
         try expect(model.commands.descriptors.allSatisfy { all.contains("\"\($0.id.rawValue)\"") }, "commands.list lists every command")
     }
@@ -161,6 +162,24 @@ enum SmokeTest {
     }
 
     /// Release notes ship in the app and show once per new line, never on a first launch.
+    /// Every pane opens from `settings.open`, and the window fits on the screen.
+    private static func checkSettings(model: BrowserModel) async throws {
+        for pane in SettingsPane.allCases {
+            try await model.run(CommandInvocation(.settingsOpen, ["pane": .string(pane.rawValue)]))
+            try await waitUntil("Settings shows \(pane.rawValue)") {
+                NSApp.windows.contains { $0.isVisible && $0.title == pane.title }
+            }
+        }
+        guard let window = NSApp.windows.first(where: { $0.isVisible && $0.title == SettingsPane.updates.title }),
+              let screen = window.screen ?? NSScreen.main else { return try expect(false, "Settings is open") }
+        try expect(window.frame.height <= screen.visibleFrame.height, "Settings fits on the screen")
+        do {
+            try await model.run(CommandInvocation(.settingsOpen, ["pane": .string("nope")]))
+            try expect(false, "an unknown pane fails")
+        } catch is CommandError {}
+        window.close()
+    }
+
     private static func checkWhatsNew(model: BrowserModel) throws {
         let bundled = BrowserApplication.bundledReleaseNotes
         try expect(bundled.sections.first?.isUnreleased == true, "RELEASE_NOTES.md is in the app")

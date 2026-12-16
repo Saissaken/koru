@@ -36,6 +36,7 @@ adds, because everything must work from the command bar and for agents
 - MCP server, `koru` command line, Connect Claude / Claude Code / Codex, background agent
   tabs with Follow and Stop, `page.read`.
 - Release notes: `RELEASE_NOTES.md`, "What's New" in the app, GitHub release bodies.
+- Settings like System Settings: searchable sidebar of panes, scrolling form, `settings.open pane=…`.
 
 ## Not planned
 
