@@ -125,6 +125,7 @@ enum SmokeTest {
         try await checkDownloads(model: model)
         try await checkCookieBanners(model: model)
         try await checkCommands(model: model)
+        try await checkShortcuts(model: model)
         try await checkPermissions(model: model)
         try await checkHistory(model: model)
         try await checkSplit(model: model)
@@ -585,6 +586,33 @@ enum SmokeTest {
         try await model.run(CommandInvocation(.agentsProfile, ["profile": .string("active")]))
         try expect(model.agentProfile == nil && model.agent.focus == nil, "agents go back to the active profile")
         await model.deleteProfile(agentProfile.id)
+    }
+
+    /// Keys run commands; changing them over MCP updates the menus, and a reset brings the defaults back.
+    private static func checkShortcuts(model: BrowserModel) async throws {
+        func chord(_ text: String) -> KeyChord { KeyChord(parsing: text)! }
+        func menuItem(_ invocation: CommandInvocation, in menu: NSMenu? = NSApp.mainMenu) -> NSMenuItem? {
+            for item in menu?.items ?? [] {
+                if item.representedObject as? CommandInvocation == invocation { return item }
+                if let found = menuItem(invocation, in: item.submenu) { return found }
+            }
+            return nil
+        }
+        try expect(model.shortcuts.invocation(for: chord("cmd+t")) == CommandInvocation(.tabsNew), "⌘T runs New Tab")
+        try expect(menuItem(CommandInvocation(.pageReload))?.keyEquivalent == "r", "the menu shows ⌘R for Reload Page")
+        try await model.run(CommandInvocation(.shortcutsSet, ["command": .string("tabs.copyLink"), "key": .string("cmd+shift+k")]))
+        try expect(model.shortcuts.invocation(for: chord("shift+cmd+k")) == CommandInvocation(.tabsCopyLink), "shortcuts.set adds a key")
+        do {
+            try await model.run(CommandInvocation(.shortcutsSet, ["command": .string("tabs.copyLink"), "key": .string("cmd+t")]))
+            try expect(false, "a key another command uses fails without takeOver")
+        } catch is CommandError {}
+        try await model.run(CommandInvocation(.shortcutsRemove, ["command": .string("page.reload")]))
+        try expect(menuItem(CommandInvocation(.pageReload))?.keyEquivalent == "", "the menu drops a removed key")
+        let list = try await model.run(CommandInvocation(.shortcutsList))
+        try expect(list.text.contains("tabs.copyLink") && list.text.contains("shift+cmd+k"), "shortcuts.list shows the new key")
+        try await model.run(CommandInvocation(.shortcutsReset))
+        try expect(model.shortcuts.changed.isEmpty, "shortcuts.reset brings every default back")
+        try expect(menuItem(CommandInvocation(.pageReload))?.keyEquivalent == "r", "and the menu shows ⌘R again")
     }
 
     /// Release notes ship in the app and show once per new line, never on a first launch.
