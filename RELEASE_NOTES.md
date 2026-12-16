@@ -7,6 +7,16 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 114
+_2026-12-16_
+
+- Improved: Freezes show up in Crash Reports right away, with what you did just before, so they're easier to report and fix.
+- Fixed: Agents can no longer set up a keyboard shortcut that opens files on your Mac, or take a shortcut you already use.
+- Fixed: A web page sending junk to Koru's agent connection can no longer slow Koru down.
+- Fixed: A PDF an agent saves never replaces a file already in your Downloads folder.
+- Improved: Site icons are decoded in a separate sandboxed process with no network or file access, so a malicious icon can't reach your data.
+- New: ⌃Tab switches to the tab you used before; hold ⌃ to see recent tabs and go further back. ⌥⌘↓ and ⌥⌘↑ go to the next and previous tab.
+
 ## 112
 _2026-12-16_
 

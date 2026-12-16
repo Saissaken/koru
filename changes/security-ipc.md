@@ -1,3 +1,0 @@
-- Fixed: Agents can no longer set up a keyboard shortcut that opens files on your Mac, or take a shortcut you already use.
-- Fixed: A web page sending junk to Koru's agent connection can no longer slow Koru down.
-- Fixed: A PDF an agent saves never replaces a file already in your Downloads folder.
