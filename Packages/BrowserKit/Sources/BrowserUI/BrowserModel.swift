@@ -52,6 +52,20 @@ public final class BrowserModel {
         didSet { if siteRules != oldValue { try? siteRulesStore.save(siteRules) } }
     }
     @ObservationIgnored private let siteRulesStore: JSONFileStore<SiteProfileRules>
+    /// A short confirmation over the page, like "Link Copied". Nil when none is showing.
+    public internal(set) var toast: Toast?
+    @ObservationIgnored var toastTask: Task<Void, Never>?
+    /// Keyboard shortcuts: Koru's defaults with the user's changes.
+    public internal(set) var shortcuts: Shortcuts {
+        didSet {
+            guard shortcuts != oldValue else { return }
+            try? shortcutsStore.save(shortcuts)
+            shortcutsDidChange?(shortcuts)
+        }
+    }
+    @ObservationIgnored private let shortcutsStore: JSONFileStore<Shortcuts>
+    /// Called when shortcuts change, so the menus can show the new keys.
+    @ObservationIgnored var shortcutsDidChange: (@MainActor (Shortcuts) -> Void)?
     /// Sites whose sign-ins are copied into the agent profile. Empty until the user shares one.
     public internal(set) var sharedSignIns: SharedSignIns {
         didSet { if sharedSignIns != oldValue { try? sharedSignInsStore.save(sharedSignIns) } }
@@ -93,6 +107,8 @@ public final class BrowserModel {
         downloadManager = DownloadManager(list: pastDownloads, folder: downloadsFolder)
         siteRulesStore = JSONFileStore(url: storageDirectory.appendingPathComponent("SiteProfileRules.json"))
         siteRules = siteRulesStore.load() ?? SiteProfileRules()
+        shortcutsStore = JSONFileStore(url: storageDirectory.appendingPathComponent("Shortcuts.json"))
+        shortcuts = shortcutsStore.load() ?? Shortcuts()
         sharedSignInsStore = JSONFileStore(url: storageDirectory.appendingPathComponent("SharedSignIns.json"))
         sharedSignIns = sharedSignInsStore.load() ?? SharedSignIns()
         let loaded = profilesStore.load()
@@ -423,6 +439,12 @@ public final class BrowserModel {
     public func saveNow() {
         for session in sessions.values { session.saveNow() }
     }
+}
+
+public struct Toast: Equatable, Sendable, Identifiable {
+    public let id = UUID()
+    public var text: String
+    public var symbol: String
 }
 
 public struct CommandBarState: Equatable, Sendable {

@@ -92,10 +92,8 @@ together.
    - Share the page: Mail, Messages, AirDrop (`page.share`).
    - Spelling and Grammar items in the Edit menu.
    - VoiceOver and Full Keyboard Access audit of the sidebar and the command bar.
-   - ⌘⇧C copies the page address, with a small confirmation (`page.copyURL`).
    - Recently closed tabs as a list in ⌘T, not only ⌘⇧T (`tabs.recentlyClosed`).
    - Rename a tab (`tabs.rename`).
-   - Change any keyboard shortcut in Settings (`shortcuts.set`, `shortcuts.reset`).
    - Block autoplay with sound, with an exception per site (`site.autoplay`).
    - WebRTC IP protection, so a VPN doesn't leak your address; "Allow for This Site".
    - No "Visit Anyway" on certificate errors for sites on the HSTS preload list.
@@ -149,6 +147,9 @@ together.
   a .zip or a .crx (signatures checked), one controller per profile, popups from ⌘T,
   Settings › Extensions; `extensions.list`, `extensions.install`, `extensions.remove`,
   `extensions.toggle`, `extensions.use`, `extensions.options`.
+- Keyboard shortcuts for every command: Settings › Keyboard Shortcuts, `shortcuts.list`,
+  `shortcuts.set`, `shortcuts.remove`, `shortcuts.reset`, `shortcuts.show`.
+- ⇧⌘C copies the page address with a "Link Copied" confirmation (`tabs.copyLink`).
 - Drag to reorder tabs, favorites and profiles, with trackpad feedback; favorites own their tab (`tabs.move`, `favorites.move`, `profiles.move`).
 - Site permissions: native prompts, remembered per site and profile, Settings › Websites,
   `permissions.list`, `permissions.set`, `permissions.reset`; web notifications while the tab is open.

@@ -4,6 +4,7 @@ import Foundation
 public enum SettingsPane: String, CaseIterable, Identifiable, Sendable {
     case general
     case appearance
+    case shortcuts
     case profiles
     case websites
     case performance
@@ -19,6 +20,7 @@ public enum SettingsPane: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .general: "gearshape.fill"
         case .appearance: "circle.lefthalf.filled"
+        case .shortcuts: "keyboard.fill"
         case .profiles: "person.2.fill"
         case .websites: "hand.raised.fill"
         case .performance: "gauge.with.dots.needle.67percent"
@@ -34,11 +36,12 @@ public enum SettingsPane: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .general: "gray"
         case .appearance: "indigo"
+        case .shortcuts: "pink"
         case .profiles: "blue"
         case .websites: "red"
         case .performance: "green"
         case .features: "orange"
-        case .extensions: "pink"
+        case .extensions: "mint"
         case .agents: "purple"
         case .updates: "teal"
         }
@@ -49,6 +52,7 @@ public enum SettingsPane: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .general: ["search engine", "google", "duckduckgo", "quit", "swipe", "gesture", "trackpad", "user agent", "browser identity", "safari", "chrome", "firefox", "compatibility"]
         case .appearance: ["sidebar", "left", "right", "layout"]
+        case .shortcuts: ["keyboard", "keys", "hotkeys", "bindings", "command", "customize"]
         case .profiles: ["profile", "work", "personal", "accounts", "sign-ins", "cookies", "sites", "always open", "rules"]
         case .websites: ["permissions", "camera", "microphone", "location", "notifications", "privacy", "sites"]
         case .performance: ["sleep", "hibernate", "memory", "tabs", "battery"]
@@ -70,5 +74,5 @@ public enum SettingsPane: String, CaseIterable, Identifiable, Sendable {
         }
     }
 
-    var englishTitle: String { rawValue.prefix(1).uppercased() + rawValue.dropFirst() }
+    var englishTitle: String { self == .shortcuts ? "Keyboard Shortcuts" : rawValue.prefix(1).uppercased() + rawValue.dropFirst() }
 }
