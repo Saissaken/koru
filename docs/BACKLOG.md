@@ -9,6 +9,10 @@ adds, because everything must work from the command bar and for agents
 From [ARCHITECTURE_REVIEW.md](ARCHITECTURE_REVIEW.md) (plans in its section 4) and
 [PERFORMANCE.md](PERFORMANCE.md). Big refactors wait until few PRs are open.
 
+- **Opening a page in a new tab got 2× slower** (`app.commandBar.openURL.toLoaded` 311 → 767 ms
+  on CI) while main gained cookie-banner rejection, site rules and more scripts per page; loads in
+  an existing tab rose less (+47%). Find which per-page setup costs it and bring it back under 350 ms.
+  The baseline was raised to 620 ms meanwhile so other PRs aren't blocked.
 - **Measure web content memory** (WebKit's processes) so hibernation's real saving shows; the app
   process alone goes from 152 to 144 MB when 19 of 20 tabs sleep. Then make hibernation off-main
   (about 300 ms for 20 tabs today).
@@ -77,6 +81,10 @@ together.
 - **Gaps before 1.0**, from [FEATURE_GAPS.md](FEATURE_GAPS.md): find in page (⌘F), print and save as
   PDF (⌘P), private window, error pages and certificate errors, HTTPS upgrade, view source and
   Inspect Element commands, Make Default Browser, crash banner. Checklist: [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md).
+- **Crash reports in Settings › Privacy.** The list and Share button for what ⌘T already does
+  (`diagnostics.*`, [SECURITY.md](../SECURITY.md#crash-reports)).
+- **Check the built app's entitlements in CI** against `security/entitlements.txt`
+  ([SECURITY.md](../SECURITY.md#sandbox-and-hardened-runtime)).
 - **Site permissions, the rest:** screen sharing, pop-ups and autoplay per site, in the same
   `permissions.set` command and Settings › Websites.
 

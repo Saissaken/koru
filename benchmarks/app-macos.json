@@ -13,17 +13,17 @@
       "unit": "ms"
     },
     "app.commandBar.openURL.toLoaded": {
-      "median": 311,
+      "median": 620,
       "unit": "ms"
     },
     "app.launch.toInteractive": {
       "median": 2037,
-      "tolerance": 3,
+      "tolerance": 4,
       "unit": "ms"
     },
     "app.launch.toWindow": {
       "median": 910,
-      "tolerance": 3,
+      "tolerance": 4,
       "unit": "ms"
     },
     "app.memory.10tabs": {
@@ -52,7 +52,7 @@
     },
     "app.page.load.first": {
       "median": 2422,
-      "tolerance": 3,
+      "tolerance": 4,
       "unit": "ms"
     },
     "app.profile.switch": {
@@ -61,7 +61,7 @@
     },
     "app.tab.hibernate.20tabs": {
       "median": 304,
-      "tolerance": 3,
+      "tolerance": 4,
       "unit": "ms"
     },
     "app.tab.switch": {

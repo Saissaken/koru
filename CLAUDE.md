@@ -19,8 +19,9 @@ Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) first.
 - **The merge bot merges.** `.github/workflows/merge-bot.yml` runs after every CI run and every
   15 minutes. It squash-merges every open PR that merges cleanly and whose checks are green on its
   own head (the macOS build too when Mac code changed), oldest first, then starts one release for
-  the batch. It doesn't re-test branches on top of main; main's release build is the integration
-  test, and the bot stops merging while it's red. Nobody has to be awake. Don't merge by hand.
+  the batch. It doesn't re-test branches on top of main: after each batch it runs CI, the security
+  checks and the release on main, and while any of them is red it merges only PRs labeled
+  `fix-main`. Nobody has to be awake. Don't merge by hand.
 - To keep a PR out: mark it draft or add the `hold` label. A PR that conflicts or fails is
   skipped until its author fixes it (for a conflict: merge main).
 - **Stuck work** (`stuck-work.yml`, every 6 hours): one issue lists PRs open more than two hours,

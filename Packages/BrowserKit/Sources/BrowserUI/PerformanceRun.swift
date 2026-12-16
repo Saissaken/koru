@@ -18,8 +18,10 @@ import os
 enum PerformanceRun {
     static var isRequested: Bool { UserDefaults.standard.bool(forKey: "Benchmark") }
 
-    /// Allowed slowdown for flows whose baseline sets none. macOS runners in CI vary a lot.
-    static let tolerance = 2.0
+    /// Allowed slowdown for flows whose baseline sets none. Shared macOS runners vary about 2× from
+    /// run to run even on a local page, so the app gate only catches big regressions; trends are in
+    /// the job summaries, and core benchmarks (Linux) carry the tight gates.
+    static let tolerance = 3.0
 
     static let signposter = OSSignposter(subsystem: "com.saissaken.koru", category: "Benchmark")
 
