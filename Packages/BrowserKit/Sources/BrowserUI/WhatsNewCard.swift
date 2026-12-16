@@ -48,9 +48,7 @@ struct WhatsNewCard: View {
         }
         .padding(10)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(.primary.opacity(0.08)))
-        .shadow(color: .black.opacity(0.10), radius: 6, y: 2)
+        .floatingGlass(in: RoundedRectangle(cornerRadius: CornerRadius.card, style: .continuous))
         .transition(.move(edge: .bottom).combined(with: .opacity))
     }
 

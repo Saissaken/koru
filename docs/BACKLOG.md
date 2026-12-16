@@ -52,8 +52,7 @@ together.
 
 ## Later
 
-- Liquid Glass in the main window sidebar: glass address pill, favorites and profile buttons
-  (`GlassEffectContainer`), tab drag feedback with haptics.
+- Tab drag feedback with trackpad haptics (see [DESIGN.md](DESIGN.md)).
 
 - Chrome extensions (`WKWebExtensionController`).
 - Apple Passwords and passkeys. Needs an Apple Developer account and Apple's browser
