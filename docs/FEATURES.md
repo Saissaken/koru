@@ -67,7 +67,6 @@ Every feature is also a set of [commands](COMMANDS.md).
   is back, selected, so typing replaces it.
 - An address pasted from an email or a document opens even with quotes or angle brackets around
   it, or wrapped over several lines. A search for "an exact phrase" keeps its quotes.
-- ⌃Return turns a single word into its .com address: "apple" opens www.apple.com.
 - No autocorrect in the field.
 
 ## History

@@ -20,19 +20,6 @@ public enum AddressInput {
         return resolveTrimmed(text)
     }
 
-    /// ⌃Return in the command bar: "apple" opens www.apple.com, like Chrome. Nil for anything
-    /// that isn't a single word.
-    public static func completedDomain(_ raw: String) -> URL? {
-        let word = raw.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        guard (1...63).contains(word.count), !word.hasPrefix("-"), !word.hasSuffix("-"),
-              word.allSatisfy({ $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "-") }) else { return nil }
-        // Built from parts: whatever the person types, not a host Koru contacts by itself.
-        var parts = URLComponents()
-        parts.scheme = "https"
-        parts.host = ["www", word, "com"].joined(separator: ".")
-        return parts.url
-    }
-
     private static let wrappingPairs: [(Character, Character)] = [
         ("<", ">"), ("\"", "\""), ("'", "'"), ("\u{201C}", "\u{201D}"), ("\u{2018}", "\u{2019}"), ("\u{00AB}", "\u{00BB}"),
     ]

@@ -46,12 +46,6 @@ struct CommandBarView: View {
                     // Addresses and searches: no autocorrect, as in Safari's address field.
                     .autocorrectionDisabled()
                     .onSubmit { submit(items) }
-                    // ⌃Return: "apple" opens www.apple.com, like Chrome.
-                    .onKeyPress(.return, phases: .down) { press in
-                        guard press.modifiers == .control, let url = AddressInput.completedDomain(text) else { return .ignored }
-                        model.perform(.open(url))
-                        return .handled
-                    }
                     .onKeyPress(.downArrow) { move(1, in: items); return .handled }
                     .onKeyPress(.upArrow) { move(-1, in: items); return .handled }
                     .onExitCommand { model.dismissCommandBar() }

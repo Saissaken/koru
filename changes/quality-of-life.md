@@ -3,5 +3,4 @@
 - Improved: ⌘⇧T, or ⌘Z, puts a closed tab back where it was.
 - Improved: Addresses pasted from an email open even when wrapped over lines or in quotes.
 - Improved: Closed ⌘T by mistake? Open it again within a minute and what you typed is still there.
-- New: ⌃Return in ⌘T opens a word's .com address: "apple" goes to www.apple.com.
 - Improved: Downloads show progress on the Dock icon, and Finder shows where each file came from.

@@ -124,15 +124,6 @@ import Testing
     func otherTextStaysASearch(input: String) {
         #expect(AddressInput.resolve(input) == .search(input))
     }
-
-    @Test func completesASingleWordToADomain() {
-        #expect(AddressInput.completedDomain(" Apple ") == URL(string: "https://www.apple.com"))
-        #expect(AddressInput.completedDomain("my-site2") == URL(string: "https://www.my-site2.com"))
-        #expect(AddressInput.completedDomain("two words") == nil)
-        #expect(AddressInput.completedDomain("apple.com") == nil)
-        #expect(AddressInput.completedDomain("-x") == nil)
-        #expect(AddressInput.completedDomain("") == nil)
-    }
 }
 
 @Suite struct CommandBarDraftTests {
