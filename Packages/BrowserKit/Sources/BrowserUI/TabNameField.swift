@@ -25,6 +25,9 @@ struct TabNameField: View {
             .task {
                 try? await Task.sleep(for: .milliseconds(50))
                 focused = true
+                // A field that never got the focus couldn't be left with Escape: close it.
+                try? await Task.sleep(for: .milliseconds(400))
+                if !hadFocus { finish(keeping: false) }
             }
             .onSubmit { finish(keeping: true) }
             .onExitCommand { finish(keeping: false) }

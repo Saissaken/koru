@@ -184,7 +184,8 @@ public struct ProfileBackup: Codable, Sendable, Equatable {
         let newProfile = Profile(name: name, symbol: profile.symbol)
         var list = TabList()
         for tab in tabs.tabs {
-            list.open(Tab(url: tab.url, title: tab.title, lastActiveAt: tab.lastActiveAt), selecting: false, at: tab.lastActiveAt)
+            let copy = Tab(url: tab.url, title: tab.title, lastActiveAt: tab.lastActiveAt, customTitle: tab.customTitle)
+            list.open(copy, selecting: false, at: tab.lastActiveAt)
         }
         if let selected = tabs.selectedID.flatMap(tabs.index(of:)), list.tabs.indices.contains(selected) {
             list.select(list.tabs[selected].id, at: tabs.tabs[selected].lastActiveAt)

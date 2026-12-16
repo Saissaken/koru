@@ -27,7 +27,7 @@ extension BrowserModel {
             guard !below.isEmpty else { throw CommandError.unavailable("No tabs are below this one.") }
             return closeTabs(below)
         case .tabsRename:
-            return renameTab(id, to: invocation.string("title"))
+            return try renameTab(id, to: invocation.string("title"))
         case .favoritesToggle:
             toggleFavorite(id)
         default:
@@ -38,8 +38,12 @@ extension BrowserModel {
 
     /// With a name, keeps it as the tab's title. Without one, edits the name in the sidebar's row,
     /// showing the sidebar if it was hidden.
-    private func renameTab(_ id: Tab.ID, to name: String?) -> CommandResult {
+    private func renameTab(_ id: Tab.ID, to name: String?) throws -> CommandResult {
         guard let name else {
+            // A favorite's tab has no row to edit: its tile shows the favorite's own name.
+            guard listedTabs.contains(where: { $0.id == id }) else {
+                throw CommandError.unavailable("Favorites keep their own names.")
+            }
             commandBar = nil
             if !settings.isSidebarVisible { settings.isSidebarVisible = true }
             renamingTabID = id

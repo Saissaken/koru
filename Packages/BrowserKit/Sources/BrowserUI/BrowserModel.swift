@@ -473,6 +473,7 @@ public final class BrowserModel {
     public func newTab() { openCommandBar(.newTab) }
 
     public func select(_ id: Tab.ID) {
+        if renamingTabID != id { renamingTabID = nil }
         session.tabs.select(id)
         session.scheduleSave()
     }
@@ -496,6 +497,7 @@ public final class BrowserModel {
     /// Closes a tab. A person's close can be undone with ⌘Z (Edit › Undo Close Tab), like Safari;
     /// typing in a page after it comes first, as the undo stack is the window's.
     public func close(_ id: Tab.ID, undoable: Bool = true) {
+        if renamingTabID == id { renamingTabID = nil }
         // A card about this tab has nothing left to show: stop its work too.
         if let card = featureCard, card.tabID == id { card.onClose?() }
         guard session.close(id), undoable, let undoManager else { return }
