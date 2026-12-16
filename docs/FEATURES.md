@@ -154,6 +154,11 @@ Every feature is also a set of [commands](COMMANDS.md).
 - Agents never see what a password field holds. A few sites that reject synthetic clicks may not
   respond to them, and content inside iframes is out of reach for now.
 - Local only, one token per app, revocable. Details: [COMMANDS.md › MCP server](COMMANDS.md#mcp-server).
+- **ChatGPT** connects from ⌘T **Connect ChatGPT** through a Cloudflare quick tunnel you start
+  in Terminal (`cloudflared`, no account). Koru copies the connector address, with a secret in
+  it, and Settings › Agents shows it with a warning: anyone with the address can control the
+  agent profile. Off by default; turns off after an hour, on quit, or with **Disconnect ChatGPT**.
+  Details: [COMMANDS.md › ChatGPT](COMMANDS.md#chatgpt).
 
 ## Command line
 

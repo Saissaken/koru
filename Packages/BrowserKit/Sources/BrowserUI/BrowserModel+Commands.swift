@@ -193,6 +193,15 @@ extension BrowserModel {
             agent.isPaused = false
         case .agentsDisconnect:
             agentAccess.removeAll()
+            remoteAccess.stop()
+        case .agentsRemoteStop:
+            remoteAccess.stop()
+        case .agentsRemoteStatus:
+            if remoteAccess.isActive(), let url = remoteAccess.connectorURL {
+                NSPasteboard.general.clearContents()
+                NSPasteboard.general.setString(url.absoluteString, forType: .string)
+            }
+            return try .json(remoteAccess.status)
         case .agentsProfile:
             let key = invocation.string("profile") ?? ""
             guard let choice = AgentProfileChoice(key, in: profiles) else { throw CommandError.invalidValue("profile", key) }

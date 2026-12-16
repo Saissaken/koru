@@ -73,6 +73,8 @@ extension CommandID {
     public static let agentsConnect: CommandID = "agents.connect"
     public static let agentsDisconnect: CommandID = "agents.disconnect"
     public static let agentsProfile: CommandID = "agents.profile"
+    public static let agentsRemoteStop: CommandID = "agents.remoteStop"
+    public static let agentsRemoteStatus: CommandID = "agents.remoteStatus"
     // App
     public static let appWhatsNew: CommandID = "app.whatsNew"
     // Ad blocker
@@ -267,14 +269,18 @@ extension CommandCatalog {
               keywords: ["pause", "interrupt", "agent", "ai"], symbol: "stop.circle", availableToAgents: false),
         .init(.agentsResume, title: "Resume Agent", summary: "Lets agents run commands again.", keywords: ["agent", "ai", "continue"],
               symbol: "play.circle", availableToAgents: false),
-        .init(.agentsConnect, title: "Connect Agent", summary: "Connects an AI app to Koru over MCP: claudeDesktop, claudeCode or codex.",
+        .init(.agentsConnect, title: "Connect Agent", summary: "Connects an AI app to Koru over MCP: claudeDesktop, claudeCode, codex or chatgpt. ChatGPT connects through a tunnel for an hour; connecting it again keeps the same address for another hour.",
               keywords: ["mcp", "ai", "claude", "codex", "chatgpt"],
-              arguments: [.init("client", summary: "claudeDesktop, claudeCode or codex.")], symbol: "link.badge.plus", availableToAgents: false),
+              arguments: [.init("client", summary: "claudeDesktop, claudeCode, codex or chatgpt.")], symbol: "link.badge.plus", availableToAgents: false),
         .init(.agentsDisconnect, title: "Disconnect Agents", summary: "Revokes every agent's access and turns the MCP server off.",
               keywords: ["revoke", "mcp", "ai"], symbol: "link.badge.minus", availableToAgents: false),
         .init(.agentsProfile, title: "Agent Profile", summary: "Chooses the profile agents work in, so they never touch your tabs: a profile id or name, new for a new one, or active for the one on screen.",
               keywords: ["agent", "ai", "profile", "mcp", "separate"],
               arguments: [.init("profile", summary: "A profile id or name, new, or active.")], symbol: "sparkles", availableToAgents: false),
+        .init(.agentsRemoteStop, title: "Disconnect ChatGPT", summary: "Turns off ChatGPT's access over the internet: its connector address stops working at once.",
+              keywords: ["chatgpt", "openai", "remote", "tunnel", "mcp", "revoke"], symbol: "network.slash", availableToAgents: false),
+        .init(.agentsRemoteStatus, title: "Copy ChatGPT Address", summary: "Copies the ChatGPT connector address, and returns whether ChatGPT's access is on, its address and when it turns off, as JSON.",
+              keywords: ["chatgpt", "openai", "remote", "tunnel", "mcp", "connector", "status"], symbol: "network", availableToAgents: false),
         // App
         .init(.appWhatsNew, title: "What's New", summary: "Shows what this version of Koru brings, and returns it as text.",
               keywords: ["release notes", "changelog", "version", "update"], symbol: "sparkles.rectangle.stack"),

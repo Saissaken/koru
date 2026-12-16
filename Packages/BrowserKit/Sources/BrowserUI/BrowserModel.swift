@@ -34,6 +34,8 @@ public final class BrowserModel {
         didSet { if agentAccess != oldValue { try? agentAccessStore.save(agentAccess) } }
     }
     @ObservationIgnored private let agentAccessStore: JSONFileStore<AgentAccess>
+    /// ChatGPT's access over the internet. Never saved, so quitting turns it off.
+    public internal(set) var remoteAccess = RemoteAccess()
     /// The version of a downloaded update waiting for a restart; nil when there is none.
     public internal(set) var updateReady: String?
     @ObservationIgnored var restartToUpdate: (@MainActor () -> Void)?
