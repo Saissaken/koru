@@ -128,6 +128,7 @@ extension BrowserModel {
         case .pageZoomIn: try requirePage().zoom(by: 0.1)
         case .pageZoomOut: try requirePage().zoom(by: -0.1)
         case .pageActualSize: try requirePage().resetZoom()
+        case .pageStop: try requirePage().stopLoading()
         case .pageHistory:
             let page = try invocation.string("id").map { session.page(for: try tabID($0)) } ?? requirePage()
             return try runHistory(invocation, on: page)
@@ -136,6 +137,7 @@ extension BrowserModel {
         case .mediaPlayPause, .mediaShowPlaying:
             return try await runMedia(invocation)
         // Favorites
+        case .favoritesRemove: return try removeFavorite(invocation)
         case .favoritesToggle:
             _ = try requireSelected()
             toggleFavoriteForSelectedTab()
@@ -311,7 +313,7 @@ extension BrowserModel {
         case .userAgentStatus, .userAgentSet, .userAgentSetForSite:
             return try await runUserAgent(invocation)
         // Downloads
-        case .downloadsShow, .downloadsList, .downloadsStart, .downloadsOpen, .downloadsReveal, .downloadsCancel, .downloadsClear,
+        case .downloadsShow, .downloadsHide, .downloadsList, .downloadsStart, .downloadsOpen, .downloadsReveal, .downloadsCancel, .downloadsClear,
              .downloadsResume, .settingsDownloadFolder, .settingsAskWhereToSave:
             return try await runDownloads(invocation)
         // Screenshots
@@ -383,7 +385,7 @@ extension BrowserModel {
             } else {
                 []
             }
-        case .favoritesOpen:
+        case .favoritesOpen, .favoritesRemove:
             favorites.map { CommandChoice(.string($0.id.uuidString), title: $0.title, keywords: [$0.url.host ?? ""]) }
         case .featuresToggle:
             features.map { feature in
@@ -460,6 +462,16 @@ extension BrowserModel {
     func requireSelected() throws -> Tab.ID {
         guard let id = tabs.selectedID else { throw CommandError.unavailable("No tab is open.") }
         return id
+    }
+
+    /// `favorites.remove`: the active profile's favorite with the `id` argument; answers the favorites left.
+    private func removeFavorite(_ invocation: CommandInvocation) throws -> CommandResult {
+        let id = invocation.string("id")
+        guard let favorite = favorites.first(where: { $0.id.uuidString == id }) else {
+            throw CommandError.invalidValue("favorite id", id ?? "")
+        }
+        removeFavorite(favorite.id)
+        return try .json(favorites)
     }
 
     private func requirePage() throws -> PageController {

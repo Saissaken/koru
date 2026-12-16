@@ -27,9 +27,9 @@ struct ProfileSwitcher: View {
                         keys: model.shortcuts.chords(for: CommandInvocation(.profilesSwitchPosition, ["position": .integer(index + 1)])).first?.symbols,
                         isActive: profile.id == model.profiles.activeID,
                         isAgentProfile: profile.id == model.profiles.agentProfileID
-                    ) { model.switchProfile(to: profile.id) }
+                    ) { model.perform(CommandInvocation(.profilesSwitch, ["profile": .string(profile.id.uuidString)])) }
                     .reorderable(profile.id, in: order, state: reorder, space: "profiles") { id, index in
-                        model.moveProfile(id, to: index)
+                        model.perform(CommandInvocation(.profilesMove, ["profile": .string(id.uuidString), "index": .integer(index)]))
                     }
                     .transition(.tile)
                 }
@@ -37,17 +37,25 @@ struct ProfileSwitcher: View {
             .coordinateSpace(.named("profiles"))
             .motion(Motion.standard, value: order)
             if hovering {
-                ProfileButton(symbol: "eye.slash", help: String(localized: "Private: nothing is saved, and it's gone when you close it (⇧⌘N)")) {
+                ProfileButton(symbol: "eye.slash", help: Self.withKeys(String(localized: "Private: nothing is saved, and it's gone when you close it"), model.shortcutSymbols(for: .privateOpen))) {
                     model.perform(CommandInvocation(.privateOpen))
                 }
                 .transition(.tile)
             }
             Spacer(minLength: 0)
-            ProfileButton(symbol: "plus", help: String(localized: "New Profile")) { model.addProfile() }
+            ProfileButton(symbol: "plus", help: Self.withKeys(String(localized: "New Profile"), model.shortcutSymbols(for: .profilesNew))) {
+                model.perform(CommandInvocation(.profilesNew))
+            }
         }
         .frame(height: 30)
         .contentShape(Rectangle())
-        .onHover { inside in withAnimation(.easeOut(duration: 0.15)) { hovering = inside } }
+        .onHover { inside in withAnimation(Motion.resolved(Motion.quick)) { hovering = inside } }
+    }
+
+    /// "New Profile (⌥⇧⌘N)": a tooltip and its keys, in one localized string.
+    nonisolated static func withKeys(_ help: String, _ keys: String?) -> String {
+        guard let keys else { return help }
+        return String(localized: "\(help) (\(keys))", comment: "A tooltip followed by its keyboard shortcut")
     }
 }
 
@@ -63,12 +71,10 @@ private struct PrivateBadge: View {
             Spacer(minLength: 0)
             Button { model.perform(CommandInvocation(.privateClose)) } label: {
                 Text("Close")
-                    .padding(.horizontal, 6)
-                    .frame(height: 20)
-                    .background(RoundedRectangle(cornerRadius: 5, style: .continuous).fill(.primary.opacity(hovering ? 0.1 : 0)))
-                    .contentShape(Rectangle())
+                    .padding(.horizontal, 8)
+                    .frame(height: 22)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(SidebarButtonStyle(shape: Capsule(), hovering: hovering))
             .foregroundStyle(.secondary)
             .onHover { hovering = $0 }
             .help(String(localized: "Close the private window. Its tabs, cookies and site data are discarded."))
@@ -78,7 +84,7 @@ private struct PrivateBadge: View {
         .padding(.leading, 8)
         .padding(.trailing, 3)
         .frame(height: 30)
-        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Color.indigo.opacity(0.14)))
+        .background(RoundedRectangle(cornerRadius: CornerRadius.row, style: .continuous).fill(Color.indigo.opacity(0.14)))
     }
 }
 
@@ -98,9 +104,9 @@ private struct ProfileButton: View {
     }
 
     init(profile: Profile, keys: String?, isActive: Bool, isAgentProfile: Bool, action: @escaping () -> Void) {
-        let suffix = keys.map { " (\($0))" } ?? ""
-        let role = isAgentProfile ? String(localized: " · agents work here") : ""
-        self.init(symbol: profile.symbol, help: profile.name + role + suffix, isActive: isActive, action: action)
+        let name = profile.name
+        let help = isAgentProfile ? String(localized: "\(name) · agents work here", comment: "Tooltip of the profile agents use") : name
+        self.init(symbol: profile.symbol, help: ProfileSwitcher.withKeys(help, keys), isActive: isActive, action: action)
         self.isAgentProfile = isAgentProfile
     }
 
@@ -110,7 +116,8 @@ private struct ProfileButton: View {
             .contentTransition(.symbolEffect(.replace))
             .font(.system(size: 13, weight: isActive ? .semibold : .regular))
             .foregroundStyle(isActive ? .primary : .secondary)
-            .frame(width: 28, height: 26)
+            // At least 32 × 28 points, so the icons are easy to hit.
+            .frame(width: 32, height: 28)
             .modifier(ProfileBackground(isActive: isActive, hovering: hovering))
             .overlay(alignment: .topTrailing) {
                 if isAgentProfile && symbol != Profile.agentSymbol {
@@ -121,6 +128,7 @@ private struct ProfileButton: View {
             .onTapGesture(perform: action)
             .help(help)
             .onHover { hovering = $0 }
+            .motion(Motion.quick, value: hovering)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(help)
             .accessibilityAddTraits(isActive ? [.isButton, .isSelected] : .isButton)
@@ -142,7 +150,7 @@ private struct ProfileBackground: ViewModifier {
         if isActive {
             content.controlGlass(in: shape, fallback: .primary.opacity(0.1))
         } else {
-            content.background(shape.fill(.primary.opacity(hovering ? 0.06 : 0)))
+            content.background { RowHighlight(isSelected: false, hovering: hovering) }
         }
     }
 }

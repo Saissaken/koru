@@ -1,0 +1,1 @@
+- Improved: The sidebar feels more polished: buttons respond when pressed, Reload turns into Stop, middle-click closes a tab, favorites show when their tab is open, the hidden sidebar peeks only when you rest at the edge, and the loading line finishes before it fades.

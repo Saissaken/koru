@@ -19,7 +19,9 @@ changes never edit the same lines. Edit a section here only to change that featu
   profile switcher.
 - ⌘S shows or hides it (`sidebar.toggle`). Settings › Appearance puts it on the left or right
   (`sidebar.switchSide`). With the sidebar hidden, the window buttons hide too; push the pointer
-  to that edge and the sidebar, with the buttons, floats over the page until you move away.
+  to that edge and rest there a moment (150 ms; never while a mouse button is held) and the
+  sidebar, with the buttons, floats over the page with a shadow. It goes away when you move well
+  past it, leave the window, press Esc or click the page.
 - ⌘Q asks before quitting, with "Don't ask again" (Settings › General, `settings.confirmQuit`).
   Quitting from the Dock, at logout or for an update doesn't ask.
 - Two-finger swipe goes back and forward; Settings › General turns it off (`settings.swipeNavigation`).
@@ -89,15 +91,22 @@ changes never edit the same lines. Edit a section here only to change that featu
 - In the sidebar, the address pill, favorite tiles, the active profile and Restart to Update sit
   on interactive glass; the open favorite is tinted with the accent color. What's New is a glass
   card.
+- Toasts stay longer for longer text, such as an error: from 1.6 seconds up to 5.
 - Downloads, the command bar, toasts and What's New are glass cards; nearby glass (favorite tiles,
   the controls at the foot of the sidebar) is grouped in a `GlassEffectContainer`.
 - Motion comes from one place (`BrowserUI/Motion.swift`): short springs (0.2–0.3 s, little
   bounce). New tabs grow in, closed ones fade out and the rest slide up; the selection glides
   between tabs, ⌘T results and profiles; ⌘T rises into place and sinks away; cards and bars slide
-  in at the foot of the sidebar; toasts drop in from the top. With Reduce Motion on, everything
-  fades in place and the sidebar appears without sliding.
+  in at the foot of the sidebar; toasts and Downloads drop in from the top. With Reduce Motion on, everything
+  fades in place and the sidebar appears without sliding. The page card's corners round and square
+  in step with the sidebar sliding in and out.
 - A 2 pt accent line runs along the top of the page while it loads, with or without the sidebar.
-- With no tabs, the page card says "No Open Tabs" with the key for ⌘T and a New Tab button.
+  When the page is done it runs to the end, then fades. With square card corners (no sidebar) it
+  spans the full width.
+- With no tabs, the page card says "No Open Tabs" with the key for ⌘T, a New Tab button and
+  Reopen Closed Tab (`tabs.reopen`, dimmed when there's nothing to reopen).
+- Sidebar buttons (back, forward, reload, a tab's ✕, the private window's Close) light up under
+  the pointer and darken while pressed. Reload turns into Stop while the page loads (`page.stop`).
 - Accessibility: every icon button has a name; tab rows read their state (loading, asleep, opened
   by an agent) and have Close Tab and Favorite actions; ⌘T results are buttons and the selected one
   is read as the arrows move; the hidden sidebar is out of VoiceOver's and Tab's reach; selected
@@ -114,12 +123,17 @@ changes never edit the same lines. Edit a section here only to change that featu
 - No blank tab is created until you pick something.
 - It also finds pages you visited before (history), leaving out the ones already open.
 - Ranking: [COMMANDS.md › Command bar](COMMANDS.md#command-bar-t).
+- Esc clears what you typed, as in Spotlight; Esc on an empty field (or on the address ⌘L opened
+  with) closes the bar.
 - A command picked in ⌘T says what it did in a short toast over the page when its answer is one
   short sentence (like "History cleared."); lists and data stay quiet.
 - A command that can't run, from ⌘T, a menu, a shortcut or a button, says why in a toast with a
   warning sign instead of beeping. Agents, MCP and the `koru` CLI still get the error as before.
 - Close ⌘T by mistake (Esc or a click outside) and open it again within a minute: what you typed
-  is back, selected, so typing replaces it.
+  is back, selected, so typing replaces it. That includes text the first Esc cleared.
+- Many results scroll inside the bar, which never runs past the bottom of the window; the arrow
+  keys scroll the selected row into view. Tabs and history show the site's icon and the address
+  as host and path, without `https://`.
 - An address pasted from an email or a document opens even with quotes or angle brackets around
   it, or wrapped over several lines. A search for "an exact phrase" keeps its quotes.
 - No autocorrect in the field.
@@ -184,6 +198,9 @@ changes never edit the same lines. Edit a section here only to change that featu
   tab not on screen does (still sparing ones playing media). Turning hibernation off turns all of
   this off.
 - ⌘W closes, ⌘⇧T reopens, ⌃Tab and ⌘1–⌘9 switch ([Tab keys](features/tab-keys.md)).
+- The tab you switch to scrolls into view in the sidebar.
+- Clicking, closing and dragging tabs in the sidebar runs the same commands as the keyboard and
+  agents (`tabs.select`, `tabs.close`, `tabs.move`); so do favorites and profiles.
 - Each tab keeps its back and forward history across restarts, naps and ⌘⇧T, in one file a tab
   in the profile's `TabHistory/` folder (WebKit's own saved state, at most 512 KB a tab). Only
   tabs whose page changed are written, off the main thread, and a tab's file is read when its
@@ -218,40 +235,6 @@ changes never edit the same lines. Edit a section here only to change that featu
 - Both visible tabs stay awake (no hibernation). The split is saved with the profile's tabs.
 - The split commands are user-only: agents can't change your screen.
 
-## Downloads
-
-- Links with `download`, attachments and files a page can't show are saved to the Downloads
-  folder. A name that's taken gets a number, like Finder: `report 2.pdf`. Names can't escape the
-  folder or start with a dot.
-- A small panel in the page's top corner shows the last downloads with progress. It opens when a
-  download starts and hides a few seconds after the last one ends. ⌥⌘L or ⌘T "Downloads"
-  (`downloads.show`) shows it again.
-- Click a finished download to open it; the magnifier shows it in Finder; the ✕ cancels one in
-  progress. From ⌘T: "Open Download", "Show Download in Finder", "Cancel Download", "Clear
-  Downloads", and "Download This Page" (`downloads.start`).
-- The list (up to 50) is kept between launches. Downloads running when Koru quit show as
-  interrupted. Clearing the list never deletes files, and it doesn't ask: a toast says how many
-  were cleared, with Undo for 5 seconds. ⌘Z (Edit › Undo Clear Downloads) works after it fades,
-  and ⌘T "Undo" (`toast.undo`) while it shows. Undo puts them back in their places, below
-  downloads that started since.
-- Agents can start, list and cancel downloads (`downloads.start` uses the profile's sign-ins).
-  Their downloads don't open the panel. Opening or revealing files is user-only.
-- A failed or cancelled download shows a Resume button (⌘T "Resume Download", `downloads.resume`).
-  It continues where it stopped when WebKit kept the partial download in this launch, and
-  otherwise starts again from its address.
-- Settings › General › Download folder chooses where files go (`settings.downloadFolder`).
-  The folder picked in the panel stays allowed across launches (a security-scoped bookmark); a
-  path given by command works only where the sandbox already lets Koru write, and is refused
-  with an explanation otherwise. If the folder goes away, files go to Downloads.
-- "Ask where to save each file" (`settings.askWhereToSave`) opens a save panel for every download,
-  starting in the download folder. Agents' downloads never ask.
-- Only the page itself can download: a hidden frame can't drop files on you. Koru marks every
-  finished download as coming from the internet (the quarantine flag, with the site it came
-  from), so Gatekeeper checks apps, scripts and installers before they first open.
-- Like Safari: Finder shows where a finished file came from (Get Info › Where from; the web
-  address without any user name or password; never for private browsing), the Dock's Downloads stack bounces, and the Koru
-  icon in the Dock shows a progress bar while files download.
-
 ## Screenshots
 
 - ⇧⌘2 or ⌘T "Take Screenshot" (`screenshot.capture`) dims the page: drag over an area, or switch
@@ -267,7 +250,9 @@ changes never edit the same lines. Edit a section here only to change that featu
 ## Favorites
 
 - A grid of up to 12 sites above the tabs, per profile. ⌘D adds or removes the current site.
-- Clicking a favorite switches to its open tab if there is one, otherwise opens it.
+- Clicking a favorite switches to its open tab if there is one, otherwise opens it. A dot under
+  the icon shows its tab is open, a spinner that it's loading; the tooltip gives the title and site.
+- Right-click › Remove from Favorites, or `favorites.remove`, removes one.
 - A favorite owns its tab, like a pinned tab: the tab lives in the tile and not in the tab list,
   so it never shows twice. Adding a favorite from a tab moves that tab into the tile; an open tab
   on the same site is taken over on the first click. Removing the favorite puts the tab back in the list.
@@ -442,6 +427,7 @@ changes never edit the same lines. Edit a section here only to change that featu
   EdDSA signature.
 - A downloaded update installs when you quit. Koru never restarts on its own and shows no
   dialog: a quiet "Restart to Update" line appears above the profiles (⌘T "Restart to Update").
+  It lights up under the pointer and when pressed.
 - The first time Koru opens after an update, confetti bursts from the bottom corners of the
   window and falls away in a few seconds. Never on a first install or a relaunch of the same
   build, never in the way of a click, and not at all with Reduce Motion on.

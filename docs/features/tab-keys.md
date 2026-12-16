@@ -1,5 +1,6 @@
 ## Tab keys
 
+- A middle click on a tab in the sidebar closes it, like ⌘W.
 - ⌘1–⌘8 go to that tab in the sidebar, ⌘9 to the last one. ⌥⌘↓ and ⌥⌘↑ (or ⇧⌘] and ⇧⌘[)
   go to the next and previous tab in the sidebar.
 - ⌃Tab switches in the order tabs were used, like ⌘Tab for apps: a quick tap goes back to the

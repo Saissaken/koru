@@ -305,6 +305,7 @@ the docs test read both.
 | `page.reload` | | Reloads the page |
 | `page.back` | | Back |
 | `page.forward` | | Forward |
+| `page.stop` | | Stops loading the page; the sidebar's Stop button (you only) |
 | `page.zoomIn` | | Zoom in |
 | `page.zoomOut` | | Zoom out |
 | `page.actualSize` | | Resets zoom |
@@ -316,6 +317,7 @@ the docs test read both.
 | `favorites.list` | | Favorites as JSON (agents) |
 | `favorites.open` | `id` | Opens a favorite |
 | `favorites.move` | `id`, `index` | Moves a favorite to a position; in the sidebar, drag it |
+| `favorites.remove` | `id` | Removes a favorite; its tab goes back to the list. In the sidebar, its context menu (you only) |
 | `history.search` | `query?`, `limit?` | Visited pages as JSON, best matches first (agents) |
 | `history.clear` | | Forgets every visited page of the profile (you only) |
 | `privacy.clearWebsiteData` | `site?` | Clears cookies, storage and cache of the profile, or of one site (you only) |
@@ -395,6 +397,7 @@ the docs test read both.
 | `userAgent.set` | `identity` | Presents as `safari`, `chrome`, `firefox` or `edge` on every site |
 | `userAgent.setForSite` | `identity`, `site?` | Presents as a browser on one site; `default` removes the choice |
 | `downloads.show` | | Shows or hides the downloads panel (⌥⌘L) |
+| `downloads.hide` | | Closes the downloads panel (its close button, Esc) |
 | `downloads.list` | | Downloads with ids, files, progress and state (agents) |
 | `downloads.start` | `url` | Downloads an address to the Downloads folder; in ⌘T, the current page |
 | `downloads.open` | `id` | Opens a finished download |
