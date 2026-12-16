@@ -62,12 +62,12 @@ public struct QuietPermissionQueue: Equatable, Sendable {
 
     /// Requests that a remembered choice now answers, with that answer.
     public mutating func settled(by store: SitePermissionStore) -> [(entry: Entry, allowed: Bool)] {
-        var answered: [(Entry, Bool)] = []
+        var answered: [(entry: Entry, allowed: Bool)] = []
         entries.removeAll { entry in
             var asked = entry.request
             asked.hasUserGesture = true
             guard case .decided(let allowed) = asked.outcome(in: store) else { return false }
-            answered.append((entry, allowed))
+            answered.append((entry: entry, allowed: allowed))
             return true
         }
         return answered
