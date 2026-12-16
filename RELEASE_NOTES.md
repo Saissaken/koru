@@ -7,6 +7,11 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 28
+
+- New: Site permissions. Sites ask before using your camera, microphone or location, and Koru remembers your answer. Change it in Settings › Websites or ⌘T "Allow Camera on…".
+- New: Web notifications. Sites you allow, like mail or chat, can show macOS notifications while their tab is open.
+
 ## 27
 
 - New: Sites that always open in a profile. On the site, ⌘T "Always Open Site in Profile", or Settings › Profiles.

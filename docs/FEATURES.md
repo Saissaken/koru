@@ -34,6 +34,9 @@ Every feature is also a set of [commands](COMMANDS.md).
   sidebar and toolbar use Liquid Glass. The command bar is a glass panel
   (`glassEffect`); on macOS 15 they fall back to a translucent material. The smoke test fails if
   the app is built with an older SDK.
+- In the sidebar, the address pill, favorite tiles, the active profile and Restart to Update sit
+  on interactive glass; the open favorite is tinted with the accent color. What's New is a glass
+  card.
 
 ## Command bar
 

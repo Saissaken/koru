@@ -40,10 +40,11 @@ private struct FavoriteTile: View {
         FaviconView(url: favorite.url, size: 20)
             .frame(maxWidth: .infinity)
             .frame(height: 44)
-            .background(
-                RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .fill(isCurrent ? AnyShapeStyle(.background.opacity(0.85)) : AnyShapeStyle(.primary.opacity(hovering ? 0.1 : 0.06)))
-                    .shadow(color: .black.opacity(isCurrent ? 0.08 : 0), radius: 1, y: 0.5)
+            .controlGlass(
+                in: RoundedRectangle(cornerRadius: CornerRadius.tile, style: .continuous),
+                // The open favorite is tinted with the accent color, so it stands out on glass too.
+                tint: isCurrent ? .accentColor.opacity(0.35) : nil,
+                fallback: isCurrent ? AnyShapeStyle(.background.opacity(0.85)) : AnyShapeStyle(.primary.opacity(hovering ? 0.1 : 0.06))
             )
             .contentShape(Rectangle())
             .onTapGesture(perform: open)

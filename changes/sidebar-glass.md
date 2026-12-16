@@ -1,0 +1,1 @@
+- Improved: The sidebar uses Liquid Glass too: address, favorites, profiles and What's New.
