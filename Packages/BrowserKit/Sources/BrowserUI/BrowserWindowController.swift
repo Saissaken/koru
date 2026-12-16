@@ -33,6 +33,7 @@ public final class BrowserWindowController: NSWindowController, NSWindowDelegate
         window.delegate = self
         layout.onChromeChange = { [weak self] in self?.updateWindowButtons() }
         updateWindowButtons()
+        registerCommands()
         if model.tabs.isEmpty { model.newTab() }
     }
 
@@ -48,61 +49,78 @@ public final class BrowserWindowController: NSWindowController, NSWindowDelegate
     }
 
     // MARK: Actions (reached through the responder chain from the main menu)
+    // Each one runs a command, so menus, the command bar and agents share one path.
 
-    @objc public func newTab(_ sender: Any?) { model.newTab() }
+    private func run(_ id: CommandID) { model.perform(CommandInvocation(id)) }
+
+    @objc public func newTab(_ sender: Any?) { run(.tabsNew) }
     @objc public func closeTab(_ sender: Any?) {
-        if model.tabs.isEmpty { window?.performClose(sender) } else { model.closeSelected() }
+        if model.tabs.isEmpty { window?.performClose(sender) } else { run(.tabsClose) }
     }
-    @objc public func reopenClosedTab(_ sender: Any?) { model.reopenClosedTab() }
+    @objc public func reopenClosedTab(_ sender: Any?) { run(.tabsReopen) }
     @objc public func focusAddressBar(_ sender: Any?) { model.openCommandBar(.currentTab) }
-    @objc public func toggleBrowserSidebar(_ sender: Any?) {
-        model.settings.isSidebarVisible.toggle()
-    }
-    @objc public func reloadPage(_ sender: Any?) { model.selectedPage?.reload() }
-    @objc public func goBackPage(_ sender: Any?) { model.selectedPage?.goBack() }
-    @objc public func goForwardPage(_ sender: Any?) { model.selectedPage?.goForward() }
-    @objc public func zoomInPage(_ sender: Any?) { model.selectedPage?.zoom(by: 0.1) }
-    @objc public func zoomOutPage(_ sender: Any?) { model.selectedPage?.zoom(by: -0.1) }
-    @objc public func actualSizePage(_ sender: Any?) { model.selectedPage?.resetZoom() }
-    @objc public func selectNextTab(_ sender: Any?) { model.selectAdjacent(1) }
-    @objc public func selectPreviousTab(_ sender: Any?) { model.selectAdjacent(-1) }
+    @objc public func toggleBrowserSidebar(_ sender: Any?) { run(.sidebarToggle) }
+    @objc public func reloadPage(_ sender: Any?) { run(.pageReload) }
+    @objc public func goBackPage(_ sender: Any?) { run(.pageBack) }
+    @objc public func goForwardPage(_ sender: Any?) { run(.pageForward) }
+    @objc public func zoomInPage(_ sender: Any?) { run(.pageZoomIn) }
+    @objc public func zoomOutPage(_ sender: Any?) { run(.pageZoomOut) }
+    @objc public func actualSizePage(_ sender: Any?) { run(.pageActualSize) }
+    @objc public func selectNextTab(_ sender: Any?) { run(.tabsNext) }
+    @objc public func selectPreviousTab(_ sender: Any?) { run(.tabsPrevious) }
     @objc public func selectTabByPosition(_ sender: NSMenuItem) { model.select(position: sender.tag) }
 
-    @objc public func toggleFavorite(_ sender: Any?) { model.toggleFavoriteForSelectedTab() }
-    @objc public func newProfile(_ sender: Any?) { model.addProfile() }
+    @objc public func toggleFavorite(_ sender: Any?) { run(.favoritesToggle) }
+    @objc public func newProfile(_ sender: Any?) { run(.profilesNew) }
     @objc public func switchProfileByPosition(_ sender: NSMenuItem) { model.switchProfile(position: sender.tag) }
+    @objc public func exportProfile(_ sender: Any?) { run(.profilesExport) }
+    @objc public func importProfile(_ sender: Any?) { run(.profilesImport) }
 
-    @objc public func exportProfile(_ sender: Any?) {
-        guard let window, let backup = model.exportBackup(of: model.activeProfile.id) else { return }
+    /// Commands that need this window, for its save and open panels.
+    private func registerCommands() {
+        model.handle(.profilesExport) { [weak self] _ in
+            try await self?.exportActiveProfile() ?? CommandResult()
+        }
+        model.handle(.profilesImport) { [weak self] _ in
+            try await self?.importProfileFromFile() ?? CommandResult()
+        }
+    }
+
+    private func exportActiveProfile() async throws -> CommandResult {
+        guard let window, let backup = model.exportBackup(of: model.activeProfile.id) else {
+            throw CommandError.unavailable("No window is open.")
+        }
         let panel = NSSavePanel()
         panel.allowedContentTypes = [.json]
         panel.nameFieldStringValue = "\(backup.profile.name) backup.json"
         panel.message = String(localized: "Tabs and profile settings. Sign-ins and cookies stay on this Mac.")
-        Task {
-            guard await panel.beginSheetModal(for: window) == .OK, let url = panel.url else { return }
-            do {
-                try backup.encoded().write(to: url, options: .atomic)
-            } catch {
-                _ = await NSAlert(error: error).beginSheetModal(for: window)
-            }
+        NSApp.activate()
+        guard await panel.beginSheetModal(for: window) == .OK, let url = panel.url else { return CommandResult("Cancelled.") }
+        do {
+            try backup.encoded().write(to: url, options: .atomic)
+        } catch {
+            _ = await NSAlert(error: error).beginSheetModal(for: window)
+            throw error
         }
+        return CommandResult("Saved \(url.lastPathComponent).")
     }
 
-    @objc public func importProfile(_ sender: Any?) {
-        guard let window else { return }
+    private func importProfileFromFile() async throws -> CommandResult {
+        guard let window else { throw CommandError.unavailable("No window is open.") }
         let panel = NSOpenPanel()
         panel.allowedContentTypes = [.json]
         panel.allowsMultipleSelection = false
-        Task {
-            guard await panel.beginSheetModal(for: window) == .OK, let url = panel.url else { return }
-            do {
-                try model.importBackup(Data(contentsOf: url))
-            } catch {
-                let alert = NSAlert()
-                alert.messageText = String(localized: "This file isn't a profile backup")
-                alert.informativeText = String(localized: "Choose a file made with Export Profile.")
-                _ = await alert.beginSheetModal(for: window)
-            }
+        NSApp.activate()
+        guard await panel.beginSheetModal(for: window) == .OK, let url = panel.url else { return CommandResult("Cancelled.") }
+        do {
+            let profile = try model.importBackup(Data(contentsOf: url))
+            return CommandResult("Imported \(profile.name).")
+        } catch {
+            let alert = NSAlert()
+            alert.messageText = String(localized: "This file isn't a profile backup")
+            alert.informativeText = String(localized: "Choose a file made with Export Profile.")
+            _ = await alert.beginSheetModal(for: window)
+            throw CommandError.unavailable("That file isn't a profile backup.")
         }
     }
 

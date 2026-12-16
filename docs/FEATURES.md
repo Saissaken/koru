@@ -1,0 +1,60 @@
+# Features
+
+What Koru does today and how each part works. Planned work is in [BACKLOG.md](BACKLOG.md).
+Every feature is also a set of [commands](COMMANDS.md).
+
+## Window and sidebar
+
+- The page fills the window as a rounded card. No toolbar.
+- The sidebar holds back/forward/reload, the address, favorites, tabs and the profile switcher.
+- ⌘S shows or hides it (`sidebar.toggle`). Settings › Appearance puts it on the left or right
+  (`sidebar.switchSide`). With the sidebar hidden on the left, the window buttons hide too.
+
+## Command bar
+
+- ⌘T opens it for a new tab, ⌘L for the current one (prefilled with the address).
+- It opens addresses, searches the web, switches to open tabs and runs every command.
+- No blank tab is created until you pick something.
+- Ranking: [COMMANDS.md › Command bar](COMMANDS.md#command-bar-t).
+
+## Tabs and hibernation
+
+- Tabs are saved per profile and restored at launch. A tab's web view is created only when the
+  tab is first shown.
+- Tabs unused for 15 minutes (Settings › Performance, `settings.hibernation`) release their
+  web view and reload when you come back. Tabs playing media or using the camera, microphone or
+  screen are kept awake. Sleeping tabs look dimmed in the sidebar.
+- ⌘W closes, ⌘⇧T reopens, ⌃Tab and ⌘1–⌘9 switch.
+
+## Favorites
+
+- A grid of up to 12 sites above the tabs, per profile. ⌘D adds or removes the current site.
+- Clicking a favorite switches to its open tab if there is one, otherwise opens it.
+- Site icons are cached on disk.
+
+## Profiles
+
+- Each profile has its own cookies, sign-ins and website data (a separate WebKit data store),
+  tabs and favorites.
+- ⌃1–⌃9 switch, ⌥⇧⌘N creates one. Settings › Profiles renames, changes the symbol or deletes
+  (deleting removes its website data).
+- Export saves tabs, favorites and the profile's name to a JSON file; import adds it as a new
+  profile. Sign-ins and cookies never leave the Mac.
+
+## Dark pages
+
+- Optional feature, on by default (Settings › Features, `features.toggle`).
+- Runs Dark Reader (MIT, bundled with its license) in its own script world, so pages can't see it.
+
+## Updates
+
+- Sparkle checks every hour and installs in the background. Updates are verified with an
+  EdDSA signature.
+- Settings › Updates chooses **Stable** (tagged releases) or **Nightly** (every change on main).
+- Without an Apple Developer ID the app is signed ad-hoc; the release re-signs Sparkle the same
+  way and launches the published zip before publishing it.
+
+## Privacy and security
+
+- App Sandbox and hardened runtime. No telemetry, no account, no server of our own.
+- Pages can't open windows without a click; non-web content isn't displayed.

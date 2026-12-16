@@ -1,5 +1,6 @@
 #if DEBUG
 import AppKit
+import BrowserCore
 import Foundation
 
 /// Launch with `-SmokeTest YES` to drive the real app end to end and exit with 0 or 1.
@@ -59,6 +60,7 @@ enum SmokeTest {
         try expect(model.tabs.tabs.count == 2, "⌘⇧T reopens the tab")
 
         try await checkFeatures(model: model)
+        try await checkCommands(model: model)
         try await checkFavoritesAndSleep(model: model)
         try await checkProfiles(model: model)
     }
@@ -70,6 +72,37 @@ enum SmokeTest {
         try await waitUntil("turning a feature off removes its scripts") { model.installedScriptCount == 0 }
         model.setEnabled(dark, true)
         try await waitUntil("turning it back on reinstalls them") { model.installedScriptCount > 0 }
+    }
+
+    /// The same commands agents use over MCP, and the command bar running them.
+    private static func checkCommands(model: BrowserModel) async throws {
+        let visible = model.settings.isSidebarVisible
+        try perform(model, "toggle sidebar", expecting: "command")
+        try await waitUntil("the command bar runs commands") { model.settings.isSidebarVisible != visible }
+        try await model.run(CommandInvocation(.sidebarToggle))
+        try expect(model.settings.isSidebarVisible == visible, "commands run directly too")
+
+        let suggestions = model.suggestions(for: "dark")
+        try expect(suggestions.contains { $0.id.hasPrefix("command:features.toggle") }, "features can be turned off from the command bar")
+
+        let list = try await model.run(CommandInvocation(.tabsList)).text
+        try expect(list.contains("https://example.com/") && list.contains("\"isSelected\""), "tabs.list returns the tabs as JSON")
+
+        let count = model.tabs.tabs.count
+        try await model.run(CommandInvocation(.tabsOpen, ["text": .string("example.org"), "newTab": .boolean(true)]))
+        try expect(model.tabs.tabs.count == count + 1, "tabs.open opens a new tab")
+        guard let opened = model.tabs.selectedID?.uuidString else { return try expect(false, "a tab is selected") }
+        try await model.run(CommandInvocation(.tabsClose, ["id": .string(opened)]))
+        try expect(model.tabs.tabs.count == count, "tabs.close closes it by id")
+
+        do {
+            try await model.run(CommandInvocation("tabs.fly"))
+            try expect(false, "unknown commands fail")
+        } catch let error as CommandError {
+            try expect(error == .unknownCommand("tabs.fly"), "unknown commands fail")
+        }
+        let all = try await model.run(CommandInvocation(.commandsList)).text
+        try expect(model.commands.descriptors.allSatisfy { all.contains("\"\($0.id.rawValue)\"") }, "commands.list lists every command")
     }
 
     private static func checkFavoritesAndSleep(model: BrowserModel) async throws {

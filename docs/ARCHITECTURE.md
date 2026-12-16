@@ -1,14 +1,17 @@
 # Architecture
 
+See also: [FEATURES.md](FEATURES.md) (what exists), [COMMANDS.md](COMMANDS.md) (every action), [BACKLOG.md](BACKLOG.md) (what's next).
+
 A fast, minimal and secure browser for Mac. This document is the reference for anyone, person or agent, writing code here.
 
 ## Principles
 
 1. **Small core, pluggable features.** The core is the minimum needed to browse. Everything else is a module that can be removed without breaking anything.
 2. **The page fills the window.** No permanent buttons. Actions live in the command bar, in shortcuts and in Settings.
-3. **Native.** Swift 6, AppKit for the window, SwiftUI for Settings and small views. Engine: the system WebKit (`WKWebView`).
-4. **No telemetry, no account, no server of our own.**
-5. **Logic testable without a Mac.** The model and its rules don't import AppKit or WebKit, so their tests run on Linux and in CI.
+3. **Everything is a command.** Each action is declared once and reachable from the command bar, by agents over MCP and from the `koru` command line. See [COMMANDS.md](COMMANDS.md).
+4. **Native.** Swift 6, AppKit for the window, SwiftUI for Settings and small views. Engine: the system WebKit (`WKWebView`).
+5. **No telemetry, no account, no server of our own.**
+6. **Logic testable without a Mac.** The model and its rules don't import AppKit or WebKit, so their tests run on Linux and in CI.
 
 ## Layers
 
@@ -32,7 +35,7 @@ Dependency rule: each layer only knows the layers below it. **The core never imp
 
 | Package | Contents | Imports |
 |---|---|---|
-| `BrowserCore` | `Tab`, `TabList`, `AddressInput`, `SearchEngine`, `BrowserSettings`, `JSONFileStore`; later `Profile`, `Space`, `Favorite`, `CommandRegistry`, `EventBus` | Foundation only |
+| `BrowserCore` | `Tab`, `TabList`, `AddressInput`, `SearchEngine`, `BrowserSettings`, `JSONFileStore`; `Profile`, `Favorite`, `Hibernation`, `CommandCatalog` (every command); later `Space`, `EventBus` | Foundation only |
 | `WebEngine` | `PageController` (wraps one `WKWebView`), one `WKWebsiteDataStore` per profile, script and content-rule injection, snapshots for hibernation | BrowserCore, WebKit |
 | `BrowserUI` | window, sidebar, address field, command bar, favorites grid, Settings | BrowserCore, WebEngine, AppKit, SwiftUI |
 | `FeatureKit` | the `BrowserFeature` protocol and the extension points (added with the first feature) | BrowserCore, WebEngine |
@@ -89,7 +92,7 @@ Features are registered in a single file, `App/Features.swift`. Removing a featu
 | Sites that always open in a profile or space | `page.navigationPolicy` |
 | Spaces inside a profile | `sidebar.sections` + `storage` |
 | Chrome extensions | `WKWebExtensionController` (macOS 15.4+), its own feature |
-| Agent profile + MCP | a regular profile flagged for agents + a local MCP server that only sees that profile |
+| Agent profile + MCP | every command is an MCP tool ([COMMANDS.md](COMMANDS.md)); a profile flagged for agents |
 | Reader mode | `commands` + `page.userScripts` (Readability) |
 | Per-site controls | `commands` + `storage` + `page.navigationPolicy` |
 | Mini player, Now Playing | `events` + `sidebar.sections` |

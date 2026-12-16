@@ -10,6 +10,7 @@ A fast, light, minimal browser for Mac. Native Swift on the WebKit that ships wi
 - **Native.** Swift 6, AppKit and SwiftUI, WebKit. No Chromium, no Electron.
 - **Private.** No account, no telemetry.
 - **Small core, optional features.** See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+- **Everything from the keyboard or an agent.** Every action is a command in ⌘T, and soon over MCP and the `koru` command line. See [docs/COMMANDS.md](docs/COMMANDS.md), [docs/FEATURES.md](docs/FEATURES.md) and [docs/BACKLOG.md](docs/BACKLOG.md).
 
 ## Install
 

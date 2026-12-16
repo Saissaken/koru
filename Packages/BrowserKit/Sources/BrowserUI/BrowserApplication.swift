@@ -34,6 +34,7 @@ public final class BrowserApplication: NSObject, NSApplicationDelegate {
         let model = BrowserModel(storageDirectory: storage, features: features)
         self.model = model
         NSApp.mainMenu = MainMenu.make(appName: Self.appName)
+        registerCommands(model: model)
         showMainWindow()
         NSApp.activate()
         #if DEBUG
@@ -82,8 +83,19 @@ public final class BrowserApplication: NSObject, NSApplicationDelegate {
         }
     }
 
-    @objc func checkForUpdates(_ sender: Any?) {
-        updater?.checkForUpdates()
+    @objc func checkForUpdates(_ sender: Any?) { model?.perform(CommandInvocation(.updatesCheck)) }
+
+    /// Commands that need the app rather than the model.
+    private func registerCommands(model: BrowserModel) {
+        model.handle(.settingsOpen) { [weak self] _ in
+            self?.showSettings(nil)
+            return CommandResult()
+        }
+        model.handle(.updatesCheck) { [weak self] _ in
+            guard let updater = self?.updater else { throw CommandError.unavailable("Updates aren't available in this build.") }
+            updater.checkForUpdates()
+            return CommandResult()
+        }
     }
 
     private func showMainWindow() {
@@ -95,6 +107,7 @@ public final class BrowserApplication: NSObject, NSApplicationDelegate {
 
     @objc func showSettings(_ sender: Any?) {
         guard let model else { return }
+        NSApp.activate()
         let controller = settingsController ?? SettingsWindowController(model: model)
         settingsController = controller
         controller.showWindow(sender)

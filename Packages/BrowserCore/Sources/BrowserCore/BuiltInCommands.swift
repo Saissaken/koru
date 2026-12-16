@@ -1,0 +1,120 @@
+import Foundation
+
+extension CommandID {
+    // Tabs
+    public static let tabsNew: CommandID = "tabs.new"
+    public static let tabsOpen: CommandID = "tabs.open"
+    public static let tabsList: CommandID = "tabs.list"
+    public static let tabsSelect: CommandID = "tabs.select"
+    public static let tabsClose: CommandID = "tabs.close"
+    public static let tabsReopen: CommandID = "tabs.reopen"
+    public static let tabsNext: CommandID = "tabs.next"
+    public static let tabsPrevious: CommandID = "tabs.previous"
+    public static let tabsCopyLink: CommandID = "tabs.copyLink"
+    // Page
+    public static let pageReload: CommandID = "page.reload"
+    public static let pageBack: CommandID = "page.back"
+    public static let pageForward: CommandID = "page.forward"
+    public static let pageZoomIn: CommandID = "page.zoomIn"
+    public static let pageZoomOut: CommandID = "page.zoomOut"
+    public static let pageActualSize: CommandID = "page.actualSize"
+    // Favorites
+    public static let favoritesToggle: CommandID = "favorites.toggle"
+    public static let favoritesList: CommandID = "favorites.list"
+    public static let favoritesOpen: CommandID = "favorites.open"
+    // Window
+    public static let sidebarToggle: CommandID = "sidebar.toggle"
+    public static let sidebarSwitchSide: CommandID = "sidebar.switchSide"
+    // Profiles
+    public static let profilesList: CommandID = "profiles.list"
+    public static let profilesSwitch: CommandID = "profiles.switch"
+    public static let profilesNew: CommandID = "profiles.new"
+    public static let profilesExport: CommandID = "profiles.export"
+    public static let profilesImport: CommandID = "profiles.import"
+    // Settings
+    public static let settingsOpen: CommandID = "settings.open"
+    public static let settingsSearchEngine: CommandID = "settings.searchEngine"
+    public static let settingsHibernation: CommandID = "settings.hibernation"
+    public static let featuresList: CommandID = "features.list"
+    public static let featuresToggle: CommandID = "features.toggle"
+    // Updates
+    public static let updatesCheck: CommandID = "updates.check"
+    public static let updatesChannel: CommandID = "updates.channel"
+    // Help
+    public static let commandsList: CommandID = "commands.list"
+}
+
+extension CommandCatalog {
+    /// The commands the browser ships with. Features add their own on top.
+    public static let builtIn: [CommandDescriptor] = [
+        // Tabs
+        .init(.tabsNew, title: "New Tab", summary: "Opens a new tab with an address or a search. Without text, opens the command bar.",
+              keywords: ["open", "add"], arguments: [.init("text", required: false, summary: "An address or words to search for.")], symbol: "plus"),
+        .init(.tabsOpen, title: "Open", summary: "Opens an address or a search in the current tab, or in a new one.",
+              keywords: ["go", "navigate", "url"],
+              arguments: [.init("text", summary: "An address or words to search for."),
+                          .init("newTab", .boolean, required: false, summary: "Open in a new tab. Default false.")],
+              symbol: "globe", showsInCommandBar: false),
+        .init(.tabsList, title: "List Tabs", summary: "Lists the tabs of the active profile with their ids, titles and addresses.",
+              symbol: "list.bullet", showsInCommandBar: false),
+        .init(.tabsSelect, title: "Switch to Tab", summary: "Switches to a tab by its id from tabs.list.",
+              arguments: [.init("id", summary: "The tab id.")], symbol: "square.on.square", showsInCommandBar: false),
+        .init(.tabsClose, title: "Close Tab", summary: "Closes a tab by id, or the current tab.",
+              arguments: [.init("id", required: false, summary: "The tab id. Default: the current tab.")], symbol: "xmark"),
+        .init(.tabsReopen, title: "Reopen Closed Tab", summary: "Reopens the tab closed most recently.", keywords: ["undo", "restore"],
+              symbol: "arrow.uturn.backward"),
+        .init(.tabsNext, title: "Next Tab", summary: "Switches to the tab below.", symbol: "chevron.down"),
+        .init(.tabsPrevious, title: "Previous Tab", summary: "Switches to the tab above.", symbol: "chevron.up"),
+        .init(.tabsCopyLink, title: "Copy Link", summary: "Copies the current page's address.", keywords: ["url", "share"], symbol: "link"),
+        // Page
+        .init(.pageReload, title: "Reload Page", summary: "Reloads the current page.", keywords: ["refresh"], symbol: "arrow.clockwise"),
+        .init(.pageBack, title: "Back", summary: "Goes back in the current tab.", symbol: "chevron.left"),
+        .init(.pageForward, title: "Forward", summary: "Goes forward in the current tab.", symbol: "chevron.right"),
+        .init(.pageZoomIn, title: "Zoom In", summary: "Makes the page bigger.", keywords: ["bigger", "larger"], symbol: "plus.magnifyingglass"),
+        .init(.pageZoomOut, title: "Zoom Out", summary: "Makes the page smaller.", keywords: ["smaller"], symbol: "minus.magnifyingglass"),
+        .init(.pageActualSize, title: "Actual Size", summary: "Resets the page zoom.", keywords: ["zoom", "reset"], symbol: "1.magnifyingglass"),
+        // Favorites
+        .init(.favoritesToggle, title: "Add or Remove Favorite", summary: "Adds the current site to favorites, or removes it.",
+              keywords: ["bookmark", "pin", "star"], symbol: "star"),
+        .init(.favoritesList, title: "List Favorites", summary: "Lists the favorites of the active profile.", symbol: "star", showsInCommandBar: false),
+        .init(.favoritesOpen, title: "Open Favorite", summary: "Opens a favorite by id, or switches to its tab.",
+              keywords: ["bookmark"], arguments: [.init("id", summary: "The favorite id.")], symbol: "star.fill"),
+        // Window
+        .init(.sidebarToggle, title: "Toggle Sidebar", summary: "Shows or hides the sidebar.", keywords: ["hide", "show", "focus"],
+              symbol: "sidebar.left"),
+        .init(.sidebarSwitchSide, title: "Move Sidebar to Other Side", summary: "Puts the sidebar on the left or the right.",
+              keywords: ["left", "right", "sidebar"], symbol: "arrow.left.and.right"),
+        // Profiles
+        .init(.profilesList, title: "List Profiles", summary: "Lists profiles with their ids; the active one is marked.",
+              symbol: "person.2", showsInCommandBar: false),
+        .init(.profilesSwitch, title: "Switch to Profile", summary: "Switches to a profile by id or name.", keywords: ["profile", "work", "personal"],
+              arguments: [.init("profile", summary: "The profile id or name.")], symbol: "person.crop.circle"),
+        .init(.profilesNew, title: "New Profile", summary: "Creates a profile with its own tabs and sign-ins, and switches to it.",
+              keywords: ["add"], arguments: [.init("name", required: false, summary: "The profile name.")], symbol: "person.badge.plus"),
+        .init(.profilesExport, title: "Export Profile…", summary: "Saves a backup of the active profile's tabs and favorites.",
+              keywords: ["backup", "save"], symbol: "square.and.arrow.up"),
+        .init(.profilesImport, title: "Import Profile…", summary: "Adds a profile from a backup file.", keywords: ["backup", "restore"],
+              symbol: "square.and.arrow.down"),
+        // Settings
+        .init(.settingsOpen, title: "Settings", summary: "Opens Settings.", keywords: ["preferences", "options"], symbol: "gearshape"),
+        .init(.settingsSearchEngine, title: "Search With", summary: "Chooses the search engine.", keywords: ["search engine", "google", "duckduckgo"],
+              arguments: [.init("engine", summary: "google or duckduckgo.")], symbol: "magnifyingglass"),
+        .init(.settingsHibernation, title: "Sleep Tabs After", summary: "Minutes before an unused tab sleeps; 0 means never.",
+              keywords: ["hibernate", "memory", "performance"],
+              arguments: [.init("minutes", .integer, summary: "0, 5, 15, 30 or 60.")], symbol: "moon.zzz"),
+        .init(.featuresList, title: "List Features", summary: "Lists optional features and whether each is on.",
+              symbol: "puzzlepiece", showsInCommandBar: false),
+        .init(.featuresToggle, title: "Turn Feature On or Off", summary: "Turns an optional feature on or off.", keywords: ["feature", "enable", "disable"],
+              arguments: [.init("feature", summary: "The feature id from features.list."),
+                          .init("enabled", .boolean, required: false, summary: "On or off. Default: the opposite of now.")],
+              symbol: "puzzlepiece"),
+        // Updates
+        .init(.updatesCheck, title: "Check for Updates", summary: "Looks for a new version now.", keywords: ["update", "version"],
+              symbol: "arrow.down.circle"),
+        .init(.updatesChannel, title: "Update Channel", summary: "Chooses stable releases or nightly builds.", keywords: ["nightly", "stable", "beta"],
+              arguments: [.init("channel", summary: "stable or nightly.")], symbol: "arrow.triangle.branch"),
+        // Help
+        .init(.commandsList, title: "List Commands", summary: "Lists every command with its arguments.", symbol: "command",
+              showsInCommandBar: false),
+    ]
+}
