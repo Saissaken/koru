@@ -9,6 +9,11 @@ adds, because everything must work from the command bar and for agents
 From [ARCHITECTURE_REVIEW.md](ARCHITECTURE_REVIEW.md) (plans in its section 4) and
 [PERFORMANCE.md](PERFORMANCE.md). Big refactors wait until few PRs are open.
 
+- **Performance audit** ([audits/PERFORMANCE_AUDIT.md](audits/PERFORMANCE_AUDIT.md), 22 findings ranked
+  by impact). Round 1 (in progress): page-load ticks no longer rewrite tabs and history, memory
+  pressure and a 30-awake-tab cap, quieter timers. Next: session save off main (P3), sidebar with
+  500 tabs (P6), agents' tabs throttled again (P7), Dark Reader only in dark mode (P9).
+
 - **Opening a page in a new tab got 2× slower** (`app.commandBar.openURL.toLoaded` 311 → 767 ms
   on CI). Started: a new tab's page now starts loading at once instead of when the window next
   lays it out, and `app.tab.new.toLoaded.featuresOff` / `.without.<feature>` / `.sidebarHidden`
