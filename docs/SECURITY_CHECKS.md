@@ -11,6 +11,7 @@ the same way [PERFORMANCE.md](PERFORMANCE.md) keeps the app fast. How to report 
 |---|---|---|---|
 | Secrets in code and history | gitleaks (`.gitleaks.toml`) | every push and PR, daily | a token, key or password is committed, in any commit |
 | Privacy and entitlements | `scripts/privacy-check.py` | every push and PR, daily | see below |
+| Everything in English | `scripts/english-check.py` | every push and PR, daily | a tracked file has Spanish text (Spanish-only letters, punctuation or words); translations belong in String Catalogs |
 | Dependency review | GitHub dependency review | every PR | a dependency added or updated has a known vulnerability (moderate or worse) |
 | Dependency updates | Dependabot (`.github/dependabot.yml`) | weekly | opens a PR for new Sparkle and GitHub Actions versions |
 | Workflow code | CodeQL `actions` | every push and PR, daily | a workflow can be abused, such as script injection from PR titles |
@@ -37,6 +38,9 @@ benchmark tool) and `project.yml`, and fails the build when:
 4. **An analytics, crash-reporting or ad SDK** is mentioned in code or in a package manifest.
 5. **App Transport Security is turned off**, or a device permission (camera, microphone,
    location) has no usage description.
+6. **Tracking prevention would turn off** (`NSCrossWebsiteTrackingUsageDescription` in Info.plist
+   disables WebKit's tracking prevention on macOS), or update checks would send a system profile
+   (`SUEnableSystemProfiling`). See [audits/PRIVACY_AUDIT.md](audits/PRIVACY_AUDIT.md).
 
 It also warns when a package with remote dependencies has no `Package.resolved`.
 

@@ -124,6 +124,7 @@ forgotten and every request gets 404, even if `cloudflared` still runs (Control-
   **Agents Work in …** (`agents.profile`). There they have their own tabs, cookies and sign-ins,
   and never see or touch yours. The profile keeps a ✦ in the profile switcher, and **Follow**
   switches to it.
+- Agents never see a private window (⌘⇧N): their commands keep working in the profiles behind it.
 - To let agents use a few of your sign-ins there, share those sites: Settings › Agents ›
   **Sign-ins agents can use**, or ⌘T **Share Sign-In with Agents** on the site
   (`agents.shareSignIn`). Only you can share or stop sharing; agents can only list the sites
@@ -237,6 +238,7 @@ koru shortcuts.reset                                                 # every com
 | `favorites.move` | `id`, `index` | Moves a favorite to a position; in the sidebar, drag it |
 | `history.search` | `query?`, `limit?` | Visited pages as JSON, best matches first (agents) |
 | `history.clear` | | Forgets every visited page of the profile (you only) |
+| `privacy.clearWebsiteData` | `site?` | Clears cookies, storage and cache of the profile, or of one site (you only) |
 | `sidebar.toggle` | | Shows or hides the sidebar |
 | `sidebar.switchSide` | | Moves the sidebar left or right |
 | `split.open` | `id?` | Shows the current tab beside another (the last used by default) |
@@ -258,6 +260,7 @@ koru shortcuts.reset                                                 # every com
 | `settings.hibernation` | `minutes` | Minutes before tabs sleep: 0, 5, 15, 30, 60 |
 | `settings.confirmQuit` | `enabled?` | Whether ⌘Q asks before quitting; toggles without `enabled` |
 | `settings.swipeNavigation` | `enabled?` | Whether a two-finger swipe goes back and forward; toggles without `enabled` |
+| `settings.httpsUpgrade` | `enabled?` | Tries `http://` addresses over HTTPS first, falling back to HTTP (you only) |
 | `features.list` | | Optional features and their state (agents) |
 | `features.toggle` | `feature`, `enabled?` | Turns a feature on or off |
 | `updates.check` | | Checks for updates |
@@ -287,8 +290,18 @@ koru shortcuts.reset                                                 # every com
 | `agents.syncSignIns` | | Copies the shared sign-ins into the agent profile again; answers with counts |
 | `app.whatsNew` | | Shows this version's release notes |
 | `app.releaseNotes` | | Shows every build's release notes, newest first |
+| `app.makeDefaultBrowser` | | Asks macOS to open web links in Koru (you only) |
+| `page.inspect` | | Opens the Web Inspector for the current page (⌥⌘I, you only) |
+| `page.console` | `id?`, `level?`, `limit?`, `clear?` | A tab's latest console lines and uncaught errors as JSON (agents: their own tab) |
+| `dev.showConsole` | | Opens the Web Inspector at its console (⌥⌘C, you only) |
+| `dev.emptyCaches` | | Removes the profile's cached pages and files; cookies stay (⌥⌘E, you only) |
+| `app.feedback` | `kind?`, `text?`, `title?` | Without text, shows the feedback form; with text, opens GitHub filled in: `bug` an issue, `idea` or `other` a discussion. Agents get the address as JSON |
 | `adblock.toggleForSite` | `site?`, `enabled?` | Blocks or allows ads on a site; default the current one |
 | `adblock.status` | | Lists, rule count, current site and allowed sites (agents) |
+| `darkPages.toggleForSite` | `site?`, `enabled?` | Draws a site dark or as it is from now on; default the current one, the opposite of now (⇧⌘D) |
+| `darkPages.resetSite` | `site?` | Forgets a site's choice, so the automatic setting decides again |
+| `darkPages.auto` | `enabled?` | Turns automatic darkening of light pages on or off |
+| `darkPages.status` | | Whether the page is dark and why, the setting and every site's choice (agents) |
 | `permissions.list` | | Sites of the active profile and what each may use (agents) |
 | `permissions.set` | `permission`, `decision?`, `site?` | Allows, blocks (`deny`) or resets (`ask`) `camera`, `microphone`, `location` or `notifications` for a site; default the current one, toggled |
 | `permissions.reset` | `site?` | Forgets every choice for a site, so it asks again |
@@ -312,4 +325,15 @@ koru shortcuts.reset                                                 # every com
 | `site.clearData` | | Deletes the current site's cookies and data in this profile, then reloads |
 | `cookieBanners.toggleForSite` | `site?`, `enabled?` | Rejects or leaves cookie banners on a site; default the current one |
 | `cookieBanners.status` | | Recent banners, current site and skipped sites (agents) |
+| `import.sources` | | Browsers on this Mac to import from (Arc, Chrome, Safari), with spaces and profiles, as JSON (you only) |
+| `import.arc` | `spacesAs?`, `signIns?` | Arc's spaces as profiles (or `spacesAs=folders`), pinned tabs with folders, open tabs, favorites, history, bookmarks and sign-ins (you only) |
+| `import.chrome` | `signIns?` | Each Chrome profile as a Koru profile with history, bookmarks and sign-ins (you only) |
+| `import.safari` | `signIns?` | Safari's history, bookmarks, Reading List and sign-ins as a profile; needs Full Disk Access (you only) |
 | `commands.list` | | Every command with its argument schema (agents) |
+| `page.findText` | `text?`, `id?` | Shows the find bar (⌘F); with `text`, answers whether the page has it (agents: in their tab, no find bar) |
+| `page.findNext` | | Next match of the find bar (⌘G) |
+| `page.findPrevious` | | Previous match of the find bar (⌘⇧G) |
+| `page.print` | | Prints the current page (⌘P, you only) |
+| `page.savePDF` | `path?`, `id?` | Saves the page as a PDF; without a path, a save panel. Agents write inside Downloads only |
+| `private.open` | | ⌘⇧N: the window turns private; nothing is saved and agents can't see it (you only) |
+| `private.close` | | Leaves private browsing and discards its tabs, cookies and site data (you only) |

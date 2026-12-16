@@ -6,6 +6,8 @@
 
 > Early work in progress.
 
+**Website and docs:** [saissaken.github.io/koru](https://saissaken.github.io/koru/) · [Download](https://saissaken.github.io/koru/#download) · [Journal](https://saissaken.github.io/koru/journal/)
+
 ## Principles
 
 - **The page is the app.** Tabs live in a sidebar you can hide. No buttons everywhere.

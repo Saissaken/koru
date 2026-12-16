@@ -27,6 +27,10 @@ enum SmokeTest {
                 try checkWhatsNew(model: model)
                 try await checkReleaseNotesLook(model: model)
                 try await checkPageTools(model: model)
+                try await checkFindAndPDF(model: model)
+                try await checkPrivate(model: model)
+                try await checkHTTPSUpgrade(model: model)
+                try await checkDeveloper(model: model)
                 try await checkSiteSecurity(model: model)
                 try await checkWebCompatibility(model: model)
                 say("SMOKE OK")
@@ -54,6 +58,16 @@ enum SmokeTest {
         try expect(model.isSiteInfoShown, "site.info from the command bar shows the popover")
         model.isSiteInfoShown = false
 
+        // Privacy: tracking parameters come off, and macOS 27 sends Global Privacy Control.
+        // In a tab of its own, closed after, so the HTTP check below starts as it did before.
+        try await model.run(CommandInvocation(.tabsNew, ["text": .string("https://example.com/?utm_source=koru&fbclid=smoke")]))
+        try await waitUntil("a link with tracking parameters loads without them") { model.selectedPage?.webView.url?.absoluteString == "https://example.com/" }
+        let gpc = try await model.selectedPage?.webView.evaluateJavaScript("navigator.globalPrivacyControl === true") as? Bool
+        try expect(gpc == WebEngine.sendsGlobalPrivacyControl, "Global Privacy Control matches what this macOS supports (\(WebEngine.sendsGlobalPrivacyControl))")
+        if let privacyTab = model.tabs.selectedID {
+            try await model.run(CommandInvocation(.tabsClose, ["id": .string(privacyTab.uuidString)]))
+        }
+
         try await model.run(CommandInvocation(.tabsOpen, ["text": .string("http://example.com/")]))
         try await waitUntil("an HTTP address loads") {
             guard let state = model.tabs.selectedID.flatMap(model.state(of:)) else { return false }
@@ -65,10 +79,13 @@ enum SmokeTest {
         say("    HTTP page ended at \(model.selectedPage?.webView.url?.absoluteString ?? "nothing")")
         try expect(plain.connection == (scheme == "http" ? .notSecure : .secure), "the lock matches the address's scheme (\(scheme): \(plain.connection))")
 
-        try await model.run(CommandInvocation(.tabsOpen, ["text": .string("https://expired.badssl.com")]))
-        try await waitUntil("an expired certificate is refused") { model.tabs.selectedID.flatMap(model.state(of:))?.certificateProblem != nil }
+        // CI serves a self-signed certificate on this Mac (`-SmokeBadCertificateURL`), so the check
+        // doesn't depend on a site on the internet.
+        let badCertificate = UserDefaults.standard.string(forKey: "SmokeBadCertificateURL") ?? "https://expired.badssl.com"
+        try await model.run(CommandInvocation(.tabsOpen, ["text": .string(badCertificate)]))
+        try await waitUntil("a certificate WebKit doesn't trust is refused") { model.tabs.selectedID.flatMap(model.state(of:))?.certificateProblem != nil }
         let broken = try await info()
-        try expect(broken.connection == .certificateError && broken.certificateProblem != nil, "the address warns about the expired certificate (\(broken.certificateProblem.map { String($0.rawValue) } ?? "none"))")
+        try expect(broken.connection == .certificateError && broken.certificateProblem != nil, "the address warns about the bad certificate (\(broken.certificateProblem.map { String($0.rawValue) } ?? "none"))")
 
         do {
             try await model.run(CommandInvocation(.tabsOpen, ["text": .string("file:///etc/hosts")]), from: .agent("Smoke"))
@@ -122,6 +139,7 @@ enum SmokeTest {
         try expect(model.tabs.tabs.count == 2, "⌘⇧T reopens the tab")
 
         try await checkFeatures(model: model)
+        try await checkDarkPages(model: model)
         try await checkAdBlock(model: model)
         try await checkDownloads(model: model)
         try await checkCookieBanners(model: model)
@@ -225,6 +243,51 @@ enum SmokeTest {
         let after = try await status()
         try expect(after.allowedSites.isEmpty && after.state == "ready", "running it again blocks ads there again")
         try expect(model.suggestions(for: "ads").contains { $0.id.hasPrefix("command:adblock.toggleForSite") }, "⌘T finds the ad blocker")
+    }
+
+    /// The automatic setting and a site's choice, which reaches the open page without a reload.
+    private static func checkDarkPages(model: BrowserModel) async throws {
+        struct Status: Decodable {
+            var autoDarken: Bool
+            var site: String?
+            var siteChoice: String?
+            var isDarkOnPage: Bool?
+            var sites: [String: String]
+        }
+        func status() async throws -> Status {
+            try JSONDecoder().decode(Status.self, from: Data(try await model.run(CommandInvocation(.darkPagesStatus)).text.utf8))
+        }
+        let initial = try await status()
+        try expect(initial.autoDarken, "light pages are darkened by default")
+        try await model.run(CommandInvocation(.darkPagesAuto, ["enabled": .boolean(false)]))
+        let off = try await status()
+        try expect(!off.autoDarken, "darkPages.auto turns it off")
+        try await model.run(CommandInvocation(.darkPagesAuto))
+        let on = try await status()
+        try expect(on.autoDarken, "running it again turns it on")
+
+        try await model.run(CommandInvocation(.darkPagesToggleForSite, ["site": .string("www.example.org"), "enabled": .boolean(true)]))
+        let chosen = try await status()
+        try expect(chosen.sites["example.org"] == "dark", "a site's choice is stored")
+        try await model.run(CommandInvocation(.darkPagesResetSite, ["site": .string("example.org")]))
+        let reset = try await status()
+        try expect(reset.sites["example.org"] == nil, "darkPages.resetSite forgets it")
+
+        if let site = reset.site {
+            try await model.run(CommandInvocation(.darkPagesToggleForSite, ["enabled": .boolean(true)]))
+            let deadline = ContinuousClock.now + .seconds(15)
+            var dark = try await status()
+            while dark.isDarkOnPage != true, ContinuousClock.now < deadline {
+                try await Task.sleep(for: .milliseconds(200))
+                dark = try await status()
+            }
+            try expect(dark.isDarkOnPage == true, "⇧⌘D darkens the open page without a reload")
+            try await model.run(CommandInvocation(.darkPagesToggleForSite))
+            let light = try await status()
+            try expect(light.siteChoice == "light" && light.isDarkOnPage == false, "⇧⌘D again shows \(site) as it is (choice \(light.siteChoice ?? "none"), dark \(String(describing: light.isDarkOnPage)))")
+            try await model.run(CommandInvocation(.darkPagesResetSite))
+        }
+        try expect(model.suggestions(for: "dark mode").contains { $0.id.hasPrefix("command:darkPages.toggleForSite") }, "⌘T finds dark mode for the site")
     }
 
     /// A page's download and `downloads.start` both land in the Downloads folder, with unique names.
@@ -420,61 +483,6 @@ enum SmokeTest {
     }
 
     /// Two tabs side by side: opened from ⌘T, swapped, focused, kept awake and closed.
-    /// Site permissions through their commands, and web notifications in a real page.
-    private static func checkPermissions(model: BrowserModel) async throws {
-        WebNotificationCenter.shared.deliversToSystem = false
-        let before = model.tabs.selectedID
-        try await model.run(CommandInvocation(.tabsOpen, ["text": .string("example.com"), "newTab": .boolean(true)]))
-        guard let tab = model.tabs.selectedID, tab != before else { return try expect(false, "a tab for permissions") }
-        let page = model.page(for: tab)
-        try await waitUntil("example.com loads for permissions") { page.state.title == "Example Domain" && !page.state.isLoading }
-        try expect(model.currentPermissionSite == "example.com", "the current site is example.com (\(model.currentPermissionSite ?? "none"))")
-        let polyfill = await page.pageValue("return typeof Notification + ' ' + Notification.permission")
-        try expect(polyfill == "function default", "pages get Notification, asking by default (\(polyfill ?? "nil"))")
-
-        func run(_ arguments: [String: CommandValue]) async throws {
-            try await model.run(CommandInvocation(.permissionsSet, arguments))
-        }
-        try await run(["permission": .string("notifications"), "decision": .string("allow")])
-        try expect(model.sitePermissions.decision(.notifications, for: "example.com") == .allow, "permissions.set allows notifications")
-        page.reload()
-        try await waitUntil("the page reloads") { !page.state.isLoading }
-        try await Task.sleep(for: .milliseconds(300))
-        let granted = await page.pageValue("return Notification.permission")
-        try expect(granted == "granted", "an allowed site sees granted (\(granted ?? "nil"))")
-        let shown = await page.pageValue("""
-            return await new Promise((resolve) => {
-              const n = new Notification('Hello', { body: 'From the smoke test' });
-              n.onshow = () => resolve('shown'); n.onerror = () => resolve('error');
-              setTimeout(() => resolve('timeout'), 5000);
-            })
-            """)
-        try expect(shown == "shown" && WebNotificationCenter.shared.posted.last?.title == "Hello", "an allowed site shows a notification (\(shown ?? "nil"))")
-
-        try await run(["permission": .string("notifications")])
-        try expect(model.sitePermissions.decision(.notifications, for: "example.com") == .deny, "permissions.set without a decision toggles to blocked")
-        let denied = await page.pageValue("return await Notification.requestPermission()")
-        try expect(denied == "denied", "a blocked site is refused without a prompt (\(denied ?? "nil"))")
-
-        let hidden = PermissionRequest(site: "meet.example", permissions: [.camera, .microphone], isVisible: false)
-        let refused = await model.session.decide(hidden, in: page.webView)
-        try expect(!refused, "a page that isn't on screen is refused without a prompt")
-        try await run(["permission": .string("camera"), "decision": .string("allow"), "site": .string("meet.example")])
-        try await run(["permission": .string("microphone"), "decision": .string("allow"), "site": .string("meet.example")])
-        let allowed = await model.session.decide(hidden, in: page.webView)
-        try expect(allowed, "a remembered allow applies without a prompt")
-
-        let listed = try await model.run(CommandInvocation(.permissionsList)).text
-        try expect(listed.contains("meet.example") && listed.contains("example.com"), "permissions.list shows the sites")
-        try await model.run(CommandInvocation(.permissionsReset, ["site": .string("meet.example")]))
-        try await model.run(CommandInvocation(.permissionsReset))
-        try expect(model.sitePermissions.siteNames.isEmpty, "permissions.reset forgets a site")
-        try expect(model.suggestions(for: "allow camera").contains { $0.id.hasPrefix("command:permissions.set") }, "⌘T allows the camera on this site")
-
-        model.close(tab)
-        if let before { model.select(before) }
-    }
-
     private static func checkSplit(model: BrowserModel) async throws {
         guard model.tabs.tabs.count >= 2, let first = model.tabs.selectedID else { return try expect(false, "two tabs are open for the split") }
         let count = model.tabs.tabs.count
@@ -863,7 +871,7 @@ enum SmokeTest {
     }
 
     /// Types into the command bar and presses Enter on the first suggestion, as a person would.
-    private static func perform(_ model: BrowserModel, _ text: String, expecting kind: String) throws {
+    static func perform(_ model: BrowserModel, _ text: String, expecting kind: String) throws {
         guard let first = model.suggestions(for: text).first else { return try expect(false, "suggestions for \(text)") }
         try expect(first.id.hasPrefix(kind + ":"), "\"\(text)\" suggests \(kind) first")
         model.perform(first)

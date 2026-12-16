@@ -1,0 +1,105 @@
+---
+title: Install
+description: Download Koru from GitHub or install it with Homebrew. Requirements, the first open, and how updates work.
+---
+
+import { Aside, Steps, Tabs, TabItem } from '@astrojs/starlight/components';
+
+## Requirements
+
+- macOS 15.4 Sequoia or later.
+- On macOS 26 and later, Koru uses Liquid Glass. On macOS 15 the same controls use a
+  translucent material instead.
+
+## Get Koru
+
+<Tabs>
+  <TabItem label="Homebrew">
+    ```sh
+    brew tap saissaken/koru https://github.com/Saissaken/koru
+    brew install --cask koru
+    ```
+
+    The cask puts Koru in your Applications folder and clears the quarantine flag, so it opens
+    without the Gatekeeper step below. After that, Koru updates itself: `brew upgrade` leaves it
+    alone.
+  </TabItem>
+  <TabItem label="Download">
+    <Steps>
+    1. Open [the latest release on GitHub](https://github.com/Saissaken/koru/releases/latest) and
+       download `Koru.zip`. Every release also has a `Koru.zip.sha256` file to check it against.
+    2. Open the zip and drag **Koru** to your Applications folder.
+    3. Open Koru. The first time, macOS blocks it; see [The first open](#the-first-open).
+    </Steps>
+  </TabItem>
+</Tabs>
+
+## The first open
+
+Koru doesn't have an Apple Developer ID yet. Its builds are signed ad hoc and are not
+notarized by Apple, so the first time you open a downloaded copy, macOS says it can't check
+it for malicious software and doesn't open it.
+
+To open it anyway:
+
+<Steps>
+1. Open Koru once and close the warning.
+2. Go to System Settings › Privacy & Security, scroll to Security, and click **Open Anyway**
+   next to the line about Koru.
+3. Confirm with your password or Touch ID. From then on Koru opens normally.
+</Steps>
+
+<Aside title="What this means">
+Notarization is Apple's check that an app was built by a known developer and has no known
+malware. Koru skips it today only because the project has no Developer ID; the code is open
+on GitHub, and each update is checked against the project's own signing key before it is
+installed (see [Updates](#updates)). A Developer ID is on the [roadmap](/koru/docs/roadmap/),
+and it will also let Koru use Apple Passwords and passkeys.
+</Aside>
+
+## Updates
+
+Koru updates itself with [Sparkle](https://sparkle-project.org). It checks every hour and
+downloads new builds in the background. Every update is verified with an EdDSA signature
+before it is installed.
+
+A downloaded update installs when you quit. Koru never restarts on its own and shows no
+dialog: a quiet **Restart to Update** line appears in the sidebar, above the profiles. After
+the update, a small **What's New in Koru** card at the bottom of the sidebar lists what
+changed, until you close it.
+
+### Stable and Nightly
+
+Every build has one number, and it is the version: Koru 21, Koru 22…
+
+| Channel | What you get |
+|---|---|
+| **Stable** (default) | Builds promoted after testing. The very same files as the nightly build with that number. |
+| **Nightly** | Every build, as soon as it's made from the main branch. |
+
+Choose in Settings › Updates, or with ⌘T **Update Channel** (`updates.channel`). The
+[release notes](/koru/docs/changelog/) list what each build changed.
+
+## Make Koru your default browser
+
+Choose Koru in System Settings › Desktop & Dock › Default web browser. Links from other apps
+then open in Koru, and [sites that always open in a profile](/koru/docs/features/profiles/)
+go straight to their profile.
+
+## Uninstall
+
+Quit Koru and move it to the Trash. Your profiles, tabs and website data live in
+`~/Library/Containers/com.saissaken.koru`; delete that folder too to remove everything. With
+Homebrew, `brew uninstall --zap --cask koru` does both.
+
+## Build it yourself
+
+You need macOS 15.4 or later, Xcode 16.3 or later and [XcodeGen](https://github.com/yonaskolb/XcodeGen):
+
+```sh
+brew install xcodegen
+xcodegen generate
+open Koru.xcodeproj
+```
+
+More in the [README](https://github.com/Saissaken/koru#build).

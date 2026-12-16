@@ -1,0 +1,50 @@
+---
+import Site from '../../layouts/Site.astro';
+import { posts, formatDate } from '../../lib/journal';
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const list = await posts();
+const compare = list.filter((p) => p.data.compare);
+const other = list.filter((p) => !p.data.compare);
+const jsonLd = [{
+  '@context': 'https://schema.org', '@type': 'Blog', name: 'Koru Journal',
+  url: new URL(`${base}/journal/`, Astro.site).href,
+  blogPost: list.map((p) => ({ '@type': 'BlogPosting', headline: p.data.title, datePublished: p.data.date.toISOString(),
+    url: new URL(`${base}/journal/${p.id}/`, Astro.site).href })),
+}];
+---
+
+<Site title="Journal — Koru" description="How we build Koru, what's new, and honest comparisons with other browsers." jsonLd={jsonLd}>
+  <div class="page">
+    <header class="page-head">
+      <p class="eyebrow">Journal</p>
+      <h1>Notes from the workshop.</h1>
+      <p class="lede">How we build Koru, what's new, and honest comparisons with other browsers. <a href={`${base}/journal/rss.xml`}>RSS</a></p>
+    </header>
+    {list.length === 0 && <p class="muted">The first posts are on their way.</p>}
+    <div class="post-list">
+      {other.map((p) => (
+        <a class="post-card card" href={`${base}/journal/${p.id}/`}>
+          <time datetime={p.data.date.toISOString()}>{formatDate(p.data.date)}{p.data.draft && ' · Draft'}</time>
+          <h3>{p.data.title}</h3>
+          <p>{p.data.description}</p>
+        </a>
+      ))}
+    </div>
+    {compare.length > 0 && (
+      <section class="section" style="padding: 80px 0 0">
+        <h2 style="font-size: 32px; margin-bottom: 8px">Koru compared</h2>
+        <p class="muted" style="margin: 0 0 24px">One browser at a time, with sources. Where Koru loses, we say so.</p>
+        <div class="post-list">
+          {compare.map((p) => (
+            <a class="post-card card" href={`${base}/journal/${p.id}/`}>
+              <time datetime={p.data.date.toISOString()}>{formatDate(p.data.date)}</time>
+              <h3>{p.data.title}</h3>
+              <p>{p.data.description}</p>
+            </a>
+          ))}
+        </div>
+      </section>
+    )}
+  </div>
+</Site>

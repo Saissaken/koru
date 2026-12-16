@@ -27,9 +27,9 @@ public final class DownloadManager: NSObject {
         super.init()
     }
 
-    /// Takes over a download WebKit started from a page.
-    public func adopt(_ download: WKDownload) {
-        let item = Download(fileName: "Download", sourceURL: download.originalRequest?.url)
+    /// Takes over a download WebKit started from a page. `id` lets the caller know it before the list changes.
+    public func adopt(_ download: WKDownload, id: Download.ID = UUID()) {
+        let item = Download(id: id, fileName: "Download", sourceURL: download.originalRequest?.url)
         list.add(item)
         // Progress may change off the main thread: read it here, apply it on the main actor.
         let observation = download.progress.observe(\.fractionCompleted) { @Sendable [weak self] progress, _ in
@@ -45,14 +45,14 @@ public final class DownloadManager: NSObject {
 
     /// Downloads an address directly, in the given profile's data store so its sign-ins apply.
     @discardableResult
-    public func start(_ url: URL, using webView: WKWebView) async -> Download.ID? {
+    public func start(_ url: URL, using webView: WKWebView, id: Download.ID = UUID()) async -> Download.ID? {
         // The delegate must be set inside the completion handler: WebKit asks it for a destination right
         // after, and a cached response comes back before an `await` would resume.
         await withCheckedContinuation { (continuation: CheckedContinuation<Download.ID?, Never>) in
             webView.startDownload(using: URLRequest(url: url)) { [weak self] download in
                 MainActor.assumeIsolated {
                     guard let self else { return continuation.resume(returning: nil) }
-                    self.adopt(download)
+                    self.adopt(download, id: id)
                     continuation.resume(returning: self.running[ObjectIdentifier(download)]?.id)
                 }
             }
