@@ -108,6 +108,8 @@ private struct DownloadRow: View {
             Spacer(minLength: 4)
             if item.isActive {
                 RowButton(symbol: "xmark.circle.fill", help: "Cancel") { run(.downloadsCancel) }
+            } else if item.canResume {
+                RowButton(symbol: "arrow.clockwise.circle.fill", help: "Resume") { run(.downloadsResume) }
             } else if item.fileURL != nil {
                 RowButton(symbol: "magnifyingglass.circle.fill", help: "Show in Finder") { run(.downloadsReveal) }
             }

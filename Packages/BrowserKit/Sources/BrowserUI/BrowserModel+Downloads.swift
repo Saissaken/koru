@@ -4,7 +4,8 @@ import Foundation
 import WebEngine
 import WebKit
 
-/// Downloads go to the Downloads folder. The panel (⌘T "Downloads", ⌥⌘L) lists them; every action is a command.
+/// Downloads go to the download folder (the Downloads folder unless one is chosen in Settings). The panel
+/// (⌘T "Downloads", ⌥⌘L) lists them; every action is a command.
 extension BrowserModel {
     func watchDownloads(of session: ProfileSession) {
         session.onDownload = { [weak self, unowned session] download, tab in
@@ -12,9 +13,10 @@ extension BrowserModel {
             // Known before the list changes, so a private download is never written to Downloads.json.
             let id = UUID()
             if session.isEphemeral { privateDownloads.insert(id) }
-            downloadManager.adopt(download, id: id)
-            // Agents download in the background, like everything they do.
-            if !agent.tabs.contains(tab) { isShowingDownloads = true }
+            // Agents download in the background, like everything they do, and never get a save panel.
+            let byAgent = agent.tabs.contains(tab)
+            downloadManager.adopt(download, id: id, attended: !byAgent)
+            if !byAgent { isShowingDownloads = true }
         }
     }
 
@@ -49,7 +51,7 @@ extension BrowserModel {
             let from = profileSession ?? session
             let newID = UUID()
             if from.isEphemeral { privateDownloads.insert(newID) }
-            guard let id = await downloadManager.start(url, using: from.downloadWebView, id: newID) else {
+            guard let id = await downloadManager.start(url, using: from.downloadWebView, id: newID, attended: showPanel) else {
                 throw CommandError.unavailable("The download didn't start.")
             }
             if showPanel { isShowingDownloads = true }
@@ -82,6 +84,24 @@ extension BrowserModel {
                     self?.isShowingDownloads = true
                 }
             }
+        case .downloadsResume:
+            let item = try download(invocation.string("id"))
+            guard item.canResume else { throw CommandError.unavailable("\(item.fileName) isn't stopped.") }
+            let continues = downloadManager.hasResumeData(item.id)
+            commandBar = nil
+            guard await downloadManager.resume(item.id, using: (profileSession ?? session).downloadWebView, attended: showPanel) else {
+                throw CommandError.unavailable("\(item.fileName) can't start again: Koru has nothing to resume from and no web address to download it from.")
+            }
+            if showPanel { isShowingDownloads = true }
+            return CommandResult(continues ? "Resuming \(item.fileName)." : "Downloading \(item.fileName) again from the start.")
+        case .settingsDownloadFolder:
+            if let path = invocation.string("path") { return try setDownloadFolder(path: path) }
+            return try await chooseDownloadFolder()
+        case .settingsAskWhereToSave:
+            settings.asksWhereToSave = invocation.boolean("enabled") ?? !settings.asksWhereToSave
+            return CommandResult(settings.asksWhereToSave
+                ? "Each download asks where to save it."
+                : "Downloads go straight to \(downloadManager.folder.path).")
         default:
             throw CommandError.unknownCommand(invocation.id)
         }
@@ -97,11 +117,116 @@ extension BrowserModel {
         case .downloadsOpen: return downloads.items.filter { $0.state == .finished }.prefix(10).map(choice)
         case .downloadsReveal: return downloads.items.filter { $0.fileURL != nil }.prefix(10).map(choice)
         case .downloadsCancel: return downloads.active.map(choice)
+        case .downloadsResume: return downloads.items.filter(\.canResume).prefix(10).map(choice)
         case .downloadsStart:
             guard let url = tabs.selected?.url, ["http", "https"].contains(url.scheme?.lowercased() ?? "") else { return [] }
             return [CommandChoice(.string(url.absoluteString), title: String(localized: "This Page"), keywords: ["page", "save"])]
         default: return []
         }
+    }
+
+    // MARK: Where files go
+
+    /// Points the download manager at the chosen folder, with the access its bookmark gives the sandboxed app.
+    func applyDownloadLocation() {
+        // A download still writing to the old folder keeps its access until the next launch.
+        if downloads.active.isEmpty { downloadFolderAccess?.stopAccessingSecurityScopedResource() }
+        downloadFolderAccess = nil
+        guard let location = settings.downloadLocation else {
+            downloadManager.folder = downloadManager.defaultFolder
+            return
+        }
+        var folder = URL(fileURLWithPath: location.path, isDirectory: true)
+        if let bookmark = location.bookmark {
+            var isStale = false
+            if let resolved = try? URL(resolvingBookmarkData: bookmark, options: .withSecurityScope, relativeTo: nil, bookmarkDataIsStale: &isStale) {
+                folder = resolved
+                if resolved.startAccessingSecurityScopedResource() { downloadFolderAccess = resolved }
+            }
+        }
+        // If the folder can't be written, the manager falls back to the Downloads folder.
+        downloadManager.folder = folder
+    }
+
+    /// `settings.downloadFolder` with a path. Without a bookmark, the sandbox only allows folders Koru
+    /// may already write to, like the Downloads folder; others must be chosen in the panel.
+    private func setDownloadFolder(path raw: String) throws -> CommandResult {
+        guard let path = DownloadLocation.folderPath(from: raw, home: Self.userHomePath) else {
+            throw CommandError.invalidValue("absolute folder path", raw)
+        }
+        let folder = URL(fileURLWithPath: path, isDirectory: true)
+        if isDefaultDownloadFolder(folder) {
+            settings.downloadLocation = nil
+            return CommandResult("Downloads go to \(downloadManager.defaultFolder.path).")
+        }
+        // The folder chosen in the panel before: keep its bookmark.
+        if settings.downloadLocation?.path == path { return CommandResult("Downloads go to \(path).") }
+        var isDirectory: ObjCBool = false
+        guard FileManager.default.fileExists(atPath: path, isDirectory: &isDirectory), isDirectory.boolValue, Self.canWrite(in: folder) else {
+            throw CommandError.unavailable(
+                "Koru can't save in \(path): the folder doesn't exist or macOS doesn't let Koru write there. Choose it with Settings › General › Download Folder, so macOS gives Koru access."
+            )
+        }
+        settings.downloadLocation = DownloadLocation(path: path)
+        return CommandResult("Downloads go to \(path).")
+    }
+
+    /// `settings.downloadFolder` without a path: a folder panel, and a bookmark so access lasts across launches.
+    private func chooseDownloadFolder() async throws -> CommandResult {
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.allowsMultipleSelection = false
+        panel.canCreateDirectories = true
+        panel.directoryURL = downloadManager.folder
+        panel.prompt = String(localized: "Choose")
+        panel.message = String(localized: "Choose the folder Koru saves downloads in.")
+        let window = NSApp.keyWindow
+        NSApp.activate()
+        let response: NSApplication.ModalResponse = if let window { await panel.beginSheetModal(for: window) } else { panel.runModal() }
+        guard response == .OK, let folder = panel.url else { return CommandResult("Cancelled.") }
+        if isDefaultDownloadFolder(folder) {
+            settings.downloadLocation = nil
+            return CommandResult("Downloads go to \(downloadManager.defaultFolder.path).")
+        }
+        let bookmark: Data
+        do {
+            bookmark = try folder.bookmarkData(options: .withSecurityScope, includingResourceValuesForKeys: nil, relativeTo: nil)
+        } catch {
+            throw CommandError.unavailable("Koru couldn't keep access to \(folder.path): \(error.localizedDescription)")
+        }
+        settings.downloadLocation = DownloadLocation(path: folder.standardizedFileURL.path, bookmark: bookmark)
+        return CommandResult("Downloads go to \(folder.path).")
+    }
+
+    /// The save panel for "Ask where to save each file". Nil when the user cancels.
+    func askWhereToSave(_ suggested: URL) async -> URL? {
+        let panel = NSSavePanel()
+        panel.directoryURL = suggested.deletingLastPathComponent()
+        panel.nameFieldStringValue = suggested.lastPathComponent
+        panel.canCreateDirectories = true
+        let window = NSApp.keyWindow
+        NSApp.activate()
+        let response: NSApplication.ModalResponse = if let window { await panel.beginSheetModal(for: window) } else { panel.runModal() }
+        return response == .OK ? panel.url : nil
+    }
+
+    private func isDefaultDownloadFolder(_ folder: URL) -> Bool {
+        folder.resolvingSymlinksInPath().standardizedFileURL.path == downloadManager.defaultFolder.resolvingSymlinksInPath().standardizedFileURL.path
+    }
+
+    /// Writes and removes an empty file: the only sure way to know the sandbox lets Koru save there.
+    private static func canWrite(in folder: URL) -> Bool {
+        let probe = folder.appendingPathComponent(".koru-write-check-\(UUID().uuidString)")
+        guard FileManager.default.createFile(atPath: probe.path, contents: Data()) else { return false }
+        try? FileManager.default.removeItem(at: probe)
+        return true
+    }
+
+    /// The user's real home folder. In the sandbox `NSHomeDirectory()` is the app's container.
+    private static var userHomePath: String {
+        if let entry = getpwuid(getuid()), let directory = entry.pointee.pw_dir { return String(cString: directory) }
+        return NSHomeDirectory()
     }
 
     private func download(_ raw: String?) throws -> Download {
@@ -121,6 +246,8 @@ struct DownloadInfo: Encodable {
     var receivedBytes: Int64
     var totalBytes: Int64?
     var fraction: Double?
+    /// Failed or cancelled: `downloads.resume` starts it again.
+    var canResume: Bool
     var path: String?
     var sourceURL: URL?
     var startedAt: Date
@@ -133,6 +260,7 @@ struct DownloadInfo: Encodable {
         receivedBytes = item.receivedBytes
         totalBytes = item.totalBytes
         fraction = item.fraction
+        canResume = item.canResume
         path = item.fileURL?.path
         sourceURL = item.sourceURL
         startedAt = item.startedAt

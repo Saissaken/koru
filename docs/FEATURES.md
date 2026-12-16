@@ -5,6 +5,9 @@ Every feature is also a set of [commands](COMMANDS.md).
 
 Koru runs on macOS 15.4 or later. Stable builds run on Apple silicon and Intel Macs; nightly builds on Apple silicon only, so they ship faster.
 
+**A new feature gets its own file** in [features/](features/) (see its README), so parallel
+changes never edit the same lines. Edit a section here only to change that feature.
+
 ## Window and sidebar
 
 - The page fills the window as a rounded card. No toolbar and no title bar strip, in a window or
@@ -56,7 +59,7 @@ Koru runs on macOS 15.4 or later. Stable builds run on Apple silicon and Intel M
 - Laid out like System Settings: a sidebar of panes with colored icons and a search field, and a
   scrolling grouped form, so every pane fits on small screens. The window resizes and remembers
   its size.
-- Panes: General (search engine), Appearance, Keyboard Shortcuts, Profiles, Performance, Features, Agents, Updates.
+- Panes: General (search engine, downloads), Appearance, Keyboard Shortcuts, Profiles, Performance, Features, Agents, Updates.
 - ⌘, opens it; `settings.open pane=agents` (or ⌘T **Settings**) jumps to a pane.
 - Back and forward in the toolbar (⌘[ and ⌘]) move through the panes you visited.
 
@@ -71,7 +74,8 @@ Koru runs on macOS 15.4 or later. Stable builds run on Apple silicon and Intel M
 - One key runs one command. A key already in use asks before moving it. Keys macOS and the Edit
   menu use (⌘Q, ⌘C, ⌘V, ⌘Z…) can't be taken, and a key needs ⌘ or ⌃ (F1–F20 work alone).
 - Defaults are the usual Mac browser keys (⌘T, ⌘L, ⌘W, ⇧⌘T, ⌘R, ⌘[, ⌘], ⌃⇥, ⌘1–⌘9, ⌃1–⌃9…),
-  plus ⇧⌘C to copy the page address, which shows "Link Copied" over the page.
+  plus ⇧⌘C to copy the page address, which shows "Link Copied" over the page, ⇧⌘R for reader
+  mode and ⇧⌘2 for a screenshot.
 - Menus show each command's first key, and ⌘T shows it beside each command.
 - Agents and scripts: `shortcuts.list`, `shortcuts.set`, `shortcuts.remove`, `shortcuts.reset`
   ([COMMANDS.md](COMMANDS.md#keyboard-shortcuts)). Saved in `Shortcuts.json`, only what changed.
@@ -207,11 +211,32 @@ Koru runs on macOS 15.4 or later. Stable builds run on Apple silicon and Intel M
   downloads that started since.
 - Agents can start, list and cancel downloads (`downloads.start` uses the profile's sign-ins).
   Their downloads don't open the panel. Opening or revealing files is user-only.
+- A failed or cancelled download shows a Resume button (⌘T "Resume Download", `downloads.resume`).
+  It continues where it stopped when WebKit kept the partial download in this launch, and
+  otherwise starts again from its address.
+- Settings › General › Download folder chooses where files go (`settings.downloadFolder`).
+  The folder picked in the panel stays allowed across launches (a security-scoped bookmark); a
+  path given by command works only where the sandbox already lets Koru write, and is refused
+  with an explanation otherwise. If the folder goes away, files go to Downloads.
+- "Ask where to save each file" (`settings.askWhereToSave`) opens a save panel for every download,
+  starting in the download folder. Agents' downloads never ask.
 - Only the page itself can download: a hidden frame can't drop files on you. macOS quarantines
   downloaded files, so Gatekeeper checks apps before they first open.
 - Like Safari: Finder shows where a finished file came from (Get Info › Where from; the web
   address without any user name or password; never for private browsing), the Dock's Downloads stack bounces, and the Koru
   icon in the Dock shows a progress bar while files download.
+
+## Screenshots
+
+- ⇧⌘2 or ⌘T "Take Screenshot" (`screenshot.capture`) dims the page: drag over an area, or switch
+  to Element, hover to highlight one and click it. A small glass control at the top picks Area,
+  Element or Full Page; Esc cancels.
+- The picture goes to the clipboard as a PNG at the screen's resolution, and "Screenshot Copied"
+  shows for a moment. ⌘T "Copy Screenshot of Full Page" (`screenshot.copyPage`) takes the whole
+  scrolling page in one go; very long pages are scaled down to stay a reasonable size.
+- Agents and `koru` say what to take: `mode=area` with `x`, `y`, `width`, `height` (CSS pixels),
+  `mode=element selector=…`, or `mode=page`. They work on the agent's own tab, copy to the
+  clipboard too and return the PNG.
 
 ## Favorites
 
@@ -303,12 +328,27 @@ Koru runs on macOS 15.4 or later. Stable builds run on Apple silicon and Intel M
   the app's folder and downloaded again when older than 4 days. Compiled rules are reused at launch.
 - ⌘T **Block or Allow Ads on This Site** (`adblock.toggleForSite`) turns blocking off for a site
   and its subdomains, for every profile, and reloads the page. `adblock.status` reports the state.
+- A small shield and number by the address show about how many ads and trackers were blocked on
+  the page; it starts again at each page load (`blockedOnPage` in `adblock.status`). The count is
+  an estimate: WebKit doesn't report what its rules block, so a script in the ad blocker's own
+  world collects the addresses the page's elements and resource timing ask for, and Koru checks
+  them against the lists' plain `||host^` filters. Requests a page's scripts make with `fetch` or
+  `XMLHttpRequest`, and path-only filters, aren't counted.
 - Hiding rules for every site are kept only when they name a class or an id (`##.ad`, `##div#banner`).
   Others (`##a[href*="ads."]`, `##div > span`) would be tested against every element of every page on
   each change, which made DOM-heavy pages about 30% slower; they still apply on the sites a list
   names. Network blocking, which stops most ads, is unchanged.
 - Filters WebKit can't express (scriptlets, extended CSS, regex filters) are skipped. If WebKit
   refuses a rule, the part of the list holding it is dropped and the rest still blocks.
+
+## Reader mode
+
+- Optional feature, on by default (Settings › Features, `features.toggle reader`).
+- ⇧⌘R or ⌘T **Reader Mode** (`reader.toggle`) shows the current page as a clean article: title,
+  byline and text in the system font at a comfortable width, light or dark with the Mac. Again
+  reloads the original page. Pages without an article stay as they are and the command says so.
+- Runs Mozilla's Readability (Apache-2.0, bundled with its license) only when asked, in its own
+  script world, so pages can't see it.
 
 ## Cookie banners
 

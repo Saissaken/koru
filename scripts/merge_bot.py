@@ -18,8 +18,11 @@ Pull requests that conflict or fail are skipped; the stuck-work report lists the
 
 Needs GH_TOKEN and GITHUB_REPOSITORY. DRY_RUN=1 only prints.
 """
+import base64
 import json
 import os
+import re
+from datetime import datetime, timezone
 import subprocess
 import sys
 
@@ -86,6 +89,28 @@ def release_waiting():
             if any(job["name"] == "build" and job["status"] in ("queued", "waiting") for job in jobs) or not jobs:
                 return True
     return False
+
+
+HOLD_MINUTES = 20
+
+
+def hold_minutes(sha):
+    """How long this head has been testing, or None when it can't hold: a check already failed."""
+    runs = api(f"commits/{sha}/check-runs?per_page=100")["check_runs"]
+    latest = {}
+    for run in sorted(runs, key=lambda r: r["id"]):
+        latest[run["name"]] = run
+    if any(r["status"] == "completed" and r["conclusion"] not in OK | {"cancelled"} for r in latest.values()):
+        return None
+    started = [r["started_at"] for r in latest.values() if r.get("started_at")]
+    if not started:
+        return 0
+    first = datetime.fromisoformat(min(started).replace("Z", "+00:00"))
+    return (datetime.now(timezone.utc) - first).total_seconds() / 60
+
+
+def files_of(number):
+    return {f["filename"] for f in api(f"pulls/{number}/files?per_page=100")}
 
 
 def changes_mac(number):
@@ -195,6 +220,44 @@ def build_batch(candidates):
     return kept, dropped
 
 
+NOW_ROWS = re.compile(r"^\s*(?:backlog\s+)?now rows?\s*:\s*([\d,#\s]+)$", re.IGNORECASE | re.MULTILINE)
+
+
+def now_rows(body):
+    """The Now table rows a pull request finishes, from a line like `Now rows: 3, 7` in its body."""
+    match = NOW_ROWS.search(body or "")
+    return sorted({int(n) for n in re.findall(r"\d+", match.group(1))}) if match else []
+
+
+def mark_done(text, rows):
+    """Sets the Status cell of these rows of BACKLOG.md's Now table to Done. Returns the new text."""
+    out, in_now = [], False
+    for line in text.splitlines(keepends=True):
+        if line.startswith("## "):
+            in_now = line.strip() == "## Now"
+        cells = line.rstrip("\n").split("|")
+        if in_now and len(cells) >= 6 and cells[1].strip().isdigit() and int(cells[1]) in rows:
+            cells[-2] = " Done "
+            line = "|".join(cells) + "\n"
+        out.append(line)
+    return "".join(out)
+
+
+def finish_rows(pr):
+    """After a merge, marks the backlog rows the pull request names as Done, so nobody edits them by hand."""
+    rows = now_rows(pr.get("body"))
+    if not rows:
+        return
+    current = api("contents/docs/BACKLOG.md?ref=main")
+    text = base64.b64decode(current["content"]).decode()
+    new = mark_done(text, rows)
+    if new == text:
+        return
+    act(f"Mark Now rows {rows} Done for #{pr['number']}", "contents/docs/BACKLOG.md", "PUT",
+        message=f"Backlog: Now rows {', '.join(map(str, rows))} done (#{pr['number']}) [skip ci]",
+        content=base64.b64encode(new.encode()).decode(), sha=current["sha"], branch="main")
+
+
 def explain(number, sha, reason):
     """Tells the pull request once per head why it wasn't merged."""
     marker = f"{GATE_MARK} {sha}"
@@ -215,6 +278,11 @@ def main():
     merged = 0
     candidates = []
     waiting = None
+    # The oldest pull request whose CI is still running holds its files: a newer one that touches
+    # them waits, so merging it can't force the older one to merge main and run CI again (PR 38
+    # was green five times and lost the race every time). The hold ends when its CI finishes, when
+    # one of its checks fails, or after HOLD_MINUTES. Each run logs "HOLD #n m min" for the metrics.
+    reserved, reserved_files = None, set()
     prs = api("pulls?state=open&sort=created&direction=asc&per_page=100")
     for pr in prs:
         number, ref = pr["number"], pr["head"]["ref"]
@@ -225,6 +293,16 @@ def main():
             continue
         current = state(pr)
         print(f"#{number} {pr['title']}: {current}")
+        if current in ("running", "untested") and reserved is None:
+            # A red or stuck one never holds the queue: the hold ends when a check fails or after 20 min.
+            age = hold_minutes(pr["head"]["sha"])
+            if age is not None and age < HOLD_MINUTES:
+                reserved, reserved_files = number, files_of(number)
+                print(f"#{number} is the oldest one still testing ({age:.0f} min): newer ones that share its files wait.")
+                print(f"HOLD #{number} {age:.1f} min")
+        if current == "green" and reserved is not None and files_of(number) & reserved_files:
+            print(f"#{number} waits for #{reserved}, which is older and touches the same files.")
+            continue
         if current == "untested":
             if waiting is None:
                 waiting = release_waiting()
@@ -246,6 +324,10 @@ def main():
                 act(f"Merge #{number}", f"pulls/{number}/merge", "PUT", merge_method="squash",
                     sha=pr["head"]["sha"], commit_title=f"{pr['title']} (#{number})")
                 merged += 1
+                try:
+                    finish_rows(pr)
+                except subprocess.CalledProcessError as error:
+                    print(f"Couldn't mark #{number}'s backlog rows: {error.stderr.strip()}")
             except subprocess.CalledProcessError as error:
                 # Main moved under it and now it conflicts: its author merges main.
                 print(f"Couldn't merge #{number}: {error.stderr.strip()}")

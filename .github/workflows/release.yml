@@ -119,6 +119,10 @@ jobs:
       - name: Generate project
         run: xcodegen generate
       - name: Build, sign and launch the zip (nightlies are Apple silicon only)
+        # Whole-module builds compile every file of a changed module again (141s of Swift on an
+        # incremental nightly). Nightlies compile file by file; stable builds keep whole-module.
+        env:
+          SWIFT_COMPILATION_MODE: incremental
         run: |
           # If the incremental build fails, build everything once before calling it a failure.
           if ! scripts/build-release.sh "${{ github.run_number }}" arm64; then
