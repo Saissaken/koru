@@ -249,7 +249,8 @@ extension PageAction {
       if (!found.length) throw new Error('Nothing visible on the page matches ' + JSON.stringify(t.selector || t.match) + '. Try page_find.');
       return found[0];
     };
-    const settle = () => new Promise((done) => requestAnimationFrame(() => setTimeout(done, 0)));
+    // No requestAnimationFrame: it never fires in a tab that isn't on screen.
+    const settle = () => new Promise((done) => setTimeout(done, 0));
     const click = async (t) => {
       const el = resolve(t);
       el.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' });

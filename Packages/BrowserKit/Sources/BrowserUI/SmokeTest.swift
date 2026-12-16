@@ -21,13 +21,18 @@ enum SmokeTest {
                 try await checkAgents(model: model, server: agentServer)
                 try checkWhatsNew(model: model)
                 try await checkPageTools(model: model)
-                print("SMOKE OK")
+                say("SMOKE OK")
                 exit(0)
             } catch {
-                print("SMOKE FAILED: \(error)")
+                say("SMOKE FAILED: \(error)")
                 exit(1)
             }
         }
+    }
+
+    /// Unbuffered, so a run that CI stops still shows how far it got.
+    static func say(_ line: String) {
+        FileHandle.standardOutput.write(Data((line + "\n").utf8))
     }
 
     struct Failure: Error, CustomStringConvertible {
@@ -229,7 +234,7 @@ enum SmokeTest {
         _ = try await run(.pageClick, ["text": .string("Open elsewhere")])
         try? await Task.sleep(for: .seconds(1))
         let opened = model.tabs.tabs.count > before
-        print("  · a new window from an agent click \(opened ? "opened in the background" : "was blocked")")
+        say("  · a new window from an agent click \(opened ? "opened in the background" : "was blocked")")
         try expect(model.tabs.selectedID == userTab, "a new window from an agent tab doesn't take the user's view")
         for id in model.agent.tabs where model.tabs.tab(id) != nil {
             try await model.run(CommandInvocation(.tabsClose, ["id": .string(id.uuidString)]), from: agent)
@@ -330,7 +335,7 @@ enum SmokeTest {
     }
 
     private static func expect(_ condition: Bool, _ what: String) throws {
-        print(condition ? "  ✓ \(what)" : "  ✗ \(what)")
+        say(condition ? "  ✓ \(what)" : "  ✗ \(what)")
         if !condition { throw Failure(description: what) }
     }
 

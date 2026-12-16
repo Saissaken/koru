@@ -74,35 +74,75 @@ public final class PageController: NSObject {
     }
 
     /// Runs `PageAction.script` with its input and returns the JSON string it answers.
-    public func runAgentScript(_ script: String, input: String) async throws -> String {
-        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<String, any Error>) in
+    /// Gives up after `timeout`, so a page that never answers can't hold an agent forever.
+    public func runAgentScript(_ script: String, input: String, timeout: Duration = .seconds(15)) async throws -> String {
+        let once = Once<String>(timeout: timeout, AgentError.timedOut)
+        return try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<String, any Error>) in
+            once.start(continuation)
             webView.callAsyncJavaScript(script, arguments: ["input": input], in: nil, in: Self.agentWorld) { result in
-                switch result {
-                case .success(let value): continuation.resume(returning: value as? String ?? "")
-                case .failure(let error): continuation.resume(throwing: error)
+                MainActor.assumeIsolated {
+                    switch result {
+                    case .success(let value): once.finish(.success(value as? String ?? ""))
+                    case .failure(let error): once.finish(.failure(error))
+                    }
                 }
             }
         }
     }
 
+    public struct Screenshot: Sendable {
+        public var data: Data
+        public var width: Int
+        public var height: Int
+    }
+
     /// A JPEG of what the tab shows, at most `maxWidth` points wide, at 1x so it stays small.
-    /// Works for tabs in the background: they're drawn off screen.
-    public func screenshotJPEG(maxWidth: CGFloat = 1280, quality: Double = 0.75) async throws -> (data: Data, width: Int, height: Int) {
+    /// Works for tabs in the background: a tab that isn't on screen is lent a window that is
+    /// never shown, just for the picture.
+    public func screenshotJPEG(maxWidth: CGFloat = 1280, quality: Double = 0.75) async throws -> Screenshot {
         let configuration = WKSnapshotConfiguration()
-        configuration.afterScreenUpdates = true
         if webView.bounds.width > maxWidth { configuration.snapshotWidth = NSNumber(value: Double(maxWidth)) }
-        var image = try? await webView.takeSnapshot(configuration: configuration)
-        if image == nil || image!.size.width < 1, webView.window == nil {
-            image = try await snapshotOffscreen(configuration)
+        var lent: (window: NSWindow, frame: CGRect)?
+        if webView.window == nil {
+            let frame = webView.frame
+            let window = NSWindow(contentRect: NSRect(x: -20_000, y: -20_000, width: frame.width, height: frame.height),
+                                  styleMask: .borderless, backing: .buffered, defer: false)
+            window.isReleasedWhenClosed = false
+            window.isExcludedFromWindowsMenu = true
+            window.ignoresMouseEvents = true
+            window.contentView?.addSubview(webView)
+            webView.frame = window.contentView?.bounds ?? frame
+            lent = (window, frame)
+            try? await Task.sleep(for: .milliseconds(200))
         }
-        guard let image, image.size.width >= 1, image.size.height >= 1 else {
-            throw SnapshotError.empty
+        defer {
+            if let lent {
+                webView.removeFromSuperview()
+                webView.frame = lent.frame
+                lent.window.close()
+            }
         }
+        let once = Once<Screenshot>(timeout: .seconds(10), AgentError.timedOut)
+        return try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Screenshot, any Error>) in
+            once.start(continuation)
+            webView.takeSnapshot(with: configuration) { image, error in
+                MainActor.assumeIsolated {
+                    if let image, let shot = Self.jpeg(image, quality: quality) {
+                        once.finish(.success(shot))
+                    } else {
+                        once.finish(.failure(error ?? AgentError.emptyPage))
+                    }
+                }
+            }
+        }
+    }
+
+    private static func jpeg(_ image: NSImage, quality: Double) -> Screenshot? {
         let width = Int(image.size.width.rounded()), height = Int(image.size.height.rounded())
-        guard let rep = NSBitmapImageRep(
+        guard width > 0, height > 0, let rep = NSBitmapImageRep(
             bitmapDataPlanes: nil, pixelsWide: width, pixelsHigh: height, bitsPerSample: 8, samplesPerPixel: 4,
             hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0
-        ) else { throw SnapshotError.empty }
+        ) else { return nil }
         rep.size = image.size
         NSGraphicsContext.saveGraphicsState()
         NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
@@ -110,33 +150,18 @@ public final class PageController: NSObject {
         NSRect(origin: .zero, size: image.size).fill()
         image.draw(in: NSRect(origin: .zero, size: image.size))
         NSGraphicsContext.restoreGraphicsState()
-        guard let data = rep.representation(using: .jpeg, properties: [.compressionFactor: quality]) else { throw SnapshotError.empty }
-        return (data, width, height)
+        guard let data = rep.representation(using: .jpeg, properties: [.compressionFactor: quality]) else { return nil }
+        return Screenshot(data: data, width: width, height: height)
     }
 
-    public enum SnapshotError: Error, LocalizedError {
-        case empty
-        public var errorDescription: String? { "The page has nothing to show yet. Try again once it loads." }
-    }
-
-    /// Some pages draw nothing until they're in a window. Lends the web view a window that is
-    /// never shown on screen, just for the picture, then takes it back.
-    private func snapshotOffscreen(_ configuration: WKSnapshotConfiguration) async throws -> NSImage? {
-        let frame = webView.frame
-        let window = NSWindow(contentRect: NSRect(x: -20_000, y: -20_000, width: frame.width, height: frame.height),
-                              styleMask: .borderless, backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
-        window.isExcludedFromWindowsMenu = true
-        window.ignoresMouseEvents = true
-        window.contentView?.addSubview(webView)
-        webView.frame = window.contentView?.bounds ?? frame
-        defer {
-            webView.removeFromSuperview()
-            webView.frame = frame
-            window.close()
+    public enum AgentError: Error, LocalizedError {
+        case emptyPage, timedOut
+        public var errorDescription: String? {
+            switch self {
+            case .emptyPage: "The page has nothing to show yet. Try again once it loads."
+            case .timedOut: "The page didn't answer in time. It may be busy; try again."
+            }
         }
-        try await Task.sleep(for: .milliseconds(150))
-        return try await webView.takeSnapshot(configuration: configuration)
     }
 
     public func goBack() { webView.goBack() }
@@ -290,5 +315,32 @@ extension PageController: WKUIDelegate {
             return await alert.beginSheetModal(for: window)
         }
         return alert.runModal()
+    }
+}
+
+/// Resumes a continuation once: with the answer, or with an error when time runs out.
+@MainActor
+private final class Once<T: Sendable> {
+    private var continuation: CheckedContinuation<T, any Error>?
+    private let timeout: Duration
+    private let timeoutError: any Error
+
+    init(timeout: Duration, _ timeoutError: any Error) {
+        self.timeout = timeout
+        self.timeoutError = timeoutError
+    }
+
+    func start(_ continuation: CheckedContinuation<T, any Error>) {
+        self.continuation = continuation
+        Task { @MainActor [weak self, timeout] in
+            try? await Task.sleep(for: timeout)
+            guard let self else { return }
+            self.finish(.failure(self.timeoutError))
+        }
+    }
+
+    func finish(_ result: Result<T, any Error>) {
+        continuation?.resume(with: result)
+        continuation = nil
     }
 }
