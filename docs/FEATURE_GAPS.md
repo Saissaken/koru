@@ -17,25 +17,25 @@ People expect these from any browser. They have public APIs and no Apple account
 
 | Feature | Koru today | WebKit API or approach | Notes |
 |---|---|---|---|
-| Find in page (⌘F, ⌘G) | Missing | `isFindInteractionEnabled` + `NSTextFinder`, or `find(_:configuration:)` with `WKFindConfiguration` | No Find item in the Edit menu yet. Needs `page.findText` command. |
-| Downloads | Has | `WKDownloadDelegate`, `.download` policy in `decidePolicyFor` | Today files WebKit can't show are silently cancelled. |
-| History | In progress (PR #21) | Own store in BrowserCore; record on `didFinish` / `didCommit` | ⌘T search is in the PR. Still needed: a History view, clear by range. |
+| Find in page (⌘F, ⌘G) | Has | `NSTextFinder` with the `WKWebView` as client (macOS 10.15.4); `find(_:configuration:)` with `WKFindConfiguration` for `page.findText` | `isFindInteractionEnabled` is iOS only. Edit › Find, `page.findText`, `page.findNext`, `page.findPrevious`. |
+| Downloads | Has | `WKDownloadDelegate`, `.download` policy in `decidePolicyFor` | Downloads folder, small panel, `downloads.*` commands. |
+| History | Partial | Own store in BrowserCore | ⌘T search, `history.search`, `history.clear`. Still needed: a History view, clear by range. |
 | Camera and microphone prompts | Has | `webView(_:requestMediaCapturePermissionFor:initiatedByFrame:type:decisionHandler:)` (macOS 12) | Own prompt, remembered per site and profile; Settings › Websites; `permissions.*`. Screen sharing (`getDisplayMedia`) shows the macOS picker through the private display-capture delegate (see audits/COMPAT_AUDIT.md). |
-| Print and save as PDF (⌘P) | Missing | `printOperation(with:)`, `createPDF(configuration:)` | Print entitlement is already on. |
-| Web Inspector / Inspect Element | Partial | `isInspectable = true` (macOS 13.3) | Set, so Safari's Develop menu can attach. No in-app menu item or command. |
-| View source | Missing | Load `view-source:` is not supported; fetch HTML and show it in a read-only tab | Low effort. |
-| Default browser | Partial | `NSWorkspace.setDefaultApplication(at:toOpenURLsWithScheme:)` (macOS 12) | Info.plist declares http/https, so System Settings can pick Koru. No in-app "Make Default" command. |
-| Private window | Missing | `WKWebsiteDataStore.nonPersistent()` | No history, no tab saving, own window style. |
-| Certificate errors | Missing | `didReceive challenge`, `didFailProvisionalNavigation` with `NSURLErrorServerCertificate*` | Show a clear error page; allow "visit anyway" per site and session. |
-| Error pages (offline, DNS) | Missing | `didFailProvisionalNavigation` + `loadHTMLString` | Today a failed load leaves the old page or a blank card. |
-| HTTPS upgrade | Missing | Rewrite `http://` in `decidePolicyFor`, fall back on failure; or `WKWebpagePreferences` upgrade options where the SDK has them | Safari and Chrome upgrade by default. |
+| Print and save as PDF (⌘P) | Has | `printOperation(with:)`, `createPDF(configuration:)` | `page.print` (you only), `page.savePDF` (agents: Downloads only). Save as PDF makes one long page; the print panel makes paged PDFs. |
+| Web Inspector / Inspect Element | Has | `isInspectable`, the `developerExtrasEnabled` preference, WebKit's inspector object | Right-click › Inspect Element, ⌥⌘I, `page.inspect`. The preference and the inspector object are not public API, so both are guarded. |
+| View source | Has | Web Inspector › Sources | Through Inspect Element, as in Safari. |
+| Default browser | Has | `NSWorkspace.setDefaultApplication(at:toOpenURLsWithScheme:)` | Settings › General and `app.makeDefaultBrowser`; macOS asks to confirm. |
+| Private window | Has | `WKWebsiteDataStore.nonPersistent()` | ⌘⇧N turns the window private: no history, no saved tabs or permissions, notifications refused, invisible to agents. Tinted sidebar and a Private badge. `private.open`, `private.close`. |
+| Certificate errors | Partial | `didReceive challenge`, `didFailProvisionalNavigation` with `NSURLErrorServerCertificate*` | Show a clear error page; allow "visit anyway" per site and session. |
+| Error pages (offline, DNS) | Has | `didFailProvisionalNavigation` + a native error page | Try Again; offline pages retry when back online. |
+| HTTPS upgrade | Has | Rewrite `http://` in `decidePolicyFor`, fall back on failure | On by default, `settings.httpsUpgrade`. HTTP fallback lasts until quit. |
 | Fraudulent site warning | Has | `isFraudulentWebsiteWarningEnabled` | Uses Apple's Safe Browsing proxy, same as Safari. |
-| Web page crash recovery | Partial | `webViewWebContentProcessDidTerminate` | Reloads at once. Add a "page crashed" banner and a loop guard. |
+| Web page crash recovery | Has | `webViewWebContentProcessDidTerminate` | Reloads; stops after 3 crashes in 10 minutes and says so. |
 | Fullscreen video | Has | `isElementFullscreenEnabled` | Check the window without title bar (PR #26) still enters fullscreen cleanly. |
 | Picture in Picture | Partial | WebKit's built-in PiP button in `<video>` controls | Works where the site shows native controls. No command to pop out the playing video. |
 | Session restore | Has | Own store | Tabs and split are saved per profile. Back/forward lists are not: add `interactionState` (macOS 12). |
 | Context menu basics | Partial | Default WKWebView menu; `willOpenMenu(_:with:)` on a subclass to edit it | Open in new tab, copy link work. Add "Open in Profile…", "Share". |
-| Keyboard shortcut parity | Partial | Main menu | Missing vs Safari: ⌘F, ⌘G, ⌘P, ⌘Y (history), ⌘⌥I (inspector), ⌘⇧N (private), ⌘. (stop). |
+| Keyboard shortcut parity | Partial | Main menu | Missing vs Safari: ⌘F, ⌘G, ⌘P, ⌘Y (history), ⌘⌥I (inspector), ⌘. (stop). |
 | Accessibility / VoiceOver | Partial | WKWebView is accessible; sidebar and command bar need labels, focus order, rotor | Needs an audit with VoiceOver and Full Keyboard Access. |
 | Spell check menu | Partial | WebKit checks as you type; add Edit › Spelling and Grammar items (`NSTextChecking` selectors) | Corrections and "Learn Spelling" need the menu items. |
 
@@ -90,7 +90,7 @@ Common in Safari, Chrome or Arc. Doable today, but not needed for a first releas
 
 1. Find in page, downloads, history, print and error pages are the gaps a new user hits on day
    one. Two are already in PRs.
-2. Private window and certificate errors (permission prompts are done) are trust items: cheap to build
+2. Certificate errors (permission prompts and the private window are done) are trust items: cheap to build
    and expected by people who care about privacy, which is Koru's audience.
 3. Notifications and geolocation (macOS 27) are done; they unblock web apps such as Gmail,
    Slack and maps.

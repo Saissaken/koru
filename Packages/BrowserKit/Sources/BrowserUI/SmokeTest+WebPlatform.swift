@@ -12,6 +12,11 @@ extension SmokeTest {
         guard let id = model.tabs.selectedID else { return try expect(false, "a tab opens") }
         try await waitUntil("example.com loads over HTTPS") { model.state(of: id)?.title == "Example Domain" && model.state(of: id)?.isLoading == false }
         try await checkPlatformFeatures(model.page(for: id))
+        // WebKit finds these by selector; a typo would silently bring back the old refusals.
+        let page = model.page(for: id)
+        try expect(page.responds(to: Selector(("_webView:requestDisplayCapturePermissionForOrigin:initiatedByFrame:withSystemAudio:decisionHandler:"))),
+                   "pages can ask to share the screen")
+        try expect(page.responds(to: Selector(("_webView:printFrame:pdfFirstPageSize:completionHandler:"))), "the page's Print button reaches Koru")
         try await checkSignInPopup(model: model, opener: id)
         model.close(id)
     }

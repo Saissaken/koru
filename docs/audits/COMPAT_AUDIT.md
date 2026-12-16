@@ -29,6 +29,7 @@ Related: [WEB-COMPATIBILITY.md](../WEB-COMPATIBILITY.md) (user agent, error page
 | C2 | Screen sharing in Meet, Zoom, Teams, Discord and Slack failed at once with `NotAllowedError`. Because Koru answers WebKit's camera/microphone delegate, WebKit refuses `getDisplayMedia` unless the app also answers the display-capture delegate (WebKit bug 271688). | P0 | Koru answers it by selector, like the location prompt. macOS's own screen/window picker appears. Tabs nobody sees (agents) are refused. |
 | C3 | Sites that ask for a password before the page (HTTP Basic, Digest or NTLM: routers, NAS, printers, staging servers, intranets) only showed "401". WebKit shows no prompt by itself. | P1 | A sheet asks for the user name and password, and warns when the connection isn't secure. The answer is kept for the session. Background tabs never ask. |
 | C4 | "Present as Chrome everywhere" also applied on Google, Microsoft and Apple sign-in pages and Cloudflare checks. A Chrome UA on WebKit without Chrome's client hints is what Google flags as "This browser may not be secure", and what makes Cloudflare loop. | P1 | Sign-in and challenge hosts stay Safari unless a rule names that exact host. Tested on Linux. |
+| C6 | The page's own Print button (`window.print()`) did nothing. | P1 | It opens the print panel, like ⌘P. Background tabs and a second panel are refused. |
 | C5 | No test caught a feature being switched off by an engine setting. | P1 | New CI suite, described below. |
 
 ## Compat suite in CI
@@ -78,9 +79,9 @@ Not automated, and why:
 | Downloads | Yes | Yes | Yes | — | — | `download` links, attachments, unknown types. Blob and data URLs go through `shouldPerformDownload`. |
 | File uploads | Yes | Yes | Yes | P2 | Koru | `runOpenPanelWith` handles multiple files and folders. The `accept` filter isn't passed to the panel (WKOpenPanelParameters has no public types), so all files show. |
 | Drag and drop of files | Yes | Yes | Yes | — | — | WKWebView handles drops on inputs and drop zones. |
-| PDF viewer | Yes | Yes | Yes | P2 | Koru | WebKit shows PDFs inline with its own controls. No Save button of Koru's yet; printing one waits on ⌘P (PR #36). |
-| ⌘P print and Save as PDF | Yes | Yes | In progress (PR #36) | P1 | Koru | — |
-| `window.print()` (tickets, invoices, boarding passes) | Yes | Yes | **No** | P1 | Koru | WebKit calls the private `_webView:printFrame:pdfFirstPageSize:completionHandler:`; without it the button does nothing. Do it on top of PR #36's print operation, with the `view.frame` fix for blank pages on macOS 26. |
+| PDF viewer | Yes | Yes | Yes | P2 | Koru | WebKit shows PDFs inline with its own controls. ⌘P prints it and Save as PDF saves it. |
+| ⌘P print and Save as PDF | Yes | Yes | Yes | — | — | `page.print`, `page.savePDF`. |
+| `window.print()` (tickets, invoices, boarding passes) | Yes | Yes | Yes | — | — | Fixed (C6). WebKit calls the private `_webView:printFrame:pdfFirstPageSize:completionHandler:`, so the page's own Print button opens the same panel as ⌘P. |
 | Fullscreen API | Yes | Yes | Yes | — | — | `isElementFullscreenEnabled`, in the probe. |
 | Picture in Picture | Yes | Yes | Partial | P2 | Koru | WebKit's button in native controls. Sites with custom players (YouTube) need the standard API: the probe reports it, so the CI log tells us if it's on. No "pop out video" command yet. |
 | Clipboard (async API) | Yes | Yes | Yes | — | — | `read()` shows WebKit's Paste callout, like Safari. |
@@ -95,9 +96,9 @@ Not automated, and why:
 | WebUSB, Bluetooth, Serial, HID | No | Yes | No | P2 | WebKit | Firmware flashers, Arduino web IDEs and some hardware wallets need Chrome. Say so in the error-page help. |
 | Link Tracking Protection, Advanced Fingerprinting Protection | Yes | No | **No** | P1 | Koru | Safari-only, with no WKWebView switch. Koru strips tracking parameters itself: "Clean links" in the backlog. |
 | Global Privacy Control | Yes | No | Check | P2 | Koru | `WKWebpagePreferences` has a public switch in the 27 SDK. Turn it on where the SDK has it. |
-| HTTPS-first | Yes | Yes | In progress (PR #36) | P1 | Koru | `preferredHTTPSNavigationPolicy` is public now. |
+| HTTPS-first | Yes | Yes | Yes | — | — | `preferredHTTPSNavigationPolicy` is public now. |
 | Lockdown Mode per site | Yes | — | No | P2 | Koru | `isLockdownModeEnabled` is public in `WKWebpagePreferences`. |
-| Web Inspector | Yes | Yes | Partial | P2 | Koru | `isInspectable` is on, so Safari's Develop menu attaches. The in-app command is in PR #36. |
+| Web Inspector | Yes | Yes | Yes | — | — | `isInspectable` is on; `page.inspect` opens it. |
 
 ## User agent strategy
 
@@ -147,15 +148,14 @@ including Safari's own limits. Sites from the top-100 lists (Similarweb and Clou
 
 Compatibility fixes, in priority order. They are also in [BACKLOG.md](../BACKLOG.md).
 
-1. **`window.print()`**: add the private print delegate on top of PR #36's ⌘P. (P1, S)
-2. **"Pop-up blocked" notice** with Open, part of site permissions. (P1, M)
-3. **Passkeys**: blocked until there is a Developer ID and Apple grants the entitlement. Until
+1. **"Pop-up blocked" notice** with Open, part of site permissions. (P1, M)
+2. **Passkeys**: blocked until there is a Developer ID and Apple grants the entitlement. Until
    then, tell the person why when WebAuthn fails. (P0)
-4. **Client certificates**: test first, then add an identity picker. (P2, M)
-5. **Weekly top-site sweep** on the CI Mac, report only. It loads about 30 public pages without
+3. **Client certificates**: test first, then add an identity picker. (P2, M)
+4. **Weekly top-site sweep** on the CI Mac, report only. It loads about 30 public pages without
    signing in and records errors, web process crashes and load time, so we learn when a site
    starts blocking WebKit. (P2, M)
-6. **Pass `accept` filters to the open panel** where WebKit exposes them. (P2, S)
+5. **Pass `accept` filters to the open panel** where WebKit exposes them. (P2, S)
 
 Link-tracking parameters are already planned ("Clean links" in the backlog).
 
