@@ -1,0 +1,1 @@
+- Improved: With Full Keyboard Access, Tab now reaches favorites, profiles and Back and Forward; VoiceOver reads ⌘T's first result as you type and offers every tab menu action.

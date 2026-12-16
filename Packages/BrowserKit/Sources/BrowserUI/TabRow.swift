@@ -26,7 +26,6 @@ struct TabRow: View {
     /// Keeps the typed name; nil leaves the name as it was (Escape).
     var rename: (String?) -> Void = { _ in }
     @State private var hovering = false
-    @FocusState private var focused: Bool
 
     var body: some View {
         HStack(spacing: 8) {
@@ -69,27 +68,8 @@ struct TabRow: View {
         .onHover { hovering = $0 }
         .motion(Motion.quick, value: hovering)
         // Full Keyboard Access: Tab reaches the row, Return or Space picks it, Delete closes it.
-        // `.activate` keeps clicks from focusing it, so mouse users see nothing new.
-        .focusable(interactions: .activate)
-        .focused($focused)
-        .focusEffectDisabled()
-        .overlay { if focused { RowFocusRing() } }
         // While the name is edited, these keys belong to the field.
-        .onKeyPress(.return) {
-            guard !isRenaming else { return .ignored }
-            select()
-            return .handled
-        }
-        .onKeyPress(.space) {
-            guard !isRenaming else { return .ignored }
-            select()
-            return .handled
-        }
-        .onKeyPress(.delete) {
-            guard !isRenaming else { return .ignored }
-            close()
-            return .handled
-        }
+        .activatesFromKeyboard(keysEnabled: !isRenaming, activate: select, delete: close)
         .contextMenu { menu }
         // While renaming, VoiceOver reaches the name field inside the row.
         .accessibilityElement(children: isRenaming ? .contain : .ignore)
@@ -100,7 +80,20 @@ struct TabRow: View {
         .accessibilityAction(named: Text("Close Tab"), close)
         .accessibilityAction(named: Text("Rename Tab")) { command(.tabsRename) }
         .accessibilityAction(named: isMuted ? Text("Unmute Tab") : Text("Mute Tab")) { command(.tabsMute) }
-        .accessibilityAction(named: isFavorite ? Text("Remove from Favorites") : Text("Add to Favorites"), toggleFavorite)
+        // The same items the context menu offers, and only when it offers them.
+        .accessibilityActions { conditionalActions }
+    }
+
+    @ViewBuilder private var conditionalActions: some View {
+        if tab.url != nil {
+            Button("Copy Link") { command(.tabsCopyLink) }
+            Button("Duplicate Tab") { command(.tabsDuplicate) }
+            if !isPrivate {
+                Button(isFavorite ? LocalizedStringKey("Remove from Favorites") : LocalizedStringKey("Add to Favorites"), action: toggleFavorite)
+            }
+        }
+        // Split view shows the current tab beside this one.
+        if !isSelected { Button("Open in Split View") { command(.splitOpen) } }
     }
 
     private var isMuted: Bool { state?.isMuted == true }

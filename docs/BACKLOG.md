@@ -139,7 +139,7 @@ together.
    - HTTPS by default: warn before falling back to HTTP (the upgrade itself is done).
    - Certificate error page with "Visit Anyway" for this site and session (`site.visitAnyway`). Done.
    - Spelling and Grammar items in the Edit menu (`spelling.*`). Done.
-   - VoiceOver and Full Keyboard Access audit of the sidebar and the command bar.
+   - VoiceOver and Full Keyboard Access audit of the sidebar and the command bar. Done.
    - Recently closed tabs as a list in ⌘T, not only ⌘⇧T (`tabs.recentlyClosed`). Done.
    - Rename a tab (`tabs.rename`). Done.
    - Block autoplay with sound, with an exception per site (`permissions.set autoplay`). Done.
