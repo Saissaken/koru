@@ -38,6 +38,6 @@ extension PageController {
             }
         }
         if let content = try? JSONDecoder().decode(ReadableContent.self, from: Data(json.utf8)) { return content }
-        return ReadableContent(text: await visibleText(limit: limit), selection: "", language: "")
+        return ReadableContent(text: "", selection: "", language: "")
     }
 }
