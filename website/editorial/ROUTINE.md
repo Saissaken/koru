@@ -41,6 +41,10 @@ best one only if the honest link to Koru is real (see "Timely posts" in [VOICE.m
 - One file `website/src/content/journal/<slug>.md`, front matter as in
   `website/src/content.config.ts`, `date:` today, tags include the row's kind
   (`timely` posts also get `news`). Comparisons set `compare:`.
+- Title 10 to 70 characters, description 50 to 170, both unique (`seo-check.mjs` fails
+  otherwise). When the subject allows, answer one of the questions in `growth/prompts.json`
+  (once it is on main) in the first paragraph, in the words people ask it: answer engines
+  quote those.
 - Follow [VOICE.md](VOICE.md). Every claim about Koru checked against `docs/FEATURES.md`,
   `docs/COMMANDS.md` and `RELEASE_NOTES.md` on main. Every claim about anything else linked.
   No number we didn't measure.
