@@ -44,7 +44,7 @@ const others = browsers.filter((o) => o.slug !== b.slug);
       <h1>Koru vs {b.name}</h1>
       <p class="lede">{summary}</p>
     </header>
-    <div class="prose">
+    <div class="prose compare">
       {gone && <p><strong>{b.name} is {b.status}.</strong> This page stays for people choosing what to use next.</p>}
       <p>{b.summary}</p>
       <table>
@@ -121,3 +121,8 @@ const others = browsers.filter((o) => o.slug !== b.slug);
     <p class="muted">Other comparisons: {others.map((o, i) => (<>{i > 0 && ', '}<a href={`${base}/compare/${o.slug}/`}>{o.name}</a></>))}.</p>
   </article>
 </Site>
+
+<style>
+  /* Source links are long URLs; let them wrap on a phone instead of widening the page. */
+  .compare :global(a) { overflow-wrap: anywhere; }
+</style>
