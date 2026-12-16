@@ -4,6 +4,9 @@ options:
   deploymentTarget:
     macOS: "15.4"
   createIntermediateGroups: true
+  # English is the source language. Translations live in App/*.xcstrings (docs/LOCALIZATION.md);
+  # macOS shows the language a person picked, per app or for the whole Mac.
+  developmentLanguage: en
 settings:
   base:
     SWIFT_VERSION: "6.0"
@@ -43,6 +46,8 @@ targets:
         product: DarkPages
       - package: BrowserKit
         product: AdBlock
+      - package: BrowserKit
+        product: Extensions
       - package: BrowserKit
         product: Reader
       - package: BrowserKit

@@ -26,6 +26,9 @@ SHOT_Y, MAX_W, MAX_H = 250, 1500, 790   # the shot fits this box, centered
 FADE = 0.6          # transition length
 INTRO, OUTRO = 4.2, 5.0
 RADIUS = 22
+# Where each hero focus sits on the window (center x, center y, as fractions) and how far to zoom.
+FOCUS = {"window": (0.5, 0.5, 1.04), "page": (0.58, 0.45, 1.18), "commandBar": (0.56, 0.24, 1.55),
+         "sidebar": (0.2, 0.3, 1.6), "address": (0.24, 0.24, 1.5)}
 
 
 def run(*args):
@@ -63,28 +66,52 @@ def masks(work, width, height, left):
 
 
 def plan(chapters, shots):
-    """Shots in the order of shots.json; scenes it doesn't name come after, unless skipped."""
+    """Shots in the order of shots.json; scenes it doesn't name come after, unless skipped.
+
+    A shot starts a moment before its scene's hero mark (the instant the app shows the feature)
+    and zooms toward where it is; scenes without one start at a fixed offset, unzoomed.
+    """
     scenes = {scene["title"]: (i, scene) for i, scene in enumerate(chapters["scenes"])}
     ends = [s["time"] for s in chapters["scenes"][1:]] + [chapters["duration"]]
+
+    def shot_for(index, scene, shot):
+        heroes = scene.get("heroes") or []
+        pick = shot.get("hero", 0)
+        if heroes and pick < len(heroes):
+            hero = heroes[pick]
+            start, focus = hero["time"] - shot.get("lead", shots.get("lead", 0.5)), hero["focus"]
+        else:
+            start, focus = scene["time"] + shot.get("offset", shots.get("offset", 1.2)), "window"
+        length = min(shot.get("length", shots.get("length", 4.6)), ends[index] - start)
+        if length < 2:
+            return None
+        return {"start": start, "length": length, "focus": shot.get("focus", focus),
+                "title": shot.get("title", scene["title"]), "detail": shot.get("detail", scene["detail"])}
+
     chosen, named = [], set()
     for shot in shots["shots"]:
         named.add(shot["scene"])
-        if shot.get("skip") or shot["scene"] not in scenes:
-            continue
-        index, scene = scenes[shot["scene"]]
-        start = scene["time"] + shot.get("offset", shots.get("offset", 1.2))
-        length = min(shot.get("length", shots.get("length", 4.6)), ends[index] - start)
-        if length < 2:
-            continue
-        chosen.append({"start": start, "length": length, "title": shot.get("title", scene["title"]),
-                       "detail": shot.get("detail", scene["detail"])})
+        if not shot.get("skip") and shot["scene"] in scenes:
+            chosen.append(shot_for(*scenes[shot["scene"]], shot))
     for title, (index, scene) in scenes.items():
         if title not in named:
-            start = scene["time"] + shots.get("offset", 1.2)
-            length = min(shots.get("length", 4.6), ends[index] - start)
-            if length >= 2:
-                chosen.append({"start": start, "length": length, "title": title, "detail": scene["detail"]})
-    return chosen[: shots.get("max", 12)]
+            chosen.append(shot_for(index, scene, {}))
+    return [c for c in chosen if c][: shots.get("max", 12)]
+
+
+def zoom(focus, width, height):
+    """A zoompan that eases from the whole window to the focus, then drifts in a little.
+
+    The shot is scaled to twice its size first, so the moving crop lands on half pixels and
+    doesn't shake.
+    """
+    cx, cy, target = FOCUS.get(focus, FOCUS["window"])
+    p = "min(max((in/30-0.15)/1.3,0),1)"
+    z = f"(1+({target}-1)*({p})*({p})*(3-2*({p}))+0.012*in/30)"
+    # The same zoom as z, not zoompan's `zoom`, which lags a frame and pushes the view off the edge.
+    x = f"max(0,min(iw-iw/{z},{cx}*iw-iw/{z}/2))"
+    y = f"max(0,min(ih-ih/{z},{cy}*ih-ih/{z}/2))"
+    return f"scale={width * 2}:{height * 2}:flags=lanczos,zoompan=z='{z}':x='{x}':y='{y}':d=1:s={width}x{height}:fps={FPS}"
 
 
 def main():
@@ -94,9 +121,10 @@ def main():
     parser.add_argument("build")
     parser.add_argument("out")
     parser.add_argument("--work", default="promo-work")
+    parser.add_argument("--shots", default=os.path.join(HERE, "shots.json"), help="which scenes, in what order, with what words")
     args = parser.parse_args()
     chapters = json.load(open(args.chapters, encoding="utf-8"))
-    shots = json.load(open(os.path.join(HERE, "shots.json"), encoding="utf-8"))
+    shots = json.load(open(args.shots, encoding="utf-8"))
     work = os.path.abspath(args.work)
     shutil.rmtree(work, ignore_errors=True)
     os.makedirs(work)
@@ -162,7 +190,7 @@ def main():
                    "-loop", "1", "-t", f"{piece['length']:.3f}", "-i", f"{work}/shadow.png",
                    "-f", "concat", "-safe", "0", "-i", f"{work}/cap{number}/list.ffconcat",
                    "-filter_complex",
-                   f"[1:v]crop={crop[0]}:{crop[1]}:{crop[2]}:{crop[3]},scale={shot_w}:{shot_h}:flags=lanczos,fps={FPS},format=rgba[shot];"
+                   f"[1:v]fps={FPS},crop={crop[0]}:{crop[1]}:{crop[2]}:{crop[3]},{zoom(piece['focus'], shot_w, shot_h)},format=rgba[shot];"
                    f"[2:v]format=gray,scale={shot_w}:{shot_h}[mask];[shot][mask]alphamerge[rounded];"
                    f"[0:v][3:v]overlay=0:0:shortest=1[base];[base][rounded]overlay={left}:{SHOT_Y}:shortest=1[framed];"
                    f"[4:v]fps={FPS},format=rgba[cap];[framed][cap]overlay=0:0:eof_action=pass,format=yuv420p[v]",
@@ -185,7 +213,16 @@ def main():
            f"{work}/picture.mp4")
 
     # Sound, on the same cues.
-    cues = {"duration": total, "bloom": [0.15, pieces[-1]["at"] + 0.1],
+    # Typing that falls inside a shot, moved to where the shot sits in the film.
+    keys = []
+    for piece in pieces:
+        if piece["kind"] != "shot":
+            continue
+        for begin, end in chapters.get("keys", []):
+            a, b = max(begin, piece["start"]), min(end, piece["start"] + piece["length"])
+            if b > a:
+                keys.append([round(piece["at"] + a - piece["start"], 3), round(piece["at"] + b - piece["start"], 3)])
+    cues = {"duration": total, "bloom": [0.15, pieces[-1]["at"] + 0.1], "keys": keys,
             "whoosh": [p["at"] + FADE / 2 for p in pieces[1:]],
             "tick": [p["at"] + 0.25 for p in pieces if p["kind"] == "shot"],
             "beat_from": pieces[1]["at"], "end": pieces[-1]["at"] + 2.0}
