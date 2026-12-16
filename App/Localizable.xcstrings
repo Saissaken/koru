@@ -1893,6 +1893,9 @@
         }
       }
     },
+    "Add the current tab to Favorites" : {
+
+    },
     "Add to Favorites" : {
       "localizations" : {
         "de" : {
@@ -11045,6 +11048,12 @@
     "Downloads go to this folder, or to the place you pick each time." : {
 
     },
+    "Drag a tab here" : {
+
+    },
+    "Drag a tab here to make it a favorite." : {
+
+    },
     "Drag over an area" : {
 
     },
@@ -12922,6 +12931,9 @@
           }
         }
       }
+    },
+    "Go Back" : {
+
     },
     "Go Back or Forward To" : {
       "comment" : "A command's name in menus and the command bar."
@@ -25050,6 +25062,9 @@
           }
         }
       }
+    },
+    "Search for %@" : {
+
     },
     "Search or enter address" : {
       "localizations" : {
