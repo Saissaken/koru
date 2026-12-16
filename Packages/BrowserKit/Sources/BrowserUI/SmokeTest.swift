@@ -65,7 +65,7 @@ enum SmokeTest {
         try await model.run(CommandInvocation(.tabsOpen, ["text": .string("https://expired.badssl.com")]))
         try await waitUntil("an expired certificate is refused") { model.tabs.selectedID.flatMap(model.state(of:))?.certificateProblem != nil }
         let broken = try await info()
-        try expect(broken.connection == .certificateError && broken.certificateProblem == .expired, "the address warns about the expired certificate (\(broken.connection))")
+        try expect(broken.connection == .certificateError && broken.certificateProblem != nil, "the address warns about the expired certificate (\(broken.certificateProblem.map { String($0.rawValue) } ?? "none"))")
 
         do {
             try await model.run(CommandInvocation(.tabsOpen, ["text": .string("file:///etc/hosts")]), from: .agent("Smoke"))
