@@ -44,7 +44,7 @@ No run yet. The first scheduled run fills this in.
    for Chromium and Firefox browsers, the app's data removed for WebKit ones (Koru, Orion,
    DuckDuckGo), Safari's saved windows ignored. Defaults
    stay as shipped, so Koru's ad blocker is on, as it is for everyone who uses it.
-3. **One at a time.** Browsers run one after another, each test on its own, with nothing else open.
+3. **One at a time.** Each browser gets its own runner; its tests run one after another, with nothing else open.
 4. **Launch.** The browser starts on a one-line page from the harness, which reports when it has
    loaded. Once with a new profile, then 5 times with the same one, each from fully quit.
 5. **Memory and energy.** The 40 public pages in `scripts/browser-bench/tabs.txt` open one by one,
