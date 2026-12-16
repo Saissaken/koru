@@ -78,8 +78,10 @@ Every feature is also a set of [commands](COMMANDS.md).
   web view and reload when you come back. Tabs playing media or using the camera, microphone or
   screen are kept awake. Sleeping tabs look dimmed in the sidebar.
 - ⌘W closes, ⌘⇧T reopens, ⌃Tab and ⌘1–⌘9 switch.
-- Each tab keeps its back and forward history across restarts, naps and ⌘⇧T, in the
-  profile's `TabHistory.json` (WebKit's own saved state, at most 512 KB a tab).
+- Each tab keeps its back and forward history across restarts, naps and ⌘⇧T, in one file a tab
+  in the profile's `TabHistory/` folder (WebKit's own saved state, at most 512 KB a tab). Only
+  tabs whose page changed are written, off the main thread, and a tab's file is read when its
+  page is first shown. An older `TabHistory.json` is moved to the folder once.
 
 ## Split view
 

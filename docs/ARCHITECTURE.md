@@ -115,9 +115,11 @@ If a new feature fits no extension point, first add a small, generic point to `F
   Downloads.json            # the downloads panel's list (files live in ~/Downloads)
   Shortcuts.json            # keyboard shortcuts the user changed (the rest are defaults)
   Profiles/<profile-id>/
+    Session.json            # open tabs (compact JSON, written off the main thread)
+    TabHistory/<tab-id>.bin # each tab's back/forward list, WebKit's own bytes
+    History.json            # pages visited (compact JSON, written off the main thread)
     Library.json            # favorites, spaces, pinned tabs
     Permissions.json        # what each site may use (camera, microphone, location, notifications)
-    History.sqlite
     Features/<feature-id>/...
 ```
 

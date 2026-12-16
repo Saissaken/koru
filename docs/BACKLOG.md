@@ -22,7 +22,10 @@ From [ARCHITECTURE_REVIEW.md](ARCHITECTURE_REVIEW.md) (plans in its section 4) a
 - **Command specs (AR-01, AR-02, AR-03).** One spec per command with its own `run`; agent rules
   from the context, not a second switch. Then the missing commands (`page.stop`, profile rename
   and delete, revoke one agent). Start when no command PR is open.
-- **Saving (AR-06).** One debounced, off-main save coordinator with a schema version; never
+- **Saving (AR-06).** Done (2026-12): the session, history and tab histories are encoded on the
+  main thread and written by `BackgroundFileWriter` (one write a file, last one wins, flushed on
+  quit); tab histories are one file a tab, written only when they change and read lazily. Left:
+  move settings, profiles, library and permissions to the same writer, a schema version; never
   replace an unreadable `Profiles.json`; keep the readable tabs when one is bad.
 - **Finer observation (AR-05).** Page-load progress must not rebuild the window layout or every
   sidebar row.

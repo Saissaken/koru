@@ -478,8 +478,10 @@ public final class BrowserModel {
 
     // MARK: Persistence
 
+    /// Saves every profile and waits until it's on disk: for quitting, closing the window and restarting.
     public func saveNow() {
-        for session in sessions.values { session.saveNow() }
+        for session in sessions.values { session.saveNow(capturingAll: true) }
+        BackgroundFileWriter.shared.flush()
     }
 }
 

@@ -83,7 +83,7 @@ All of it inside the sandbox container `~/Library/Containers/<bundle id>/Data/Li
 |---|---|---|---|
 | Cookies, local storage, cache | `WebKit/WebsiteDataStore/<profile id>/` | Yes (`WKWebsiteDataStore(forIdentifier:)`) | Deleting the profile; `privacy.clearWebsiteData`, Settings › Websites |
 | History (up to 5,000 pages) | `Application Support/<bundle id>/Profiles/<id>/History.json` | Yes | `history.clear` |
-| Open tabs and their back/forward lists | `Session.json`, `TabHistory.json` | Yes | Closing tabs |
+| Open tabs and their back/forward lists | `Session.json`, `TabHistory/<tab id>.bin` | Yes | Closing tabs |
 | Favorites, pinned tabs, folders | `Library.json` | Yes | |
 | Site permissions | `Permissions.json` | Yes | `permissions.reset` |
 | Site icons | `Caches/Favicons/` | No (shared) | After PR "Tracking protection": also cleared with history |
