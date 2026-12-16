@@ -272,6 +272,8 @@ together.
   (`maxChars`, `offset`), hidden text left out, page content marked untrusted, MCP tool hints.
 - Journal on autopilot: a post a day from a 30-day calendar refreshed with that day's news, in
   one voice for one audience (`website/editorial/`), checked by `website/scripts/journal-check.mjs`.
+- Compare pages: Koru against the 20 browsers Mac users install most, plus Safari, the same 43
+  features each, with sources (`/compare/`), rebuilt from each weekly competitor snapshot.
 
 ## Not planned
 

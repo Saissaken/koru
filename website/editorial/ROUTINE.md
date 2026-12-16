@@ -27,6 +27,22 @@ Score each story: is it about browsing on a Mac, the web platform, privacy, Arc 
 the browser, and does a reader searching for it today get something useful from us? Keep the
 best one only if the honest link to Koru is real (see "Timely posts" in [VOICE.md](VOICE.md)).
 
+## 2b. Competitors (when a new weekly snapshot lands)
+
+The competitor profiles live in `/mnt/project-files/research/competitors/snapshots/<date>/`
+(one per browser, same 43-row matrix). When a folder is newer than `snapshot` in
+`website/src/data/competitors.json`:
+
+1. `cd website && node scripts/import-competitors.mjs <new-folder> /mnt/project-files/research/competitors/browsers.md`
+   rebuilds the data behind the `/compare/` pages.
+2. `python3 -I /mnt/project-files/research/competitors/tools/diff.py <previous-folder> <new-folder>`
+   lists what changed. A change that matters to our readers (a competitor ships what Koru
+   has, drops a feature, changes price) is a story for step 3.
+3. A Journal comparison whose facts changed gets fixed and `updated:` set, in the same PR.
+
+Koru's own column is `website/src/data/koru-matrix.json`: when a post or release note shows a
+row changed on main (a feature shipped), update it too.
+
 ## 3. Decide
 
 - `timely` row and a story passes: write about the story.

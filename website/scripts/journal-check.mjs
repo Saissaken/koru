@@ -1,6 +1,6 @@
 // Checks the Journal's posts and calendar against the rules in website/editorial/VOICE.md.
 // Run from website/: `node scripts/journal-check.mjs`. No network. Fails on any miss.
-import { readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
 const ROOT = new URL('..', import.meta.url).pathname;
@@ -74,6 +74,16 @@ for (const [, date, kind, status] of rows) {
   }
 }
 if (rows.length === 0) fail('CALENDAR.md', 'no rows found');
+
+// Koru's column on the /compare/ pages: every yes or partial points to a doc on main.
+const KORU = JSON.parse(readFileSync(join(ROOT, 'src/data/koru-matrix.json'), 'utf8')).rows;
+for (const [key, cell] of Object.entries(KORU)) {
+  if (!['yes', 'no', 'partial', 'paid', 'extension', 'unknown'].includes(cell.value)) fail('koru-matrix.json', `${key} has value "${cell.value}"`);
+  if (['yes', 'partial'].includes(cell.value)) {
+    const file = (cell.doc ?? '').split('#')[0];
+    if (!file || !existsSync(join(ROOT, '..', file))) fail('koru-matrix.json', `${key} needs a doc that exists (has "${cell.doc ?? ''}")`);
+  }
+}
 
 if (errors.length) {
   console.error(errors.join('\n'));

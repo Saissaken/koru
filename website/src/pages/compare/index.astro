@@ -1,0 +1,27 @@
+---
+import Site from '../../layouts/Site.astro';
+import { browsers, verdict, snapshot } from '../../lib/compare';
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const date = new Date(`${snapshot}T00:00:00Z`).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+const title = 'Koru compared with other Mac browsers';
+const description = `Koru next to ${browsers.length} browsers people use on a Mac, one at a time: where each one is ahead, with sources. Checked every week.`;
+---
+
+<Site title={title} description={description} image="og/compare.png" jsonLd={[{ '@context': 'https://schema.org', '@type': 'CollectionPage', name: title, description }]}>
+  <div class="page">
+    <header class="page-head">
+      <p class="post-meta"><span>Checked {date}</span></p>
+      <h1>Koru compared</h1>
+      <p class="lede">One browser at a time, the same 43 features each time, with sources. Where Koru is behind, it says so.</p>
+    </header>
+    <div class="post-list">
+      {browsers.map((b) => (
+        <a class="post-card" href={`${base}/compare/${b.slug}/`}>
+          <h2>Koru vs {b.name}</h2>
+          <p>{verdict(b)}</p>
+        </a>
+      ))}
+    </div>
+  </div>
+</Site>

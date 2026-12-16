@@ -5,11 +5,14 @@ import { readFile } from 'node:fs/promises';
 import { getCollection } from 'astro:content';
 import { posts, type Post } from '../../lib/journal';
 import { docImage } from '../../lib/seo';
+import { browsers } from '../../lib/compare';
 
 export async function getStaticPaths() {
   const list = await posts();
   return [
     { params: { slug: 'home' }, props: { title: 'A quiet browser for Mac.', kicker: 'Koru. Free and open source' } },
+    { params: { slug: 'compare' }, props: { title: 'Koru compared', kicker: 'Koru, one browser at a time' } },
+    ...browsers.map((b) => ({ params: { slug: `compare-${b.slug}` }, props: { title: `Koru vs ${b.name}`, kicker: 'Koru compared' } })),
     ...list.map((p: Post) => ({ params: { slug: p.id }, props: { title: p.data.title, kicker: 'Koru Journal' } })),
     ...(await getCollection('docs')).map((d) => ({
       params: { slug: docImage(d.id).replace(/^og\//, '').replace(/\.png$/, '') },

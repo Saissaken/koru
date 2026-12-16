@@ -54,6 +54,13 @@ morning are in [`editorial/`](editorial/). `node scripts/journal-check.mjs` (in 
 marketing words, exclamation marks, news or comparison posts with fewer than two sources, and a
 malformed calendar.
 
+## Compare pages
+
+`/compare/<browser>/` puts Koru next to one browser on the same 43 features. The data is
+`src/data/competitors.json`, made by `scripts/import-competitors.mjs` from the weekly competitor
+profiles, and Koru's own column, `src/data/koru-matrix.json`, where every "yes" links to the
+doc on main that shows it. Change Koru's column when a feature ships, never before.
+
 ## Search and answer engines
 
 - `npm run build` then `node scripts/seo-check.mjs` checks every page for what search engines
