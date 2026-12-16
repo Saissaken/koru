@@ -75,6 +75,9 @@ extension CommandID {
     public static let permissionsReset: CommandID = "permissions.reset"
     // Help
     public static let commandsList: CommandID = "commands.list"
+    // Private browsing
+    public static let privateOpen: CommandID = "private.open"
+    public static let privateClose: CommandID = "private.close"
 }
 
 extension CommandCatalog {
@@ -247,5 +250,10 @@ extension CommandCatalog {
         // Help
         .init(.commandsList, title: "List Commands", summary: "Lists every command with its arguments.", symbol: "command",
               showsInCommandBar: false),
+        // Private browsing
+        .init(.privateOpen, title: "New Private Window", summary: "Turns the window private: tabs, history and site data stay in memory and are discarded when you leave. Agents can't see it.",
+              keywords: ["private", "incognito", "privacy", "secret"], symbol: "eye.slash", availableToAgents: false),
+        .init(.privateClose, title: "Close Private Window", summary: "Leaves private browsing and discards its tabs, cookies and site data.",
+              keywords: ["private", "incognito", "leave", "exit"], symbol: "eye", availableToAgents: false),
     ]
 }

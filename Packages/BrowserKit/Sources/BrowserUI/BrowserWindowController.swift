@@ -55,7 +55,13 @@ public final class BrowserWindowController: NSWindowController, NSWindowDelegate
 
     @objc public func newTab(_ sender: Any?) { run(.tabsNew) }
     @objc public func closeTab(_ sender: Any?) {
-        if model.tabs.isEmpty { window?.performClose(sender) } else { run(.tabsClose) }
+        if !model.tabs.isEmpty {
+            run(.tabsClose)
+        } else if model.isPrivate {
+            run(.privateClose)  // ⌘W on an empty private window leaves private browsing.
+        } else {
+            window?.performClose(sender)
+        }
     }
     @objc public func reopenClosedTab(_ sender: Any?) { run(.tabsReopen) }
     @objc public func focusAddressBar(_ sender: Any?) { model.openCommandBar(.currentTab) }
@@ -79,6 +85,7 @@ public final class BrowserWindowController: NSWindowController, NSWindowDelegate
     @objc public func switchProfileByPosition(_ sender: NSMenuItem) { model.switchProfile(position: sender.tag) }
     @objc public func exportProfile(_ sender: Any?) { run(.profilesExport) }
     @objc public func importProfile(_ sender: Any?) { run(.profilesImport) }
+    @objc public func newPrivateWindow(_ sender: Any?) { run(.privateOpen) }
 
     /// Commands that need this window, for its save and open panels.
     private func registerCommands() {
@@ -129,6 +136,7 @@ public final class BrowserWindowController: NSWindowController, NSWindowDelegate
     }
 
     public func windowWillClose(_ notification: Notification) {
+        model.closePrivate()
         model.saveNow()
     }
 }

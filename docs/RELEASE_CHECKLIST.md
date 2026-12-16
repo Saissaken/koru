@@ -20,7 +20,7 @@ Check a line in the PR that finishes it.
 - [ ] Screen sharing, pop-ups and autoplay per site
 - [ ] Certificate errors: clear page, "visit anyway" for the session only
 - [ ] HTTPS upgrade with fallback
-- [ ] Private window (`WKWebsiteDataStore.nonPersistent()`)
+- [x] Private window (`WKWebsiteDataStore.nonPersistent()`)
 - [x] Fraudulent site warning
 - [x] Ad and tracker blocking
 

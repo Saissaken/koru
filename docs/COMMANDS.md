@@ -96,6 +96,7 @@ app as `KORU_TOKEN`. Revoke one in Settings › Agents, or all with `agents.disc
   **Agents Work in …** (`agents.profile`). There they have their own tabs, cookies and sign-ins,
   and never see or touch yours. The profile keeps a ✦ in the profile switcher, and **Follow**
   switches to it.
+- Agents never see a private window (⌘⇧N): their commands keep working in the profiles behind it.
 
 ### Acting on pages
 
@@ -200,3 +201,5 @@ background too.
 | `permissions.set` | `permission`, `decision?`, `site?` | Allows, blocks (`deny`) or resets (`ask`) `camera`, `microphone`, `location` or `notifications` for a site; default the current one, toggled |
 | `permissions.reset` | `site?` | Forgets every choice for a site, so it asks again |
 | `commands.list` | | Every command with its argument schema (agents) |
+| `private.open` | | ⌘⇧N: the window turns private; nothing is saved and agents can't see it (you only) |
+| `private.close` | | Leaves private browsing and discards its tabs, cookies and site data (you only) |

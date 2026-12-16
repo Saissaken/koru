@@ -141,6 +141,26 @@ Every feature is also a set of [commands](COMMANDS.md).
   need service worker push, which WebKit doesn't offer to other apps. See [FEATURE_GAPS.md](FEATURE_GAPS.md).
 - The first site you allow makes macOS ask once whether Koru may show notifications.
 
+## Private browsing
+
+- ⌘⇧N, File › New Private Window or ⌘T **New Private Window** (`private.open`) turns the window
+  private. The sidebar is tinted and a **Private** badge takes the place of the profile icons.
+- A private window has its own in-memory website data store (`WKWebsiteDataStore.nonPersistent()`):
+  cookies, sign-ins and site data from your profiles aren't there, and its own never reach them.
+- Nothing is written to disk: no Session.json, no history, no Permissions.json, no site icons. Permission
+  choices last until you leave. Sites can't show notifications. Favorites, profile switching and the
+  ad blocker's per-site switch are refused, since they would write the private site into a profile.
+- Agents never see it: `tabs.list`, `page.read` and the rest keep working in the profiles behind it,
+  and `history.search` and `permissions.list` answer from the active profile. Follow doesn't leave
+  the private window. Private browsing isn't a profile and isn't in Profiles.json.
+- **Close** on the badge, ⌘T **Close Private Window** (`private.close`), ⌘W with no tab left or closing
+  the window discards every private tab, cookie and permission and shows your profile again.
+  Quitting discards it too: a private window is never restored.
+- Why a mode of the main window rather than a second window: Koru has one window and one model,
+  and the window shows one session. Swapping that session for a temporary one reuses the sidebar,
+  command bar, split view and features unchanged; a second window would need multi-window support
+  first. Your profile's tabs are waiting, untouched, when you leave.
+
 ## Privacy and security
 
 - App Sandbox and hardened runtime. No telemetry, no account, no server of our own.

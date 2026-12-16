@@ -44,6 +44,9 @@ public final class BrowserModel {
     @ObservationIgnored let seenNotesStore: JSONFileStore<[String]>
 
     @ObservationIgnored private var sessions: [Profile.ID: ProfileSession] = [:]
+    /// The private session the window shows instead of the active profile, while browsing privately.
+    /// Never in `sessions`, so agents, saving and Profiles.json never reach it. See BrowserModel+Private.swift.
+    var privateSession: ProfileSession?
     @ObservationIgnored let directory: URL
     @ObservationIgnored private let profilesStore: JSONFileStore<ProfileList>
     @ObservationIgnored private let settingsStore: JSONFileStore<BrowserSettings>
@@ -81,12 +84,12 @@ public final class BrowserModel {
         settings.features[feature.id] = on
     }
 
-    private var enabledFeatures: [any BrowserFeature] { features.filter { isEnabled($0) } }
+    var enabledFeatures: [any BrowserFeature] { features.filter { isEnabled($0) } }
 
     /// Reinstalls the features that are on into every open profile.
     func applyFeatures() {
         let enabled = enabledFeatures
-        for session in sessions.values {
+        for session in Array(sessions.values) + (privateSession.map { [$0] } ?? []) {
             Task { await session.install(enabled) }
         }
     }
@@ -133,7 +136,8 @@ public final class BrowserModel {
 
     public var activeProfile: Profile { profiles.active }
 
-    var session: ProfileSession { session(for: profiles.activeID) }
+    /// The session on screen: the private one while browsing privately, else the active profile's.
+    var session: ProfileSession { privateSession ?? session(for: profiles.activeID) }
 
     /// Where agents' commands run: the agent profile from Settings › Agents, or the active one.
     var agentSession: ProfileSession { session(for: profiles.agentWorkspaceID) }
@@ -159,16 +163,19 @@ public final class BrowserModel {
     // MARK: Profiles
 
     public func switchProfile(to id: Profile.ID) {
+        guard !isPrivate else { return }
         commandBar = nil
         profiles.activate(id)
     }
 
     public func switchProfile(position: Int) {
+        guard !isPrivate else { return }
         commandBar = nil
         profiles.activate(position: position)
     }
 
     public func addProfile() {
+        guard !isPrivate else { return }
         commandBar = nil
         profiles.add(Profile(name: profiles.suggestedName(base: String(localized: "Profile")), symbol: Profile.symbols[profiles.profiles.count % Profile.symbols.count]))
         if tabs.isEmpty { openCommandBar(.newTab) }
@@ -222,6 +229,7 @@ public final class BrowserModel {
     /// Adds the backup as a new profile and switches to it.
     @discardableResult
     public func importBackup(_ data: Data) throws -> Profile {
+        guard !isPrivate else { throw CommandError.unavailable(PrivateBrowsing.refusal) }
         let backup = try ProfileBackup.decode(data)
         let (profile, tabs, library) = backup.importable(existingNames: Set(profiles.profiles.map(\.name)))
         let session = ProfileSession(profileID: profile.id, directory: profileDirectory(profile.id), tabs: tabs, library: library)
@@ -369,7 +377,8 @@ extension BrowserModel: FeatureHost {
         features.first { $0.id == featureID }.map { isEnabled($0) } ?? false
     }
 
-    public var currentURL: URL? { tabs.selected?.url }
+    /// Nil while private, so features never remember a private page's site.
+    public var currentURL: URL? { isPrivate ? nil : tabs.selected?.url }
 
     public func reloadCurrentPage() { selectedPage?.reload() }
 
