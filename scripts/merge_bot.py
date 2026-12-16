@@ -343,14 +343,15 @@ def finish_rows(pr):
         content=base64.b64encode(new.encode()).decode(), sha=current["sha"], branch="main")
 
 
-def explain(number, sha, reason):
+def explain(number, sha, reason, advice=None):
     """Tells the pull request once per head why it wasn't merged."""
     marker = f"{GATE_MARK} {sha}"
     comments = api(f"issues/{number}/comments?per_page=100")
     if any(marker in c["body"] for c in comments):
         return
-    body = (f"{marker}\nThe merge bot didn't merge this: {reason}. Merge main into this branch and fix it; "
-            "CI on this branch didn't catch it because it ran before main changed.")
+    advice = advice or ("Merge main into this branch and fix it; CI on this branch didn't catch it "
+                        "because it ran before main changed.")
+    body = f"{marker}\nThe merge bot didn't merge this: {reason}. {advice}"
     act(f"Comment on #{number}: {reason}", f"issues/{number}/comments", "POST", body=body)
 
 
@@ -399,6 +400,13 @@ def main():
                 continue
             act(f"Run CI with the macOS build on {ref}", "actions/workflows/ci.yml/dispatches", "POST", ref=ref)
         elif current == "green":
+            if any(name.startswith(".github/workflows/") for name in files_of(number)):
+                # GitHub doesn't let the Actions token merge a workflow change. Left in the batch it
+                # took the batch's one Mac slot and failed, so no other Mac change ever merged.
+                print(f"#{number} changes a workflow: the bot can't merge it, a person or agent does.")
+                explain(number, pr["head"]["sha"], "it changes a file in .github/workflows/, which the "
+                        "Actions token isn't allowed to merge", "It needs a merge by hand now that it's green.")
+                continue
             candidates.append(pr)
     if candidates:
         kept, dropped = build_batch(candidates)
