@@ -254,8 +254,11 @@ public final class ExtensionsFeature: BrowserFeature {
 
     private func download(_ storeID: String) async throws -> Data {
         let (data, response) = try await URLSession.shared.data(from: ChromeWebStore.downloadURL(id: storeID))
-        guard let http = response as? HTTPURLResponse, http.statusCode == 200, !data.isEmpty else {
-            throw CommandError.unavailable("The Chrome Web Store has no extension \(storeID), or didn't answer.")
+        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+        guard status == 200, !data.isEmpty else {
+            throw CommandError.unavailable(
+                "The Chrome Web Store has no extension \(storeID), or didn't answer (HTTP \(status), \(data.count) bytes)."
+            )
         }
         return data
     }

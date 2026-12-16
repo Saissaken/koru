@@ -177,7 +177,7 @@ public enum ChromeWebStore {
 
     /// The address Chrome downloads an extension's package from. It redirects to the .crx.
     /// - Parameter chromeVersion: the Chrome version to ask for; the store refuses packages to versions it thinks too old.
-    public static func downloadURL(id: String, chromeVersion: String = "138.0.0.0") -> URL {
+    public static func downloadURL(id: String, chromeVersion: String = "145.0.0.0") -> URL {
         var components = URLComponents(string: "https://clients2.google.com/service/update2/crx")!
         components.queryItems = [
             URLQueryItem(name: "response", value: "redirect"),
