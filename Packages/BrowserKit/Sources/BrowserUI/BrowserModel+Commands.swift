@@ -128,8 +128,7 @@ extension BrowserModel {
             return try runFolderCommand(invocation)
         case .tabsCopyLink, .tabsDuplicate, .tabsCloseOthers, .tabsCloseBelow, .tabsRename, .favoritesToggle:
             return try runTabMenu(invocation, from: source)
-        case .tabsOpenInContainer, .containersList, .containersRemove:
-            return try await runContainerCommand(invocation)
+        case .tabsOpenInContainer, .containersList, .containersRemove: return try await runContainerCommand(invocation)
         // Page
         case .pageReload: try requirePage().reload()
         case .pageBack: try requirePage().goBack()
