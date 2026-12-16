@@ -85,6 +85,7 @@ enum SmokeTest {
         try await checkSplit(model: model)
         try await checkFavoritesAndSleep(model: model)
         try await checkProfiles(model: model)
+        try await checkSiteRules(model: model)
     }
 
     /// No title bar: the window buttons sit in the sidebar's top row on either side, only that row
@@ -459,6 +460,12 @@ enum SmokeTest {
                 return controller.window?.isVisible == true && controller.navigation.pane == pane
             }
         }
+        guard let navigation = settings()?.navigation else { return try expect(false, "Settings is open") }
+        navigation.goBack()
+        try expect(navigation.pane == SettingsPane.allCases.dropLast().last, "Settings › Back returns to the previous pane")
+        navigation.goForward()
+        try expect(navigation.pane == SettingsPane.allCases.last, "Settings › Forward goes ahead again")
+        try checkSystemLook()
         guard let window = settings()?.window, let screen = window.screen ?? NSScreen.main else { return try expect(false, "Settings is open") }
         try expect(window.frame.height <= screen.visibleFrame.height, "Settings fits on the screen")
         do {
@@ -466,6 +473,13 @@ enum SmokeTest {
             try expect(false, "an unknown pane fails")
         } catch is CommandError {}
         window.close()
+    }
+
+    /// Built with the macOS 26 SDK, so a Mac on macOS 26 or later draws Liquid Glass instead of the older look.
+    private static func checkSystemLook() throws {
+        let sdk = Bundle.main.infoDictionary?["DTSDKName"] as? String ?? ""
+        let major = Int(sdk.drop(while: { !$0.isNumber }).prefix(while: \.isNumber)) ?? 0
+        try expect(major >= 26, "built with the macOS 26 SDK or later (found \(sdk.isEmpty ? "none" : sdk))")
     }
 
     private static func checkWhatsNew(model: BrowserModel) throws {
@@ -586,6 +600,39 @@ enum SmokeTest {
 
         await model.deleteProfile(imported.id)
         try expect(model.profiles.profile(imported.id) == nil && model.profiles.profiles.count == 2, "deleting a profile removes it")
+    }
+
+    /// Sites that always open in one profile: typed or opened addresses, and clicked links.
+    private static func checkSiteRules(model: BrowserModel) async throws {
+        let before = model.activeProfile.id
+        model.switchProfile(position: 0)
+        let personal = model.activeProfile.id
+        guard let work = model.profiles.profiles.first(where: { $0.id != personal }) else { return try expect(false, "a second profile for site rules") }
+
+        try await model.run(CommandInvocation(.sitesSetProfile, ["profile": .string(work.name), "site": .string("www.example.org")]))
+        let list = try await model.run(CommandInvocation(.sitesList)).text
+        try expect(list.contains("\"example.org\"") && list.contains(work.id.uuidString), "sites.list shows the new rule")
+        model.openInNewTab(URL(string: "https://example.org/")!)
+        try expect(model.activeProfile.id == work.id && model.tabs.selected?.url?.host == "example.org", "a site with a rule opens in its profile")
+
+        model.switchProfile(to: personal)
+        model.go(to: "example.com")
+        try await waitUntil("example.com loads in the first profile") {
+            model.tabs.selected?.displayTitle == "Example Domain" && model.selectedPage?.state.isLoading == false
+        }
+        try expect(model.suggestions(for: "always open").contains { $0.id.hasPrefix("command:sites.setProfile") }, "⌘T offers Always Open Site in Profile")
+        try await model.run(CommandInvocation(.sitesSetProfile, ["profile": .string(work.id.uuidString), "site": .string("iana.org")]))
+        _ = try await model.selectedPage?.webView.evaluateJavaScript("document.querySelector('a').click(); true")
+        try await waitUntil("a clicked link to a site with a rule opens in its profile") {
+            model.activeProfile.id == work.id && model.tabs.selected?.url?.host?.hasSuffix("iana.org") == true
+        }
+        model.switchProfile(to: personal)
+        try expect(model.tabs.selected?.url?.host == "example.com", "the page with the link stays where it was")
+
+        try await model.run(CommandInvocation(.sitesClearProfile, ["site": .string("example.org")]))
+        try await model.run(CommandInvocation(.sitesClearProfile, ["site": .string("iana.org")]))
+        try expect(model.siteRules.rules.isEmpty, "sites.clearProfile removes rules")
+        model.switchProfile(to: before)
     }
 
     /// Types into the command bar and presses Enter on the first suggestion, as a person would.

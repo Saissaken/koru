@@ -5,8 +5,40 @@ import SwiftUI
 /// `settings.open` can jump to a pane while the window is open.
 @MainActor @Observable
 final class SettingsNavigation {
-    var pane: SettingsPane? = .general
+    var pane: SettingsPane? = .general {
+        didSet {
+            guard pane != oldValue, !isMovingThroughHistory, let oldValue else { return }
+            backStack.append(oldValue)
+            forwardStack.removeAll()
+        }
+    }
     var query = ""
+    /// Panes visited before and after the current one, for the toolbar's back and forward buttons.
+    private(set) var backStack: [SettingsPane] = []
+    private(set) var forwardStack: [SettingsPane] = []
+    private var isMovingThroughHistory = false
+
+    var canGoBack: Bool { !backStack.isEmpty }
+    var canGoForward: Bool { !forwardStack.isEmpty }
+
+    func goBack() {
+        guard let previous = backStack.popLast() else { return }
+        if let pane { forwardStack.append(pane) }
+        move(to: previous)
+    }
+
+    func goForward() {
+        guard let next = forwardStack.popLast() else { return }
+        if let pane { backStack.append(pane) }
+        move(to: next)
+    }
+
+    private func move(to pane: SettingsPane) {
+        isMovingThroughHistory = true
+        query = ""
+        self.pane = pane
+        isMovingThroughHistory = false
+    }
 }
 
 /// Settings laid out like System Settings: searchable sidebar of panes, scrolling grouped form.
@@ -25,7 +57,7 @@ struct SettingsView: View {
                     Label {
                         Text(pane.title)
                     } icon: {
-                        SettingsPaneIcon(pane: pane, size: 20)
+                        SettingsPaneIcon(pane: pane, size: 22)
                     }
                     .tag(pane)
                 }
@@ -36,16 +68,32 @@ struct SettingsView: View {
                 if let pane = navigation.pane, visible.contains(pane) { return }
                 navigation.pane = visible.first
             }
-            .navigationSplitViewColumnWidth(min: 190, ideal: 215, max: 280)
+            .navigationSplitViewColumnWidth(min: 200, ideal: 220, max: 280)
             .toolbar(removing: .sidebarToggle)
         } detail: {
-            if let pane = navigation.pane {
-                SettingsPaneView(model: model, pane: pane)
-                    .navigationTitle(pane.title)
-            } else {
-                ContentUnavailableView.search(text: navigation.query)
+            Group {
+                if let pane = navigation.pane {
+                    SettingsPaneView(model: model, pane: pane)
+                        .navigationTitle(pane.title)
+                } else {
+                    ContentUnavailableView.search(text: navigation.query)
+                }
+            }
+            .toolbar {
+                // Back and forward through visited panes, as in System Settings.
+                ToolbarItemGroup(placement: .navigation) {
+                    Button { navigation.goBack() } label: { Label("Back", systemImage: "chevron.left") }
+                        .disabled(!navigation.canGoBack)
+                        .keyboardShortcut("[", modifiers: .command)
+                        .help("Back")
+                    Button { navigation.goForward() } label: { Label("Forward", systemImage: "chevron.right") }
+                        .disabled(!navigation.canGoForward)
+                        .keyboardShortcut("]", modifiers: .command)
+                        .help("Forward")
+                }
             }
         }
+        .navigationSplitViewStyle(.balanced)
     }
 }
 
@@ -55,14 +103,18 @@ private struct SettingsPaneIcon: View {
     let size: CGFloat
 
     var body: some View {
-        RoundedRectangle(cornerRadius: size * 0.225, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: size * 0.25, style: .continuous)
+        shape
             .fill(pane.color.gradient)
             .frame(width: size, height: size)
             .overlay {
                 Image(systemName: pane.symbol)
-                    .font(.system(size: size * 0.55, weight: .medium))
+                    .font(.system(size: size * 0.52, weight: .medium))
                     .foregroundStyle(.white)
+                    .shadow(color: .black.opacity(0.15), radius: size * 0.02, y: size * 0.01)
             }
+            // A thin light edge, as on the icons in System Settings.
+            .overlay(shape.strokeBorder(.white.opacity(0.18), lineWidth: max(0.5, size / 64)))
             .accessibilityHidden(true)
     }
 }
@@ -74,17 +126,21 @@ private struct SettingsPaneView: View {
     var body: some View {
         Form {
             Section {
-                VStack(spacing: 8) {
-                    SettingsPaneIcon(pane: pane, size: 56)
+                // The pane's header card: big icon, title and one line on what it's for.
+                VStack(spacing: 6) {
+                    SettingsPaneIcon(pane: pane, size: 64)
+                        .padding(.bottom, 4)
                     Text(pane.title)
-                        .font(.title.bold())
+                        .font(.system(size: 22, weight: .bold))
                     Text(pane.summary)
-                        .font(.callout)
+                        .font(.body)
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 .frame(maxWidth: .infinity)
-                .padding(.vertical, 12)
+                .padding(.vertical, 14)
+                .padding(.horizontal, 8)
             }
             content
         }
@@ -139,6 +195,7 @@ private struct SettingsPaneView: View {
                     Button("Import…") { model.perform(CommandInvocation(.profilesImport)) }
                 }
             }
+            SiteRulesSection(model: model)
         case .performance:
             Section {
                 Picker("Put unused tabs to sleep", selection: $model.settings.hibernateAfterMinutes) {
@@ -179,7 +236,7 @@ private struct SettingsPaneView: View {
                     Button("Check for Updates") { model.perform(CommandInvocation(.updatesCheck)) }
                 }
             } footer: {
-                Footer("Nightly builds come from every change. Stable ones are tested releases.")
+                Footer("Every build has one number. Nightly gets each build as soon as it's made; Stable gets the builds we pick after testing them.")
             }
         }
     }
@@ -188,7 +245,9 @@ private struct SettingsPaneView: View {
         let info = Bundle.main.infoDictionary
         let short = info?["CFBundleShortVersionString"] as? String ?? "–"
         let build = info?["CFBundleVersion"] as? String
-        return build.map { "\(short) (\($0))" } ?? short
+        // Releases have one number. Older ones had a version and a build.
+        guard let build, build != short else { return short }
+        return "\(short) (\(build))"
     }
 }
 
@@ -295,10 +354,12 @@ final class SettingsWindowController: NSWindowController {
     init(model: BrowserModel) {
         let controller = NSHostingController(rootView: SettingsView(model: model, navigation: navigation))
         controller.sizingOptions = []
-        controller.sceneBridgingOptions = [.title, .toolbars]
+        controller.sceneBridgingOptions = [.toolbars]
         let window = NSWindow(contentViewController: controller)
         window.title = String(localized: "Settings")
         window.styleMask = [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView]
+        // Like System Settings: no title, the sidebar runs to the top and the toolbar holds back and forward.
+        window.titleVisibility = .hidden
         window.titlebarAppearsTransparent = true
         window.toolbarStyle = .unified
         window.isReleasedWhenClosed = false
