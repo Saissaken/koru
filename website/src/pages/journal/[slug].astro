@@ -1,0 +1,59 @@
+---
+import { render } from 'astro:content';
+import Site from '../../layouts/Site.astro';
+import { posts, formatDate, type Post } from '../../lib/journal';
+
+export async function getStaticPaths() {
+  return (await posts()).map((post) => ({ params: { slug: post.id }, props: { post } }));
+}
+
+const { post } = Astro.props as { post: Post };
+const { Content } = await render(post);
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const url = new URL(`${base}/journal/${post.id}/`, Astro.site).href;
+const image = `og/${post.id}.png`;
+const words = (post.body ?? '').split(/\s+/).length;
+const minutes = Math.max(1, Math.round(words / 230));
+
+const jsonLd: object[] = [{
+  '@context': 'https://schema.org', '@type': 'BlogPosting',
+  headline: post.data.title, description: post.data.description,
+  datePublished: post.data.date.toISOString(), dateModified: (post.data.updated ?? post.data.date).toISOString(),
+  author: { '@type': 'Organization', name: post.data.author, url: 'https://github.com/Saissaken/koru' },
+  publisher: { '@type': 'Organization', name: 'Koru', logo: { '@type': 'ImageObject', url: new URL(`${base}/favicon.svg`, Astro.site).href } },
+  image: new URL(`${base}/${image}`, Astro.site).href, mainEntityOfPage: url, keywords: post.data.tags.join(', '),
+}];
+if (post.data.faq.length) {
+  jsonLd.push({
+    '@context': 'https://schema.org', '@type': 'FAQPage',
+    mainEntity: post.data.faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
+  });
+}
+---
+
+<Site title={`${post.data.title} — Koru Journal`} description={post.data.description} image={image} type="article" jsonLd={jsonLd}>
+  <article class="page">
+    <header class="page-head">
+      <p class="post-meta">
+        <a href={`${base}/journal/`}>Journal</a>
+        <span>·</span><time datetime={post.data.date.toISOString()}>{formatDate(post.data.date)}</time>
+        <span>·</span><span>{minutes} min read</span>
+        {post.data.draft && <><span>·</span><strong>Draft</strong></>}
+      </p>
+      <h1>{post.data.title}</h1>
+      <p class="lede">{post.data.description}</p>
+    </header>
+    <div class="prose">
+      <Content />
+    </div>
+    {post.data.faq.length > 0 && (
+      <section class="post-faq">
+        <h2 style="font-size: 30px; margin: 0 0 16px">Questions</h2>
+        <div class="faq-list">
+          {post.data.faq.map((f) => (<details><summary>{f.q}</summary><p>{f.a}</p></details>))}
+        </div>
+      </section>
+    )}
+    <a class="back" href={`${base}/journal/`}>← All posts</a>
+  </article>
+</Site>
