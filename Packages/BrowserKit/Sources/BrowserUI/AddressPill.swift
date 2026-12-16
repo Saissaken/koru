@@ -22,7 +22,7 @@ struct AddressPill: View {
             .font(.system(size: 13))
             .padding(.horizontal, 10)
             .frame(height: 32)
-            .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(.primary.opacity(hovering ? 0.09 : 0.05)))
+            .controlGlass(in: RoundedRectangle(cornerRadius: CornerRadius.row, style: .continuous), fallback: .primary.opacity(hovering ? 0.09 : 0.05))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

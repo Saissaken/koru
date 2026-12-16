@@ -5,6 +5,7 @@ public enum SettingsPane: String, CaseIterable, Identifiable, Sendable {
     case general
     case appearance
     case profiles
+    case websites
     case performance
     case features
     case agents
@@ -18,6 +19,7 @@ public enum SettingsPane: String, CaseIterable, Identifiable, Sendable {
         case .general: "gearshape.fill"
         case .appearance: "circle.lefthalf.filled"
         case .profiles: "person.2.fill"
+        case .websites: "hand.raised.fill"
         case .performance: "gauge.with.dots.needle.67percent"
         case .features: "puzzlepiece.extension.fill"
         case .agents: "sparkles"
@@ -31,6 +33,7 @@ public enum SettingsPane: String, CaseIterable, Identifiable, Sendable {
         case .general: "gray"
         case .appearance: "indigo"
         case .profiles: "blue"
+        case .websites: "red"
         case .performance: "green"
         case .features: "orange"
         case .agents: "purple"
@@ -44,6 +47,7 @@ public enum SettingsPane: String, CaseIterable, Identifiable, Sendable {
         case .general: ["search engine", "google", "duckduckgo", "quit", "swipe", "gesture", "trackpad", "user agent", "browser identity", "safari", "chrome", "firefox", "compatibility"]
         case .appearance: ["sidebar", "left", "right", "layout"]
         case .profiles: ["profile", "work", "personal", "accounts", "sign-ins", "cookies", "sites", "always open", "rules"]
+        case .websites: ["permissions", "camera", "microphone", "location", "notifications", "privacy", "sites"]
         case .performance: ["sleep", "hibernate", "memory", "tabs", "battery"]
         case .features: ["extensions", "dark pages", "optional", "modules"]
         case .agents: ["ai", "mcp", "claude", "codex", "chatgpt", "connect", "revoke", "pause"]

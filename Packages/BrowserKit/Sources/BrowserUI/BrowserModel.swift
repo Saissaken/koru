@@ -91,6 +91,9 @@ public final class BrowserModel {
         startHibernation()
         downloadManager.onChange = { [weak self] list in self?.downloadsDidChange(list) }
         for feature in features { feature.attach(to: self) }
+        WebNotificationCenter.shared.onClick = { [weak self] profile, tab, id in
+            self?.openNotification(profile: profile, tab: tab, id: id)
+        }
     }
 
     // MARK: Features
@@ -198,6 +201,9 @@ public final class BrowserModel {
         if tabs.isEmpty { openCommandBar(.newTab) }
     }
 
+    /// Reorders profiles; ⌃1…⌃9 follow the new order.
+    public func moveProfile(_ id: Profile.ID, to index: Int) { profiles.move(id, to: index) }
+
     public func updateProfile(_ id: Profile.ID, _ change: (inout Profile) -> Void) {
         profiles.update(id, change)
     }
@@ -271,6 +277,11 @@ public final class BrowserModel {
     public func addFavorite(_ id: Tab.ID) { session.addFavorite(id) }
     public func removeFavorite(_ id: Favorite.ID) { session.removeFavorite(id) }
     public func moveFavorite(_ id: Favorite.ID, to index: Int) { session.moveFavorite(id, to: index) }
+    public func moveFavorite(_ id: Favorite.ID, before other: Favorite.ID?) { session.moveFavorite(id, before: other) }
+    /// The favorite whose tile holds this tab, if any.
+    public func favorite(owning id: Tab.ID) -> Favorite? { session.library.favorite(owning: id) }
+    /// Whether the tile shows as the page on screen.
+    public func isShowing(_ favorite: Favorite) -> Bool { session.library.isShowing(favorite, selected: tabs.selected) }
     public func openFavorite(_ favorite: Favorite) {
         commandBar = nil
         session.openFavorite(favorite)
@@ -294,6 +305,20 @@ public final class BrowserModel {
     public func select(_ id: Tab.ID) {
         session.tabs.select(id)
         session.scheduleSave()
+    }
+
+    /// The tabs in the sidebar's list: every tab except those a favorite holds.
+    public var listedTabs: [Tab] { session.listedTabs }
+    public func moveTab(_ id: Tab.ID, before other: Tab.ID?) { session.moveTab(id, before: other) }
+    public func moveTab(_ id: Tab.ID, to index: Int) { session.moveTab(id, to: index) }
+    /// Moves a tab to a place in the sidebar's list. Tabs held by favorites keep their own places.
+    public func moveListedTab(_ id: Tab.ID, to index: Int) {
+        var order = listedTabs.map(\.id)
+        guard let from = order.firstIndex(of: id) else { return }
+        order.remove(at: from)
+        let to = min(max(index, 0), order.endIndex)
+        order.insert(id, at: to)
+        moveTab(id, before: to + 1 < order.count ? order[to + 1] : nil)
     }
 
     public func selectAdjacent(_ offset: Int) { session.tabs.selectAdjacent(offset: offset) }

@@ -1,0 +1,150 @@
+import Foundation
+
+// What each website may use: the camera, the microphone, your location, notifications.
+// Decided once per site and profile, remembered in Profiles/<id>/Permissions.json, and changed
+// from the prompt, Settings › Websites, the site's info popover or `permissions.set`.
+
+/// Something a website has to ask for.
+public enum SitePermission: String, CaseIterable, Codable, Sendable, Identifiable {
+    case camera
+    case microphone
+    case location
+    case notifications
+
+    public var id: String { rawValue }
+
+    /// SF Symbol for lists and prompts.
+    public var symbol: String {
+        switch self {
+        case .camera: "video.fill"
+        case .microphone: "mic.fill"
+        case .location: "location.fill"
+        case .notifications: "bell.badge.fill"
+        }
+    }
+}
+
+/// What happens when a site asks.
+public enum PermissionDecision: String, CaseIterable, Codable, Sendable {
+    /// Ask every time. The default, never stored.
+    case ask
+    case allow
+    case deny
+}
+
+/// The remembered choices of one profile, by site.
+public struct SitePermissionStore: Codable, Equatable, Sendable {
+    /// Site (a lowercased host, with `:port` when it isn't the default one) → its choices.
+    public private(set) var sites: [String: [String: PermissionDecision]] = [:]
+
+    public init() {}
+
+    /// The site a URL belongs to, or nil for pages that have none, like files and blank tabs.
+    /// `www.` is kept: browsers treat it as a different site, and so do permissions.
+    public static func site(of url: URL?) -> String? {
+        guard let url, let scheme = url.scheme?.lowercased(), ["http", "https"].contains(scheme) else { return nil }
+        return site(host: url.host, port: url.port, scheme: scheme)
+    }
+
+    /// The site of a security origin, as WebKit gives it: host, port (0 when default) and scheme.
+    public static func site(host: String?, port: Int?, scheme: String) -> String? {
+        guard var host = host?.lowercased(), !host.isEmpty else { return nil }
+        if host.hasPrefix("["), host.hasSuffix("]") { host = String(host.dropFirst().dropLast()) }
+        let defaultPort = scheme.lowercased() == "https" ? 443 : 80
+        if let port, port != 0, port != defaultPort { return "\(host):\(port)" }
+        return host
+    }
+
+    /// Reads what a person typed: a host, an address, or the current site's name.
+    public static func normalize(_ text: String) -> String? {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return nil }
+        let withScheme = trimmed.contains("://") ? trimmed : "https://\(trimmed)"
+        return site(of: URL(string: withScheme))
+    }
+
+    public func decision(_ permission: SitePermission, for site: String) -> PermissionDecision {
+        sites[site]?[permission.rawValue] ?? .ask
+    }
+
+    /// Remembers a choice. `.ask` forgets it.
+    public mutating func set(_ permission: SitePermission, _ decision: PermissionDecision, for site: String) {
+        var rules = sites[site] ?? [:]
+        rules[permission.rawValue] = decision == .ask ? nil : decision
+        sites[site] = rules.isEmpty ? nil : rules
+    }
+
+    /// Forgets every choice for a site.
+    public mutating func reset(_ site: String) { sites[site] = nil }
+
+    public mutating func removeAll() { sites = [:] }
+
+    /// Sites with at least one choice, sorted.
+    public var siteNames: [String] { sites.keys.sorted() }
+
+    /// The site's remembered choices, in a stable order.
+    public func rules(for site: String) -> [(permission: SitePermission, decision: PermissionDecision)] {
+        SitePermission.allCases.compactMap { permission in
+            let decision = decision(permission, for: site)
+            return decision == .ask ? nil : (permission, decision)
+        }
+    }
+
+    /// What the command bar's toggle does: allowed becomes blocked, anything else becomes allowed.
+    public func toggled(_ permission: SitePermission, for site: String) -> PermissionDecision {
+        decision(permission, for: site) == .allow ? .deny : .allow
+    }
+}
+
+/// What a page asked for, and where, for the prompt.
+public struct PermissionRequest: Equatable, Sendable {
+    public var site: String
+    /// Camera and microphone come together when a page asks for both.
+    public var permissions: [SitePermission]
+    /// The page is on screen. A page in the background, like an agent's tab, is never prompted.
+    public var isVisible: Bool
+    /// The request comes from an embedded frame of another site, like a video call widget.
+    public var isFromThirdPartyFrame: Bool
+
+    public init(site: String, permissions: [SitePermission], isVisible: Bool, isFromThirdPartyFrame: Bool = false) {
+        self.site = site
+        self.permissions = permissions
+        self.isVisible = isVisible
+        self.isFromThirdPartyFrame = isFromThirdPartyFrame
+    }
+
+    public enum Outcome: Equatable, Sendable {
+        /// Already decided, no prompt.
+        case decided(Bool)
+        /// Show the prompt.
+        case ask
+    }
+
+    /// Decides without a prompt when it can: a remembered choice wins; otherwise a page that
+    /// isn't on screen is refused, so nothing pops up from a background or agent tab.
+    public func outcome(in store: SitePermissionStore) -> Outcome {
+        let decisions = permissions.map { store.decision($0, for: site) }
+        if decisions.contains(.deny) { return .decided(false) }
+        if !decisions.isEmpty, decisions.allSatisfy({ $0 == .allow }) { return .decided(true) }
+        return isVisible ? .ask : .decided(false)
+    }
+}
+
+/// One site's choices, for `permissions.list`.
+public struct SitePermissionInfo: Codable, Equatable, Sendable {
+    public var site: String
+    public var permissions: [String: PermissionDecision]
+
+    public init(site: String, permissions: [String: PermissionDecision]) {
+        self.site = site
+        self.permissions = permissions
+    }
+}
+
+extension SitePermissionStore {
+    public var infos: [SitePermissionInfo] {
+        siteNames.map { site in
+            SitePermissionInfo(site: site, permissions: Dictionary(uniqueKeysWithValues: rules(for: site).map { ($0.permission.rawValue, $0.decision) }))
+        }
+    }
+}
