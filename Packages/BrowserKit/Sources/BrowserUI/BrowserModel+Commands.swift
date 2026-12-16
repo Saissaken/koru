@@ -102,7 +102,9 @@ extension BrowserModel {
         case .tabsClose:
             close(try invocation.string("id").map(tabID) ?? requireSelected(), undoable: !source.isAgent)
         case .tabsReopen:
-            reopenClosedTab()
+            if let raw = invocation.string("id") { session.reopenClosedTab(try closedTabID(raw, in: session)) } else { reopenClosedTab() }
+        case .tabsRecentlyClosed:
+            openCommandBar(.recentlyClosed)
         case .tabsNext:
             selectListedTab(offset: 1)
         case .tabsPrevious:
@@ -167,6 +169,7 @@ extension BrowserModel {
             settings.isSidebarVisible.toggle()
         case .sidebarSwitchSide:
             settings.sidebarPosition = settings.sidebarPosition == .leading ? .trailing : .leading
+        case .sidebarSetWidth: return setSidebarWidth(invocation)
         // Split view
         case .splitOpen:
             let other = try invocation.string("id").map(tabID)
@@ -456,6 +459,19 @@ extension BrowserModel {
         return id
     }
 
+    /// A tab of `tabs.recentlyClosed`, refused once it's open again or forgotten.
+    func closedTabID(_ raw: String, in session: ProfileSession) throws -> Tab.ID {
+        guard let id = UUID(uuidString: raw), session.recentlyClosedTabs.contains(where: { $0.id == id }) else {
+            throw CommandError.invalidValue("closed tab id", raw)
+        }
+        return id
+    }
+
+    /// The closed tabs as JSON: `tabs.reopen` takes their ids.
+    func closedTabInfos(of session: ProfileSession) -> [ClosedTabInfo] {
+        session.recentlyClosedTabs.map { ClosedTabInfo(id: $0.id, title: $0.displayTitle, url: $0.url) }
+    }
+
     /// A 0-based position for the move commands, refused when it's outside the list.
     func index(_ invocation: CommandInvocation, count: Int) throws -> Int {
         let index = invocation.integer("index") ?? -1
@@ -514,6 +530,12 @@ extension BrowserModel {
 
 // MARK: - What data commands return
 
+struct ClosedTabInfo: Encodable {
+    var id: UUID
+    var title: String
+    var url: URL?
+}
+
 struct TabInfo: Encodable {
     var id: UUID
     var title: String
@@ -558,5 +580,13 @@ struct CommandInfo: Encodable {
         title = descriptor.title
         summary = descriptor.summary
         arguments = ArgumentSchema(descriptor)
+    }
+}
+
+extension BrowserModel {
+    /// `sidebar.setWidth`: the width in points, or the default without one.
+    func setSidebarWidth(_ invocation: CommandInvocation) -> CommandResult {
+        settings.sidebarWidth = invocation.integer("width").map(Double.init) ?? BrowserSettings.defaultSidebarWidth
+        return CommandResult(String(localized: "Sidebar width: \(Int(settings.sidebarWidth)) points."))
     }
 }

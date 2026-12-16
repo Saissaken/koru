@@ -30,9 +30,10 @@ struct SidebarView: View {
         }
         .padding(.horizontal, 8)
         .padding(.bottom, 8)
-        .frame(width: BrowserLayoutView.sidebarWidth)
+        .frame(maxWidth: .infinity)
         .frame(maxHeight: .infinity, alignment: .top)
         .coordinateSpace(.named(FavoritesDrop.space))
+        .opensDroppedItems(model)
         .overlay {
             FavoritesDropOverlay(
                 drop: favoritesDrop,
@@ -62,7 +63,7 @@ struct SidebarView: View {
             .offset(x: swipe.offset)
             if let preview = swipe.preview {
                 SidebarPreview(preview: preview)
-                    .offset(x: swipe.offset + CGFloat(preview.side) * BrowserLayoutView.sidebarWidth)
+                    .offset(x: swipe.offset + CGFloat(preview.side) * CGFloat(swipe.width))
             }
         }
         // Slides stay inside the sidebar; the 8 points of margin keep shadows whole.
@@ -87,6 +88,8 @@ struct SidebarView: View {
         let listed = model.listedTabs
         let order = listed.map(\.id)
         let closeKeys = model.shortcutSymbols(for: .tabsClose)
+        let favoriteSites = model.favoriteSites
+        let agentTabs = model.agent.tabs
         return VStack(spacing: 2) {
             ForEach(Array(listed.enumerated()), id: \.element.id) { index, tab in
                 // Tabs brought over from Arc keep their folders: a header above each group.
@@ -97,8 +100,8 @@ struct SidebarView: View {
                     tab: tab,
                     state: model.state(of: tab.id),
                     isSelected: tab.id == model.tabs.selectedID,
-                    isFavorite: model.isFavorite(tab.id),
-                    isAgentTab: model.agent.tabs.contains(tab.id),
+                    isFavorite: favoriteSites.contains(tab.url),
+                    isAgentTab: agentTabs.contains(tab.id),
                     selection: selection,
                     isPrivate: model.isPrivate,
                     closeKeys: closeKeys,

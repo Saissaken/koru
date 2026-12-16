@@ -21,10 +21,10 @@ Status: **Fixed** (merged), **In PR** (open, named), **Planned** (next PRs), **O
 | P3 | Session save encodes every tab's back-forward data (up to 512 KB each) on the main thread about 1 s after any change | Main thread, energy | High | Fixed (#76) |
 | P4 | No memory-pressure response and no cap on awake tabs | Memory | High | In PR (perf audit round 1) |
 | P5 | Typing in ⌘T is ~9 ms a keystroke with 500 tabs (budget 4 ms) | Main thread | High | Fixed (#61) |
-| P6 | Sidebar is O(tabs²) per render and not lazy | Main thread, 100+ tabs | High | Planned |
-| P7 | Agents' tabs stay unthrottled for life; popups inherit it | Energy | Med-high | In PR (agent tabs throttled) |
+| P6 | Sidebar is O(tabs²) per render and not lazy | Main thread, 100+ tabs | High | Partly (O(tabs) rows in PR; lazy list waits for the sidebar PR 95) |
+| P7 | Agents' tabs stay unthrottled for life; popups inherit it | Energy | Med-high | Fixed (#161) |
 | P8 | Every command run writes the observed `agent` state, which re-renders the sidebar | Main thread | Med-high | In PR (perf audit round 1) |
-| P9 | Dark Reader (362 KB, not minified) injected into every page, even in Light Mode | Scripts | Med-high | In PR (dark pages only when dark) |
+| P9 | Dark Reader (362 KB, not minified) injected into every page, even in Light Mode | Scripts | Med-high | Fixed (#157) |
 | P10 | Features installed twice at launch; the first page can load before scripts and block rules | Launch, correctness | Medium | Fixed (#156) |
 | P11 | Favicons read from disk inside view bodies, kept full size, one global version invalidates all | Main thread, memory | Medium | Planned |
 | P12 | Hibernation pass: 60 s timer with no tolerance, one serial IPC per awake tab before choosing | Energy | Medium | In PR (perf audit round 1) |

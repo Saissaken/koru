@@ -440,6 +440,8 @@ public final class BrowserModel {
 
     public var favorites: [Favorite] { session.library.favorites }
     public func isFavorite(_ id: Tab.ID) -> Bool { session.library.isFavorite(tabs.tab(id)?.url) }
+    /// For many tabs at once, like the sidebar's rows.
+    public var favoriteSites: FavoriteSites { session.library.favoriteSites }
     public func addFavorite(_ id: Tab.ID) { session.addFavorite(id) }
     public func removeFavorite(_ id: Favorite.ID) { session.removeFavorite(id) }
     public func moveFavorite(_ id: Favorite.ID, to index: Int) { session.moveFavorite(id, to: index) }
@@ -559,7 +561,7 @@ public final class BrowserModel {
     // MARK: Command bar
 
     public func openCommandBar(_ mode: CommandBarState.Mode) {
-        let mode = tabs.isEmpty ? .newTab : mode
+        let mode = tabs.isEmpty && mode == .currentTab ? .newTab : mode
         let text = mode == .currentTab ? (tabs.selected?.url?.absoluteString ?? "") : (commandBarDraft.text() ?? "")
         commandBarText = text
         assistant.cancel()
@@ -582,6 +584,7 @@ public final class BrowserModel {
     public func commandBarTextChanged(_ text: String) { commandBarText = text }
 
     public func suggestions(for text: String) -> [CommandSuggestion] {
+        if commandBar?.mode == .recentlyClosed { return CommandBarSearch.closedTabs(matching: text, in: session.recentlyClosedTabs) }
         let found = addingAsk(to: searchSuggestions(for: text), for: text)
         guard let watch = typedWatchSuggestion(for: text) else { return found }
         return [watch] + found
@@ -589,15 +592,16 @@ public final class BrowserModel {
 
     private func searchSuggestions(for text: String) -> [CommandSuggestion] {
         let tabList = tabs
+        let closed = session.recentlyClosedTabs
         // Nothing typed lists recent tabs and the pages you visit most: nothing to fold.
         if text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            return CommandBarSearch.suggestions(for: text, tabs: tabList.tabs, excluding: tabList.selectedID, history: session.history)
+            return CommandBarSearch.suggestions(for: text, tabs: tabList.tabs, excluding: tabList.selectedID, history: session.history, closed: closed)
         }
         // Without the bar open (agents, the smoke test) there's no typing to reuse the folded text for.
         var results = commandBar == nil
             ? CommandBarSearch.suggestions(for: text, tabs: tabList.tabs, excluding: tabList.selectedID, commands: commandEntries,
-                                           history: session.history)
-            : CommandBarSearch.suggestions(for: text, in: currentCommandBarIndex())
+                                           history: session.history, closed: closed)
+            : CommandBarSearch.suggestions(for: text, in: currentCommandBarIndex(), closed: closed)
         // Typed a question: offer to ask the page, right after the best match.
         if AssistantQuestion.looksLikeQuestion(text), commandEntries.contains(where: { $0.invocation.id == .aiAsk }),
            let ask = AssistantQuestion.suggestion(for: text, in: commands) {
@@ -632,6 +636,8 @@ public final class BrowserModel {
         switch suggestion {
         case .switchToTab(let id, _, _):
             select(id)
+        case .reopenTab(let id, _, _):
+            session.reopenClosedTab(id)
         case .open(let url), .history(let url, _):
             if openInRuleProfile(url) { return }
             session.open(url, inNewTab: newTab)
@@ -676,6 +682,8 @@ public struct CommandBarState: Equatable, Sendable {
         case newTab
         /// ⌘L or a click on the address: results replace the current page.
         case currentTab
+        /// `tabs.recentlyClosed`: only the closed tabs, to reopen one.
+        case recentlyClosed
     }
 
     public var mode: Mode

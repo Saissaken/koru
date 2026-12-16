@@ -140,10 +140,9 @@ together.
 1. **Basics every browser has**, from the 1.0 audit (FEATURE_GAPS.md):
    - HTTPS by default: warn before falling back to HTTP (the upgrade itself is done).
    - Certificate error page with "Visit Anyway" for this site and session.
-   - Share the page: Mail, Messages, AirDrop (`page.share`).
    - Spelling and Grammar items in the Edit menu.
    - VoiceOver and Full Keyboard Access audit of the sidebar and the command bar.
-   - Recently closed tabs as a list in ⌘T, not only ⌘⇧T (`tabs.recentlyClosed`).
+   - Recently closed tabs as a list in ⌘T, not only ⌘⇧T (`tabs.recentlyClosed`). Done.
    - Rename a tab (`tabs.rename`). Done.
    - Block autoplay with sound, with an exception per site (`site.autoplay`).
    - WebRTC IP protection, so a VPN doesn't leak your address; "Allow for This Site".

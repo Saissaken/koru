@@ -8,6 +8,7 @@ extension CommandID {
     public static let tabsSelect: CommandID = "tabs.select"
     public static let tabsClose: CommandID = "tabs.close"
     public static let tabsReopen: CommandID = "tabs.reopen"
+    public static let tabsRecentlyClosed: CommandID = "tabs.recentlyClosed"
     public static let tabsNext: CommandID = "tabs.next"
     public static let tabsPrevious: CommandID = "tabs.previous"
     public static let tabsCopyLink: CommandID = "tabs.copyLink"
@@ -57,6 +58,7 @@ extension CommandID {
     // Window
     public static let sidebarToggle: CommandID = "sidebar.toggle"
     public static let sidebarSwitchSide: CommandID = "sidebar.switchSide"
+    public static let sidebarSetWidth: CommandID = "sidebar.setWidth"
     // Split view
     public static let splitOpen: CommandID = "split.open"
     public static let splitClose: CommandID = "split.close"
@@ -213,6 +215,7 @@ extension CommandID {
     public static let pageFindNext: CommandID = "page.findNext"
     public static let pageFindPrevious: CommandID = "page.findPrevious"
     public static let pagePrint: CommandID = "page.print"
+    public static let pageShare: CommandID = "page.share"
     public static let pageSavePDF: CommandID = "page.savePDF"
     // Private browsing
     public static let privateOpen: CommandID = "private.open"
@@ -236,8 +239,11 @@ extension CommandCatalog {
               arguments: [.init("id", summary: "The tab id.")], symbol: "square.on.square", showsInCommandBar: false),
         .init(.tabsClose, title: "Close Tab", summary: "Closes a tab by id, or the current tab.",
               arguments: [.init("id", required: false, summary: "The tab id. Default: the current tab.")], symbol: "xmark", isDestructive: true),
-        .init(.tabsReopen, title: "Reopen Closed Tab", summary: "Reopens the tab closed most recently.", keywords: ["undo", "restore"],
-              symbol: "arrow.uturn.backward"),
+        .init(.tabsReopen, title: "Reopen Closed Tab", summary: "Reopens a closed tab by its id from tabs.recentlyClosed, or the one closed most recently.",
+              keywords: ["undo", "restore"],
+              arguments: [.init("id", required: false, summary: "A closed tab's id. Default: the latest.")], symbol: "arrow.uturn.backward"),
+        .init(.tabsRecentlyClosed, title: "Recently Closed Tabs", summary: "Lists the tabs closed recently, latest first, to reopen one. Agents get them as JSON.",
+              keywords: ["history", "undo", "restore", "closed"], symbol: "clock.arrow.circlepath"),
         .init(.tabsNext, title: "Next Tab", summary: "Switches to the tab below.", symbol: "chevron.down", availableToAgents: false),
         .init(.tabsPrevious, title: "Previous Tab", summary: "Switches to the tab above.", symbol: "chevron.up", availableToAgents: false),
         .init(.tabsCopyLink, title: "Copy Link", summary: "Copies a tab's address: the tab id, or the current tab.", keywords: ["url", "share"],
@@ -371,6 +377,9 @@ extension CommandCatalog {
               symbol: "sidebar.left", availableToAgents: false),
         .init(.sidebarSwitchSide, title: "Move Sidebar to Other Side", summary: "Puts the sidebar on the left or the right.",
               keywords: ["left", "right", "sidebar"], symbol: "arrow.left.and.right", availableToAgents: false),
+        .init(.sidebarSetWidth, title: "Set Sidebar Width", summary: "Sets the sidebar's width in points, 200 to 420; without a width, back to 240. Or drag its edge; double-click the edge to reset.",
+              keywords: ["wider", "narrower", "resize", "size"], arguments: [.init("width", .integer, required: false, summary: "Points, 200 to 420.")],
+              symbol: "arrow.left.and.right.square", availableToAgents: false),
         // Split view
         .init(.splitOpen, title: "Split View", summary: "Shows the current tab beside another one: the tab id, or the tab you used last.",
               keywords: ["side by side", "two tabs", "divide", "split screen"],
@@ -841,6 +850,8 @@ extension CommandCatalog {
               symbol: "chevron.up", availableToAgents: false),
         .init(.pagePrint, title: "Print…", summary: "Prints the current page.", keywords: ["printer", "paper"],
               symbol: "printer", availableToAgents: false),
+        .init(.pageShare, title: "Share…", summary: "Sends the page's address with Mail, Messages, AirDrop, Notes or another app.",
+              keywords: ["send", "airdrop", "mail", "messages", "link"], symbol: "square.and.arrow.up", availableToAgents: false),
         .init(.pageSavePDF, title: "Save as PDF…", summary: "Saves the page as a PDF file. Without a path you choose where; agents save in the Downloads folder only, by default under the page's title.",
               keywords: ["pdf", "export", "save", "document"],
               arguments: [.init("path", required: false, summary: "A file name or path inside Downloads; .pdf is added if missing."),

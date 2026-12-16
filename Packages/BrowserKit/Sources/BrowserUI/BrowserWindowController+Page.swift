@@ -3,8 +3,8 @@ import BrowserCore
 import UniformTypeIdentifiers
 import WebEngine
 
-/// Find in page, printing and Save as PDF: the window's part, with the find bar, the print sheet
-/// and the save panel. Agents' versions run in `BrowserModel+Agents.swift` and never show UI.
+/// Find in page, sharing, printing and Save as PDF: the window's part, with the find bar, the
+/// share menu, the print sheet and the save panel. Agents' versions run in `BrowserModel+Agents.swift` and never show UI.
 extension BrowserWindowController {
     // MARK: Menu actions (Edit › Find, File)
 
@@ -12,6 +12,7 @@ extension BrowserWindowController {
     @objc public func findNextInPage(_ sender: Any?) { model.perform(CommandInvocation(.pageFindNext)) }
     @objc public func findPreviousInPage(_ sender: Any?) { model.perform(CommandInvocation(.pageFindPrevious)) }
     @objc public func printPage(_ sender: Any?) { model.perform(CommandInvocation(.pagePrint)) }
+    @objc public func sharePage(_ sender: Any?) { model.perform(CommandInvocation(.pageShare)) }
     @objc public func savePageAsPDF(_ sender: Any?) { model.perform(CommandInvocation(.pageSavePDF)) }
     @objc public func inspectPage(_ sender: Any?) { model.perform(CommandInvocation(.pageInspect)) }
     @objc public func showJavaScriptConsole(_ sender: Any?) { model.perform(CommandInvocation(.devShowConsole)) }
@@ -38,6 +39,10 @@ extension BrowserWindowController {
         model.handle(.pagePrint) { [weak self] _ in
             guard let self else { throw CommandError.unavailable("No window is open.") }
             return try self.printSelectedPage()
+        }
+        model.handle(.pageShare) { [weak self] _ in
+            guard let self else { throw CommandError.unavailable("No window is open.") }
+            return try self.shareSelectedPage()
         }
         model.handle(.pageSavePDF) { [weak self] invocation in
             guard let self else { throw CommandError.unavailable("No window is open.") }
@@ -74,6 +79,21 @@ extension BrowserWindowController {
         let operation = page.printOperation()
         NSApp.activate()
         operation.runModal(for: window, delegate: nil, didRun: nil, contextInfo: nil)
+        return CommandResult()
+    }
+
+    /// The system share menu (Mail, Messages, AirDrop…) for the page's address, at the top of the page.
+    private func shareSelectedPage() throws -> CommandResult {
+        guard let window, let page = model.selectedPage else { throw CommandError.unavailable("No page is open.") }
+        guard let url = PageShare.shareableURL(page.state.url) else {
+            throw CommandError.unavailable("This page has no web address to share.")
+        }
+        let anchor: NSView = page.webView.window == window ? page.webView : layout
+        let top = anchor.isFlipped ? anchor.bounds.minY : anchor.bounds.maxY - 1
+        let picker = NSSharingServicePicker(items: [url])
+        NSApp.activate()
+        picker.show(relativeTo: NSRect(x: anchor.bounds.midX, y: top, width: 1, height: 1), of: anchor,
+                    preferredEdge: anchor.isFlipped ? .maxY : .minY)
         return CommandResult()
     }
 

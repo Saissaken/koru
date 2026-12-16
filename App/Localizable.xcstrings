@@ -10466,6 +10466,9 @@
         }
       }
     },
+    "Disable Caches" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
     "Disconnect" : {
       "localizations" : {
         "de" : {
@@ -20216,6 +20219,9 @@
         }
       }
     },
+    "Page Network Requests" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
     "Page on this Mac or network" : {
       "localizations" : {
         "de" : {
@@ -23902,6 +23908,9 @@
           }
         }
       }
+    },
+    "Responsive Design Mode" : {
+      "comment" : "A command's name in menus and the command bar."
     },
     "Restart to Update" : {
       "comment" : "A command's name in menus and the command bar.",

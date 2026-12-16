@@ -25,6 +25,11 @@ changes never edit the same lines. Edit a section here only to change that featu
 - ⌘Q asks before quitting, with "Don't ask again" (Settings › General, `settings.confirmQuit`).
   Quitting from the Dock, at logout or for an update doesn't ask.
 - Two-finger swipe goes back and forward; Settings › General turns it off (`settings.swipeNavigation`).
+- Drag the sidebar's inner edge to make it wider or narrower (200 to 420 points); it stops
+  lightly at the default 240, and a double-click on the edge goes back to it (`sidebar.setWidth`).
+  The page follows on the same frame; the width is saved when you let go.
+- Drop links, text or files on the sidebar to open them in new tabs: a link opens its page, a file
+  opens in Koru, text is searched. The sidebar lights up while something is over it. Up to 10 at once.
 - In the ⌘Q prompt, ⌘Q again quits, like Safari; Return quits too and Escape cancels.
 - Menus show only what can run now: Back and Forward follow the page, split view items need a
   split, Tab 1–8 need that many tabs. Profiles › Profile 1–9 show each profile's name, with a
@@ -235,6 +240,7 @@ changes never edit the same lines. Edit a section here only to change that featu
 - ⌘\\ opens it with the tab you used last (or ⌘T → "Split View"). ⌥⌘\\ closes it. Click a side,
   or press ⌃⌘\\ (`split.focusOther`), to focus it. Drag the gap between them to resize
   (20–80 %). `split.swap` swaps the sides.
+- ⌥-click a tab in the sidebar (or right-click › Open in Split View) to show it beside the current one, like Arc.
 - Selecting another tab shows it alone; selecting either split tab brings the split back.
   Closing either tab ends the split.
 - Both visible tabs stay awake (no hibernation). The split is saved with the profile's tabs.
@@ -464,6 +470,8 @@ changes never edit the same lines. Edit a section here only to change that featu
   shows no bar. Next and previous are for the find bar only.
 - ⌘P (File › Print…, `page.print`) opens the print panel as a sheet on the window. Its PDF menu
   saves paged PDFs. People only: agents can't open panels.
+- File › Share… (`page.share`, also in ⌘T) opens the macOS share menu for the page's address at
+  the top of the page: Mail, Messages, AirDrop, Notes and more. Blank tabs and Koru's own pages can't be shared.
 - A page's own Print button (`window.print()`) opens the same panel. Pages that aren't on
   screen can't open it, and a page can't bring Koru in front of another app to print.
 - File › Save as PDF… (`page.savePDF`) saves the whole page as one PDF, through a save panel that

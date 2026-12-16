@@ -130,7 +130,7 @@ public final class BrowserWindowController: NSWindowController, NSWindowDelegate
         let fullScreen = window.styleMask.contains(.fullScreen)
         if defaultButtonX.count != buttons.count { defaultButtonX = buttons.map(\.frame.minX) }
         let shift = !fullScreen && model.settings.sidebarPosition == .trailing
-            ? window.frame.width - BrowserLayoutView.sidebarWidth : 0
+            ? window.frame.width - layout.sidebarWidth : 0
         for (button, x) in zip(buttons, defaultButtonX) {
             button.isHidden = !(model.settings.isSidebarVisible || chrome.isSidebarPeeking)
             if abs(button.frame.minX - (x + shift)) > 0.5 { button.setFrameOrigin(NSPoint(x: x + shift, y: button.frame.minY)) }

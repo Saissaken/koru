@@ -60,7 +60,10 @@ struct TabRow: View {
         .frame(height: 32)
         .background { highlight }
         .contentShape(Rectangle())
-        .onTapGesture(perform: select)
+        .onTapGesture {
+            // ⌥-click shows this tab beside the current one, like Arc.
+            if NSEvent.modifierFlags.contains(.option), !isSelected { command(.splitOpen) } else { select() }
+        }
         // A middle click closes the tab, as in Safari.
         .background { MiddleClickMonitor(action: close) }
         .onHover { hovering = $0 }

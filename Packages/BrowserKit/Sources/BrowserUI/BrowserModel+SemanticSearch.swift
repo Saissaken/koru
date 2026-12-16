@@ -6,6 +6,8 @@ extension BrowserModel {
     /// Lines for pages related by meaning, to show under ⌘T's other lines. Slower than the
     /// keyword lines (a model reads the text), so the command bar asks for them a moment later.
     public func relatedSuggestions(for text: String) async -> [CommandSuggestion] {
+        // The recently closed list shows only closed tabs.
+        guard commandBar?.mode != .recentlyClosed else { return [] }
         let session = session
         let found = await session.semantic.search(text)
         guard !found.hits.isEmpty else { return [] }

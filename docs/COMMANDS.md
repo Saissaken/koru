@@ -297,7 +297,8 @@ the docs test read both.
 | `tabs.list` | | Tabs of the active profile as JSON (agents) |
 | `tabs.select` | `id` | Switches to a tab (agents) |
 | `tabs.close` | `id?` | Closes a tab, the current one by default |
-| `tabs.reopen` | | Reopens the last closed tab |
+| `tabs.reopen` | `id?` | Reopens a closed tab from `tabs.recentlyClosed`, the last one by default (⇧⌘T) |
+| `tabs.recentlyClosed` | | Opens ⌘T on the tabs closed recently, to search and reopen one; agents get them as JSON |
 | `tabs.next` | | Next tab in the sidebar (⌥⌘↓, ⇧⌘]) |
 | `tabs.previous` | | Previous tab in the sidebar (⌥⌘↑, ⇧⌘[) |
 | `tabs.copyLink` | `id?` | Copies a tab's address, the current one by default (⇧⌘C), with a "Link Copied" confirmation |
@@ -332,6 +333,7 @@ the docs test read both.
 | `privacy.clearWebsiteData` | `site?` | Clears cookies, storage and cache of the profile, or of one site (you only) |
 | `sidebar.toggle` | | Shows or hides the sidebar |
 | `sidebar.switchSide` | | Moves the sidebar left or right |
+| `sidebar.setWidth` | `width?` | Sets the sidebar's width, 200–420 points; without a width, back to 240 (or drag its edge; double-click it to reset) |
 | `split.open` | `id?` | Shows the current tab beside another (the last used by default) |
 | `split.close` | | Back to one tab |
 | `split.swap` | | Swaps the two sides |
@@ -458,6 +460,7 @@ the docs test read both.
 | `page.findNext` | | Next match of the find bar (⌘G) |
 | `page.findPrevious` | | Previous match of the find bar (⌘⇧G) |
 | `page.print` | | Prints the current page (⌘P, you only) |
+| `page.share` | | The share menu for the page's address: Mail, Messages, AirDrop, Notes… (File › Share…, you only) |
 | `page.savePDF` | `path?`, `id?` | Saves the page as a PDF; without a path, a save panel. Agents write inside Downloads only, and never replace a file |
 | `private.open` | | ⌘⇧N: the window turns private; nothing is saved and agents can't see it (you only) |
 | `private.close` | | Leaves private browsing and discards its tabs, cookies and site data (you only) |
