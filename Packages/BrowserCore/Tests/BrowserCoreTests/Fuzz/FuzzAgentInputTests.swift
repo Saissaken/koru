@@ -120,7 +120,9 @@ extension FuzzTests {
                     let answer = try? JSONDecoder().decode(JSONValue.self, from: reply)
                     check.require(answer?["jsonrpc"] == .string("2.0"), "the reply isn't JSON-RPC: \(String(decoding: reply.prefix(200), as: UTF8.self).debugDescription)")
                     check.require((answer?["result"] == nil) != (answer?["error"] == nil), "a reply needs exactly one of result and error")
-                    if let id = sent?["id"], id != .null, sent?["method"]?.stringValue != nil {
+                    // A message nested past MCPServer.maxNesting is refused before it is read, id included.
+                    if let id = sent?["id"], id != .null, sent?["method"]?.stringValue != nil,
+                       MCPServer.nestsAtMost(MCPServer.maxNesting, data) {
                         check.require(answer?["id"] == id, "id \(id) came back as \(String(describing: answer?["id"]))")
                     }
                 case .run(let invocation, let id):
