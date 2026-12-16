@@ -1,0 +1,1 @@
+- New: Crash reports stay on your Mac. ⌘T Report a Crash opens one as a GitHub issue for you to read and send.
