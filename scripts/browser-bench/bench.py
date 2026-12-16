@@ -1,0 +1,618 @@
+#!/usr/bin/env python3
+"""Koru against other Mac browsers: Speedometer 3.1, JetStream 3, MotionMark 1.3, memory with 40
+tabs and an energy proxy. See docs/BENCHMARKS.md.
+
+    bench.py fetch  --suites DIR                  clone the three suites at their release branches
+    bench.py run    --suites DIR --output FILE    run every browser, one after another (macOS)
+    bench.py render FILE                          update docs/BENCHMARKS.md and the web page
+    bench.py serve  --suites DIR                  serve the suites to try one by hand
+    bench.py battery --browser ID --minutes 60    log battery drain while a browser plays video
+
+The suites are served unmodified from 127.0.0.1, so the network adds no noise and every browser
+runs the same files. A small script (reporter.js) is added to each start page: it presses Start
+where a suite needs it and posts the final score back here. Browsers are started with `open`,
+the way a person starts them, with a fresh profile where the browser allows one. No WebDriver:
+automation modes change how some browsers run.
+
+Standard library only. Python 3.9 or later.
+"""
+import argparse
+import datetime
+import http.server
+import json
+import os
+import pathlib
+import platform
+import plistlib
+import queue
+import re
+import shutil
+import signal
+import statistics
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+import urllib.parse
+
+HERE = pathlib.Path(__file__).resolve().parent
+ROOT = HERE.parent.parent
+
+SUITES = {
+    "speedometer": {
+        "title": "Speedometer 3.1",
+        "repo": "https://github.com/WebKit/Speedometer.git",
+        "branch": "release/3.1",
+        "root": "",
+        "entry": "index.html?startAutomatically",
+        "quick": "&iterationCount=1",
+        "timeout": 30 * 60,
+        "better": "higher",
+    },
+    "jetstream": {
+        "title": "JetStream 3",
+        "repo": "https://github.com/WebKit/JetStream.git",
+        "branch": "JetStream3.0",
+        "root": "",
+        "entry": "index.html?startAutomatically=true",
+        "quick": "&testIterationCount=2&testWorstCaseCount=1",
+        "timeout": 40 * 60,
+        "better": "higher",
+        # JetStream's own server sends these; some workloads need SharedArrayBuffer.
+        "headers": {"Cross-Origin-Opener-Policy": "same-origin", "Cross-Origin-Embedder-Policy": "require-corp"},
+    },
+    "motionmark": {
+        "title": "MotionMark 1.3.1",
+        "repo": "https://github.com/WebKit/MotionMark.git",
+        "branch": "motionmark-release-1.3.1",
+        "root": "MotionMark",
+        "entry": "index.html",
+        "quick": "",
+        "timeout": 30 * 60,
+        "better": "higher",
+    },
+}
+
+CHROMIUM_ARGS = ["--user-data-dir={profile}", "--no-first-run", "--no-default-browser-check",
+                 "--disable-search-engine-choice-screen"]
+
+# Zen is Firefox: a fresh profile that skips the welcome screens. Nothing that changes speed.
+GECKO_PREFS = """
+user_pref("browser.shell.checkDefaultBrowser", false);
+user_pref("browser.aboutwelcome.enabled", false);
+user_pref("browser.startup.homepage_override.mstone", "ignore");
+user_pref("datareporting.policy.dataSubmissionPolicyBypassNotification", true);
+user_pref("zen.welcome-screen.seen", true);
+user_pref("app.update.auto", false);
+"""
+
+BROWSERS = {
+    "koru": {"name": "Koru", "app": "/Applications/Koru.app", "engine": "WebKit", "webkit": True, "fresh": "container"},
+    "safari": {"name": "Safari", "app": "/Applications/Safari.app", "engine": "WebKit", "webkit": True,
+               "extra": r"Safari"},
+    "chrome": {"name": "Chrome", "app": "/Applications/Google Chrome.app", "engine": "Blink", "args": CHROMIUM_ARGS,
+               "cask": "google-chrome"},
+    "zen": {"name": "Zen", "app": "/Applications/Zen.app", "engine": "Gecko", "args": ["-profile", "{profile}"],
+            "prefs": GECKO_PREFS, "cask": "zen"},
+    "dia": {"name": "Dia", "app": "/Applications/Dia.app", "engine": "Blink", "args": CHROMIUM_ARGS,
+            "cask": "thebrowsercompany-dia"},
+}
+
+TABS = 40
+SETTLE_SECONDS = 60        # after the last tab opens, before memory is read
+ENERGY_SECONDS = 120       # idle with every tab open, for the energy proxy
+TAB_GAP_SECONDS = 2
+
+
+def say(message):
+    print(message, flush=True)
+
+
+# MARK: Serving the suites
+
+class Server:
+    """Serves the suites, adds reporter.js to each start page and collects the posted results."""
+
+    def __init__(self, suites_dir):
+        self.suites_dir = pathlib.Path(suites_dir)
+        self.results = queue.Queue()
+        reporter = (HERE / "reporter.js").read_bytes()
+        server = self
+
+        class Handler(http.server.SimpleHTTPRequestHandler):
+            extensions_map = {**http.server.SimpleHTTPRequestHandler.extensions_map,
+                              ".js": "text/javascript", ".mjs": "text/javascript", ".wasm": "application/wasm",
+                              ".json": "application/json", ".svg": "image/svg+xml"}
+
+            def log_message(self, *args):
+                pass
+
+            def suite(self):
+                name = self.path.lstrip("/").split("/", 1)[0]
+                return name if name in SUITES else None
+
+            def translate_path(self, path):
+                name = self.suite()
+                if not name:
+                    return str(server.suites_dir / "missing")
+                rest = urllib.parse.unquote(path.split("?", 1)[0].split("#", 1)[0]).lstrip("/").split("/", 1)
+                relative = rest[1] if len(rest) > 1 else ""
+                base = (server.suites_dir / name / SUITES[name]["root"]).resolve()
+                target = (base / relative).resolve()
+                if base != target and base not in target.parents:
+                    return str(base / "missing")
+                return str(target)
+
+            def end_headers(self):
+                name = self.suite()
+                for key, value in (SUITES[name].get("headers", {}) if name else {}).items():
+                    self.send_header(key, value)
+                self.send_header("Cache-Control", "no-store")
+                super().end_headers()
+
+            def do_GET(self):
+                path = self.path.split("?", 1)[0]
+                if path == "/__koru-bench/reporter.js":
+                    return self.reply(200, "text/javascript", reporter)
+                name = self.suite()
+                if name and path.rstrip("/") in (f"/{name}", f"/{name}/index.html"):
+                    page = pathlib.Path(self.translate_path(f"/{name}/index.html")).read_text(encoding="utf-8")
+                    tag = f'<script src="/__koru-bench/reporter.js" data-suite="{name}"></script>'
+                    page = page.replace("</body>", tag + "</body>", 1) if "</body>" in page else page + tag
+                    return self.reply(200, "text/html; charset=utf-8", page.encode())
+                return super().do_GET()
+
+            def do_POST(self):
+                if self.path != "/__koru-bench/result":
+                    return self.reply(404, "text/plain", b"")
+                body = self.rfile.read(int(self.headers.get("Content-Length", 0)))
+                try:
+                    server.results.put(json.loads(body))
+                except ValueError:
+                    pass
+                return self.reply(204, "text/plain", b"")
+
+            def reply(self, code, kind, data):
+                self.send_response(code)
+                self.send_header("Content-Type", kind)
+                self.send_header("Content-Length", str(len(data)))
+                self.end_headers()
+                if data:
+                    self.wfile.write(data)
+
+        self.httpd = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        self.port = self.httpd.server_address[1]
+        threading.Thread(target=self.httpd.serve_forever, daemon=True).start()
+
+    def url(self, suite, quick=False):
+        spec = SUITES[suite]
+        return f"http://127.0.0.1:{self.port}/{suite}/{spec['entry']}{spec['quick'] if quick else ''}"
+
+    def wait(self, suite, timeout):
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline:
+            try:
+                result = self.results.get(timeout=5)
+            except queue.Empty:
+                continue
+            if result.get("suite") == suite:
+                return result
+        return {"error": f"no result after {timeout // 60} minutes"}
+
+    def drain(self):
+        while not self.results.empty():
+            self.results.get_nowait()
+
+    def stop(self):
+        self.httpd.shutdown()
+
+
+# MARK: Browsers
+
+def processes():
+    """pid → executable path, for every process."""
+    out = subprocess.run(["ps", "-axo", "pid=,comm="], capture_output=True, text=True).stdout
+    table = {}
+    for line in out.splitlines():
+        pid, _, command = line.strip().partition(" ")
+        if pid.isdigit():
+            table[int(pid)] = command.strip()
+    return table
+
+
+class Browser:
+    def __init__(self, browser_id, app=None):
+        self.id = browser_id
+        self.spec = BROWSERS[browser_id]
+        self.app = app or self.spec["app"]
+        self.before = set()
+        self.profile = None
+
+    @property
+    def name(self):
+        return self.spec["name"]
+
+    def info(self):
+        plist_path = pathlib.Path(self.app) / "Contents/Info.plist"
+        try:
+            with plist_path.open("rb") as f:
+                plist = plistlib.load(f)
+        except OSError:
+            return {}
+        return {"version": plist.get("CFBundleShortVersionString", ""), "build": plist.get("CFBundleVersion", ""),
+                "bundleId": plist.get("CFBundleIdentifier", "")}
+
+    def installed(self):
+        return pathlib.Path(self.app).exists()
+
+    @property
+    def bundle(self):
+        # Matched by bundle name: /Applications/Safari.app runs from a cryptex under another path.
+        return "/" + pathlib.Path(self.app).name + "/"
+
+    def is_main(self, command):
+        return self.bundle + "Contents/MacOS/" in command
+
+    def owns(self, command):
+        if self.bundle in command:
+            return True
+        if self.spec.get("webkit") and "com.apple.WebKit." in command:
+            return True
+        extra = self.spec.get("extra")
+        return bool(extra and re.search(extra, command))
+
+    def pids(self):
+        """Processes started since launch that belong to this browser, its helpers and its WebKit processes."""
+        return [pid for pid, command in processes().items() if pid not in self.before and self.owns(command)]
+
+    def fresh_state(self):
+        if self.spec.get("fresh") == "container":
+            bundle = self.info().get("bundleId")
+            if bundle:
+                shutil.rmtree(pathlib.Path.home() / "Library/Containers" / bundle, ignore_errors=True)
+                shutil.rmtree(pathlib.Path.home() / "Library/Application Support" / bundle, ignore_errors=True)
+        self.profile = tempfile.mkdtemp(prefix=f"koru-bench-{self.id}-")
+        if self.spec.get("prefs"):
+            pathlib.Path(self.profile, "user.js").write_text(self.spec["prefs"])
+
+    def launch(self, url):
+        self.quit()
+        self.fresh_state()
+        self.before = set(processes())
+        args = [a.format(profile=self.profile) for a in self.spec.get("args", [])]
+        if args:
+            command = ["open", "-n", "-a", self.app, "--args", *args, url]
+        else:
+            # Ignore saved windows, so a relaunch never reopens the last run's page.
+            command = ["open", "-a", self.app, url, "--args", "-ApplePersistenceIgnoreState", "YES"]
+        subprocess.run(command, check=True)
+
+    def open(self, url):
+        """Opens another tab in the running browser, the way clicking a link in another app does."""
+        subprocess.run(["open", "-a", self.app, url], check=False)
+
+    def quit(self):
+        main = [pid for pid, command in processes().items() if self.is_main(command)]
+        for sig in (signal.SIGTERM, signal.SIGKILL):
+            for pid in main:
+                try:
+                    os.kill(pid, sig)
+                except ProcessLookupError:
+                    pass
+            for _ in range(20):
+                if not any(self.is_main(command) for command in processes().values()):
+                    break
+                time.sleep(0.5)
+        if self.profile:
+            shutil.rmtree(self.profile, ignore_errors=True)
+            self.profile = None
+        time.sleep(2)
+
+
+# MARK: Memory and energy
+
+def parse_megabytes(text):
+    match = re.match(r"([\d.]+)([BKMGT])", text)
+    if not match:
+        return 0.0
+    scale = {"B": 1 / 1048576, "K": 1 / 1024, "M": 1, "G": 1024, "T": 1048576}[match.group(2)]
+    return float(match.group(1)) * scale
+
+
+def top_samples(pids, samples, interval):
+    """Per sample: (memory in MB, energy impact) summed over pids, from `top`, which reports the
+    same footprint and energy impact as Activity Monitor."""
+    if not pids:
+        return []
+    command = ["top", "-l", str(samples), "-s", str(interval), "-stats", "pid,mem,power"]
+    out = subprocess.run(command, capture_output=True, text=True).stdout
+    wanted = set(pids)
+    blocks, current = [], None
+    for line in out.splitlines():
+        fields = line.split()
+        if fields[:1] == ["PID"]:
+            current = [0.0, 0.0]
+            blocks.append(current)
+        elif current is not None and len(fields) >= 3 and fields[0].isdigit() and int(fields[0]) in wanted:
+            current[0] += parse_megabytes(fields[1])
+            try:
+                current[1] += float(fields[2])
+            except ValueError:
+                pass
+    return blocks
+
+
+def cpu_seconds(pids):
+    if not pids:
+        return 0.0
+    out = subprocess.run(["ps", "-o", "time=", "-p", ",".join(map(str, pids))], capture_output=True, text=True).stdout
+    total = 0.0
+    for value in out.split():
+        parts = [float(p) for p in value.split(":")]
+        while len(parts) < 3:
+            parts.insert(0, 0.0)
+        total += parts[0] * 3600 + parts[1] * 60 + parts[2]
+    return total
+
+
+def measure_tabs(browser, urls, settle, energy):
+    browser.launch(urls[0])
+    time.sleep(5)
+    for url in urls[1:]:
+        browser.open(url)
+        time.sleep(TAB_GAP_SECONDS)
+    time.sleep(settle)
+    pids = browser.pids()
+    memory = [block[0] for block in top_samples(pids, 3, 5)]
+    start_cpu = cpu_seconds(pids)
+    samples = top_samples(pids, max(2, energy // 10 + 1), 10)[1:]   # the first sample has no energy yet
+    cpu = cpu_seconds(browser.pids()) - start_cpu
+    browser.quit()
+    if not memory:
+        return {"error": "no processes found"}, {"error": "no processes found"}
+    total = statistics.median(memory)
+    return ({"tabs": len(urls), "totalMB": round(total), "perTabMB": round(total / len(urls), 1),
+             "processes": len(pids)},
+            {"seconds": energy, "energyImpact": round(statistics.mean(s[1] for s in samples), 1) if samples else None,
+             "cpuSeconds": round(cpu, 1)})
+
+
+# MARK: Commands
+
+def git(*args, cwd=None):
+    return subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True, check=True).stdout.strip()
+
+
+def fetch(args):
+    suites = pathlib.Path(args.suites)
+    suites.mkdir(parents=True, exist_ok=True)
+    for name, spec in SUITES.items():
+        target = suites / name
+        if not target.exists():
+            say(f"Cloning {spec['title']} ({spec['branch']})")
+            git("clone", "--depth", "1", "--branch", spec["branch"], spec["repo"], str(target))
+        package = target / "package.json"
+        if package.exists() and '"decompress"' in package.read_text():
+            # JetStream ships some files compressed; its own test runner expands them first.
+            subprocess.run(["npm", "install", "--no-audit", "--no-fund"], cwd=target, check=False)
+            subprocess.run(["npm", "run", "decompress"], cwd=target, check=False)
+
+
+def machine():
+    def sysctl(key):
+        return subprocess.run(["sysctl", "-n", key], capture_output=True, text=True).stdout.strip()
+
+    info = {"os": platform.platform()}
+    if sys.platform == "darwin":
+        version = subprocess.run(["sw_vers", "-productVersion"], capture_output=True, text=True).stdout.strip()
+        memory = sysctl("hw.memsize")
+        info = {"os": f"macOS {version}", "cpu": sysctl("machdep.cpu.brand_string"), "cores": sysctl("hw.ncpu"),
+                "memoryGB": round(int(memory) / 2**30) if memory.isdigit() else None,
+                "model": sysctl("hw.model")}
+    if os.environ.get("GITHUB_ACTIONS"):
+        info["where"] = f"GitHub Actions {os.environ.get('RUNNER_OS', '')} runner ({os.environ.get('ImageOS', '')})".strip()
+    return info
+
+
+def run(args):
+    suites_dir = pathlib.Path(args.suites)
+    chosen = [b.strip() for b in args.browsers.split(",") if b.strip()]
+    urls = [line.strip() for line in (HERE / "tabs.txt").read_text().splitlines()
+            if line.strip() and not line.startswith("#")][: args.tabs]
+    server = Server(suites_dir)
+    report = {
+        "date": datetime.datetime.now(datetime.timezone.utc).replace(microsecond=0).isoformat(),
+        "quick": args.quick,
+        "machine": machine(),
+        "suites": {name: {"title": spec["title"], "branch": spec["branch"],
+                          "commit": git("rev-parse", "--short", "HEAD", cwd=suites_dir / name)
+                          if (suites_dir / name / ".git").exists() else ""}
+                   for name, spec in SUITES.items()},
+        "tabs": len(urls),
+        "browsers": [],
+    }
+    tests = [t for t in args.tests.split(",") if t]
+    for browser_id in chosen:
+        browser = Browser(browser_id, args.koru_app if browser_id == "koru" else None)
+        entry = {"id": browser_id, "name": browser.name, "engine": browser.spec["engine"], **browser.info(),
+                 "results": {}}
+        report["browsers"].append(entry)
+        if not browser.installed():
+            entry["error"] = "not installed"
+            say(f"{browser.name}: not installed, skipped")
+            continue
+        for suite in [t for t in tests if t in SUITES]:
+            say(f"{browser.name}: {SUITES[suite]['title']}")
+            server.drain()
+            try:
+                browser.launch(server.url(suite, args.quick))
+                result = server.wait(suite, SUITES[suite]["timeout"] // (3 if args.quick else 1))
+            except subprocess.CalledProcessError as error:
+                result = {"error": f"couldn't start: {error}"}
+            browser.quit()
+            result.pop("suite", None)
+            entry["results"][suite] = result
+            say(f"  {result.get('score', result.get('error'))}")
+            write(report, args.output)
+        if "memory" in tests:
+            say(f"{browser.name}: {len(urls)} tabs")
+            memory, energy = measure_tabs(browser, urls, args.settle, args.energy)
+            entry["results"]["memory"], entry["results"]["energy"] = memory, energy
+            say(f"  {memory.get('totalMB', memory.get('error'))} MB, energy impact {energy.get('energyImpact')}")
+            write(report, args.output)
+    server.stop()
+    write(report, args.output)
+
+
+def write(report, path):
+    pathlib.Path(path).write_text(json.dumps(report, indent=2) + "\n")
+
+
+def serve(args):
+    server = Server(args.suites)
+    for name in SUITES:
+        say(f"{SUITES[name]['title']}: {server.url(name)}")
+    say("Open one in any browser. Scores print here as they finish. Ctrl-C to stop.")
+    try:
+        while True:
+            say(json.dumps(server.results.get()))
+    except KeyboardInterrupt:
+        server.stop()
+
+
+def battery(args):
+    """Manual battery test: unplug the Mac, then run this for each browser on the same video."""
+    def level():
+        out = subprocess.run(["pmset", "-g", "batt"], capture_output=True, text=True).stdout
+        match = re.search(r"(\d+)%", out)
+        return (int(match.group(1)) if match else None), "AC Power" in out
+
+    start, plugged = level()
+    if start is None:
+        sys.exit("No battery found.")
+    if plugged:
+        sys.exit("Unplug the power adapter first.")
+    browser = Browser(args.browser, args.app)
+    browser.launch(args.url)
+    say(f"{browser.name}: {start}% at start. Keep the window in front, screen brightness fixed.")
+    log = []
+    for minute in range(1, args.minutes + 1):
+        time.sleep(60)
+        percent, _ = level()
+        log.append(percent)
+        say(f"  {minute} min: {percent}%")
+    browser.quit()
+    used = start - (log[-1] if log else start)
+    say(f"{browser.name}: used {used}% in {args.minutes} minutes ({used * 60 / args.minutes:.1f}% an hour).")
+
+
+# MARK: Rendering
+
+DOC_START = "<!-- results:start -->"
+DOC_END = "<!-- results:end -->"
+
+COLUMNS = [
+    ("speedometer", "Speedometer 3.1", "higher", lambda r: r.get("score"), "{:.1f}"),
+    ("jetstream", "JetStream 3", "higher", lambda r: r.get("score"), "{:.1f}"),
+    ("motionmark", "MotionMark 1.3.1", "higher", lambda r: r.get("score"), "{:.0f}"),
+    ("memory", "Memory, 40 tabs", "lower", lambda r: r.get("totalMB"), "{:,.0f} MB"),
+    ("energy", "Energy impact, idle", "lower", lambda r: r.get("energyImpact"), "{:.1f}"),
+]
+
+
+def table(report):
+    browsers = report["browsers"]
+    best = {}
+    for key, _, better, value, _ in COLUMNS:
+        values = [value(b["results"].get(key, {})) for b in browsers]
+        values = [v for v in values if isinstance(v, (int, float))]
+        if values:
+            best[key] = max(values) if better == "higher" else min(values)
+    header = "| Browser | " + " | ".join(f"{title} {'↑' if better == 'higher' else '↓'}"
+                                         for _, title, better, _, _ in COLUMNS) + " |"
+    lines = [header, "|---|" + "---:|" * len(COLUMNS)]
+    notes = []
+    for b in browsers:
+        if b.get("error"):
+            notes.append(f"{b['name']}: {b['error']}")
+        version = b.get("version", "")
+        if b["id"] == "koru" and b.get("build"):
+            version = b["build"]
+        cells = []
+        for key, _, _, value, fmt in COLUMNS:
+            result = b["results"].get(key, {})
+            number = value(result)
+            if isinstance(number, (int, float)):
+                text = fmt.format(number)
+                cells.append(f"**{text}**" if number == best.get(key) and len(browsers) > 1 else text)
+            else:
+                if not b.get("error"):
+                    notes.append(f"{b['name']}, {key}: {result.get('error') or 'not run'}")
+                cells.append("—")
+        lines.append(f"| {b['name']} {version} ({b['engine']}) | " + " | ".join(cells) + " |")
+    return lines, notes
+
+
+def render(args):
+    report = json.loads(pathlib.Path(args.results).read_text())
+    lines, notes = table(report)
+    m = report.get("machine", {})
+    where = ", ".join(str(x) for x in [m.get("where"), m.get("os"), m.get("cpu"),
+                                       f"{m['cores']} cores" if m.get("cores") else None,
+                                       f"{m['memoryGB']} GB" if m.get("memoryGB") else None] if x)
+    block = [DOC_START, "", f"Last run: {report['date'][:10]} on {where}."
+             + (" Quick run (fewer iterations): not for comparison." if report.get("quick") else ""), ""]
+    block += lines + [""]
+    if notes:
+        block += ["Not measured:", ""] + [f"- {n}" for n in notes] + [""]
+    suites = report.get("suites", {})
+    block.append("Suites: " + ", ".join(f"{s['title']} (`{s['branch']}` {s['commit']})" for s in suites.values()) + ".")
+    block += ["", DOC_END]
+    doc = pathlib.Path(args.doc)
+    text = doc.read_text()
+    start, end = text.index(DOC_START), text.index(DOC_END) + len(DOC_END)
+    doc.write_text(text[:start] + "\n".join(block) + text[end:])
+    site = pathlib.Path(args.site)
+    site.parent.mkdir(parents=True, exist_ok=True)
+    write(report, site)
+    say("\n".join(lines))
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = parser.add_subparsers(dest="command", required=True)
+    p = sub.add_parser("fetch")
+    p.add_argument("--suites", required=True)
+    p.set_defaults(func=fetch)
+    p = sub.add_parser("run")
+    p.add_argument("--suites", required=True)
+    p.add_argument("--output", required=True)
+    p.add_argument("--browsers", default=",".join(BROWSERS))
+    p.add_argument("--tests", default="speedometer,jetstream,motionmark,memory")
+    p.add_argument("--koru-app", default=None, help="path to Koru.app (default /Applications/Koru.app)")
+    p.add_argument("--quick", action="store_true", help="fewer iterations, to check the setup")
+    p.add_argument("--tabs", type=int, default=TABS)
+    p.add_argument("--settle", type=int, default=SETTLE_SECONDS)
+    p.add_argument("--energy", type=int, default=ENERGY_SECONDS)
+    p.set_defaults(func=run)
+    p = sub.add_parser("render")
+    p.add_argument("results")
+    p.add_argument("--doc", default=str(ROOT / "docs/BENCHMARKS.md"))
+    p.add_argument("--site", default=str(ROOT / "site/benchmarks/results.json"))
+    p.set_defaults(func=render)
+    p = sub.add_parser("serve")
+    p.add_argument("--suites", required=True)
+    p.set_defaults(func=serve)
+    p = sub.add_parser("battery")
+    p.add_argument("--browser", required=True, choices=list(BROWSERS))
+    p.add_argument("--app", default=None)
+    p.add_argument("--minutes", type=int, default=60)
+    p.add_argument("--url", default="https://www.youtube.com/watch?v=aqz-KE-bpKQ")
+    p.set_defaults(func=battery)
+    args = parser.parse_args()
+    args.func(args)
+
+
+if __name__ == "__main__":
+    main()

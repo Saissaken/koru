@@ -4,7 +4,8 @@ Koru has to feel instant. This file lists the flows people use most, the metric 
 budget it must meet, and how every pull request measures them. To make Koru faster, pick a
 metric here, change the code, run the benchmark again, and repeat.
 
-See also: [ARCHITECTURE.md](ARCHITECTURE.md), [ARCHITECTURE_REVIEW.md](ARCHITECTURE_REVIEW.md).
+See also: [ARCHITECTURE.md](ARCHITECTURE.md), [ARCHITECTURE_REVIEW.md](ARCHITECTURE_REVIEW.md), and
+[BENCHMARKS.md](BENCHMARKS.md) for Koru against other browsers.
 
 ## Flows and metrics
 
