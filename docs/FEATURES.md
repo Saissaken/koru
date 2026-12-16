@@ -192,7 +192,8 @@ Every feature is also a set of [commands](COMMANDS.md).
   you can share or stop sharing; no command returns cookie values. Only cookies are copied: local
   storage and IndexedDB aren't, so a few sites that keep their sign-in there won't carry over.
   The list lives in `SharedSignIns.json`; deleting a profile drops the sites shared from it.
-- Agents can find, click, type into and scroll page elements, and take screenshots, in their
+- Agents can find, click, type into and scroll page elements, press keys (Enter, Tab, arrows,
+  shortcuts like cmd+a), wait for something to show or go away, and take screenshots, in their
   background tabs, without taking focus or moving your view. They reach inside iframes, also
   from other sites (like cookie banners), and inside web components' open shadow roots.
 - Clicks and typing are real input where WebKit takes it, so sites that ignore made-up events

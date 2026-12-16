@@ -77,7 +77,7 @@ public struct MCPServer: Sendable {
     public static func toolName(_ id: CommandID) -> String { id.rawValue.replacingOccurrences(of: ".", with: "_") }
 
     /// Tools that only look, so clients may run them without asking.
-    static let readOnlyTools: Set<CommandID> = [.pageRead, .pageSnapshot, .pageFind, .pageScreenshot, .agentsStatus, .tabsList]
+    static let readOnlyTools: Set<CommandID> = [.pageRead, .pageSnapshot, .pageFind, .pageScreenshot, .pageWait, .agentsStatus, .tabsList]
     /// Tools whose change can't be taken back.
     static let destructiveTools: Set<CommandID> = [.tabsClose, .downloadsCancel, .downloadsClear, .shortcutsSet, .shortcutsRemove, .shortcutsReset]
     /// Tools that reach websites, whose content anyone can write.

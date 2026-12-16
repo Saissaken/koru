@@ -172,7 +172,7 @@ together.
 - Split view: two tabs side by side (`split.open`, `split.close`, `split.swap`, `split.focusOther`).
 - Command bar puts the cursor in the search field when it opens.
 - Page tools for agents: `page.find`, `page.click`, `page.type`, `page.scroll`,
-  `page.screenshot`.
+  `page.screenshot`, `page.wait`, `page.press`.
 - Agent profile: agents work in a profile of their own, apart from yours (`agents.profile`).
 - Downloads to the Downloads folder with a small panel (`downloads.show`, `downloads.list`,
   `downloads.start`, `downloads.open`, `downloads.reveal`, `downloads.cancel`, `downloads.clear`).
