@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Suggest an idea
+    url: https://github.com/Saissaken/koru/discussions/new?category=ideas
+    about: Ideas go to Discussions, where everyone can vote on them.
+  - name: Ask a question or say anything else
+    url: https://github.com/Saissaken/koru/discussions/new?category=general
+    about: Questions, thanks and everything that isn't a bug.
+  - name: Report a security problem
+    url: https://github.com/Saissaken/koru/security/advisories/new
+    about: Please report vulnerabilities privately. See SECURITY.md.

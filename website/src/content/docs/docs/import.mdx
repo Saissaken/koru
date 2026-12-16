@@ -1,0 +1,44 @@
+---
+title: Import from Arc, Chrome or Safari
+description: Import from other browsers is planned. What you can bring over today, and what import will do.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+<Aside type="caution" title="Not built yet">
+Koru can't read other browsers' data yet. Import from Arc, Chrome and Safari is on the
+[roadmap](/koru/docs/roadmap/#next), with its own command. This page will describe it when
+it ships.
+</Aside>
+
+## What import will do
+
+The plan, from the roadmap:
+
+- Bring over **favorites**, **history** and **cookies**, so you stay signed in to your sites.
+- macOS asks before Koru reads another browser's data. Nothing is read without your answer.
+- It is a command, `import.fromBrowser`, so it works from ⌘T, the command line and agents,
+  like everything else in Koru.
+
+## Moving over today
+
+Until then, a few minutes by hand get you most of the way:
+
+- **Favorites.** Open each site you keep pinned and press ⌘D. Each profile holds up to 12
+  favorites above its tabs; a favorite keeps its own tab, like a pinned tab in Arc.
+  [More on favorites](/koru/docs/features/favorites/).
+- **Spaces and profiles.** Koru has profiles instead of spaces: each has its own cookies,
+  sign-ins, tabs and favorites. Create one with ⌥⇧⌘N, switch with ⌃1–⌃9.
+  [More on profiles](/koru/docs/features/profiles/).
+- **Sites that belong to one profile.** On the site, ⌘T **Always Open Site in Profile**, and
+  its links open there from then on.
+- **Sign-ins.** Sign in again in each profile. Koru keeps every profile's website data apart.
+- **Default browser.** Pick Koru in System Settings › Desktop & Dock › Default web browser.
+- **Keys you are used to.** Koru ships the usual Mac browser keys, and any command can have
+  the keys you like in Settings › Keyboard Shortcuts. [See the defaults](/koru/docs/commands/shortcuts/).
+
+## Between Macs, or between profiles
+
+Koru can already move its own profiles. ⌘T **Export Profile…** saves a profile's name, tabs
+and favorites to a JSON file; **Import Profile…** adds that file as a new profile. Sign-ins and
+cookies never leave the Mac, so you sign in again after an import.
