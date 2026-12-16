@@ -15,6 +15,8 @@ public enum SemanticRanking {
     /// from the macOS benchmark's English and Spanish eval (`SemanticEval`), which tries others.
     public struct Tuning: Equatable, Sendable {
         /// How much a full match of the query's words adds to a page's `zScore`.
+        /// Measured 2026-12-16 with Apple's contextual model: 6 and 3.2 showed 12 of 25 pages and 0 of
+        /// 10 unrelated queries; plain averaged vectors showed 6 of 25.
         public var lexicalWeight: Float
         /// With enough pages: the score (`zScore` plus words) a page needs to show.
         public var minScore: Float
@@ -23,7 +25,7 @@ public enum SemanticRanking {
         /// With few pages: a share of the query's words that shows a page whatever its similarity.
         public var minLexical: Float
 
-        public init(lexicalWeight: Float = 3, minScore: Float = 2.4, maxScoreGap: Float = 1.5, minLexical: Float = 0.6) {
+        public init(lexicalWeight: Float = 6, minScore: Float = 3.2, maxScoreGap: Float = 1.5, minLexical: Float = 0.6) {
             self.lexicalWeight = lexicalWeight
             self.minScore = minScore
             self.maxScoreGap = maxScoreGap

@@ -221,7 +221,7 @@ struct FakeEmbedder: SemanticEmbedder {
         #expect(SemanticRanking.related([hit(movies, 0.2)], indexSize: 5, tabs: []).isEmpty)
         // Large index: it must also stand out.
         #expect(SemanticRanking.related([hit(movies, 0.6, z: 1)], indexSize: 500, tabs: []).isEmpty)
-        #expect(SemanticRanking.related([hit(movies, 0.6, z: 3)], indexSize: 500, tabs: []).count == 1)
+        #expect(SemanticRanking.related([hit(movies, 0.6, z: 4)], indexSize: 500, tabs: []).count == 1)
     }
 
     @Test func farBehindTheBestIsDropped() {
