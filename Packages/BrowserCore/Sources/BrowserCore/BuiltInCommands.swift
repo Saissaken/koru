@@ -14,6 +14,9 @@ extension CommandID {
     public static let tabsEditAddress: CommandID = "tabs.editAddress"
     public static let tabsSelectPosition: CommandID = "tabs.selectPosition"
     public static let tabsMove: CommandID = "tabs.move"
+    public static let tabsDuplicate: CommandID = "tabs.duplicate"
+    public static let tabsCloseOthers: CommandID = "tabs.closeOthers"
+    public static let tabsCloseBelow: CommandID = "tabs.closeBelow"
     // Tab keys
     public static let tabsRecentNext: CommandID = "tabs.recentNext"
     public static let tabsRecentPrevious: CommandID = "tabs.recentPrevious"
@@ -231,7 +234,8 @@ extension CommandCatalog {
               symbol: "arrow.uturn.backward"),
         .init(.tabsNext, title: "Next Tab", summary: "Switches to the tab below.", symbol: "chevron.down", availableToAgents: false),
         .init(.tabsPrevious, title: "Previous Tab", summary: "Switches to the tab above.", symbol: "chevron.up", availableToAgents: false),
-        .init(.tabsCopyLink, title: "Copy Link", summary: "Copies the current page's address.", keywords: ["url", "share"], symbol: "link"),
+        .init(.tabsCopyLink, title: "Copy Link", summary: "Copies a tab's address: the tab id, or the current tab.", keywords: ["url", "share"],
+              arguments: [.init("id", required: false, summary: "The tab id. Default: the current tab.")], symbol: "link"),
         .init(.tabsEditAddress, title: "Edit Address", summary: "Opens the command bar with the current tab's address, to change it.",
               keywords: ["location", "url", "address bar"], symbol: "character.cursor.ibeam", availableToAgents: false),
         .init(.tabsSelectPosition, title: "Switch to Tab by Position", summary: "Switches to the tab at a position in the sidebar, from 1; 9 is the last tab.",
@@ -241,6 +245,15 @@ extension CommandCatalog {
               keywords: ["reorder", "drag", "order"],
               arguments: [.init("id", summary: "The tab id."), .init("index", .integer, summary: "The new position, from 0.")],
               symbol: "arrow.up.arrow.down", showsInCommandBar: false),
+        .init(.tabsDuplicate, title: "Duplicate Tab", summary: "Opens the same page in a new tab right below it: the tab id, or the current tab.",
+              keywords: ["copy", "clone", "again"], arguments: [.init("id", required: false, summary: "The tab id. Default: the current tab.")],
+              symbol: "plus.square.on.square"),
+        .init(.tabsCloseOthers, title: "Close Other Tabs", summary: "Closes every tab in the sidebar's list but this one. Favorites stay; ⌘Z brings the tabs back.",
+              keywords: ["close all", "only this tab", "clean up"], arguments: [.init("id", required: false, summary: "The tab to keep. Default: the current tab.")],
+              symbol: "xmark.square", availableToAgents: false, isDestructive: true),
+        .init(.tabsCloseBelow, title: "Close Tabs Below", summary: "Closes the tabs below this one in the sidebar's list. ⌘Z brings them back.",
+              keywords: ["close all below", "clean up"], arguments: [.init("id", required: false, summary: "The tab id. Default: the current tab.")],
+              symbol: "arrow.down.to.line", availableToAgents: false, isDestructive: true),
         // Tab keys
         .init(.tabsRecentNext, title: "Previous Tab Used",
               summary: "Switches to the tab used before this one. Hold ⌃ and press Tab again to go further back; let go to switch.",
@@ -289,8 +302,8 @@ extension CommandCatalog {
               keywords: ["music", "sound", "audio", "video", "now playing", "speaker", "noise"],
               symbol: "speaker.wave.2", availableToAgents: false),
         // Favorites
-        .init(.favoritesToggle, title: "Add or Remove Favorite", summary: "Adds the current site to favorites, or removes it.",
-              keywords: ["bookmark", "pin", "star"], symbol: "star"),
+        .init(.favoritesToggle, title: "Add or Remove Favorite", summary: "Adds a tab's site to favorites, or removes it: the tab id, or the current tab.",
+              keywords: ["bookmark", "pin", "star"], arguments: [.init("id", required: false, summary: "The tab id. Default: the current tab.")], symbol: "star"),
         .init(.favoritesList, title: "List Favorites", summary: "Lists the favorites of the active profile.", symbol: "star", showsInCommandBar: false),
         .init(.favoritesOpen, title: "Open Favorite", summary: "Opens a favorite by id, or switches to its tab.",
               keywords: ["bookmark"], arguments: [.init("id", summary: "The favorite id.")], symbol: "star.fill"),
