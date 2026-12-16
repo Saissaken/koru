@@ -63,6 +63,10 @@ extension BrowserModel {
             selectAdjacent(1)
         case .tabsPrevious:
             selectAdjacent(-1)
+        case .tabsMove:
+            let id = try tabID(invocation.string("id"))
+            moveTab(id, to: try index(invocation, count: tabs.tabs.count))
+            return try .json(tabInfos(of: session))
         case .tabsCopyLink:
             guard let url = tabs.selected?.url else { throw CommandError.unavailable("No page is open.") }
             NSPasteboard.general.clearContents()
@@ -87,6 +91,13 @@ extension BrowserModel {
                 throw CommandError.invalidValue("favorite id", id ?? "")
             }
             openFavorite(favorite)
+        case .favoritesMove:
+            let id = invocation.string("id")
+            guard let favorite = favorites.first(where: { $0.id.uuidString == id }) else {
+                throw CommandError.invalidValue("favorite id", id ?? "")
+            }
+            moveFavorite(favorite.id, to: try index(invocation, count: favorites.count))
+            return try .json(favorites)
         // History
         case .historySearch:
             let limit = min(max(invocation.integer("limit") ?? 20, 1), 100)
@@ -122,6 +133,13 @@ extension BrowserModel {
             let key = invocation.string("profile") ?? ""
             guard let profile = profiles.find(key) else { throw CommandError.invalidValue("profile", key) }
             switchProfile(to: profile.id)
+        case .profilesMove:
+            let key = invocation.string("profile") ?? ""
+            guard let profile = profiles.profiles.first(where: {
+                $0.id.uuidString == key || $0.name.localizedCaseInsensitiveCompare(key) == .orderedSame
+            }) else { throw CommandError.invalidValue("profile", key) }
+            moveProfile(profile.id, to: try index(invocation, count: profiles.profiles.count))
+            return try .json(profiles.profiles.map { profileInfo($0) })
         case .profilesNew:
             addProfile()
             if let name = invocation.string("name"), !name.isEmpty {
@@ -293,6 +311,13 @@ extension BrowserModel {
             throw CommandError.invalidValue("tab id", raw ?? "")
         }
         return id
+    }
+
+    /// A 0-based position for the move commands, refused when it's outside the list.
+    func index(_ invocation: CommandInvocation, count: Int) throws -> Int {
+        let index = invocation.integer("index") ?? -1
+        guard (0..<count).contains(index) else { throw CommandError.invalidValue("index (0 to \(count - 1))", String(index)) }
+        return index
     }
 
     func requireSelected() throws -> Tab.ID {

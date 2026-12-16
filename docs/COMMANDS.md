@@ -151,6 +151,7 @@ background too.
 | `tabs.next` | | Next tab |
 | `tabs.previous` | | Previous tab |
 | `tabs.copyLink` | | Copies the current address |
+| `tabs.move` | `id`, `index` | Moves a tab to a position in `tabs.list`; in the sidebar, drag it |
 | `page.reload` | | Reloads the page |
 | `page.back` | | Back |
 | `page.forward` | | Forward |
@@ -160,6 +161,7 @@ background too.
 | `favorites.toggle` | | Adds or removes the current site |
 | `favorites.list` | | Favorites as JSON (agents) |
 | `favorites.open` | `id` | Opens a favorite |
+| `favorites.move` | `id`, `index` | Moves a favorite to a position; in the sidebar, drag it |
 | `history.search` | `query?`, `limit?` | Visited pages as JSON, best matches first (agents) |
 | `history.clear` | | Forgets every visited page of the profile (you only) |
 | `sidebar.toggle` | | Shows or hides the sidebar |
@@ -173,6 +175,7 @@ background too.
 | `profiles.new` | `name?` | Creates a profile and switches to it |
 | `profiles.export` | | Saves a backup of the active profile |
 | `profiles.import` | | Adds a profile from a backup |
+| `profiles.move` | `profile`, `index` | Moves a profile to a position; ⌃1…⌃9 follow; in the sidebar, drag it |
 | `sites.setProfile` | `profile`, `site?` | A site (and its subdomains) always opens in a profile; default the current site |
 | `sites.clearProfile` | `site?` | Removes a site's profile rule; default the current site |
 | `sites.list` | | Site → profile rules as JSON (agents) |

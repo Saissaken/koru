@@ -16,9 +16,14 @@ Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) first.
 
 ## Merging
 
-- One merger. Feature PRs don't merge themselves: when CI is green, the release owner merges them
-  one at a time (update the branch from main, wait for green, squash). Many PRs run in parallel;
-  this keeps main green and nobody loses a race.
+- **The merge bot merges.** `.github/workflows/merge-bot.yml` runs after every CI run and every
+  15 minutes. It takes the oldest open PR that isn't stuck, brings it up to date with main, runs
+  CI, and squash-merges it once every check is green (the macOS build too when Mac code changed),
+  then starts the release. One PR at a time, nobody has to be awake. Don't merge by hand.
+- To keep a PR out: mark it draft or add the `hold` label. A PR that conflicts or fails is
+  skipped until its author fixes it; when main changed workflow files the author merges main.
+- **Stuck work** (`stuck-work.yml`, daily): one issue lists PRs open more than two hours,
+  failing or conflicting PRs, and backlog Now rows still Planned with nobody on them.
 - Shared files take lines, not edits: release notes go in `changes/<feature>.md`; add rows to
   `docs/COMMANDS.md` and commands to `BuiltInCommands.swift` inside your own feature's group;
   `docs/BACKLOG.md`'s Now table is updated by the release owner when a PR merges.
