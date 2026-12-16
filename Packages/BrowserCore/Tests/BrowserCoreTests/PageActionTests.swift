@@ -14,7 +14,7 @@ import Testing
     }
 
     @Test func pageToolsAreAgentTools() throws {
-        for id in [CommandID.pageFind, .pageClick, .pageType, .pageScroll, .pageScreenshot] {
+        for id in [CommandID.pageRead, .pageSnapshot, .pageFind, .pageClick, .pageType, .pageScroll, .pageScreenshot] {
             let descriptor = try #require(CommandCatalog().descriptor(id))
             #expect(descriptor.availableToAgents)
             #expect(!descriptor.showsInCommandBar)
@@ -99,6 +99,7 @@ import Testing
 
     @Test func otherCommandsAreNotPageActions() throws {
         #expect(try PageAction(CommandInvocation(.pageRead)) == nil)
+        #expect(try PageAction(CommandInvocation(.pageSnapshot)) == nil)
         #expect(try PageAction(CommandInvocation(.pageScreenshot)) == nil)
     }
 
@@ -135,7 +136,9 @@ import Testing
         let tool = MCPServer().tool(try #require(CommandCatalog().descriptor(.pageScreenshot)))
         #expect(tool["annotations"]?["readOnlyHint"] == .bool(true))
         let click = MCPServer().tool(try #require(CommandCatalog().descriptor(.pageClick)))
-        #expect(click["annotations"] == nil)
+        #expect(click["annotations"]?["readOnlyHint"] == .bool(false))
+        #expect(click["annotations"]?["destructiveHint"] == .bool(false))
+        #expect(click["annotations"]?["openWorldHint"] == .bool(true))
     }
 
     @Test func commandLineNamesScreenshotFiles() {

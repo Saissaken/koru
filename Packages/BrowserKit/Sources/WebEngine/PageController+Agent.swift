@@ -67,14 +67,14 @@ extension PageController {
 
     /// Every frame's answer to one input, by frame number. A frame reached twice answers once;
     /// frames that don't answer within a few seconds are left out.
-    func everyFrame(_ input: String) async -> [Int: JSONValue] {
+    func everyFrame(_ input: String, mainTimeout: Duration = .seconds(15)) async -> [Int: JSONValue] {
         let numbers = [0] + agentFrames.map(\.number)
         var answers: [Int: JSONValue] = [:]
         // Main-actor tasks instead of a task group: they still run side by side (each waits on
         // WebKit), and the region isolation checker can't follow `addTask` closures here.
         let tasks = numbers.map { number in
             Task { @MainActor in
-                let raw = try? await self.runStep(input, in: number, timeout: number == 0 ? .seconds(15) : .seconds(3))
+                let raw = try? await self.runStep(input, in: number, timeout: number == 0 ? mainTimeout : .seconds(3))
                 return raw.flatMap(PageAction.answer)
             }
         }
@@ -160,7 +160,59 @@ extension PageController {
             return try await type(action, text: text, target: target, submit: submit, trusted: trusted)
         case .scroll(let direction, _, let target):
             return try await scroll(action, direction: direction, target: target)
+        case .press(_, let target):
+            // Events made in the page, in whichever frame holds the target or the focus.
+            let spot: Spot
+            if let target { spot = try await locate(target) } else { spot = await focusedSpot() }
+            let details = try await step(action.input(element: spot.element), at: spot)
+            return await finished(details, at: spot)
         }
+    }
+
+    /// Asks the page every `PageWait.interval` until the wait is met or its time is up. Words and
+    /// elements count in every frame, while the page loads too; settling needs the page loaded.
+    public func wait(for wait: PageWait) async throws -> [String: JSONValue] {
+        let clock = ContinuousClock()
+        let start = clock.now
+        let deadline = start + wait.timeout
+        let waited = { () -> JSONValue in
+            let d = clock.now - start
+            let seconds = Double(d.components.seconds) + Double(d.components.attoseconds) / 1e18
+            return .number((seconds * 10).rounded() / 10)
+        }
+        while true {
+            if wait.isSettle {
+                if !state.isLoading, state.url != nil,
+                   let raw = try? await runStep(wait.probeInput, in: 0, timeout: .seconds(3)),
+                   PageWait.isSettled(PageAction.answer(raw)) {
+                    return ["settled": .bool(true), "waited": waited()]
+                }
+            } else {
+                let answers = await everyFrame(wait.probeInput, mainTimeout: .seconds(3))
+                do {
+                    let merged = try PageFrames.mergeFind(answers, limit: 1)
+                    if wait.isMet(byFind: merged) {
+                        var details: [String: JSONValue] = ["waited": waited()]
+                        if wait.gone {
+                            details["gone"] = .bool(true)
+                        } else if case .array(let elements)? = merged["elements"], let first = elements.first {
+                            details["found"] = first
+                        }
+                        return details
+                    }
+                } catch CommandError.unavailable(let reason) where reason.contains("CSS selector") {
+                    throw CommandError.unavailable(reason)
+                } catch {
+                    // The page is between documents; look again.
+                }
+            }
+            guard clock.now + PageWait.interval < deadline else { break }
+            try await Task.sleep(for: PageWait.interval)
+        }
+        if wait.isSettle, !state.isLoading {
+            return ["settled": .bool(false), "waited": waited(), "note": .string("The page has loaded but keeps changing.")]
+        }
+        throw CommandError.unavailable(wait.timedOut(after: Int(wait.timeout.components.seconds)))
     }
 
     /// A real click when the element is what's on top at its middle, else events made in the page.
