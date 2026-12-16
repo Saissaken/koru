@@ -49,6 +49,8 @@ Every feature is also a set of [commands](COMMANDS.md).
   web view and reload when you come back. Tabs playing media or using the camera, microphone or
   screen are kept awake. Sleeping tabs look dimmed in the sidebar.
 - ⌘W closes, ⌘⇧T reopens, ⌃Tab and ⌘1–⌘9 switch.
+- Each tab keeps its back and forward history across restarts, naps and ⌘⇧T, in the
+  profile's `TabHistory.json` (WebKit's own saved state, at most 512 KB a tab).
 
 ## Split view
 
@@ -167,6 +169,20 @@ Every feature is also a set of [commands](COMMANDS.md).
 - They work while the site's tab is open, even in the background. Push messages with the tab closed
   need service worker push, which WebKit doesn't offer to other apps. See [FEATURE_GAPS.md](FEATURE_GAPS.md).
 - The first site you allow makes macOS ask once whether Koru may show notifications.
+
+## Web compatibility
+
+- Koru presents as the Safari of this Mac (read from Safari, else from the macOS version), so
+  sites don't call it outdated. Details in [WEB-COMPATIBILITY.md](WEB-COMPATIBILITY.md).
+- Settings › General › Browser identity, `userAgent.set` and `userAgent.setForSite` present as
+  the latest Chrome, Firefox or Edge, everywhere or on one site (and its subdomains). The version is
+  worked out from the release calendar, offline. The page reloads to pick it up.
+- When a page can't load, Koru shows a native error page (offline, site not found, can't
+  connect, timed out, invalid certificate, redirect loop, an empty error from the server)
+  with Try Again. Offline pages retry by themselves when the Mac is back online.
+- A page whose web process crashes reloads by itself; if it crashes 3 times in 10 minutes, Koru
+  stops and says so. A tab in the background whose process ends goes to sleep instead and reloads
+  when opened, so heavy sites aren't asked for the page again and again. Links to other apps (mailto:, zoommtg:...) open those apps.
 
 ## Privacy and security
 

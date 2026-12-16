@@ -183,6 +183,9 @@ extension BrowserModel {
         // App
         case .appWhatsNew:
             return showWhatsNew()
+        // Web compatibility
+        case .userAgentStatus, .userAgentSet, .userAgentSetForSite:
+            return try await runUserAgent(invocation)
         // Downloads
         case .downloadsShow, .downloadsList, .downloadsStart, .downloadsOpen, .downloadsReveal, .downloadsCancel, .downloadsClear:
             return try await runDownloads(invocation)
@@ -225,7 +228,10 @@ extension BrowserModel {
                 agentProfileChoices
             case .permissionsSet:
                 permissionChoices
+            case .userAgentSet, .userAgentSetForSite:
+                userAgentChoices(for: descriptor.id)
             case .agentsConnect:
+
                 AgentClientKind.allCases.map { CommandChoice(.string($0.rawValue), title: String(localized: "Connect \($0.displayName)")) }
             case .updatesChannel:
                 UpdateChannel.allCases.filter { $0 != settings.updateChannel }.map { channel in

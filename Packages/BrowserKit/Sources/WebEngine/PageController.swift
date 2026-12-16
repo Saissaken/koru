@@ -12,6 +12,8 @@ public struct PageState: Equatable, Sendable {
     public var canGoForward = false
     /// The page's own icon, once it finished loading.
     public var iconURL: URL?
+    /// Set while Koru shows its own error page instead of the page: `PageFailure.identifier`.
+    public var failure: String?
 }
 
 /// Owns one WKWebView: one tab. Knows nothing about tabs or windows.
@@ -22,7 +24,10 @@ public final class PageController: NSObject {
 
     /// Called whenever `state` changes.
     public var onStateChange: ((PageState) -> Void)?
+    /// The web process of a page that isn't on screen ended. The owner puts the tab to sleep.
+    public var onBackgroundTermination: (() -> Void)?
     /// A page asked for a new tab (⌘-click, target=_blank, window.open).
+
     /// The handler must adopt the given controller as a new tab.
     public var onOpenNewPage: ((PageController, _ inBackground: Bool) -> Void)?
     /// The page asked for the camera, the microphone or your location. Answers whether to allow it.
@@ -33,6 +38,11 @@ public final class PageController: NSObject {
 
     private var observations: [NSKeyValueObservation] = []
     private var iconURL: URL?
+    /// What the error page on screen stands for, so Reload tries the real address again.
+    private var failure: (kind: PageFailure, url: URL?)?
+    private var errorNavigation: WKNavigation?
+    private var mainFrameStatus: Int?
+    private var crashes = CrashPolicy()
 
     public init(configuration: WKWebViewConfiguration) {
         webView = WKWebView(frame: .zero, configuration: configuration)
@@ -54,7 +64,129 @@ public final class PageController: NSObject {
         }
     }
 
-    public func reload() { webView.reload() }
+    /// Reloads the page. On an error page, tries the address that failed.
+    public func reload() {
+        if let failure, let url = failure.url {
+            load(url)
+        } else if webView.url == nil, let url = state.url {
+            load(url)
+        } else {
+            webView.reload()
+        }
+    }
+
+    // MARK: History
+
+    /// The tab's back and forward history, as WebKit saves it. nil before anything loaded.
+    public var sessionState: Data? {
+        guard webView.backForwardList.currentItem != nil else { return nil }
+        return webView.interactionState as? Data
+    }
+
+    /// Restores history saved by `sessionState`, which also loads its current page.
+    /// Loads `fallback` instead when WebKit can't read it.
+    public func restore(_ sessionState: Data, fallback url: URL?) {
+        webView.interactionState = sessionState
+        if webView.backForwardList.currentItem == nil, let url { load(url) }
+    }
+
+    // MARK: Errors
+
+    /// Shows Koru's own page for a failure, keeping the failed address in the address bar.
+    public func showError(_ kind: PageFailure, for url: URL?) {
+        let text = Self.text(for: kind)
+        let html = ErrorPage.html(text, url: url, symbol: Self.symbol(for: kind), retriesWhenOnline: kind.retriesWhenOnline)
+        failure = (kind, url)
+        guard let pageURL = url ?? URL(string: "about:blank"),
+              let response = HTTPURLResponse(url: pageURL, statusCode: 200, httpVersion: "HTTP/1.1",
+                                             headerFields: ["Content-Type": "text/html; charset=utf-8"]) else { return }
+        errorNavigation = webView.loadSimulatedRequest(URLRequest(url: pageURL), response: response, responseData: Data(html.utf8))
+        refreshState()
+    }
+
+    /// A load failed. Before anything showed, Koru shows why; a page already on screen stays as it is.
+    private func handleLoadFailure(_ error: any Error, afterCommit: Bool) {
+        let error = error as NSError
+        guard !afterCommit else { return }
+        guard let kind = PageFailure(domain: error.domain, code: error.code) else { return }
+        let url = (error.userInfo[NSURLErrorFailingURLErrorKey] as? URL)
+            ?? (error.userInfo[NSURLErrorFailingURLStringErrorKey] as? String).flatMap(URL.init(string:))
+            ?? webView.url
+        showError(kind, for: url)
+    }
+
+    /// The server sent an error status. If the page it sent is empty, show why instead of a blank tab.
+    private func checkForEmptyErrorPage(status: Int) {
+        let script = """
+        (() => {
+          const body = document.body;
+          if (!body) return true;
+          if (body.innerText.trim().length > 0) return false;
+          return !document.querySelector('img, video, canvas, iframe, svg, object, embed');
+        })()
+        """
+        let url = webView.url
+        webView.evaluateJavaScript(script, in: nil, in: .defaultClient) { [weak self] result in
+            MainActor.assumeIsolated {
+                guard let self, case .success(let value) = result, value as? Bool == true, self.webView.url == url else { return }
+                self.showError(.httpStatus(status), for: url)
+            }
+        }
+    }
+
+    private static func symbol(for kind: PageFailure) -> String {
+        switch kind {
+        case .offline: "⌁"
+        case .crashed: "☹︎"
+        default: "⚠︎"
+        }
+    }
+
+    private static func text(for kind: PageFailure) -> ErrorPageText {
+        let retry = String(localized: "Try Again")
+        switch kind {
+        case .offline:
+            return ErrorPageText(title: String(localized: "You're Offline"),
+                                 message: String(localized: "Your Mac isn't connected to the internet. Koru will try again when it's back online."),
+                                 retry: retry)
+        case .hostNotFound:
+            return ErrorPageText(title: String(localized: "Can't Find This Site"),
+                                 message: String(localized: "The address may be misspelled, or the site may no longer exist."),
+                                 retry: retry)
+        case .cannotConnect:
+            return ErrorPageText(title: String(localized: "Can't Connect to This Site"),
+                                 message: String(localized: "The site isn't answering. It may be down, or a firewall may be blocking it."),
+                                 retry: retry)
+        case .timedOut:
+            return ErrorPageText(title: String(localized: "The Site Took Too Long"),
+                                 message: String(localized: "The site didn't answer in time. It may be busy; try again in a moment."),
+                                 retry: retry)
+        case .insecureConnection:
+            return ErrorPageText(title: String(localized: "This Connection Isn't Private"),
+                                 message: String(localized: "The site's certificate isn't valid, so someone could read or change what you send. Koru stopped loading it."),
+                                 retry: retry)
+        case .badAddress:
+            return ErrorPageText(title: String(localized: "Koru Can't Open This Address"),
+                                 message: String(localized: "The address isn't valid, or it points to something Koru can't show."),
+                                 retry: retry)
+        case .tooManyRedirects:
+            return ErrorPageText(title: String(localized: "This Page Keeps Redirecting"),
+                                 message: String(localized: "The site sends Koru in a loop. Clearing the site's cookies may fix it."),
+                                 retry: retry)
+        case .httpStatus(let status):
+            return ErrorPageText(title: String(localized: "The Site Answered with an Error"),
+                                 message: String(localized: "The server sent error \(status) and nothing to show. The page may have moved, or the site may be having trouble."),
+                                 retry: retry)
+        case .crashed:
+            return ErrorPageText(title: String(localized: "This Page Stopped Working"),
+                                 message: String(localized: "It closed unexpectedly more than once, so Koru stopped reloading it. The rest of Koru is fine."),
+                                 retry: String(localized: "Reload"))
+        case .other(let code):
+            return ErrorPageText(title: String(localized: "Koru Can't Open This Page"),
+                                 message: String(localized: "Something went wrong while loading it (error \(code))."),
+                                 retry: retry)
+        }
+    }
 
     /// Runs a script in the page's own world and returns its result as text. For page features
     /// like notifications, which must talk to the page's scripts, and for tests.
@@ -224,7 +356,8 @@ public final class PageController: NSObject {
             progress: webView.estimatedProgress,
             canGoBack: webView.canGoBack,
             canGoForward: webView.canGoForward,
-            iconURL: iconURL
+            iconURL: iconURL,
+            failure: failure?.kind.identifier
         )
         guard next != state else { return }
         state = next
@@ -268,6 +401,9 @@ public final class PageController: NSObject {
     }
 }
 
+/// Schemes WebKit shows itself. Anything else (mailto:, facetime:, zoommtg:...) belongs to another app.
+private let webSchemes: Set<String> = ["http", "https", "file", "about", "blob", "data", "javascript"]
+
 extension PageController: WKNavigationDelegate {
     public func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction) async -> WKNavigationActionPolicy {
         // ⌘-click opens a background tab, ⌘⇧-click a foreground one, like Safari.
@@ -276,10 +412,31 @@ extension PageController: WKNavigationDelegate {
             return .cancel
         }
         if navigationAction.shouldPerformDownload { return onDownload == nil ? .cancel : .download }
+        guard navigationAction.targetFrame?.isMainFrame ?? true, let url = navigationAction.request.url else { return .allow }
+        // Links to other apps open those apps, instead of an error. Only when the person clicked.
+        if let scheme = url.scheme?.lowercased(), !webSchemes.contains(scheme) {
+            if navigationAction.navigationType == .linkActivated { NSWorkspace.shared.open(url) }
+            return .cancel
+        }
+        // Present as the browser chosen for this site. The user agent is part of the request,
+        // so a fresh load restarts with the new one; moves in history keep their place.
+        let agent = WebEngine.customUserAgent(for: url)
+        if (webView.customUserAgent ?? "") != (agent ?? "") {
+            webView.customUserAgent = agent
+            let request = navigationAction.request
+            if (request.httpMethod ?? "GET") == "GET", navigationAction.navigationType != .backForward,
+               url.scheme?.lowercased().hasPrefix("http") == true {
+                webView.load(request)
+                return .cancel
+            }
+        }
         return .allow
     }
 
     public func webView(_ webView: WKWebView, decidePolicyFor navigationResponse: WKNavigationResponse) async -> WKNavigationResponsePolicy {
+        if navigationResponse.isForMainFrame {
+            mainFrameStatus = (navigationResponse.response as? HTTPURLResponse)?.statusCode
+        }
         let attachment = (navigationResponse.response as? HTTPURLResponse)?
             .value(forHTTPHeaderField: "Content-Disposition")?.lowercased().hasPrefix("attachment") == true
         guard attachment || !navigationResponse.canShowMIMEType else { return .allow }
@@ -295,14 +452,50 @@ extension PageController: WKNavigationDelegate {
         onDownload?(download)
     }
 
-    public func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
-        findIcon()
+    public func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
+        guard navigation !== errorNavigation else { return }
+        if failure != nil {
+            failure = nil
+            refreshState()
+        }
     }
 
+    public func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        if navigation === errorNavigation {
+            errorNavigation = nil
+            return
+        }
+        findIcon()
+        if let status = mainFrameStatus, status >= 400 { checkForEmptyErrorPage(status: status) }
+        mainFrameStatus = nil
+    }
+
+    public func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: any Error) {
+        handleLoadFailure(error, afterCommit: false)
+    }
+
+    public func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: any Error) {
+        handleLoadFailure(error, afterCommit: true)
+    }
+
+    /// The page's web process ended (a crash, or macOS reclaiming memory). A tab that isn't on
+    /// screen goes to sleep instead, and reloads when you open it. One on screen reloads quietly,
+    /// unless it keeps crashing: then Koru says so. Reloading without a limit used to hammer
+    /// heavy sites with requests until they rate-limited the browser.
     public func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
-        webView.reload()
+        if webView.window == nil, let onBackgroundTermination {
+            onBackgroundTermination()
+            return
+        }
+        let url = failure?.url ?? webView.url ?? state.url
+        if crashes.shouldReload() {
+            if failure != nil, let url { load(url) } else { webView.reload() }
+        } else {
+            showError(.crashed, for: url)
+        }
     }
 }
+
 
 extension PageController: WKUIDelegate {
     public func webView(

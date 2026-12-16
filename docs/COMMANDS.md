@@ -201,6 +201,9 @@ background too.
 | `permissions.list` | | Sites of the active profile and what each may use (agents) |
 | `permissions.set` | `permission`, `decision?`, `site?` | Allows, blocks (`deny`) or resets (`ask`) `camera`, `microphone`, `location` or `notifications` for a site; default the current one, toggled |
 | `permissions.reset` | `site?` | Forgets every choice for a site, so it asks again |
+| `userAgent.status` | | Which browser sites see: user agent for the current site, default, per-site choices (agents) |
+| `userAgent.set` | `identity` | Presents as `safari`, `chrome`, `firefox` or `edge` on every site |
+| `userAgent.setForSite` | `identity`, `site?` | Presents as a browser on one site; `default` removes the choice |
 | `downloads.show` | | Shows or hides the downloads panel (⌥⌘L) |
 | `downloads.list` | | Downloads with ids, files, progress and state (agents) |
 | `downloads.start` | `url` | Downloads an address to the Downloads folder; in ⌘T, the current page |

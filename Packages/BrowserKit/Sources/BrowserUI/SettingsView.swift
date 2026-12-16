@@ -104,6 +104,8 @@ private struct SettingsPaneView: View {
             } footer: {
                 Footer("Used when what you type in the command bar isn't an address.")
             }
+            BrowserIdentitySection(model: model)
+
             Section {
                 Toggle("Ask before quitting", isOn: $model.settings.confirmsQuit)
                 Toggle("Swipe between pages", isOn: $model.settings.swipesBetweenPages)
