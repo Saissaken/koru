@@ -107,7 +107,7 @@ def webkit(name, app, cask, tier=1, **extra):
             "cask": cask, "tier": tier, **extra}
 
 
-# Tier 1: the browsers reviews compare. Tier 2 and 3 come later (see docs/BENCHMARKS.md).
+# Tier 1: the browsers reviews compare. Tier 3 (AI browsers) comes later (see docs/BENCHMARKS.md).
 BROWSERS = {
     "koru": webkit("Koru", "Koru", None),
     "safari": {"name": "Safari", "app": "/Applications/Safari.app", "engine": "WebKit", "webkit": True,
@@ -124,6 +124,17 @@ BROWSERS = {
     "vivaldi": chromium("Vivaldi", "Vivaldi", "vivaldi"),
     "opera": chromium("Opera", "Opera", "opera"),
     "duckduckgo": webkit("DuckDuckGo", "DuckDuckGo", "duckduckgo"),
+    # Tier 2: small Mac browsers, most of them Arc replacements. App names come from the cask
+    # when they differ from the browser's name.
+    "search": webkit("Search", "Search", "search-browser", tier=2),
+    "crest": chromium("Crest", "Crest", "crest-browser", tier=2),
+    "nook": webkit("Nook", "Nook", "nook", tier=2),
+    "cra": chromium("Cra", "Cra", "cra", tier=2),
+    "ardia": chromium("Ardia", "Ardia", "ardia-browser/tap/ardia", tier=2),
+    "zigzag": webkit("Zigzag", "Zigzag", "zigaowang/tap/zigzag", tier=2),
+    "yab": webkit("YAB", "YAB", "yetanotherbrowser/tap/yab", tier=2),
+    "phi": chromium("Phi", "Phi", "phibrowser/tap/phi", tier=2),
+    "meridian": chromium("Meridian", "Meridian", "undermove/tap/meridian", tier=2),
 }
 
 TABS = 40
@@ -284,6 +295,8 @@ class Browser:
         self.id = browser_id
         self.spec = BROWSERS[browser_id]
         self.app = app or self.spec["app"]
+        if not pathlib.Path(self.app).exists() and self.spec.get("cask"):
+            self.app = cask_app(self.spec["cask"]) or self.app
         self.before = set()
         self.profile = None
 
@@ -478,11 +491,24 @@ def fetch(args):
             subprocess.run(["npm", "run", "decompress"], cwd=target, check=False)
 
 
+def cask_app(cask):
+    """Where an installed cask put its app, from Homebrew, for apps not named like the browser."""
+    out = subprocess.run(["brew", "info", "--cask", "--json=v2", cask], capture_output=True, text=True).stdout
+    try:
+        for artifact in json.loads(out)["casks"][0].get("artifacts", []):
+            for entry in artifact.get("app", []):
+                if isinstance(entry, str):
+                    return f"/Applications/{entry}"
+    except (ValueError, KeyError, IndexError):
+        pass
+    return None
+
+
 def install(args):
     """Installs the chosen browsers with Homebrew. One that fails is reported and skipped."""
     for browser_id in args.browsers.split(","):
         spec = BROWSERS[browser_id]
-        if not spec.get("cask") or pathlib.Path(spec["app"]).exists():
+        if not spec.get("cask") or Browser(browser_id).installed():
             continue
         say(f"Installing {spec['name']} ({spec['cask']})")
         if subprocess.run(["brew", "install", "--cask", spec["cask"]]).returncode != 0:
