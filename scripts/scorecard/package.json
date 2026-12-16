@@ -1,0 +1,14 @@
+{
+  "name": "koru-scorecard",
+  "private": true,
+  "type": "module",
+  "description": "Measures the website for the weekly scorecard (docs/SCORECARD.md).",
+  "scripts": {
+    "site": "node site.mjs"
+  },
+  "dependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "lighthouse": "13.8.0",
+    "playwright": "1.63.0"
+  }
+}

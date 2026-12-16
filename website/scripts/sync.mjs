@@ -173,7 +173,14 @@ function eachProseLine(md, fn) {
 
 // ---------------------------------------------------------------- sources
 
-const featuresMd = read('docs/FEATURES.md');
+/** Files of one folder, sorted, without its README: one file per feature, so parallel work never edits the same lines. */
+const fragments = (dir) => {
+  const full = path.join(REPO, dir);
+  if (!fs.existsSync(full)) return [];
+  return fs.readdirSync(full).filter((f) => f.endsWith('.md') && f !== 'README.md').sort().map((f) => read(`${dir}/${f}`));
+};
+
+const featuresMd = [read('docs/FEATURES.md'), ...fragments('docs/features')].join('\n\n');
 const commandsMd = read('docs/COMMANDS.md');
 const releaseMd = read('RELEASE_NOTES.md');
 const performanceMd = read('docs/PERFORMANCE.md');
@@ -466,7 +473,7 @@ function parseCommandTable() {
   const section = commands.sections.find((s) => s.slug === 'all-commands');
   if (!section) throw new Error('docs/COMMANDS.md has no "## All commands" section');
   const rows = [];
-  for (const line of section.body.split('\n')) {
+  for (const line of [section.body, ...fragments('docs/commands')].join('\n').split('\n')) {
     if (!line.startsWith('|')) continue;
     const cells = line
       .slice(1, line.trimEnd().endsWith('|') ? line.trimEnd().length - 1 : undefined)
@@ -668,7 +675,7 @@ prune(path.join(OUT, 'commands'));
   });
 
   const honest = [
-    `These are Koru’s own numbers: the baselines its CI checks every change against, so Koru doesn’t get slower without anyone noticing. For Koru against Safari, Chrome, Zen and Dia, see [Koru vs other browsers](${BASE}/docs/browser-benchmarks/).`,
+    `These are Koru’s own numbers: the baselines its CI checks every change against, so Koru doesn’t get slower without anyone noticing. For Koru against Safari, Chrome, Firefox and the rest, see [Koru vs other browsers](${BASE}/docs/browser-benchmarks/).`,
     '',
     'CI machines are slower than a Mac on a desk, and the app runs a Debug build there, so the numbers below are higher than what you see in daily use. The goal for each flow, on an Apple silicon Mac in a Release build, is its **budget** in the table under “Flows and metrics”. Lower is better everywhere.',
   ].join('\n');
@@ -698,7 +705,7 @@ prune(path.join(OUT, 'commands'));
     'browser-benchmarks.md',
     {
       title: 'Koru vs other browsers',
-      description: 'Speedometer 3.1, JetStream 3, MotionMark 1.3, memory with 40 tabs and energy impact: Koru, Safari, Chrome, Zen and Dia on the same Mac, every week.',
+      description: 'Koru against Safari, Chrome, Firefox, Edge, Brave, Arc and more: Speedometer, JetStream, MotionMark, memory and energy, every week.',
       editUrl: `${EDIT}/docs/BENCHMARKS.md`,
     },
     'docs/BENCHMARKS.md and benchmarks/browsers.json',

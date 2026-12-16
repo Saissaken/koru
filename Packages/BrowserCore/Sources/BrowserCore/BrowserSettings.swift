@@ -25,6 +25,14 @@ public struct BrowserSettings: Codable, Sendable, Equatable {
     public var confirmsQuit: Bool = true
     /// Two-finger swipe on the trackpad goes back and forward.
     public var swipesBetweenPages: Bool = true
+    /// ⌘T also finds pages by what they're about, from an index kept on this Mac.
+    public var searchesByMeaning: Bool = true
+    /// ⌘T offers to do what a sentence asks, with Apple's on-device model, where the Mac has it.
+    public var naturalLanguageCommands: Bool = true
+    /// Where downloads go. Nil means the Downloads folder.
+    public var downloadLocation: DownloadLocation?
+    /// Each download asks where to save its file, starting in the download folder.
+    public var asksWhereToSave: Bool = false
     /// `http://` addresses are tried over HTTPS first. See `HTTPSUpgrade`.
     public var upgradesToHTTPS: Bool = true
     /// The welcome tour has been seen or skipped. A clean install starts without it.
@@ -44,6 +52,10 @@ public struct BrowserSettings: Codable, Sendable, Equatable {
         userAgents = (try? c.decodeIfPresent(UserAgentRules.self, forKey: .userAgents)) ?? d.userAgents
         confirmsQuit = (try? c.decodeIfPresent(Bool.self, forKey: .confirmsQuit)) ?? d.confirmsQuit
         swipesBetweenPages = (try? c.decodeIfPresent(Bool.self, forKey: .swipesBetweenPages)) ?? d.swipesBetweenPages
+        searchesByMeaning = (try? c.decodeIfPresent(Bool.self, forKey: .searchesByMeaning)) ?? d.searchesByMeaning
+        naturalLanguageCommands = (try? c.decodeIfPresent(Bool.self, forKey: .naturalLanguageCommands)) ?? d.naturalLanguageCommands
+        downloadLocation = (try? c.decodeIfPresent(DownloadLocation.self, forKey: .downloadLocation)) ?? d.downloadLocation
+        asksWhereToSave = (try? c.decodeIfPresent(Bool.self, forKey: .asksWhereToSave)) ?? d.asksWhereToSave
         upgradesToHTTPS = (try? c.decodeIfPresent(Bool.self, forKey: .upgradesToHTTPS)) ?? d.upgradesToHTTPS
         // Settings saved before the tour existed belong to someone who already uses Koru: no tour.
         hasCompletedOnboarding = (try? c.decodeIfPresent(Bool.self, forKey: .hasCompletedOnboarding)) ?? true

@@ -4,10 +4,11 @@
 //
 //   npm run build && npm run check:layout
 //   SHOTS=shots npm run check:layout   # also saves a screenshot of each page at each size
+//   node scripts/layout-check.mjs --json out.json   # also writes the counts (docs/SCORECARD.md)
 import { chromium } from 'playwright';
-import { readdir, mkdir } from 'node:fs/promises';
-import { join, relative } from 'node:path';
-import { serve, DIST, BASE } from './serve.mjs';
+import { mkdir, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { serve, pages, DIST, BASE } from './serve.mjs';
 
 const SHOTS = process.env.SHOTS;
 const VIEWPORTS = [
@@ -16,19 +17,6 @@ const VIEWPORTS = [
   { name: 'macbook', width: 1440, height: 900, deviceScaleFactor: 1 },
   { name: 'desktop', width: 1920, height: 1080, deviceScaleFactor: 1 },
 ];
-
-async function pages(dir = DIST) {
-  const out = [];
-  for (const entry of await readdir(dir, { withFileTypes: true })) {
-    const full = join(dir, entry.name);
-    if (entry.isDirectory()) out.push(...(await pages(full)));
-    else if (entry.name === 'index.html' || (entry.name.endsWith('.html') && entry.name !== '404.html')) {
-      const rel = relative(DIST, full).replace(/index\.html$/, '');
-      out.push(`${BASE}/${rel}`);
-    }
-  }
-  return out.sort();
-}
 
 // Runs in the page: what sticks out past the right edge of the screen, or gets cut off by a box
 // that hides its overflow. Decorative elements (aria-hidden) may bleed; scrollers may hold more.
@@ -80,6 +68,11 @@ for (const vp of VIEWPORTS) {
 
 await browser.close();
 server.close();
+const jsonAt = process.argv.indexOf('--json');
+if (jsonAt > 0) {
+  const screens = list.length * VIEWPORTS.length;
+  await writeFile(process.argv[jsonAt + 1], `${JSON.stringify({ pages: list.length, screens, failing: failures.length, failures }, null, 2)}\n`);
+}
 console.log(`Checked ${list.length} pages at ${VIEWPORTS.map((v) => `${v.name} ${v.width}px`).join(', ')}.`);
 if (failures.length) {
   console.error(`\n${failures.length} layout problem(s):\n- ${failures.join('\n- ')}`);

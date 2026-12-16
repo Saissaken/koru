@@ -10,6 +10,7 @@ import MetricKit
 final class CrashReporter: NSObject, MXMetricManagerSubscriber {
     private let store: JSONFileStore<CrashReportLog>
     private(set) var log: CrashReportLog
+    private let watchdog = MainThreadWatchdog()
 
     init(directory: URL) {
         store = JSONFileStore(url: directory.appendingPathComponent("Diagnostics", isDirectory: true).appendingPathComponent("CrashReports.json"))
@@ -34,14 +35,27 @@ final class CrashReporter: NSObject, MXMetricManagerSubscriber {
         save()
     }
 
+    /// A freeze the watchdog saw, kept with the MetricKit reports.
+    func recordFreeze(_ duration: TimeInterval, after command: String?) {
+        let info = Bundle.main.infoDictionary
+        let version = "\(info?["CFBundleShortVersionString"] as? String ?? "?") (\(info?["CFBundleVersion"] as? String ?? "?"))"
+        let os = ProcessInfo.processInfo.operatingSystemVersion
+        log.add([HangDetector.report(duration: duration, after: command, appVersion: version,
+                                     osVersion: "macOS \(os.majorVersion).\(os.minorVersion).\(os.patchVersion)")])
+        save()
+    }
+
     private func save() {
         try? store.save(log)
     }
 
     func registerCommands(on model: BrowserModel) {
+        watchdog.onFreeze = { [weak self, weak model] duration in
+            self?.recordFreeze(duration, after: model?.lastCommand?.rawValue)
+        }
         model.handle(.diagnosticsList) { [weak self] _ in
             guard let self else { throw CommandError.unavailable("Crash reports aren't available.") }
-            guard !log.reports.isEmpty else { return CommandResult("No crash or hang reports. Reports appear here a day after a crash, when macOS delivers them.") }
+            guard !log.reports.isEmpty else { return CommandResult("No crash or hang reports. Freezes appear here right away; crashes a day later, when macOS delivers them.") }
             return try .json(log.reports.enumerated().map { Entry(number: $0.offset + 1, report: $0.element) })
         }
         model.handle(.diagnosticsShare) { [weak self, weak model] invocation in

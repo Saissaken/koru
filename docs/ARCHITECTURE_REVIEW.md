@@ -99,6 +99,8 @@ code calls `String(localized:)` 69 times.
 ## 4. Refactor plan for the L items
 
 **AR-01 + AR-02 + AR-12: command specs (do this first: it removes most hot-file conflicts).**
+The docs side moves with it: each area's rows go to `docs/commands/<area>.md` and its feature
+section to `docs/features/<feature>.md` (backlog: "One structure for docs").
 1. Add the following to core, without touching the existing dispatch: `CommandSpec` (descriptor, `run: (CommandContext) async throws -> CommandResult`,
    `choices`, `agentAccess`, `shortcut`), the `BrowserState` protocol (what a command may read and change) and `CommandContext`.
    Add a Linux test with a fake state. No hot files are involved.

@@ -47,12 +47,19 @@ final class BrowserLayoutView: NSView {
     /// The scroll gesture in progress started over the sidebar.
     private var scrollingSidebar = false
     private let downloadsPanel: NSHostingView<DownloadsPanel>
+    /// Over the page while a screenshot is being picked.
+    private let screenshotOverlay: ScreenshotOverlay
     private let releaseNotesPanel: NSHostingView<ReleaseNotesOverlay>
     /// Over everything, never taking a click.
     private let confetti = ConfettiView()
     private var shownCelebrations = 0
     /// A short confirmation over the page, like "Copied". Never takes clicks.
     private let toast: ToastHostingView
+    /// A feature's card over the page, like an on-device AI answer. Only the card takes clicks.
+    private let featureCardHost: FeatureCardHostingView
+    private var cardHideTask: Task<Void, Never>?
+    /// ⌃Tab's list of recent tabs, in the middle of the page. Never takes clicks.
+    private let recentTabs: PassThroughHostingView<RecentTabsOverlay>
     private var layoutConstraints: [NSLayoutConstraint] = []
     private var commandBarOpen = false
     private var onboardingOpen = false
@@ -66,11 +73,20 @@ final class BrowserLayoutView: NSView {
         commandBar = NSHostingView(rootView: CommandBarOverlay(model: model))
         onboarding = NSHostingView(rootView: OnboardingOverlay(model: model))
         downloadsPanel = NSHostingView(rootView: DownloadsPanel(model: model))
+        screenshotOverlay = ScreenshotOverlay(model: model)
         releaseNotesPanel = NSHostingView(rootView: ReleaseNotesOverlay(model: model))
         toast = ToastHostingView(rootView: ToastView(model: model))
         emptyState = NSHostingView(rootView: EmptyPageView(model: model))
         loadingBar = PassThroughHostingView(rootView: LoadingBar(model: model))
+        let cardHost = FeatureCardHostingView(rootView: FeatureCardOverlay(model: model, onFrame: { _ in }))
+        featureCardHost = cardHost
+        recentTabs = PassThroughHostingView(rootView: RecentTabsOverlay(model: model))
         super.init(frame: .zero)
+        screenshotOverlay.target = { [weak self] in self?.focusedWebView }
+        screenshotOverlay.isHidden = true
+        cardHost.rootView = FeatureCardOverlay(model: model) { [weak cardHost] frame in cardHost?.cardFrame = frame }
+        cardHost.sizingOptions = []
+        cardHost.isHidden = true
 
         background.material = .sidebar
         background.blendingMode = .behindWindow
@@ -100,7 +116,7 @@ final class BrowserLayoutView: NSView {
         updateColors()
 
         // The sidebar is above the page so it can float over it when it peeks.
-        for view in [background, card, loadingBar, peekBackground, sidebar, downloadsPanel, toast, releaseNotesPanel, commandBar, confetti, onboarding] as [NSView] {
+        for view in [background, card, screenshotOverlay, loadingBar, featureCardHost, peekBackground, sidebar, downloadsPanel, toast, recentTabs, releaseNotesPanel, commandBar, confetti, onboarding] as [NSView] {
             view.translatesAutoresizingMaskIntoConstraints = false
             addSubview(view)
         }
@@ -138,12 +154,23 @@ final class BrowserLayoutView: NSView {
             // Downloads in the top corner, where Safari puts them.
             downloadsPanel.trailingAnchor.constraint(equalTo: card.trailingAnchor, constant: -14),
             downloadsPanel.topAnchor.constraint(equalTo: card.topAnchor, constant: 14),
+            screenshotOverlay.leadingAnchor.constraint(equalTo: card.leadingAnchor),
+            screenshotOverlay.trailingAnchor.constraint(equalTo: card.trailingAnchor),
+            screenshotOverlay.topAnchor.constraint(equalTo: card.topAnchor),
+            screenshotOverlay.bottomAnchor.constraint(equalTo: card.bottomAnchor),
             loadingBar.leadingAnchor.constraint(equalTo: card.leadingAnchor),
             loadingBar.trailingAnchor.constraint(equalTo: card.trailingAnchor),
             loadingBar.topAnchor.constraint(equalTo: card.topAnchor),
             loadingBar.heightAnchor.constraint(equalToConstant: LoadingBar.height),
+            // A strip down the page's side, as wide as the card and its glow. Hidden without a card.
+            featureCardHost.widthAnchor.constraint(equalToConstant: FeatureCardView.width + 48),
+            featureCardHost.trailingAnchor.constraint(equalTo: card.trailingAnchor),
+            featureCardHost.topAnchor.constraint(equalTo: card.topAnchor),
+            featureCardHost.bottomAnchor.constraint(equalTo: card.bottomAnchor),
             toast.centerXAnchor.constraint(equalTo: card.centerXAnchor),
             toast.topAnchor.constraint(equalTo: card.topAnchor, constant: 14),
+            recentTabs.centerXAnchor.constraint(equalTo: card.centerXAnchor),
+            recentTabs.centerYAnchor.constraint(equalTo: card.centerYAnchor),
         ])
         track()
     }
@@ -172,6 +199,9 @@ final class BrowserLayoutView: NSView {
             showCommandBar(model.commandBar != nil)
             showOnboarding(model.onboarding != nil)
             downloadsPanel.isHidden = !model.isShowingDownloads
+            showScreenshotPicker(model.screenshotPicker)
+            showFeatureCard(model.featureCard != nil)
+            focusCardIfComposing(model.featureCard?.phase == .composing)
             showReleaseNotes(model.isReleaseNotesShown)
             celebrate(model.celebrations)
         } onChange: {
@@ -324,10 +354,42 @@ final class BrowserLayoutView: NSView {
     }
 
     private func selectCard(under event: NSEvent) {
-        guard event.window === window, card.isSplit, model.commandBar == nil,
+        guard event.window === window, card.isSplit, model.commandBar == nil, model.screenshotPicker == nil,
               let index = card.card(at: event.locationInWindow), index != card.focusedCard,
               let id = shownTabs[index] else { return }
         model.select(id)
+    }
+
+    /// The screenshot picker covers the page and takes the keyboard, for Esc, while it's open.
+    private func showScreenshotPicker(_ mode: ScreenshotMode?) {
+        let wasOpen = screenshotOverlay.mode != nil
+        screenshotOverlay.mode = mode
+        screenshotOverlay.isHidden = mode == nil
+        if mode != nil, !wasOpen {
+            window?.makeFirstResponder(screenshotOverlay)
+        } else if mode == nil, wasOpen, model.commandBar == nil, let webView = focusedWebView {
+            window?.makeFirstResponder(webView)
+        }
+    }
+
+    /// Shown with a card, hidden a moment after it goes, once its closing animation has played.
+    private func showFeatureCard(_ shown: Bool) {
+        cardHideTask?.cancel()
+        if shown {
+            featureCardHost.isHidden = false
+        } else if !featureCardHost.isHidden {
+            cardHideTask = Task { @MainActor [weak self] in
+                try? await Task.sleep(for: .milliseconds(600))
+                guard let self, !Task.isCancelled, self.model.featureCard == nil else { return }
+                self.featureCardHost.isHidden = true
+            }
+        }
+    }
+
+    /// A card waiting for a question takes the keyboard from the page, so typing goes to its field.
+    private func focusCardIfComposing(_ composing: Bool) {
+        guard composing, model.commandBar == nil else { return }
+        window?.makeFirstResponder(featureCardHost)
     }
 
     private func showReleaseNotes(_ open: Bool) {

@@ -109,13 +109,28 @@ import Testing
     @Test func htmlEscapesEverything() {
         let text = ErrorPageText(title: "<b>Title</b>", message: "a & b", retry: "Try \"Again\"")
         let url = URL(string: "https://example.com/?q=%3C/script%3E&x='y'")!
-        let html = ErrorPage.html(text, url: url, symbol: "!", retriesWhenOnline: true)
+        let html = ErrorPage.html(text, url: url, symbol: .warning, retriesWhenOnline: true)
         #expect(html.contains("&lt;b&gt;Title&lt;/b&gt;"))
         #expect(html.contains("a &amp; b"))
         #expect(html.contains("Try &quot;Again&quot;"))
         #expect(!html.contains("<b>"))
         #expect(html.contains("addEventListener('online', retry)"))
-        #expect(!ErrorPage.html(text, url: url, symbol: "!", retriesWhenOnline: false).contains("'online'"))
+        #expect(!ErrorPage.html(text, url: url, symbol: .warning, retriesWhenOnline: false).contains("'online'"))
+    }
+
+    @Test func symbolsAreInlineDrawings() {
+        #expect(PageFailure.offline.symbol == .offline)
+        #expect(PageFailure.crashed.symbol == .brokenPage)
+        #expect(PageFailure.hostNotFound.symbol == .warning)
+        for symbol in ErrorPage.Symbol.allCases {
+            #expect(symbol.svg.hasPrefix("<svg "))
+            #expect(symbol.svg.hasSuffix("</svg>"))
+            #expect(symbol.svg.contains("currentColor"))
+            #expect(!symbol.svg.contains("http"))
+        }
+        let html = ErrorPage.html(ErrorPageText(title: "T", message: "M", retry: "R"), url: nil, symbol: .offline, retriesWhenOnline: false)
+        #expect(html.contains(ErrorPage.Symbol.offline.svg))
+        #expect(html.contains("prefers-reduced-motion: no-preference"))
     }
 
     @Test func javaScriptStringCannotCloseTheScript() {

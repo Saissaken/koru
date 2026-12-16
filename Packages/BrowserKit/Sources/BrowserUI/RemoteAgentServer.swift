@@ -146,7 +146,8 @@ final class RemoteAgentServer {
     }
 
     private func accept(_ nw: NWConnection) {
-        guard listener != nil else { return nw.cancel() }
+        // Like the agent port: a client opening connections without end can't use up memory.
+        guard listener != nil, connections.count < Self.maxConnections else { return nw.cancel() }
         let connection = HTTPConnection(nw, queue: queue)
         let key = ObjectIdentifier(connection)
         connections[key] = connection
@@ -165,6 +166,9 @@ final class RemoteAgentServer {
         }
         connection.start()
     }
+
+    /// Room for the tunnel's pool of kept-alive connections, and no more.
+    private static let maxConnections = 32
 
     private func respond(to request: HTTPRequest, on connection: HTTPConnection) async {
         let response: HTTPResponse
