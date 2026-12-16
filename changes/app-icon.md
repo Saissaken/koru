@@ -1,0 +1,1 @@
+- New: Koru has its own icon: a fern frond unfolding, in Liquid Glass on macOS 26 and later.
