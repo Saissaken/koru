@@ -969,15 +969,7 @@ enum SmokeTest {
         for favorite in model.favorites { model.removeFavorite(favorite.id) }
         try expect(model.listedTabs.count == count, "removing favorites puts their tabs back in the list")
 
-        // Profiles
-        guard model.profiles.profiles.count >= 2 else { return try expect(false, "two profiles to reorder") }
-        let profiles = model.profiles.profiles.map(\.id)
-        _ = try await run(.profilesMove, ["profile": .string(profiles[1].uuidString), "index": .integer(0)])
-        try expect(model.profiles.profiles.first?.id == profiles[1], "profiles.move reorders profiles")
-        model.switchProfile(position: 0)
-        try expect(model.activeProfile.id == profiles[1], "⌃1 follows the new order")
-        model.moveProfile(profiles[1], to: 1)
-        model.switchProfile(to: startProfile)
+        try await checkProfileEdits(model: model, startProfile: startProfile)
     }
 
     private static func checkProfiles(model: BrowserModel) async throws {

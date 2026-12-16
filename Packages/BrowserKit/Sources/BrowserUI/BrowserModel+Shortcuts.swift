@@ -132,6 +132,8 @@ extension BrowserModel {
             Hibernation.choices.map { minutes in
                 CommandChoice(.integer(minutes), title: minutes == 0 ? String(localized: "Never Sleep Tabs") : String(localized: "Sleep Tabs After \(minutes) Minutes"))
             }
+        case .profilesSetColor:
+            ProfileColor.allCases.map { CommandChoice(.string($0.rawValue), title: String(localized: "Profile Color: \($0.displayName)")) }
         case .settingsArchiveAfter:
             ArchiveAfter.allCases.map { CommandChoice(.string($0.rawValue), title: $0.choiceTitle) }
         case .updatesChannel:

@@ -345,6 +345,7 @@ the docs test read both.
 | `profiles.import` | | Adds a profile from a backup |
 | `profiles.switchPosition` | `position` | Switches to profile 1–9 (⌃1–⌃9) |
 | `profiles.move` | `profile`, `index` | Moves a profile to a position; ⌃1…⌃9 follow; in the sidebar, drag it |
+| `profiles.setColor` | `color`, `profile?` | Tints the sidebar with a profile's color (blue, green… or none); default the active profile |
 | `profiles.next` | | Switches to the next profile (⌥⌘→, or swipe left with two fingers on the sidebar) |
 | `profiles.previous` | | Switches to the previous profile (⌥⌘←, or swipe right with two fingers on the sidebar) |
 | `sites.setProfile` | `profile`, `site?` | A site (and its subdomains) always opens in a profile; default the current site |

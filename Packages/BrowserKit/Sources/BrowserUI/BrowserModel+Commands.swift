@@ -182,13 +182,8 @@ extension BrowserModel {
             let key = invocation.string("profile") ?? ""
             guard let profile = profiles.find(key) else { throw CommandError.invalidValue("profile", key) }
             switchProfile(to: profile.id)
-        case .profilesMove:
-            let key = invocation.string("profile") ?? ""
-            guard let profile = profiles.profiles.first(where: {
-                $0.id.uuidString == key || $0.name.localizedCaseInsensitiveCompare(key) == .orderedSame
-            }) else { throw CommandError.invalidValue("profile", key) }
-            moveProfile(profile.id, to: try index(invocation, count: profiles.profiles.count))
-            return try .json(profiles.profiles.map { profileInfo($0) })
+        case .profilesMove, .profilesSetColor:
+            return try runProfileEdit(invocation)
         case .profilesNew:
             addProfile()
             if let name = invocation.string("name"), !name.isEmpty {
@@ -396,6 +391,8 @@ extension BrowserModel {
             ArchiveAfter.allCases.filter { $0 != settings.archiveAfter }.map { CommandChoice(.string($0.rawValue), title: $0.choiceTitle) }
         case .agentsProfile:
             agentProfileChoices
+        case .profilesSetColor:
+            profileColorChoices
         case .userAgentSet, .userAgentSetForSite:
             userAgentChoices(for: descriptor.id)
         case .agentsConnect:
@@ -542,9 +539,12 @@ struct ProfileInfo: Encodable {
     var isActive: Bool
     /// The profile agents work in, chosen in Settings › Agents.
     var isAgentProfile: Bool
+    /// The sidebar tint, like `blue`; absent when the profile has none.
+    var color: String?
     init(profile: Profile, isActive: Bool, isAgentProfile: Bool) {
         id = profile.id
         name = profile.name
+        color = profile.color?.rawValue
         self.isActive = isActive
         self.isAgentProfile = isAgentProfile
     }

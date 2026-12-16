@@ -450,6 +450,7 @@ private struct ProfileSettingsRow: View {
             .fixedSize()
             .accessibilityLabel(Text("Profile Icon"))
             .help("Profile Icon")
+            ProfileColorMenu(model: model, profile: profile)
             TextField("Name", text: $name)
                 .textFieldStyle(.roundedBorder)
                 .labelsHidden()
@@ -473,6 +474,38 @@ private struct ProfileSettingsRow: View {
         if trimmed != profile.name { model.updateProfile(profile.id) { $0.name = trimmed } }
         // Core may change the name, like an empty one; show what it kept.
         name = model.profiles.profile(profile.id)?.name ?? trimmed
+    }
+}
+
+/// Picks the color a profile tints the sidebar with (`profiles.setColor`).
+private struct ProfileColorMenu: View {
+    let model: BrowserModel
+    let profile: Profile
+
+    var body: some View {
+        Menu {
+            Button("No Color") { set("none") }
+            Divider()
+            ForEach(ProfileColor.allCases, id: \.self) { color in
+                Button { set(color.rawValue) } label: {
+                    Label { Text(color.displayName) } icon: {
+                        Image(systemName: "circle.fill").foregroundStyle(color.color)
+                    }
+                }
+            }
+        } label: {
+            Image(systemName: profile.color == nil ? "circle.dashed" : "circle.fill")
+                .foregroundStyle(profile.color?.color ?? .secondary)
+        }
+        .menuStyle(.borderlessButton)
+        .fixedSize()
+        .accessibilityLabel(Text("Profile Color"))
+        .accessibilityValue(Text(profile.color?.displayName ?? String(localized: "No Color")))
+        .help("Profile Color")
+    }
+
+    private func set(_ color: String) {
+        model.perform(CommandInvocation(.profilesSetColor, ["color": .string(color), "profile": .string(profile.id.uuidString)]))
     }
 }
 

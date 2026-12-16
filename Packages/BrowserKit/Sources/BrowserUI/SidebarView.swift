@@ -41,8 +41,8 @@ struct SidebarView: View {
                 zone: model.favorites.isEmpty && !FavoritesGrid.showsHint(for: model) ? newTabZone : favoritesZone
             )
         }
-        // Private browsing tints the sidebar, so it's clear at a glance.
-        .background { if model.isPrivate { Color.indigo.opacity(0.1).ignoresSafeArea() } }
+        // Private browsing tints the sidebar, so it's clear at a glance; otherwise the profile's color does.
+        .background { SidebarTint(color: model.isPrivate ? .indigo : model.activeProfile.color?.color, isPrivate: model.isPrivate) }
         .motion(Motion.standard, value: model.whatsNew)
         .motion(Motion.standard, value: model.updateReady)
         .motion(Motion.standard, value: model.importOffer)
@@ -279,5 +279,23 @@ private extension BrowserModel {
         let all = tabs.tabs.map(\.id).filter { $0 != id }
         guard place < listed.endIndex, let next = all.firstIndex(of: listed[place]) else { return all.endIndex }
         return next
+    }
+}
+
+/// The wash of color behind the sidebar's glass: the profile's color, or indigo while private.
+/// Light enough that text keeps its contrast; a little stronger in dark mode, where color reads weaker.
+private struct SidebarTint: View {
+    let color: Color?
+    let isPrivate: Bool
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        // Always there, clear without a color, so switching profiles fades from one color to the next.
+        Rectangle()
+            .fill((color ?? .clear).opacity(isPrivate ? 0.1 : (colorScheme == .dark ? 0.16 : 0.12)))
+            .ignoresSafeArea()
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+            .motion(Motion.standard, value: color)
     }
 }

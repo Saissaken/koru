@@ -156,7 +156,7 @@ together.
    macOS asks before Koru reads another browser's data (`import.fromBrowser`).
 6. **Screenshots.** ⇧⌘2: an area, one element, or the whole page (even what's scrolled off), to
    the clipboard (`page.capture`).
-7. **Profile colors.** Each profile tints the sidebar glass with its own color (`profiles.setColor`).
+7. **Profile colors.** Each profile tints the sidebar glass with its own color (`profiles.setColor`). Done.
 8. **Clean links.** Remove tracking parameters (utm_*, fbclid, gclid…) when opening and
     copying links; off per site (`site.cleanLinks`).
 9. **Quiet permission prompts.** A site asking for notifications or location without a click
