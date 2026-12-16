@@ -1,1 +1,1 @@
-Improved: Agents' background tabs load and respond faster.
+- Improved: Agents' background tabs load and respond faster.
