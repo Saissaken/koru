@@ -296,10 +296,14 @@ the docs test read both.
 | `tabs.reopen` | | Reopens the last closed tab |
 | `tabs.next` | | Next tab in the sidebar (⌥⌘↓, ⇧⌘]) |
 | `tabs.previous` | | Previous tab in the sidebar (⌥⌘↑, ⇧⌘[) |
-| `tabs.copyLink` | | Copies the current address (⇧⌘C), with a "Link Copied" confirmation |
+| `tabs.copyLink` | `id?` | Copies a tab's address, the current one by default (⇧⌘C), with a "Link Copied" confirmation |
 | `tabs.editAddress` | | Opens the command bar on the current address (⌘L) |
 | `tabs.selectPosition` | `position` | Switches to tab 1–9 in the sidebar; 9 is the last (⌘1–⌘9) |
 | `tabs.move` | `id`, `index` | Moves a tab to a position in `tabs.list`; in the sidebar, drag it |
+| `tabs.mute` | `id?`, `muted?` | Mutes or unmutes a tab, default the current one, toggled; or click its speaker (you only) |
+| `tabs.duplicate` | `id?` | Opens the same page in a new tab right below (agents: in the background) |
+| `tabs.closeOthers` | `id?` | Closes the sidebar's other tabs; favorites stay, ⌘Z brings them back (you only) |
+| `tabs.closeBelow` | `id?` | Closes the tabs below in the sidebar; ⌘Z brings them back (you only) |
 | `tabs.recentNext` | | Previous Tab Used (⌃Tab): holding ⌃, each Tab goes further back; letting go switches |
 | `tabs.recentPrevious` | | Next Tab Used (⌃⇧Tab): the same list the other way, from the tab used longest ago |
 | `page.reload` | | Reloads the page |
@@ -313,7 +317,7 @@ the docs test read both.
 | `page.goToHistory` | `offset` | Jumps several pages back (negative) or forward; hold or right-click Back and Forward for the list |
 | `media.playPause` | | Pauses or resumes the tab that played sound last, like the media keys (you only) |
 | `media.showPlaying` | | Switches to the tab that played sound last (you only) |
-| `favorites.toggle` | | Adds or removes the current site |
+| `favorites.toggle` | `id?` | Adds or removes a tab's site, the current one by default |
 | `favorites.list` | | Favorites as JSON (agents) |
 | `favorites.open` | `id` | Opens a favorite |
 | `favorites.move` | `id`, `index` | Moves a favorite to a position; in the sidebar, drag it |
@@ -423,6 +427,7 @@ the docs test read both.
 | `site.info` | `id?` | Connection security, certificate and cookie count of a tab's site; shows the site popover |
 | `site.certificate` | | Shows the current site's certificate in the system viewer |
 | `site.clearData` | | Deletes the current site's cookies and data in this profile, then reloads |
+| `site.zoom` | `level` | The current site's zoom in percent, in every tab and next time; 100 forgets it (you only) |
 | `cookieBanners.toggleForSite` | `site?`, `enabled?` | Rejects or leaves cookie banners on a site; default the current one |
 | `cookieBanners.status` | | Recent banners, current site and skipped sites (agents) |
 | `search.meaning` | `enabled?` | Whether ⌘T also finds pages by meaning; toggles without `enabled`. Off deletes the index |

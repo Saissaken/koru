@@ -115,19 +115,14 @@ extension BrowserModel {
             let id = try tabID(invocation.string("id"))
             moveTab(id, to: try index(invocation, count: tabs.tabs.count))
             return try .json(tabInfos(of: session))
-        case .tabsCopyLink:
-            guard let url = tabs.selected?.url else { throw CommandError.unavailable("No page is open.") }
-            NSPasteboard.general.clearContents()
-            NSPasteboard.general.setString(url.absoluteString, forType: .string)
-            if !source.isAgent { showToast(String(localized: "Link Copied"), symbol: "link") }
-            return CommandResult(url.absoluteString)
+        case .tabsCopyLink, .tabsDuplicate, .tabsCloseOthers, .tabsCloseBelow, .favoritesToggle:
+            return try runTabMenu(invocation, from: source)
         // Page
         case .pageReload: try requirePage().reload()
         case .pageBack: try requirePage().goBack()
         case .pageForward: try requirePage().goForward()
-        case .pageZoomIn: try requirePage().zoom(by: 0.1)
-        case .pageZoomOut: try requirePage().zoom(by: -0.1)
-        case .pageActualSize: try requirePage().resetZoom()
+        case .pageZoomIn, .pageZoomOut, .pageActualSize, .siteZoom, .tabsMute:
+            return try runSoundAndZoom(invocation)
         case .pageStop: try requirePage().stopLoading()
         case .pageHistory:
             let page = try invocation.string("id").map { session.page(for: try tabID($0)) } ?? requirePage()
@@ -138,9 +133,6 @@ extension BrowserModel {
             return try await runMedia(invocation)
         // Favorites
         case .favoritesRemove: return try removeFavorite(invocation)
-        case .favoritesToggle:
-            _ = try requireSelected()
-            toggleFavoriteForSelectedTab()
         case .favoritesList:
             return try .json(favorites)
         case .favoritesOpen:
@@ -417,6 +409,8 @@ extension BrowserModel {
             downloadChoices(for: descriptor.id)
         case .permissionsSet:
             permissionChoices
+        case .siteZoom:
+            siteZoomChoices
         case .pageGoToHistory:
             historyChoices
         case .watchRemove:

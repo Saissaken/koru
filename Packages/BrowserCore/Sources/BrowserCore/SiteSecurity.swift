@@ -11,8 +11,11 @@ public enum ConnectionSecurity: String, Codable, Sendable, CaseIterable {
     case notSecure
     /// The site's certificate isn't valid, so Koru refused to open it.
     case certificateError
-    /// A page on this Mac (`file:`, `about:`, `data:`), or a server on this Mac or the local network.
+    /// A page on this Mac (`file:`), or a server on this Mac or the local network.
     case local
+    /// A page another page wrote itself (`about:blank`, `data:`, `blob:`): it has no address of its
+    /// own, so nothing tells who made it. A popup can be written this way by the page that opened it.
+    case writtenByPage
     /// No page.
     case noPage
 
@@ -24,8 +27,10 @@ public enum ConnectionSecurity: String, Codable, Sendable, CaseIterable {
             return hasOnlySecureContent ? .secure : .mixedContent
         case "http":
             return SiteAddress.isLocalHost(url.host) ? .local : .notSecure
-        case "file", "about", "data", "blob":
+        case "file":
             return .local
+        case "about", "data", "blob":
+            return .writtenByPage
         default:
             return .notSecure
         }
@@ -42,6 +47,7 @@ public enum ConnectionSecurity: String, Codable, Sendable, CaseIterable {
         case .notSecure: "exclamationmark.triangle.fill"
         case .certificateError: "exclamationmark.octagon.fill"
         case .local: "info.circle"
+        case .writtenByPage: "questionmark.circle"
         case .noPage: "info.circle"
         }
     }
@@ -128,6 +134,7 @@ public struct SiteInfo: Codable, Equatable, Sendable {
         case .notSecure: return "\(site): the connection is not secure (HTTP). Don't enter passwords or card numbers."
         case .certificateError: return "\(site): \(certificateProblem?.explanation ?? "The certificate isn't valid.") Koru didn't open it."
         case .local: return "\(site): a page on this Mac or the local network."
+        case .writtenByPage: return "\(site): a page written by another page. Koru can't tell who made it; don't enter passwords or card numbers."
         case .noPage: return "No page is open."
         }
     }

@@ -29,7 +29,7 @@ public final class ReaderFeature: BrowserFeature {
     }
 
     /// Nothing runs in pages until the command asks.
-    public func install(in controller: WKUserContentController) async {}
+    public func install(in controller: WKUserContentController) {}
 
     public func run(_ invocation: CommandInvocation) async throws -> CommandResult {
         guard invocation.id == .readerToggle else { throw CommandError.unknownCommand(invocation.id) }
