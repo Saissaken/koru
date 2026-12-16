@@ -7,6 +7,24 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 52
+_2026-12-16_
+
+## 49
+
+- New: Make Koru the default browser from Settings › General or ⌘T.
+- New: Inspect Element (⌥⌘I or right-click) opens the Web Inspector.
+- New: Develop menu. Show JavaScript Console (⌥⌘C), user agent for this site, Empty Caches (⌥⌘E).
+- New: Agents can read a page's console and its errors.
+- New: Find in page. ⌘F shows the find bar, ⌘G and ⌘⇧G go to the next and previous match.
+- New: Print (⌘P) and Save as PDF… in the File menu.
+- New: HTTPS first. http:// addresses load securely when the site supports it.
+- New: Private browsing, like a temporary profile. Hover the profile icons and click the eye, or press ⌘⇧N: no history, no saved tabs or cookies, gone when you close it, and agents can't see it.
+
+## 48
+
+- Fixed: ⇧⌘D works on a page that was already open when Koru started or when Dark pages was turned on.
+
 ## 47
 
 - Improved: Typing in the command bar (⌘T) is about five times faster with many tabs open.

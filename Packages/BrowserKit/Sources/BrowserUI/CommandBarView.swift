@@ -46,6 +46,8 @@ struct CommandBarView: View {
                     .textFieldStyle(.plain)
                     .font(.system(size: 18))
                     .focused($focused)
+                    // Addresses and searches: no autocorrect, as in Safari's address field.
+                    .autocorrectionDisabled()
                     .onSubmit {
                         if model.assistant.isActive { model.confirmAsk() } else { submit(items) }
                     }
@@ -92,6 +94,7 @@ struct CommandBarView: View {
         }
         .onChange(of: text) { _, newText in
             selection = 0
+            model.commandBarTextChanged(newText)
             // Typing something else goes back to the results.
             if let request = model.assistant.request, newText.trimmingCharacters(in: .whitespacesAndNewlines) != request {
                 model.assistant.cancel()

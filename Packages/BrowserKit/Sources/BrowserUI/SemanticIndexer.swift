@@ -28,7 +28,11 @@ final class SemanticIndexer {
     static let pause: Duration = .milliseconds(40)
     static let waitWhenBusy: Duration = .seconds(60)
 
-    init(directory: URL) {
+    /// A private window's session: it never reads, keeps or searches pages.
+    let isPrivate: Bool
+
+    init(directory: URL, isPrivate: Bool = false) {
+        self.isPrivate = isPrivate
         store = SemanticIndexStore(url: directory.appendingPathComponent("SemanticIndex.bin"))
     }
 
@@ -38,7 +42,7 @@ final class SemanticIndexer {
 
     /// Called when a page finished loading: reads its text in the background and queues it.
     func pageLoaded(_ page: PageController) {
-        guard isEnabled(), let url = page.state.url, SemanticText.isIndexable(url) else { return }
+        guard !isPrivate, isEnabled(), let url = page.state.url, SemanticText.isIndexable(url) else { return }
         Task { [weak self] in
             guard let content = await page.indexableContent(), let self, isEnabled() else { return }
             let title = page.state.url == url ? page.state.title : ""
@@ -53,7 +57,7 @@ final class SemanticIndexer {
 
     /// Pages close in meaning to the text, best first, and how many pages were searched.
     func search(_ text: String, limit: Int = 10) async -> (hits: [SemanticHit], searched: Int) {
-        guard isEnabled(), SemanticRanking.wantsMeaning(text) else { return ([], 0) }
+        guard !isPrivate, isEnabled(), SemanticRanking.wantsMeaning(text) else { return ([], 0) }
         await load()
         guard !index.isEmpty, let query = await SemanticEngine.shared.embed(text), query.modelID == index.modelID else { return ([], 0) }
         let snapshot = index
@@ -65,7 +69,7 @@ final class SemanticIndexer {
 
     /// Starts the background work if there's anything to do and it isn't running.
     func start() {
-        guard worker == nil, isEnabled() else { return }
+        guard !isPrivate, worker == nil, isEnabled() else { return }
         worker = Task(priority: .utility) { [weak self] in
             await self?.work()
             self?.worker = nil

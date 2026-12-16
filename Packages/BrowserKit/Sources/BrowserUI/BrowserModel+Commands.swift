@@ -20,14 +20,16 @@ extension BrowserModel {
     public func run(_ invocation: CommandInvocation, from source: CommandSource = .user) async throws -> CommandResult {
         let descriptor = try commands.validate(invocation)
         defer { agent.keep(only: Set(agentSession.tabs.tabs.map(\.id))) }
-        if case .agent(let client) = source {
+        if let agentID = source.agentID {
             guard descriptor.availableToAgents else { throw CommandError.unavailable("Only the user can run \(descriptor.id).") }
             guard !agent.isPaused else { throw CommandError.unavailable("The user paused agents. Wait until they resume, then try again.") }
             let starting = !agent.isWorking()
-            agent.record(client)
+            agent.record(agentID)
             // Agents start a task with the sign-ins the user shares with them, fresh.
             if starting { await syncSignIns() }
-            if let result = try await runForAgent(invocation) { return result }
+            if let result = try await runForAgent(invocation, as: agentID) { return result }
+        } else if !PrivateBrowsing.allows(descriptor.id, isPrivate: isPrivate) {
+            throw CommandError.unavailable(descriptor.id == .privateClose ? PrivateBrowsing.notOpen : PrivateBrowsing.refusal)
         }
         if let feature = features.first(where: { $0.commandIDs.contains(descriptor.id) }) { return try await feature.run(invocation) }
         if let handler = commandHandlers[descriptor.id] { return try await handler(invocation) }
@@ -57,7 +59,7 @@ extension BrowserModel {
         case .tabsSelect:
             select(try tabID(invocation.string("id")))
         case .tabsClose:
-            close(try invocation.string("id").map(tabID) ?? requireSelected())
+            close(try invocation.string("id").map(tabID) ?? requireSelected(), undoable: !source.isAgent)
         case .tabsReopen:
             reopenClosedTab()
         case .tabsNext:
@@ -179,6 +181,9 @@ extension BrowserModel {
         case .settingsSwipeNavigation:
             settings.swipesBetweenPages = invocation.boolean("enabled") ?? !settings.swipesBetweenPages
             return CommandResult(settings.swipesBetweenPages ? "Swipe goes back and forward." : "Swipe is off.")
+        case .settingsHTTPSUpgrade:
+            settings.upgradesToHTTPS = invocation.boolean("enabled") ?? !settings.upgradesToHTTPS
+            return CommandResult(settings.upgradesToHTTPS ? "http:// addresses try HTTPS first." : "http:// addresses load as they are.")
         case .featuresList:
             return try .json(features.map { FeatureInfo(id: $0.id, name: $0.displayName, summary: $0.summary, isEnabled: isEnabled($0)) })
         case .featuresToggle:
@@ -190,10 +195,10 @@ extension BrowserModel {
             guard let channel = UpdateChannel(rawValue: key.lowercased()) else { throw CommandError.invalidValue("channel", key) }
             settings.updateChannel = channel
         // Page content
-        case .pageRead:
+        case .pageRead, .pageSnapshot:
             let id = try invocation.string("id").map(tabID) ?? requireSelected()
-            return try await readPage(id)
-        case .pageFind, .pageClick, .pageType, .pageScroll, .pageScreenshot:
+            return try await readPage(invocation, in: id)
+        case .pageFind, .pageClick, .pageType, .pageScroll, .pageScreenshot, .pageWait, .pagePress:
             return try await runPageTool(invocation, in: try invocation.string("id").map(tabID) ?? requireSelected())
         // Agents
         case .agentsStatus:
@@ -231,12 +236,30 @@ extension BrowserModel {
         // App
         case .appWhatsNew:
             return showWhatsNew()
+        case .appReleaseNotes:
+            return showReleaseNotes()
+        // Mac integration and developer tools
+        case .appMakeDefaultBrowser:
+            return try await makeDefaultBrowser()
+        case .pageInspect:
+            try requirePage().showInspector()
+        case .devShowConsole:
+            try requirePage().showConsole()
+        case .devEmptyCaches:
+            return await emptyCaches()
+        case .pageConsole:
+            return try readConsole(invocation, in: try invocation.string("id").map(tabID) ?? requireSelected(), of: session)
+        // Private browsing
+        case .privateOpen, .privateClose:
+            return try runPrivateCommand(invocation)
         // Web compatibility
         case .userAgentStatus, .userAgentSet, .userAgentSetForSite:
             return try await runUserAgent(invocation)
         // Downloads
         case .downloadsShow, .downloadsList, .downloadsStart, .downloadsOpen, .downloadsReveal, .downloadsCancel, .downloadsClear:
             return try await runDownloads(invocation)
+        case .watchAdd, .watchList, .watchRemove, .watchCheck:
+            return try await runPageWatch(invocation, from: source)
         // Keyboard shortcuts
         case .shortcutsShow:
             return try await run(CommandInvocation(.settingsOpen, ["pane": .string(SettingsPane.shortcuts.rawValue)]))
@@ -274,7 +297,9 @@ extension BrowserModel {
 
     /// What the command bar can run right now, with choices like the other profiles.
     var commandEntries: [CommandEntry] {
-        commands.entries { [self] descriptor in commandChoices(for: descriptor) }
+        let privateNow = isPrivate
+        return commands.entries { [self] descriptor in commandChoices(for: descriptor) }
+            .filter { PrivateBrowsing.offers($0.invocation.id, isPrivate: privateNow) }
     }
 
     /// The choices ⌘T offers for a command's one required argument, like the other profiles.
@@ -323,6 +348,8 @@ extension BrowserModel {
             downloadChoices(for: descriptor.id)
         case .permissionsSet:
             permissionChoices
+        case .watchRemove:
+            watchChoices
         default:
             []
         }
@@ -389,11 +416,12 @@ extension BrowserModel {
 
     func tabInfos(of session: ProfileSession) -> [TabInfo] {
         let tabs = session.tabs
+        let agentFocus = agent.focusedTabs
         return tabs.tabs.map { tab in
             TabInfo(
                 id: tab.id, title: tab.displayTitle, url: tab.url,
                 isSelected: tab.id == tabs.selectedID, isAsleep: !session.isAwake(tab.id), lastActiveAt: tab.lastActiveAt,
-                isAgentTab: agent.tabs.contains(tab.id), isAgentFocus: tab.id == agent.focus
+                isAgentTab: agent.tabs.contains(tab.id), isAgentFocus: agentFocus.contains(tab.id)
             )
         }
     }
@@ -410,7 +438,7 @@ struct TabInfo: Encodable {
     var lastActiveAt: Date
     /// Opened by an agent.
     var isAgentTab: Bool
-    /// The tab agents act on when a command names none.
+    /// The tab an agent acts on when a command names none. Each agent working at once has its own.
     var isAgentFocus: Bool
 }
 

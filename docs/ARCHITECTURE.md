@@ -144,7 +144,7 @@ If a new feature fits no extension point, first add a small, generic point to `F
 ## Build, test and release
 
 - `Packages/BrowserCore`: `swift test`, on Linux or Mac.
-- Pull requests: Linux core tests, plus a macOS build and a smoke test that drives the running app (`-SmokeTest YES`, Debug only) when Mac code changes.
+- Pull requests: Linux core tests, plus a macOS build, signed launch and CLI check when Mac code changes. The smoke test that drives the running app (`-SmokeTest YES`, Debug only) and the app benchmarks run on main every day, or on a branch with `gh api -X POST repos/{owner}/{repo}/actions/workflows/ci.yml/dispatches -f ref=<branch> -F 'inputs[full]=true'`.
 - Versions are build numbers: the Release workflow's run number is both `CFBundleShortVersionString` and `CFBundleVersion`.
 - Every merge to `main` publishes release `vN` ("Koru N") as a prerelease on the nightly channel and moves the `RELEASE_NOTES.md` lines it shipped under `## N` (a bot commit). The latest 10 nightly-only releases are kept.
 - Stable: run the Release workflow with `promote: N`. It marks `vN` as the latest release, writes its notes (everything since the previous stable) and takes the nightly channel off its appcast item. Nothing is rebuilt.

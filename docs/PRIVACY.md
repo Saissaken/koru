@@ -28,6 +28,7 @@ enforced in CI):
 | `easylist.to` | ad and tracker filter lists | every 4 days while the ad blocker is on |
 | the site you visit | its icon | once per site, without cookies, with Safari's user agent; never saved from a private window |
 | your search engine | your search | when you press Return |
+| a page you asked Koru to watch | to see whether your condition is met | every 15 minutes to a day, as you chose (default hourly), only while Koru runs; with that profile's cookies, like a visit |
 
 Also, through WebKit like Safari: Apple's Safe Browsing check of addresses (hash prefixes).
 

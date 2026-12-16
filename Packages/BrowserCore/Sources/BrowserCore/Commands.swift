@@ -246,6 +246,13 @@ public struct CommandEntry: Hashable, Sendable, Identifiable {
     public var choiceTitle: String?
     public var keywords: [String]
 
+    public init(invocation: CommandInvocation, descriptor: CommandDescriptor, choiceTitle: String? = nil, keywords: [String] = []) {
+        self.invocation = invocation
+        self.descriptor = descriptor
+        self.choiceTitle = choiceTitle
+        self.keywords = keywords
+    }
+
     public var id: String { invocation.key }
 }
 

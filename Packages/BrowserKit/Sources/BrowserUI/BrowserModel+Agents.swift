@@ -8,23 +8,23 @@ extension BrowserModel {
     /// Handles the commands that agents run differently. Nil means: run it as usual.
     /// Everything here works in the agent's profile (`agentSession`), which is the active
     /// profile unless Settings › Agents picks one of their own.
-    func runForAgent(_ invocation: CommandInvocation) async throws -> CommandResult? {
+    func runForAgent(_ invocation: CommandInvocation, as agentID: AgentID) async throws -> CommandResult? {
         let session = agentSession
         switch invocation.id {
         case .tabsNew:
             let text = invocation.string("text") ?? ""
             guard !text.isEmpty else { throw CommandError.missingArgument("text") }
-            return try agentOpen(text, inNewTab: true)
+            return try agentOpen(text, inNewTab: true, as: agentID)
         case .tabsOpen:
-            return try agentOpen(invocation.string("text") ?? "", inNewTab: invocation.boolean("newTab") ?? false)
+            return try agentOpen(invocation.string("text") ?? "", inNewTab: invocation.boolean("newTab") ?? false, as: agentID)
         case .tabsList:
             return try .json(tabInfos(of: session))
         case .tabsSelect:
             let id = try tabID(invocation.string("id"), in: session)
-            agentFocus(id)
+            agentFocus(id, as: agentID)
             return try .json(tabInfos(of: session).first { $0.id == id })
         case .tabsClose:
-            let id = try invocation.string("id").map { try tabID($0, in: session) } ?? requireAgentFocus()
+            let id = try invocation.string("id").map { try tabID($0, in: session) } ?? requireAgentFocus(agentID)
             session.close(id)
         case .tabsReopen:
             session.reopenClosedTab()
@@ -33,19 +33,29 @@ extension BrowserModel {
             session.moveTab(id, to: try index(invocation, count: session.tabs.tabs.count))
             return try .json(tabInfos(of: session))
         case .tabsCopyLink:
-            guard let url = session.tabs.tab(try requireAgentFocus())?.url else { throw CommandError.unavailable("The tab has no address yet.") }
+            guard let url = session.tabs.tab(try requireAgentFocus(agentID))?.url else { throw CommandError.unavailable("The tab has no address yet.") }
             return CommandResult(url.absoluteString)
-        case .pageReload: try agentPage().reload()
-        case .pageBack: try agentPage().goBack()
-        case .pageForward: try agentPage().goForward()
+        case .pageReload: try agentPage(agentID).reload()
+        case .pageBack: try agentPage(agentID).goBack()
+        case .pageForward: try agentPage(agentID).goForward()
         case .pageZoomIn, .pageZoomOut, .pageActualSize:
             throw CommandError.unavailable("Zoom is the user's choice.")
-        case .pageRead:
-            let id = try invocation.string("id").map { try tabID($0, in: session) } ?? requireAgentFocus()
-            return try await readPage(id, of: session)
-        case .pageFind, .pageClick, .pageType, .pageScroll, .pageScreenshot:
-            let id = try invocation.string("id").map { try tabID($0, in: session) } ?? requireAgentFocus()
+        case .pageRead, .pageSnapshot:
+            let id = try invocation.string("id").map { try tabID($0, in: session) } ?? requireAgentFocus(agentID)
+            return try await readPage(invocation, in: id, of: session)
+        case .pageFind, .pageClick, .pageType, .pageScroll, .pageScreenshot, .pageWait, .pagePress:
+            let id = try invocation.string("id").map { try tabID($0, in: session) } ?? requireAgentFocus(agentID)
             return try await runPageTool(invocation, in: id, of: session)
+        case .pageFindText:
+            let id = try invocation.string("id").map { try tabID($0, in: session) } ?? requireAgentFocus(agentID)
+            guard let text = invocation.string("text"), !text.isEmpty else { throw CommandError.missingArgument("text") }
+            return try await findText(text, in: id, of: session)
+        case .pageConsole:
+            let id = try invocation.string("id").map { try tabID($0, in: session) } ?? requireAgentFocus(agentID)
+            return try readConsole(invocation, in: id, of: session)
+        case .pageSavePDF:
+            let id = try invocation.string("id").map { try tabID($0, in: session) } ?? requireAgentFocus(agentID)
+            return try await savePDF(of: id, of: session, to: invocation.string("path"), byAgent: true)
         case .favoritesList:
             return try .json(session.library.favorites)
         case .favoritesOpen:
@@ -53,7 +63,7 @@ extension BrowserModel {
             guard let favorite = session.library.favorites.first(where: { $0.id.uuidString == key }) else {
                 throw CommandError.invalidValue("favorite id", key ?? "")
             }
-            return try agentOpen(favorite.url.absoluteString, inNewTab: true)
+            return try agentOpen(favorite.url.absoluteString, inNewTab: true, as: agentID)
         case .favoritesMove:
             let key = invocation.string("id")
             guard let favorite = session.library.favorites.first(where: { $0.id.uuidString == key }) else {
@@ -65,6 +75,14 @@ extension BrowserModel {
             throw CommandError.unavailable("Favorites are the user's choice.")
         case .appWhatsNew:
             return showWhatsNew(onScreen: false)
+        case .appReleaseNotes:
+            return showReleaseNotes(onScreen: false)
+        // While the user browses privately, agents still read the profile behind it, never the private session.
+        case .historySearch where isPrivate:
+            let limit = min(max(invocation.integer("limit") ?? 20, 1), 100)
+            return try .json(profileSession.history.search(invocation.string("query") ?? "", limit: limit))
+        case .permissionsList where isPrivate:
+            return try .json(profileSession.permissions.infos)
         case .appFeedback:
             // Agents get the filled-in address to hand to the person; nothing opens on screen.
             guard let feedback = try feedback(from: invocation) else { throw CommandError.missingArgument("text") }
@@ -72,7 +90,7 @@ extension BrowserModel {
         case .downloadsStart:
             return try await runDownloads(invocation, in: agentSession, showPanel: false)
         case .siteInfo:
-            let id = try invocation.string("id").map { try tabID($0, in: session) } ?? requireAgentFocus()
+            let id = try invocation.string("id").map { try tabID($0, in: session) } ?? requireAgentFocus(agentID)
             return try .json(await siteInfo(for: id, of: session))
         default:
             return nil
@@ -80,7 +98,7 @@ extension BrowserModel {
         return CommandResult()
     }
 
-    private func agentOpen(_ text: String, inNewTab: Bool) throws -> CommandResult {
+    private func agentOpen(_ text: String, inNewTab: Bool, as agentID: AgentID) throws -> CommandResult {
         guard let url = AddressInput.url(for: text, searchEngine: settings.searchEngine) else {
             throw CommandError.invalidValue("address or search", text)
         }
@@ -89,45 +107,52 @@ extension BrowserModel {
         }
         let session = agentSession
         let id: Tab.ID
-        if !inNewTab, let focus = agent.focus, session.tabs.tab(focus) != nil {
+        let focus = agent.focus(for: agentID)
+        if !inNewTab, let focus, session.tabs.tab(focus) != nil {
             session.load(url, in: focus)
             id = focus
         } else {
-            id = session.openInBackground(url, after: agent.focus)
+            id = session.openInBackground(url, after: focus)
         }
-        agentFocus(id)
+        agentFocus(id, as: agentID)
         return try .json(["id": id.uuidString, "url": url.absoluteString])
     }
 
     /// Moves the agent to a tab. The user's view follows only in Follow mode.
-    private func agentFocus(_ id: Tab.ID) {
-        agent.adopt(id)
+    private func agentFocus(_ id: Tab.ID, as agentID: AgentID) {
+        agent.adopt(id, by: agentID)
         if agent.isFollowing { showAgentTab(id) }
     }
 
     /// Shows the agent's tab, switching to the agent profile if it isn't on screen. Only for Follow.
     func showAgentTab(_ id: Tab.ID) {
+        // Following never pulls the user out of a private window, nor shows an agent tab in it.
+        guard !isPrivate else { return }
         if profiles.agentsWorkApart { switchProfile(to: profiles.agentWorkspaceID) }
         select(id)
     }
 
-    private func requireAgentFocus() throws -> Tab.ID {
-        guard let focus = agent.focus, agentSession.tabs.tab(focus) != nil else {
+    private func requireAgentFocus(_ agentID: AgentID) throws -> Tab.ID {
+        guard let focus = agent.focus(for: agentID), agentSession.tabs.tab(focus) != nil else {
             throw CommandError.unavailable("No agent tab yet. Open one with tabs_open, or pick one with tabs_select.")
         }
         return focus
     }
 
-    private func agentPage() throws -> PageController { agentSession.page(for: try requireAgentFocus()) }
+    private func agentPage(_ agentID: AgentID) throws -> PageController { agentSession.page(for: try requireAgentFocus(agentID)) }
 
-    func readPage(_ id: Tab.ID, of session: ProfileSession? = nil) async throws -> CommandResult {
+    /// `page.read` or `page.snapshot`: a slice of the page's text or outline, marked as the website's.
+    func readPage(_ invocation: CommandInvocation, in id: Tab.ID, of session: ProfileSession? = nil) async throws -> CommandResult {
+        let kind: PageReadKind = invocation.id == .pageSnapshot ? .snapshot : .text
+        let range = try PageReadRange(invocation)
         let page = (session ?? self.session).page(for: id)
+        // A tab that was never shown has no size, so nothing on it would count as visible.
+        page.ensureViewport(selectedPage?.webView.bounds.size ?? .zero)
         // A page that is still loading has little text yet.
         for _ in 0..<50 where page.state.isLoading || page.state.url == nil { try await Task.sleep(for: .milliseconds(200)) }
+        let content = await page.agentContent(kind)
         let state = page.state
-        return try .json(PageText(
-            id: id, title: state.title, url: state.url, isLoading: state.isLoading, text: await page.visibleText()
-        ))
+        return try .json(PageReading(kind, id: id, title: state.title, url: state.url, isLoading: state.isLoading, content: content, range: range))
     }
 
     var agentStatus: AgentStatus {
@@ -135,7 +160,8 @@ extension BrowserModel {
             client: agent.client, isWorking: agent.isWorking(), isPaused: agent.isPaused,
             isFollowing: agent.isFollowing, focus: agent.focus, tabs: agent.tabs.sorted { $0.uuidString < $1.uuidString },
             profile: profiles.profile(profiles.agentWorkspaceID).map { ProfileInfo(profile: $0, isActive: $0.id == profiles.activeID, isAgentProfile: true) },
-            hasOwnProfile: profiles.agentProfileID != nil
+            hasOwnProfile: profiles.agentProfileID != nil,
+            agents: agent.activeAgents()
         )
     }
 
@@ -154,14 +180,6 @@ extension BrowserModel {
     public func resumeAgents() { perform(CommandInvocation(.agentsResume)) }
 }
 
-struct PageText: Encodable {
-    var id: UUID
-    var title: String
-    var url: URL?
-    var isLoading: Bool
-    var text: String
-}
-
 struct AgentStatus: Encodable {
     var client: String?
     var isWorking: Bool
@@ -173,4 +191,6 @@ struct AgentStatus: Encodable {
     var profile: ProfileInfo?
     /// True when agents have a profile of their own; false when they use the active one.
     var hasOwnProfile: Bool
+    /// Every agent working now, latest first, each with its own tab. `client` and `focus` are the latest one's.
+    var agents: [AgentSummary]
 }

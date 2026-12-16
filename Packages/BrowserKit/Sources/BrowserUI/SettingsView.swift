@@ -162,11 +162,26 @@ private struct SettingsPaneView: View {
                 Footer("Used when what you type in the command bar isn't an address.")
             }
             NaturalLanguageSection(model: model)
+            Section {
+                if model.isDefaultBrowser {
+                    Label("Koru is your default browser", systemImage: "checkmark.circle.fill")
+                        .foregroundStyle(.secondary)
+                } else {
+                    HStack {
+                        Text("Koru isn't your default browser")
+                        Spacer()
+                        Button("Make Default") { model.perform(CommandInvocation(.appMakeDefaultBrowser)) }
+                    }
+                }
+            } footer: {
+                Footer("Links from other apps open in your default browser. Also ⌘T \"Make Koru the Default Browser\".")
+            }
             BrowserIdentitySection(model: model)
 
             Section {
                 Toggle("Ask before quitting", isOn: $model.settings.confirmsQuit)
                 Toggle("Swipe between pages", isOn: $model.settings.swipesBetweenPages)
+                Toggle("Try HTTPS first for http:// addresses", isOn: $model.settings.upgradesToHTTPS)
             } footer: {
                 Footer("Swipe left or right with two fingers on the trackpad to go back or forward.")
             }

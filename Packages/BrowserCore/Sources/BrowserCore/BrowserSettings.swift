@@ -29,6 +29,8 @@ public struct BrowserSettings: Codable, Sendable, Equatable {
     public var searchesByMeaning: Bool = true
     /// ⌘T offers to do what a sentence asks, with Apple's on-device model, where the Mac has it.
     public var naturalLanguageCommands: Bool = true
+    /// `http://` addresses are tried over HTTPS first. See `HTTPSUpgrade`.
+    public var upgradesToHTTPS: Bool = true
 
     public init() {}
 
@@ -46,5 +48,6 @@ public struct BrowserSettings: Codable, Sendable, Equatable {
         swipesBetweenPages = (try? c.decodeIfPresent(Bool.self, forKey: .swipesBetweenPages)) ?? d.swipesBetweenPages
         searchesByMeaning = (try? c.decodeIfPresent(Bool.self, forKey: .searchesByMeaning)) ?? d.searchesByMeaning
         naturalLanguageCommands = (try? c.decodeIfPresent(Bool.self, forKey: .naturalLanguageCommands)) ?? d.naturalLanguageCommands
+        upgradesToHTTPS = (try? c.decodeIfPresent(Bool.self, forKey: .upgradesToHTTPS)) ?? d.upgradesToHTTPS
     }
 }
