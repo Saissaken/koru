@@ -80,6 +80,8 @@ extension BrowserModel {
             throw CommandError.unavailable("Favorites are the user's choice.")
         case .appWhatsNew:
             return showWhatsNew(onScreen: false)
+        case .appReleaseNotes:
+            return showReleaseNotes(onScreen: false)
         // While the user browses privately, agents still read the profile behind it, never the private session.
         case .historySearch where isPrivate:
             let limit = min(max(invocation.integer("limit") ?? 20, 1), 100)
