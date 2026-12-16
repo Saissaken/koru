@@ -1,0 +1,1 @@
+- New: Sites that ask for your location or notifications before you click anything wait behind a small icon by the address instead of a prompt.

@@ -405,9 +405,6 @@ the docs test read both.
 | `darkPages.resetSite` | `site?` | Forgets a site's choice, so the automatic setting decides again |
 | `darkPages.auto` | `enabled?` | Turns automatic darkening of light pages on or off |
 | `darkPages.status` | | Whether the page is dark and why, the setting and every site's choice (agents) |
-| `permissions.list` | | Sites of the active profile and what each may use (agents) |
-| `permissions.set` | `permission`, `decision?`, `site?` | Allows, blocks (`deny`) or resets (`ask`) `camera`, `microphone`, `location`, `notifications`, `screen-sharing`, `popups` or `autoplay` for a site; default the current one, toggled |
-| `permissions.reset` | `site?` | Forgets every choice for a site, so it asks again |
 | `userAgent.status` | | Which browser sites see: user agent for the current site, default, per-site choices (agents) |
 | `userAgent.set` | `identity` | Presents as `safari`, `chrome`, `firefox` or `edge` on every site |
 | `userAgent.setForSite` | `identity`, `site?` | Presents as a browser on one site; `default` removes the choice |

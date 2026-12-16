@@ -145,6 +145,14 @@ extension SmokeTest {
         let allowed = await model.session.decide(hidden, in: page.webView)
         try expect(allowed, "a remembered allow applies without a prompt")
 
+        // A request without a click waits behind the address icon, and a choice answers it.
+        let quiet = PermissionRequest(site: "example.com", permissions: [.location], isVisible: true, hasUserGesture: false)
+        let waiting = Task { await model.session.decide(quiet, in: page.webView) }
+        try await waitUntil("a request without a click waits by the address") { model.waitingPermissionRequest == quiet }
+        try await run(["permission": .string("location"), "decision": .string("deny")])
+        let quietAnswer = await waiting.value
+        try expect(!quietAnswer && model.waitingPermissionRequest == nil, "blocking the site answers the waiting request")
+
         let listed = try await model.run(CommandInvocation(.permissionsList)).text
         try expect(listed.contains("meet.example") && listed.contains("example.com"), "permissions.list shows the sites")
         try await model.run(CommandInvocation(.permissionsReset, ["site": .string("meet.example")]))

@@ -63,6 +63,8 @@ public final class ProfileSession {
     @ObservationIgnored private var mutedTabs: Set<Tab.ID> = []
     /// Choices made in a prompt without "Remember", kept until the app quits so a page can't ask again and again.
     @ObservationIgnored private var unsavedDenials: Set<String> = []
+    /// Location and notification requests made without a click, waiting behind the address icon.
+    @ObservationIgnored let quietRequests = QuietPermissionRequests()
     /// Gives pages `Notification`; see WebNotifications.swift.
     @ObservationIgnored let notifications = NotificationBridge()
     /// Copies pages' console lines into `consoleLogs`, for `page.console`.
@@ -212,8 +214,9 @@ public final class ProfileSession {
         if previous != state { pageStates[id] = state }
         // A new site opens at the zoom it was left at.
         let site = SitePermissionStore.site(of: state.url)
-        if site != SitePermissionStore.site(of: previous?.url), let page = pages[id] {
-            page.zoom = zooms.zoom(for: site)
+        if site != SitePermissionStore.site(of: previous?.url) {
+            pages[id]?.zoom = zooms.zoom(for: site)
+            quietRequests.leave(id, to: site)
         }
         let wasPlaying = previous?.isPlayingSound ?? false
         if state.isPlayingSound != wasPlaying { onSoundChange?(id, state.isPlayingSound) }
@@ -507,6 +510,7 @@ public final class ProfileSession {
     func setPermission(_ permission: SitePermission, _ decision: PermissionDecision, for site: String) {
         permissions.set(permission, decision, for: site)
         unsavedDenials.remove(Self.key(permission, site))
+        quietRequests.settle(with: permissions)
         if decision == .deny {
             for (id, page) in pages where SitePermissionStore.site(of: tabs.tab(id)?.url ?? page.state.url) == site {
                 page.stopCapture(permission)
@@ -538,16 +542,32 @@ public final class ProfileSession {
             return allowed
         case .ask:
             guard let answer = await PermissionPrompt.ask(request, in: webView) else { return false }
-            for permission in request.permissions {
-                if answer.remember {
-                    setPermission(permission, answer.allow ? .allow : .deny, for: request.site)
-                } else if !answer.allow {
-                    unsavedDenials.insert(Self.key(permission, request.site))
-                }
-            }
-            if answer.allow, request.permissions.contains(.notifications) { WebNotificationCenter.shared.requestAuthorization() }
-            return answer.allow
+            return apply(answer, to: request)
+        case .quiet:
+            guard let tab = tabID(of: webView) else { return false }
+            return await quietRequests.wait(for: request, tab: tab, pageSite: SitePermissionStore.site(of: webView.url))
         }
+    }
+
+    /// Shows the prompt for a request waiting behind the address icon, then answers the page.
+    /// Without a window to ask in it keeps waiting.
+    func review(_ entry: QuietPermissionQueue.Entry, in webView: WKWebView) async -> Bool {
+        guard let answer = await PermissionPrompt.ask(entry.request, in: webView) else { return false }
+        let allowed = apply(answer, to: entry.request)
+        quietRequests.answer(entry.id, allowed: allowed)
+        return allowed
+    }
+
+    private func apply(_ answer: PermissionPrompt.Answer, to request: PermissionRequest) -> Bool {
+        for permission in request.permissions {
+            if answer.remember {
+                setPermission(permission, answer.allow ? .allow : .deny, for: request.site)
+            } else if !answer.allow {
+                unsavedDenials.insert(Self.key(permission, request.site))
+            }
+        }
+        if answer.allow, request.permissions.contains(.notifications) { WebNotificationCenter.shared.requestAuthorization() }
+        return answer.allow
     }
 
     private static func key(_ permission: SitePermission, _ site: String) -> String { "\(permission.rawValue) \(site)" }
@@ -619,6 +639,7 @@ public final class ProfileSession {
         }
         pageStates[id] = nil
         consoleLogs[id] = nil
+        quietRequests.leave(id, to: nil)
         onPagesChange?()
     }
 

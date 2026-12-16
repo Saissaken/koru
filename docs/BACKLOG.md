@@ -160,7 +160,7 @@ together.
 8. **Clean links.** Remove tracking parameters (utm_*, fbclid, gclid…) when opening and
     copying links; off per site (`site.cleanLinks`).
 9. **Quiet permission prompts.** A site asking for notifications or location without a click
-    shows a small icon in the address field instead of a prompt.
+    shows a small icon in the address field instead of a prompt (`permissions.reviewRequest`). Done.
 10. **Ask Claude about this page.** ⌘T sends the current tab to your connected Claude through
     MCP (`agents.askAboutPage`). No API key, no AI inside Koru.
 11. **Picture in Picture on demand.** A shortcut and ⌘T command pop the playing video out

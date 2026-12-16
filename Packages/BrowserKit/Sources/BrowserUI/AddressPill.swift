@@ -33,6 +33,9 @@ struct AddressPill: View {
             }
             .buttonStyle(.plain)
             .help(url?.absoluteString ?? "")
+            if let waiting = model.waitingPermissionRequest {
+                QuietPermissionButton(model: model, request: waiting).padding(.trailing, 6)
+            }
         }
         .font(.system(size: 13))
         .frame(height: 32)
@@ -58,5 +61,33 @@ private struct BadgeLabel: View {
         .help(badge.help)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(badge.help)
+    }
+}
+
+/// A site asked for your location or to send notifications without a click: instead of a prompt,
+/// this icon waits by the address. Clicking it asks (`permissions.reviewRequest`).
+private struct QuietPermissionButton: View {
+    let model: BrowserModel
+    let request: PermissionRequest
+
+    var body: some View {
+        Button { model.perform(CommandInvocation(.permissionsReviewRequest)) } label: {
+            Image(systemName: isLocation ? "location.slash" : "bell.slash")
+                .font(.system(size: 11))
+                .foregroundStyle(.secondary)
+                .frame(width: 22, height: 22)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help(label)
+        .accessibilityLabel(label)
+    }
+
+    private var isLocation: Bool { request.permissions.contains(.location) }
+
+    private var label: String {
+        isLocation
+            ? String(localized: "\(request.site) wants to use your location. Click to choose.")
+            : String(localized: "\(request.site) wants to send you notifications. Click to choose.")
     }
 }

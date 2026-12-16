@@ -5,6 +5,12 @@
   Koru shows a sheet on the page: **Allow** or **Don't Allow**, with **Remember for this website**
   on by default. A choice that isn't remembered lasts until Koru quits. Return answers **Don't
   Allow**: a page can ask while you're typing in it, so allowing takes a click.
+- **Quiet prompts.** A site that asks for your location or to send notifications without you
+  clicking or typing in it first (in the last 5 seconds) gets no sheet: a small crossed-out bell
+  or location icon waits by the address. Click it (or ⌘T **Review Permission Request**,
+  `permissions.reviewRequest`) to answer; the page gets the answer then. Choosing in Settings ›
+  Websites answers it too. Leaving the site or closing the tab answers no. The camera, the
+  microphone and screen sharing always ask, since a site needs them only when you start something.
 - Choices belong to the profile. Settings › Websites lists the current site and every site with a
   choice, each with Ask, Allow or Block (Default, Allow or Block for pop-ups and autoplay). ⌘T
   **Allow Camera on example.com** (`permissions.set`) and **Reset Permissions for This Site**

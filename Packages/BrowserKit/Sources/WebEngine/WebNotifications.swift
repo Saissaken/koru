@@ -67,7 +67,10 @@ public final class NotificationBridge: NSObject, WKScriptMessageHandlerWithReply
         case "request":
             let current = permission(site)
             guard current == .ask else { return (Self.webName(current), nil) }
-            let asked = PermissionRequest(site: site, permissions: [.notifications], isVisible: webView.window?.isVisible == true)
+            let asked = PermissionRequest(
+                site: site, permissions: [.notifications], isVisible: webView.window?.isVisible == true,
+                hasUserGesture: UserInputTracker.hadRecentInput(in: webView)
+            )
             let allowed = await request(asked, webView)
             return (allowed ? "granted" : Self.webName(permission(site)), nil)
         case "show":

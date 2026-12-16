@@ -26,6 +26,15 @@ public enum SitePermission: String, CaseIterable, Codable, Sendable, Identifiabl
         }
     }
 
+    /// Asked for without a click, it waits behind a small icon by the address instead of a
+    /// prompt: sites often ask for these as soon as they load, before you know why.
+    public var waitsQuietlyWithoutClick: Bool {
+        switch self {
+        case .location, .notifications: true
+        case .camera, .microphone, .screenSharing, .popups, .autoplay: false
+        }
+    }
+
     /// SF Symbol for lists and prompts.
     public var symbol: String {
         switch self {
@@ -148,12 +157,20 @@ public struct PermissionRequest: Equatable, Sendable {
     public var isVisible: Bool
     /// The request comes from an embedded frame of another site, like a video call widget.
     public var isFromThirdPartyFrame: Bool
+    /// You clicked or typed in the page just before it asked (see `UserActivation`).
+    public var hasUserGesture: Bool
 
-    public init(site: String, permissions: [SitePermission], isVisible: Bool, isFromThirdPartyFrame: Bool = false) {
+    public init(site: String, permissions: [SitePermission], isVisible: Bool, isFromThirdPartyFrame: Bool = false, hasUserGesture: Bool = true) {
         self.site = site
         self.permissions = permissions
         self.isVisible = isVisible
         self.isFromThirdPartyFrame = isFromThirdPartyFrame
+        self.hasUserGesture = hasUserGesture
+    }
+
+    /// Asked without a click for things that wait quietly: an icon by the address, no prompt.
+    public var isQuiet: Bool {
+        !hasUserGesture && !permissions.isEmpty && permissions.allSatisfy(\.waitsQuietlyWithoutClick)
     }
 
     public enum Outcome: Equatable, Sendable {
@@ -161,15 +178,19 @@ public struct PermissionRequest: Equatable, Sendable {
         case decided(Bool)
         /// Show the prompt.
         case ask
+        /// Wait behind an icon by the address until you click it, change the site's choice or leave.
+        case quiet
     }
 
     /// Decides without a prompt when it can: a remembered choice wins; otherwise a page that
-    /// isn't on screen is refused, so nothing pops up from a background or agent tab.
+    /// isn't on screen is refused, so nothing pops up from a background or agent tab, and a
+    /// request without a click for location or notifications waits quietly.
     public func outcome(in store: SitePermissionStore) -> Outcome {
         let decisions = permissions.map { store.decision($0, for: site) }
         if decisions.contains(.deny) { return .decided(false) }
         if !decisions.isEmpty, decisions.allSatisfy({ $0 == .allow }) { return .decided(true) }
-        return isVisible ? .ask : .decided(false)
+        guard isVisible else { return .decided(false) }
+        return isQuiet ? .quiet : .ask
     }
 }
 
