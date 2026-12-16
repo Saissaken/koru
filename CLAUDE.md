@@ -43,6 +43,10 @@ own**, and shared files only get small edits:
   grows one past its limit. Code is never split only to avoid conflicts: good structure decides
   where code goes. Label `hotspot-ok` only for a change to the process itself, and say
   why in the PR.
+- An area lives in one place. To grow a feature or command area that is still in a shared doc
+  past its limit, move the whole section to its own file in the same PR (the shared doc shrinks,
+  so the check passes). Never describe one area in two places. `FEATURES.md` and the "All
+  commands" table are legacy: they only shrink.
 - Don't move or reformat code other open PRs edit, unless that is the whole PR and it merges first.
 - One PR per area at a time when you can: before starting, look at the open PRs touching the same
   files and build on top of the area's owner instead of beside it.

@@ -29,6 +29,8 @@ def limits():
 
 
 def growth(base):
+    # Net lines (added minus removed), not lines added: moving a whole section out of a shared
+    # doc into a file of its own shrinks the doc, so that move always passes.
     diff = subprocess.run(["git", "diff", "--numstat", f"{base}...HEAD"],
                           check=True, capture_output=True, text=True).stdout
     out = {}

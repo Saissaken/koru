@@ -14,3 +14,6 @@ A file starts with the feature's heading, the same way a section of `FEATURES.md
 
 The website shows each file as its own page, after the sections of `FEATURES.md`. To change an
 older feature, edit its section in `FEATURES.md`.
+
+One feature lives in one place. To grow a section of `FEATURES.md` a lot, move the whole
+section here in the same change. `FEATURES.md` is legacy and only shrinks.
