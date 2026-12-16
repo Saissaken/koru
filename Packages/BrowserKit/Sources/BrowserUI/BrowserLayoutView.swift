@@ -292,6 +292,8 @@ final class BrowserLayoutView: NSView {
 
     /// Reduce Motion: nothing slides. The sidebar fades in where it lands, or fades out before
     /// it moves away, in Motion.fade's 0.15 s.
+    private var pendingFadeConstraints: [NSLayoutConstraint] = []
+
     private func fadeSidebar(shown: Bool, peeking: Bool, rounded: Bool, constraints: [NSLayoutConstraint]) {
         guard shown || !sidebar.isHidden else {
             replaceLayout(with: constraints)
@@ -306,6 +308,8 @@ final class BrowserLayoutView: NSView {
                 sidebar.isHidden = false
             }
         }
+        // Kept on self: the completion handler is @Sendable and constraints aren't.
+        pendingFadeConstraints = constraints
         NSAnimationContext.runAnimationGroup { context in
             context.duration = 0.15
             sidebar.animator().alphaValue = shown ? 1 : 0
@@ -313,7 +317,7 @@ final class BrowserLayoutView: NSView {
         } completionHandler: { [weak self] in
             MainActor.assumeIsolated {
                 guard let self, !shown, !(self.model.settings.isSidebarVisible || self.chrome.isSidebarPeeking) else { return }
-                self.replaceLayout(with: constraints)
+                self.replaceLayout(with: self.pendingFadeConstraints)
                 self.card.setRoundsSingleCard(rounded, duration: 0)
                 self.hideSidebarIfAway()
             }
