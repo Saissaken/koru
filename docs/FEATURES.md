@@ -140,6 +140,25 @@ Every feature is also a set of [commands](COMMANDS.md).
   profile and switch to it. Searches, popups such as sign-in windows and agents' tabs stay where
   they are. Rules live in `SiteProfileRules.json`; deleting a profile drops its rules.
 
+## Import from Arc, Chrome and Safari
+
+- A card at the bottom of the sidebar offers it until you import or close it; ⌘T "Import from
+  Arc", "Import from Chrome", "Import from Safari" and the `import.*` commands do the same.
+- **Arc:** each space becomes a profile (or, with `spacesAs=folders`, one profile per Arc
+  profile with a folder per space). Pinned tabs keep their nested folders, which show as headers
+  in the tab list; open tabs come after them. Favorites (Arc's top grid) go to every profile made
+  from that Arc profile. History, bookmarks and sign-ins come from the Arc profile the space uses.
+- **Chrome:** each Chrome profile becomes a Koru profile with its history, bookmarks and
+  sign-ins. **Safari:** one profile with history, bookmarks, Reading List and sign-ins; Koru
+  needs Full Disk Access (it opens that page of System Settings when it's missing).
+- Sign-ins: Chrome and Arc encrypt cookies with a key in the login Keychain ("Arc Safe Storage").
+  macOS asks once whether Koru may read it; the key is used in memory for that import only. Cookies
+  go straight into the new profile's WebKit data store; results show counts, never values.
+- Bookmarks are searchable from ⌘T like history (`ProfileLibrary.bookmarks`, up to 20,000).
+  The other browser's files are copied before reading and never changed.
+- When Koru still has its one empty profile, the first imported profile takes its place.
+- Names already taken get the browser's name: "Work (Arc)".
+
 ## Dark pages
 
 - Optional feature, on by default (Settings › Features, `features.toggle`).

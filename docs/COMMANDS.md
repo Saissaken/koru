@@ -308,4 +308,8 @@ koru shortcuts.reset                                                 # every com
 | `site.clearData` | | Deletes the current site's cookies and data in this profile, then reloads |
 | `cookieBanners.toggleForSite` | `site?`, `enabled?` | Rejects or leaves cookie banners on a site; default the current one |
 | `cookieBanners.status` | | Recent banners, current site and skipped sites (agents) |
+| `import.sources` | | Browsers on this Mac to import from (Arc, Chrome, Safari), with spaces and profiles (agents) |
+| `import.arc` | `spacesAs?`, `signIns?` | Arc's spaces as profiles (or `spacesAs=folders`), pinned tabs with folders, open tabs, favorites, history, bookmarks and sign-ins |
+| `import.chrome` | `signIns?` | Each Chrome profile as a Koru profile with history, bookmarks and sign-ins |
+| `import.safari` | `signIns?` | Safari's history, bookmarks, Reading List and sign-ins as a profile (needs Full Disk Access) |
 | `commands.list` | | Every command with its argument schema (agents) |

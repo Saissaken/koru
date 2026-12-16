@@ -76,7 +76,7 @@ public enum ArcSidebar {
             guard let id = list[index + 1] as? String else { continue }
             if let key = list[index] as? String {
                 result.append((key, nil, id))
-            } else if let object = list[index] as? [String: Any], let key = object.keys.sorted().first {
+            } else if let object = list[index] as? [String: Any], let key = object.keys.min() {
                 result.append((key, object[key], id))
             }
         }

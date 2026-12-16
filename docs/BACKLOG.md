@@ -40,6 +40,7 @@ together.
 
 | # | What | Area | Status |
 |---|------|------|--------|
+| 0 | **Import from Arc before it shuts down (2026-12-22)**: spaces, pinned tabs with folders, open tabs, favorites, history, bookmarks and sign-ins; Chrome and Safari too. First-run card, ⌘T and `import.*` commands | Import | In review |
 | 1 | ⌘T puts the cursor in the search field | Command bar | Done |
 | 2 | ⌘T finds any page from history without retyping it | Command bar | Done |
 | 3 | Updates download and install by themselves; never a dialog, never a restart on their own; "Restart to Update" in the sidebar | Updates | Done |

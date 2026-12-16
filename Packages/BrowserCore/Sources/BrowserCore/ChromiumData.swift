@@ -113,8 +113,9 @@ public enum ChromiumData {
     }
 
     /// A row of the `cookies` table as a cookie. `sameSite` is Chromium's number: -1 unset, 0 none, 1 lax, 2 strict.
-    public static func cookie(host: String, name: String, value: String, path: String, expiresUTC: Int64,
-                              isPersistent: Bool, isSecure: Bool, isHTTPOnly: Bool, sameSite: Int) -> ImportedCookie {
+    public static func cookie(host: String, name: String, value: String, path: String = "/", expiresUTC: Int64 = 0,
+                              isPersistent: Bool = false, isSecure: Bool = false, isHTTPOnly: Bool = false,
+                              sameSite: Int = -1) -> ImportedCookie {
         let same: ImportedCookie.SameSite? = switch sameSite {
         case 0: ImportedCookie.SameSite.none
         case 1: .lax

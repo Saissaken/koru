@@ -330,3 +330,20 @@ public struct ImportSourceInfo: Codable, Equatable, Sendable {
         self.note = note
     }
 }
+
+/// Whether the sidebar still offers to import: until you import or close the card.
+public struct ImportOfferState: Codable, Equatable, Sendable {
+    public var dismissed = false
+    public var imported: [ImportSource] = []
+
+    public init(dismissed: Bool = false, imported: [ImportSource] = []) {
+        self.dismissed = dismissed
+        self.imported = imported
+    }
+
+    /// The browsers to offer: found, holding something, not imported yet. Arc comes first.
+    public func offer(from sources: [ImportSourceInfo]) -> [ImportSourceInfo] {
+        guard !dismissed else { return [] }
+        return sources.filter { $0.found && !imported.contains($0.source) }
+    }
+}

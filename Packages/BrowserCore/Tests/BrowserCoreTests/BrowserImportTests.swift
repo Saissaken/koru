@@ -282,4 +282,13 @@ import Testing
         let roundTrip = try JSONDecoder().decode(Tab.self, from: JSONEncoder().encode(withFolder))
         #expect(roundTrip.folder == "Work")
     }
+
+    @Test func offerShowsFoundBrowsersUntilImportedOrDismissed() {
+        let sources = [ImportSourceInfo(source: .arc, found: true, readable: true, spaces: 2),
+                       ImportSourceInfo(source: .chrome, found: false, readable: false),
+                       ImportSourceInfo(source: .safari, found: true, readable: false)]
+        #expect(ImportOfferState().offer(from: sources).map(\.source) == [.arc, .safari])
+        #expect(ImportOfferState(imported: [.arc]).offer(from: sources).map(\.source) == [.safari])
+        #expect(ImportOfferState(dismissed: true).offer(from: sources).isEmpty)
+    }
 }

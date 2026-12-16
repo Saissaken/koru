@@ -1,0 +1,212 @@
+import BrowserCore
+import Darwin
+import Foundation
+
+/// Finds and reads other browsers' files on this Mac. Slow (files, SQLite, the Keychain), so
+/// call it off the main thread. It only reads: the other browser's files are never changed.
+public enum BrowserDataReader {
+    public enum Failure: Error, CustomStringConvertible {
+        case notInstalled(ImportSource)
+        case needsFullDiskAccess
+        case unreadable(String)
+
+        public var description: String {
+            switch self {
+            case .notInstalled(let source): "\(source.displayName) isn't on this Mac."
+            case .needsFullDiskAccess: "Koru needs Full Disk Access to read Safari: System Settings › Privacy & Security › Full Disk Access."
+            case .unreadable(let reason): reason
+            }
+        }
+    }
+
+    /// How much history comes over per profile: the most recent pages.
+    static let historyLimit = BrowsingHistory.maxEntries
+
+    /// The real home folder. In the sandbox `NSHomeDirectory()` is Koru's container.
+    static var home: URL {
+        if let entry = getpwuid(getuid()), let dir = entry.pointee.pw_dir {
+            return URL(fileURLWithPath: String(cString: dir), isDirectory: true)
+        }
+        return FileManager.default.homeDirectoryForCurrentUser
+    }
+
+    static func url(_ relative: String) -> URL { home.appendingPathComponent(relative) }
+
+    static func exists(_ url: URL) -> Bool { FileManager.default.fileExists(atPath: url.path) }
+
+    // MARK: Finding browsers
+
+    /// Every browser Koru knows, whether it's here, and what it holds.
+    public static func sources() -> [ImportSourceInfo] {
+        ImportSource.allCases.map(info)
+    }
+
+    static func info(_ source: ImportSource) -> ImportSourceInfo {
+        switch source {
+        case .arc:
+            let sidebar = url(source.dataFolder).appendingPathComponent("StorableSidebar.json")
+            guard exists(sidebar) else { return ImportSourceInfo(source: source, found: false, readable: false) }
+            guard let data = try? Data(contentsOf: sidebar), let contents = try? ArcSidebar.parse(data) else {
+                return ImportSourceInfo(source: source, found: true, readable: false, note: "Arc's sidebar file couldn't be read.")
+            }
+            return ImportSourceInfo(source: source, found: true, readable: true, spaces: contents.spaces.count,
+                                    profiles: Set(contents.spaces.map(\.profileFolder)).count)
+        case .chrome:
+            guard let userData = source.chromiumUserData.map(url), exists(userData.appendingPathComponent("Local State")) else {
+                return ImportSourceInfo(source: source, found: false, readable: false)
+            }
+            return ImportSourceInfo(source: source, found: true, readable: true, profiles: chromiumProfiles(source).count)
+        case .safari:
+            let folder = url(source.dataFolder)
+            guard exists(folder) else { return ImportSourceInfo(source: source, found: false, readable: false) }
+            let readable = (try? Data(contentsOf: folder.appendingPathComponent("Bookmarks.plist"), options: .mappedIfSafe)) != nil
+            return ImportSourceInfo(source: source, found: true, readable: readable, profiles: 1,
+                                    note: readable ? nil : Failure.needsFullDiskAccess.description)
+        }
+    }
+
+    // MARK: Reading
+
+    /// Everything but sign-ins: spaces and tabs (Arc), favorites, bookmarks and history.
+    public static func read(_ source: ImportSource) throws -> ImportedBrowser {
+        switch source {
+        case .arc: return try readArc()
+        case .chrome: return try readChrome()
+        case .safari: return try readSafari()
+        }
+    }
+
+    private static func readArc() throws -> ImportedBrowser {
+        let sidebar = url(ImportSource.arc.dataFolder).appendingPathComponent("StorableSidebar.json")
+        guard exists(sidebar) else { throw Failure.notInstalled(.arc) }
+        let contents: ArcSidebar.Contents
+        do {
+            contents = try ArcSidebar.parse(Data(contentsOf: sidebar))
+        } catch {
+            throw Failure.unreadable("Arc's sidebar file couldn't be read: \(error.localizedDescription)")
+        }
+        let names = Dictionary(chromiumProfiles(.arc).map { ($0.folder, $0.name) }, uniquingKeysWith: { a, _ in a })
+        var folders: [String] = []
+        for folder in contents.spaces.map(\.profileFolder) + contents.favorites.keys.sorted() where !folders.contains(folder) {
+            folders.append(folder)
+        }
+        let profiles = folders.map { folder in
+            var profile = chromiumProfile(.arc, folder: folder, name: names[folder] ?? folder)
+            profile.favorites = contents.favorites[folder] ?? []
+            return profile
+        }
+        return ImportedBrowser(source: .arc, spaces: contents.spaces, profiles: profiles)
+    }
+
+    private static func readChrome() throws -> ImportedBrowser {
+        let profiles = chromiumProfiles(.chrome)
+        guard !profiles.isEmpty else { throw Failure.notInstalled(.chrome) }
+        return ImportedBrowser(source: .chrome, profiles: profiles.map { chromiumProfile(.chrome, folder: $0.folder, name: $0.name) })
+    }
+
+    private static func readSafari() throws -> ImportedBrowser {
+        let folder = url(ImportSource.safari.dataFolder)
+        guard exists(folder) else { throw Failure.notInstalled(.safari) }
+        let bookmarksFile = folder.appendingPathComponent("Bookmarks.plist")
+        guard let plist = try? Data(contentsOf: bookmarksFile) else { throw Failure.needsFullDiskAccess }
+        let bookmarks = (try? SafariData.bookmarks(plist: plist)) ?? []
+        var history: [HistoryEntry] = []
+        let historyFile = folder.appendingPathComponent("History.db")
+        if exists(historyFile) {
+            try? SQLiteSnapshot.reading(historyFile) { db in
+                try db.rows("""
+                    SELECT i.url, v.title, i.visit_count, MAX(v.visit_time) FROM history_items i
+                    JOIN history_visits v ON v.history_item = i.id GROUP BY i.id ORDER BY 4 DESC LIMIT \(historyLimit)
+                    """) { row in
+                    if let entry = SafariData.historyEntry(url: row.string(0), title: row.string(1),
+                                                           visitCount: Int(row.int(2)), lastVisit: row.double(3)) {
+                        history.append(entry)
+                    }
+                }
+            }
+        }
+        let profile = ImportedProfile(folder: "Safari", name: "Safari", bookmarks: bookmarks, history: history)
+        return ImportedBrowser(source: .safari, profiles: [profile])
+    }
+
+    /// Profile folders and names from Chromium's `Local State`; just "Default" if it can't be read.
+    static func chromiumProfiles(_ source: ImportSource) -> [(folder: String, name: String)] {
+        guard let userData = source.chromiumUserData.map(url) else { return [] }
+        if let data = try? Data(contentsOf: userData.appendingPathComponent("Local State")),
+           let profiles = try? ChromiumData.profiles(localState: data), !profiles.isEmpty {
+            return profiles.filter { exists(userData.appendingPathComponent($0.folder)) }
+        }
+        return exists(userData.appendingPathComponent("Default")) ? [("Default", source.displayName)] : []
+    }
+
+    private static func chromiumProfile(_ source: ImportSource, folder: String, name: String) -> ImportedProfile {
+        var profile = ImportedProfile(folder: folder, name: name)
+        guard let dir = source.chromiumUserData.map({ url($0).appendingPathComponent(folder, isDirectory: true) }) else { return profile }
+        if let data = try? Data(contentsOf: dir.appendingPathComponent("Bookmarks")) {
+            profile.bookmarks = (try? ChromiumData.bookmarks(data)) ?? []
+        }
+        let historyFile = dir.appendingPathComponent("History")
+        if exists(historyFile) {
+            try? SQLiteSnapshot.reading(historyFile) { db in
+                try db.rows("SELECT url, title, visit_count, last_visit_time FROM urls WHERE hidden = 0 ORDER BY last_visit_time DESC LIMIT \(historyLimit)") { row in
+                    if let entry = ChromiumData.historyEntry(url: row.string(0), title: row.string(1),
+                                                             visitCount: Int(row.int(2)), lastVisitTime: row.int(3)) {
+                        profile.history.append(entry)
+                    }
+                }
+            }
+        }
+        return profile
+    }
+
+    // MARK: Sign-ins
+
+    /// The cookies of each of the browser's profile folders named. For Chrome and Arc this reads
+    /// the Keychain once, so macOS asks the person once. Expired cookies are left out.
+    public static func cookies(_ source: ImportSource, folders: [String], now: Date = Date()) throws -> [String: [ImportedCookie]] {
+        switch source {
+        case .safari:
+            let candidates = ["Library/Containers/com.apple.Safari/Data/Library/Cookies/Cookies.binarycookies",
+                              "Library/Cookies/Cookies.binarycookies"].map(url)
+            guard let file = candidates.first(where: exists) else { return [:] }
+            guard let data = try? Data(contentsOf: file) else { throw Failure.needsFullDiskAccess }
+            let cookies = try SafariData.cookies(binaryCookies: data).filter { $0.isUsable(at: now) }
+            return Dictionary(uniqueKeysWithValues: folders.map { ($0, cookies) })
+        case .arc, .chrome:
+            guard let userData = source.chromiumUserData.map(url) else { return [:] }
+            let key = try ChromiumCookieKey(source: source)
+            var result: [String: [ImportedCookie]] = [:]
+            for folder in folders {
+                let dir = userData.appendingPathComponent(folder, isDirectory: true)
+                let file = [dir.appendingPathComponent("Network/Cookies"), dir.appendingPathComponent("Cookies")].first(where: exists)
+                guard let file else { continue }
+                result[folder] = try chromiumCookies(file, key: key).filter { $0.isUsable(at: now) }
+            }
+            return result
+        }
+    }
+
+    private static func chromiumCookies(_ file: URL, key: ChromiumCookieKey) throws -> [ImportedCookie] {
+        try SQLiteSnapshot.reading(file) { db in
+            var version = 0
+            try? db.rows("SELECT value FROM meta WHERE key = 'version'") { version = Int($0.string(0)) ?? 0 }
+            var cookies: [ImportedCookie] = []
+            let columns = "host_key, name, value, encrypted_value, path, expires_utc, is_secure, is_httponly, samesite"
+            let read: (SQLiteSnapshot.Row) -> Void = { row in
+                let decrypted = row.string(2).isEmpty ? key.decrypt(row.data(3)) : nil
+                guard let value = ChromiumData.cookieValue(plain: row.string(2), decrypted: decrypted, databaseVersion: version) else { return }
+                cookies.append(ChromiumData.cookie(host: row.string(0), name: row.string(1), value: value, path: row.string(4),
+                                                   expiresUTC: row.int(5), isPersistent: row.int(9) != 0, isSecure: row.int(6) != 0,
+                                                   isHTTPOnly: row.int(7) != 0, sameSite: Int(row.int(8))))
+            }
+            // Older databases call "is_persistent" "has_expires".
+            do {
+                try db.rows("SELECT \(columns), is_persistent FROM cookies", read)
+            } catch {
+                cookies.removeAll()
+                try db.rows("SELECT \(columns), has_expires FROM cookies", read)
+            }
+            return cookies
+        }
+    }
+}

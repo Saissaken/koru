@@ -72,6 +72,11 @@ public final class BrowserModel {
     }
     @ObservationIgnored private let sharedSignInsStore: JSONFileStore<SharedSignIns>
 
+    /// Browsers offered for import in the sidebar (Arc first) until you import or close the card.
+    public internal(set) var importOffer: [ImportSourceInfo] = []
+    /// An import is running; the card shows progress.
+    public internal(set) var isImporting = false
+
     /// Every download, newest first, for the panel and `downloads.list`.
     public internal(set) var downloads = DownloadList()
     /// The downloads panel is on screen.
@@ -297,6 +302,14 @@ public final class BrowserModel {
         profiles.add(profile)
         return profile
     }
+
+    // MARK: Importing from other browsers
+
+    /// The folder where a profile keeps its files, for an import to write them first.
+    func filesDirectory(of id: Profile.ID) -> URL { profileDirectory(id) }
+
+    /// Adds a profile whose files an import already wrote, without switching to it.
+    func addImportedProfile(_ profile: Profile) { profiles.add(profile, activate: false) }
 
     // MARK: Favorites
 
