@@ -175,6 +175,8 @@ enum SmokeTest {
         try expect(model.whatsNew.map(\.text) == ["Something brand new."], "after an update, only the new lines show")
         model.loadReleaseNotes(next, version: BrowserApplication.version, channel: "nightly")
         try expect(model.whatsNew.isEmpty, "the same build doesn't show them twice")
+    }
+
     /// Agents find, type, click, scroll and take screenshots in a background tab, and the user's tab never changes.
     private static func checkPageTools(model: BrowserModel) async throws {
         let agent = CommandSource.agent("Smoke")
