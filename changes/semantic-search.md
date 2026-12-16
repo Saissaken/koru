@@ -1,0 +1,1 @@
+- New: ⌘T finds pages by what they're about, not just their words, with Apple's on-device models. Turn it off in Settings › General.

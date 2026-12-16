@@ -41,6 +41,11 @@ extension BrowserModel {
         case .pageReload: try agentPage(agentID).reload()
         case .pageBack: try agentPage(agentID).goBack()
         case .pageForward: try agentPage(agentID).goForward()
+        case .pageHistory:
+            let id = try invocation.string("id").map { try tabID($0, in: session) } ?? requireAgentFocus(agentID)
+            return try runHistory(invocation, on: session.page(for: id))
+        case .pageGoToHistory:
+            return try runHistory(invocation, on: agentPage(agentID))
         case .pageZoomIn, .pageZoomOut, .pageActualSize:
             throw CommandError.unavailable("Zoom is the user's choice.")
         case .pageRead, .pageSnapshot:
@@ -55,6 +60,9 @@ extension BrowserModel {
             return try .json(session.history.search(invocation.string("query") ?? "", limit: limit))
         case .permissionsList:
             return try .json(session.permissions.infos)
+        case .screenshotCapture, .screenshotCopyPage:
+            let id = try invocation.string("id").map { try tabID($0, in: session) } ?? requireAgentFocus(agentID)
+            return try await runScreenshot(invocation, in: session, tab: id, canPick: false)
         case .pageFindText:
             let id = try invocation.string("id").map { try tabID($0, in: session) } ?? requireAgentFocus(agentID)
             guard let text = invocation.string("text"), !text.isEmpty else { throw CommandError.missingArgument("text") }
@@ -90,7 +98,7 @@ extension BrowserModel {
             // Agents get the filled-in address to hand to the person; nothing opens on screen.
             guard let feedback = try feedback(from: invocation) else { throw CommandError.missingArgument("text") }
             return try .json(FeedbackInfo(feedback))
-        case .downloadsStart:
+        case .downloadsStart, .downloadsResume:
             return try await runDownloads(invocation, in: agentSession, showPanel: false)
         case .siteInfo:
             let id = try invocation.string("id").map { try tabID($0, in: session) } ?? requireAgentFocus(agentID)
@@ -140,7 +148,7 @@ extension BrowserModel {
         select(id)
     }
 
-    private func requireAgentFocus(_ agentID: AgentID) throws -> Tab.ID {
+    func requireAgentFocus(_ agentID: AgentID) throws -> Tab.ID {
         guard let focus = agent.focus(for: agentID), agentSession.tabs.tab(focus) != nil else {
             throw CommandError.unavailable("No agent tab yet. Open one with tabs_open, or pick one with tabs_select.")
         }

@@ -21,18 +21,15 @@ struct SharedSignInsSection: View {
                         Spacer()
                         Text(model.profiles.profile(entry.profileID)?.name ?? String(localized: "Deleted profile"))
                             .foregroundStyle(.secondary)
-                        Button(role: .destructive) {
+                        RemoveRowButton(title: String(localized: "Stop Sharing \(entry.site)")) {
                             model.perform(CommandInvocation(.agentsUnshareSignIn, ["site": .string(entry.site)]))
-                        } label: {
-                            Image(systemName: "minus.circle")
                         }
-                        .buttonStyle(.borderless)
-                        .help("Stop Sharing")
                     }
                 }
                 HStack {
                     TextField("Site", text: $newSite, prompt: Text("github.com"))
-                        .textFieldStyle(.plain)
+                        .textFieldStyle(.roundedBorder)
+                        .labelsHidden()
                         .onSubmit(add)
                     Picker("From", selection: Binding(
                         get: { selectedSource },
