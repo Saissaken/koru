@@ -17,6 +17,7 @@ public final class BrowserModel {
             guard settings != oldValue else { return }
             try? settingsStore.save(settings)
             if settings.features != oldValue.features { applyFeatures() }
+            WebEngine.userAgentRules = settings.userAgents
         }
     }
     /// Every optional feature the app was built with, on or off.
@@ -43,6 +44,14 @@ public final class BrowserModel {
     @ObservationIgnored var currentNotes: [ReleaseNotes.Item] = []
     @ObservationIgnored let seenNotesStore: JSONFileStore<[String]>
 
+    /// Every download, newest first, for the panel and `downloads.list`.
+    public internal(set) var downloads = DownloadList()
+    /// The downloads panel is on screen.
+    public internal(set) var isShowingDownloads = false
+    @ObservationIgnored let downloadManager: DownloadManager
+    @ObservationIgnored let downloadsStore: JSONFileStore<DownloadList>
+    @ObservationIgnored var savedDownloadsKey: [String] = []
+
     @ObservationIgnored private var sessions: [Profile.ID: ProfileSession] = [:]
     /// The private session the window shows instead of the active profile, while browsing privately.
     /// Never in `sessions`, so agents, saving and Profiles.json never reach it. See BrowserModel+Private.swift.
@@ -52,15 +61,23 @@ public final class BrowserModel {
     @ObservationIgnored private let settingsStore: JSONFileStore<BrowserSettings>
     @ObservationIgnored private var hibernationTask: Task<Void, Never>?
 
-    public init(storageDirectory: URL, features: [any BrowserFeature] = []) {
+    /// - Parameter downloadsFolder: where downloads go. Default: the user's Downloads folder.
+    public init(storageDirectory: URL, features: [any BrowserFeature] = [], downloadsFolder: URL? = nil) {
         self.features = features
         directory = storageDirectory
         profilesStore = JSONFileStore(url: storageDirectory.appendingPathComponent("Profiles.json"))
         settingsStore = JSONFileStore(url: storageDirectory.appendingPathComponent("Settings.json"))
-        settings = settingsStore.load() ?? BrowserSettings()
+        let loadedSettings = settingsStore.load() ?? BrowserSettings()
+        settings = loadedSettings
+        WebEngine.userAgentRules = loadedSettings.userAgents
+
         agentAccessStore = JSONFileStore(url: storageDirectory.appendingPathComponent("Agents.json"))
         agentAccess = agentAccessStore.load() ?? AgentAccess()
         seenNotesStore = JSONFileStore(url: storageDirectory.appendingPathComponent("SeenReleaseNotes.json"))
+        downloadsStore = JSONFileStore(url: storageDirectory.appendingPathComponent("Downloads.json"))
+        let pastDownloads = (downloadsStore.load() ?? DownloadList()).afterRelaunch()
+        downloads = pastDownloads
+        downloadManager = DownloadManager(list: pastDownloads, folder: downloadsFolder)
         let loaded = profilesStore.load()
         profiles = loaded ?? ProfileList()
         if loaded == nil {
@@ -68,6 +85,7 @@ public final class BrowserModel {
             Self.migrateSingleSession(in: storageDirectory, to: profileDirectory(profiles.activeID))
         }
         startHibernation()
+        downloadManager.onChange = { [weak self] list in self?.downloadsDidChange(list) }
         for feature in features { feature.attach(to: self) }
         WebNotificationCenter.shared.onClick = { [weak self] profile, tab, id in
             self?.openNotification(profile: profile, tab: tab, id: id)
@@ -150,6 +168,7 @@ public final class BrowserModel {
             guard let self, let session else { return true }
             return pageOpened(newTab, from: opener, in: session)
         }
+        watchDownloads(of: session)
         let enabled = enabledFeatures
         Task { await session.install(enabled) }
         return session
@@ -238,6 +257,7 @@ public final class BrowserModel {
             guard let self, let session else { return true }
             return pageOpened(newTab, from: opener, in: session)
         }
+        watchDownloads(of: session)
         let enabled = enabledFeatures
         Task { await session.install(enabled) }
         commandBar = nil

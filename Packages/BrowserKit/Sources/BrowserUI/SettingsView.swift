@@ -118,6 +118,14 @@ private struct SettingsPaneView: View {
             } footer: {
                 Footer("Links from other apps open in your default browser. Also ⌘T \"Make Koru the Default Browser\".")
             }
+            BrowserIdentitySection(model: model)
+
+            Section {
+                Toggle("Ask before quitting", isOn: $model.settings.confirmsQuit)
+                Toggle("Swipe between pages", isOn: $model.settings.swipesBetweenPages)
+            } footer: {
+                Footer("Swipe left or right with two fingers on the trackpad to go back or forward.")
+            }
         case .appearance:
             Section {
                 Picker("Sidebar position", selection: $model.settings.sidebarPosition) {

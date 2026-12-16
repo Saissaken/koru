@@ -176,6 +176,8 @@ background too.
 | `settings.open` | `pane?` | Opens Settings, optionally at `general`, `appearance`, `profiles`, `websites`, `performance`, `features`, `agents` or `updates` |
 | `settings.searchEngine` | `engine` | `google` or `duckduckgo` |
 | `settings.hibernation` | `minutes` | Minutes before tabs sleep: 0, 5, 15, 30, 60 |
+| `settings.confirmQuit` | `enabled?` | Whether ⌘Q asks before quitting; toggles without `enabled` |
+| `settings.swipeNavigation` | `enabled?` | Whether a two-finger swipe goes back and forward; toggles without `enabled` |
 | `features.list` | | Optional features and their state (agents) |
 | `features.toggle` | `feature`, `enabled?` | Turns a feature on or off |
 | `updates.check` | | Checks for updates |
@@ -202,6 +204,16 @@ background too.
 | `permissions.list` | | Sites of the active profile and what each may use (agents) |
 | `permissions.set` | `permission`, `decision?`, `site?` | Allows, blocks (`deny`) or resets (`ask`) `camera`, `microphone`, `location` or `notifications` for a site; default the current one, toggled |
 | `permissions.reset` | `site?` | Forgets every choice for a site, so it asks again |
+| `userAgent.status` | | Which browser sites see: user agent for the current site, default, per-site choices (agents) |
+| `userAgent.set` | `identity` | Presents as `safari`, `chrome`, `firefox` or `edge` on every site |
+| `userAgent.setForSite` | `identity`, `site?` | Presents as a browser on one site; `default` removes the choice |
+| `downloads.show` | | Shows or hides the downloads panel (⌥⌘L) |
+| `downloads.list` | | Downloads with ids, files, progress and state (agents) |
+| `downloads.start` | `url` | Downloads an address to the Downloads folder; in ⌘T, the current page |
+| `downloads.open` | `id` | Opens a finished download |
+| `downloads.reveal` | `id` | Shows a download in Finder |
+| `downloads.cancel` | `id` | Stops a download in progress |
+| `downloads.clear` | | Removes ended downloads from the list; files stay |
 | `commands.list` | | Every command with its argument schema (agents) |
 | `page.findText` | `text?`, `id?` | Shows the find bar (⌘F); with `text`, answers whether the page has it (agents: in their tab, no find bar) |
 | `page.findNext` | | Next match of the find bar (⌘G) |

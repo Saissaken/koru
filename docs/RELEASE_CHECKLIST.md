@@ -6,7 +6,7 @@ Check a line in the PR that finishes it.
 ## Browsing basics
 
 - [x] Find in page: ⌘F, ⌘G, ⌘⇧G (`page.findText`)
-- [ ] Downloads with a panel (PR #24)
+- [x] Downloads with a panel
 - [x] History in ⌘T (`history.search`, `history.clear`)
 - [ ] History view and clearing by time range
 - [x] Print and save as PDF (⌘P)

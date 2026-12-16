@@ -44,6 +44,8 @@ extension CommandID {
     public static let settingsOpen: CommandID = "settings.open"
     public static let settingsSearchEngine: CommandID = "settings.searchEngine"
     public static let settingsHibernation: CommandID = "settings.hibernation"
+    public static let settingsConfirmQuit: CommandID = "settings.confirmQuit"
+    public static let settingsSwipeNavigation: CommandID = "settings.swipeNavigation"
     public static let featuresList: CommandID = "features.list"
     public static let featuresToggle: CommandID = "features.toggle"
     // Updates
@@ -75,6 +77,18 @@ extension CommandID {
     public static let permissionsList: CommandID = "permissions.list"
     public static let permissionsSet: CommandID = "permissions.set"
     public static let permissionsReset: CommandID = "permissions.reset"
+    // Web compatibility
+    public static let userAgentStatus: CommandID = "userAgent.status"
+    public static let userAgentSet: CommandID = "userAgent.set"
+    public static let userAgentSetForSite: CommandID = "userAgent.setForSite"
+    // Downloads
+    public static let downloadsShow: CommandID = "downloads.show"
+    public static let downloadsList: CommandID = "downloads.list"
+    public static let downloadsStart: CommandID = "downloads.start"
+    public static let downloadsOpen: CommandID = "downloads.open"
+    public static let downloadsReveal: CommandID = "downloads.reveal"
+    public static let downloadsCancel: CommandID = "downloads.cancel"
+    public static let downloadsClear: CommandID = "downloads.clear"
     // Help
     public static let commandsList: CommandID = "commands.list"
     // Find, print and save as PDF
@@ -169,6 +183,14 @@ extension CommandCatalog {
         .init(.settingsHibernation, title: "Sleep Tabs After", summary: "Minutes before an unused tab sleeps; 0 means never.",
               keywords: ["hibernate", "memory", "performance"],
               arguments: [.init("minutes", .integer, summary: "0, 5, 15, 30 or 60.")], symbol: "moon.zzz", availableToAgents: false),
+        .init(.settingsConfirmQuit, title: "Ask Before Quitting", summary: "Whether ⌘Q asks before quitting.",
+              keywords: ["quit", "confirm", "warn", "close", "command q"],
+              arguments: [.init("enabled", .boolean, required: false, summary: "On or off. Default: the opposite of now.")],
+              symbol: "power", availableToAgents: false),
+        .init(.settingsSwipeNavigation, title: "Swipe Between Pages", summary: "Whether a two-finger swipe goes back and forward.",
+              keywords: ["swipe", "gesture", "trackpad", "back", "forward"],
+              arguments: [.init("enabled", .boolean, required: false, summary: "On or off. Default: the opposite of now.")],
+              symbol: "hand.draw", availableToAgents: false),
         .init(.featuresList, title: "List Features", summary: "Lists optional features and whether each is on.",
               symbol: "puzzlepiece", showsInCommandBar: false),
         .init(.featuresToggle, title: "Turn Feature On or Off", summary: "Turns an optional feature on or off.", keywords: ["feature", "enable", "disable"],
@@ -259,8 +281,35 @@ extension CommandCatalog {
               keywords: ["permissions", "forget", "clear", "camera", "microphone", "notifications"],
               arguments: [.init("site", required: false, summary: "A site like example.com. Default: the current page's site.")],
               symbol: "arrow.counterclockwise", availableToAgents: false),
+        // Web compatibility
+        .init(.userAgentStatus, title: "Browser Identity", summary: "Which browser Koru tells sites it is: the user agent for the current site, the default and each site's choice.",
+              keywords: ["user agent", "safari", "chrome", "firefox", "compatibility"], symbol: "person.text.rectangle", showsInCommandBar: false),
+        .init(.userAgentSet, title: "Present As", summary: "Chooses which browser Koru tells every site it is: safari (default, matches this Mac), chrome, firefox or edge (latest versions).",
+              keywords: ["user agent", "spoof", "pretend", "safari", "chrome", "firefox", "edge", "unsupported browser", "compatibility"],
+              arguments: [.init("identity", summary: "safari, chrome, firefox or edge.")], symbol: "person.text.rectangle", availableToAgents: false),
+        .init(.userAgentSetForSite, title: "Present As on This Site", summary: "Chooses which browser Koru tells one site it is, for sites that only accept Chrome. default removes the site's choice.",
+              keywords: ["user agent", "spoof", "pretend", "chrome", "firefox", "unsupported browser", "compatibility", "broken"],
+              arguments: [.init("identity", summary: "safari, chrome, firefox, edge or default."),
+                          .init("site", required: false, summary: "A site like example.com. Default: the current page's site.")],
+              symbol: "person.text.rectangle", availableToAgents: false),
+        // Downloads
+        .init(.downloadsShow, title: "Downloads", summary: "Shows or hides the downloads panel.", keywords: ["files", "saved", "progress"],
+              symbol: "arrow.down.circle", availableToAgents: false),
+        .init(.downloadsList, title: "List Downloads", summary: "Lists downloads, newest first, with ids, files, progress and state.",
+              symbol: "list.bullet", showsInCommandBar: false),
+        .init(.downloadsStart, title: "Download", summary: "Downloads an address to the Downloads folder. In the command bar: the current page.",
+              keywords: ["save", "file"], arguments: [.init("url", summary: "The address to download.")], symbol: "arrow.down.to.line"),
+        .init(.downloadsOpen, title: "Open Download", summary: "Opens a finished download with its app.", keywords: ["file", "launch"],
+              arguments: [.init("id", summary: "The download id from downloads.list.")], symbol: "doc", availableToAgents: false),
+        .init(.downloadsReveal, title: "Show Download in Finder", summary: "Shows a download's file in Finder.", keywords: ["finder", "folder", "reveal"],
+              arguments: [.init("id", summary: "The download id from downloads.list.")], symbol: "folder", availableToAgents: false),
+        .init(.downloadsCancel, title: "Cancel Download", summary: "Stops a download in progress.", keywords: ["stop", "abort"],
+              arguments: [.init("id", summary: "The download id from downloads.list.")], symbol: "xmark.circle"),
+        .init(.downloadsClear, title: "Clear Downloads", summary: "Removes finished, failed and cancelled downloads from the list. Files stay.",
+              keywords: ["downloads", "remove", "empty"], symbol: "trash"),
         // Help
-        .init(.commandsList, title: "List Commands", summary: "Lists every command with its arguments.", symbol: "command",
+        .init(.commandsList,
+ title: "List Commands", summary: "Lists every command with its arguments.", symbol: "command",
               showsInCommandBar: false),
         // Find, print and save as PDF
         .init(.pageFindText, title: "Find in Page", summary: "Shows the find bar for the current page. With text, looks for it and answers whether the page contains it; agents look in their own tab.",

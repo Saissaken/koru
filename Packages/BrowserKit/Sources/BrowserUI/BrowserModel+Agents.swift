@@ -67,6 +67,8 @@ extension BrowserModel {
             return try .json(profileSession.history.search(invocation.string("query") ?? "", limit: limit))
         case .permissionsList where isPrivate:
             return try .json(profileSession.permissions.infos)
+        case .downloadsStart:
+            return try await runDownloads(invocation, in: agentSession, showPanel: false)
         default:
             return nil
         }

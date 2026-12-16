@@ -3,6 +3,7 @@ import AppKit
 import BrowserCore
 import Foundation
 import Network
+import WebEngine
 
 /// Launch with `-SmokeTest YES` to drive the real app end to end and exit with 0 or 1.
 /// CI uses it so every change is checked in a running browser, not only compiled.
@@ -18,12 +19,14 @@ enum SmokeTest {
         Task { @MainActor in
             do {
                 try await check(model: model)
+                try await checkWindowChrome(model: model)
                 try await checkAgents(model: model, server: agentServer)
                 try await checkAgentProfile(model: model)
                 try checkWhatsNew(model: model)
                 try await checkPageTools(model: model)
                 try await checkFindAndPDF(model: model)
                 try await checkPrivate(model: model)
+                try await checkWebCompatibility(model: model)
                 say("SMOKE OK")
                 exit(0)
             } catch {
@@ -77,12 +80,62 @@ enum SmokeTest {
 
         try await checkFeatures(model: model)
         try await checkAdBlock(model: model)
+        try await checkDownloads(model: model)
         try await checkCommands(model: model)
         try await checkPermissions(model: model)
         try await checkHistory(model: model)
         try await checkSplit(model: model)
         try await checkFavoritesAndSleep(model: model)
         try await checkProfiles(model: model)
+    }
+
+    /// No title bar: the window buttons sit in the sidebar's top row on either side, only that row
+    /// drags the window, and the quit and swipe settings are commands.
+    private static func checkWindowChrome(model: BrowserModel) async throws {
+        guard let controller = NSApp.windows.lazy.compactMap({ $0.windowController as? BrowserWindowController }).first,
+              let window = controller.window else { return try expect(false, "the browser window is open") }
+        try expect(!window.isMovableByWindowBackground, "dragging in the sidebar doesn't move the window")
+        model.settings.isSidebarVisible = true
+        model.settings.sidebarPosition = .leading
+        try await waitUntil("window buttons sit in a left sidebar") {
+            guard let frame = controller.closeButtonFrame else { return false }
+            return frame.minX < BrowserLayoutView.sidebarWidth / 2
+        }
+        try expect(controller.chrome.topRowHeight <= 40, "the sidebar's top row is no taller than the window buttons need")
+        model.settings.sidebarPosition = .trailing
+        try await waitUntil("window buttons move into a right sidebar") {
+            guard let frame = controller.closeButtonFrame else { return false }
+            return frame.minX > window.frame.width - BrowserLayoutView.sidebarWidth
+        }
+        window.setContentSize(NSSize(width: window.frame.width + 40, height: window.frame.height))
+        try await waitUntil("they stay there after a resize") {
+            guard let frame = controller.closeButtonFrame else { return false }
+            return frame.minX > window.frame.width - BrowserLayoutView.sidebarWidth
+        }
+        model.settings.sidebarPosition = .leading
+        try await model.run(CommandInvocation(.sidebarToggle))
+        try await waitUntil("hiding the sidebar hides the window buttons") { window.standardWindowButton(.closeButton)?.isHidden == true }
+        controller.setSidebarPeeking(true)
+        try await waitUntil("the pointer at the edge shows the sidebar and the buttons") {
+            controller.chrome.isSidebarPeeking && window.standardWindowButton(.closeButton)?.isHidden == false
+        }
+        controller.setSidebarPeeking(false)
+        try await waitUntil("they hide again when it leaves") { window.standardWindowButton(.closeButton)?.isHidden == true }
+        try await model.run(CommandInvocation(.sidebarToggle))
+        try expect(model.settings.isSidebarVisible && !controller.chrome.isSidebarPeeking, "showing the sidebar ends the peek")
+
+        let confirms = model.settings.confirmsQuit
+        try expect(confirms, "⌘Q asks before quitting by default")
+        try await model.run(CommandInvocation(.settingsConfirmQuit))
+        try expect(model.settings.confirmsQuit != confirms, "settings.confirmQuit toggles")
+        try await model.run(CommandInvocation(.settingsConfirmQuit, ["enabled": .boolean(true)]))
+        try expect(model.settings.confirmsQuit, "settings.confirmQuit enabled=true turns it on")
+
+        try await model.run(CommandInvocation(.settingsSwipeNavigation, ["enabled": .boolean(false)]))
+        try await waitUntil("swipe off reaches the page") { controller.swipesOnFocusedPage == false }
+        try await model.run(CommandInvocation(.settingsSwipeNavigation))
+        try await waitUntil("swipe on again") { controller.swipesOnFocusedPage == true }
+        try expect(model.suggestions(for: "swipe").contains { $0.id.hasPrefix("command:settings.swipeNavigation") }, "⌘T finds the swipe setting")
     }
 
     private static func checkFeatures(model: BrowserModel) async throws {
@@ -124,6 +177,58 @@ enum SmokeTest {
         let after = try await status()
         try expect(after.allowedSites.isEmpty && after.state == "ready", "running it again blocks ads there again")
         try expect(model.suggestions(for: "ads").contains { $0.id.hasPrefix("command:adblock.toggleForSite") }, "⌘T finds the ad blocker")
+    }
+
+    /// A page's download and `downloads.start` both land in the Downloads folder, with unique names.
+    private static func checkDownloads(model: BrowserModel) async throws {
+        func finished(_ count: Int) -> Bool {
+            model.downloads.items.count == count && model.downloads.items.allSatisfy { $0.state == .finished }
+        }
+        let count = model.tabs.tabs.count
+        let previous = model.tabs.selectedID
+
+        // A file the page can't show is downloaded instead of failing silently.
+        model.openInNewTab(URL(string: "data:application/octet-stream;base64,a29ydQ==")!)
+        guard let fileTab = model.tabs.selectedID, fileTab != previous else { return try expect(false, "a tab opens for the file") }
+        try await waitUntil("a file the page can't show is downloaded (\(model.downloads.items.map(\.statusText)))") { finished(1) }
+        try expect(model.isShowingDownloads, "the downloads panel shows when a download starts")
+        guard let first = model.downloads.items.first, let firstFile = first.fileURL else { return try expect(false, "the download has a file") }
+        try expect((try? String(contentsOf: firstFile, encoding: .utf8)) == "koru", "the file has the page's bytes (\(firstFile.lastPathComponent))")
+        model.close(fileTab)
+        if let previous { model.select(previous) }
+        try expect(model.tabs.tabs.count == count, "the file's tab closes")
+
+        try await model.run(CommandInvocation(.downloadsStart, ["url": .string("https://example.com/")]))
+        try await waitUntil("downloads.start downloads an address") { finished(2) }
+        guard let page = model.downloads.items.first?.fileURL else { return try expect(false, "downloads.start saves a file") }
+        try expect((try? String(contentsOf: page, encoding: .utf8))?.contains("Example Domain") == true, "the saved page is complete")
+        try expect((model.downloads.items.first?.receivedBytes ?? 0) > 0, "a finished download knows its size")
+
+        model.showDownloads(false)
+        try await model.run(CommandInvocation(.downloadsStart, ["url": .string("https://example.com/")]), from: .agent("Smoke"))
+        let deadline = ContinuousClock.now + .seconds(30)
+        while !finished(3), ContinuousClock.now < deadline { try await Task.sleep(for: .milliseconds(200)) }
+        try expect(finished(3), "agents can download (\(model.downloads.items.map { "\($0.fileName) \($0.state.rawValue) \($0.statusText)" }))")
+        try expect(!model.isShowingDownloads, "an agent's download doesn't open the panel")
+        try expect(model.downloads.items[0].fileName != model.downloads.items[1].fileName, "the same file twice gets a new name (\(model.downloads.items[0].fileName))")
+
+        let list = try await model.run(CommandInvocation(.downloadsList), from: .agent("Smoke")).text
+        try expect(list.contains(first.id.uuidString) && list.contains("\"finished\""), "downloads.list returns them as JSON")
+        do {
+            try await model.run(CommandInvocation(.downloadsCancel, ["id": .string(first.id.uuidString)]))
+            try expect(false, "a finished download can't be cancelled")
+        } catch is CommandError {}
+        do {
+            try await model.run(CommandInvocation(.downloadsOpen, ["id": .string(first.id.uuidString)]), from: .agent("Smoke"))
+            try expect(false, "agents can't open files")
+        } catch is CommandError {}
+
+        try perform(model, "downloads", expecting: "command")
+        try await waitUntil("⌘T Downloads shows the panel") { model.isShowingDownloads }
+        try expect(model.suggestions(for: "open download").contains { $0.id.hasPrefix("command:downloads.open") }, "⌘T can open a download")
+        try await model.run(CommandInvocation(.downloadsClear))
+        try expect(model.downloads.items.isEmpty && FileManager.default.fileExists(atPath: page.path), "downloads.clear empties the list and keeps the files")
+        model.showDownloads(false)
     }
 
     /// The same commands agents use over MCP, and the command bar running them.
@@ -621,7 +726,75 @@ enum SmokeTest {
         }
     }
 
+    /// Safari's user agent by default, Chrome on one site, native error pages, and Back after a nap.
+    private static func checkWebCompatibility(model: BrowserModel) async throws {
+        func userAgent(_ id: Tab.ID) async -> String {
+            await withCheckedContinuation { (continuation: CheckedContinuation<String, Never>) in
+                model.page(for: id).webView.evaluateJavaScript("navigator.userAgent") { result, _ in
+                    continuation.resume(returning: result as? String ?? "")
+                }
+            }
+        }
+        model.openInNewTab(URL(string: "https://example.com/")!)
+        guard let id = model.tabs.selectedID else { return try expect(false, "a tab opens") }
+        try await waitUntil("example.com loads") { model.state(of: id)?.title == "Example Domain" && model.state(of: id)?.isLoading == false }
+        let safari = await userAgent(id)
+        try expect(safari.hasSuffix("Version/\(WebEngine.safariVersion) Safari/605.1.15"), "sites see this Mac's Safari: \(safari)")
+
+        // FairPlay (Netflix, Spotify) through EME. Reported, not required: CI Macs are virtual machines.
+        let fairPlay = await withCheckedContinuation { (continuation: CheckedContinuation<String, Never>) in
+            let script = """
+            try {
+              await navigator.requestMediaKeySystemAccess('com.apple.fps', [{ initDataTypes: ['sinf', 'skd'],
+                videoCapabilities: [{ contentType: 'video/mp4; codecs="avc1.42E01E"' }] }]);
+              return 'available';
+            } catch (error) { return 'unavailable: ' + error.name; }
+            """
+            model.page(for: id).webView.callAsyncJavaScript(script, arguments: [:], in: nil, in: .page) { result in
+                continuation.resume(returning: (try? result.get()) as? String ?? "no answer")
+            }
+        }
+        say("  · FairPlay DRM (com.apple.fps): \(fairPlay)")
+
+        try await model.run(CommandInvocation(.userAgentSetForSite, ["identity": .string("chrome")]))
+        try await waitUntil("presenting as Chrome reloads the page") { model.state(of: id)?.isLoading == false && model.state(of: id)?.title == "Example Domain" }
+        try await Task.sleep(for: .milliseconds(500))
+        let chrome = await userAgent(id)
+        try expect(chrome.contains("Chrome/") && !chrome.contains("Version/"), "userAgent.setForSite presents as Chrome on the site: \(chrome)")
+        let status = try await model.run(CommandInvocation(.userAgentStatus)).text
+        try expect(status.contains("\"currentIdentity\" : \"chrome\"") && status.contains("example.com"), "userAgent.status shows the site's choice")
+        try expect(model.suggestions(for: "present as").contains { $0.id.hasPrefix("command:userAgent.") }, "⌘T finds Present As")
+        try await model.run(CommandInvocation(.userAgentSetForSite, ["identity": .string("default"), "site": .string("example.com")]))
+        try expect(model.settings.userAgents.sites.isEmpty, "default removes the site's choice")
+
+        // Back history survives the tab going to sleep.
+        try await waitUntil("the page settles") { model.state(of: id)?.isLoading == false }
+        model.go(to: "https://example.com/?second")
+        try await waitUntil("a second page loads, Back is possible") { model.state(of: id)?.canGoBack == true && model.state(of: id)?.isLoading == false }
+        // .invalid never resolves (RFC 2606), so this fails fast and the same everywhere.
+        model.openInNewTab(URL(string: "https://koru-smoke-test.invalid/")!)
+        guard let failing = model.tabs.selectedID else { return try expect(false, "a tab opens") }
+        try await waitUntil("a site that doesn't exist shows an error page", timeout: .seconds(60)) { model.state(of: failing)?.failure != nil }
+        let failure = model.state(of: failing)?.failure ?? ""
+        try expect(failure == "hostNotFound", "the error page says the site wasn't found (\(failure))")
+        try expect(model.state(of: failing)?.url?.host == "koru-smoke-test.invalid", "the error page keeps the address that failed")
+        model.page(for: failing).reload()
+        try await waitUntil("Try Again shows the error again, still on the address", timeout: .seconds(60)) {
+            model.state(of: failing)?.failure == "hostNotFound" && model.state(of: failing)?.isLoading == false
+        }
+
+
+        await model.hibernateIdleTabs(now: Date().addingTimeInterval(24 * 3600))
+        try expect(!model.isAwake(id), "the first tab went to sleep")
+        model.select(id)
+        try await waitUntil("after waking, Back still works") { model.state(of: id)?.canGoBack == true && model.state(of: id)?.isLoading == false }
+        try expect(model.state(of: id)?.url?.query == "second", "it wakes on the page it was on")
+        model.close(failing)
+        model.close(id)
+    }
+
     private static func expect(_ condition: Bool, _ what: String) throws {
+
         say(condition ? "  ✓ \(what)" : "  ✗ \(what)")
         if !condition { throw Failure(description: what) }
     }

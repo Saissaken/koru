@@ -5,10 +5,19 @@ Every feature is also a set of [commands](COMMANDS.md).
 
 ## Window and sidebar
 
-- The page fills the window as a rounded card. No toolbar.
-- The sidebar holds back/forward/reload, the address, favorites, tabs and the profile switcher.
+- The page fills the window as a rounded card. No toolbar and no title bar strip, in a window or
+  in full screen.
+- The sidebar's top row sits beside the window buttons, like Arc: sidebar toggle on the left;
+  back, forward and reload on the right. With the sidebar on the right, the window buttons move
+  into it. Only that row drags the window; dragging elsewhere in the sidebar doesn't.
+- Below it: the address, favorites, **New Tab** (always visible, above the list), the tabs and the
+  profile switcher.
 - ⌘S shows or hides it (`sidebar.toggle`). Settings › Appearance puts it on the left or right
-  (`sidebar.switchSide`). With the sidebar hidden on the left, the window buttons hide too.
+  (`sidebar.switchSide`). With the sidebar hidden, the window buttons hide too; push the pointer
+  to that edge and the sidebar, with the buttons, floats over the page until you move away.
+- ⌘Q asks before quitting, with "Don't ask again" (Settings › General, `settings.confirmQuit`).
+  Quitting from the Dock, at logout or for an update doesn't ask.
+- Two-finger swipe goes back and forward; Settings › General turns it off (`settings.swipeNavigation`).
 
 ## Settings
 
@@ -40,6 +49,8 @@ Every feature is also a set of [commands](COMMANDS.md).
   web view and reload when you come back. Tabs playing media or using the camera, microphone or
   screen are kept awake. Sleeping tabs look dimmed in the sidebar.
 - ⌘W closes, ⌘⇧T reopens, ⌃Tab and ⌘1–⌘9 switch.
+- Each tab keeps its back and forward history across restarts, naps and ⌘⇧T, in the
+  profile's `TabHistory.json` (WebKit's own saved state, at most 512 KB a tab).
 
 ## Split view
 
@@ -51,6 +62,24 @@ Every feature is also a set of [commands](COMMANDS.md).
   Closing either tab ends the split.
 - Both visible tabs stay awake (no hibernation). The split is saved with the profile's tabs.
 - The split commands are user-only: agents can't change your screen.
+
+## Downloads
+
+- Links with `download`, attachments and files a page can't show are saved to the Downloads
+  folder. A name that's taken gets a number, like Finder: `report 2.pdf`. Names can't escape the
+  folder or start with a dot.
+- A small panel in the page's top corner shows the last downloads with progress. It opens when a
+  download starts and hides a few seconds after the last one ends. ⌥⌘L or ⌘T "Downloads"
+  (`downloads.show`) shows it again.
+- Click a finished download to open it; the magnifier shows it in Finder; the ✕ cancels one in
+  progress. From ⌘T: "Open Download", "Show Download in Finder", "Cancel Download", "Clear
+  Downloads", and "Download This Page" (`downloads.start`).
+- The list (up to 50) is kept between launches. Downloads running when Koru quit show as
+  interrupted. Clearing the list never deletes files.
+- Agents can start, list and cancel downloads (`downloads.start` uses the profile's sign-ins).
+  Their downloads don't open the panel. Opening or revealing files is user-only.
+- Only the page itself can download: a hidden frame can't drop files on you. macOS quarantines
+  downloaded files, so Gatekeeper checks apps before they first open.
 
 ## Favorites
 
@@ -182,6 +211,20 @@ Every feature is also a set of [commands](COMMANDS.md).
   (`app.makeDefaultBrowser`, also in the Koru menu). macOS asks to confirm.
 - Right-click › **Inspect Element**, View › Inspect Element (⌥⌘I) or ⌘T (`page.inspect`) opens
   WebKit's Web Inspector: elements, console, network, and the page's source.
+
+## Web compatibility
+
+- Koru presents as the Safari of this Mac (read from Safari, else from the macOS version), so
+  sites don't call it outdated. Details in [WEB-COMPATIBILITY.md](WEB-COMPATIBILITY.md).
+- Settings › General › Browser identity, `userAgent.set` and `userAgent.setForSite` present as
+  the latest Chrome, Firefox or Edge, everywhere or on one site (and its subdomains). The version is
+  worked out from the release calendar, offline. The page reloads to pick it up.
+- When a page can't load, Koru shows a native error page (offline, site not found, can't
+  connect, timed out, invalid certificate, redirect loop, an empty error from the server)
+  with Try Again. Offline pages retry by themselves when the Mac is back online.
+- A page whose web process crashes reloads by itself; if it crashes 3 times in 10 minutes, Koru
+  stops and says so. A tab in the background whose process ends goes to sleep instead and reloads
+  when opened, so heavy sites aren't asked for the page again and again. Links to other apps (mailto:, zoommtg:...) open those apps.
 
 ## Privacy and security
 
