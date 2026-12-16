@@ -34,7 +34,9 @@ jobs:
     container: swift:6.1
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       - name: Test BrowserCore
         working-directory: Packages/BrowserCore
         run: swift build --product koru && swift test --parallel
@@ -48,7 +50,9 @@ jobs:
     container: swift:6.1
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       - name: Build koru-bench (release)
         working-directory: Packages/BrowserCore
         run: swift build -c release --product koru-bench
@@ -62,7 +66,7 @@ jobs:
       - name: Summary
         if: always()
         run: cat core-summary.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:
           name: performance-core
@@ -78,7 +82,9 @@ jobs:
     container: ghcr.io/realm/swiftlint:0.65.1
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       - name: Lint with the rules in .swiftlint.yml
         run: swiftlint version && swiftlint lint --strict --reporter xcode
 
@@ -90,7 +96,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       - name: Fail above the limit in .jscpd.json
         run: npx --yes jscpd@4.3.0 --config .jscpd.json Packages App
 
@@ -105,8 +113,10 @@ jobs:
       mac: ${{ steps.filter.outputs.mac }}
       swift: ${{ steps.filter.outputs.swift }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: dorny/paths-filter@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4
         id: filter
         with:
           base: main
@@ -148,9 +158,11 @@ jobs:
     runs-on: macos-26
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       - name: Cache Swift packages
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: build/SourcePackages
           key: spm-${{ runner.os }}-${{ hashFiles('Packages/**/Package.swift', 'Packages/**/Package.resolved', 'project.yml') }}
@@ -229,7 +241,7 @@ jobs:
           done
       - name: Upload screenshots
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: screenshots
           path: screenshots
@@ -257,7 +269,7 @@ jobs:
       - name: Benchmark summary
         if: always() && (github.event_name == 'schedule' || inputs.full)
         run: cat app-summary.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always() && (github.event_name == 'schedule' || inputs.full)
         with:
           name: performance-app
@@ -277,7 +289,7 @@ jobs:
           grep -q "Koru isn't running" err.txt
       - name: Upload log on failure
         if: failure()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: build-log
           path: build.log

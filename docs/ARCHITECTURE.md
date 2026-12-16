@@ -149,7 +149,7 @@ If a new feature fits no extension point, first add a small, generic point to `F
 - Stable: run the Release workflow with `promote: N`. It marks `vN` as the latest release, writes its notes (everything since the previous stable) and takes the nightly channel off its appcast item. Nothing is rebuilt.
 - Merging: the merge bot (`merge-bot.yml`, `scripts/merge_bot.py`) merges green, up-to-date PRs one at a time and starts the release; `stuck-work.yml` reports what isn't moving in a daily issue.
 - Homebrew casks live in `Casks/`.
-- Auto-update: Sparkle checks hourly and installs silently. One appcast (`appcast.xml` on the `appcast` branch, read from raw.githubusercontent.com, so it stays off the releases page) holds the latest builds; those not yet promoted carry the `nightly` channel; Settings picks the channel. Updates are EdDSA-signed in CI with the `SPARKLE_ED_PRIVATE_KEY` secret.
+- Auto-update: Sparkle checks hourly and installs silently. One appcast (`appcast.xml` on the `appcast` branch, read from raw.githubusercontent.com, so it stays off the releases page) holds the latest builds; those not yet promoted carry the `nightly` channel; Settings picks the channel. Updates are EdDSA-signed in CI with the `SPARKLE_ED_PRIVATE_KEY` secret, in `sign.yml` only (`scripts/sparkle_sign.py`).
 
 ## Repository layout
 

@@ -1,0 +1,1 @@
+- Fixed: Homebrew now checks the download of Koru against the checksum of the stable build it installs.
