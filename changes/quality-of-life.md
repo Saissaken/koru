@@ -5,4 +5,3 @@
 - Improved: Closed ⌘T by mistake? Open it again within a minute and what you typed is still there.
 - New: ⌃Return in ⌘T opens a word's .com address: "apple" goes to www.apple.com.
 - Improved: Downloads show progress on the Dock icon, and Finder shows where each file came from.
-- Improved: ⇧⌘C copies a titled link: pasting into Notes, Mail or Slack shows the page's title.

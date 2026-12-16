@@ -55,7 +55,8 @@ struct TabRow: View {
         .contextMenu {
             Button("Copy Link") {
                 guard let url = tab.url else { return }
-                NSPasteboard.general.copyLink(url, title: tab.title)
+                NSPasteboard.general.clearContents()
+                NSPasteboard.general.setString(url.absoluteString, forType: .string)
             }
             .disabled(tab.url == nil)
             Button(isFavorite ? LocalizedStringKey("Remove from Favorites") : LocalizedStringKey("Add to Favorites"), action: toggleFavorite)

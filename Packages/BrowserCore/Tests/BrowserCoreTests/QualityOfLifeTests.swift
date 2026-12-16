@@ -187,17 +187,3 @@ import Testing
         #expect(Download(fileName: "c").whereFrom == nil)
     }
 }
-
-@Suite struct LinkClipboardTests {
-    @Test func titledLinkIsEscaped() throws {
-        let url = try #require(URL(string: "https://example.com/a?b=1&c=2"))
-        let link = LinkClipboard(url: url, title: "  Tom & Jerry <\"best\"> ")
-        #expect(link.plainText == "https://example.com/a?b=1&c=2")
-        #expect(link.html == #"<a href="https://example.com/a?b=1&amp;c=2">Tom &amp; Jerry &lt;&quot;best&quot;&gt;</a>"#)
-    }
-
-    @Test func untitledPageUsesTheHost() throws {
-        let link = LinkClipboard(url: try #require(URL(string: "https://example.com/x")), title: " ")
-        #expect(link.title == "example.com")
-    }
-}
