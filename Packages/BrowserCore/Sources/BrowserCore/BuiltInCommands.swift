@@ -127,6 +127,11 @@ extension CommandID {
     // Cookie banners
     public static let cookieBannersToggleForSite: CommandID = "cookieBanners.toggleForSite"
     public static let cookieBannersStatus: CommandID = "cookieBanners.status"
+    // Import from other browsers
+    public static let importSources: CommandID = "import.sources"
+    public static let importArc: CommandID = "import.arc"
+    public static let importChrome: CommandID = "import.chrome"
+    public static let importSafari: CommandID = "import.safari"
     // Help
     public static let commandsList: CommandID = "commands.list"
 }
@@ -465,6 +470,27 @@ extension CommandCatalog {
         .init(.cookieBannersStatus, title: "Cookie Banner Status",
               summary: "Whether cookie banners are rejected, on the current site and overall, with recent banners and the skipped sites.",
               keywords: ["cookies", "consent"], symbol: "hand.raised.fill", showsInCommandBar: false),
+        // Import from other browsers
+        .init(.importSources, title: "List Browsers to Import From",
+              summary: "Which browsers on this Mac Koru can import from (Arc, Chrome, Safari), with their spaces and profiles, as JSON.",
+              keywords: ["import", "arc", "chrome", "safari", "migrate"], symbol: "square.and.arrow.down.on.square", showsInCommandBar: false,
+              availableToAgents: false),
+        .init(.importArc, title: "Import from Arc",
+              summary: "Brings over Arc's spaces, pinned tabs with their folders, open tabs, favorites, history, bookmarks and sign-ins. macOS asks once to let Koru read Arc's sign-ins.",
+              keywords: ["import", "migrate", "move", "spaces", "pinned", "sign-ins", "cookies"],
+              arguments: [.init("spacesAs", required: false, summary: "\"profiles\" (default): each space becomes a profile. \"folders\": one profile per Arc profile, each space a folder of tabs."),
+                          .init("signIns", .boolean, required: false, summary: "Also bring over sign-ins (cookies). Default true.")],
+              symbol: "square.and.arrow.down", availableToAgents: false),
+        .init(.importChrome, title: "Import from Chrome",
+              summary: "Brings over each Chrome profile as a Koru profile, with its history, bookmarks and sign-ins. macOS asks once to let Koru read Chrome's sign-ins.",
+              keywords: ["import", "google", "migrate", "bookmarks", "cookies"],
+              arguments: [.init("signIns", .boolean, required: false, summary: "Also bring over sign-ins (cookies). Default true.")],
+              symbol: "square.and.arrow.down", availableToAgents: false),
+        .init(.importSafari, title: "Import from Safari",
+              summary: "Brings over Safari's history, bookmarks, Reading List and sign-ins as a new profile. Needs Full Disk Access for Koru in System Settings.",
+              keywords: ["import", "apple", "migrate", "bookmarks", "reading list", "cookies"],
+              arguments: [.init("signIns", .boolean, required: false, summary: "Also bring over sign-ins (cookies). Default true.")],
+              symbol: "square.and.arrow.down", availableToAgents: false),
         // Help
         .init(.commandsList,
  title: "List Commands", summary: "Lists every command with its arguments.", symbol: "command",
