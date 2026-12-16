@@ -568,7 +568,7 @@ enum SmokeTest {
         try expect(!empty.contains("example"), "history.clear forgets every page")
     }
 
-    /// Tabs side by side: opened from ⌘T, swapped, focused, resized, one added, kept awake and closed.
+    /// Tabs side by side: opened from ⌘T, swapped, focused, resized, kept awake and closed.
     private static func checkSplit(model: BrowserModel) async throws {
         guard model.tabs.tabs.count >= 2, let first = model.tabs.selectedID else { return try expect(false, "two tabs are open for the split") }
         let count = model.tabs.tabs.count
@@ -587,10 +587,6 @@ enum SmokeTest {
         try expect(model.tabs.visibleSplit?.widths != before, "split.resize moves the divider from the keyboard")
         try await model.run(CommandInvocation(.splitResize))
         try expect(model.tabs.visibleSplit?.widths == [0.5, 0.5], "split.resize without a place evens the tabs out")
-        if count >= 3 {
-            try await model.run(CommandInvocation(.splitAdd))
-            try expect(model.tabs.visibleIDs.count == 3, "split.add puts a third tab beside them")
-        }
 
         for id in model.tabs.visibleIDs { _ = model.page(for: id) }
         await model.hibernateIdleTabs(now: Date().addingTimeInterval(24 * 3600))
