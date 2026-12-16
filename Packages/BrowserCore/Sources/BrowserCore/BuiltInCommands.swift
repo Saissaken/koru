@@ -14,6 +14,7 @@ extension CommandID {
     public static let tabsEditAddress: CommandID = "tabs.editAddress"
     public static let tabsSelectPosition: CommandID = "tabs.selectPosition"
     public static let tabsMove: CommandID = "tabs.move"
+    public static let tabsMute: CommandID = "tabs.mute"
     public static let tabsDuplicate: CommandID = "tabs.duplicate"
     public static let tabsCloseOthers: CommandID = "tabs.closeOthers"
     public static let tabsCloseBelow: CommandID = "tabs.closeBelow"
@@ -178,6 +179,7 @@ extension CommandID {
     public static let siteInfo: CommandID = "site.info"
     public static let siteCertificate: CommandID = "site.certificate"
     public static let siteClearData: CommandID = "site.clearData"
+    public static let siteZoom: CommandID = "site.zoom"
     // Cookie banners
     public static let cookieBannersToggleForSite: CommandID = "cookieBanners.toggleForSite"
     public static let cookieBannersStatus: CommandID = "cookieBanners.status"
@@ -245,6 +247,11 @@ extension CommandCatalog {
               keywords: ["reorder", "drag", "order"],
               arguments: [.init("id", summary: "The tab id."), .init("index", .integer, summary: "The new position, from 0.")],
               symbol: "arrow.up.arrow.down", showsInCommandBar: false),
+        .init(.tabsMute, title: "Mute or Unmute Tab", summary: "Silences a tab, or lets it play sound again. Click the speaker in its row for the same.",
+              keywords: ["mute", "unmute", "silence", "sound", "audio", "speaker", "quiet"],
+              arguments: [.init("id", required: false, summary: "The tab id. Default: the current tab."),
+                          .init("muted", .boolean, required: false, summary: "true mutes, false unmutes. Default: the opposite of now.")],
+              symbol: "speaker.slash", availableToAgents: false),
         .init(.tabsDuplicate, title: "Duplicate Tab", summary: "Opens the same page in a new tab right below it: the tab id, or the current tab.",
               keywords: ["copy", "clone", "again"], arguments: [.init("id", required: false, summary: "The tab id. Default: the current tab.")],
               symbol: "plus.square.on.square"),
@@ -708,6 +715,10 @@ extension CommandCatalog {
               keywords: ["certificate", "ssl", "tls", "lock", "padlock", "issuer"], symbol: "checkmark.seal", availableToAgents: false),
         .init(.siteClearData, title: "Clear Site Data", summary: "Deletes the current site's cookies and stored data in this profile, then reloads it. Signs you out of the site.",
               keywords: ["cookies", "delete", "storage", "sign out", "reset", "forget"], symbol: "trash", availableToAgents: false, isDestructive: true),
+        .init(.siteZoom, title: "Zoom for This Site", summary: "Sets how big the current site's pages show, in percent, in every tab and next time. 100 forgets it. Zoom In and Zoom Out remember it too.",
+              keywords: ["zoom", "size", "bigger", "smaller", "scale", "percent", "text size"],
+              arguments: [.init("level", .integer, summary: "50 to 300, in percent. 100 is normal size.")],
+              symbol: "plus.magnifyingglass", availableToAgents: false),
         // Cookie banners
         .init(.cookieBannersToggleForSite, title: "Reject or Allow Cookie Banners on This Site",
               summary: "Turns cookie banner rejection off or on for a site. Default: the current site, the opposite of now.",
