@@ -7,6 +7,11 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 158
+_2026-12-16_
+
+- New: Hide an element. View › Hide an Element…, click a banner or box and it stays hidden on that site. Undo from the lock.
+
 ## 157
 _2026-12-16_
 

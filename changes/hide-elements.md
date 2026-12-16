@@ -1,1 +1,0 @@
-- New: Hide an element. View › Hide an Element…, click a banner or box and it stays hidden on that site. Undo from the lock.
