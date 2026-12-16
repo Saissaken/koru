@@ -105,14 +105,6 @@ changes never edit the same lines. Edit a section here only to change that featu
 - The app icon is an Icon Composer file (`App/AppIcon.icon`): a fern frond unfolding, which
   macOS renders in Liquid Glass with dark, clear and tinted versions. See [BRAND.md](BRAND.md).
 
-## Language
-
-- Koru uses the language picked in macOS (System Settings › General › Language & Region, for the
-  whole Mac or for Koru alone). Without a translation it shows English. No picker inside Koru.
-- Translated: Spanish (Spain and Latin America), Portuguese (Brazil), French, German, Italian,
-  Japanese, Simplified Chinese, Korean, Russian and Dutch, with Apple's terms for system things.
-  Web pages, names and addresses are never translated. How it works: [LOCALIZATION.md](LOCALIZATION.md).
-
 ## Command bar
 
 - ⌘T opens it for a new tab, ⌘L for the current one (prefilled with the address).
