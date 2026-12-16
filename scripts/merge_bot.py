@@ -363,11 +363,12 @@ def main():
     merged = 0
     candidates = []
     waiting = None
-    # The oldest pull request whose CI is still running holds its files: a newer one that touches
-    # them waits, so merging it can't force the older one to merge main and run CI again (PR 38
-    # was green five times and lost the race every time). The hold ends when its CI finishes, when
+    # Every pull request whose CI is still running holds its files against newer ones: a newer
+    # one that touches them waits, so merging it can't force the older one to merge main and run
+    # CI again (PR 38 and PR 42 were green four or five times and lost the race every time). So
+    # pull requests merge in the order they were opened. A hold ends when that CI finishes, when
     # one of its checks fails, or after HOLD_MINUTES. Each run logs "HOLD #n m min" for the metrics.
-    reserved, reserved_files = None, set()
+    holders = {}  # file -> the oldest pull request still testing that touches it
     prs = api("pulls?state=open&sort=created&direction=asc&per_page=100")
     for pr in prs:
         number, ref = pr["number"], pr["head"]["ref"]
@@ -378,16 +379,18 @@ def main():
             continue
         current = state(pr)
         print(f"#{number} {pr['title']}: {current}")
-        if current in ("running", "untested") and reserved is None:
+        if current in ("running", "untested"):
             # A red or stuck one never holds the queue: the hold ends when a check fails or after 20 min.
             age = hold_minutes(pr["head"]["sha"])
             if age is not None and age < HOLD_MINUTES:
-                reserved, reserved_files = number, files_of(number)
-                print(f"#{number} is the oldest one still testing ({age:.0f} min): newer ones that share its files wait.")
-                print(f"HOLD #{number} {age:.1f} min")
-        if current == "green" and reserved is not None and files_of(number) & reserved_files:
-            print(f"#{number} waits for #{reserved}, which is older and touches the same files.")
-            continue
+                for name in files_of(number):
+                    holders.setdefault(name, number)
+                print(f"HOLD #{number} {age:.1f} min: newer pull requests that share its files wait.")
+        if current == "green":
+            blocking = sorted({holders[name] for name in files_of(number) if name in holders})
+            if blocking:
+                print(f"#{number} waits for #{', #'.join(map(str, blocking))}: older, still testing, same files.")
+                continue
         if current == "untested":
             if waiting is None:
                 waiting = release_waiting()
