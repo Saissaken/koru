@@ -1,0 +1,1 @@
+- New: Reset Koru. Settings › General › Reset Koru… deletes everything Koru keeps on this Mac and opens it again like a new install.

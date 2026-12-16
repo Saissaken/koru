@@ -168,6 +168,7 @@ together.
 
 ## Done
 
+- Reset Koru: Settings › General › Reset Koru… (`app.reset`) deletes all data on this Mac and relaunches like a new install.
 - Dark pages: automatic darkening of light pages only (a setting), ⇧⌘D per site, remembered (`darkPages.toggleForSite`, `darkPages.resetSite`, `darkPages.auto`, `darkPages.status`).
 - Keyboard shortcuts for every command: Settings › Keyboard Shortcuts, `shortcuts.list`,
   `shortcuts.set`, `shortcuts.remove`, `shortcuts.reset`, `shortcuts.show`.

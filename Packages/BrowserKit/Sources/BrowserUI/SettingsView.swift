@@ -169,6 +169,13 @@ private struct SettingsPaneView: View {
             } footer: {
                 Footer("Swipe left or right with two fingers on the trackpad to go back or forward.")
             }
+            Section {
+                LabeledContent("Start over") {
+                    Button("Reset Koru…", role: .destructive) { model.perform(CommandInvocation(.appReset)) }
+                }
+            } footer: {
+                Footer("Deletes tabs, history, favorites, profiles with their sign-ins and website data, settings and shortcuts, then opens Koru like a new install. Asks first.")
+            }
         case .appearance:
             Section {
                 Picker("Sidebar position", selection: $model.settings.sidebarPosition) {
