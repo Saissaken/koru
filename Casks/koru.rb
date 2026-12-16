@@ -11,13 +11,13 @@ cask "koru" do
   # (Stable or Nightly). brew upgrade leaves it alone.
   auto_updates true
 
-  depends_on macos: ">= :sequoia"
+  depends_on macos: :sequoia
 
   app "Koru.app"
 
   # Builds are signed ad hoc until there is an Apple Developer ID.
-  postflight do
-    system_command "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "#{appdir}/Koru.app"]
+  postflight_steps do
+    run "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "{{appdir}}/Koru.app"]
   end
 
   zap trash: [
