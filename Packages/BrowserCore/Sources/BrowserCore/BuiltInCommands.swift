@@ -73,6 +73,13 @@ extension CommandID {
     public static let agentsConnect: CommandID = "agents.connect"
     public static let agentsDisconnect: CommandID = "agents.disconnect"
     public static let agentsProfile: CommandID = "agents.profile"
+    public static let agentsRemoteStop: CommandID = "agents.remoteStop"
+    public static let agentsRemoteStatus: CommandID = "agents.remoteStatus"
+    // Agents: shared sign-ins
+    public static let agentsShareSignIn: CommandID = "agents.shareSignIn"
+    public static let agentsUnshareSignIn: CommandID = "agents.unshareSignIn"
+    public static let agentsSharedSignIns: CommandID = "agents.sharedSignIns"
+    public static let agentsSyncSignIns: CommandID = "agents.syncSignIns"
     // App
     public static let appWhatsNew: CommandID = "app.whatsNew"
     // Ad blocker
@@ -231,16 +238,17 @@ extension CommandCatalog {
               keywords: ["update", "relaunch", "install"], symbol: "arrow.clockwise.circle", availableToAgents: false),
         .init(.pageRead, title: "Read Page", summary: "Returns a tab's title, address and visible text. Default: the agent's current tab.",
               arguments: [.init("id", required: false, summary: "The tab id.")], symbol: "doc.text", showsInCommandBar: false),
-        .init(.pageFind, title: "Find on Page", summary: "Lists elements an agent can act on, with a ref for page_click, page_type and page_scroll. Without text or selector: the clickable and editable elements on screen.",
+        .init(.pageFind, title: "Find on Page", summary: "Lists elements an agent can act on, in the page, its frames and open shadow roots, with a ref for page_click, page_type and page_scroll. Without text or selector: the clickable and editable elements on screen.",
               arguments: [.init("text", required: false, summary: "Words the element shows or is labeled with."),
                           .init("selector", required: false, summary: "A CSS selector."),
                           .init("limit", .integer, required: false, summary: "At most this many elements. Default 30."),
                           .init("id", required: false, summary: "The tab id. Default: the agent's current tab.")],
               symbol: "scope", showsInCommandBar: false),
-        .init(.pageClick, title: "Click on Page", summary: "Clicks an element, found by ref (from page_find), CSS selector or the text it shows. Works in a background tab; the user's view doesn't move.",
-              arguments: [.init("ref", required: false, summary: "A ref from page_find, like e12."),
+        .init(.pageClick, title: "Click on Page", summary: "Clicks an element, found by ref (from page_find), CSS selector or the text it shows, in the page or its frames. Works in a background tab; the user's view doesn't move.",
+              arguments: [.init("ref", required: false, summary: "A ref from page_find, like e12 or f2:e12 (in a frame)."),
                           .init("selector", required: false, summary: "A CSS selector."),
                           .init("text", required: false, summary: "Words the element shows or is labeled with."),
+                          .init("trusted", .boolean, required: false, summary: "Real mouse events when the element is on top at its middle; else events made in the page. Default true."),
                           .init("id", required: false, summary: "The tab id. Default: the agent's current tab.")],
               symbol: "cursorarrow.click", showsInCommandBar: false),
         .init(.pageType, title: "Type on Page", summary: "Types text into a field, found by ref, CSS selector or its label; without one, into the focused field.",
@@ -250,6 +258,7 @@ extension CommandCatalog {
                           .init("field", required: false, summary: "The field's label, placeholder or name."),
                           .init("clear", .boolean, required: false, summary: "Replace what the field holds. Default true."),
                           .init("submit", .boolean, required: false, summary: "Press Return afterwards. Default false."),
+                          .init("trusted", .boolean, required: false, summary: "Type and press Return through the Mac's text input where the page takes it; else edit in the page. Default true."),
                           .init("id", required: false, summary: "The tab id. Default: the agent's current tab.")],
               symbol: "keyboard", showsInCommandBar: false),
         .init(.pageScroll, title: "Scroll Page", summary: "Scrolls the page, or brings an element into view when given one.",
@@ -271,14 +280,36 @@ extension CommandCatalog {
               keywords: ["pause", "interrupt", "agent", "ai"], symbol: "stop.circle", availableToAgents: false),
         .init(.agentsResume, title: "Resume Agent", summary: "Lets agents run commands again.", keywords: ["agent", "ai", "continue"],
               symbol: "play.circle", availableToAgents: false),
-        .init(.agentsConnect, title: "Connect Agent", summary: "Connects an AI app to Koru over MCP: claudeDesktop, claudeCode or codex.",
+        .init(.agentsConnect, title: "Connect Agent", summary: "Connects an AI app to Koru over MCP: claudeDesktop, claudeCode, codex or chatgpt. ChatGPT connects through a tunnel for an hour; connecting it again keeps the same address for another hour.",
               keywords: ["mcp", "ai", "claude", "codex", "chatgpt"],
-              arguments: [.init("client", summary: "claudeDesktop, claudeCode or codex.")], symbol: "link.badge.plus", availableToAgents: false),
+              arguments: [.init("client", summary: "claudeDesktop, claudeCode, codex or chatgpt.")], symbol: "link.badge.plus", availableToAgents: false),
         .init(.agentsDisconnect, title: "Disconnect Agents", summary: "Revokes every agent's access and turns the MCP server off.",
               keywords: ["revoke", "mcp", "ai"], symbol: "link.badge.minus", availableToAgents: false),
         .init(.agentsProfile, title: "Agent Profile", summary: "Chooses the profile agents work in, so they never touch your tabs: a profile id or name, new for a new one, or active for the one on screen.",
               keywords: ["agent", "ai", "profile", "mcp", "separate"],
               arguments: [.init("profile", summary: "A profile id or name, new, or active.")], symbol: "sparkles", availableToAgents: false),
+        .init(.agentsRemoteStop, title: "Disconnect ChatGPT", summary: "Turns off ChatGPT's access over the internet: its connector address stops working at once.",
+              keywords: ["chatgpt", "openai", "remote", "tunnel", "mcp", "revoke"], symbol: "network.slash", availableToAgents: false),
+        .init(.agentsRemoteStatus, title: "Copy ChatGPT Address", summary: "Copies the ChatGPT connector address, and returns whether ChatGPT's access is on, its address and when it turns off, as JSON.",
+              keywords: ["chatgpt", "openai", "remote", "tunnel", "mcp", "connector", "status"], symbol: "network", availableToAgents: false),
+        // Agents: shared sign-ins
+        .init(.agentsShareSignIn, title: "Share Sign-In with Agents",
+              summary: "Copies a site's sign-in (its cookies, subdomains too) from one of your profiles into the agent profile, so agents can use it. Default: the current site, from the active profile.",
+              keywords: ["agent", "ai", "share", "login", "sign in", "cookies", "session"],
+              arguments: [.init("site", required: false, summary: "A site like github.com. Default: the current page's site."),
+                          .init("profile", required: false, summary: "The profile id or name to copy from. Default: the active profile.")],
+              symbol: "person.badge.key", availableToAgents: false),
+        .init(.agentsUnshareSignIn, title: "Stop Sharing Sign-In with Agents",
+              summary: "Stops sharing a site's sign-in and deletes its cookies from the agent profile. Default: the current site.",
+              keywords: ["agent", "ai", "unshare", "login", "sign out", "cookies", "remove"],
+              arguments: [.init("site", required: false, summary: "A site like github.com. Default: the current page's site.")],
+              symbol: "person.badge.minus", availableToAgents: false),
+        .init(.agentsSharedSignIns, title: "List Shared Sign-Ins",
+              summary: "Lists the sites whose sign-ins agents may use, with the profile each comes from. Never includes cookie values.",
+              symbol: "person.2.badge.key", showsInCommandBar: false),
+        .init(.agentsSyncSignIns, title: "Sync Agent Sign-Ins",
+              summary: "Copies the shared sites' sign-ins into the agent profile again, so agents see the same sign-ins as you. Answers with counts only.",
+              keywords: ["agent", "ai", "update", "login", "cookies"], symbol: "arrow.triangle.2.circlepath"),
         // App
         .init(.appWhatsNew, title: "What's New", summary: "Shows what this version of Koru brings, and returns it as text.",
               keywords: ["release notes", "changelog", "version", "update"], symbol: "sparkles.rectangle.stack"),

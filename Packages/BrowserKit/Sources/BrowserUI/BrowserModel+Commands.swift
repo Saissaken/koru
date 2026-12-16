@@ -23,7 +23,10 @@ extension BrowserModel {
         if case .agent(let client) = source {
             guard descriptor.availableToAgents else { throw CommandError.unavailable("Only the user can run \(descriptor.id).") }
             guard !agent.isPaused else { throw CommandError.unavailable("The user paused agents. Wait until they resume, then try again.") }
+            let starting = !agent.isWorking()
             agent.record(client)
+            // Agents start a task with the sign-ins the user shares with them, fresh.
+            if starting { await syncSignIns() }
             if let result = try await runForAgent(invocation) { return result }
         }
         if let feature = features.first(where: { $0.commandIDs.contains(descriptor.id) }) { return try await feature.run(invocation) }
@@ -193,14 +196,26 @@ extension BrowserModel {
             agent.isPaused = false
         case .agentsDisconnect:
             agentAccess.removeAll()
+            remoteAccess.stop()
+        case .agentsRemoteStop:
+            remoteAccess.stop()
+        case .agentsRemoteStatus:
+            if remoteAccess.isActive(), let url = remoteAccess.connectorURL {
+                NSPasteboard.general.clearContents()
+                NSPasteboard.general.setString(url.absoluteString, forType: .string)
+            }
+            return try .json(remoteAccess.status)
         case .agentsProfile:
             let key = invocation.string("profile") ?? ""
             guard let choice = AgentProfileChoice(key, in: profiles) else { throw CommandError.invalidValue("profile", key) }
             setAgentProfile(choice)
+            await syncSignIns()
             return try .json(agentStatus)
         // Site permissions
         case .permissionsList, .permissionsSet, .permissionsReset:
             return try runPermissionCommand(invocation)
+        case .agentsShareSignIn, .agentsUnshareSignIn, .agentsSharedSignIns, .agentsSyncSignIns:
+            return try await runSignInCommand(invocation)
         // App
         case .appWhatsNew:
             return showWhatsNew()
