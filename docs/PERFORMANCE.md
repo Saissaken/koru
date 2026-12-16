@@ -72,7 +72,8 @@ Both write the same JSON report (`PerformanceReport` in `BrowserCore/Performance
   that made the baseline, timing baselines are scaled up by that factor (at most 3×); they're
   never scaled down.
 - A flow **fails** when its median is more than its tolerance times the baseline (default 1.5×
-  for core, 2× for the app, or the `tolerance` set in the baseline file) *and* the difference is
+  for core, 3× for the app because shared macOS runners vary about 2× even on a local page, or the
+  `tolerance` set in the baseline file) *and* the difference is
   above the noise floor (0.5 ms, 8 MB).
 - A flow that got faster by the same margin is marked "faster: update baseline". New flows are
   reported, never failed. Flows that disappear are listed.
