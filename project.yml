@@ -34,6 +34,8 @@ targets:
         product: DarkPages
       - package: BrowserKit
         product: AdBlock
+      - package: BrowserKit
+        product: Extensions
       # The command line and MCP bridge, at Koru.app/Contents/Helpers/koru.
       - target: KoruCLI
         embed: true

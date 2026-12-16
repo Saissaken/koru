@@ -126,6 +126,36 @@ Every feature is also a set of [commands](COMMANDS.md).
 - Filters WebKit can't express (scriptlets, extended CSS, regex filters) are skipped. If WebKit
   refuses a rule, the part of the list holding it is dropped and the rest still blocks.
 
+## Chrome extensions
+
+- Optional feature, on by default (Settings › Features, `features.toggle extensions`). Needs
+  macOS 15.4, which is what Koru needs anyway. WebKit runs them (`WKWebExtensionController`),
+  Manifest V2 and V3.
+- **Install** (`extensions.install`): a Chrome Web Store link or id, or a folder, a .zip or a
+  .crx. In ⌘T, **Install Extension…** on a Web Store page installs that extension; elsewhere it
+  opens a file picker. Settings › Extensions has a field for a Web Store link, **Install from
+  File…** and **Open Chrome Web Store**.
+- Before an extension is added, Koru asks, saying which sites it can read and change and what
+  else it uses. What it asked for is granted then; later requests get only what its manifest
+  declared.
+- Packages are checked like Chrome does: a .crx must be signed by its developer's key, and one
+  from the Web Store also by the store's key, and its id must be the one asked for. Zips are
+  read by Koru itself and refused if a name could escape the folder, or holds a link.
+- Installed once, for every profile. Each profile has its own controller, so an extension's
+  storage, sign-ins and data stay in that profile. Removing it deletes its data in every profile.
+- **Use** (`extensions.use`): ⌘T, type the extension's name, and its popup opens at the top of
+  the page, as from Chrome's toolbar button. No permanent toolbar buttons.
+- **Turn on or off** (`extensions.toggle`), **Remove** (`extensions.remove`) and **Extension
+  Settings** (`extensions.options`, its own settings page in a new tab), from ⌘T or Settings.
+- Agents can list extensions (`extensions.list`) but not install, use or remove them.
+- Extensions see the profile's tabs: they can open, select, reload and close them, and
+  `chrome.tabs` events follow the sidebar.
+- Files live in the app's folder under `Features/extensions/Packages/<id>/`, the list in
+  `Features/extensions/Extensions.json`. Installing the same Web Store extension or file again
+  updates it and keeps whether it's on.
+- Not yet: automatic updates, native messaging (password managers' apps), extension keyboard
+  shortcuts, context menu items. See the backlog.
+
 ## Agents (MCP)
 
 - Claude, Claude Code and Codex connect from Settings › Agents or ⌘T **Connect …**, and then

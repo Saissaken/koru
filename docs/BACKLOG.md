@@ -105,7 +105,10 @@ together.
 - Liquid Glass in the main window sidebar: glass address pill, favorites and profile buttons
   (`GlassEffectContainer`), tab drag feedback with haptics.
 
-- Chrome extensions (`WKWebExtensionController`).
+- Extensions, next: updates from the Chrome Web Store on their own, an "Add to Koru" button on
+  Web Store pages, per-site access (on click, on some sites), native messaging for password
+  managers (1Password, Bitwarden), keyboard shortcuts from `commands` in the manifest, and the
+  extension's menu items in a page's right-click menu.
 - Apple Passwords and passkeys. Needs an Apple Developer account and Apple's browser
   entitlement; blocked until then.
 - Cookie banner rejection, reader mode, per-site settings.
@@ -116,6 +119,10 @@ together.
 
 ## Done
 
+- Chrome extensions (`WKWebExtensionController`): install from the Chrome Web Store, a folder,
+  a .zip or a .crx (signatures checked), one controller per profile, popups from ⌘T,
+  Settings › Extensions; `extensions.list`, `extensions.install`, `extensions.remove`,
+  `extensions.toggle`, `extensions.use`, `extensions.options`.
 - Site permissions: native prompts, remembered per site and profile, Settings › Websites,
   `permissions.list`, `permissions.set`, `permissions.reset`; web notifications while the tab is open.
 

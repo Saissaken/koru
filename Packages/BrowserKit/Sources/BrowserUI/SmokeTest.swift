@@ -78,6 +78,7 @@ enum SmokeTest {
 
         try await checkFeatures(model: model)
         try await checkAdBlock(model: model)
+        try await checkExtensions(model: model)
         try await checkDownloads(model: model)
         try await checkCommands(model: model)
         try await checkPermissions(model: model)
@@ -147,6 +148,20 @@ enum SmokeTest {
     }
 
     /// Downloads EasyList and EasyPrivacy, has WebKit compile them, and turns blocking off and on for a site.
+    /// Chrome extensions: built in, listed, and every new page runs with the profile's extension controller.
+    private static func checkExtensions(model: BrowserModel) async throws {
+        try expect(model.features.contains { $0.id == "extensions" }, "Chrome extensions are built in")
+        let list = try await model.run(CommandInvocation(.extensionsList)).text
+        try expect(list.hasPrefix("["), "extensions.list answers with JSON (\(list.prefix(80)))")
+        guard let tab = model.tabs.selectedID else { return try expect(false, "a tab is open") }
+        let page = model.page(for: tab)
+        try expect(page.webView.configuration.webExtensionController != nil, "pages run with the profile's extension controller")
+        do {
+            _ = try await model.run(CommandInvocation(.extensionsUse, ["extension": .string("nothing-installed")]))
+            try expect(false, "extensions.use refuses an unknown extension")
+        } catch is CommandError {}
+    }
+
     private static func checkAdBlock(model: BrowserModel) async throws {
         struct Status: Decodable {
             var isEnabled: Bool

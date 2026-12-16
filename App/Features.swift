@@ -1,5 +1,6 @@
 import AdBlock
 import DarkPages
+import Extensions
 import FeatureKit
 
 /// Every optional feature in the app. Remove a line (and its target) to drop a feature.
@@ -7,4 +8,5 @@ import FeatureKit
 let features: [any BrowserFeature] = [
     DarkPagesFeature(),
     AdBlockFeature(),
+    ExtensionsFeature(),
 ]

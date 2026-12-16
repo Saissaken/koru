@@ -70,7 +70,7 @@ Common in Safari, Chrome or Arc. Doable today, but not needed for a first releas
 
 | Feature | Koru today | WebKit API or approach | Notes |
 |---|---|---|---|
-| Web extensions | Missing | `WKWebExtensionController`, `WKWebExtensionContext` (macOS 15.4) | Chrome-style MV3 extensions. Big surface: action popups, permissions UI. In backlog. |
+| Web extensions | Built | `WKWebExtensionController`, `WKWebExtensionContext` (macOS 15.4) | Chrome-style MV3 extensions. Installed from the Web Store or files, popups from ⌘T. Updates and native messaging in backlog. |
 | Address and card autofill | Missing | Own store in Keychain; fill with a content-world script | WebKit's own AutoFill is Safari-only. Store cards only with Keychain and Touch ID. |
 | Own password manager | Missing | Keychain items + fill script; macOS 27 `willSubmitForm` helps capture | Second best to Apple Passwords (see Blocked). Big trust risk; maybe skip. |
 | Back/forward per-tab menu | Missing | `backForwardList` | Long-press on Back in Safari. |

@@ -81,7 +81,10 @@ public protocol BrowserFeature: AnyObject {
 
 Today the protocol has `install(in:)` for scripts and content rules, `attach(to:)` for a small
 `FeatureHost` (current address, reload, reinstall, a storage folder) and `commandIDs` plus `run(_:)`
-for the feature's commands, which are still declared in `BuiltInCommands.swift`.
+for the feature's commands, which are still declared in `BuiltInCommands.swift`. A feature can also
+configure each new page (`configure(_:profileID:)`), follow a profile's tabs (`pagesDidChange(in:)`
+with `FeatureHost.pages(in:)`, `openTab`, `selectTab`, `closeTab`, `load`, `wake`), give ⌘T a
+choice per item (`commandChoices(for:)`) and fill a Settings pane (`settingsPane`, `settingsView()`).
 
 Features are registered in a single file, `App/Features.swift`. Removing a feature means deleting its line and its folder; the rest still builds. Every feature can be turned off in Settings. Turned off, it injects nothing and observes nothing.
 
@@ -95,7 +98,7 @@ Features are registered in a single file, `App/Features.swift`. Removing a featu
 | Cookie banner rejection | `page.userScripts` (Autoconsent) |
 | Sites that always open in a profile (built, in the core: `SiteProfileRules` + `PageController.opensLinkElsewhere`) or space | `page.navigationPolicy` |
 | Spaces inside a profile | `sidebar.sections` + `storage` |
-| Chrome extensions | `WKWebExtensionController` (macOS 15.4+), its own feature |
+| Chrome extensions (built) | `configure(_:profileID:)` sets each page's `WKWebExtensionController` (one per profile); `pagesDidChange(in:)` and `FeatureHost.pages(in:)` keep its tabs current; `settingsPane` fills Settings › Extensions |
 | Agent profile + MCP | every command is an MCP tool ([COMMANDS.md](COMMANDS.md)); a profile flagged for agents |
 | Reader mode | `commands` + `page.userScripts` (Readability) |
 | Per-site controls | `commands` + `storage` + `page.navigationPolicy` |

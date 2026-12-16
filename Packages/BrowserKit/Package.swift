@@ -11,6 +11,7 @@ let package = Package(
         .library(name: "BrowserUI", targets: ["BrowserUI"]),
         .library(name: "DarkPages", targets: ["DarkPages"]),
         .library(name: "AdBlock", targets: ["AdBlock"]),
+        .library(name: "Extensions", targets: ["Extensions"]),
         // BrowserCore for the koru command line target in the Xcode project.
         .library(name: "CommandLineSupport", targets: ["CommandLineSupport"]),
     ],
@@ -28,5 +29,6 @@ let package = Package(
         // Features: each one only knows FeatureKit.
         .target(name: "DarkPages", dependencies: ["FeatureKit"], resources: [.copy("Resources/darkreader.js"), .copy("Resources/LICENSE-darkreader.txt")]),
         .target(name: "AdBlock", dependencies: ["FeatureKit", "BrowserCore"]),
+        .target(name: "Extensions", dependencies: ["FeatureKit", "BrowserCore"]),
     ]
 )
