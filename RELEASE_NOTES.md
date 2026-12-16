@@ -7,6 +7,13 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 140
+_2026-12-16_
+
+- Improved: With hundreds of tabs, the sidebar only draws the tabs you can see, so it stays quick while pages load.
+- New: Rename a tab: right-click it and choose Rename Tab…, or find Rename Tab in ⌘T. The name stays when the page changes.
+- New: Visit Anyway on a certificate error, for that site until you quit. Never for sites that must use HTTPS.
+
 ## 138
 _2026-12-16_
 

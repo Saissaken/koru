@@ -1,1 +1,0 @@
-- Improved: With hundreds of tabs, the sidebar only draws the tabs you can see, so it stays quick while pages load.
