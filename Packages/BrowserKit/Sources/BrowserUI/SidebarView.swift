@@ -4,12 +4,15 @@ import WebEngine
 
 struct SidebarView: View {
     @Bindable var model: BrowserModel
+    let chrome: WindowChrome
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            TopRow(model: model)
+            TopRow(model: model, chrome: chrome)
             AddressPill(model: model)
             FavoritesGrid(model: model)
+            // Above the list, so it never scrolls away.
+            NewTabRow { model.perform(CommandInvocation(.tabsNew)) }
             ScrollView {
                 LazyVStack(spacing: 2) {
                     ForEach(model.tabs.tabs) { tab in
@@ -30,7 +33,6 @@ struct SidebarView: View {
                             }
                         )
                     }
-                    NewTabRow { model.newTab() }
                 }
             }
             .scrollIndicators(.never)
@@ -49,26 +51,33 @@ struct SidebarView: View {
     }
 }
 
-/// The strip next to the window buttons: drags the window and holds back, forward and reload.
+/// The row beside the window buttons, like Arc: sidebar toggle on the left, back, forward and
+/// reload on the right. Its empty space drags the window; the rest of the sidebar doesn't.
 private struct TopRow: View {
     let model: BrowserModel
+    let chrome: WindowChrome
 
     var body: some View {
         let state = model.tabs.selectedID.flatMap(model.state(of:))
+        let sidebarSymbol = model.settings.sidebarPosition == .leading ? "sidebar.left" : "sidebar.right"
         HStack(spacing: 2) {
+            IconButton(symbol: sidebarSymbol, help: "Hide Sidebar (⌘S)") { run(.sidebarToggle) }
             Spacer()
-            IconButton(symbol: "chevron.left", help: "Back", enabled: state?.canGoBack == true) { model.selectedPage?.goBack() }
-            IconButton(symbol: "chevron.right", help: "Forward", enabled: state?.canGoForward == true) { model.selectedPage?.goForward() }
+            IconButton(symbol: "chevron.left", help: "Back", enabled: state?.canGoBack == true) { run(.pageBack) }
+            IconButton(symbol: "chevron.right", help: "Forward", enabled: state?.canGoForward == true) { run(.pageForward) }
             if state?.isLoading == true {
                 IconButton(symbol: "xmark", help: "Stop") { model.selectedPage?.stopLoading() }
             } else {
-                IconButton(symbol: "arrow.clockwise", help: "Reload", enabled: model.tabs.selectedID != nil) { model.selectedPage?.reload() }
+                IconButton(symbol: "arrow.clockwise", help: "Reload", enabled: model.tabs.selectedID != nil) { run(.pageReload) }
             }
         }
-        .frame(height: 38)
+        .padding(.leading, max(0, chrome.topRowLeadingInset - 8))
+        .frame(height: chrome.topRowHeight)
         .contentShape(Rectangle())
         .gesture(WindowDragGesture())
     }
+
+    private func run(_ id: CommandID) { model.perform(CommandInvocation(id)) }
 }
 
 private struct IconButton: View {
