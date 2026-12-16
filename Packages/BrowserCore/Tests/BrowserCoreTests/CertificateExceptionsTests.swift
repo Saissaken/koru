@@ -48,7 +48,7 @@ import Testing
         #expect(exceptions.offersVisitAnyway(host: "a.hsts-everywhere.example", problem: .expired))
         exceptions.preload = list
         #expect(!exceptions.offersVisitAnyway(host: "a.hsts-everywhere.example", problem: .expired))
-        #expect(!exceptions.accept(host: "only-this.example", certificate: certificate))
+        do { let accepted = exceptions.accept(host: "only-this.example", certificate: certificate); #expect(!accepted) }
         #expect(exceptions.offersVisitAnyway(host: "sub.only-this.example", problem: .expired))
         #expect(!exceptions.offersVisitAnyway(host: "github.com", problem: .expired), "the built-in part still counts")
     }
@@ -57,15 +57,15 @@ import Testing
         var exceptions = CertificateExceptions()
         #expect(exceptions.isEmpty)
         #expect(!exceptions.accepts(host: "intranet.example", certificate: certificate))
-        #expect(exceptions.accept(host: "Intranet.Example", certificate: certificate))
+        do { let accepted = exceptions.accept(host: "Intranet.Example", certificate: certificate); #expect(accepted) }
         #expect(!exceptions.isEmpty)
         #expect(exceptions.accepts(host: "intranet.example", certificate: certificate))
         #expect(!exceptions.accepts(host: "intranet.example", certificate: other))
         #expect(!exceptions.accepts(host: "www.intranet.example", certificate: certificate))
         #expect(!exceptions.accepts(host: nil, certificate: certificate))
-        #expect(!exceptions.accept(host: "github.com", certificate: certificate))
+        do { let accepted = exceptions.accept(host: "github.com", certificate: certificate); #expect(!accepted) }
         #expect(!exceptions.accepts(host: "github.com", certificate: certificate))
-        #expect(!exceptions.accept(host: "intranet.example", certificate: Data()))
+        do { let accepted = exceptions.accept(host: "intranet.example", certificate: Data()); #expect(!accepted) }
     }
 
     @Test func sitesThatAskedForHSTSNeverGetTheChoice() {
@@ -76,7 +76,7 @@ import Testing
         #expect(!exceptions.offersVisitAnyway(host: "login.bank.example", problem: .expired))
         #expect(!exceptions.offersVisitAnyway(host: "shop.example", problem: .expired))
         #expect(exceptions.offersVisitAnyway(host: "cdn.shop.example", problem: .expired))
-        #expect(!exceptions.accept(host: "login.bank.example", certificate: certificate))
+        do { let accepted = exceptions.accept(host: "login.bank.example", certificate: certificate); #expect(!accepted) }
 
         exceptions.noteStrictTransportSecurity("max-age=0", host: "shop.example")
         #expect(exceptions.offersVisitAnyway(host: "shop.example", problem: .expired))
@@ -84,7 +84,7 @@ import Testing
 
     @Test func headersFromAnAcceptedCertificateDontCount() {
         var exceptions = CertificateExceptions()
-        #expect(exceptions.accept(host: "intranet.example", certificate: certificate))
+        do { let accepted = exceptions.accept(host: "intranet.example", certificate: certificate); #expect(accepted) }
         exceptions.noteStrictTransportSecurity("max-age=31536000", host: "intranet.example")
         #expect(exceptions.accepts(host: "intranet.example", certificate: certificate))
     }
