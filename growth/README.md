@@ -26,7 +26,7 @@ AI citations report) join once the site is verified there; see [docs/GROWTH.md](
   within one version.
 - **No steering:** the question goes in alone, with no system prompt, as anyone would ask it.
   Web search is on, as in the apps people use.
-- **Pinned models** (`scripts/visibility/engines.py`). Changing one starts a new series.
+- **Pinned models** (`scripts/visibility/engines.py`); Gemini uses the free tier's current Flash alias. The model that answered is recorded each week (`answered_by`), so a change shows.
 - **Repeated runs:** AI answers vary a lot from run to run, so each prompt is asked 3 times on
   each engine, and rates come with 95% Wilson intervals. A week counts as a change only when
   the intervals don't overlap (`score.changed`); anything else is reported as noise.

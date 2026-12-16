@@ -22,6 +22,17 @@ Koru runs on macOS 15.4 or later. Stable builds run on Apple silicon and Intel M
 - ⌘Q asks before quitting, with "Don't ask again" (Settings › General, `settings.confirmQuit`).
   Quitting from the Dock, at logout or for an update doesn't ask.
 - Two-finger swipe goes back and forward; Settings › General turns it off (`settings.swipeNavigation`).
+- In the ⌘Q prompt, ⌘Q again quits, like Safari; Return quits too and Escape cancels.
+- Menus show only what can run now: Back and Forward follow the page, split view items need a
+  split, Tab 1–8 need that many tabs. Profiles › Profile 1–9 show each profile's name, with a
+  checkmark on the active one. View › Show Sidebar / Hide Sidebar says what it will do.
+- History menu: Back, Forward, Reopen Closed Tab (⇧⌘T) and Clear History…, which asks first.
+  Tabs menu: Copy Link (⇧⌘C).
+- Help › Search Commands… opens the command bar; macOS adds its menu search field to Help.
+- Window › Bring All to Front.
+- About Koru shows the build number once, with the copyright and license.
+- The Dock icon's menu has New Tab and each profile by name (the active one checked); picking one
+  runs the same command as the menu bar.
 - Two fingers sideways on the sidebar switch to the next or previous profile, like Arc's spaces.
   The favorites and tabs follow the fingers with the other profile sliding in beside them; letting
   go past about a quarter of the width, or with a flick, switches, and less springs back. The
@@ -32,7 +43,7 @@ Koru runs on macOS 15.4 or later. Stable builds run on Apple silicon and Intel M
 ## Welcome tour
 
 - A clean install opens a short tour over the window, on glass with a slow wash of Koru's
-  greens: the mark unfolds and "Unfold the web." appears; when Arc, Chrome or Safari is on the
+  greens: the mark unfolds and "A quiet browser for Mac." appears; when Arc, Chrome or Safari is on the
   Mac, one click brings its tabs, spaces, history and sign-ins over; a small ⌘T types examples by itself;
   pick the sidebar's side (it moves behind the card at once); switch the ad blocker, cookie
   banners and dark pages; what agents can do; pick a search engine, make Koru the default browser, and Start Browsing, which
@@ -108,6 +119,10 @@ Koru runs on macOS 15.4 or later. Stable builds run on Apple silicon and Intel M
 - Ranking: [COMMANDS.md › Command bar](COMMANDS.md#command-bar-t).
 - Esc clears what you typed, as in Spotlight; Esc on an empty field (or on the address ⌘L opened
   with) closes the bar.
+- A command picked in ⌘T says what it did in a short toast over the page when its answer is one
+  short sentence (like "History cleared."); lists and data stay quiet.
+- A command that can't run, from ⌘T, a menu, a shortcut or a button, says why in a toast with a
+  warning sign instead of beeping. Agents, MCP and the `koru` CLI still get the error as before.
 - Close ⌘T by mistake (Esc or a click outside) and open it again within a minute: what you typed
   is back, selected, so typing replaces it. That includes text the first Esc cleared.
 - Many results scroll inside the bar, which never runs past the bottom of the window; the arrow
@@ -138,13 +153,28 @@ Koru runs on macOS 15.4 or later. Stable builds run on Apple silicon and Intel M
 - The tab you switch to scrolls into view in the sidebar.
 - Clicking, closing and dragging tabs in the sidebar runs the same commands as the keyboard and
   agents (`tabs.select`, `tabs.close`, `tabs.move`); so do favorites and profiles.
-- Each tab keeps its back and forward history across restarts, naps and ⌘⇧T, in the
-  profile's `TabHistory.json` (WebKit's own saved state, at most 512 KB a tab).
+- Each tab keeps its back and forward history across restarts, naps and ⌘⇧T, in one file a tab
+  in the profile's `TabHistory/` folder (WebKit's own saved state, at most 512 KB a tab). Only
+  tabs whose page changed are written, off the main thread, and a tab's file is read when its
+  page is first shown. An older `TabHistory.json` is moved to the folder once.
 - Links opened from a page (⌘-click or a new window) go right below it, in the order you
   opened them. Close one you went to straight away and you're back on the page that opened it;
   after using another tab, closing picks the tab you used last.
 - ⌘⇧T puts the tab back where it was in the list. ⌘Z does it too (Edit › Undo Close Tab) when
   nothing typed in the page is waiting to be undone, like Safari. Agents' closes aren't undoable.
+- Press and hold Back or Forward, or right-click it, to list the tab's earlier or later pages,
+  nearest first (at most 20, like Safari). ⌘T offers each as "Back to…" or "Forward to…"
+  (`page.goToHistory`); `page.history` lists them as JSON for agents and scripts.
+- Pointing at a link shows its address in a small pill at the bottom of the page, after 0.25 s,
+  so sweeping across a page shows nothing. It follows the pointer from link to link at once and
+  lingers 0.2 s between links, so it never flickers; it moves to the other corner when the pointer
+  is over it and never takes clicks. The site part is shown as is, never decoded, so a link
+  can't pass for another site; `javascript:` links show nothing. Timing: `LinkPreview`.
+- Media keys and Control Center's Now Playing control the media that played last, in any tab
+  (WebKit's own Now Playing, which Koru leaves in charge). Koru follows the same tab
+  (`MediaFocus`): ⌘T "Play or Pause Media" (`media.playPause`) pauses or resumes it and
+  "Go to Tab Playing Sound" (`media.showPlaying`) switches to it, in any profile. Muted videos
+  don't count; agents' tabs never take over.
 
 ## Split view
 
@@ -412,12 +442,15 @@ Koru runs on macOS 15.4 or later. Stable builds run on Apple silicon and Intel M
   camera or microphone.
 - Invalid certificates are always refused; there's no way to continue anyway.
 - Agents get the same facts from `site.info`, and can only open `http` and `https` addresses.
+- The popover lists its sections plainly, separated by lines, and shows the site's permissions
+  (Ask, Allow or Block), like Settings › Websites. Clearing data says what it cleared.
 
 ## Site permissions
 
 - Sites ask before using the camera, microphone or location (location on macOS 27 and later) or
   showing notifications. Koru shows a sheet on the page: **Allow** or **Don't Allow**, with
   **Remember for this website** on by default. A choice that isn't remembered lasts until Koru quits.
+- Esc answers **Don't Allow**, as in Safari.
 - Choices belong to the profile. Settings › Websites lists the current site and every site with
   a choice, each with Ask, Allow or Block. ⌘T **Allow Camera on example.com** (`permissions.set`)
   and **Reset Permissions for This Site** (`permissions.reset`) do the same.
@@ -506,10 +539,38 @@ Koru runs on macOS 15.4 or later. Stable builds run on Apple silicon and Intel M
 - When a page can't load, Koru shows a native error page (offline, site not found, can't
   connect, timed out, invalid certificate, redirect loop, an empty error from the server)
   with Try Again. Offline pages retry by themselves when the Mac is back online.
+- The error page looks like the rest of macOS: a small line drawing (Wi-Fi with a slash, a warning
+  triangle or a torn page), a pill-shaped Try Again in the accent color with a hover and a keyboard
+  focus ring, full-strength text with Increase Contrast, and a short fade-in unless Reduce Motion
+  is on. It loads nothing from the network.
 - A page whose web process crashes reloads by itself; if it crashes 3 times in 10 minutes, Koru
   stops and says so. A tab in the background whose process ends goes to sleep instead and reloads
   when opened, so heavy sites aren't asked for the page again and again. Links to other apps (mailto:, zoommtg:...) open those apps.
 
+## On-device AI (Apple Intelligence)
+
+- ⌘T **Summarize Page**, **Translate Page** and **Ask About This Page…** use Apple's on-device
+  model (Foundation Models, macOS 26). It's free, needs no key or account, and nothing leaves the
+  Mac: the model ships with macOS and runs on its Neural Engine. Koru adds nothing to download.
+- Needs a Mac with Apple silicon and Apple Intelligence on. Otherwise the commands don't appear
+  in ⌘T, and Settings › Features says why (`ai.status` for agents).
+- The answer streams into a Liquid Glass card in the page's top corner. While the model works,
+  the card's edge glows in Apple Intelligence's colors and a line says what it's doing ("Reading
+  part 2 of 5"); new words fade in as they arrive. Stop, Copy and Close are on the card and in ⌘T
+  (`ai.stop`, `ai.copy`, `ai.close`); Esc closes it.
+- With text selected, Summarize and Translate work on the selection.
+- Long pages: the model reads about 4,000 tokens at once, so a long page is summarized part by
+  part, then the notes are combined (up to 12 parts; the card says when it stopped early).
+  Translations go part by part and stream in order. Questions get the passages that match them
+  best, plus the page's opening.
+- Ask: type a question in ⌘T ending in "?" and it's offered as **Ask About This Page**. The card
+  keeps a field for follow-ups, which continue the same conversation about that page. Without a
+  question the card opens with a field and a few starters.
+- Translate goes to your language, or to English when the page is already in yours
+  (`ai.translate language=fr` for another).
+- The card belongs to its tab: switching tabs hides it, coming back shows it, closing the tab
+  stops it. It runs only when asked; at rest it costs nothing.
+- Off in Settings › Features (`features.toggle feature=page-assistant`).
 ## HTTPS first
 
 - An `http://` address Koru loads (typed, from ⌘T, a restored tab, an agent's `tabs.open`) is tried
