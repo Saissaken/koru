@@ -1,0 +1,1 @@
+- New: HTTPS first. http:// addresses load securely when the site supports it.

@@ -34,7 +34,7 @@ extension BrowserModel {
             let playing = await target.page.playOrPauseMedia()
             return CommandResult(playing ? String(localized: "Playing.") : String(localized: "Paused."))
         case .mediaShowPlaying:
-            if target.session.profileID != profiles.activeID { switchProfile(to: target.session.profileID) }
+            if target.session !== privateSession, target.session.profileID != profiles.activeID { switchProfile(to: target.session.profileID) }
             select(target.tab)
             return CommandResult()
         default:

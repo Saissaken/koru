@@ -51,6 +51,16 @@ extension BrowserModel {
         case .pageFind, .pageClick, .pageType, .pageScroll, .pageScreenshot:
             let id = try invocation.string("id").map { try tabID($0, in: session) } ?? requireAgentFocus()
             return try await runPageTool(invocation, in: id, of: session)
+        case .pageFindText:
+            let id = try invocation.string("id").map { try tabID($0, in: session) } ?? requireAgentFocus()
+            guard let text = invocation.string("text"), !text.isEmpty else { throw CommandError.missingArgument("text") }
+            return try await findText(text, in: id, of: session)
+        case .pageConsole:
+            let id = try invocation.string("id").map { try tabID($0, in: session) } ?? requireAgentFocus()
+            return try readConsole(invocation, in: id, of: session)
+        case .pageSavePDF:
+            let id = try invocation.string("id").map { try tabID($0, in: session) } ?? requireAgentFocus()
+            return try await savePDF(of: id, of: session, to: invocation.string("path"), byAgent: true)
         case .favoritesList:
             return try .json(session.library.favorites)
         case .favoritesOpen:
@@ -70,6 +80,12 @@ extension BrowserModel {
             throw CommandError.unavailable("Favorites are the user's choice.")
         case .appWhatsNew:
             return showWhatsNew(onScreen: false)
+        // While the user browses privately, agents still read the profile behind it, never the private session.
+        case .historySearch where isPrivate:
+            let limit = min(max(invocation.integer("limit") ?? 20, 1), 100)
+            return try .json(profileSession.history.search(invocation.string("query") ?? "", limit: limit))
+        case .permissionsList where isPrivate:
+            return try .json(profileSession.permissions.infos)
         case .appFeedback:
             // Agents get the filled-in address to hand to the person; nothing opens on screen.
             guard let feedback = try feedback(from: invocation) else { throw CommandError.missingArgument("text") }
@@ -112,6 +128,8 @@ extension BrowserModel {
 
     /// Shows the agent's tab, switching to the agent profile if it isn't on screen. Only for Follow.
     func showAgentTab(_ id: Tab.ID) {
+        // Following never pulls the user out of a private window, nor shows an agent tab in it.
+        guard !isPrivate else { return }
         if profiles.agentsWorkApart { switchProfile(to: profiles.agentWorkspaceID) }
         select(id)
     }

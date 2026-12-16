@@ -32,6 +32,10 @@ final class BrowserLayoutView: NSView {
     private var hostedPages: [PageController?] = [nil, nil]
     /// The address of the link under the pointer, at the bottom of each card.
     private let linkPreviews = [LinkPreviewLabel(), LinkPreviewLabel()]
+    /// Each web view's top constraint, which the find bar moves down.
+    private var webViewTops: [NSLayoutConstraint?] = [nil, nil]
+    /// ⌘F: the system find bar for the focused page.
+    let findBar = FindBar()
     private var clickMonitor: Any?
     private let downloadsPanel: NSHostingView<DownloadsPanel>
     /// A short confirmation over the page, like "Copied". Never takes clicks.
@@ -169,7 +173,7 @@ final class BrowserLayoutView: NSView {
         let webViews = pages.map { $0?.webView as NSView? }
         for (index, webView) in webViews.enumerated() where webView !== hostedWebViews[index] {
             if let old = hostedWebViews[index], old.superview === card.cards[index] { old.removeFromSuperview() }
-            if let webView { embed(webView, in: card.cards[index], below: linkPreviews[index]) }
+            webViewTops[index] = webView.map { embed($0, in: card.cards[index]) }
             hostedWebViews[index] = webView
         }
         showLinkPreviews(for: pages)
@@ -178,6 +182,7 @@ final class BrowserLayoutView: NSView {
         card.splitFraction = split?.fraction
         card.focusedCard = ids.firstIndex(of: tabs.selectedID) ?? 0
         emptyState.isHidden = webViews[0] != nil
+        findBar.attach(focusedWebView as? WKWebView, in: card.cards[card.focusedCard], top: webViewTops[card.focusedCard])
         if selectionChanged, model.commandBar == nil, let webView = hostedWebViews[card.focusedCard] {
             window?.makeFirstResponder(webView)
         }
@@ -261,19 +266,19 @@ final class BrowserLayoutView: NSView {
         }
     }
 
-    private func embed(_ view: NSView, in container: NSView, below sibling: NSView? = nil) {
+    /// Fills the container with the view. Answers the top constraint.
+    @discardableResult
+    private func embed(_ view: NSView, in container: NSView) -> NSLayoutConstraint {
         view.translatesAutoresizingMaskIntoConstraints = false
-        if let sibling, sibling.superview === container {
-            container.addSubview(view, positioned: .below, relativeTo: sibling)
-        } else {
-            container.addSubview(view)
-        }
+        container.addSubview(view, positioned: .below, relativeTo: nil)
+        let top = view.topAnchor.constraint(equalTo: container.topAnchor)
         NSLayoutConstraint.activate([
             view.leadingAnchor.constraint(equalTo: container.leadingAnchor),
             view.trailingAnchor.constraint(equalTo: container.trailingAnchor),
-            view.topAnchor.constraint(equalTo: container.topAnchor),
+            top,
             view.bottomAnchor.constraint(equalTo: container.bottomAnchor),
         ])
+        return top
     }
 
 }
