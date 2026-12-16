@@ -4,6 +4,35 @@ Ordered by priority. The top item is what's being built now. Each item lists the
 adds, because everything must work from the command bar and for agents
 ([COMMANDS.md](COMMANDS.md)).
 
+## Architecture and performance
+
+From [ARCHITECTURE_REVIEW.md](ARCHITECTURE_REVIEW.md) (plans in its section 4) and
+[PERFORMANCE.md](PERFORMANCE.md). Big refactors wait until few PRs are open.
+
+- **Measure web content memory** (WebKit's processes) so hibernation's real saving shows; the app
+  process alone goes from 152 to 144 MB when 19 of 20 tabs sleep. Then make hibernation off-main
+  (about 300 ms for 20 tabs today).
+- **Faster typing in ⌘T.** Cache normalized tab and command text; target 4 ms a keystroke with
+  500 tabs (`core.commandBar.keystroke.500tabs`, now about 9 ms).
+- **Command specs (AR-01, AR-02, AR-03).** One spec per command with its own `run`; agent rules
+  from the context, not a second switch. Then the missing commands (`page.stop`, profile rename
+  and delete, revoke one agent). Start when no command PR is open.
+- **Saving (AR-06).** One debounced, off-main save coordinator with a schema version; never
+  replace an unreadable `Profiles.json`; keep the readable tabs when one is bad.
+- **Finer observation (AR-05).** Page-load progress must not rebuild the window layout or every
+  sidebar row.
+- **Split BrowserModel (AR-09)**, then **FeatureKit extension points and ad-block rules out of
+  core (AR-10, AR-11)**, then **more than one window (AR-08)**.
+- **Localization pipeline (AR-04).** String Catalog, `defaultLocalization`, `bundle: .module`.
+- **Small fixes that touch no busy files:** AR-07, AR-14, AR-15, AR-16, AR-20, AR-23, AR-24,
+  AR-26, duplications D1-D5 and D13.
+- **Security:** commit `Package.resolved` to pin Sparkle; fuzz tests for the filter list and MCP
+  parsers ([SECURITY_CHECKS.md](SECURITY_CHECKS.md)).
+- **Split SmokeTest.swift by area** (one file per feature's checks), then lower the lint limits
+  for file and type length back to 700 and 450.
+- **Benchmarks:** Release build for the app run, launch restoring 50 tabs, web content memory,
+  scrolling smoothness, signposts in the real flows.
+
 ## Now
 
 Every point from the latest round of feedback, one line each. Area groups the work that ships
@@ -63,10 +92,8 @@ together.
    - Share the page: Mail, Messages, AirDrop (`page.share`).
    - Spelling and Grammar items in the Edit menu.
    - VoiceOver and Full Keyboard Access audit of the sidebar and the command bar.
-   - ⌘⇧C copies the page address, with a small confirmation (`page.copyURL`).
    - Recently closed tabs as a list in ⌘T, not only ⌘⇧T (`tabs.recentlyClosed`).
    - Rename a tab (`tabs.rename`).
-   - Change any keyboard shortcut in Settings (`shortcuts.set`, `shortcuts.reset`).
    - Block autoplay with sound, with an exception per site (`site.autoplay`).
    - WebRTC IP protection, so a VPN doesn't leak your address; "Allow for This Site".
    - No "Visit Anyway" on certificate errors for sites on the HSTS preload list.
@@ -98,6 +125,9 @@ together.
     requests, issues) or an RSS/Atom feed; new items get a dot. Checks every 30 minutes
     (`folders.createLive`, `folders.refresh`).
 
+- **Brand, the rest:** website and Homebrew page with the icon and "Unfold the web.", onboarding
+  in the brand colours, a dark-appearance tweak to the icon once it's checked on a real Mac.
+
 ## Later
 
 - Tab drag feedback with trackpad haptics (see [DESIGN.md](DESIGN.md)).
@@ -114,6 +144,9 @@ together.
 ## Done
 
 - Dark pages: automatic darkening of light pages only (a setting), ⇧⌘D per site, remembered (`darkPages.toggleForSite`, `darkPages.resetSite`, `darkPages.auto`, `darkPages.status`).
+- Keyboard shortcuts for every command: Settings › Keyboard Shortcuts, `shortcuts.list`,
+  `shortcuts.set`, `shortcuts.remove`, `shortcuts.reset`, `shortcuts.show`.
+- ⇧⌘C copies the page address with a "Link Copied" confirmation (`tabs.copyLink`).
 - Drag to reorder tabs, favorites and profiles, with trackpad feedback; favorites own their tab (`tabs.move`, `favorites.move`, `profiles.move`).
 - Site permissions: native prompts, remembered per site and profile, Settings › Websites,
   `permissions.list`, `permissions.set`, `permissions.reset`; web notifications while the tab is open.

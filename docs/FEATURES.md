@@ -24,9 +24,25 @@ Every feature is also a set of [commands](COMMANDS.md).
 - Laid out like System Settings: a sidebar of panes with colored icons and a search field, and a
   scrolling grouped form, so every pane fits on small screens. The window resizes and remembers
   its size.
-- Panes: General (search engine), Appearance, Profiles, Performance, Features, Agents, Updates.
+- Panes: General (search engine), Appearance, Keyboard Shortcuts, Profiles, Performance, Features, Agents, Updates.
 - ⌘, opens it; `settings.open pane=agents` (or ⌘T **Settings**) jumps to a pane.
 - Back and forward in the toolbar (⌘[ and ⌘]) move through the panes you visited.
+
+## Keyboard shortcuts
+
+- Every shortcut runs a command, so any command can have keys: one, several or none.
+- Settings › Keyboard Shortcuts lists every command with its keys and a filter (by name or by
+  key, like `⌘R`). **+** records a key; hovering a key shows its remove button; the arrow resets
+  one command; **Reset All Shortcuts…** goes back to the defaults.
+- Commands with a choice get a line per choice: Tab 1–9, Profile 1–9, each profile by name,
+  each favorite, each feature, each search engine.
+- One key runs one command. A key already in use asks before moving it. Keys macOS and the Edit
+  menu use (⌘Q, ⌘C, ⌘V, ⌘Z…) can't be taken, and a key needs ⌘ or ⌃ (F1–F20 work alone).
+- Defaults are the usual Mac browser keys (⌘T, ⌘L, ⌘W, ⇧⌘T, ⌘R, ⌘[, ⌘], ⌃⇥, ⌘1–⌘9, ⌃1–⌃9…),
+  plus ⇧⌘C to copy the page address, which shows "Link Copied" over the page.
+- Menus show each command's first key, and ⌘T shows it beside each command.
+- Agents and scripts: `shortcuts.list`, `shortcuts.set`, `shortcuts.remove`, `shortcuts.reset`
+  ([COMMANDS.md](COMMANDS.md#keyboard-shortcuts)). Saved in `Shortcuts.json`, only what changed.
 
 ## Look
 
@@ -37,6 +53,8 @@ Every feature is also a set of [commands](COMMANDS.md).
 - In the sidebar, the address pill, favorite tiles, the active profile and Restart to Update sit
   on interactive glass; the open favorite is tinted with the accent color. What's New is a glass
   card.
+- The app icon is an Icon Composer file (`App/AppIcon.icon`): a fern frond unfolding, which
+  macOS renders in Liquid Glass with dark, clear and tinted versions. See [BRAND.md](BRAND.md).
 
 ## Command bar
 
@@ -134,7 +152,7 @@ Every feature is also a set of [commands](COMMANDS.md).
   on to the opposite of what it shows now, and remembers it: always dark, or never darkened, whatever
   the automatic setting and the Mac's appearance say. It covers subdomains; the most specific
   site wins. The open page changes right away, with no reload, and so do other open tabs of the site.
-  `darkPages.resetSite` hands the site back to the automatic setting. ⌥⌘D isn't used because
+  `darkPages.resetSite` hands the site back to the automatic setting. The key can be changed in Settings › Keyboard Shortcuts; ⌥⌘D isn't the default because
   macOS keeps it for showing and hiding the Dock.
 - Sites found light are remembered for 7 days, so the next visit is dark before the page paints,
   without a white flash. The choices live in `Features/dark-pages/Settings.json`, what was found in

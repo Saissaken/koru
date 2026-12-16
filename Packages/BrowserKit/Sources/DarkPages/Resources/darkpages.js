@@ -113,7 +113,8 @@
         if (light === null) return;
         const changed = light !== pageIsLight;
         pageIsLight = light;
-        if (changed) {
+        // Only worth remembering when it decides something: auto on and the Mac dark.
+        if (changed && config.auto && darkMac.matches) {
             try { window.webkit.messageHandlers.koruDarkPages.postMessage({ site: site(), light }); } catch (e) {}
         }
         apply();

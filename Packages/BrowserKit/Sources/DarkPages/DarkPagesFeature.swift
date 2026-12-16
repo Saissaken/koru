@@ -18,8 +18,8 @@ public final class DarkPagesFeature: BrowserFeature {
 
     static let world = WKContentWorld.world(name: "koru.dark-pages")
     static let messageName = "koruDarkPages"
-    /// New light sites reinstall the script at most this often, so the next visit is dark from the start.
-    static let reinstallDelay: Duration = .seconds(5)
+    /// New light sites reinstall the scripts at most this often, so the next visit is dark from the start.
+    static let reinstallDelay: Duration = .seconds(30)
 
     private weak var host: (any FeatureHost)?
     private var settings = DarkPagesSettings()
@@ -180,7 +180,8 @@ public final class DarkPagesFeature: BrowserFeature {
         let wasFresh = config.light
         detections.record(host: site, isLight: isLight)
         saveDetectionsSoon()
-        guard config.light != wasFresh, pendingReinstall == nil else { return }
+        // Reinstalling sends every feature's scripts and rules to every page again: only when it matters.
+        guard config.light != wasFresh, settings.autoDarken, Self.macIsDark, pendingReinstall == nil else { return }
         pendingReinstall = Task { [weak self] in
             try? await Task.sleep(for: Self.reinstallDelay)
             guard let self else { return }

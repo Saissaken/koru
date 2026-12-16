@@ -566,7 +566,6 @@ extension PageController: WKNavigationDelegate {
     }
 }
 
-
 extension PageController: WKUIDelegate {
     public func webView(
         _ webView: WKWebView,

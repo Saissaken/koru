@@ -46,6 +46,7 @@ extension PageController {
         var trust: SecTrust?
         if let value = error.userInfo[NSURLErrorFailingURLPeerTrustErrorKey] {
             let object = value as AnyObject
+            // swiftlint:disable:next force_cast - CF types can't be cast with as?; the type id was just checked.
             if CFGetTypeID(object) == SecTrustGetTypeID() { trust = (object as! SecTrust) }
         }
         certificateFailure = (problem, url, trust)

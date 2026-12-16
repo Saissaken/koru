@@ -30,6 +30,8 @@ final class BrowserLayoutView: NSView {
     private var shownTabs: [Tab.ID?] = [nil, nil]
     private var clickMonitor: Any?
     private let downloadsPanel: NSHostingView<DownloadsPanel>
+    /// A short confirmation over the page, like "Copied". Never takes clicks.
+    private let toast: PassThroughHostingView<ToastView>
     private var layoutConstraints: [NSLayoutConstraint] = []
 
     init(model: BrowserModel, chrome: WindowChrome) {
@@ -38,6 +40,7 @@ final class BrowserLayoutView: NSView {
         sidebar = NSHostingView(rootView: SidebarView(model: model, chrome: chrome))
         commandBar = NSHostingView(rootView: CommandBarOverlay(model: model))
         downloadsPanel = NSHostingView(rootView: DownloadsPanel(model: model))
+        toast = PassThroughHostingView(rootView: ToastView(model: model))
         super.init(frame: .zero)
 
         background.material = .sidebar
@@ -61,7 +64,7 @@ final class BrowserLayoutView: NSView {
         peekBackground.alphaValue = 0
 
         // The sidebar is above the page so it can float over it when it peeks.
-        for view in [background, card, peekBackground, sidebar, downloadsPanel, commandBar] as [NSView] {
+        for view in [background, card, peekBackground, sidebar, downloadsPanel, toast, commandBar] as [NSView] {
             view.translatesAutoresizingMaskIntoConstraints = false
             addSubview(view)
         }
@@ -86,6 +89,8 @@ final class BrowserLayoutView: NSView {
             // Downloads in the top corner, where Safari puts them.
             downloadsPanel.trailingAnchor.constraint(equalTo: card.trailingAnchor, constant: -14),
             downloadsPanel.topAnchor.constraint(equalTo: card.topAnchor, constant: 14),
+            toast.centerXAnchor.constraint(equalTo: card.centerXAnchor),
+            toast.topAnchor.constraint(equalTo: card.topAnchor, constant: 14),
         ])
         track()
     }

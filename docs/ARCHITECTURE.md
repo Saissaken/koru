@@ -113,6 +113,7 @@ If a new feature fits no extension point, first add a small, generic point to `F
   Session.json              # open tabs (moves under Profiles/ with profiles)
   Profiles.json
   Downloads.json            # the downloads panel's list (files live in ~/Downloads)
+  Shortcuts.json            # keyboard shortcuts the user changed (the rest are defaults)
   Profiles/<profile-id>/
     Library.json            # favorites, spaces, pinned tabs
     Permissions.json        # what each site may use (camera, microphone, location, notifications)
