@@ -732,9 +732,10 @@ enum SmokeTest {
         try expect(jpeg.count > 1000 && jpeg.starts(with: [0xFF, 0xD8]), "page.screenshot returns a JPEG of a background tab (\(jpeg.count) bytes)")
 
         let png: [UInt8] = [0x89, 0x50, 0x4E, 0x47]
+        let elementStart = ContinuousClock.now
         let element = try await run(.screenshotCapture, ["mode": .string("element"), "selector": .string("button")])
         let elementPNG = element.images.first?.data ?? Data()
-        try expect(elementPNG.starts(with: png), "screenshot.capture mode=element returns a PNG (\(elementPNG.count) bytes)")
+        try expect(elementPNG.starts(with: png), "screenshot.capture mode=element returns a PNG (\(elementPNG.count) bytes, \(ContinuousClock.now - elementStart))")
         try expect(NSPasteboard.general.data(forType: .png) == elementPNG, "screenshot.capture copies the PNG to the clipboard")
         let full = try await run(.screenshotCopyPage)
         let fullPNG = full.images.first?.data ?? Data()

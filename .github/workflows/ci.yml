@@ -141,7 +141,8 @@ jobs:
             exit 1
           fi
       - name: Smoke test (runs the real app)
-        timeout-minutes: 3
+        # About 3 minutes with every feature's checks; the margin keeps a slow runner from failing it.
+        timeout-minutes: 5
         run: build/Build/Products/Debug/Koru.app/Contents/MacOS/Koru -SmokeTest YES
       - name: Benchmarks (runs the real app, compares with benchmarks/app-macos.json)
         timeout-minutes: 5

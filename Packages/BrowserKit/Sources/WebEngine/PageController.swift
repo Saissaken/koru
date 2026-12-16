@@ -389,7 +389,18 @@ public final class PageController: NSObject {
         if let rect { configuration.rect = rect }
         let lent = await lendWindowIfNeeded()
         defer { giveBack(lent) }
-        let once = Once<Screenshot>(timeout: .seconds(10), AgentError.timedOut)
+        // As in `screenshotJPEG`: a view that isn't on screen may never get the update a snapshot
+        // waits for, so after a short wait take what WebKit already drew.
+        do {
+            return try await snapshotPNG(configuration, timeout: .seconds(3))
+        } catch AgentError.timedOut {
+            configuration.afterScreenUpdates = false
+            return try await snapshotPNG(configuration, timeout: .seconds(5))
+        }
+    }
+
+    private func snapshotPNG(_ configuration: WKSnapshotConfiguration, timeout: Duration) async throws -> Screenshot {
+        let once = Once<Screenshot>(timeout: timeout, AgentError.timedOut)
         return try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Screenshot, any Error>) in
             once.start(continuation)
             webView.takeSnapshot(with: configuration) { image, error in
