@@ -305,7 +305,8 @@ jobs:
       - name: Icon decoder is inside the app, sandboxed with no network and no files
         run: |
           XPC="$PWD/build/Build/Products/Debug/Koru.app/Contents/XPCServices/IconDecoder.xpc"
-          ls -lR "$XPC/Contents"
+          ls -la "$(dirname "$XPC")"; file "$XPC"; find "$XPC" -maxdepth 3 -ls
+          find build/Build/Products/Debug -maxdepth 2 -name 'IconDecoder*' -ls
           codesign -d --entitlements "$PWD/xpc-entitlements.plist" --xml "$XPC/Contents/MacOS/IconDecoder"
           plutil -p xpc-entitlements.plist
           test "$(plutil -extract com.apple.security.app-sandbox raw xpc-entitlements.plist)" = true
