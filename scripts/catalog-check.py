@@ -1,86 +1,42 @@
 #!/usr/bin/env python3
-"""Fails when the String Catalog in the repo doesn't match what the code uses.
+"""Says how complete each language of the String Catalog is.
 
-CI builds the app with SWIFT_EMIT_LOC_STRINGS=YES, runs `xcstringstool sync` on a copy of the
-committed catalog and calls this script with both. Any new, changed or no-longer-used string
-fails the build. The synced catalog, with strings the code no longer uses taken out, is then
-uploaded as the `string-catalog` artifact: commit it as App/Localizable.xcstrings.
-See docs/LOCALIZATION.md.
+The release workflow runs it after `xcstringstool sync` has added the strings of the new build
+to App/Localizable.xcstrings (see docs/LOCALIZATION.md). It never fails: a string without a
+translation shows in English until the next batch of translations.
 
-    python3 -I scripts/catalog-check.py <committed.xcstrings> <synced.xcstrings>
-
-The synced catalog is also printed in the job's log, compressed, for agents that can read logs
-but not download artifacts:
-
-    gh api repos/Saissaken/koru/actions/jobs/<job-id>/logs \
-      | python3 -I scripts/catalog-check.py --from-log > App/Localizable.xcstrings
+    python3 -I scripts/catalog-check.py App/Localizable.xcstrings
 """
-import base64
-import gzip
 import json
 import sys
 
-BEGIN, END = "STRING-CATALOG-BEGIN", "STRING-CATALOG-END"
 
-
-def from_log() -> int:
-    """Rebuilds the synced catalog from a CI log on standard input."""
-    lines, inside, found = [], False, False
-    for line in sys.stdin.read().splitlines():
-        # Each log line starts with a timestamp; the payload is the last word of the line.
-        word = line.split()[-1] if line.split() else ""
-        if word == BEGIN:
-            inside, found, lines = True, True, []
-        elif word == END:
-            inside = False
-        elif inside:
-            lines.append(word)
-    if not found:
-        print("No synced catalog in this log.", file=sys.stderr)
-        return 1
-    payload = "".join(lines)
-    sys.stdout.write(gzip.decompress(base64.b64decode(payload)).decode("utf-8"))
-    return 0
-
-
-def load(path: str) -> dict:
-    with open(path, encoding="utf-8") as file:
-        return json.load(file)
+def translated(entry: dict, language: str) -> bool:
+    localized = entry.get("localizations", {}).get(language)
+    if not localized:
+        return False
+    if "stringUnit" in localized:
+        return localized["stringUnit"].get("state") == "translated"
+    plural = localized.get("variations", {}).get("plural", {})
+    return bool(plural) and all(form.get("stringUnit", {}).get("state") == "translated" for form in plural.values())
 
 
 def main() -> int:
-    if sys.argv[1:] == ["--from-log"]:
-        return from_log()
-    before, after = load(sys.argv[1]), load(sys.argv[2])
-    old, new = before.get("strings", {}), after.get("strings", {})
-    added = sorted(set(new) - set(old))
-    removed = sorted(set(old) - set(new))
-    stale = sorted(key for key, entry in new.items() if entry.get("extractionState") == "stale")
-    changed = sorted(key for key in set(old) & set(new) if old[key] != new[key] and key not in stale)
-    if not (added or removed or stale or changed):
-        print(f"The String Catalog is up to date ({len(new)} strings).")
-        return 0
-    for title, keys in (("New", added), ("Removed", removed), ("No longer used", stale), ("Changed", changed)):
-        if keys:
-            print(f"{title} ({len(keys)}):")
-            for key in keys[:40]:
-                print(f"  {key!r}")
-            if len(keys) > 40:
-                print(f"  ... and {len(keys) - 40} more")
-    for key in stale:
-        del new[key]
-    with open(sys.argv[2], "w", encoding="utf-8") as file:
-        json.dump(after, file, ensure_ascii=False, indent=2, sort_keys=True, separators=(",", " : "))
-        file.write("\n")
-    with open(sys.argv[2], "rb") as file:
-        encoded = base64.b64encode(gzip.compress(file.read(), mtime=0)).decode("ascii")
-    print(BEGIN)
-    for start in range(0, len(encoded), 76):
-        print(encoded[start:start + 76])
-    print(END)
-    print("::error title=String Catalog::App/Localizable.xcstrings is out of date. "
-          "Download the string-catalog artifact of this run and commit it (docs/LOCALIZATION.md).")
-    return 1
+    with open(sys.argv[1], encoding="utf-8") as file:
+        catalog = json.load(file)
+    strings = {key: entry for key, entry in catalog["strings"].items()
+               if key.strip() and entry.get("shouldTranslate") is not False}
+    languages = sorted({language for entry in strings.values() for language in entry.get("localizations", {})}
+                       - {catalog.get("sourceLanguage", "en")})
+    print(f"| Language | Translated of {len(strings)} |")
+    print("|---|---|")
+    for language in languages:
+        done = sum(translated(entry, language) for entry in strings.values())
+        print(f"| {language} | {done} |")
+    untranslated = sorted(key for key, entry in strings.items() if languages and not translated(entry, languages[0]))
+    if untranslated:
+        print(f"\nNot translated yet ({len(untranslated)}), for example: " + ", ".join(repr(key) for key in untranslated[:10]))
+    return 0
 
 
 if __name__ == "__main__":

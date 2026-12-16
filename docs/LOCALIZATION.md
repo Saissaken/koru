@@ -17,30 +17,34 @@ When a language has no translation, Koru falls back to English.
 - Text that comes from the web, file names, profile names and the names of other products
   (Safari, Arc, Claude) is not translated.
 
-## Strings kept as data
+## How strings reach the catalog
 
-Command titles are English data in `BrowserCore/BuiltInCommands.swift`, which can't use
-`String(localized:)` with a key the compiler sees (it is a variable by the time a menu or the
-command bar shows it). `scripts/runtime-strings.py` writes them into
-`BrowserUI/RuntimeStrings.swift`, so they reach the catalog like any other string. Run it after
-adding or renaming a command; a Linux CI step fails when it is out of date.
+Nobody edits the catalog by hand to add a string, and pull requests don't touch it: write the
+English string in the code and it arrives on its own.
 
-## The catalog check
+- Every nightly is built with `SWIFT_EMIT_LOC_STRINGS=YES`. After publishing, `release.yml` runs
+  `xcstringstool sync` with the build's `.stringsdata` files on the newest main and commits the
+  catalog (`String Catalog: new strings from Koru N [skip ci]`). It only adds strings, so a
+  translation is never lost, and it never blocks a release. `scripts/catalog-check.py` writes
+  how many strings each language has translated into the run's summary.
+- Command titles are English data in `BrowserCore/BuiltInCommands.swift`, looked up at run time,
+  so the compiler can't see them as keys. Before the build, `scripts/runtime-strings.py` writes
+  them into `BrowserUI/RuntimeStrings.swift` (ignored by git) as `String(localized:)` calls.
+- A new string shows in English until the next batch of translations adds it.
 
-The macOS CI build compiles with `SWIFT_EMIT_LOC_STRINGS=YES`, runs `xcstringstool sync` on the
-catalog and `scripts/catalog-check.py` compares the result with what is committed. A new,
-changed or unused string fails the build. The fix is to commit the synced catalog as
-`App/Localizable.xcstrings`. It is the run's `string-catalog` artifact, and it is also printed
-in the job's log for agents that can't download artifacts:
+## Adding translations
+
+Translations come in their own pull requests, a batch of strings or languages at a time:
 
 ```sh
-gh run download <run-id> -n string-catalog -D App
-# or
-gh api repos/Saissaken/koru/actions/jobs/<job-id>/logs \
-  | python3 -I scripts/catalog-check.py --from-log > App/Localizable.xcstrings
+python3 -I scripts/catalog-merge.py fr translations-fr.json
 ```
 
-Xcode does the same sync locally when you build.
+The input maps each English key to its translation, or to a plural object
+(`{"one": "%lld tab", "other": "%lld tabs"}`) when the wording depends on a number. The script
+fails when a key is missing or a placeholder (`%@`, `%lld`) is lost; reordered placeholders are
+numbered (`%2$@ … %1$@`). Translators follow Apple's own terms for that language, as in Safari.
+Strings the code no longer uses can be removed in the same pull request.
 
 ## Writing strings that translate well
 

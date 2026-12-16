@@ -102,6 +102,8 @@ jobs:
         run: HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1 brew install xcodegen
       - name: Generate project
         run: xcodegen generate
+      - name: List command titles for translation (docs/LOCALIZATION.md)
+        run: python3 -I scripts/runtime-strings.py
       - name: Build, sign and launch the zip (nightlies are Apple silicon only)
         run: scripts/build-release.sh "${{ github.run_number }}" arm64
       - name: Publish
@@ -152,6 +154,28 @@ jobs:
             sleep $((attempt * 5))
           done
           echo "::warning::Couldn't move the notes for build $BUILD; the next build ships them again."
+      - name: Add this build's new UI strings to the String Catalog (docs/LOCALIZATION.md)
+        # After publishing, and never blocking: a string without a translation shows in English.
+        continue-on-error: true
+        env:
+          BUILD: ${{ github.run_number }}
+        run: |
+          args=()
+          while IFS= read -r file; do args+=(--stringsdata "$file"); done \
+            < <(find build/Build/Intermediates.noindex -name '*.stringsdata')
+          [ ${#args[@]} -gt 0 ] || { echo "::warning::The build wrote no .stringsdata files"; exit 0; }
+          for attempt in 1 2 3 4; do
+            git fetch origin main && git checkout -f -B strings FETCH_HEAD
+            # Only adds: strings main dropped while this build ran keep their translations.
+            xcrun xcstringstool sync App/Localizable.xcstrings "${args[@]}" --skip-marking-strings-stale
+            python3 -I scripts/catalog-check.py App/Localizable.xcstrings >> "$GITHUB_STEP_SUMMARY"
+            git add App/Localizable.xcstrings
+            git diff --cached --quiet && exit 0
+            git commit -m "String Catalog: new strings from Koru $BUILD [skip ci]"
+            git push origin HEAD:main && exit 0
+            sleep $((attempt * 5))
+          done
+          echo "::warning::Couldn't add the new strings of build $BUILD; the next build adds them."
       - name: Keep the releases page short
         env:
           GH_TOKEN: ${{ github.token }}
