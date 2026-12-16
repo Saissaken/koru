@@ -85,6 +85,13 @@ extension BrowserModel {
                 throw CommandError.invalidValue("favorite id", id ?? "")
             }
             openFavorite(favorite)
+        // History
+        case .historySearch:
+            let limit = min(max(invocation.integer("limit") ?? 20, 1), 100)
+            return try .json(session.history.search(invocation.string("query") ?? "", limit: limit))
+        case .historyClear:
+            session.clearHistory()
+            return CommandResult(String(localized: "History cleared."))
         // Window
         case .sidebarToggle:
             settings.isSidebarVisible.toggle()
@@ -130,6 +137,12 @@ extension BrowserModel {
             let minutes = invocation.integer("minutes") ?? -1
             guard Hibernation.choices.contains(minutes) else { throw CommandError.invalidValue("number of minutes", String(minutes)) }
             settings.hibernateAfterMinutes = minutes
+        case .settingsConfirmQuit:
+            settings.confirmsQuit = invocation.boolean("enabled") ?? !settings.confirmsQuit
+            return CommandResult(settings.confirmsQuit ? "⌘Q asks before quitting." : "⌘Q quits right away.")
+        case .settingsSwipeNavigation:
+            settings.swipesBetweenPages = invocation.boolean("enabled") ?? !settings.swipesBetweenPages
+            return CommandResult(settings.swipesBetweenPages ? "Swipe goes back and forward." : "Swipe is off.")
         case .featuresList:
             return try .json(features.map { FeatureInfo(id: $0.id, name: $0.displayName, summary: $0.summary, isEnabled: isEnabled($0)) })
         case .featuresToggle:
@@ -167,6 +180,9 @@ extension BrowserModel {
         // App
         case .appWhatsNew:
             return showWhatsNew()
+        // Downloads
+        case .downloadsShow, .downloadsList, .downloadsStart, .downloadsOpen, .downloadsReveal, .downloadsCancel, .downloadsClear:
+            return try await runDownloads(invocation)
         // Help
         case .commandsList:
             return try .json(commands.descriptors.map(CommandInfo.init))
@@ -210,6 +226,8 @@ extension BrowserModel {
                 UpdateChannel.allCases.filter { $0 != settings.updateChannel }.map { channel in
                     CommandChoice(.string(channel.rawValue), title: channel == .nightly ? String(localized: "Nightly") : String(localized: "Stable"))
                 }
+            case .downloadsStart, .downloadsOpen, .downloadsReveal, .downloadsCancel:
+                downloadChoices(for: descriptor.id)
             default:
                 []
             }

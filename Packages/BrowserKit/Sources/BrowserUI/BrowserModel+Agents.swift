@@ -54,6 +54,8 @@ extension BrowserModel {
             throw CommandError.unavailable("Favorites are the user's choice.")
         case .appWhatsNew:
             return showWhatsNew(onScreen: false)
+        case .downloadsStart:
+            return try await runDownloads(invocation, in: agentSession, showPanel: false)
         default:
             return nil
         }

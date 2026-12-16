@@ -9,10 +9,14 @@ import SwiftUI
 public final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     public let model: BrowserModel
     private let layout: BrowserLayoutView
+    let chrome = WindowChrome()
+    /// Where AppKit puts each window button, before we move them into a right-hand sidebar.
+    private var defaultButtonX: [CGFloat] = []
+    private var buttonObservers: [NSObjectProtocol] = []
 
     public init(model: BrowserModel) {
         self.model = model
-        layout = BrowserLayoutView(model: model)
+        layout = BrowserLayoutView(model: model, chrome: chrome)
 
         let window = NSWindow(
             contentRect: NSRect(x: 0, y: 0, width: 1280, height: 820),
@@ -22,7 +26,8 @@ public final class BrowserWindowController: NSWindowController, NSWindowDelegate
         )
         window.titlebarAppearsTransparent = true
         window.titleVisibility = .hidden
-        window.isMovableByWindowBackground = true
+        // Only the sidebar's top row drags the window, so dragging tabs or text never moves it.
+        window.isMovableByWindowBackground = false
         window.minSize = NSSize(width: 520, height: 360)
         window.tabbingMode = .disallowed
         window.contentView = layout
@@ -32,6 +37,7 @@ public final class BrowserWindowController: NSWindowController, NSWindowDelegate
         super.init(window: window)
         window.delegate = self
         layout.onChromeChange = { [weak self] in self?.updateWindowButtons() }
+        observeWindowButtons()
         updateWindowButtons()
         registerCommands()
         if model.tabs.isEmpty { model.newTab() }
@@ -40,13 +46,57 @@ public final class BrowserWindowController: NSWindowController, NSWindowDelegate
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
 
-    /// Traffic lights live in the sidebar. With the sidebar hidden the page goes edge to edge, so they hide too.
-    private func updateWindowButtons() {
-        let show = model.settings.isSidebarVisible || model.settings.sidebarPosition == .trailing
-        for kind in [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton] {
-            window?.standardWindowButton(kind)?.isHidden = !show
+    private var windowButtons: [NSButton] {
+        [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton].compactMap { window?.standardWindowButton($0) }
+    }
+
+    /// AppKit lays the buttons out again on resize and on activation; put them back each time.
+    private func observeWindowButtons() {
+        for button in windowButtons {
+            button.postsFrameChangedNotifications = true
+            buttonObservers.append(NotificationCenter.default.addObserver(
+                forName: NSView.frameDidChangeNotification, object: button, queue: .main
+            ) { [weak self] _ in
+                MainActor.assumeIsolated { self?.updateWindowButtons() }
+            })
         }
     }
+
+    /// The window buttons live in the sidebar's top row, on whichever side the sidebar is.
+    /// With the sidebar hidden the page goes edge to edge, so they hide too.
+    private func updateWindowButtons() {
+        guard let window else { return }
+        let buttons = windowButtons
+        let fullScreen = window.styleMask.contains(.fullScreen)
+        if defaultButtonX.count != buttons.count { defaultButtonX = buttons.map(\.frame.minX) }
+        let shift = !fullScreen && model.settings.sidebarPosition == .trailing
+            ? window.frame.width - BrowserLayoutView.sidebarWidth : 0
+        for (button, x) in zip(buttons, defaultButtonX) {
+            button.isHidden = !(model.settings.isSidebarVisible || chrome.isSidebarPeeking)
+            if abs(button.frame.minX - (x + shift)) > 0.5 { button.setFrameOrigin(NSPoint(x: x + shift, y: button.frame.minY)) }
+        }
+        if chrome.isFullScreen != fullScreen { chrome.isFullScreen = fullScreen }
+        guard !fullScreen, let zoom = buttons.last else { return }
+        let frame = zoom.convert(zoom.bounds, to: nil)
+        let midY = (window.frame.height - frame.midY).rounded()
+        let trailing = (frame.maxX - shift).rounded()
+        if chrome.buttonsMidY != midY { chrome.buttonsMidY = midY }
+        if chrome.buttonsTrailing != trailing { chrome.buttonsTrailing = trailing }
+    }
+
+    /// Shows or hides the sidebar over the page, as the pointer at the edge does. For the smoke test.
+    func setSidebarPeeking(_ peeking: Bool) { layout.setSidebarPeeking(peeking) }
+
+    /// Whether swipes are on for the page in front. For the smoke test.
+    var swipesOnFocusedPage: Bool? { layout.swipesOnFocusedPage }
+
+    /// Where the close button sits, in window coordinates. For the smoke test.
+    var closeButtonFrame: NSRect? { windowButtons.first.map { $0.convert($0.bounds, to: nil) } }
+
+    public func windowDidResize(_ notification: Notification) { updateWindowButtons() }
+    public func windowDidEnterFullScreen(_ notification: Notification) { updateWindowButtons() }
+    public func windowDidExitFullScreen(_ notification: Notification) { updateWindowButtons() }
+    public func windowDidBecomeKey(_ notification: Notification) { updateWindowButtons() }
 
     // MARK: Actions (reached through the responder chain from the main menu)
     // Each one runs a command, so menus, the command bar and agents share one path.
@@ -72,6 +122,7 @@ public final class BrowserWindowController: NSWindowController, NSWindowDelegate
 
     @objc public func toggleFavorite(_ sender: Any?) { run(.favoritesToggle) }
     @objc public func openSplitView(_ sender: Any?) { run(.splitOpen) }
+    @objc public func showDownloads(_ sender: Any?) { run(.downloadsShow) }
     @objc public func closeSplitView(_ sender: Any?) { run(.splitClose) }
     @objc public func swapSplitView(_ sender: Any?) { run(.splitSwap) }
     @objc public func focusOtherSplitSide(_ sender: Any?) { run(.splitFocusOther) }

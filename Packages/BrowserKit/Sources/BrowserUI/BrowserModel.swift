@@ -33,6 +33,9 @@ public final class BrowserModel {
         didSet { if agentAccess != oldValue { try? agentAccessStore.save(agentAccess) } }
     }
     @ObservationIgnored private let agentAccessStore: JSONFileStore<AgentAccess>
+    /// The version of a downloaded update waiting for a restart; nil when there is none.
+    public internal(set) var updateReady: String?
+    @ObservationIgnored var restartToUpdate: (@MainActor () -> Void)?
     /// "What's new" lines on screen, after an update or from ⌘T. Empty when hidden.
     public internal(set) var whatsNew: [ReleaseNotes.Item] = []
     /// The release page for this build, linked from "What's new".
@@ -40,13 +43,22 @@ public final class BrowserModel {
     @ObservationIgnored var currentNotes: [ReleaseNotes.Item] = []
     @ObservationIgnored let seenNotesStore: JSONFileStore<[String]>
 
+    /// Every download, newest first, for the panel and `downloads.list`.
+    public internal(set) var downloads = DownloadList()
+    /// The downloads panel is on screen.
+    public internal(set) var isShowingDownloads = false
+    @ObservationIgnored let downloadManager: DownloadManager
+    @ObservationIgnored let downloadsStore: JSONFileStore<DownloadList>
+    @ObservationIgnored var savedDownloadsKey: [String] = []
+
     @ObservationIgnored private var sessions: [Profile.ID: ProfileSession] = [:]
     @ObservationIgnored let directory: URL
     @ObservationIgnored private let profilesStore: JSONFileStore<ProfileList>
     @ObservationIgnored private let settingsStore: JSONFileStore<BrowserSettings>
     @ObservationIgnored private var hibernationTask: Task<Void, Never>?
 
-    public init(storageDirectory: URL, features: [any BrowserFeature] = []) {
+    /// - Parameter downloadsFolder: where downloads go. Default: the user's Downloads folder.
+    public init(storageDirectory: URL, features: [any BrowserFeature] = [], downloadsFolder: URL? = nil) {
         self.features = features
         directory = storageDirectory
         profilesStore = JSONFileStore(url: storageDirectory.appendingPathComponent("Profiles.json"))
@@ -55,6 +67,10 @@ public final class BrowserModel {
         agentAccessStore = JSONFileStore(url: storageDirectory.appendingPathComponent("Agents.json"))
         agentAccess = agentAccessStore.load() ?? AgentAccess()
         seenNotesStore = JSONFileStore(url: storageDirectory.appendingPathComponent("SeenReleaseNotes.json"))
+        downloadsStore = JSONFileStore(url: storageDirectory.appendingPathComponent("Downloads.json"))
+        let pastDownloads = (downloadsStore.load() ?? DownloadList()).afterRelaunch()
+        downloads = pastDownloads
+        downloadManager = DownloadManager(list: pastDownloads, folder: downloadsFolder)
         let loaded = profilesStore.load()
         profiles = loaded ?? ProfileList()
         if loaded == nil {
@@ -62,6 +78,7 @@ public final class BrowserModel {
             Self.migrateSingleSession(in: storageDirectory, to: profileDirectory(profiles.activeID))
         }
         startHibernation()
+        downloadManager.onChange = { [weak self] list in self?.downloadsDidChange(list) }
         for feature in features { feature.attach(to: self) }
     }
 
@@ -140,6 +157,7 @@ public final class BrowserModel {
             guard let self, let session else { return true }
             return pageOpened(newTab, from: opener, in: session)
         }
+        watchDownloads(of: session)
         let enabled = enabledFeatures
         Task { await session.install(enabled) }
         return session
@@ -224,6 +242,7 @@ public final class BrowserModel {
             guard let self, let session else { return true }
             return pageOpened(newTab, from: opener, in: session)
         }
+        watchDownloads(of: session)
         let enabled = enabledFeatures
         Task { await session.install(enabled) }
         commandBar = nil
@@ -318,7 +337,8 @@ public final class BrowserModel {
     public func dismissCommandBar() { commandBar = nil }
 
     public func suggestions(for text: String) -> [CommandSuggestion] {
-        CommandBarSearch.suggestions(for: text, tabs: tabs.tabs, excluding: tabs.selectedID, commands: commandEntries)
+        CommandBarSearch.suggestions(for: text, tabs: tabs.tabs, excluding: tabs.selectedID, commands: commandEntries,
+                                      history: session.history)
     }
 
     public func perform(_ suggestion: CommandSuggestion) {
@@ -327,7 +347,7 @@ public final class BrowserModel {
         switch suggestion {
         case .switchToTab(let id, _, _):
             select(id)
-        case .open(let url):
+        case .open(let url), .history(let url, _):
             session.open(url, inNewTab: newTab)
         case .search(let query):
             if let url = settings.searchEngine.url(for: query) { session.open(url, inNewTab: newTab) }

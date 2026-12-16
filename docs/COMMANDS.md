@@ -38,9 +38,11 @@ CommandDescriptor(
 
 ## Command bar (⌘T)
 
-Typing shows, in order: strong matches (a tab whose site or title starts with the text, or a
-command whose title does), then the address or web search, then other matches. Commands only
-appear once you type; one letter only matches the start of a title.
+Typing shows, in order: strong matches (a tab whose site or title starts with the text, a
+command whose title does, or a visited page whose site or title does), then the address or web
+search, then other matches: tabs, commands, then history (pages not open in a tab, ranked by
+match, visits and recency). Commands only appear once you type; one letter only matches the
+start of a title.
 
 A command with one required argument appears once per choice, for example
 **Work — Switch to Profile** or **Turn Off Dark Pages**. The choices come from
@@ -157,6 +159,8 @@ background too.
 | `favorites.toggle` | | Adds or removes the current site |
 | `favorites.list` | | Favorites as JSON (agents) |
 | `favorites.open` | `id` | Opens a favorite |
+| `history.search` | `query?`, `limit?` | Visited pages as JSON, best matches first (agents) |
+| `history.clear` | | Forgets every visited page of the profile (you only) |
 | `sidebar.toggle` | | Shows or hides the sidebar |
 | `sidebar.switchSide` | | Moves the sidebar left or right |
 | `split.open` | `id?` | Shows the current tab beside another (the last used by default) |
@@ -171,10 +175,13 @@ background too.
 | `settings.open` | `pane?` | Opens Settings, optionally at `general`, `appearance`, `profiles`, `performance`, `features`, `agents` or `updates` |
 | `settings.searchEngine` | `engine` | `google` or `duckduckgo` |
 | `settings.hibernation` | `minutes` | Minutes before tabs sleep: 0, 5, 15, 30, 60 |
+| `settings.confirmQuit` | `enabled?` | Whether ⌘Q asks before quitting; toggles without `enabled` |
+| `settings.swipeNavigation` | `enabled?` | Whether a two-finger swipe goes back and forward; toggles without `enabled` |
 | `features.list` | | Optional features and their state (agents) |
 | `features.toggle` | `feature`, `enabled?` | Turns a feature on or off |
 | `updates.check` | | Checks for updates |
 | `updates.channel` | `channel` | `stable` or `nightly` |
+| `updates.restart` | | Restarts now to finish a downloaded update (you only) |
 | `page.read` | `id?` | Title, address and visible text of a tab (agents) |
 | `page.find` | `text?`, `selector?`, `limit?`, `id?` | Elements to act on, each with a `ref` (agents) |
 | `page.click` | `ref?`, `selector?`, `text?`, `id?` | Clicks an element in a tab, even in the background (agents) |
@@ -191,4 +198,11 @@ background too.
 | `app.whatsNew` | | Shows this version's release notes |
 | `adblock.toggleForSite` | `site?`, `enabled?` | Blocks or allows ads on a site; default the current one |
 | `adblock.status` | | Lists, rule count, current site and allowed sites (agents) |
+| `downloads.show` | | Shows or hides the downloads panel (⌥⌘L) |
+| `downloads.list` | | Downloads with ids, files, progress and state (agents) |
+| `downloads.start` | `url` | Downloads an address to the Downloads folder; in ⌘T, the current page |
+| `downloads.open` | `id` | Opens a finished download |
+| `downloads.reveal` | `id` | Shows a download in Finder |
+| `downloads.cancel` | `id` | Stops a download in progress |
+| `downloads.clear` | | Removes ended downloads from the list; files stay |
 | `commands.list` | | Every command with its argument schema (agents) |
