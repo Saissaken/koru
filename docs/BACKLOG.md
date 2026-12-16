@@ -68,7 +68,7 @@ together.
 
 ## Done
 
-- Liquid Glass: built with the macOS 26 SDK, glass command bar and cards, Settings back and forward.
+- Liquid Glass: built with the macOS 26 SDK, glass command bar, Settings back and forward.
 - Design guide ([DESIGN.md](DESIGN.md)) and how Arc, Dia, Zen and Safari do it ([research/BROWSERS.md](research/BROWSERS.md)).
 - History per profile, in ⌘T, `history.search`, `history.clear`.
 - Every action is a command, in ⌘T ([COMMANDS.md](COMMANDS.md)).

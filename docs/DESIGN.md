@@ -14,7 +14,7 @@ See also: [research/BROWSERS.md](research/BROWSERS.md) (how Arc, Dia, Zen and Sa
 2. **Built with the newest SDK.** Liquid Glass only appears when the app is built with the
    macOS 26 SDK or later. CI and releases build on `macos-26`; the smoke test fails otherwise.
    The deployment target stays older, so glass code sits behind `#available(macOS 26, *)`.
-3. **Glass for things that float.** The command bar, cards and popovers use
+3. **Glass for things that float.** The command bar, floating cards and popovers use
    `floatingGlass(in:)` (`BrowserUI/Glass.swift`): `glassEffect` on macOS 26, a translucent
    material before. Never stack glass on glass; group nearby glass with `GlassEffectContainer`.
    Page content is never glass.
@@ -27,7 +27,7 @@ See also: [research/BROWSERS.md](research/BROWSERS.md) (how Arc, Dia, Zen and Sa
 |---|---|
 | Window background behind the sidebar | `NSVisualEffectView`, `.sidebar`, behind window |
 | Page | a card with `PageArea.cornerRadius`, inset `BrowserLayoutView.cardInset` |
-| Command bar, What's New, popovers | `floatingGlass(in:)` |
+| Command bar, floating cards, popovers | `floatingGlass(in:)` |
 | Settings | system `NavigationSplitView` and grouped `Form`, nothing custom |
 
 ## Shape and spacing
