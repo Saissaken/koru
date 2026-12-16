@@ -27,6 +27,7 @@ xcodebuild build \
   -skipMacroValidation \
   -showBuildTimingSummary \
   COMPILER_INDEX_STORE_ENABLE=NO \
+  SWIFT_EMIT_LOC_STRINGS=YES \
   DEBUG_INFORMATION_FORMAT=dwarf \
   ARCHS="$ARCHS" \
   SWIFT_COMPILATION_MODE="${SWIFT_COMPILATION_MODE:-wholemodule}" \

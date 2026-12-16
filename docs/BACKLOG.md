@@ -46,7 +46,8 @@ From [ARCHITECTURE_REVIEW.md](ARCHITECTURE_REVIEW.md) (plans in its section 4) a
 - **UX audit ([audits/UX_AUDIT.md](audits/UX_AUDIT.md)).** 40 findings ranked P0–P2. Next:
   Import and default browser inside the welcome tour once #55 and #36 land (UX-01), error page actions (UX-10), recently closed kept across
   launches (UX-11), Help menu and fuller menus (UX-17), fuzzy ⌘T ranking (UX-18).
-- **Localization pipeline (AR-04).** String Catalog, `defaultLocalization`, `bundle: .module`.
+- **Every language (AR-04, UX-08).** In progress: 11 languages; next RTL and long-text screenshots,
+  core messages, more languages. Plan in [LOCALIZATION.md](LOCALIZATION.md#plan).
 - **Small fixes that touch no busy files:** AR-07, AR-14, AR-15, AR-16, AR-20, AR-23, AR-24,
   AR-26, duplications D1-D5 and D13.
 - **Security:** commit `Package.resolved` to pin Sparkle; fuzz tests for the filter list and MCP
