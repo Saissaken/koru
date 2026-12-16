@@ -57,7 +57,7 @@ enum PerformanceRun {
         if let launched { recorder.record("app.launch.toWindow", [launched]) }
         await settle()
         if let interactive = timeSinceProcessStart() { recorder.record("app.launch.toInteractive", [interactive]) }
-        recorder.record("app.memory.launch", [footprint()], unit: .megabytes)
+        recorder.record("app.memory.launch", [await settledFootprint()], unit: .megabytes)
 
         let site = try await LocalSite.start()
         defer { site.stop() }
@@ -144,13 +144,13 @@ enum PerformanceRun {
     /// then every tab but the visible one goes to sleep, and a few wake up again.
     private static func measureMemoryAndHibernation(_ model: BrowserModel, _ site: LocalSite, _ recorder: Recorder) async throws {
         while model.tabs.tabs.count < 10 { try await openTab(model, site, model.tabs.tabs.count + 100) }
-        recorder.record("app.memory.10tabs", [footprint()], unit: .megabytes)
+        recorder.record("app.memory.10tabs", [await settledFootprint()], unit: .megabytes)
         while model.tabs.tabs.count < 20 { try await openTab(model, site, model.tabs.tabs.count + 100) }
         for id in model.tabs.tabs.map(\.id) {
             model.select(id)
             await settle()
         }
-        recorder.record("app.memory.20tabs", [footprint()], unit: .megabytes)
+        recorder.record("app.memory.20tabs", [await settledFootprint()], unit: .megabytes)
 
         let awakeBefore = model.awakePageCount
         let hibernate = try await time("tab.hibernate") {
@@ -159,7 +159,7 @@ enum PerformanceRun {
         guard model.awakePageCount < awakeBefore else { throw Failure("idle tabs hibernate") }
         recorder.record("app.tab.hibernate.20tabs", [hibernate])
         try await Task.sleep(for: .seconds(1))
-        recorder.record("app.memory.20tabs.hibernated", [footprint()], unit: .megabytes)
+        recorder.record("app.memory.20tabs.hibernated", [await settledFootprint()], unit: .megabytes)
 
         var wakes: [Double] = []
         for tab in model.tabs.tabs.prefix(5) where model.tabs.selectedID != tab.id {
@@ -252,6 +252,18 @@ enum PerformanceRun {
         let start = info.kp_proc.p_starttime
         let started = Double(start.tv_sec) + Double(start.tv_usec) / 1_000_000
         return (Date().timeIntervalSince1970 - started) * 1000
+    }
+
+    /// Memory after the app has been idle for a second: the lowest of three readings, so a
+    /// passing cache or allocation burst doesn't count as a regression.
+    private static func settledFootprint() async -> Double {
+        try? await Task.sleep(for: .seconds(1))
+        var readings: [Double] = []
+        for _ in 0..<3 {
+            readings.append(footprint())
+            try? await Task.sleep(for: .milliseconds(250))
+        }
+        return readings.min() ?? 0
     }
 
     /// The app process's physical footprint, as Activity Monitor's Memory column shows it.

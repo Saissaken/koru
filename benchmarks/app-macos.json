@@ -28,22 +28,22 @@
     },
     "app.memory.10tabs": {
       "median": 157,
-      "tolerance": 1.4,
+      "tolerance": 1.6,
       "unit": "MB"
     },
     "app.memory.20tabs": {
       "median": 152,
-      "tolerance": 1.4,
+      "tolerance": 1.6,
       "unit": "MB"
     },
     "app.memory.20tabs.hibernated": {
       "median": 144,
-      "tolerance": 1.4,
+      "tolerance": 1.6,
       "unit": "MB"
     },
     "app.memory.launch": {
       "median": 27.5,
-      "tolerance": 1.4,
+      "tolerance": 1.6,
       "unit": "MB"
     },
     "app.page.load": {

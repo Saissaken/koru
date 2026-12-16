@@ -29,7 +29,9 @@ are slower and use Debug builds.
 | Ad blocker lists | `core.adblock.convert.20k`, `core.adblock.encode.20k` | core | 250 ms, 100 ms (off the main thread) | Runs after each filter list update |
 | Commands, MCP | `core.commands.validate.1000`, `core.commands.entries`, `core.mcp.toolsList` | core | 1 ms | Every ⌘T line, agent call and CLI call |
 
-Memory is the app process's physical footprint, the number Activity Monitor shows. WebKit's
+Memory is the app process's physical footprint, the number Activity Monitor shows, read after a
+second idle as the lowest of three readings. It still varies by about 50% between CI runners, so
+its gate (1.6×) only catches large leaks. WebKit's
 web content processes are separate and not counted yet (see "Gaps").
 
 ## How it's measured
