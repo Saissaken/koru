@@ -248,6 +248,9 @@ extension BrowserModel {
             try showCertificate()
         case .siteClearData:
             return CommandResult(try await clearSiteData())
+        // Import from other browsers
+        case .importSources, .importArc, .importChrome, .importSafari:
+            return try await runImportCommand(invocation, from: source)
         // Help
         case .commandsList:
             return try .json(commands.descriptors.map(CommandInfo.init))

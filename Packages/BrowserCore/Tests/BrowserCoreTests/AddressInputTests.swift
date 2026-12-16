@@ -20,7 +20,7 @@ import Testing
         #expect(AddressInput.resolve(input) == .url(URL(string: expected)!))
     }
 
-    @Test(arguments: ["swift concurrency", "hola", "c++", "1.5", "what is apple.com", "-bad.com"])
+    @Test(arguments: ["swift concurrency", "hello", "c++", "1.5", "what is apple.com", "-bad.com"])
     func searches(input: String) {
         #expect(AddressInput.resolve(input) == .search(input))
     }
@@ -35,7 +35,7 @@ import Testing
     }
 
     @Test func urlForTextUsesEngine() {
-        #expect(AddressInput.url(for: "hola mundo", searchEngine: .duckDuckGo)?.absoluteString == "https://duckduckgo.com/?q=hola%20mundo")
+        #expect(AddressInput.url(for: "hello world", searchEngine: .duckDuckGo)?.absoluteString == "https://duckduckgo.com/?q=hello%20world")
         #expect(AddressInput.url(for: "apple.com", searchEngine: .google)?.absoluteString == "https://apple.com")
     }
 }

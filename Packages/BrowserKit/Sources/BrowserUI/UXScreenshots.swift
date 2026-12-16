@@ -31,7 +31,7 @@ enum UXScreenshots {
     /// Every state worth a look, in the order a new person meets them.
     private static func walk(model: BrowserModel, suffix: String) async {
         model.showOnboarding()
-        for step in OnboardingStep.allCases {
+        for step in model.onboardingSteps {
             // The welcome page draws its mark for about 1.5 s.
             await shoot("00-welcome-\(step.rawValue + 1)-\(step)", suffix, wait: .milliseconds(step == .welcome ? 1800 : 900))
             model.moveOnboarding(by: 1)

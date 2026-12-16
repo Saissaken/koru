@@ -144,6 +144,7 @@ public final class BrowserWindowController: NSWindowController, NSWindowDelegate
     @objc public func zoomInPage(_ sender: Any?) { run(.pageZoomIn) }
     @objc public func zoomOutPage(_ sender: Any?) { run(.pageZoomOut) }
     @objc public func actualSizePage(_ sender: Any?) { run(.pageActualSize) }
+    @objc public func toggleDarkModeForSite(_ sender: Any?) { run(.darkPagesToggleForSite) }
     @objc public func selectNextTab(_ sender: Any?) { run(.tabsNext) }
     @objc public func selectPreviousTab(_ sender: Any?) { run(.tabsPrevious) }
     @objc public func selectTabByPosition(_ sender: NSMenuItem) {
@@ -162,6 +163,8 @@ public final class BrowserWindowController: NSWindowController, NSWindowDelegate
     }
     @objc public func exportProfile(_ sender: Any?) { run(.profilesExport) }
     @objc public func importProfile(_ sender: Any?) { run(.profilesImport) }
+    @objc public func sendFeedback(_ sender: Any?) { run(.appFeedback) }
+    @objc public func showReleaseNotes(_ sender: Any?) { run(.appWhatsNew) }
 
     /// Commands that need this window, for its save and open panels.
     private func registerCommands() {
@@ -170,6 +173,16 @@ public final class BrowserWindowController: NSWindowController, NSWindowDelegate
         }
         model.handle(.profilesImport) { [weak self] _ in
             try await self?.importProfileFromFile() ?? CommandResult()
+        }
+        model.handle(.appFeedback) { [weak self] invocation in
+            guard let self else { return CommandResult() }
+            if let feedback = try model.feedback(from: invocation) {
+                model.send(feedback)
+                return try .json(FeedbackInfo(feedback))
+            }
+            let kind = try model.feedbackKind(invocation)
+            showFeedbackSheet(kind: kind)
+            return CommandResult()
         }
     }
 

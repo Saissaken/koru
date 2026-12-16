@@ -91,9 +91,15 @@ extension CommandID {
     public static let agentsSyncSignIns: CommandID = "agents.syncSignIns"
     // App
     public static let appWhatsNew: CommandID = "app.whatsNew"
+    public static let appFeedback: CommandID = "app.feedback"
     // Ad blocker
     public static let adblockToggleForSite: CommandID = "adblock.toggleForSite"
     public static let adblockStatus: CommandID = "adblock.status"
+    // Dark pages
+    public static let darkPagesToggleForSite: CommandID = "darkPages.toggleForSite"
+    public static let darkPagesResetSite: CommandID = "darkPages.resetSite"
+    public static let darkPagesAuto: CommandID = "darkPages.auto"
+    public static let darkPagesStatus: CommandID = "darkPages.status"
     // Site permissions
     public static let permissionsList: CommandID = "permissions.list"
     public static let permissionsSet: CommandID = "permissions.set"
@@ -123,6 +129,11 @@ extension CommandID {
     // Cookie banners
     public static let cookieBannersToggleForSite: CommandID = "cookieBanners.toggleForSite"
     public static let cookieBannersStatus: CommandID = "cookieBanners.status"
+    // Import from other browsers
+    public static let importSources: CommandID = "import.sources"
+    public static let importArc: CommandID = "import.arc"
+    public static let importChrome: CommandID = "import.chrome"
+    public static let importSafari: CommandID = "import.safari"
     // Help
     public static let commandsList: CommandID = "commands.list"
 }
@@ -351,6 +362,13 @@ extension CommandCatalog {
         // App
         .init(.appWhatsNew, title: "What's New", summary: "Shows what this version of Koru brings, and returns it as text.",
               keywords: ["release notes", "changelog", "version", "update"], symbol: "sparkles.rectangle.stack"),
+        .init(.appFeedback, title: "Send Feedback",
+              summary: "Reports a bug or suggests an idea on Koru's GitHub. Without text, shows the feedback form. With text, opens the GitHub page filled in (agents get its address). Adds only Koru's and macOS's versions.",
+              keywords: ["feedback", "bug", "report", "problem", "idea", "suggest", "feature request", "issue", "contact"],
+              arguments: [.init("kind", required: false, summary: "bug, idea or other. Default: bug."),
+                          .init("text", required: false, summary: "What happened, or the idea."),
+                          .init("title", required: false, summary: "A short summary. Default: the text's first line.")],
+              symbol: "exclamationmark.bubble"),
         // Ad blocker
         .init(.adblockToggleForSite, title: "Block or Allow Ads on This Site", summary: "Turns ad blocking off or on for a site. Default: the current site, the opposite of now.",
               keywords: ["adblock", "ads", "trackers", "allow", "whitelist", "broken"],
@@ -359,6 +377,26 @@ extension CommandCatalog {
               symbol: "shield.lefthalf.filled", availableToAgents: false),
         .init(.adblockStatus, title: "Ad Blocker Status", summary: "Whether ads are blocked, on the current site and overall, with the lists and the allowed sites.",
               keywords: ["adblock", "ads"], symbol: "shield", showsInCommandBar: false),
+        // Dark pages
+        .init(.darkPagesToggleForSite, title: "Dark Mode for This Site",
+              summary: "Draws a site dark, or as it is, from now on, whatever the automatic setting says. Default: the current site, the opposite of what it shows now.",
+              keywords: ["dark", "night", "invert", "theme", "light", "dark reader"],
+              arguments: [.init("site", required: false, summary: "A site like example.com. Default: the current page's site."),
+                          .init("enabled", .boolean, required: false, summary: "Draw it dark. Default: the opposite of what it shows now.")],
+              symbol: "circle.lefthalf.filled"),
+        .init(.darkPagesResetSite, title: "Use Automatic Dark Mode on This Site",
+              summary: "Forgets the choice made for a site, so the automatic setting decides again. Default: the current site.",
+              keywords: ["dark", "night", "reset", "forget", "automatic"],
+              arguments: [.init("site", required: false, summary: "A site like example.com. Default: the current page's site.")],
+              symbol: "arrow.uturn.backward.circle"),
+        .init(.darkPagesAuto, title: "Automatically Darken Light Pages",
+              summary: "While your Mac is in Dark Mode, draws dark every page whose background is light. Sites with a choice of their own keep it.",
+              keywords: ["dark", "night", "automatic", "auto", "theme"],
+              arguments: [.init("enabled", .boolean, required: false, summary: "Darken light pages by themselves. Default: the opposite of now.")],
+              symbol: "moon"),
+        .init(.darkPagesStatus, title: "Dark Pages Status",
+              summary: "Whether the current page is drawn dark and why, the automatic setting and every site with a choice, as JSON.",
+              keywords: ["dark"], symbol: "moon.circle", showsInCommandBar: false),
         // Site permissions
         .init(.permissionsList, title: "List Site Permissions", summary: "Lists the sites of the active profile with what each may use: camera, microphone, location, notifications.",
               keywords: ["permissions", "camera", "microphone"], symbol: "hand.raised", showsInCommandBar: false),
@@ -437,6 +475,27 @@ extension CommandCatalog {
         .init(.cookieBannersStatus, title: "Cookie Banner Status",
               summary: "Whether cookie banners are rejected, on the current site and overall, with recent banners and the skipped sites.",
               keywords: ["cookies", "consent"], symbol: "hand.raised.fill", showsInCommandBar: false),
+        // Import from other browsers
+        .init(.importSources, title: "List Browsers to Import From",
+              summary: "Which browsers on this Mac Koru can import from (Arc, Chrome, Safari), with their spaces and profiles, as JSON.",
+              keywords: ["import", "arc", "chrome", "safari", "migrate"], symbol: "square.and.arrow.down.on.square", showsInCommandBar: false,
+              availableToAgents: false),
+        .init(.importArc, title: "Import from Arc",
+              summary: "Brings over Arc's spaces, pinned tabs with their folders, open tabs, favorites, history, bookmarks and sign-ins. macOS asks once to let Koru read Arc's sign-ins.",
+              keywords: ["import", "migrate", "move", "spaces", "pinned", "sign-ins", "cookies"],
+              arguments: [.init("spacesAs", required: false, summary: "\"profiles\" (default): each space becomes a profile. \"folders\": one profile per Arc profile, each space a folder of tabs."),
+                          .init("signIns", .boolean, required: false, summary: "Also bring over sign-ins (cookies). Default true.")],
+              symbol: "square.and.arrow.down", availableToAgents: false),
+        .init(.importChrome, title: "Import from Chrome",
+              summary: "Brings over each Chrome profile as a Koru profile, with its history, bookmarks and sign-ins. macOS asks once to let Koru read Chrome's sign-ins.",
+              keywords: ["import", "google", "migrate", "bookmarks", "cookies"],
+              arguments: [.init("signIns", .boolean, required: false, summary: "Also bring over sign-ins (cookies). Default true.")],
+              symbol: "square.and.arrow.down", availableToAgents: false),
+        .init(.importSafari, title: "Import from Safari",
+              summary: "Brings over Safari's history, bookmarks, Reading List and sign-ins as a new profile. Needs Full Disk Access for Koru in System Settings.",
+              keywords: ["import", "apple", "migrate", "bookmarks", "reading list", "cookies"],
+              arguments: [.init("signIns", .boolean, required: false, summary: "Also bring over sign-ins (cookies). Default true.")],
+              symbol: "square.and.arrow.down", availableToAgents: false),
         // Help
         .init(.commandsList,
  title: "List Commands", summary: "Lists every command with its arguments.", symbol: "command",

@@ -91,6 +91,7 @@ private struct OnboardingCard: View {
     @ViewBuilder private var page: some View {
         switch step {
         case .welcome: WelcomePage()
+        case .bringTabs: BringTabsPage(model: model)
         case .commandBar: CommandBarPage(keys: model.shortcutSymbols(for: .tabsNew) ?? "⌘T")
         case .sidebar: SidebarPage(model: model)
         case .calm: CalmPage(model: model)
@@ -112,7 +113,7 @@ private struct OnboardingCard: View {
                 .opacity(step == .welcome ? 0 : 1)
                 .disabled(step == .welcome)
             Spacer()
-            PageDots(current: step)
+            PageDots(steps: model.onboardingSteps, current: step)
             Spacer()
             Button(step == .ready ? "Start Browsing" : "Continue") { go(1) }
                 .buttonStyle(.borderedProminent)
@@ -131,12 +132,13 @@ private struct OnboardingCard: View {
 
 /// Where you are in the tour: the current page's dot stretches into a short bar.
 private struct PageDots: View {
+    let steps: [OnboardingStep]
     let current: OnboardingStep
     @Namespace private var dot
 
     var body: some View {
         HStack(spacing: 6) {
-            ForEach(OnboardingStep.allCases, id: \.self) { step in
+            ForEach(steps, id: \.self) { step in
                 ZStack {
                     Capsule().fill(.primary.opacity(0.18)).frame(width: 6, height: 6)
                     if step == current {
@@ -148,7 +150,7 @@ private struct PageDots: View {
             }
         }
         .accessibilityElement()
-        .accessibilityLabel("Page \(current.rawValue + 1) of \(OnboardingStep.allCases.count)")
+        .accessibilityLabel("Page \((steps.firstIndex(of: current) ?? 0) + 1) of \(steps.count)")
     }
 }
 
@@ -201,6 +203,48 @@ private struct WelcomePage: View {
             withAnimation(.spring(duration: 0.6, bounce: 0.2)) { shown = true }
             withAnimation(.easeInOut(duration: 1.3).delay(0.15)) { unfolded = 1 }
         }
+    }
+}
+
+/// Another browser on this Mac: bring its tabs, spaces, history and sign-ins in one click.
+/// Shown only when one was found. The same imports are in ⌘T, and the sidebar card stays.
+private struct BringTabsPage: View {
+    let model: BrowserModel
+
+    var body: some View {
+        VStack(spacing: 28) {
+            Image(systemName: "square.and.arrow.down.on.square")
+                .font(.system(size: 50, weight: .medium))
+                .foregroundStyle(Color.accentColor.gradient)
+                .symbolEffect(.pulse, isActive: model.isImporting)
+                .frame(height: 70)
+                .accessibilityHidden(true)
+            PageText(title: "Bring your tabs",
+                     message: "Spaces, pinned tabs, favorites, history and sign-ins come over as they are. Nothing leaves your Mac.")
+            if model.isImporting {
+                HStack(spacing: 8) {
+                    ProgressView().controlSize(.small)
+                    Text("Importing…").foregroundStyle(.secondary)
+                }
+                .transition(.opacity)
+            } else {
+                HStack(spacing: 12) {
+                    ForEach(Array(model.importOffer.enumerated()), id: \.element.source) { index, offer in
+                        if index == 0 {
+                            Button("Import from \(offer.source.displayName)") { model.importFromCard(offer.source) }
+                                .buttonStyle(.borderedProminent)
+                                .controlSize(.large)
+                        } else {
+                            Button(offer.source.displayName) { model.importFromCard(offer.source) }
+                                .buttonStyle(.bordered)
+                                .controlSize(.large)
+                        }
+                    }
+                }
+                .transition(.opacity)
+            }
+        }
+        .motion(Motion.standard, value: model.isImporting)
     }
 }
 

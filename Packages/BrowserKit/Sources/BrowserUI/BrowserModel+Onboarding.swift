@@ -3,7 +3,7 @@ import Foundation
 
 /// The pages of the welcome tour, in order.
 public enum OnboardingStep: Int, CaseIterable, Sendable {
-    case welcome, commandBar, sidebar, calm, agents, ready
+    case welcome, bringTabs, commandBar, sidebar, calm, agents, ready
 }
 
 /// The welcome tour: shown once on a clean install, again from ⌘T "Welcome to Koru".
@@ -13,12 +13,18 @@ extension BrowserModel {
         onboarding = .welcome
     }
 
+    /// The pages this Mac gets: "Bring your tabs" only when another browser was found.
+    var onboardingSteps: [OnboardingStep] {
+        OnboardingStep.allCases.filter { $0 != .bringTabs || !importOffer.isEmpty || isImporting }
+    }
+
     func moveOnboarding(by step: Int) {
         guard let current = onboarding else { return }
-        let next = current.rawValue + step
-        if let page = OnboardingStep(rawValue: next) {
-            onboarding = page
-        } else if next >= OnboardingStep.allCases.count {
+        let steps = onboardingSteps
+        let next = (steps.firstIndex(of: current) ?? 0) + step
+        if steps.indices.contains(next) {
+            onboarding = steps[next]
+        } else if next >= steps.count {
             finishOnboarding()
         }
     }
