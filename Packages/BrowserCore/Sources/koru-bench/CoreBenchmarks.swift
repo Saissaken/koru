@@ -153,7 +153,7 @@ enum CoreBenchmarks {
         let server = MCPServer(catalog: catalog)
         let listTools = Data(#"{"jsonrpc":"2.0","id":1,"method":"tools/list"}"#.utf8)
         return [
-            CoreBenchmark(name: "core.commands.validate.100000", iterations: 30) {
+            CoreBenchmark(name: "core.commands.validate.10000", iterations: 30) {
                 for i in 0..<10_000 { _ = try? catalog.validate(invocations[i % invocations.count]) }
             },
             CoreBenchmark(name: "core.commands.entries.100", iterations: 50) {

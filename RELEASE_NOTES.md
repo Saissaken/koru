@@ -7,6 +7,15 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 38
+
+- New: Koru has its own icon: a fern frond unfolding, in Liquid Glass on macOS 26 and later.
+
+## 37
+
+- New: ⇧⌘C copies the page address and shows "Link Copied".
+- New: Settings › Keyboard Shortcuts. Give any command the keys you like, remove keys, or reset them. ⌘T shows each command's key.
+
 ## 36
 
 - Fixed: Agents' screenshots of background tabs no longer time out now and then.
