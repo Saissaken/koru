@@ -40,6 +40,10 @@ public enum CommandBarSearch {
     public static let maxTabResults = 6
     public static let maxCommandResults = 4
     public static let maxHistoryResults = 4
+    /// With nothing typed: the most visited pages that aren't open, one per site.
+    public static let maxFrequentResults = 3
+    /// Visits a page needs before an empty bar offers it.
+    public static let minFrequentVisits = 2
 
     /// - Parameter excluding: the tab the bar was opened from, which you don't need to switch to.
     /// - Parameter commands: what the bar can run, from `CommandCatalog.entries`. Shown only when typed for.
@@ -48,15 +52,22 @@ public enum CommandBarSearch {
         for raw: String, tabs: [Tab], excluding current: Tab.ID? = nil, commands: [CommandEntry] = [],
         history: BrowsingHistory = BrowsingHistory()
     ) -> [CommandSuggestion] {
-        // Nothing typed only lists recent tabs: there's no text to fold.
-        guard !isBlank(raw) else { return recentTabs(tabs.filter { $0.id != current }) }
+        // Nothing typed lists recent tabs and frequent pages: there's no text to fold.
+        guard !isBlank(raw) else {
+            let recent = recentTabs(tabs.filter { $0.id != current })
+            guard !history.entries.isEmpty else { return recent }
+            let open = Set(tabs.compactMap(\.url))
+            return recent + frequentPages(history.entries.lazy.filter { !open.contains($0.url) })
+        }
         return suggestions(for: raw, in: CommandBarIndex(tabs: tabs, excluding: current, commands: commands, history: history))
     }
 
     /// Suggestions from text folded once in `index`, so a keystroke only compares strings.
     public static func suggestions(for raw: String, in index: CommandBarIndex) -> [CommandSuggestion] {
         let text = raw.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !text.isEmpty else { return recentTabs(index.candidates.map(\.item)) }
+        guard !text.isEmpty else {
+            return recentTabs(index.candidates.map(\.item)) + frequentPages(index.historyPages.lazy.map(\.item))
+        }
 
         var results: [CommandSuggestion] = []
         switch AddressInput.resolve(text) {
@@ -66,11 +77,12 @@ public enum CommandBarSearch {
         }
 
         let q = normalize(text)
-        let tabScored = q.isEmpty ? [] : matchingTabs(q, in: index)
-        let commandScored = q.isEmpty ? [] : matchingCommands(q, in: index)
-        let historyMatches = q.isEmpty ? [] : matchingHistory(q, in: index)
+        let fuzzy = FuzzyQuery(q)
+        let tabScored = q.isEmpty ? [] : matchingTabs(q, fuzzy, in: index)
+        let commandScored = q.isEmpty ? [] : matchingCommands(q, fuzzy, in: index)
+        let historyMatches = q.isEmpty ? [] : matchingHistory(q, fuzzy, in: index)
 
-        // Strong matches (the text starts a host, a title or a command) beat the generic open or search, like Arc.
+        // Strong matches (the text starts a host, a title or a command, or spells a command's initials) beat the generic open or search, like Arc.
         // Among them a tab wins a tie, then a command, then history (a stable sort keeps that order).
         var candidatesForTop: [Scored] = Array(tabScored.prefix(1))
         candidatesForTop += commandScored
@@ -94,26 +106,48 @@ public enum CommandBarSearch {
             .map(switchTo)
     }
 
-    private static func matchingTabs(_ q: String, in index: CommandBarIndex) -> [Scored] {
+    /// The most visited of `pages` (at least `minFrequentVisits`), then the latest, one per site.
+    /// One pass that keeps a few more than shown, to pick one per site from.
+    private static func frequentPages<Pages: Sequence>(_ pages: Pages) -> [CommandSuggestion] where Pages.Element == HistoryEntry {
+        let keep = maxFrequentResults * 4
+        var top: [HistoryEntry] = []
+        for page in pages where page.visitCount >= minFrequentVisits {
+            if top.count == keep, let last = top.last, !visitedMore(page, than: last) { continue }
+            top.insert(page, at: top.firstIndex { visitedMore(page, than: $0) } ?? top.endIndex)
+            if top.count > keep { top.removeLast() }
+        }
+        var sites = Set<String>()
+        return top.filter { sites.insert($0.url.host ?? $0.url.absoluteString).inserted }
+            .prefix(maxFrequentResults)
+            .map { CommandSuggestion.history($0.url, title: $0.title) }
+    }
+
+    private static func visitedMore(_ a: HistoryEntry, than b: HistoryEntry) -> Bool {
+        a.visitCount != b.visitCount ? a.visitCount > b.visitCount : a.lastVisitedAt > b.lastVisitedAt
+    }
+
+    private static func matchingTabs(_ q: String, _ fuzzy: FuzzyQuery, in index: CommandBarIndex) -> [Scored] {
         index.candidates
-            .compactMap { page in page.folded.pageScore(q).map { (tab: page.item, score: $0) } }
+            .compactMap { page in page.folded.pageScore(q, fuzzy: fuzzy).map { (tab: page.item, score: $0) } }
             .sorted { $0.score != $1.score ? $0.score > $1.score : $0.tab.lastActiveAt > $1.tab.lastActiveAt }
             .prefix(maxTabResults)
             .map { Scored(suggestion: switchTo($0.tab), score: $0.score) }
     }
 
-    private static func matchingCommands(_ q: String, in index: CommandBarIndex) -> [Scored] {
+    /// Best first; a tie keeps the catalog's order ("nt": New Tab before Next Tab).
+    private static func matchingCommands(_ q: String, _ fuzzy: FuzzyQuery, in index: CommandBarIndex) -> [Scored] {
         let length = q.count
         let scored = index.foldedCommands
-            .compactMap { command in command.folded.commandScore(q, length: length).map { Scored(suggestion: .command(command.item), score: $0) } }
-            .sorted { $0.score > $1.score }
-        return Array(scored.prefix(maxCommandResults))
+            .compactMap { command in
+                command.folded.commandScore(q, length: length, fuzzy: fuzzy).map { Scored(suggestion: .command(command.item), score: $0) }
+            }
+        return Array(stableSortedByScore(scored).prefix(maxCommandResults))
     }
 
     /// History, leaving out pages already open in a tab, in the order of `BrowsingHistory.search`.
-    private static func matchingHistory(_ q: String, in index: CommandBarIndex) -> [Scored] {
+    private static func matchingHistory(_ q: String, _ fuzzy: FuzzyQuery, in index: CommandBarIndex) -> [Scored] {
         index.historyPages
-            .compactMap { page in page.folded.pageScore(q).map { (entry: page.item, score: $0) } }
+            .compactMap { page in page.folded.pageScore(q, fuzzy: fuzzy).map { (entry: page.item, score: $0) } }
             .sorted { BrowsingHistory.ranks($0.entry, $0.score, before: $1.entry, $1.score) }
             .prefix(maxHistoryResults)
             .map { Scored(suggestion: .history($0.entry.url, title: $0.entry.title), score: $0.score) }
@@ -136,7 +170,7 @@ public enum CommandBarSearch {
     static func score(_ entry: CommandEntry, query: String) -> Int? {
         let q = normalize(query)
         guard !q.isEmpty else { return nil }
-        return FoldedText(command: entry).commandScore(q, length: q.count)
+        return FoldedText(command: entry).commandScore(q, length: q.count, fuzzy: FuzzyQuery(q))
     }
 
     /// Higher is better; nil means no match.
@@ -148,7 +182,7 @@ public enum CommandBarSearch {
     static func score(title rawTitle: String, url: URL?, query: String) -> Int? {
         let q = normalize(query)
         guard !q.isEmpty else { return nil }
-        return FoldedText(title: rawTitle, url: url).pageScore(q)
+        return FoldedText(title: rawTitle, url: url).pageScore(q, fuzzy: FuzzyQuery(q))
     }
 
     /// Case and diacritics don't matter: "economia" finds "Economía".

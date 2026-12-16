@@ -39,10 +39,14 @@ CommandDescriptor(
 ## Command bar (⌘T)
 
 Typing shows, in order: strong matches (a tab whose site or title starts with the text, a
-command whose title does, or a visited page whose site or title does), then the address or web
-search, then other matches: tabs, commands, then history (pages not open in a tab, ranked by
-match, visits and recency). Commands only appear once you type; one letter only matches the
-start of a title.
+command whose title does or whose words' first letters it spells, like "rct" for Reopen Closed
+Tab, or a visited page whose site or title does), then the address or web search, then other
+matches: tabs, commands, then history (pages not open in a tab, ranked by match, visits and
+recency). Commands only appear once you type; one letter only matches the start of a title.
+Letters in order but apart ("gthb" for github.com) match too (`BrowserCore/FuzzyMatch.swift`),
+below every prefix and substring: the first letter must start a word, two letters must start
+words, and word starts, letters side by side and an early start score higher, gaps lower. With nothing typed: other tabs, most recent
+first, then up to three of the pages you visit most (two visits or more, one per site, not open).
 
 A sentence of three words or more also gets an **Ask Koru** row (first when it starts like an
 order, like "close…"; otherwise second), where Apple's on-device model is available
