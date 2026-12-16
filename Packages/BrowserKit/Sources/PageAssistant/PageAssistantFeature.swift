@@ -251,7 +251,8 @@ public final class PageAssistantFeature: BrowserFeature {
         if #available(macOS 26.0, *) {
             let engine = (engineObject as? AssistantEngine) ?? AssistantEngine()
             engineObject = engine
-            return try await engine.run(task, text: text, content: content, answerLanguage: Self.userLanguage, remember: remember, report: report)
+            let input = AssistantInput(text: text, content: content, answerLanguage: Self.userLanguage, remember: remember)
+            return try await engine.run(task, on: input, report: report)
         }
         #endif
         throw CommandError.unavailable(OnDeviceModel.unavailableReason ?? "Needs macOS 26 or later with Apple Intelligence.")
@@ -337,6 +338,15 @@ public final class PageAssistantFeature: BrowserFeature {
             answer: card?.text.isEmpty == false ? card?.text : nil
         )
     }
+}
+
+/// What the engine reads: the text (the page or the selection), the page it's from, the user's
+/// language, and whether to keep the conversation for follow-ups (the user's, not agents').
+struct AssistantInput {
+    var text: String
+    var content: PageContent
+    var answerLanguage: String
+    var remember: Bool
 }
 
 /// What the engine tells the card while it works.

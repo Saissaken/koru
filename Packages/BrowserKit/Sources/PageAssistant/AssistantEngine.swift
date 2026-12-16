@@ -24,16 +24,15 @@ final class AssistantEngine {
 
     private static let options = GenerationOptions(temperature: 0.3)
 
-    /// Answers `task` about `text`. `remember` keeps the conversation for follow-ups (the user's, not agents').
-    func run(_ task: AssistantTask, text: String, content: PageContent, answerLanguage: String, remember: Bool,
-             report: @escaping Report) async throws -> String {
+    /// Answers `task` about the input's text.
+    func run(_ task: AssistantTask, on input: AssistantInput, report: @escaping Report) async throws -> String {
         switch task {
         case .summarize:
-            return try await summarize(text, title: content.title, language: answerLanguage, report: report)
+            return try await summarize(input.text, title: input.content.title, language: input.answerLanguage, report: report)
         case .translate(let language):
-            return try await translate(text, to: language, report: report)
+            return try await translate(input.text, to: language, report: report)
         case .ask(let question):
-            return try await ask(question, text: text, content: content, language: answerLanguage, remember: remember, report: report)
+            return try await ask(question, on: input, report: report)
         }
     }
 
@@ -109,10 +108,11 @@ final class AssistantEngine {
 
     // MARK: Ask
 
-    private func ask(_ question: String, text: String, content: PageContent, language: String, remember: Bool,
-                     report: @escaping Report) async throws -> String {
+    private func ask(_ question: String, on input: AssistantInput, report: @escaping Report) async throws -> String {
+        let text = input.text
+        let content = input.content
         let onText: @MainActor (String) -> Void = { report(.text($0)) }
-        if remember, var conversation, conversation.tabID == content.tabID, conversation.url == content.url {
+        if input.remember, var conversation, conversation.tabID == content.tabID, conversation.url == content.url {
             // A follow-up: send only the passages the model hasn't seen yet.
             let passages = PassageRanker.relevant(text, to: question, maxTokens: AssistantLimits.askTokens / 2)
                 .filter { !conversation.sentPassages.contains($0) }
@@ -128,9 +128,9 @@ final class AssistantEngine {
         }
         report(.status(String(localized: "Reading the page…"), progress: nil))
         let passages = PassageRanker.relevant(text, to: question)
-        let session = LanguageModelSession(instructions: AssistantPrompts.askInstructions(answerLanguage: language))
+        let session = LanguageModelSession(instructions: AssistantPrompts.askInstructions(answerLanguage: input.answerLanguage))
         let answer = try await stream(session, AssistantPrompts.askPrompt(question, title: content.title, passages: passages), onText: onText)
-        conversation = remember ? Conversation(session: session, tabID: content.tabID, url: content.url, sentPassages: Set(passages)) : nil
+        conversation = input.remember ? Conversation(session: session, tabID: content.tabID, url: content.url, sentPassages: Set(passages)) : nil
         return answer
     }
 
