@@ -24,6 +24,9 @@ extension CommandID {
     public static let favoritesList: CommandID = "favorites.list"
     public static let favoritesOpen: CommandID = "favorites.open"
     public static let favoritesMove: CommandID = "favorites.move"
+    // History
+    public static let historySearch: CommandID = "history.search"
+    public static let historyClear: CommandID = "history.clear"
     // Window
     public static let sidebarToggle: CommandID = "sidebar.toggle"
     public static let sidebarSwitchSide: CommandID = "sidebar.switchSide"
@@ -43,11 +46,14 @@ extension CommandID {
     public static let settingsOpen: CommandID = "settings.open"
     public static let settingsSearchEngine: CommandID = "settings.searchEngine"
     public static let settingsHibernation: CommandID = "settings.hibernation"
+    public static let settingsConfirmQuit: CommandID = "settings.confirmQuit"
+    public static let settingsSwipeNavigation: CommandID = "settings.swipeNavigation"
     public static let featuresList: CommandID = "features.list"
     public static let featuresToggle: CommandID = "features.toggle"
     // Updates
     public static let updatesCheck: CommandID = "updates.check"
     public static let updatesChannel: CommandID = "updates.channel"
+    public static let updatesRestart: CommandID = "updates.restart"
     // Page content, for agents
     public static let pageRead: CommandID = "page.read"
     public static let pageFind: CommandID = "page.find"
@@ -62,11 +68,20 @@ extension CommandID {
     public static let agentsResume: CommandID = "agents.resume"
     public static let agentsConnect: CommandID = "agents.connect"
     public static let agentsDisconnect: CommandID = "agents.disconnect"
+    public static let agentsProfile: CommandID = "agents.profile"
     // App
     public static let appWhatsNew: CommandID = "app.whatsNew"
     // Ad blocker
     public static let adblockToggleForSite: CommandID = "adblock.toggleForSite"
     public static let adblockStatus: CommandID = "adblock.status"
+    // Downloads
+    public static let downloadsShow: CommandID = "downloads.show"
+    public static let downloadsList: CommandID = "downloads.list"
+    public static let downloadsStart: CommandID = "downloads.start"
+    public static let downloadsOpen: CommandID = "downloads.open"
+    public static let downloadsReveal: CommandID = "downloads.reveal"
+    public static let downloadsCancel: CommandID = "downloads.cancel"
+    public static let downloadsClear: CommandID = "downloads.clear"
     // Help
     public static let commandsList: CommandID = "commands.list"
 }
@@ -114,6 +129,14 @@ extension CommandCatalog {
               keywords: ["reorder", "drag", "order"],
               arguments: [.init("id", summary: "The favorite id."), .init("index", .integer, summary: "The new position, from 0.")],
               symbol: "arrow.left.arrow.right", showsInCommandBar: false),
+        // History
+        .init(.historySearch, title: "Search History", summary: "Pages visited in the active profile, best matches first, as JSON. Empty text gives the most recent.",
+              keywords: ["visited", "recent"],
+              arguments: [.init("query", required: false, summary: "Text to look for in titles and addresses."),
+                          .init("limit", .integer, required: false, summary: "How many pages, up to 100. Default: 20.")],
+              symbol: "clock", showsInCommandBar: false),
+        .init(.historyClear, title: "Clear History", summary: "Forgets every page visited in the active profile.",
+              keywords: ["delete", "erase", "forget", "privacy"], symbol: "clock.badge.xmark", availableToAgents: false),
         // Window
         .init(.sidebarToggle, title: "Toggle Sidebar", summary: "Shows or hides the sidebar.", keywords: ["hide", "show", "focus"],
               symbol: "sidebar.left", availableToAgents: false),
@@ -154,6 +177,14 @@ extension CommandCatalog {
         .init(.settingsHibernation, title: "Sleep Tabs After", summary: "Minutes before an unused tab sleeps; 0 means never.",
               keywords: ["hibernate", "memory", "performance"],
               arguments: [.init("minutes", .integer, summary: "0, 5, 15, 30 or 60.")], symbol: "moon.zzz", availableToAgents: false),
+        .init(.settingsConfirmQuit, title: "Ask Before Quitting", summary: "Whether ⌘Q asks before quitting.",
+              keywords: ["quit", "confirm", "warn", "close", "command q"],
+              arguments: [.init("enabled", .boolean, required: false, summary: "On or off. Default: the opposite of now.")],
+              symbol: "power", availableToAgents: false),
+        .init(.settingsSwipeNavigation, title: "Swipe Between Pages", summary: "Whether a two-finger swipe goes back and forward.",
+              keywords: ["swipe", "gesture", "trackpad", "back", "forward"],
+              arguments: [.init("enabled", .boolean, required: false, summary: "On or off. Default: the opposite of now.")],
+              symbol: "hand.draw", availableToAgents: false),
         .init(.featuresList, title: "List Features", summary: "Lists optional features and whether each is on.",
               symbol: "puzzlepiece", showsInCommandBar: false),
         .init(.featuresToggle, title: "Turn Feature On or Off", summary: "Turns an optional feature on or off.", keywords: ["feature", "enable", "disable"],
@@ -166,6 +197,8 @@ extension CommandCatalog {
         .init(.updatesChannel, title: "Update Channel", summary: "Chooses stable releases or nightly builds.", keywords: ["nightly", "stable", "beta"],
               arguments: [.init("channel", summary: "stable or nightly.")], symbol: "arrow.triangle.branch", availableToAgents: false),
         // Page content
+        .init(.updatesRestart, title: "Restart to Update", summary: "Restarts Koru now to finish a downloaded update. Otherwise it's installed when you quit.",
+              keywords: ["update", "relaunch", "install"], symbol: "arrow.clockwise.circle", availableToAgents: false),
         .init(.pageRead, title: "Read Page", summary: "Returns a tab's title, address and visible text. Default: the agent's current tab.",
               arguments: [.init("id", required: false, summary: "The tab id.")], symbol: "doc.text", showsInCommandBar: false),
         .init(.pageFind, title: "Find on Page", summary: "Lists elements an agent can act on, with a ref for page_click, page_type and page_scroll. Without text or selector: the clickable and editable elements on screen.",
@@ -213,6 +246,9 @@ extension CommandCatalog {
               arguments: [.init("client", summary: "claudeDesktop, claudeCode or codex.")], symbol: "link.badge.plus", availableToAgents: false),
         .init(.agentsDisconnect, title: "Disconnect Agents", summary: "Revokes every agent's access and turns the MCP server off.",
               keywords: ["revoke", "mcp", "ai"], symbol: "link.badge.minus", availableToAgents: false),
+        .init(.agentsProfile, title: "Agent Profile", summary: "Chooses the profile agents work in, so they never touch your tabs: a profile id or name, new for a new one, or active for the one on screen.",
+              keywords: ["agent", "ai", "profile", "mcp", "separate"],
+              arguments: [.init("profile", summary: "A profile id or name, new, or active.")], symbol: "sparkles", availableToAgents: false),
         // App
         .init(.appWhatsNew, title: "What's New", summary: "Shows what this version of Koru brings, and returns it as text.",
               keywords: ["release notes", "changelog", "version", "update"], symbol: "sparkles.rectangle.stack"),
@@ -224,6 +260,21 @@ extension CommandCatalog {
               symbol: "shield.lefthalf.filled", availableToAgents: false),
         .init(.adblockStatus, title: "Ad Blocker Status", summary: "Whether ads are blocked, on the current site and overall, with the lists and the allowed sites.",
               keywords: ["adblock", "ads"], symbol: "shield", showsInCommandBar: false),
+        // Downloads
+        .init(.downloadsShow, title: "Downloads", summary: "Shows or hides the downloads panel.", keywords: ["files", "saved", "progress"],
+              symbol: "arrow.down.circle", availableToAgents: false),
+        .init(.downloadsList, title: "List Downloads", summary: "Lists downloads, newest first, with ids, files, progress and state.",
+              symbol: "list.bullet", showsInCommandBar: false),
+        .init(.downloadsStart, title: "Download", summary: "Downloads an address to the Downloads folder. In the command bar: the current page.",
+              keywords: ["save", "file"], arguments: [.init("url", summary: "The address to download.")], symbol: "arrow.down.to.line"),
+        .init(.downloadsOpen, title: "Open Download", summary: "Opens a finished download with its app.", keywords: ["file", "launch"],
+              arguments: [.init("id", summary: "The download id from downloads.list.")], symbol: "doc", availableToAgents: false),
+        .init(.downloadsReveal, title: "Show Download in Finder", summary: "Shows a download's file in Finder.", keywords: ["finder", "folder", "reveal"],
+              arguments: [.init("id", summary: "The download id from downloads.list.")], symbol: "folder", availableToAgents: false),
+        .init(.downloadsCancel, title: "Cancel Download", summary: "Stops a download in progress.", keywords: ["stop", "abort"],
+              arguments: [.init("id", summary: "The download id from downloads.list.")], symbol: "xmark.circle"),
+        .init(.downloadsClear, title: "Clear Downloads", summary: "Removes finished, failed and cancelled downloads from the list. Files stay.",
+              keywords: ["downloads", "remove", "empty"], symbol: "trash"),
         // Help
         .init(.commandsList, title: "List Commands", summary: "Lists every command with its arguments.", symbol: "command",
               showsInCommandBar: false),

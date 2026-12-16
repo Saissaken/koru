@@ -5,10 +5,19 @@ Every feature is also a set of [commands](COMMANDS.md).
 
 ## Window and sidebar
 
-- The page fills the window as a rounded card. No toolbar.
-- The sidebar holds back/forward/reload, the address, favorites, tabs and the profile switcher.
+- The page fills the window as a rounded card. No toolbar and no title bar strip, in a window or
+  in full screen.
+- The sidebar's top row sits beside the window buttons, like Arc: sidebar toggle on the left;
+  back, forward and reload on the right. With the sidebar on the right, the window buttons move
+  into it. Only that row drags the window; dragging elsewhere in the sidebar doesn't.
+- Below it: the address, favorites, **New Tab** (always visible, above the list), the tabs and the
+  profile switcher.
 - ⌘S shows or hides it (`sidebar.toggle`). Settings › Appearance puts it on the left or right
-  (`sidebar.switchSide`). With the sidebar hidden on the left, the window buttons hide too.
+  (`sidebar.switchSide`). With the sidebar hidden, the window buttons hide too; push the pointer
+  to that edge and the sidebar, with the buttons, floats over the page until you move away.
+- ⌘Q asks before quitting, with "Don't ask again" (Settings › General, `settings.confirmQuit`).
+  Quitting from the Dock, at logout or for an update doesn't ask.
+- Two-finger swipe goes back and forward; Settings › General turns it off (`settings.swipeNavigation`).
 
 ## Settings
 
@@ -23,7 +32,14 @@ Every feature is also a set of [commands](COMMANDS.md).
 - ⌘T opens it for a new tab, ⌘L for the current one (prefilled with the address).
 - It opens addresses, searches the web, switches to open tabs and runs every command.
 - No blank tab is created until you pick something.
+- It also finds pages you visited before (history), leaving out the ones already open.
 - Ranking: [COMMANDS.md › Command bar](COMMANDS.md#command-bar-t).
+
+## History
+
+- Each profile keeps the pages it visited (web pages only) in `History.json`, on this Mac only.
+- Up to 5,000 pages, most recent first; a reload within 30 seconds isn't another visit.
+- ⌘T "Clear History" forgets them. Agents can search history (`history.search`) but not clear it.
 
 ## Tabs and hibernation
 
@@ -44,6 +60,24 @@ Every feature is also a set of [commands](COMMANDS.md).
   Closing either tab ends the split.
 - Both visible tabs stay awake (no hibernation). The split is saved with the profile's tabs.
 - The split commands are user-only: agents can't change your screen.
+
+## Downloads
+
+- Links with `download`, attachments and files a page can't show are saved to the Downloads
+  folder. A name that's taken gets a number, like Finder: `report 2.pdf`. Names can't escape the
+  folder or start with a dot.
+- A small panel in the page's top corner shows the last downloads with progress. It opens when a
+  download starts and hides a few seconds after the last one ends. ⌥⌘L or ⌘T "Downloads"
+  (`downloads.show`) shows it again.
+- Click a finished download to open it; the magnifier shows it in Finder; the ✕ cancels one in
+  progress. From ⌘T: "Open Download", "Show Download in Finder", "Cancel Download", "Clear
+  Downloads", and "Download This Page" (`downloads.start`).
+- The list (up to 50) is kept between launches. Downloads running when Koru quit show as
+  interrupted. Clearing the list never deletes files.
+- Agents can start, list and cancel downloads (`downloads.start` uses the profile's sign-ins).
+  Their downloads don't open the panel. Opening or revealing files is user-only.
+- Only the page itself can download: a hidden frame can't drop files on you. macOS quarantines
+  downloaded files, so Gatekeeper checks apps before they first open.
 
 ## Favorites
 
@@ -93,6 +127,10 @@ Every feature is also a set of [commands](COMMANDS.md).
   can run every command an agent may run: open, read and close tabs, go back, list favorites…
 - Agents work in their own background tabs, marked ✦. Your tab never changes under you.
 - **Follow** shows what the agent does, live. **Stop** pauses it until you resume.
+- **Agent profile.** Settings › Agents › **Agents work in** (or ⌘T **New Profile for Agents**)
+  gives agents a profile of their own: their tabs, cookies and sign-ins stay there, and yours
+  stay out of reach. It keeps a ✦ in the profile switcher; **Follow** switches to it. Default:
+  the active profile.
 - Agents can find, click, type into and scroll page elements, and take screenshots, in their
   background tabs, without taking focus or moving your view.
 - Agents never see what a password field holds. A few sites that reject synthetic clicks may not
@@ -106,10 +144,13 @@ Every feature is also a set of [commands](COMMANDS.md).
 
 ## Updates
 
-- Sparkle checks every hour and installs in the background. Updates are verified with an
+- Sparkle checks every hour and downloads in the background. Updates are verified with an
   EdDSA signature.
-- After an update, a small "What's New in Koru" card shows the new lines from
-  `RELEASE_NOTES.md` for 20 seconds, with a link to the release. ⌘T "What's New" shows it again.
+- A downloaded update installs when you quit. Koru never restarts on its own and shows no
+  dialog: a quiet "Restart to Update" line appears above the profiles (⌘T "Restart to Update").
+- After an update, a small "What's New in Koru" card at the bottom of the sidebar shows the
+  new lines from `RELEASE_NOTES.md` until you close it, with a link to the release. The
+  sidebar is where Koru tells you things; nothing covers the page. ⌘T "What's New" shows it again.
   The same lines are the body of each GitHub release.
 - Settings › Updates chooses **Stable** (tagged releases) or **Nightly** (every change on main).
 - Without an Apple Developer ID the app is signed ad-hoc; the release re-signs Sparkle the same
