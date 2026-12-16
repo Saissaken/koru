@@ -4,6 +4,7 @@
 - Pull requests open for more than two hours.
 - Pull requests with failing checks or merge conflicts.
 - Rows of the Now table in docs/BACKLOG.md that are Planned with no pull request.
+- How fast work ships: time from opening to merging each pull request in the last 7 days.
 
 Closes the issue when nothing is stuck. Needs GH_TOKEN and GITHUB_REPOSITORY.
 """
@@ -11,6 +12,7 @@ import datetime
 import json
 import os
 import re
+import statistics
 import subprocess
 
 REPO = os.environ["GITHUB_REPOSITORY"]
@@ -54,6 +56,22 @@ def report():
     return lines
 
 
+def speed():
+    """Opened → merged, in minutes, for pull requests merged in the last 7 days."""
+    now = datetime.datetime.now(datetime.timezone.utc)
+    parse = lambda s: datetime.datetime.fromisoformat(s.replace("Z", "+00:00"))
+    times = []
+    for pr in api("pulls?state=closed&sort=updated&direction=desc&per_page=100"):
+        if pr["merged_at"] and now - parse(pr["merged_at"]) < datetime.timedelta(days=7):
+            times.append((pr["number"], (parse(pr["merged_at"]) - parse(pr["created_at"])).total_seconds() / 60))
+    if not times:
+        return ""
+    minutes = [t for _, t in times]
+    slowest = sorted(times, key=lambda x: -x[1])[:5]
+    return (f"\n## Speed, last 7 days\n\n{len(times)} merged. Opened → merged: median {statistics.median(minutes):.0f} min, "
+            f"slowest " + ", ".join(f"#{n} {t:.0f} min" for n, t in slowest) + ".\n")
+
+
 def main():
     lines = report()
     issues = gh("issue", "list", "--repo", REPO, "--state", "all", "--search", f'"{TITLE}" in:title',
@@ -65,7 +83,7 @@ def main():
                             "--comment", "Nothing is stuck."], check=True)
         print("Nothing is stuck.")
         return
-    body = "Updated every day by the Stuck work workflow.\n\n" + "\n".join(lines) + "\n"
+    body = "Updated every day by the Stuck work workflow.\n\n" + "\n".join(lines) + "\n" + speed()
     print(body)
     if issue:
         subprocess.run(["gh", "issue", "edit", str(issue["number"]), "--repo", REPO, "--body", body], check=True)
