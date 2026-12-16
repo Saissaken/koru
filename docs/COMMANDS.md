@@ -89,8 +89,11 @@ app as `KORU_TOKEN`. Revoke one in Settings › Agents, or all with `agents.disc
   **Follow** and **Stop**.
 - **Follow** (`agents.follow`) shows the agent's tab and keeps showing it as it moves.
 - **Stop** (`agents.stop`) refuses every agent command until you **Resume**.
-- Agents work in the active profile, with your sign-ins. A dedicated agent profile is in the
-  [backlog](BACKLOG.md).
+- Agents work in the active profile, with your sign-ins, unless you give them a profile of their
+  own: Settings › Agents › **Agents work in**, or ⌘T **New Profile for Agents** /
+  **Agents Work in …** (`agents.profile`). There they have their own tabs, cookies and sign-ins,
+  and never see or touch yours. The profile keeps a ✦ in the profile switcher, and **Follow**
+  switches to it.
 
 ### Acting on pages
 
@@ -184,6 +187,7 @@ background too.
 | `agents.resume` | | Lets agents run again |
 | `agents.connect` | `client` | Connects `claudeDesktop`, `claudeCode` or `codex` |
 | `agents.disconnect` | | Revokes every agent and turns MCP off |
+| `agents.profile` | `profile` | Where agents work: a profile id or name, `new` or `active` |
 | `app.whatsNew` | | Shows this version's release notes |
 | `adblock.toggleForSite` | `site?`, `enabled?` | Blocks or allows ads on a site; default the current one |
 | `adblock.status` | | Lists, rule count, current site and allowed sites (agents) |
