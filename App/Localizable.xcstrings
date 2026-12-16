@@ -6272,6 +6272,15 @@
         }
       }
     },
+    "Check Document Now" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Check Grammar With Spelling" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Check Spelling While Typing" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
     "Check Watched Pages Now" : {
       "comment" : "A command's name in menus and the command bar.",
       "localizations" : {
@@ -9674,6 +9683,9 @@
           }
         }
       }
+    },
+    "Correct Spelling Automatically" : {
+      "comment" : "A command's name in menus and the command bar."
     },
     "Crash" : {
 
@@ -26304,6 +26316,9 @@
     "Show Sidebar" : {
 
     },
+    "Show Spelling and Grammar" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
     "Show in Finder" : {
       "localizations" : {
         "de" : {
@@ -27792,6 +27807,9 @@
       }
     },
     "Spaces, pinned tabs, favorites, history and sign-ins come over as they are. Nothing leaves your Mac." : {
+
+    },
+    "Spelling and Grammar" : {
 
     },
     "Split View" : {
