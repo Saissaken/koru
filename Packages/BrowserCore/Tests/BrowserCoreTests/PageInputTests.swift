@@ -83,7 +83,7 @@ import Testing
 
         #expect(throws: CommandError.self) { try PageAction(invocation(.pagePress, ["key": .string("nope")])) }
         #expect(throws: CommandError.missingArgument("key")) { try PageAction(CommandInvocation(.pagePress, ["key": .string(" ")])) }
-        #expect(throws: CommandError.self) { try PageAction(invocation(.pagePress, ["key": .string("Tab"), "ref": .string("x")])) }
+        #expect(throws: CommandError.self) { try PageAction(invocation(.pagePress, ["key": .string("Tab"), "ref": .string("f:e3")])) }
     }
 
     @Test func commandLineFillsTheKey() throws {
