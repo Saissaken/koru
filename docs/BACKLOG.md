@@ -219,6 +219,7 @@ together.
   `shortcuts.set`, `shortcuts.remove`, `shortcuts.reset`, `shortcuts.show`.
 - ⇧⌘C copies the page address with a "Link Copied" confirmation (`tabs.copyLink`).
 - Drag to reorder tabs, favorites and profiles, with trackpad feedback; favorites own their tab (`tabs.move`, `favorites.move`, `profiles.move`).
+- Arc interactions: drag the sidebar's edge to resize it (`sidebar.setWidth`); drop links, text or files on the sidebar to open them; ⌥-click a tab for split view.
 - Arc gestures: swipe sideways on the sidebar to switch profile, following the fingers (`profiles.next`, `profiles.previous`, ⌥⌘→ ⌥⌘←); drag a tab up into the favorites.
 - Site permissions: native prompts, remembered per site and profile, Settings › Websites,
   `permissions.list`, `permissions.set`, `permissions.reset`; web notifications while the tab is open.

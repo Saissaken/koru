@@ -13,6 +13,8 @@ struct TabRow: View {
     let select: () -> Void
     let close: () -> Void
     let toggleFavorite: () -> Void
+    /// ⌥-click: shows this tab beside the current one, like Arc. Nil for the current tab.
+    var openInSplit: (() -> Void)?
     @State private var hovering = false
 
     var body: some View {
@@ -51,7 +53,9 @@ struct TabRow: View {
                 .shadow(color: .black.opacity(isSelected ? 0.08 : 0), radius: 1, y: 0.5)
         )
         .contentShape(Rectangle())
-        .onTapGesture(perform: select)
+        .onTapGesture {
+            if NSEvent.modifierFlags.contains(.option), let openInSplit { openInSplit() } else { select() }
+        }
         .onHover { hovering = $0 }
         .contextMenu {
             Button("Copy Link") {
@@ -62,6 +66,9 @@ struct TabRow: View {
             .disabled(tab.url == nil)
             Button(isFavorite ? LocalizedStringKey("Remove from Favorites") : LocalizedStringKey("Add to Favorites"), action: toggleFavorite)
                 .disabled(tab.url == nil)
+            if let openInSplit {
+                Button("Open in Split View", action: openInSplit)
+            }
             Divider()
             Button("Close Tab", action: close)
         }

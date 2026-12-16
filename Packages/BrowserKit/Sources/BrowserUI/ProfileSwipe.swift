@@ -32,7 +32,8 @@ final class ProfileSwipe {
     /// Bumped by each swipe, so a finishing animation never clears a newer one.
     @ObservationIgnored private var generation = 0
 
-    static let width = Double(BrowserLayoutView.sidebarWidth)
+    /// The sidebar's width, which the layout keeps current: one profile is one width away.
+    @ObservationIgnored var width = Double(BrowserLayoutView.defaultSidebarWidth)
 
     /// Feeds one scroll event that started over the sidebar. True: it's the swipe's; don't scroll.
     func handle(_ event: NSEvent, model: BrowserModel) -> Bool {
@@ -59,7 +60,7 @@ final class ProfileSwipe {
         samples = []
         // Mouse wheels have no phases and never get here; private windows don't switch.
         swipe = SidebarSwipe(
-            width: Self.width,
+            width: width,
             hasPrevious: !model.isPrivate && model.profiles.neighbor(-1) != nil,
             hasNext: !model.isPrivate && model.profiles.neighbor(1) != nil
         )
@@ -116,7 +117,7 @@ final class ProfileSwipe {
         var still = Transaction()
         still.disablesAnimations = true
         withTransaction(still) {
-            offset += CGFloat(step) * BrowserLayoutView.sidebarWidth
+            offset += CGFloat(step * Int(width))
             preview = leaving
         }
         animate(.smooth(duration: 0.26), current) { self.offset = 0 }

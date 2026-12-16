@@ -18,6 +18,11 @@ Every feature is also a set of [commands](COMMANDS.md).
 - ⌘Q asks before quitting, with "Don't ask again" (Settings › General, `settings.confirmQuit`).
   Quitting from the Dock, at logout or for an update doesn't ask.
 - Two-finger swipe goes back and forward; Settings › General turns it off (`settings.swipeNavigation`).
+- Drag the sidebar's inner edge to make it wider or narrower (200 to 420 points); it stops
+  lightly at the default 240, and a double-click on the edge goes back to it (`sidebar.setWidth`).
+  The page follows on the same frame; the width is saved when you let go.
+- Drop links, text or files on the sidebar to open them in new tabs: a link opens its page, a file
+  opens in Koru, text is searched. The sidebar lights up while something is over it. Up to 10 at once.
 - Two fingers sideways on the sidebar switch to the next or previous profile, like Arc's spaces.
   The favorites and tabs follow the fingers with the other profile sliding in beside them; letting
   go past about a quarter of the width, or with a flick, switches, and less springs back. The
@@ -107,6 +112,7 @@ Every feature is also a set of [commands](COMMANDS.md).
 - ⌘\\ opens it with the tab you used last (or ⌘T → "Split View"). ⌥⌘\\ closes it. Click a side,
   or press ⌃⌘\\ (`split.focusOther`), to focus it. Drag the gap between them to resize
   (20–80 %). `split.swap` swaps the sides.
+- ⌥-click a tab in the sidebar (or right-click › Open in Split View) to show it beside the current one, like Arc.
 - Selecting another tab shows it alone; selecting either split tab brings the split back.
   Closing either tab ends the split.
 - Both visible tabs stay awake (no hibernation). The split is saved with the profile's tabs.

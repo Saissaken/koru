@@ -130,6 +130,9 @@ extension BrowserModel {
             settings.isSidebarVisible.toggle()
         case .sidebarSwitchSide:
             settings.sidebarPosition = settings.sidebarPosition == .leading ? .trailing : .leading
+        case .sidebarSetWidth:
+            settings.sidebarWidth = invocation.integer("width").map(Double.init) ?? BrowserSettings.defaultSidebarWidth
+            return CommandResult(String(localized: "Sidebar width: \(Int(settings.sidebarWidth)) points."))
         // Split view
         case .splitOpen:
             let other = try invocation.string("id").map(tabID)

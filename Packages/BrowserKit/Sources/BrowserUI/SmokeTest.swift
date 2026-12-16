@@ -165,18 +165,18 @@ enum SmokeTest {
         model.settings.sidebarPosition = .leading
         try await waitUntil("window buttons sit in a left sidebar") {
             guard let frame = controller.closeButtonFrame else { return false }
-            return frame.minX < BrowserLayoutView.sidebarWidth / 2
+            return frame.minX < BrowserLayoutView.defaultSidebarWidth / 2
         }
         try expect(controller.chrome.topRowHeight <= 40, "the sidebar's top row is no taller than the window buttons need")
         model.settings.sidebarPosition = .trailing
         try await waitUntil("window buttons move into a right sidebar") {
             guard let frame = controller.closeButtonFrame else { return false }
-            return frame.minX > window.frame.width - BrowserLayoutView.sidebarWidth
+            return frame.minX > window.frame.width - BrowserLayoutView.defaultSidebarWidth
         }
         window.setContentSize(NSSize(width: window.frame.width + 40, height: window.frame.height))
         try await waitUntil("they stay there after a resize") {
             guard let frame = controller.closeButtonFrame else { return false }
-            return frame.minX > window.frame.width - BrowserLayoutView.sidebarWidth
+            return frame.minX > window.frame.width - BrowserLayoutView.defaultSidebarWidth
         }
         model.settings.sidebarPosition = .leading
         try await model.run(CommandInvocation(.sidebarToggle))

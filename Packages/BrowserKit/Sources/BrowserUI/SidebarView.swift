@@ -26,9 +26,10 @@ struct SidebarView: View {
         }
         .padding(.horizontal, 8)
         .padding(.bottom, 8)
-        .frame(width: BrowserLayoutView.sidebarWidth)
+        .frame(maxWidth: .infinity)
         .frame(maxHeight: .infinity, alignment: .top)
         .coordinateSpace(.named(FavoritesDrop.space))
+        .opensDroppedItems(model)
         .overlay {
             FavoritesDropOverlay(
                 drop: favoritesDrop,
@@ -58,7 +59,7 @@ struct SidebarView: View {
             .offset(x: swipe.offset)
             if let preview = swipe.preview {
                 SidebarPreview(preview: preview)
-                    .offset(x: swipe.offset + CGFloat(preview.side) * BrowserLayoutView.sidebarWidth)
+                    .offset(x: swipe.offset + CGFloat(preview.side) * CGFloat(swipe.width))
             }
         }
         // Slides stay inside the sidebar; the 8 points of margin keep shadows whole.
@@ -91,6 +92,9 @@ struct SidebarView: View {
                             } else {
                                 model.addFavorite(tab.id)
                             }
+                        },
+                        openInSplit: tab.id == model.tabs.selectedID ? nil : {
+                            model.perform(CommandInvocation(.splitOpen, ["id": .string(tab.id.uuidString)]))
                         }
                     )
                     // Over the favorites, the row fades: the tile under the pointer is the tab now.

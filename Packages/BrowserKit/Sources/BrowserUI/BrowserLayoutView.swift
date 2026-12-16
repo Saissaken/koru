@@ -8,7 +8,8 @@ import WebKit
 /// Lays out sidebar and page. Pure AppKit so the web view is hosted directly, without SwiftUI in between.
 @MainActor
 final class BrowserLayoutView: NSView {
-    static let sidebarWidth: CGFloat = 240
+    /// The default width; the real one is `sidebarWidth`, which you can drag.
+    static let defaultSidebarWidth = CGFloat(BrowserSettings.defaultSidebarWidth)
     static let cardInset: CGFloat = 8
 
     var onChromeChange: (() -> Void)?
@@ -36,6 +37,13 @@ final class BrowserLayoutView: NSView {
     /// Two fingers sideways over the sidebar switch profiles.
     private let profileSwipe: ProfileSwipe
     private var scrollMonitor: Any?
+    /// The sidebar's edge, which you drag to resize it.
+    private let edgeHandle = SidebarEdgeHandle()
+    private var sidebarWidthConstraint: NSLayoutConstraint?
+    /// The width while the edge is being dragged; saved to Settings on release.
+    private var liveWidth: CGFloat?
+    /// The sidebar's width now: while dragging, or as saved.
+    var sidebarWidth: CGFloat { liveWidth ?? CGFloat(model.settings.sidebarWidth) }
     /// The scroll gesture in progress started over the sidebar.
     private var scrollingSidebar = false
     private let downloadsPanel: NSHostingView<DownloadsPanel>
@@ -82,7 +90,7 @@ final class BrowserLayoutView: NSView {
         peekBackground.alphaValue = 0
 
         // The sidebar is above the page so it can float over it when it peeks.
-        for view in [background, card, peekBackground, sidebar, downloadsPanel, toast, releaseNotesPanel, commandBar, confetti] as [NSView] {
+        for view in [background, card, peekBackground, sidebar, edgeHandle, downloadsPanel, toast, releaseNotesPanel, commandBar, confetti] as [NSView] {
             view.translatesAutoresizingMaskIntoConstraints = false
             addSubview(view)
         }
@@ -95,7 +103,9 @@ final class BrowserLayoutView: NSView {
             background.bottomAnchor.constraint(equalTo: bottomAnchor),
             sidebar.topAnchor.constraint(equalTo: topAnchor),
             sidebar.bottomAnchor.constraint(equalTo: bottomAnchor),
-            sidebar.widthAnchor.constraint(equalToConstant: Self.sidebarWidth),
+            edgeHandle.topAnchor.constraint(equalTo: topAnchor),
+            edgeHandle.bottomAnchor.constraint(equalTo: bottomAnchor),
+            edgeHandle.widthAnchor.constraint(equalToConstant: SidebarEdgeHandle.width),
             peekBackground.leadingAnchor.constraint(equalTo: sidebar.leadingAnchor, constant: 4),
             peekBackground.trailingAnchor.constraint(equalTo: sidebar.trailingAnchor, constant: -4),
             peekBackground.topAnchor.constraint(equalTo: sidebar.topAnchor, constant: 4),
@@ -118,6 +128,12 @@ final class BrowserLayoutView: NSView {
             toast.centerXAnchor.constraint(equalTo: card.centerXAnchor),
             toast.topAnchor.constraint(equalTo: card.topAnchor, constant: 14),
         ])
+        let widthConstraint = sidebar.widthAnchor.constraint(equalToConstant: Self.defaultSidebarWidth)
+        widthConstraint.isActive = true
+        sidebarWidthConstraint = widthConstraint
+        edgeHandle.onDrag = { [weak self] width in self?.dragEdge(to: width) }
+        edgeHandle.onEnd = { [weak self] in self?.endEdgeDrag() }
+        edgeHandle.onReset = { [weak self] in self?.model.perform(CommandInvocation(.sidebarSetWidth)) }
         track()
     }
 
@@ -147,6 +163,11 @@ final class BrowserLayoutView: NSView {
         let shown = visible || peeking
         let inset = visible ? Self.cardInset : 0
         let leading = settings.sidebarPosition == .leading
+        let width = sidebarWidth
+        sidebarWidthConstraint?.constant = width
+        profileSwipe.width = Double(width)
+        edgeHandle.isHidden = !visible
+        edgeHandle.leadingSide = leading
         // The window buttons move into the sidebar on either side, so no strip above the page.
         let top = inset
 
@@ -154,23 +175,27 @@ final class BrowserLayoutView: NSView {
             card.topAnchor.constraint(equalTo: topAnchor, constant: top),
             card.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -inset),
         ]
+        // The handle sits mostly on the sidebar's side, so the page keeps its edge.
+        let reach = SidebarEdgeHandle.width - SidebarEdgeHandle.overPage
         if leading {
             constraints += [
-                sidebar.leadingAnchor.constraint(equalTo: leadingAnchor, constant: shown ? 0 : -Self.sidebarWidth),
-                card.leadingAnchor.constraint(equalTo: leadingAnchor, constant: visible ? Self.sidebarWidth : 0),
+                sidebar.leadingAnchor.constraint(equalTo: leadingAnchor, constant: shown ? 0 : -width),
+                card.leadingAnchor.constraint(equalTo: leadingAnchor, constant: visible ? width : 0),
                 card.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -inset),
+                edgeHandle.leadingAnchor.constraint(equalTo: sidebar.trailingAnchor, constant: -reach),
             ]
         } else {
             constraints += [
-                sidebar.trailingAnchor.constraint(equalTo: trailingAnchor, constant: shown ? 0 : Self.sidebarWidth),
-                card.trailingAnchor.constraint(equalTo: trailingAnchor, constant: visible ? -Self.sidebarWidth : 0),
+                sidebar.trailingAnchor.constraint(equalTo: trailingAnchor, constant: shown ? 0 : width),
+                card.trailingAnchor.constraint(equalTo: trailingAnchor, constant: visible ? -width : 0),
                 card.leadingAnchor.constraint(equalTo: leadingAnchor, constant: inset),
+                edgeHandle.trailingAnchor.constraint(equalTo: sidebar.leadingAnchor, constant: reach),
             ]
         }
         layoutConstraints = constraints
         NSLayoutConstraint.activate(constraints)
 
-        if window != nil {
+        if window != nil, liveWidth == nil {
             NSAnimationContext.runAnimationGroup { context in
                 context.duration = 0.18
                 context.allowsImplicitAnimation = true
@@ -252,6 +277,28 @@ final class BrowserLayoutView: NSView {
         return scrollingSidebar && profileSwipe.handle(event, model: model)
     }
 
+    /// Follows the pointer while the sidebar's edge is dragged: the layout changes on this frame,
+    /// with no animation, and nothing is saved until the drag ends.
+    private func dragEdge(to proposed: CGFloat) {
+        let range = BrowserSettings.sidebarWidths
+        var width = min(max(proposed, CGFloat(range.lowerBound)), CGFloat(range.upperBound))
+        // A light detent at the default width, so it's easy to go back to.
+        let snapped = abs(width - Self.defaultSidebarWidth) <= 6
+        if snapped { width = Self.defaultSidebarWidth }
+        let wasSnapped = liveWidth == Self.defaultSidebarWidth
+        let atLimit = width == CGFloat(range.lowerBound) || width == CGFloat(range.upperBound)
+        if let liveWidth, (snapped && !wasSnapped) || (atLimit && liveWidth != width) { Haptics.tap(.alignment) }
+        liveWidth = width.rounded()
+        applyLayout(settings: model.settings)
+    }
+
+    private func endEdgeDrag() {
+        guard let width = liveWidth else { return }
+        liveWidth = nil
+        model.perform(CommandInvocation(.sidebarSetWidth, ["width": .integer(Int(width))]))
+        applyLayout(settings: model.settings)
+    }
+
     /// With the sidebar hidden, pushing the pointer to its edge shows it over the page, like Arc.
     /// It goes away once the pointer moves well past it.
     private func peekIfAtEdge(_ event: NSEvent) {
@@ -260,7 +307,7 @@ final class BrowserLayoutView: NSView {
         let fromEdge = model.settings.sidebarPosition == .leading ? x : bounds.width - x
         if !chrome.isSidebarPeeking, fromEdge <= 4 {
             setSidebarPeeking(true)
-        } else if chrome.isSidebarPeeking, fromEdge > Self.sidebarWidth + 24 {
+        } else if chrome.isSidebarPeeking, fromEdge > sidebarWidth + 24 {
             setSidebarPeeking(false)
         }
     }
