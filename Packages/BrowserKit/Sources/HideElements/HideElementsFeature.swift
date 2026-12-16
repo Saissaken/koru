@@ -24,6 +24,8 @@ public final class HideElementsFeature: BrowserFeature {
     private weak var host: (any FeatureHost)?
     private var hidden = HiddenElements()
     private var storeURL: URL?
+    /// The tab a picker is showing in, so switching tabs closes it instead of leaving it waiting.
+    private var pickingTab: UUID?
 
     private lazy var engine: String? = Bundle.module.url(forResource: "hide-elements", withExtension: "js")
         .flatMap { try? String(contentsOf: $0, encoding: .utf8) }
@@ -85,8 +87,12 @@ public final class HideElementsFeature: BrowserFeature {
             }
         } else {
             let hint = String(localized: "Click what to hide. ↑ picks the box around it. Esc cancels.")
-            // No timeout: the picker waits for the person. Nil when the page went away meanwhile.
-            guard let raw = await host.runInCurrentPage(call("pick", hint), in: Self.world) else { return CommandResult() }
+            // No timeout: the picker waits for the person, until Esc, a click, another tab or
+            // another page. Nil when the page went away meanwhile.
+            pickingTab = selectedTab
+            let raw = await host.runInCurrentPage(call("pick", hint), in: Self.world)
+            pickingTab = nil
+            guard let raw else { return CommandResult() }
             switch try HiddenElementAnswer(raw) {
             case .cancelled, .matched:
                 return CommandResult()
@@ -102,6 +108,17 @@ public final class HideElementsFeature: BrowserFeature {
         changed(site)
         host.showConfirmation(String(localized: "Hidden on This Site"), symbol: "eye.slash")
         return CommandResult(String(localized: "Hidden on \(site). Show it again from the lock, or with Show Hidden Elements."))
+    }
+
+    public func pagesDidChange(in profileID: Profile.ID) {
+        guard let pickingTab, selectedTab != pickingTab else { return }
+        self.pickingTab = nil
+        host?.runInEveryPage("globalThis.__koruHideElements?.cancel(); return true;", in: Self.world)
+    }
+
+    private var selectedTab: UUID? {
+        guard let host else { return nil }
+        return host.pages(in: host.activeProfileID).first(where: \.isSelected)?.id
     }
 
     /// `return await __koruHideElements.<name>(<argument>)`, with the argument as a JSON string literal.

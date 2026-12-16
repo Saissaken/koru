@@ -190,7 +190,11 @@ public final class BrowserWindowController: NSWindowController, NSWindowDelegate
     @objc public func zoomOutPage(_ sender: Any?) { run(.pageZoomOut) }
     @objc public func actualSizePage(_ sender: Any?) { run(.pageActualSize) }
     @objc public func toggleDarkModeForSite(_ sender: Any?) { run(.darkPagesToggleForSite) }
-    @objc public func hideElement(_ sender: Any?) { run(.pageHideElement) }
+    /// The page takes the keys first, so Esc and ↑ reach the picker even from the address field.
+    @objc public func hideElement(_ sender: Any?) {
+        if let webView = model.selectedPage?.webView { window?.makeFirstResponder(webView) }
+        run(.pageHideElement)
+    }
     @objc public func selectNextTab(_ sender: Any?) { run(.tabsNext) }
     @objc public func selectPreviousTab(_ sender: Any?) { run(.tabsPrevious) }
     @objc public func selectRecentTab(_ sender: Any?) { run(.tabsRecentNext) }

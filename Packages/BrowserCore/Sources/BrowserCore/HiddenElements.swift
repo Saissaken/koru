@@ -38,15 +38,37 @@ public struct HiddenElements: Codable, Equatable, Sendable {
         sites.removeValue(forKey: site)?.count ?? 0
     }
 
-    /// A selector trimmed, or an error when it can't be one rule of a style sheet: empty, too long,
-    /// or with a brace, `<` or a control character that could end the rule or the style element.
+    /// A selector trimmed, or an error when it can't be one rule of a style sheet on its own: empty,
+    /// too long, with a brace, `<`, a backslash, a comment or a control character, or with a
+    /// bracket, parenthesis or quote left open, which would swallow the rules after it.
     public static func validated(_ raw: String) throws -> String {
         let selector = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !selector.isEmpty else { throw CommandError.missingArgument("selector") }
-        guard selector.count <= maxSelectorLength,
-              !selector.unicodeScalars.contains(where: { "{}<".unicodeScalars.contains($0) || CharacterSet.controlCharacters.contains($0) })
+        guard selector.count <= maxSelectorLength, !selector.contains("/*"), !selector.contains("*/"),
+              !selector.unicodeScalars.contains(where: { "{}<\\".unicodeScalars.contains($0) || CharacterSet.controlCharacters.contains($0) }),
+              isBalanced(selector)
         else { throw CommandError.invalidValue("selector", String(selector.prefix(80))) }
         return selector
+    }
+
+    /// Every `[` and `(` closed in order, and every quote closed, outside quotes.
+    private static func isBalanced(_ selector: String) -> Bool {
+        var open: [Character] = []
+        var quote: Character?
+        for character in selector {
+            if let current = quote {
+                if character == current { quote = nil }
+                continue
+            }
+            switch character {
+            case "\"", "'": quote = character
+            case "[", "(": open.append(character)
+            case "]": if open.popLast() != "[" { return false }
+            case ")": if open.popLast() != "(" { return false }
+            default: break
+            }
+        }
+        return open.isEmpty && quote == nil
     }
 
     /// `var koruHiddenElements = {"a.org":["#ad"]};`, for the feature script that runs before its engine.

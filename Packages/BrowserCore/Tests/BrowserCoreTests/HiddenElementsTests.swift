@@ -39,11 +39,12 @@ import Testing
     }
 
     @Test func refusesSelectorsThatCouldBreakTheStyleSheet() {
-        for bad in ["", "   ", "a { color: red }", "#x}", "</style><script>", "a\nb", String(repeating: "a", count: HiddenElements.maxSelectorLength + 1)] {
+        for bad in ["", "   ", "a { color: red }", "#x}", "</style><script>", "a\nb", "#a /*", "#a */", "a[title=\"x", "a[title='x']:not(.b", "a)", "a\\{", String(repeating: "a", count: HiddenElements.maxSelectorLength + 1)] {
             #expect(throws: CommandError.self) { try HiddenElements.validated(bad) }
         }
         #expect(try HiddenElements.validated("body > main > div.promo:nth-of-type(2)") == "body > main > div.promo:nth-of-type(2)")
         #expect(try HiddenElements.validated("[data-testid=\"sheet\"]") == "[data-testid=\"sheet\"]")
+        #expect(try HiddenElements.validated("a[title=\"(x]\"]:not([href])") == "a[title=\"(x]\"]:not([href])")
     }
 
     @Test func scriptAndUpdatesAreJSON() throws {

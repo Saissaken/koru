@@ -17,7 +17,8 @@
 
   const css = () => (hidden[site] || []).map((s) => s + ' { display: none !important; }').join('\n');
 
-  // One rule per selector, so a selector the page's CSS engine rejects only drops itself.
+  // One rule per selector. Koru only keeps selectors that can't run into the next rule
+  // (HiddenElements.validated), so one the page's CSS engine rejects only drops itself.
   const apply = () => {
     const text = css();
     if (!text) {
@@ -192,5 +193,5 @@
     if (site && site in changes) apply();
   };
 
-  Object.defineProperty(globalThis, '__koruHideElements', { value: Object.freeze({ pick, hideNow, check, update }) });
+  Object.defineProperty(globalThis, '__koruHideElements', { value: Object.freeze({ pick, cancel: () => cancelPicker?.(), hideNow, check, update }) });
 })();
