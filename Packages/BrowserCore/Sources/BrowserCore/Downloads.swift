@@ -153,8 +153,22 @@ public struct DownloadList: Hashable, Codable, Sendable {
     }
 
     /// Removes the downloads that ended from the list. Files stay where they are.
-    public mutating func clearEnded() {
+    /// Returns what it removed, so `restore(_:)` can put it back for Undo.
+    @discardableResult
+    public mutating func clearEnded() -> ClearedDownloads {
+        let removed = items.enumerated().filter { !$0.element.isActive }.map { ClearedDownloads.Entry(index: $0.offset, item: $0.element) }
         items.removeAll { !$0.isActive }
+        return ClearedDownloads(entries: removed, keptCount: items.count)
+    }
+
+    /// Puts cleared downloads back where they were. Downloads that started since stay first, as they are newer.
+    /// Entries already in the list are skipped, so undoing twice changes nothing.
+    public mutating func restore(_ cleared: ClearedDownloads) {
+        let listed = Set(items.map(\.id))
+        let added = max(items.count - cleared.keptCount, 0)
+        for entry in cleared.entries.sorted(by: { $0.index < $1.index }) where !listed.contains(entry.item.id) {
+            items.insert(entry.item, at: min(entry.index + added, items.count))
+        }
     }
 
     /// After a relaunch nothing is still running: what was in progress was interrupted.
@@ -199,6 +213,25 @@ public struct DownloadLocation: Codable, Sendable, Equatable {
         while clean.count > 1, clean.hasSuffix("/") { clean.removeLast() }
         return clean.isEmpty ? nil : clean
     }
+}
+
+/// Downloads that `DownloadList.clearEnded()` removed, with their places, for Undo.
+public struct ClearedDownloads: Equatable, Sendable {
+    public struct Entry: Equatable, Sendable {
+        public var index: Int
+        public var item: Download
+    }
+
+    public var entries: [Entry]
+    /// How many downloads were still in the list after clearing: new ones push the old places down.
+    public var keptCount: Int
+
+    public init(entries: [Entry], keptCount: Int = 0) {
+        self.entries = entries
+        self.keptCount = keptCount
+    }
+
+    public var isEmpty: Bool { entries.isEmpty }
 }
 
 /// Safe, unique file names in the Downloads folder.

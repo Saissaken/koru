@@ -50,6 +50,36 @@ import Testing
         #expect(list.items.map(\.id) == [running.id])
     }
 
+    @Test func undoClearPutsDownloadsBackInPlace() {
+        var list = DownloadList()
+        let old = Download(fileName: "old.pdf")
+        let running = Download(fileName: "running.pdf")
+        let recent = Download(fileName: "recent.pdf")
+        for item in [old, running, recent] { list.add(item) }
+        list.finish(old.id)
+        list.finish(recent.id)
+        #expect(list.items.map(\.fileName) == ["recent.pdf", "running.pdf", "old.pdf"])
+
+        let cleared = list.clearEnded()
+        #expect(cleared.entries.map(\.item.fileName) == ["recent.pdf", "old.pdf"])
+        #expect(list.items.map(\.fileName) == ["running.pdf"])
+
+        // A download that started after clearing stays on top.
+        list.add(Download(fileName: "new.zip"))
+        list.restore(cleared)
+        #expect(list.items.map(\.fileName) == ["new.zip", "recent.pdf", "running.pdf", "old.pdf"])
+
+        // Undoing twice adds nothing.
+        list.restore(cleared)
+        #expect(list.items.count == 4)
+    }
+
+    @Test func clearingNothingHasNothingToUndo() {
+        var list = DownloadList()
+        list.add(Download(fileName: "running.pdf"))
+        #expect(list.clearEnded().isEmpty)
+    }
+
     @Test func relaunchMarksRunningAsInterrupted() {
         var list = DownloadList()
         let running = Download(fileName: "big.dmg")

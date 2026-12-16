@@ -161,6 +161,11 @@ extension BrowserModel {
             let position = try position(invocation)
             guard profiles.profiles.indices.contains(position) else { throw CommandError.unavailable("There is no profile \(position + 1).") }
             switchProfile(position: position)
+        case .profilesNext, .profilesPrevious:
+            let step = invocation.id == .profilesNext ? 1 : -1
+            guard switchProfile(step: step) else {
+                throw CommandError.unavailable(step > 0 ? "This is the last profile." : "This is the first profile.")
+            }
         // Sites that always open in a profile
         case .sitesSetProfile, .sitesClearProfile, .sitesList:
             return try runSiteRuleCommand(invocation)
@@ -263,6 +268,10 @@ extension BrowserModel {
         case .screenshotCapture, .screenshotCopyPage:
             let id = try invocation.string("id").map(tabID) ?? requireSelected()
             return try await runScreenshot(invocation, in: session, tab: id, canPick: invocation.string("id") == nil)
+        // Undo
+        case .toastUndo:
+            try undoFromToast()
+        // Watched pages
         case .watchAdd, .watchList, .watchRemove, .watchCheck:
             return try await runPageWatch(invocation, from: source)
         // Keyboard shortcuts

@@ -133,11 +133,17 @@ public final class DownloadManager: NSObject {
         return true
     }
 
-    public func clearEnded() {
-        list.clearEnded()
+    /// Clears ended downloads from the list and returns them, for Undo.
+    @discardableResult
+    public func clearEnded() -> ClearedDownloads {
+        let cleared = list.clearEnded()
         resumeData = resumeData.filter { list.item($0.key) != nil }
         unattended = unattended.filter { list.item($0) != nil }
+        return cleared
     }
+
+    /// Puts cleared downloads back in the list (Undo).
+    public func restore(_ cleared: ClearedDownloads) { list.restore(cleared) }
 
     private func id(of download: WKDownload) -> Download.ID? { running[ObjectIdentifier(download)]?.id }
 

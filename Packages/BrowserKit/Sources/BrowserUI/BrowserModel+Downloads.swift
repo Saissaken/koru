@@ -72,7 +72,16 @@ extension BrowserModel {
             guard item.isActive else { throw CommandError.unavailable("\(item.fileName) isn't downloading.") }
             downloadManager.cancel(item.id)
         case .downloadsClear:
-            downloadManager.clearEnded()
+            // No "Are you sure?": it happens at once, and the toast's Undo puts the list back.
+            let cleared = downloadManager.clearEnded()
+            if showPanel, !cleared.isEmpty {
+                let count = cleared.entries.count
+                showUndoToast(count == 1 ? String(localized: "Download Cleared") : String(localized: "\(count) Downloads Cleared"),
+                              symbol: "trash", actionName: String(localized: "Clear Downloads")) { [weak self] in
+                    self?.downloadManager.restore(cleared)
+                    self?.isShowingDownloads = true
+                }
+            }
         case .downloadsResume:
             let item = try download(invocation.string("id"))
             guard item.canResume else { throw CommandError.unavailable("\(item.fileName) isn't stopped.") }

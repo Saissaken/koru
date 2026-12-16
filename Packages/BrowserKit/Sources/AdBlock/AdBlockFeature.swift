@@ -140,7 +140,7 @@ public final class AdBlockFeature: BrowserFeature {
 
     /// Looks up the rules compiled last time, if they were compiled for the same allowed sites.
     private func restoreCompiled() async -> Bool {
-        guard !state.identifiers.isEmpty, state.allowedSites == sites.allowed else { return false }
+        guard !state.identifiers.isEmpty, state.allowedSites == sites.allowed, state.converterVersion == FilterListConverter.version else { return false }
         var lists: [WKContentRuleList] = []
         for identifier in state.identifiers {
             guard let list = await Self.lookUp(identifier) else { return false }
@@ -219,6 +219,7 @@ public final class AdBlockFeature: BrowserFeature {
         compiled = lists.map(\.1)
         state.identifiers = identifiers
         state.allowedSites = sites.allowed
+        state.converterVersion = FilterListConverter.version
         state.ruleCount = blocking.count
         state.phase = lists.isEmpty ? .failed : .ready
         if lists.isEmpty { state.error = "WebKit couldn't compile the filter lists." } else { state.error = nil }
@@ -439,8 +440,10 @@ extension AdBlockFeature {
         var ruleCount = 0
         var downloadedAt: Date?
         var error: String?
+        /// `FilterListConverter.version` the lists were converted with; a new one converts them again.
+        var converterVersion = 0
 
-        enum CodingKeys: String, CodingKey { case identifiers, allowedSites, ruleCount, downloadedAt }
+        enum CodingKeys: String, CodingKey { case identifiers, allowedSites, ruleCount, downloadedAt, converterVersion }
 
         init() {}
 
@@ -450,6 +453,7 @@ extension AdBlockFeature {
             allowedSites = try c.decodeIfPresent([String].self, forKey: .allowedSites) ?? []
             ruleCount = try c.decodeIfPresent(Int.self, forKey: .ruleCount) ?? 0
             downloadedAt = try c.decodeIfPresent(Date.self, forKey: .downloadedAt)
+            converterVersion = try c.decodeIfPresent(Int.self, forKey: .converterVersion) ?? 0
         }
 
         func encode(to encoder: any Encoder) throws {
@@ -458,6 +462,7 @@ extension AdBlockFeature {
             try c.encode(allowedSites, forKey: .allowedSites)
             try c.encode(ruleCount, forKey: .ruleCount)
             try c.encodeIfPresent(downloadedAt, forKey: .downloadedAt)
+            try c.encode(converterVersion, forKey: .converterVersion)
         }
     }
 

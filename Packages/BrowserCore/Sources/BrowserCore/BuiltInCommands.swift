@@ -51,6 +51,8 @@ extension CommandID {
     public static let profilesImport: CommandID = "profiles.import"
     public static let profilesSwitchPosition: CommandID = "profiles.switchPosition"
     public static let profilesMove: CommandID = "profiles.move"
+    public static let profilesNext: CommandID = "profiles.next"
+    public static let profilesPrevious: CommandID = "profiles.previous"
     // Sites that always open in a profile
     public static let sitesSetProfile: CommandID = "sites.setProfile"
     public static let sitesClearProfile: CommandID = "sites.clearProfile"
@@ -135,6 +137,8 @@ extension CommandID {
     public static let downloadsResume: CommandID = "downloads.resume"
     public static let settingsDownloadFolder: CommandID = "settings.downloadFolder"
     public static let settingsAskWhereToSave: CommandID = "settings.askWhereToSave"
+    // Undo
+    public static let toastUndo: CommandID = "toast.undo"
     // Watched pages
     public static let watchAdd: CommandID = "watch.add"
     public static let watchList: CommandID = "watch.list"
@@ -279,6 +283,10 @@ extension CommandCatalog {
               keywords: ["reorder", "drag", "order"],
               arguments: [.init("profile", summary: "The profile id or name."), .init("index", .integer, summary: "The new position, from 0.")],
               symbol: "arrow.left.arrow.right", showsInCommandBar: false),
+        .init(.profilesNext, title: "Next Profile", summary: "Switches to the profile after the active one (⌥⌘→). In the sidebar, swipe left with two fingers.",
+              keywords: ["space", "swipe", "right"], symbol: "chevron.right", availableToAgents: false),
+        .init(.profilesPrevious, title: "Previous Profile", summary: "Switches to the profile before the active one (⌥⌘←). In the sidebar, swipe right with two fingers.",
+              keywords: ["space", "swipe", "left"], symbol: "chevron.left", availableToAgents: false),
         // Sites that always open in a profile
         .init(.sitesSetProfile, title: "Always Open Site in Profile",
               summary: "Makes a site, and its subdomains, always open in a profile, from links, typed addresses and other apps. Default: the current site.",
@@ -546,6 +554,9 @@ extension CommandCatalog {
               keywords: ["downloads", "save as", "ask", "location", "destination"],
               arguments: [.init("enabled", .boolean, required: false, summary: "On or off. Default: the opposite of now.")],
               symbol: "questionmark.folder", availableToAgents: false),
+        // Undo
+        .init(.toastUndo, title: "Undo", summary: "Puts back what was just cleared or closed, while its Undo toast shows. ⌘Z works longer.",
+              keywords: ["undo", "restore", "back", "revert"], symbol: "arrow.uturn.backward", availableToAgents: false),
         // Watched pages
         .init(.watchAdd, title: "Watch This Page for Changes",
               summary: "Checks a page in the background and sends a notification when your condition is met, like \"price below 80\" or \"back in stock\", or when it changes at all. In the command bar, type \"watch\" and the condition.",
