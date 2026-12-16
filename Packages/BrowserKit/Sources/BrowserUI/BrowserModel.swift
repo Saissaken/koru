@@ -97,6 +97,8 @@ public final class BrowserModel {
     public internal(set) var pageBadges: [Tab.ID: [String: PageBadge]] = [:]
     /// The chosen download folder while Koru holds its security-scoped access.
     @ObservationIgnored var downloadFolderAccess: URL?
+    /// Pages checked in the background for a condition (`watch.*`).
+    @ObservationIgnored let pageWatcher: PageWatcher
     /// Downloads started in a private window: listed until Koru quits, never written to Downloads.json.
     @ObservationIgnored var privateDownloads: Set<Download.ID> = []
 
@@ -133,6 +135,7 @@ public final class BrowserModel {
         shortcuts = shortcutsStore.load() ?? Shortcuts()
         sharedSignInsStore = JSONFileStore(url: storageDirectory.appendingPathComponent("SharedSignIns.json"))
         sharedSignIns = sharedSignInsStore.load() ?? SharedSignIns()
+        pageWatcher = PageWatcher(directory: storageDirectory)
         let loaded = profilesStore.load()
         profiles = loaded ?? ProfileList()
         if loaded == nil {
@@ -148,6 +151,7 @@ public final class BrowserModel {
         WebNotificationCenter.shared.onClick = { [weak self] profile, tab, id in
             self?.openNotification(profile: profile, tab: tab, id: id)
         }
+        connectPageWatcher()
     }
 
     // MARK: Features
@@ -194,8 +198,8 @@ public final class BrowserModel {
         let active = profiles.activeID
         let agents = profiles.agentWorkspaceID
         for (id, session) in sessions {
-            let agentTab = id == agents ? agent.focus.map { Set([$0]) } ?? [] : []
-            await session.hibernateIdleTabs(after: minutes, keepSelected: id == active, protecting: agentTab, now: now)
+            let agentTabs = id == agents ? agent.focusedTabs : []
+            await session.hibernateIdleTabs(after: minutes, keepSelected: id == active, protecting: agentTabs, now: now)
         }
     }
 
@@ -460,6 +464,12 @@ public final class BrowserModel {
     }
 
     public func suggestions(for text: String) -> [CommandSuggestion] {
+        let found = searchSuggestions(for: text)
+        guard let watch = typedWatchSuggestion(for: text) else { return found }
+        return [watch] + found
+    }
+
+    private func searchSuggestions(for text: String) -> [CommandSuggestion] {
         let tabList = tabs
         // Nothing typed lists recent tabs: nothing to fold.
         if text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
