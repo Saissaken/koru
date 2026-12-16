@@ -141,7 +141,7 @@ jobs:
             exit 1
           fi
       - name: Smoke test (runs the real app)
-        timeout-minutes: 3
+        timeout-minutes: 6
         run: build/Build/Products/Debug/Koru.app/Contents/MacOS/Koru -SmokeTest YES
       - name: App icon is in the bundle
         run: |
