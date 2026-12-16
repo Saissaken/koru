@@ -1,0 +1,1 @@
+- Improved: Typing in the command bar (⌘T) is about five times faster with many tabs open.
