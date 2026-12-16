@@ -7,19 +7,29 @@ struct CommandBarOverlay: View {
     let model: BrowserModel
 
     var body: some View {
-        if let state = model.commandBar {
-            GeometryReader { proxy in
-                ZStack(alignment: .top) {
+        GeometryReader { proxy in
+            // Two separate views so each one's transition runs: the catcher fades, the bar rises.
+            ZStack(alignment: .top) {
+                if model.commandBar != nil {
                     Color.black.opacity(0.001)
                         .contentShape(Rectangle())
                         .onTapGesture { model.dismissCommandBar() }
-                    CommandBarView(model: model, state: state)
-                        .padding(.top, max(60, proxy.size.height * 0.18))
+                        .accessibilityHidden(true)
+                        .transition(.opacity)
                 }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                if let state = model.commandBar {
+                    CommandBarView(model: model, state: state)
+                        .frame(maxWidth: 620)
+                        .padding(.horizontal, 24)
+                        .padding(.top, max(60, proxy.size.height * 0.18))
+                        // It rises a little out of the page and settles; closing reverses it.
+                        .transition(Motion.reducesMotion ? .opacity
+                            : .scale(scale: 0.96, anchor: .top).combined(with: .offset(y: -6)).combined(with: .opacity))
+                }
             }
-            .transition(.opacity)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         }
+        .motion(Motion.panel, value: model.commandBar != nil)
     }
 }
 
@@ -29,6 +39,7 @@ struct CommandBarView: View {
     @State private var text = ""
     @State private var selection = 0
     @FocusState private var focused: Bool
+    @Namespace private var highlight
 
     private var suggestions: [CommandSuggestion] { model.suggestions(for: text) }
 
@@ -58,15 +69,18 @@ struct CommandBarView: View {
                 VStack(spacing: 2) {
                     ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
                         SuggestionRow(suggestion: item, searchEngine: model.settings.searchEngine.name, isSelected: index == selection,
-                                      shortcut: model.shortcutSymbols(for: item))
+                                      shortcut: model.shortcutSymbols(for: item), highlight: highlight)
                             .onTapGesture { model.perform(item) }
                             .onHover { if $0 { selection = index } }
+                            .accessibilityAction(.default) { model.perform(item) }
                     }
                 }
                 .padding(8)
+                // The highlight glides between rows as the arrows move it.
+                .motion(Motion.quick, value: selection)
             }
         }
-        .frame(width: 620)
+        .motion(Motion.quick, value: items.count)
         .floatingGlass(in: RoundedRectangle(cornerRadius: CornerRadius.floatingPanel, style: .continuous))
         .onAppear {
             text = state.initialText
@@ -83,6 +97,19 @@ struct CommandBarView: View {
             selection = 0
             model.commandBarTextChanged(new)
         }
+        .onChange(of: selection) { _, index in announce(items, index) }
+        .accessibilityElement(children: .contain)
+        .accessibilityAddTraits(.isModal)
+        .accessibilityLabel("Command Bar")
+    }
+
+    /// VoiceOver stays in the field while the arrows move: say which row is now selected.
+    private func announce(_ items: [CommandSuggestion], _ index: Int) {
+        guard items.indices.contains(index), NSWorkspace.shared.isVoiceOverEnabled else { return }
+        let row = SuggestionRow(suggestion: items[index], searchEngine: model.settings.searchEngine.name, isSelected: true,
+                                shortcut: nil, highlight: highlight)
+        NSAccessibility.post(element: NSApp as Any, notification: .announcementRequested,
+                             userInfo: [.announcement: row.spokenText, .priority: NSAccessibilityPriorityLevel.high.rawValue])
     }
 
     private func move(_ step: Int, in items: [CommandSuggestion]) {
@@ -102,6 +129,10 @@ private struct SuggestionRow: View {
     let isSelected: Bool
     /// The command's first key, like ⇧⌘T, shown at all times so people learn it.
     let shortcut: String?
+    let highlight: Namespace.ID
+
+    /// What VoiceOver reads for the row: its title, where it goes, and what Return does.
+    var spokenText: String { [title, subtitle, hint].compactMap { $0 }.joined(separator: ", ") }
 
     var body: some View {
         HStack(spacing: 10) {
@@ -129,8 +160,18 @@ private struct SuggestionRow: View {
         .font(.system(size: 14))
         .padding(.horizontal, 10)
         .frame(height: subtitle == nil ? 34 : 42)
-        .background(RoundedRectangle(cornerRadius: CornerRadius.row, style: .continuous).fill(.primary.opacity(isSelected ? 0.1 : 0)))
+        .background {
+            if isSelected {
+                RoundedRectangle(cornerRadius: CornerRadius.row, style: .continuous)
+                    .fill(.primary.opacity(0.1))
+                    .modifier(ContrastEdge())
+                    .matchedGeometryEffect(id: "selectedSuggestion", in: highlight)
+            }
+        }
         .contentShape(Rectangle())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(spokenText)
+        .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
     }
 
     private var symbol: String {
@@ -169,6 +210,19 @@ private struct SuggestionRow: View {
         case .switchToTab: String(localized: "Switch to Tab")
         case .history: String(localized: "Open")
         case .command: String(localized: "Run")
+        }
+    }
+}
+
+/// An edge on the selected row when Increase Contrast is on, so selection never rests on a faint fill.
+private struct ContrastEdge: ViewModifier {
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    func body(content: Content) -> some View {
+        content.overlay {
+            if contrast == .increased {
+                RoundedRectangle(cornerRadius: CornerRadius.row, style: .continuous).strokeBorder(.primary.opacity(0.45))
+            }
         }
     }
 }

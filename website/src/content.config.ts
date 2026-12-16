@@ -15,7 +15,7 @@ const journal = defineCollection({
     author: z.string().default('The Koru team'),
     tags: z.array(z.string()).default([]),
     draft: z.boolean().default(false),
-    compare: z.enum(['arc', 'zen', 'safari', 'dia', 'chrome']).optional(),
+    compare: z.enum(['arc', 'zen', 'safari', 'dia', 'chrome', 'orion', 'firefox', 'brave', 'vivaldi', 'helium']).optional(),
     faq: z.array(z.object({ q: z.string(), a: z.string() })).default([]),
   }),
 });

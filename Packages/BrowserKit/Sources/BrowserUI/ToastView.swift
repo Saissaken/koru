@@ -6,7 +6,6 @@ import SwiftUI
 /// After clearing or closing something it carries an Undo button for a few seconds.
 struct ToastView: View {
     let model: BrowserModel
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         ZStack {
@@ -25,13 +24,13 @@ struct ToastView: View {
                 .padding(.horizontal, 14)
                 .padding(.vertical, 8)
                 .floatingGlass(in: Capsule(), interactive: toast.actionTitle != nil)
-                .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.9)))
+                .transition(.card(from: .top))
                 .id(toast.id)
             }
         }
         .padding(4)
         // The same spring as the rest of Koru's cards; a plain fade with Reduce Motion on.
-        .animation(reduceMotion ? .easeInOut(duration: 0.15) : .spring(duration: 0.3, bounce: 0.16), value: model.toast)
+        .motion(Motion.standard, value: model.toast)
     }
 }
 

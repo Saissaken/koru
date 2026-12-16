@@ -42,6 +42,10 @@ public final class BrowserApplication: NSObject, NSApplicationDelegate {
         #endif
         let model = BrowserModel(storageDirectory: storage, features: features, downloadsFolder: downloadsFolder)
         self.model = model
+        #if DEBUG
+        // Test and benchmark runs start from a clean install, but not in the welcome tour.
+        if SmokeTest.isRequested && !UXScreenshots.isRequested { model.settings.hasCompletedOnboarding = true }
+        #endif
         remoteAgentServer = RemoteAgentServer(model: model)
         NSApp.mainMenu = MainMenu.make(appName: Self.appName)
         MainMenu.apply(model.shortcuts, to: NSApp.mainMenu)
@@ -59,6 +63,7 @@ public final class BrowserApplication: NSObject, NSApplicationDelegate {
         self.agentServer = agentServer
         #if DEBUG
         if PerformanceRun.isRequested { PerformanceRun.run(model: model); return }
+        if UXScreenshots.isRequested { UXScreenshots.run(model: model); return }
         if SmokeTest.isRequested { SmokeTest.run(model: model, agentServer: agentServer); return }
         #endif
         startUpdater(model: model)
