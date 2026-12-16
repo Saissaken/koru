@@ -5,12 +5,10 @@
 //   npm run build && npm run check:layout
 //   SHOTS=shots npm run check:layout   # also saves a screenshot of each page at each size
 import { chromium } from 'playwright';
-import { createServer } from 'node:http';
-import { readFile, readdir, mkdir } from 'node:fs/promises';
-import { extname, join, relative } from 'node:path';
+import { readdir, mkdir } from 'node:fs/promises';
+import { join, relative } from 'node:path';
+import { serve, DIST, BASE } from './serve.mjs';
 
-const DIST = new URL('../dist/', import.meta.url).pathname;
-const BASE = '/koru';
 const SHOTS = process.env.SHOTS;
 const VIEWPORTS = [
   { name: 'iphone', width: 393, height: 852, isMobile: true, hasTouch: true, deviceScaleFactor: 1 },
@@ -18,25 +16,6 @@ const VIEWPORTS = [
   { name: 'macbook', width: 1440, height: 900, deviceScaleFactor: 1 },
   { name: 'desktop', width: 1920, height: 1080, deviceScaleFactor: 1 },
 ];
-
-const types = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml',
-  '.png': 'image/png', '.json': 'application/json', '.xml': 'application/xml', '.txt': 'text/plain', '.woff2': 'font/woff2' };
-
-function serve(port = 0) {
-  const server = createServer(async (req, res) => {
-    let path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
-    if (!path.startsWith(BASE)) { res.writeHead(404).end(); return; }
-    path = path.slice(BASE.length) || '/';
-    if (path.endsWith('/')) path += 'index.html';
-    try {
-      const body = await readFile(join(DIST, path));
-      res.writeHead(200, { 'content-type': types[extname(path)] ?? 'application/octet-stream' }).end(body);
-    } catch {
-      res.writeHead(404).end('not found');
-    }
-  });
-  return new Promise((resolve) => server.listen(port, '127.0.0.1', () => resolve(server)));
-}
 
 async function pages(dir = DIST) {
   const out = [];

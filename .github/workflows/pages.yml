@@ -69,6 +69,9 @@ jobs:
         run: |
           npx playwright install --with-deps chromium
           npm run check:layout
+      - name: Lighthouse (phone and desktop; floors in scripts/lighthouse.mjs)
+        working-directory: website
+        run: npm run check:lighthouse
       - uses: actions/upload-pages-artifact@v3
         if: ${{ github.event_name != 'pull_request' }}
         with:
