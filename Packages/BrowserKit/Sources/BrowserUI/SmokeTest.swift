@@ -26,6 +26,7 @@ enum SmokeTest {
                 try await checkPageTools(model: model)
                 try await checkFindAndPDF(model: model)
                 try await checkPrivate(model: model)
+                try await checkHTTPSUpgrade(model: model)
                 try await checkWebCompatibility(model: model)
                 say("SMOKE OK")
                 exit(0)
@@ -279,6 +280,21 @@ enum SmokeTest {
     }
 
     /// Two tabs side by side: opened from ⌘T, swapped, focused, kept awake and closed.
+    /// An http:// address loads over HTTPS when the site has it; the setting turns that off.
+    private static func checkHTTPSUpgrade(model: BrowserModel) async throws {
+        try expect(model.settings.upgradesToHTTPS, "HTTPS first is on by default")
+        try await model.run(CommandInvocation(.tabsOpen, ["text": .string("http://example.com/"), "newTab": .boolean(true)]))
+        guard let tab = model.tabs.selectedID else { return try expect(false, "a tab for the HTTPS check") }
+        let page = model.page(for: tab)
+        try await waitUntil("http://example.com loads") { page.state.title == "Example Domain" && !page.state.isLoading }
+        try expect(page.state.url?.scheme == "https", "http://example.com is upgraded to HTTPS (\(page.state.url?.absoluteString ?? "nil"))")
+        try await model.run(CommandInvocation(.settingsHTTPSUpgrade, ["enabled": .boolean(false)]))
+        try expect(!model.settings.upgradesToHTTPS, "settings.httpsUpgrade turns it off")
+        try await model.run(CommandInvocation(.settingsHTTPSUpgrade))
+        try expect(model.settings.upgradesToHTTPS, "running it again turns it back on")
+        model.close(tab)
+    }
+
     /// Site permissions through their commands, and web notifications in a real page.
     private static func checkPermissions(model: BrowserModel) async throws {
         WebNotificationCenter.shared.deliversToSystem = false

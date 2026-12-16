@@ -18,6 +18,7 @@ public final class BrowserModel {
             try? settingsStore.save(settings)
             if settings.features != oldValue.features { applyFeatures() }
             WebEngine.userAgentRules = settings.userAgents
+            WebEngine.upgradesToHTTPS = settings.upgradesToHTTPS
         }
     }
     /// Every optional feature the app was built with, on or off.
@@ -70,6 +71,7 @@ public final class BrowserModel {
         let loadedSettings = settingsStore.load() ?? BrowserSettings()
         settings = loadedSettings
         WebEngine.userAgentRules = loadedSettings.userAgents
+        WebEngine.upgradesToHTTPS = loadedSettings.upgradesToHTTPS
 
         agentAccessStore = JSONFileStore(url: storageDirectory.appendingPathComponent("Agents.json"))
         agentAccess = agentAccessStore.load() ?? AgentAccess()

@@ -178,6 +178,7 @@ background too.
 | `settings.hibernation` | `minutes` | Minutes before tabs sleep: 0, 5, 15, 30, 60 |
 | `settings.confirmQuit` | `enabled?` | Whether ⌘Q asks before quitting; toggles without `enabled` |
 | `settings.swipeNavigation` | `enabled?` | Whether a two-finger swipe goes back and forward; toggles without `enabled` |
+| `settings.httpsUpgrade` | `enabled?` | Tries `http://` addresses over HTTPS first, falling back to HTTP (you only) |
 | `features.list` | | Optional features and their state (agents) |
 | `features.toggle` | `feature`, `enabled?` | Turns a feature on or off |
 | `updates.check` | | Checks for updates |

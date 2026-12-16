@@ -10,8 +10,8 @@ Check a line in the PR that finishes it.
 - [x] History in ⌘T (`history.search`, `history.clear`)
 - [ ] History view and clearing by time range
 - [x] Print and save as PDF (⌘P)
-- [ ] Error pages for offline, DNS and server errors, with Try Again
-- [ ] Web content crash: banner and a reload loop guard
+- [x] Error pages for offline, DNS and server errors, with Try Again
+- [x] Web content crash: banner and a reload loop guard
 - [ ] Back and forward history survives a restart
 
 ## Privacy and trust
@@ -19,7 +19,7 @@ Check a line in the PR that finishes it.
 - [x] Site permissions: camera, microphone, location (macOS 27), notifications
 - [ ] Screen sharing, pop-ups and autoplay per site
 - [ ] Certificate errors: clear page, "visit anyway" for the session only
-- [ ] HTTPS upgrade with fallback
+- [x] HTTPS upgrade with fallback
 - [x] Private window (`WKWebsiteDataStore.nonPersistent()`)
 - [x] Fraudulent site warning
 - [x] Ad and tracker blocking

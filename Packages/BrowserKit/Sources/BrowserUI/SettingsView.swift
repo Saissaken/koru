@@ -123,6 +123,7 @@ private struct SettingsPaneView: View {
             Section {
                 Toggle("Ask before quitting", isOn: $model.settings.confirmsQuit)
                 Toggle("Swipe between pages", isOn: $model.settings.swipesBetweenPages)
+                Toggle("Try HTTPS first for http:// addresses", isOn: $model.settings.upgradesToHTTPS)
             } footer: {
                 Footer("Swipe left or right with two fingers on the trackpad to go back or forward.")
             }

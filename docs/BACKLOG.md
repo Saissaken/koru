@@ -44,7 +44,7 @@ together.
 
 ## Next
 
-- **Gaps before 1.0**, from [FEATURE_GAPS.md](FEATURE_GAPS.md): error pages and certificate errors, HTTPS upgrade, crash banner. Checklist: [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md).
+- **Gaps before 1.0**, from [FEATURE_GAPS.md](FEATURE_GAPS.md): certificate error "visit anyway", crash banner polish. Checklist: [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md).
 - **Site permissions, the rest:** screen sharing, pop-ups and autoplay per site, in the same
   `permissions.set` command and Settings › Websites.
 
@@ -67,6 +67,8 @@ together.
 - Downloads: resume a failed download, ask where to save, a setting for the folder.
 
 ## Done
+
+- HTTPS first with HTTP fallback (`settings.httpsUpgrade`).
 
 - Make Koru the default browser (`app.makeDefaultBrowser`, Settings › General) and Inspect Element
   (`page.inspect`, ⌥⌘I, right-click).

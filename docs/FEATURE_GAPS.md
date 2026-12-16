@@ -26,11 +26,11 @@ People expect these from any browser. They have public APIs and no Apple account
 | View source | Has | Web Inspector › Sources | Through Inspect Element, as in Safari. |
 | Default browser | Has | `NSWorkspace.setDefaultApplication(at:toOpenURLsWithScheme:)` | Settings › General and `app.makeDefaultBrowser`; macOS asks to confirm. |
 | Private window | Has | `WKWebsiteDataStore.nonPersistent()` | ⌘⇧N turns the window private: no history, no saved tabs or permissions, notifications refused, invisible to agents. Tinted sidebar and a Private badge. `private.open`, `private.close`. |
-| Certificate errors | Missing | `didReceive challenge`, `didFailProvisionalNavigation` with `NSURLErrorServerCertificate*` | Show a clear error page; allow "visit anyway" per site and session. |
-| Error pages (offline, DNS) | Missing | `didFailProvisionalNavigation` + `loadHTMLString` | Today a failed load leaves the old page or a blank card. |
-| HTTPS upgrade | Missing | Rewrite `http://` in `decidePolicyFor`, fall back on failure; or `WKWebpagePreferences` upgrade options where the SDK has them | Safari and Chrome upgrade by default. |
+| Certificate errors | Partial | `didReceive challenge`, `didFailProvisionalNavigation` with `NSURLErrorServerCertificate*` | Show a clear error page; allow "visit anyway" per site and session. |
+| Error pages (offline, DNS) | Has | `didFailProvisionalNavigation` + a native error page | Try Again; offline pages retry when back online. |
+| HTTPS upgrade | Has | Rewrite `http://` in `decidePolicyFor`, fall back on failure | On by default, `settings.httpsUpgrade`. HTTP fallback lasts until quit. |
 | Fraudulent site warning | Has | `isFraudulentWebsiteWarningEnabled` | Uses Apple's Safe Browsing proxy, same as Safari. |
-| Web page crash recovery | Partial | `webViewWebContentProcessDidTerminate` | Reloads at once. Add a "page crashed" banner and a loop guard. |
+| Web page crash recovery | Has | `webViewWebContentProcessDidTerminate` | Reloads; stops after 3 crashes in 10 minutes and says so. |
 | Fullscreen video | Has | `isElementFullscreenEnabled` | Check the window without title bar (PR #26) still enters fullscreen cleanly. |
 | Picture in Picture | Partial | WebKit's built-in PiP button in `<video>` controls | Works where the site shows native controls. No command to pop out the playing video. |
 | Session restore | Has | Own store | Tabs and split are saved per profile. Back/forward lists are not: add `interactionState` (macOS 12). |

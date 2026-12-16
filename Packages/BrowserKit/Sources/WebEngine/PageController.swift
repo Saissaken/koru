@@ -33,6 +33,8 @@ public final class PageController: NSObject {
     /// The page asked for the camera, the microphone or your location. Answers whether to allow it.
     /// Without a handler everything is refused.
     public var onPermissionRequest: ((PermissionRequest) async -> Bool)?
+    /// An http:// load sent over HTTPS, until the answer arrives; see `HTTPSUpgrade`.
+    private var pendingUpgrade: (original: URL, secure: URL)?
     /// The page started a download (a link with `download`, an attachment, a file it can't show).
     public var onDownload: ((WKDownload) -> Void)?
 
@@ -108,6 +110,16 @@ public final class PageController: NSObject {
     private func handleLoadFailure(_ error: any Error, afterCommit: Bool) {
         let error = error as NSError
         guard !afterCommit else { return }
+        if let upgrade = pendingUpgrade {
+            pendingUpgrade = nil
+            let failing = (error.userInfo[NSURLErrorFailingURLErrorKey] as? URL)?.host?.lowercased()
+            if error.code != NSURLErrorCancelled, failing == nil || failing == upgrade.secure.host?.lowercased(),
+               let host = upgrade.original.host?.lowercased() {
+                WebEngine.httpFallbackHosts.insert(host)
+                webView.load(URLRequest(url: upgrade.original))
+                return
+            }
+        }
         guard let kind = PageFailure(domain: error.domain, code: error.code) else { return }
         let url = (error.userInfo[NSURLErrorFailingURLErrorKey] as? URL)
             ?? (error.userInfo[NSURLErrorFailingURLStringErrorKey] as? String).flatMap(URL.init(string:))
@@ -435,6 +447,16 @@ extension PageController: WKNavigationDelegate {
             if navigationAction.navigationType == .linkActivated { NSWorkspace.shared.open(url) }
             return .cancel
         }
+        // HTTPS first: try the secure address; handleLoadFailure falls back to HTTP if it fails.
+        if WebEngine.upgradesToHTTPS, (navigationAction.request.httpMethod ?? "GET") == "GET",
+           navigationAction.navigationType != .backForward,
+           let secure = HTTPSUpgrade.upgraded(url, skipping: WebEngine.httpFallbackHosts) {
+            var request = navigationAction.request
+            request.url = secure
+            pendingUpgrade = (original: url, secure: secure)
+            webView.load(request)
+            return .cancel
+        }
         // Present as the browser chosen for this site. The user agent is part of the request,
         // so a fresh load restarts with the new one; moves in history keep their place.
         let agent = WebEngine.customUserAgent(for: url)
@@ -452,6 +474,7 @@ extension PageController: WKNavigationDelegate {
 
     public func webView(_ webView: WKWebView, decidePolicyFor navigationResponse: WKNavigationResponse) async -> WKNavigationResponsePolicy {
         if navigationResponse.isForMainFrame {
+            pendingUpgrade = nil
             mainFrameStatus = (navigationResponse.response as? HTTPURLResponse)?.statusCode
         }
         let attachment = (navigationResponse.response as? HTTPURLResponse)?

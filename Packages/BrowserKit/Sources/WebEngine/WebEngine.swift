@@ -18,6 +18,10 @@ public enum WebEngine {
 
     /// Which browser to present as, overall and per site. The model keeps it in step with Settings.
     public static var userAgentRules = UserAgentRules()
+    /// Try `http://` addresses over HTTPS first. Mirrors the setting.
+    public static var upgradesToHTTPS = true
+    /// Sites whose HTTPS failed: they load over HTTP until Koru quits.
+    static var httpFallbackHosts: Set<String> = []
 
     /// The user agent for a page address. nil means WebKit's own, which is Safari's.
     public static func customUserAgent(for url: URL?) -> String? {

@@ -46,6 +46,7 @@ extension CommandID {
     public static let settingsHibernation: CommandID = "settings.hibernation"
     public static let settingsConfirmQuit: CommandID = "settings.confirmQuit"
     public static let settingsSwipeNavigation: CommandID = "settings.swipeNavigation"
+    public static let settingsHTTPSUpgrade: CommandID = "settings.httpsUpgrade"
     public static let featuresList: CommandID = "features.list"
     public static let featuresToggle: CommandID = "features.toggle"
     // Updates
@@ -191,6 +192,10 @@ extension CommandCatalog {
               keywords: ["swipe", "gesture", "trackpad", "back", "forward"],
               arguments: [.init("enabled", .boolean, required: false, summary: "On or off. Default: the opposite of now.")],
               symbol: "hand.draw", availableToAgents: false),
+        .init(.settingsHTTPSUpgrade, title: "Upgrade to HTTPS", summary: "Whether http:// addresses are tried over HTTPS first, falling back to HTTP only when the site has no HTTPS.",
+              keywords: ["https", "http", "secure", "encrypted", "upgrade", "https only"],
+              arguments: [.init("enabled", .boolean, required: false, summary: "On or off. Default: the opposite of now.")],
+              symbol: "lock.shield", availableToAgents: false),
         .init(.featuresList, title: "List Features", summary: "Lists optional features and whether each is on.",
               symbol: "puzzlepiece", showsInCommandBar: false),
         .init(.featuresToggle, title: "Turn Feature On or Off", summary: "Turns an optional feature on or off.", keywords: ["feature", "enable", "disable"],

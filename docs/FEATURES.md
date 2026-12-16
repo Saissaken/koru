@@ -226,6 +226,14 @@ Every feature is also a set of [commands](COMMANDS.md).
   stops and says so. A tab in the background whose process ends goes to sleep instead and reloads
   when opened, so heavy sites aren't asked for the page again and again. Links to other apps (mailto:, zoommtg:...) open those apps.
 
+## HTTPS first
+
+- An `http://` address or link is tried over HTTPS first, as Safari and Chrome do. If HTTPS fails,
+  the page loads over HTTP and that site stays on HTTP until Koru quits.
+- Local names and addresses (localhost, `.local`, `192.168…`, single-word names) and ports other
+  than 80 load as they are. Going back and forward doesn't upgrade.
+- On by default: Settings › General or `settings.httpsUpgrade`.
+
 ## Privacy and security
 
 - App Sandbox and hardened runtime. No telemetry, no account, no server of our own.
