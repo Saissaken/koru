@@ -7,6 +7,11 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 106
+_2026-12-16_
+
+- Fixed: Homebrew now checks the download of Koru against the checksum of the stable build it installs.
+
 ## 102
 _2026-12-16_
 
