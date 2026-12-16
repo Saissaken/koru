@@ -3,6 +3,8 @@
 What Koru does today and how each part works. Planned work is in [BACKLOG.md](BACKLOG.md).
 Every feature is also a set of [commands](COMMANDS.md).
 
+Koru runs on macOS 15.4 or later. Stable builds run on Apple silicon and Intel Macs; nightly builds on Apple silicon only, so they ship faster.
+
 ## Window and sidebar
 
 - The page fills the window as a rounded card. No toolbar and no title bar strip, in a window or
@@ -88,6 +90,10 @@ Every feature is also a set of [commands](COMMANDS.md).
 - Tabs unused for 15 minutes (Settings › Performance, `settings.hibernation`) release their
   web view and reload when you come back. Tabs playing media or using the camera, microphone or
   screen are kept awake. Sleeping tabs look dimmed in the sidebar.
+- At most 30 tabs a profile stay awake: past that, the least recently used go to sleep first. When
+  macOS reports low memory, tabs unused for a minute sleep right away; when it's critical, every
+  tab not on screen does (still sparing ones playing media). Turning hibernation off turns all of
+  this off.
 - ⌘W closes, ⌘⇧T reopens, ⌃Tab and ⌘1–⌘9 switch.
 - Each tab keeps its back and forward history across restarts, naps and ⌘⇧T, in the
   profile's `TabHistory.json` (WebKit's own saved state, at most 512 KB a tab).

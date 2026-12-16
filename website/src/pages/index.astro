@@ -23,7 +23,8 @@ const posts = (await getCollection('journal', (p) => !p.data.draft))
   .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf())
   .slice(0, 3);
 
-const notes = releases.slice(0, 3);
+// The three latest builds, three lines each: the full list is one click away.
+const notes = releases.slice(0, 3).map((n) => ({ ...n, more: Math.max(0, n.items.length - 3), items: n.items.slice(0, 3) }));
 const inline = (text: string) =>
   text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
 
@@ -240,6 +241,7 @@ const jsonLd = [
           <ul>
             {n.items.map((i) => <li><span class={`kind ${i.kind}`}>{i.kind}</span><span set:html={inline(i.text)} /></li>)}
           </ul>
+          {n.more > 0 && <a class="more" href={`${base}/docs/changelog/`}>{n.more} more in Koru {n.build}</a>}
         </article>
       ))}
     </div>
