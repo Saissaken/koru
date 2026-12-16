@@ -650,7 +650,6 @@ enum SmokeTest {
             model.state(of: failing)?.failure == "hostNotFound" && model.state(of: failing)?.isLoading == false
         }
 
-
         await model.hibernateIdleTabs(now: Date().addingTimeInterval(24 * 3600))
         try expect(!model.isAwake(id), "the first tab went to sleep")
         model.select(id)
