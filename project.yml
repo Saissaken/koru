@@ -16,6 +16,9 @@ settings:
     KORU_CHANNEL: dev
     ENABLE_USER_SCRIPT_SANDBOXING: YES
     DEAD_CODE_STRIPPING: YES
+    # Nightlies and local builds: Apple silicon only, about half the build time. Stable builds
+    # are rebuilt for Apple silicon and Intel when promoted (release.yml).
+    ARCHS: arm64
 packages:
   BrowserKit:
     path: Packages/BrowserKit

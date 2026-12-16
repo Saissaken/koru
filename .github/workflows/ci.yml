@@ -31,10 +31,11 @@ jobs:
     # Only when Swift code, or a file the Swift tests read, changed (scheduled runs always).
     if: always() && (github.event_name == 'schedule' || needs.changes.outputs.swift == 'true')
     runs-on: ubuntu-latest
-    container: swift:6.1
+    # The runner already has a Swift toolchain; pulling the swift container cost 30s a job.
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+      - run: swift --version
       - name: Test BrowserCore
         working-directory: Packages/BrowserCore
         run: swift build --product koru && swift test --parallel
@@ -45,7 +46,7 @@ jobs:
     # Only when Swift code, or a file the Swift tests read, changed (scheduled runs always).
     if: always() && (github.event_name == 'schedule' || needs.changes.outputs.swift == 'true')
     runs-on: ubuntu-latest
-    container: swift:6.1
+    # The runner already has a Swift toolchain; pulling the swift container cost 30s a job.
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -137,13 +138,15 @@ jobs:
 
   mac:
     name: Build app (macOS)
-    needs: [core, changes]
+    # Starts with the Linux tests instead of after them (about a minute sooner); a pull request
+    # still needs both green to merge.
+    needs: [changes]
     # There are only 5 macOS runners and the nightly needs one, so pull requests only check that
     # the app builds, launches signed and has its command line helper (a few minutes). The smoke
     # test and the app benchmarks run on main every day. On main, release.yml builds the nightly,
     # so the Mac build isn't paid twice.
     if: >-
-      always() && needs.core.result == 'success' && (
+      always() && (
         ((github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch')
           && github.ref != 'refs/heads/main' && needs.changes.outputs.mac == 'true')
         || github.event.schedule == '23 6 * * *')
@@ -172,9 +175,13 @@ jobs:
             -destination 'platform=macOS' \
             -derivedDataPath build \
             -skipPackagePluginValidation \
+            -skipMacroValidation \
+            -showBuildTimingSummary \
             COMPILER_INDEX_STORE_ENABLE=NO \
             SWIFT_EMIT_LOC_STRINGS=YES \
             | tee build.log | grep -E "error:|warning:|BUILD (SUCCEEDED|FAILED)" || true
+          # Where the build time goes, for docs/CI_TIMINGS.md.
+          sed -n '/Build Timing Summary/,/^\*\*/p' build.log | head -40
           if ! grep -q "BUILD SUCCEEDED" build.log; then
             # Package and project problems don't always say "error:"; show the end of the log.
             grep -v -E "^\s*(cd |export |/Applications/Xcode|builtin-|CompileSwift|SwiftDriver|Ld |CodeSign|ProcessInfoPlistFile|CopySwiftLibs)" build.log | tail -60

@@ -8,6 +8,8 @@ import WebKit
 public final class DownloadManager: NSObject {
     /// Called on every change: a new download, progress, the end.
     public var onChange: ((DownloadList) -> Void)?
+    /// Whether Finder may record where a finished file came from. False for private browsing.
+    public var recordsWhereFrom: (Download.ID) -> Bool = { _ in true }
     /// Called when a download starts, so the UI can show it.
     public var onStart: ((Download) -> Void)?
 
@@ -65,7 +67,12 @@ public final class DownloadManager: NSObject {
         end(entry.download) { $0.cancel(id) }
     }
 
-    public func clearEnded() { list.clearEnded() }
+    /// Clears ended downloads from the list and returns them, for Undo.
+    @discardableResult
+    public func clearEnded() -> ClearedDownloads { list.clearEnded() }
+
+    /// Puts cleared downloads back in the list (Undo).
+    public func restore(_ cleared: ClearedDownloads) { list.restore(cleared) }
 
     private func id(of download: WKDownload) -> Download.ID? { running[ObjectIdentifier(download)]?.id }
 
@@ -106,6 +113,19 @@ extension DownloadManager: WKDownloadDelegate {
             if let size { list.progress(id, received: size, total: size) }
             list.finish(id)
         }
+        if let file { Self.markFinished(file, whereFrom: recordsWhereFrom(id) ? list.item(id)?.whereFrom : nil) }
+    }
+
+    /// Finder shows where the file came from (Get Info › Where from), and the Dock's Downloads
+    /// stack bounces, as with Safari.
+    private static func markFinished(_ file: URL, whereFrom: String?) {
+        if let whereFrom, let data = try? PropertyListSerialization.data(fromPropertyList: [whereFrom], format: .binary, options: 0) {
+            _ = data.withUnsafeBytes { bytes in
+                setxattr(file.path, "com.apple.metadata:kMDItemWhereFroms", bytes.baseAddress, bytes.count, 0, 0)
+            }
+        }
+        DistributedNotificationCenter.default().post(name: Notification.Name("com.apple.DownloadFileFinished"),
+                                                     object: file.resolvingSymlinksInPath().path)
     }
 
     public func download(_ download: WKDownload, didFailWithError error: any Error, resumeData: Data?) {

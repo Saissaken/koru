@@ -37,6 +37,7 @@ public final class BrowserWindowController: NSWindowController, NSWindowDelegate
 
         super.init(window: window)
         window.delegate = self
+        model.undoManager = window.undoManager
         layout.onChromeChange = { [weak self] in self?.updateWindowButtons() }
         observeWindowButtons()
         updateWindowButtons()
@@ -159,6 +160,8 @@ public final class BrowserWindowController: NSWindowController, NSWindowDelegate
     @objc public func swapSplitView(_ sender: Any?) { run(.splitSwap) }
     @objc public func focusOtherSplitSide(_ sender: Any?) { run(.splitFocusOther) }
     @objc public func newProfile(_ sender: Any?) { run(.profilesNew) }
+    @objc public func nextProfile(_ sender: Any?) { run(.profilesNext) }
+    @objc public func previousProfile(_ sender: Any?) { run(.profilesPrevious) }
     @objc public func switchProfileByPosition(_ sender: NSMenuItem) {
         model.perform(CommandInvocation(.profilesSwitchPosition, ["position": .integer(sender.tag + 1)]))
     }
