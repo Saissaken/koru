@@ -8,7 +8,6 @@
       <sparkle:version>25</sparkle:version>
       <sparkle:shortVersionString>25</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>15.4</sparkle:minimumSystemVersion>
-      <sparkle:channel>nightly</sparkle:channel>
       <enclosure url="https://github.com/Saissaken/koru/releases/download/v25/Koru.zip" length="2668017" type="application/octet-stream" sparkle:edSignature="nQ7VMxekGkLO8Y67kqJUdSGkqnSMslce53LNcm5cwwzprCjhsVVbei6EIRQztI7T3P8FPh6MvvcYwrz3tC15Dg==" />
     </item>
     <item>
