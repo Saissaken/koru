@@ -80,5 +80,8 @@ final class ActionMenuItem: NSMenuItem {
     @available(*, unavailable)
     required init(coder: NSCoder) { fatalError("init(coder:) is not supported") }
 
-    @objc private func fire() { MainActor.assumeIsolated { handler() } }
+    @objc private func fire() {
+        let handler = handler
+        MainActor.assumeIsolated { handler() }
+    }
 }
