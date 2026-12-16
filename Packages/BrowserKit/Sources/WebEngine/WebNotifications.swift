@@ -28,8 +28,8 @@ public final class NotificationBridge: NSObject, WKScriptMessageHandlerWithReply
     public var request: (_ request: PermissionRequest, _ webView: WKWebView) async -> Bool = { _, _ in false }
     /// Show a notification. The site is allowed.
     public var show: (_ notification: WebNotification, _ webView: WKWebView) -> Void = { _, _ in }
-    /// The page closed a notification it showed.
-    public var close: (_ id: String) -> Void = { _ in }
+    /// The page closed a notification it showed. Only the site's own notifications can be closed.
+    public var close: (_ site: String, _ id: String) -> Void = { _, _ in }
 
     /// Adds the script and the message handler. Scripts are removed and added again when
     /// features change, so the script is added with them; the handler only once.
@@ -50,7 +50,11 @@ public final class NotificationBridge: NSObject, WKScriptMessageHandlerWithReply
               let body = message.body as? [String: Any],
               let type = body["type"] as? String else { return (nil, "Not available here.") }
         let origin = message.frameInfo.securityOrigin
-        guard let site = SitePermissionStore.site(host: origin.host, port: origin.port, scheme: origin.protocol) else {
+        // Any script can post here, so the page-side secure-context check doesn't count: an HTTP
+        // page that a network attacker rewrote must not ask or notify as the site.
+        guard PageBridge.isSecureContext(scheme: origin.protocol, host: origin.host),
+              let site = SitePermissionStore.site(host: origin.host, port: origin.port, scheme: origin.protocol) else {
+            if type == "show" { return (false, nil) }
             return ("denied", nil)
         }
         switch type {
@@ -63,18 +67,18 @@ public final class NotificationBridge: NSObject, WKScriptMessageHandlerWithReply
             let allowed = await request(asked, webView)
             return (allowed ? "granted" : Self.webName(permission(site)), nil)
         case "show":
-            guard permission(site) == .allow, let id = body["id"] as? String else { return (false, nil) }
+            guard permission(site) == .allow, let id = body["id"] as? String, PageBridge.isValidNotificationID(id) else { return (false, nil) }
             let notification = WebNotification(
                 id: id, site: site,
-                title: String((body["title"] as? String ?? "").prefix(200)),
-                body: String((body["body"] as? String ?? "").prefix(1_000)),
-                tag: String((body["tag"] as? String ?? "").prefix(200)),
+                title: PageBridge.displayText(body["title"] as? String ?? "", limit: 200),
+                body: PageBridge.displayText(body["body"] as? String ?? "", limit: 1_000, keepsLineBreaks: true),
+                tag: PageBridge.displayText(body["tag"] as? String ?? "", limit: 200),
                 isSilent: body["silent"] as? Bool ?? false
             )
             show(notification, webView)
             return (true, nil)
         case "close":
-            if let id = body["id"] as? String { close(id) }
+            if let id = body["id"] as? String, PageBridge.isValidNotificationID(id) { close(site, id) }
             return (true, nil)
         default:
             return (nil, "Unknown message.")
