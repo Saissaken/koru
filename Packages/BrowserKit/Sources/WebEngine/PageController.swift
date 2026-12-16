@@ -68,6 +68,15 @@ public final class PageController: NSObject {
     private var failure: (kind: PageFailure, url: URL?)?
     private var errorNavigation: WKNavigation?
     private var mainFrameStatus: Int?
+    /// A new page was allowed and hasn't arrived yet. Until it does, the old page stays on screen
+    /// and so does its address: otherwise a page could show bank.com in the address bar by
+    /// starting a load to it that never finishes.
+    private var loadIsPending = false
+    private var committedURL: URL?
+    /// The address Koru itself asked for last (typed, a command), until it commits.
+    private var koruLoad: URL?
+    /// One "Open in another app?" question at a time.
+    private var isAskingToOpenApp = false
     private var crashes = CrashPolicy()
     /// The page's frames that agents' tools can reach, numbered from 1 as they appear (0 is the page itself).
     var agentFrames: [AgentFrame] = []
@@ -93,12 +102,14 @@ public final class PageController: NSObject {
 
     public func load(_ url: URL) {
         certificateFailure = nil
+        koruLoad = url
         pendingUpgrade = nil
         if url.isFileURL {
             webView.loadFileURL(url, allowingReadAccessTo: url.deletingLastPathComponent())
         } else if WebEngine.upgradesToHTTPS, let secure = HTTPSUpgrade.upgraded(url, skipping: fallbackHosts) {
             // HTTPS first, only for loads Koru starts; handleLoadFailure falls back to HTTP.
             pendingUpgrade = (original: url, secure: secure)
+            koruLoad = secure
             webView.load(URLRequest(url: secure))
         } else {
             webView.load(URLRequest(url: url))
@@ -600,8 +611,13 @@ public final class PageController: NSObject {
     }
 
     private func refreshState() {
+        let waiting = loadIsPending && committedURL != nil
+        if !waiting {
+            loadIsPending = false
+            committedURL = webView.url
+        }
         let next = PageState(
-            url: webView.url,
+            url: waiting ? committedURL : webView.url,
             title: webView.title ?? "",
             isLoading: webView.isLoading,
             progress: webView.estimatedProgress,
@@ -679,7 +695,7 @@ extension PageController: WKNavigationDelegate {
         guard navigationAction.targetFrame?.isMainFrame ?? true, let url = navigationAction.request.url else { return .allow }
         // Links to other apps open those apps, instead of an error. Only when the person clicked.
         if let scheme = url.scheme?.lowercased(), !webSchemes.contains(scheme) {
-            if navigationAction.navigationType == .linkActivated { NSWorkspace.shared.open(url) }
+            if navigationAction.navigationType == .linkActivated { askToOpenApp(url) }
             return .cancel
         }
         // The upgraded address redirected back to HTTP: the site has no working HTTPS, so stop trying it.
@@ -688,11 +704,14 @@ extension PageController: WKNavigationDelegate {
             fallbackHosts.insert(host)
             pendingUpgrade = nil
         }
+        // Loading again as Koru only for Koru's own loads and same-site moves (NavigationReissue).
+        let mayReissue = NavigationReissue.allowed(to: url, from: committedURL, startedByKoru: url == koruLoad)
         // Tracking parameters (fbclid, gclid, utm_...) come off before the page loads.
-        if (navigationAction.request.httpMethod ?? "GET") == "GET", navigationAction.navigationType != .backForward,
+        if mayReissue, (navigationAction.request.httpMethod ?? "GET") == "GET", navigationAction.navigationType != .backForward,
            let clean = LinkTracking.stripped(url) {
             var request = navigationAction.request
             request.url = clean
+            if url == koruLoad { koruLoad = clean }
             webView.load(request)
             return .cancel
         }
@@ -702,13 +721,21 @@ extension PageController: WKNavigationDelegate {
         if (webView.customUserAgent ?? "") != (agent ?? "") {
             webView.customUserAgent = agent
             let request = navigationAction.request
-            if (request.httpMethod ?? "GET") == "GET", navigationAction.navigationType != .backForward,
+            if mayReissue, (request.httpMethod ?? "GET") == "GET", navigationAction.navigationType != .backForward,
                url.scheme?.lowercased().hasPrefix("http") == true {
                 webView.load(request)
                 return .cancel
             }
         }
+        // A jump to a #section of the same page never commits, so it isn't waited for.
+        if !Self.sameDocument(url, committedURL) { loadIsPending = true }
         return .allow
+    }
+
+    private static func sameDocument(_ url: URL, _ other: URL?) -> Bool {
+        guard let other, url.fragment != nil else { return false }
+        func withoutFragment(_ url: URL) -> String { url.absoluteString.components(separatedBy: "#")[0] }
+        return withoutFragment(url) == withoutFragment(other)
     }
 
     public func webView(_ webView: WKWebView, decidePolicyFor navigationResponse: WKNavigationResponse) async -> WKNavigationResponsePolicy {
@@ -738,6 +765,9 @@ extension PageController: WKNavigationDelegate {
     public func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
         // A new page: its frames will say hello again.
         agentFrames.removeAll()
+        loadIsPending = false
+        koruLoad = nil
+        refreshState()
         guard navigation !== errorNavigation else { return }
         if failure != nil {
             failure = nil
@@ -758,6 +788,7 @@ extension PageController: WKNavigationDelegate {
     }
 
     public func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: any Error) {
+        loadIsPending = false
         handleLoadFailure(error, afterCommit: false)
     }
 
@@ -884,6 +915,27 @@ extension PageController: WKUIDelegate {
     private func decide(_ request: PermissionRequest?) async -> Bool {
         guard let request, let onPermissionRequest else { return false }
         return await onPermissionRequest(request)
+    }
+
+    /// Asks before a page hands an address to another app (zoommtg:, vscode:, ssh:…), so a page
+    /// can't launch apps or find out which ones are installed. Only the tab on screen asks.
+    private func askToOpenApp(_ url: URL) {
+        guard !isAskingToOpenApp, webView.window != nil,
+              let app = NSWorkspace.shared.urlForApplication(toOpen: url) else { return }
+        isAskingToOpenApp = true
+        let name = FileManager.default.displayName(atPath: app.path)
+        let site = committedURL?.host ?? String(localized: "This page")
+        let alert = NSAlert()
+        alert.messageText = String(localized: "Open “\(name)”?")
+        alert.informativeText = String(localized: "\(site) wants to open a link in \(name).")
+        alert.addButton(withTitle: String(localized: "Open"))
+        alert.addButton(withTitle: String(localized: "Cancel"))
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            let answer = await present(alert, in: webView)
+            isAskingToOpenApp = false
+            if answer == .alertFirstButtonReturn { NSWorkspace.shared.open(url) }
+        }
     }
 
     private func present(_ alert: NSAlert, in webView: WKWebView) async -> NSApplication.ModalResponse {

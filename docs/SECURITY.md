@@ -127,8 +127,8 @@ only open web addresses (`SiteAddress.isAllowedForAgents`); `file:` and `data:` 
 
 - Sparkle 2 (`Package.swift`: `from: "2.6.0"`, no committed `Package.resolved`, so the exact
   version is chosen at build time).
-- Feed: `https://github.com/Saissaken/koru/releases/download/updates/appcast.xml`.
-- Archives are EdDSA-signed in CI (`sign_update` with the `SPARKLE_ED_PRIVATE_KEY` secret);
+- Feed: `https://raw.githubusercontent.com/Saissaken/koru/appcast/appcast.xml` (the `appcast` branch).
+- Archives are EdDSA-signed in CI (`sign_update` with the `SPARKLE_ED_PRIVATE_KEY` secret of the `release` environment, which only main can use);
   `SUPublicEDKey` is in `Info.plist`, so Sparkle refuses unsigned or mis-signed archives.
   The appcast itself is not signed; it relies on HTTPS.
 - Checks hourly and installs automatically (`SUAutomaticallyUpdate: true`).
@@ -160,10 +160,8 @@ in stable builds.
 
 ## Known gaps
 
-- Downloads: check that every saved file gets the quarantine flag (`LSFileQuarantineEnabled`) so Gatekeeper checks it on open.
-- Navigation failures aren't shown: no `didFailProvisionalNavigation` handler, so some
-  failed loads leave a blank page.
-- No per-site permissions (camera, microphone, location, notifications) or a list to revoke them.
+- The adversarial audit of 2026-12-16 lists what is still open, ranked by severity:
+  [audits/SECURITY_AUDIT.md](audits/SECURITY_AUDIT.md).
 - Not notarized; integrity of first install relies on HTTPS from GitHub.
 - The user agent claims Safari 18.4 (`WebEngine.applicationNameForUserAgent`), fixed in code.
 

@@ -21,7 +21,8 @@ let package = Package(
     dependencies: [
         .package(path: "../BrowserCore"),
         // Auto-updates. The standard for Mac apps outside the App Store.
-        .package(url: "https://github.com/sparkle-project/Sparkle", from: "2.6.0"),
+        // 2.8.0 at least: earlier 2.x have CVE-2025-10015 and CVE-2025-10016 in the installer.
+        .package(url: "https://github.com/sparkle-project/Sparkle", from: "2.8.0"),
     ],
     targets: [
         .target(name: "WebEngine", dependencies: ["BrowserCore"]),

@@ -17,6 +17,7 @@ the same way [PERFORMANCE.md](PERFORMANCE.md) keeps the app fast. How to report 
 | Workflow code | CodeQL `actions` | every push and PR, daily | a workflow can be abused, such as script injection from PR titles |
 | Swift code | CodeQL `swift` | Mondays, and on demand | CodeQL finds a security issue in the app's code |
 | Signatures | `scripts/sign-adhoc.sh`, `scripts/launch-check.sh` | every Mac build and release | a binary inside the app isn't signed like the app |
+| Update trust | `scripts/merge_bot.py` (`UPDATE_TRUST`) | every merge-bot run | a PR changes the update key, the feed or how the signing secret is used: the bot never merges it |
 
 All of it lives in `.github/workflows/security.yml`. Results from CodeQL show under the
 repository's Security tab. The daily run matters even when nothing changed: new advisories and
@@ -41,6 +42,8 @@ benchmark tool) and `project.yml`, and fails the build when:
 6. **Tracking prevention would turn off** (`NSCrossWebsiteTrackingUsageDescription` in Info.plist
    disables WebKit's tracking prevention on macOS), or update checks would send a system profile
    (`SUEnableSystemProfiling`). See [audits/PRIVACY_AUDIT.md](audits/PRIVACY_AUDIT.md).
+7. **A workflow job reads the update signing key** (`SPARKLE_ED_PRIVATE_KEY`) without
+   `environment: release`. That environment only runs on main, so a pushed branch can't read it.
 
 It also warns when a package with remote dependencies has no `Package.resolved`.
 

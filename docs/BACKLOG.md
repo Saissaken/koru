@@ -111,6 +111,11 @@ together.
 
 ## Next
 
+- **Security audit, what is still open** ([audits/SECURITY_AUDIT.md](audits/SECURITY_AUDIT.md)):
+  agents limited to their own tabs, page text marked as untrusted for agents, the Sparkle key
+  in a protected environment, a versioned cask with a checksum, HTTPS-first without silent
+  fallback, private favicons in memory, extension permissions asked at run time.
+
 - **Search by meaning in ⌘T** (approved 2026-12-16, in progress). ⌘T finds pages by what they're
   about, not only their words, from fingerprints made on the Mac by Apple's language models
   (`search.meaning`, `search.meaningStatus`). Tuned from the macOS eval: 14 of 25 paraphrased

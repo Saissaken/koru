@@ -7,6 +7,7 @@
 4. No analytics, crash-reporting or ad SDKs.
 5. App Transport Security stays on, and every device permission says why it's needed.
 6. WebKit's tracking prevention stays on and updates send no system profile.
+7. Only jobs in the `release` environment (main only) read the update signing key.
 
 Run from the repository root: python3 scripts/privacy-check.py
 """
@@ -114,6 +115,19 @@ for relative, text in sources + manifests:
 for manifest in ROOT.glob("Packages/*/Package.swift"):
     if ".package(url:" in manifest.read_text() and not (manifest.parent / "Package.resolved").exists():
         warnings.append(f"{manifest.relative_to(ROOT)} has remote dependencies but no Package.resolved next to it.")
+
+# The update signing key lives only in the `release` environment, which runs on main alone. A job
+# that names it must use that environment; without it the job would get nothing on GitHub, and
+# this keeps anyone from moving the key back to a plain repository secret unnoticed.
+SIGNING_SECRETS = ("SPARKLE_ED_PRIVATE_KEY",)
+for workflow in sorted(ROOT.glob(".github/workflows/*.y*ml")):
+    relative = workflow.relative_to(ROOT).as_posix()
+    # Split into jobs: a job starts at two spaces of indent under `jobs:`.
+    jobs = re.split(r"(?m)^  (?=[A-Za-z0-9_-]+:\s*$)", workflow.read_text().split("\njobs:", 1)[-1])
+    for job in jobs:
+        if any(f"secrets.{name}" in job for name in SIGNING_SECRETS) and not re.search(r"(?m)^    environment:\s*release\s*$", job):
+            name = job.split(":", 1)[0].strip()
+            errors.append(f"{relative}: job '{name}' reads the update signing key outside the `release` environment.")
 
 for warning in warnings:
     print(f"::warning::{warning}")

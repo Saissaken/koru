@@ -11,6 +11,9 @@ extension BrowserModel {
     func runForAgent(_ invocation: CommandInvocation, as agentID: AgentID) async throws -> CommandResult? {
         let session = agentSession
         switch invocation.id {
+        case .shortcutsSet, .shortcutsRemove, .shortcutsReset:
+            try refuseUserOnlyKeys(invocation)
+            return nil
         case .tabsNew:
             let text = invocation.string("text") ?? ""
             guard !text.isEmpty else { throw CommandError.missingArgument("text") }
@@ -51,6 +54,12 @@ extension BrowserModel {
         case .pageFind, .pageClick, .pageType, .pageScroll, .pageScreenshot, .pageWait, .pagePress:
             let id = try invocation.string("id").map { try tabID($0, in: session) } ?? requireAgentFocus(agentID)
             return try await runPageTool(invocation, in: id, of: session)
+        // Agents read their own profile, never a private session the user has open.
+        case .historySearch:
+            let limit = min(max(invocation.integer("limit") ?? 20, 1), 100)
+            return try .json(session.history.search(invocation.string("query") ?? "", limit: limit))
+        case .permissionsList:
+            return try .json(session.permissions.infos)
         case .screenshotCapture, .screenshotCopyPage:
             let id = try invocation.string("id").map { try tabID($0, in: session) } ?? requireAgentFocus(agentID)
             return try await runScreenshot(invocation, in: session, tab: id, canPick: false)
@@ -85,12 +94,6 @@ extension BrowserModel {
             return showWhatsNew(onScreen: false)
         case .appReleaseNotes:
             return showReleaseNotes(onScreen: false)
-        // While the user browses privately, agents still read the profile behind it, never the private session.
-        case .historySearch where isPrivate:
-            let limit = min(max(invocation.integer("limit") ?? 20, 1), 100)
-            return try .json(profileSession.history.search(invocation.string("query") ?? "", limit: limit))
-        case .permissionsList where isPrivate:
-            return try .json(profileSession.permissions.infos)
         case .appFeedback:
             // Agents get the filled-in address to hand to the person; nothing opens on screen.
             guard let feedback = try feedback(from: invocation) else { throw CommandError.missingArgument("text") }
@@ -104,6 +107,15 @@ extension BrowserModel {
             return nil
         }
         return CommandResult()
+    }
+
+    /// A key runs its command as the user, so agents can't give keys to commands only the user may run.
+    private func refuseUserOnlyKeys(_ invocation: CommandInvocation) throws {
+        guard let id = invocation.string("command") else { return }
+        let target = try CommandInvocation(CommandID(rawValue: id), argumentsJSON: invocation.string("arguments"))
+        guard commands.agentMayChangeKeys(of: target) else {
+            throw CommandError.unavailable("Only the user can change the keys of \(id).")
+        }
     }
 
     private func agentOpen(_ text: String, inNewTab: Bool, as agentID: AgentID) throws -> CommandResult {

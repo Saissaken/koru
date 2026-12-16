@@ -175,3 +175,17 @@ public enum SiteAddress {
         }
     }
 }
+
+/// When Koru may cancel a navigation and load it again itself (to drop tracking parameters or
+/// change the user agent). A load Koru starts counts as the user's own: WebKit sends SameSite=Strict
+/// cookies and `Sec-Fetch-Site: none`. Doing that for a page's cross-site navigation would let any
+/// page make signed-in requests to another site, so it is only allowed for loads Koru started and
+/// for navigations that stay on the same site.
+public enum NavigationReissue {
+    public static func allowed(to target: URL, from current: URL?, startedByKoru: Bool) -> Bool {
+        if startedByKoru { return true }
+        guard let current, let currentHost = current.host, let targetHost = target.host else { return false }
+        return current.scheme?.lowercased() == target.scheme?.lowercased()
+            && SiteAddress.site(of: currentHost) == SiteAddress.site(of: targetHost)
+    }
+}

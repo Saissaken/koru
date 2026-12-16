@@ -370,3 +370,12 @@ extension Shortcuts {
             .map { ShortcutInfo($0, in: self) }
     }
 }
+
+extension CommandCatalog {
+    /// Whether an agent may add, remove or reset keys for this command. A key runs its command as
+    /// the user, so an agent may only touch keys of commands it could run itself; otherwise a
+    /// prompt-injected agent could bind ⌘T to `agents.shareSignIn` and wait for the user to press it.
+    public func agentMayChangeKeys(of target: CommandInvocation) -> Bool {
+        descriptor(target.id)?.availableToAgents == true
+    }
+}

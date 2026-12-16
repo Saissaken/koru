@@ -75,7 +75,8 @@ changes never edit the same lines. Edit a section here only to change that featu
   plus ⇧⌘C to copy the page address, which shows "Link Copied" over the page, ⇧⌘R for reader
   mode and ⇧⌘2 for a screenshot.
 - Menus show each command's first key, and ⌘T shows it beside each command.
-- Agents and scripts: `shortcuts.list`, `shortcuts.set`, `shortcuts.remove`, `shortcuts.reset`
+- Agents and scripts: `shortcuts.list`, `shortcuts.set`, `shortcuts.remove`, `shortcuts.reset`.
+  A key runs its command as you, so agents can only change keys of commands they may run themselves
   ([COMMANDS.md](COMMANDS.md#keyboard-shortcuts)). Saved in `Shortcuts.json`, only what changed.
 
 ## Look
@@ -241,8 +242,9 @@ changes never edit the same lines. Edit a section here only to change that featu
   with an explanation otherwise. If the folder goes away, files go to Downloads.
 - "Ask where to save each file" (`settings.askWhereToSave`) opens a save panel for every download,
   starting in the download folder. Agents' downloads never ask.
-- Only the page itself can download: a hidden frame can't drop files on you. macOS quarantines
-  downloaded files, so Gatekeeper checks apps before they first open.
+- Only the page itself can download: a hidden frame can't drop files on you. Koru marks every
+  finished download as coming from the internet (the quarantine flag, with the site it came
+  from), so Gatekeeper checks apps, scripts and installers before they first open.
 - Like Safari: Finder shows where a finished file came from (Get Info › Where from; the web
   address without any user name or password; never for private browsing), the Dock's Downloads stack bounces, and the Koru
   icon in the Dock shows a progress bar while files download.
