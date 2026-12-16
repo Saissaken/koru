@@ -17,12 +17,18 @@ public struct Profile: Identifiable, Hashable, Codable, Sendable {
         "person.crop.circle", "briefcase", "house", "star", "heart",
         "bolt", "leaf", "graduationcap", "gamecontroller", "flame",
     ]
+
+    /// The symbol of a profile made for agents.
+    public static let agentSymbol = "sparkles"
+
 }
 
 /// The profiles and which one the window shows. There is always at least one.
 public struct ProfileList: Codable, Sendable, Equatable {
     public private(set) var profiles: [Profile]
     public private(set) var activeID: Profile.ID
+    /// The profile agents work in. Nil: they work in the active profile, with its sign-ins.
+    public private(set) var agentProfileID: Profile.ID?
 
     public init(profiles: [Profile] = []) {
         let list = profiles.isEmpty ? [Profile(name: "Personal")] : profiles
@@ -37,11 +43,40 @@ public struct ProfileList: Codable, Sendable, Equatable {
         if let id = try? c.decodeIfPresent(Profile.ID.self, forKey: .activeID), profile(id) != nil {
             activeID = id
         }
+        if let id = try? c.decodeIfPresent(Profile.ID.self, forKey: .agentProfileID), profile(id) != nil {
+            agentProfileID = id
+        }
     }
 
     public var active: Profile { profile(activeID) ?? profiles[0] }
 
     public func profile(_ id: Profile.ID) -> Profile? { profiles.first { $0.id == id } }
+
+    /// Where agents' commands run: the agent profile, or the active one when none is set.
+    public var agentWorkspaceID: Profile.ID { agentProfileID ?? activeID }
+
+    /// Whether agents work in a profile of their own, apart from the one on screen.
+    public var agentsWorkApart: Bool { agentWorkspaceID != activeID }
+
+    /// Sets the profile agents use. Nil, or an unknown id, means the active profile.
+    public mutating func setAgentProfile(_ id: Profile.ID?) {
+        agentProfileID = id.flatMap { profile($0) != nil ? $0 : nil }
+    }
+
+    /// Finds a profile by id or by name, ignoring case.
+    public func find(_ key: String) -> Profile? {
+        profiles.first { $0.id.uuidString.caseInsensitiveCompare(key) == .orderedSame }
+            ?? profiles.first { $0.name.localizedCaseInsensitiveCompare(key) == .orderedSame }
+    }
+
+    /// A name for a new agent profile: "Agents", or "Agents 2" if taken.
+    public func suggestedAgentProfileName(base: String = "Agents") -> String {
+        let names = Set(profiles.map(\.name))
+        guard names.contains(base) else { return base }
+        var n = 2
+        while names.contains("\(base) \(n)") { n += 1 }
+        return "\(base) \(n)"
+    }
 
     /// A name not used yet: "Profile 2", "Profile 3"...
     public func suggestedName(base: String = "Profile") -> String {
@@ -79,6 +114,7 @@ public struct ProfileList: Codable, Sendable, Equatable {
         guard profiles.count > 1, let i = profiles.firstIndex(where: { $0.id == id }) else { return nil }
         let removed = profiles.remove(at: i)
         if activeID == id { activeID = profiles[max(0, i - 1)].id }
+        if agentProfileID == id { agentProfileID = nil }
         return removed
     }
 }
@@ -140,5 +176,39 @@ public struct ProfileBackup: Codable, Sendable, Equatable {
         }
         let favorites = (library?.favorites ?? []).map { Favorite(url: $0.url, title: $0.title) }
         return (newProfile, list, ProfileLibrary(favorites: favorites))
+    }
+}
+
+// MARK: - Agent profile
+
+/// What `agents.profile` was asked for.
+public enum AgentProfileChoice: Equatable, Sendable {
+    /// Agents work in the profile on screen, with its sign-ins.
+    case active
+    /// A new, empty profile just for agents.
+    case new
+    /// An existing profile.
+    case profile(Profile.ID)
+
+    /// Reads the `profile` argument: `active`, `new`, or a profile id or name. A profile whose
+    /// name is "new" or "active" can still be chosen by its id.
+    public init?(_ key: String, in list: ProfileList) {
+        let trimmed = key.trimmingCharacters(in: .whitespaces)
+        switch trimmed.lowercased() {
+        case "active", "none", "": self = .active
+        case "new": self = .new
+        default:
+            guard let profile = list.find(trimmed) else { return nil }
+            self = .profile(profile.id)
+        }
+    }
+
+    /// The value to pass back as the `profile` argument.
+    public var argument: String {
+        switch self {
+        case .active: "active"
+        case .new: "new"
+        case .profile(let id): id.uuidString
+        }
     }
 }

@@ -343,6 +343,17 @@ private struct AgentSettingsSection: View {
                     Button("Revoke", role: .destructive) { model.revokeAgent(client.id) }
                 }
             }
+            Picker("Agents work in", selection: Binding(
+                get: { model.profiles.agentProfileID?.uuidString ?? AgentProfileChoice.active.argument },
+                set: { model.perform(CommandInvocation(.agentsProfile, ["profile": .string($0)])) }
+            )) {
+                Text("The active profile").tag(AgentProfileChoice.active.argument)
+                ForEach(model.profiles.profiles) { profile in
+                    Label(profile.name, systemImage: profile.symbol).tag(profile.id.uuidString)
+                }
+                Divider()
+                Text("New profile for agents").tag(AgentProfileChoice.new.argument)
+            }
             if !model.agentAccess.clients.isEmpty {
                 Toggle("Pause agents", isOn: Binding(
                     get: { model.agent.isPaused },
@@ -350,7 +361,7 @@ private struct AgentSettingsSection: View {
                 ))
             }
         } footer: {
-            Text("Connected apps use Koru over MCP, in your active profile and with your sign-ins. They work in their own tabs without taking yours. Only this Mac can connect.")
+            Text("Connected apps use Koru over MCP and work in their own tabs without taking yours. In the active profile they use your sign-ins; in a profile of their own they never see your tabs or cookies. Only this Mac can connect.")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
         }
