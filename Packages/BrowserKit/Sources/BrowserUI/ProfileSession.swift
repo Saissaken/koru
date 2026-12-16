@@ -73,6 +73,8 @@ public final class ProfileSession {
     @ObservationIgnored let semantic: SemanticIndexer
     /// A tab started or stopped making sound. Set by the model, for the media keys.
     @ObservationIgnored var onSoundChange: ((Tab.ID, Bool) -> Void)?
+    /// A secondary button of an error page was clicked (Go Back, Search). Set by the model, which runs its command.
+    @ObservationIgnored var onErrorAction: ((ErrorPageAction, Tab.ID) -> Void)?
 
     init(profileID: Profile.ID, directory: URL, tabs initial: TabList? = nil, library initialLibrary: ProfileLibrary? = nil, isEphemeral: Bool = false) {
         self.profileID = profileID
@@ -109,6 +111,7 @@ public final class ProfileSession {
         PageController.installAgentTools(in: userContentController)
         semantic.history = { [weak self] in self?.history ?? BrowsingHistory() }
         PageController.installPageSignals(in: userContentController)
+        PageController.installErrorActions(in: userContentController)
     }
 
     func clearConsole(_ id: Tab.ID) { consoleLogs[id] = nil }
@@ -154,6 +157,7 @@ public final class ProfileSession {
             semantic.pageLoaded(page)
         }
         page.onClose = { [weak self] in self?.close(id) }
+        page.onErrorAction = { [weak self] action in self?.onErrorAction?(action, id) }
         page.onOpenNewPage = { [weak self] newPage, inBackground in
 
             guard let self else { return }
@@ -468,6 +472,7 @@ public final class ProfileSession {
         for feature in features { await feature.install(in: userContentController) }
         PageController.installAgentTools(in: userContentController)
         PageController.installPageSignals(in: userContentController)
+        PageController.installErrorActions(in: userContentController)
     }
 
     /// Scripts features installed, not counting Koru's own notifications and console scripts or the one agents' page tools use.

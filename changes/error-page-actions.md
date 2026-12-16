@@ -1,0 +1,2 @@
+- Improved: Error pages offer a way out besides Try Again: Go Back, a search for a site that wasn't found, or the site's certificate.
+- Improved: With no favorites yet, a dashed tile shows where to drag a tab, with the ⌘D key.

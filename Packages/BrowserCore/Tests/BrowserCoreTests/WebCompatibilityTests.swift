@@ -133,6 +133,42 @@ import Testing
         #expect(html.contains("prefers-reduced-motion: no-preference"))
     }
 
+    @Test func eachFailureOffersAWayOut() {
+        let url = URL(string: "https://exampel.com/page")!
+        #expect(PageFailure.offline.actions(for: url, canGoBack: true, hasCertificate: false) == [.goBack])
+        #expect(PageFailure.offline.actions(for: url, canGoBack: false, hasCertificate: false).isEmpty)
+        #expect(PageFailure.cannotConnect.actions(for: url, canGoBack: true, hasCertificate: false) == [.goBack])
+        #expect(PageFailure.hostNotFound.actions(for: url, canGoBack: false, hasCertificate: false) == [.search("exampel.com")])
+        #expect(PageFailure.hostNotFound.actions(for: url, canGoBack: true, hasCertificate: false) == [.goBack, .search("exampel.com")])
+        #expect(PageFailure.hostNotFound.actions(for: nil, canGoBack: false, hasCertificate: false).isEmpty)
+        #expect(PageFailure.insecureConnection.actions(for: url, canGoBack: true, hasCertificate: true) == [.goBack, .showCertificate])
+        #expect(PageFailure.insecureConnection.actions(for: url, canGoBack: false, hasCertificate: false).isEmpty)
+        #expect(PageFailure.crashed.actions(for: url, canGoBack: true, hasCertificate: true).isEmpty)
+    }
+
+    @Test func errorPageActionsRunCommands() {
+        #expect(ErrorPageAction.goBack.invocation(searchEngine: .google) == CommandInvocation(.pageBack))
+        #expect(ErrorPageAction.showCertificate.invocation(searchEngine: .google) == CommandInvocation(.siteCertificate))
+        let search = ErrorPageAction.search("exampel.com").invocation(searchEngine: .duckDuckGo)
+        #expect(search?.id == CommandID.tabsOpen)
+        #expect(search?.string("text") == "https://duckduckgo.com/?q=exampel.com")
+        let known = Set(CommandCatalog.builtIn.map(\.id))
+        for action in [ErrorPageAction.goBack, .showCertificate, .search("a")] {
+            let id = action.invocation(searchEngine: .google)?.id
+            #expect(id.map { known.contains($0) } == true)
+        }
+    }
+
+    @Test func secondaryButtonsCarryOnlyTheirName() {
+        let text = ErrorPageText(title: "T", message: "M", retry: "R")
+        let buttons = [ErrorPageButton(.goBack, title: "Go <Back>"), ErrorPageButton(.search("evil\"><script>"), title: "Search")]
+        let html = ErrorPage.html(text, url: nil, symbol: .warning, retriesWhenOnline: false, buttons: buttons)
+        #expect(html.contains("data-koru-action=\"back\">Go &lt;Back&gt;</button>"))
+        #expect(html.contains("data-koru-action=\"search\">Search</button>"))
+        #expect(!html.contains("evil"))
+        #expect(!ErrorPage.html(text, url: nil, symbol: .warning, retriesWhenOnline: false).contains("data-koru-action"))
+    }
+
     @Test func javaScriptStringCannotCloseTheScript() {
         let literal = ErrorPage.javaScriptString("</script><script>alert(1)</script>\"\\\n")
         #expect(!literal.contains("<"))

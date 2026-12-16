@@ -25,7 +25,7 @@ Screenshots of every main screen, in Light and Dark, come from CI: see
 | UX-07 | **The command bar is wider than the smallest window** (620 pt fixed, window minimum 520). | `CommandBarView.swift:67` | `maxWidth: 620` with 24 pt side margins. | PR (this) |
 | UX-08 | **The app can't be translated yet.** No String Catalog in the repo, no `defaultLocalization`, `String(localized:)` looks in a bundle with no catalog; command titles are runtime keys Xcode never extracts. | `BrowserKit/Package.swift`, `MainMenu.swift`, `CommandBarView.swift`, `BuiltInCommands.swift` | Catalog per UI target with `bundle: .module`; a test that every command title and summary has a key. | PR #87: one catalog in the app, 11 languages, nightlies add new strings |
 | UX-09 | **No Find on Page for people** (⌘F, ⌘G). The only `page.find` is for agents and has the same title. | `BuiltInCommands.swift` | Find bar on `WKWebView.find`. | Elsewhere (#36) |
-| UX-10 | **Error pages are dead ends.** One button, Try Again, which can never fix a certificate error. No Go Back, Show Certificate, Clear Site Data or "search for this". | `BrowserCore/ErrorPage.swift`, `WebEngine/PageController.swift` | A secondary action per failure, each a command. | Open |
+| UX-10 | **Error pages are dead ends.** One button, Try Again, which can never fix a certificate error. No Go Back, Show Certificate, Clear Site Data or "search for this". | `BrowserCore/ErrorPage.swift`, `WebEngine/PageController.swift` | A secondary action per failure, each a command. | PR (ui-scorecard-errors) |
 
 ## P1: a power user notices in the first day
 
@@ -65,7 +65,7 @@ Screenshots of every main screen, in Light and Dark, come from CI: see
 | UX-37 | **Right-to-left**: Settings says Left/Right for leading/trailing; peek edge and split layout are physical. | `SettingsView.swift:174`, `BrowserLayoutView.swift:214`, `PageArea.swift:47` | Resolve against `userInterfaceLayoutDirection`. | Open |
 | UX-38 | **Downloads**: no Retry, no time left, can't drag a finished file out, nothing shows a running download once the panel hides. | `DownloadsPanel.swift` | | Open |
 | UX-39 | **Small hit targets**: close buttons are a bare 10 pt glyph; profile buttons 28×26. | `WhatsNewCard`, `DownloadsPanel`, `ProfileSwitcher` | 24 pt frames with a content shape. | PR (this, Downloads) |
-| UX-40 | **The favorites grid disappears when empty**, so ⌘D and dragging a tab up are never found. | `FavoritesGrid.swift:156` | One dashed "Drag a tab here" tile until the first favorite. | Open |
+| UX-40 | **The favorites grid disappears when empty**, so ⌘D and dragging a tab up are never found. | `FavoritesGrid.swift:156` | One dashed "Drag a tab here" tile until the first favorite. | PR (ui-scorecard-errors) |
 
 | UX-41 | **The agent status bar wakes every 2 s even with no agent** (`TimelineView(.periodic)`), a small idle cost. | `AgentStatusBar.swift:10` | Tick only while an agent is active. | Done (#75) |
 

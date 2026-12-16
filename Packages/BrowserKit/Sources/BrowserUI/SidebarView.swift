@@ -37,7 +37,7 @@ struct SidebarView: View {
             FavoritesDropOverlay(
                 drop: favoritesDrop,
                 favorites: model.favorites,
-                zone: model.favorites.isEmpty ? newTabZone : favoritesZone
+                zone: model.favorites.isEmpty && !FavoritesGrid.showsHint(for: model) ? newTabZone : favoritesZone
             )
         }
         // Private browsing tints the sidebar, so it's clear at a glance.
