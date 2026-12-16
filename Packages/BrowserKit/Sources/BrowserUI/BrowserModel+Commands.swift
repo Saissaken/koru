@@ -183,69 +183,17 @@ extension BrowserModel {
         case .splitOpen, .splitAdd, .splitClose, .splitSwap, .splitFocusOther, .splitResize:
             try runSplit(invocation)
         // Profiles
-        case .profilesList:
-            return try .json(profiles.profiles.map { profileInfo($0) })
-        case .profilesSwitch:
-            let key = invocation.string("profile") ?? ""
-            guard let profile = profiles.find(key) else { throw CommandError.invalidValue("profile", key) }
-            switchProfile(to: profile.id)
-        case .profilesMove, .profilesSetColor:
-            return try runProfileEdit(invocation)
-        case .profilesNew:
-            addProfile()
-            if let name = invocation.string("name"), !name.isEmpty {
-                updateProfile(profiles.activeID) { $0.name = name }
-            }
-            return try .json(profileInfo(activeProfile))
-        case .profilesSwitchPosition:
-            let position = try position(invocation)
-            guard profiles.profiles.indices.contains(position) else { throw CommandError.unavailable("There is no profile \(position + 1).") }
-            switchProfile(position: position)
-        case .profilesNext, .profilesPrevious:
-            let step = invocation.id == .profilesNext ? 1 : -1
-            guard switchProfile(step: step) else {
-                throw CommandError.unavailable(step > 0 ? "This is the last profile." : "This is the first profile.")
-            }
+        case .profilesList, .profilesSwitch, .profilesMove, .profilesSetColor, .profilesNew, .profilesSwitchPosition, .profilesNext, .profilesPrevious:
+            return try runProfileCommand(invocation)
         // Sites that always open in a profile
         case .sitesSetProfile, .sitesClearProfile, .sitesList:
             return try runSiteRuleCommand(invocation)
         // Settings
-        case .settingsSearchEngine:
-            let key = invocation.string("engine") ?? ""
-            guard let engine = SearchEngine.builtIn.first(where: { $0.id.caseInsensitiveCompare(key) == .orderedSame }) else {
-                throw CommandError.invalidValue("search engine", key)
-            }
-            settings.searchEngine = engine
+        case .settingsSearchEngine, .settingsHibernation, .settingsConfirmQuit, .settingsSwipeNavigation, .settingsHandoff,
+             .settingsHTTPSUpgrade, .onboardingShow, .featuresList, .featuresToggle, .updatesChannel:
+            return try runSettingCommand(invocation)
         case .searchShortcutsAdd, .searchShortcutsRemove, .searchShortcutsList:
             return try await runSearchShortcut(invocation, from: source)
-        case .settingsHibernation:
-            let minutes = invocation.integer("minutes") ?? -1
-            guard Hibernation.choices.contains(minutes) else { throw CommandError.invalidValue("number of minutes", String(minutes)) }
-            settings.hibernateAfterMinutes = minutes
-        case .settingsConfirmQuit:
-            settings.confirmsQuit = invocation.boolean("enabled") ?? !settings.confirmsQuit
-            return CommandResult(settings.confirmsQuit ? "⌘Q asks before quitting." : "⌘Q quits right away.")
-        case .settingsSwipeNavigation:
-            settings.swipesBetweenPages = invocation.boolean("enabled") ?? !settings.swipesBetweenPages
-            return CommandResult(settings.swipesBetweenPages ? "Swipe goes back and forward." : "Swipe is off.")
-        case .settingsHandoff:
-            settings.handsOffPages = invocation.boolean("enabled") ?? !settings.handsOffPages
-            return CommandResult(settings.handsOffPages ? "The current tab shows up on your iPhone and iPad." : "Handoff is off.")
-        case .settingsHTTPSUpgrade:
-            settings.upgradesToHTTPS = invocation.boolean("enabled") ?? !settings.upgradesToHTTPS
-            return CommandResult(settings.upgradesToHTTPS ? "http:// addresses try HTTPS first." : "http:// addresses load as they are.")
-        case .onboardingShow:
-            showOnboarding()
-        case .featuresList:
-            return try .json(features.map { FeatureInfo(id: $0.id, name: $0.displayName, summary: $0.summary, isEnabled: isEnabled($0)) })
-        case .featuresToggle:
-            let key = invocation.string("feature") ?? ""
-            guard let feature = features.first(where: { $0.id == key }) else { throw CommandError.invalidValue("feature", key) }
-            setEnabled(feature, invocation.boolean("enabled") ?? !isEnabled(feature))
-        case .updatesChannel:
-            let key = invocation.string("channel") ?? ""
-            guard let channel = UpdateChannel(rawValue: key.lowercased()) else { throw CommandError.invalidValue("channel", key) }
-            settings.updateChannel = channel
         // Page content
         case .pageRead, .pageSnapshot:
             let id = try invocation.string("id").map(tabID) ?? requireSelected()
@@ -253,38 +201,9 @@ extension BrowserModel {
         case .pageFind, .pageClick, .pageType, .pageScroll, .pageScreenshot, .pageWait, .pagePress:
             return try await runPageTool(invocation, in: try invocation.string("id").map(tabID) ?? requireSelected())
         // Agents
-        case .agentsStatus:
-            return try .json(agentStatus)
-        case .agentsFollow:
-            agent.isFollowing.toggle()
-            if agent.isFollowing, let focus = agent.focus { showAgentTab(focus) }
-        case .agentsStop:
-            agent.isPaused = true
-            agent.isFollowing = false
-        case .agentsResume:
-            agent.isPaused = false
-        case .agentsShareTab:
-            return try shareTabWithAgents(invocation)
-        case .agentsUnshareTab:
-            agent.unshare(try invocation.string("id").map(tabID) ?? requireSelected())
-            return CommandResult("Agents can no longer use this tab.")
-        case .agentsDisconnect:
-            agentAccess.removeAll()
-            remoteAccess.stop()
-        case .agentsRemoteStop:
-            remoteAccess.stop()
-        case .agentsRemoteStatus:
-            if remoteAccess.isActive(), let url = remoteAccess.connectorURL {
-                NSPasteboard.general.clearContents()
-                NSPasteboard.general.setString(url.absoluteString, forType: .string)
-            }
-            return try .json(remoteAccess.status)
-        case .agentsProfile:
-            let key = invocation.string("profile") ?? ""
-            guard let choice = AgentProfileChoice(key, in: profiles) else { throw CommandError.invalidValue("profile", key) }
-            setAgentProfile(choice)
-            await syncSignIns()
-            return try .json(agentStatus)
+        case .agentsStatus, .agentsFollow, .agentsStop, .agentsResume, .agentsShareTab, .agentsUnshareTab,
+             .agentsDisconnect, .agentsRemoteStop, .agentsRemoteStatus, .agentsProfile:
+            return try await runAgentControl(invocation)
         // Site permissions
         case .permissionsList, .permissionsSet, .permissionsReset, .siteJavaScript:
             return try runPermissionCommand(invocation)
@@ -443,7 +362,7 @@ extension BrowserModel {
     // MARK: Helpers
 
     /// A 1-based `position` argument from 1 to 9, as a 0-based index.
-    private func position(_ invocation: CommandInvocation) throws -> Int {
+    func position(_ invocation: CommandInvocation) throws -> Int {
         let position = invocation.integer("position") ?? 0
         guard (1...9).contains(position) else { throw CommandError.invalidValue("position", String(position)) }
         return position - 1
@@ -616,14 +535,5 @@ extension BrowserModel {
     func setSidebarWidth(_ invocation: CommandInvocation) -> CommandResult {
         settings.sidebarWidth = invocation.integer("width").map(Double.init) ?? BrowserSettings.defaultSidebarWidth
         return CommandResult(String(localized: "Sidebar width: \(Int(settings.sidebarWidth)) points."))
-    }
-
-    /// `agents.shareTab`: lets agents use one of the user's tabs in their profile.
-    func shareTabWithAgents(_ invocation: CommandInvocation) throws -> CommandResult {
-        guard !isPrivate else { throw CommandError.unavailable("Agents never see a private window.") }
-        let id = try invocation.string("id").map(tabID) ?? requireSelected()
-        guard agentSession === session else { throw CommandError.unavailable("Agents work in another profile, so they can't use this tab.") }
-        agent.share(id)
-        return CommandResult("Agents can use this tab now.")
     }
 }

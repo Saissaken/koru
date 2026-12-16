@@ -54,7 +54,7 @@ type_body_length:
   error: 1200
 
 function_body_length:
-  warning: 250                         # AR-01: runBuiltIn (162 lines) grows with every command; back to 90 after command specs
+  warning: 250                         # AR-01: runBuiltIn (~190 lines) routes each command group to its own runX; back to 90 after command specs
   error: 300
 
 cyclomatic_complexity:
