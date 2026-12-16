@@ -75,6 +75,12 @@ extension CommandID {
     public static let permissionsReset: CommandID = "permissions.reset"
     // Help
     public static let commandsList: CommandID = "commands.list"
+    // Find, print and save as PDF
+    public static let pageFindText: CommandID = "page.findText"
+    public static let pageFindNext: CommandID = "page.findNext"
+    public static let pageFindPrevious: CommandID = "page.findPrevious"
+    public static let pagePrint: CommandID = "page.print"
+    public static let pageSavePDF: CommandID = "page.savePDF"
 }
 
 extension CommandCatalog {
@@ -247,5 +253,22 @@ extension CommandCatalog {
         // Help
         .init(.commandsList, title: "List Commands", summary: "Lists every command with its arguments.", symbol: "command",
               showsInCommandBar: false),
+        // Find, print and save as PDF
+        .init(.pageFindText, title: "Find in Page", summary: "Shows the find bar for the current page. With text, looks for it and answers whether the page contains it; agents look in their own tab.",
+              keywords: ["search", "find", "text", "word"],
+              arguments: [.init("text", required: false, summary: "Words to look for. Without it, the find bar opens empty."),
+                          .init("id", required: false, summary: "The tab id. Default: the current tab (an agent's own tab).")],
+              symbol: "text.magnifyingglass"),
+        .init(.pageFindNext, title: "Find Next", summary: "Goes to the next match of the find bar.", keywords: ["search", "again"],
+              symbol: "chevron.down", availableToAgents: false),
+        .init(.pageFindPrevious, title: "Find Previous", summary: "Goes to the previous match of the find bar.", keywords: ["search", "back"],
+              symbol: "chevron.up", availableToAgents: false),
+        .init(.pagePrint, title: "Print…", summary: "Prints the current page.", keywords: ["printer", "paper"],
+              symbol: "printer", availableToAgents: false),
+        .init(.pageSavePDF, title: "Save as PDF…", summary: "Saves the page as a PDF file. Without a path you choose where; agents save in the Downloads folder only, by default under the page's title.",
+              keywords: ["pdf", "export", "save", "document"],
+              arguments: [.init("path", required: false, summary: "A file name or path inside Downloads; .pdf is added if missing."),
+                          .init("id", required: false, summary: "The tab id. Default: the current tab (an agent's own tab).")],
+              symbol: "doc.richtext"),
     ]
 }

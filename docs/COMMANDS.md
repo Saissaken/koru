@@ -200,3 +200,8 @@ background too.
 | `permissions.set` | `permission`, `decision?`, `site?` | Allows, blocks (`deny`) or resets (`ask`) `camera`, `microphone`, `location` or `notifications` for a site; default the current one, toggled |
 | `permissions.reset` | `site?` | Forgets every choice for a site, so it asks again |
 | `commands.list` | | Every command with its argument schema (agents) |
+| `page.findText` | `text?`, `id?` | Shows the find bar (⌘F); with `text`, answers whether the page has it (agents: in their tab, no find bar) |
+| `page.findNext` | | Next match of the find bar (⌘G) |
+| `page.findPrevious` | | Previous match of the find bar (⌘⇧G) |
+| `page.print` | | Prints the current page (⌘P, you only) |
+| `page.savePDF` | `path?`, `id?` | Saves the page as a PDF; without a path, a save panel. Agents write inside Downloads only |

@@ -5,11 +5,11 @@ Check a line in the PR that finishes it.
 
 ## Browsing basics
 
-- [ ] Find in page: ⌘F, ⌘G, ⌘⇧G (`page.findText`)
+- [x] Find in page: ⌘F, ⌘G, ⌘⇧G (`page.findText`)
 - [ ] Downloads with a panel (PR #24)
 - [x] History in ⌘T (`history.search`, `history.clear`)
 - [ ] History view and clearing by time range
-- [ ] Print and save as PDF (⌘P)
+- [x] Print and save as PDF (⌘P)
 - [ ] Error pages for offline, DNS and server errors, with Try Again
 - [ ] Web content crash: banner and a reload loop guard
 - [ ] Back and forward history survives a restart

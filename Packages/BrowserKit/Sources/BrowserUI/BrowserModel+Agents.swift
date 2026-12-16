@@ -42,6 +42,13 @@ extension BrowserModel {
         case .pageFind, .pageClick, .pageType, .pageScroll, .pageScreenshot:
             let id = try invocation.string("id").map { try tabID($0, in: session) } ?? requireAgentFocus()
             return try await runPageTool(invocation, in: id, of: session)
+        case .pageFindText:
+            let id = try invocation.string("id").map { try tabID($0, in: session) } ?? requireAgentFocus()
+            guard let text = invocation.string("text"), !text.isEmpty else { throw CommandError.missingArgument("text") }
+            return try await findText(text, in: id, of: session)
+        case .pageSavePDF:
+            let id = try invocation.string("id").map { try tabID($0, in: session) } ?? requireAgentFocus()
+            return try await savePDF(of: id, of: session, to: invocation.string("path"), byAgent: true)
         case .favoritesList:
             return try .json(session.library.favorites)
         case .favoritesOpen:

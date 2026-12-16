@@ -8,7 +8,7 @@ import SwiftUI
 @MainActor
 public final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     public let model: BrowserModel
-    private let layout: BrowserLayoutView
+    let layout: BrowserLayoutView
 
     public init(model: BrowserModel) {
         self.model = model
@@ -88,6 +88,7 @@ public final class BrowserWindowController: NSWindowController, NSWindowDelegate
         model.handle(.profilesImport) { [weak self] _ in
             try await self?.importProfileFromFile() ?? CommandResult()
         }
+        registerPageCommands()
     }
 
     private func exportActiveProfile() async throws -> CommandResult {

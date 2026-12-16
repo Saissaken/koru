@@ -26,6 +26,9 @@ enum MainMenu {
             item("Reopen Closed Tab", #selector(BrowserWindowController.reopenClosedTab(_:)), "t", [.command, .shift]),
             item("Add to Favorites", #selector(BrowserWindowController.toggleFavorite(_:)), "d"),
             .separator(),
+            item("Save as PDF…", #selector(BrowserWindowController.savePageAsPDF(_:))),
+            item("Print…", #selector(BrowserWindowController.printPage(_:)), "p"),
+            .separator(),
             item("Close Tab", #selector(BrowserWindowController.closeTab(_:)), "w"),
             item("Close Window", #selector(NSWindow.performClose(_:)), "w", [.command, .shift]),
         ]))
@@ -37,6 +40,12 @@ enum MainMenu {
             item("Copy", #selector(NSText.copy(_:)), "c"),
             item("Paste", #selector(NSText.paste(_:)), "v"),
             item("Select All", #selector(NSText.selectAll(_:)), "a"),
+            .separator(),
+            submenu("Find", [
+                item("Find…", #selector(BrowserWindowController.findInPage(_:)), "f"),
+                item("Find Next", #selector(BrowserWindowController.findNextInPage(_:)), "g"),
+                item("Find Previous", #selector(BrowserWindowController.findPreviousInPage(_:)), "g", [.command, .shift]),
+            ]),
         ]))
         main.addItem(submenu("View", [
             item("Toggle Sidebar", #selector(BrowserWindowController.toggleBrowserSidebar(_:)), "s"),

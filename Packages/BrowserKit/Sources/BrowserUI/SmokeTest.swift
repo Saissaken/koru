@@ -22,6 +22,7 @@ enum SmokeTest {
                 try await checkAgentProfile(model: model)
                 try checkWhatsNew(model: model)
                 try await checkPageTools(model: model)
+                try await checkFindAndPDF(model: model)
                 say("SMOKE OK")
                 exit(0)
             } catch {
@@ -436,6 +437,23 @@ enum SmokeTest {
             try await model.run(CommandInvocation(.tabsClose, ["id": .string(id.uuidString)]), from: agent)
         }
         try expect(model.tabs.tabs.count == count, "the agent closes its tabs")
+    }
+
+    /// ⌘F with text answers whether the page has it; Save as PDF writes a real PDF file.
+    private static func checkFindAndPDF(model: BrowserModel) async throws {
+        try await model.run(CommandInvocation(.tabsOpen, ["text": .string("example.com"), "newTab": .boolean(true)]))
+        try await waitUntil("example.com loads for find") { model.tabs.selected?.displayTitle == "Example Domain" && model.selectedPage?.state.isLoading == false }
+        let found = try await model.run(CommandInvocation(.pageFindText, ["text": .string("Example")])).text
+        try expect(found.contains("\"found\" : true"), "page.findText finds \"Example\" (\(found))")
+        let missing = try await model.run(CommandInvocation(.pageFindText, ["text": .string("zqxj-not-on-the-page")])).text
+        try expect(missing.contains("\"found\" : false"), "page.findText reports no match (\(missing))")
+
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("SmokeTest-\(UUID().uuidString).pdf")
+        defer { try? FileManager.default.removeItem(at: file) }
+        let saved = try await model.run(CommandInvocation(.pageSavePDF, ["path": .string(file.path)])).text
+        let data = (try? Data(contentsOf: file)) ?? Data()
+        try expect(data.starts(with: Array("%PDF".utf8)), "page.savePDF writes a PDF (\(data.count) bytes, \(saved.prefix(200)))")
+        try await model.run(CommandInvocation(.tabsClose))
     }
 
     private static func checkFavoritesAndSleep(model: BrowserModel) async throws {

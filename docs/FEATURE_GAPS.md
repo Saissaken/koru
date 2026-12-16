@@ -17,11 +17,11 @@ People expect these from any browser. They have public APIs and no Apple account
 
 | Feature | Koru today | WebKit API or approach | Notes |
 |---|---|---|---|
-| Find in page (⌘F, ⌘G) | Missing | `isFindInteractionEnabled` + `NSTextFinder`, or `find(_:configuration:)` with `WKFindConfiguration` | No Find item in the Edit menu yet. Needs `page.findText` command. |
+| Find in page (⌘F, ⌘G) | Has | `NSTextFinder` with the `WKWebView` as client (macOS 10.15.4); `find(_:configuration:)` with `WKFindConfiguration` for `page.findText` | `isFindInteractionEnabled` is iOS only. Edit › Find, `page.findText`, `page.findNext`, `page.findPrevious`. |
 | Downloads | In progress (PR #24) | `WKDownloadDelegate`, `.download` policy in `decidePolicyFor` | Today files WebKit can't show are silently cancelled. |
 | History | In progress (PR #21) | Own store in BrowserCore; record on `didFinish` / `didCommit` | ⌘T search is in the PR. Still needed: a History view, clear by range. |
 | Camera and microphone prompts | Has | `webView(_:requestMediaCapturePermissionFor:initiatedByFrame:type:decisionHandler:)` (macOS 12) | Own prompt, remembered per site and profile; Settings › Websites; `permissions.*`. Screen sharing (`getDisplayMedia`) still uses WebKit's prompt. |
-| Print and save as PDF (⌘P) | Missing | `printOperation(with:)`, `createPDF(configuration:)` | Print entitlement is already on. |
+| Print and save as PDF (⌘P) | Has | `printOperation(with:)`, `createPDF(configuration:)` | `page.print` (you only), `page.savePDF` (agents: Downloads only). Save as PDF makes one long page; the print panel makes paged PDFs. |
 | Web Inspector / Inspect Element | Partial | `isInspectable = true` (macOS 13.3) | Set, so Safari's Develop menu can attach. No in-app menu item or command. |
 | View source | Missing | Load `view-source:` is not supported; fetch HTML and show it in a read-only tab | Low effort. |
 | Default browser | Partial | `NSWorkspace.setDefaultApplication(at:toOpenURLsWithScheme:)` (macOS 12) | Info.plist declares http/https, so System Settings can pick Koru. No in-app "Make Default" command. |
