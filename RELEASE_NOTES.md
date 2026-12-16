@@ -7,6 +7,11 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 99
+_2026-12-16_
+
+- Improved: Once a month the benchmarks also cover 18 more browsers, AI browsers such as Comet and privacy forks such as LibreWolf among them.
+
 ## 97
 _2026-12-16_
 
