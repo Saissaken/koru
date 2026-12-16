@@ -235,6 +235,32 @@ public final class BrowserModel {
     public func closeSelected() { if let id = tabs.selectedID { close(id) } }
     public func reopenClosedTab() { session.reopenClosedTab() }
 
+    // MARK: Split view
+
+    /// Shows the selected tab beside `other`, or beside the tab used last. False if there is no second tab.
+    @discardableResult
+    public func openSplit(with other: Tab.ID? = nil) -> Bool {
+        let opened = session.tabs.openSplit(with: other)
+        if opened { session.scheduleSave() }
+        return opened
+    }
+
+    public func closeSplit() {
+        session.tabs.closeSplit()
+        session.scheduleSave()
+    }
+
+    public func swapSplit() {
+        session.tabs.swapSplit()
+        session.scheduleSave()
+    }
+
+    /// Moves the gap between the two sides. `fraction` is the left side's share of the width.
+    public func resizeSplit(to fraction: Double) {
+        session.tabs.resizeSplit(to: fraction)
+        session.scheduleSave()
+    }
+
     public func move(_ id: Tab.ID, to index: Int) {
         session.tabs.move(id, to: index)
         session.scheduleSave()
