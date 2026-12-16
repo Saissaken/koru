@@ -336,6 +336,7 @@ enum SmokeTest {
         try perform(model, "downloads", expecting: "command")
         try await waitUntil("⌘T Downloads shows the panel") { model.isShowingDownloads }
         try expect(model.suggestions(for: "open download").contains { $0.id.hasPrefix("command:downloads.open") }, "⌘T can open a download")
+        try expect(model.suggestions(for: "watch this page").contains { $0.id.hasPrefix("command:watch.add") }, "⌘T can watch a page")
         try await model.run(CommandInvocation(.downloadsClear))
         try expect(model.downloads.items.isEmpty && FileManager.default.fileExists(atPath: page.path), "downloads.clear empties the list and keeps the files")
         model.showDownloads(false)

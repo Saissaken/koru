@@ -256,6 +256,8 @@ extension BrowserModel {
         // Downloads
         case .downloadsShow, .downloadsList, .downloadsStart, .downloadsOpen, .downloadsReveal, .downloadsCancel, .downloadsClear:
             return try await runDownloads(invocation)
+        case .watchAdd, .watchList, .watchRemove, .watchCheck:
+            return try await runPageWatch(invocation, from: source)
         // Keyboard shortcuts
         case .shortcutsShow:
             return try await run(CommandInvocation(.settingsOpen, ["pane": .string(SettingsPane.shortcuts.rawValue)]))
@@ -335,6 +337,8 @@ extension BrowserModel {
             downloadChoices(for: descriptor.id)
         case .permissionsSet:
             permissionChoices
+        case .watchRemove:
+            watchChoices
         default:
             []
         }

@@ -88,6 +88,8 @@ public final class BrowserModel {
     @ObservationIgnored let downloadManager: DownloadManager
     @ObservationIgnored let downloadsStore: JSONFileStore<DownloadList>
     @ObservationIgnored var savedDownloadsKey: [String] = []
+    /// Pages checked in the background for a condition (`watch.*`).
+    @ObservationIgnored let pageWatcher: PageWatcher
     /// Downloads started in a private window: listed until Koru quits, never written to Downloads.json.
     @ObservationIgnored var privateDownloads: Set<Download.ID> = []
 
@@ -124,6 +126,7 @@ public final class BrowserModel {
         shortcuts = shortcutsStore.load() ?? Shortcuts()
         sharedSignInsStore = JSONFileStore(url: storageDirectory.appendingPathComponent("SharedSignIns.json"))
         sharedSignIns = sharedSignInsStore.load() ?? SharedSignIns()
+        pageWatcher = PageWatcher(directory: storageDirectory)
         let loaded = profilesStore.load()
         profiles = loaded ?? ProfileList()
         if loaded == nil {
@@ -136,6 +139,7 @@ public final class BrowserModel {
         WebNotificationCenter.shared.onClick = { [weak self] profile, tab, id in
             self?.openNotification(profile: profile, tab: tab, id: id)
         }
+        connectPageWatcher()
     }
 
     // MARK: Features
@@ -442,6 +446,12 @@ public final class BrowserModel {
     }
 
     public func suggestions(for text: String) -> [CommandSuggestion] {
+        let found = searchSuggestions(for: text)
+        guard let watch = typedWatchSuggestion(for: text) else { return found }
+        return [watch] + found
+    }
+
+    private func searchSuggestions(for text: String) -> [CommandSuggestion] {
         let tabList = tabs
         // Nothing typed lists recent tabs: nothing to fold.
         if text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {

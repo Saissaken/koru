@@ -125,6 +125,11 @@ extension CommandID {
     public static let downloadsReveal: CommandID = "downloads.reveal"
     public static let downloadsCancel: CommandID = "downloads.cancel"
     public static let downloadsClear: CommandID = "downloads.clear"
+    // Watched pages
+    public static let watchAdd: CommandID = "watch.add"
+    public static let watchList: CommandID = "watch.list"
+    public static let watchRemove: CommandID = "watch.remove"
+    public static let watchCheck: CommandID = "watch.check"
     // Keyboard shortcuts
     public static let shortcutsShow: CommandID = "shortcuts.show"
     public static let shortcutsList: CommandID = "shortcuts.list"
@@ -497,6 +502,20 @@ extension CommandCatalog {
               arguments: [.init("id", summary: "The download id from downloads.list.")], symbol: "xmark.circle"),
         .init(.downloadsClear, title: "Clear Downloads", summary: "Removes finished, failed and cancelled downloads from the list. Files stay.",
               keywords: ["downloads", "remove", "empty"], symbol: "trash"),
+        // Watched pages
+        .init(.watchAdd, title: "Watch This Page for Changes",
+              summary: "Checks a page in the background and sends a notification when your condition is met, like \"price below 80\" or \"back in stock\", or when it changes at all. In the command bar, type \"watch\" and the condition.",
+              keywords: ["notify", "alert", "monitor", "track", "price", "drop", "stock", "changes", "tell me"],
+              arguments: [.init("condition", required: false, summary: "In plain words, like \"price drops\", \"price below 80\", \"back in stock\" or \"says 'Tickets on sale'\". Default: any change."),
+                          .init("url", required: false, summary: "The page. Default: the current page."),
+                          .init("everyMinutes", .integer, required: false, summary: "How often to check, 15 to 1440 minutes. Default 60.")],
+              symbol: "bell.badge"),
+        .init(.watchList, title: "List Watched Pages", summary: "Every watched page with its condition, when it was last checked and whether its condition was met, as JSON.",
+              symbol: "list.bullet", showsInCommandBar: false),
+        .init(.watchRemove, title: "Stop Watching", summary: "Stops checking a watched page.", keywords: ["watch", "unwatch", "notify", "alert", "remove"],
+              arguments: [.init("id", summary: "The watch id from watch.list.")], symbol: "bell.slash"),
+        .init(.watchCheck, title: "Check Watched Pages Now", summary: "Checks every watched page now instead of waiting, and answers what it found.",
+              keywords: ["watch", "refresh", "notify"], symbol: "arrow.clockwise"),
         // Keyboard shortcuts
         .init(.shortcutsShow, title: "Keyboard Shortcuts", summary: "Opens Settings at Keyboard Shortcuts, where every command's keys can be changed.",
               keywords: ["hotkeys", "keys", "keyboard", "bindings", "customize"], symbol: "keyboard", availableToAgents: false),

@@ -150,6 +150,10 @@ together.
 23. **Handoff.** The current tab shows up on your iPhone and iPad to open there (`NSUserActivity`).
 24. **Folders inside folders.** Nest folders at any depth in the sidebar, by dragging
     (`folders.moveToFolder`).
+25. **Watch a page.** "Tell me when the price drops": Koru checks a page in the background and
+    sends a notification when a plain-language condition is met; rules for prices, stock and text,
+    Apple's on-device model for the rest (`watch.add`, `watch.list`, `watch.remove`, `watch.check`).
+    In review. Next: show the watched pages in Settings, and keep checking while Koru is closed.
 
 - **Brand, the rest:** website and Homebrew page with the icon and "Unfold the web.", onboarding
   in the brand colours, a dark-appearance tweak to the icon once it's checked on a real Mac.
