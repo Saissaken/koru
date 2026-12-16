@@ -44,6 +44,11 @@ public final class BrowserModel {
     @ObservationIgnored public internal(set) var releaseURL: URL?
     @ObservationIgnored var currentNotes: [ReleaseNotes.Item] = []
     @ObservationIgnored let seenNotesStore: JSONFileStore<[String]>
+    /// Sites that always open in a given profile.
+    public internal(set) var siteRules: SiteProfileRules {
+        didSet { if siteRules != oldValue { try? siteRulesStore.save(siteRules) } }
+    }
+    @ObservationIgnored private let siteRulesStore: JSONFileStore<SiteProfileRules>
 
     /// Every download, newest first, for the panel and `downloads.list`.
     public internal(set) var downloads = DownloadList()
@@ -80,6 +85,8 @@ public final class BrowserModel {
         let pastDownloads = (downloadsStore.load() ?? DownloadList()).afterRelaunch()
         downloads = pastDownloads
         downloadManager = DownloadManager(list: pastDownloads, folder: downloadsFolder)
+        siteRulesStore = JSONFileStore(url: storageDirectory.appendingPathComponent("SiteProfileRules.json"))
+        siteRules = siteRulesStore.load() ?? SiteProfileRules()
         let loaded = profilesStore.load()
         profiles = loaded ?? ProfileList()
         if loaded == nil {
@@ -171,6 +178,7 @@ public final class BrowserModel {
             return pageOpened(newTab, from: opener, in: session)
         }
         watchDownloads(of: session)
+        connectRouting(session)
         let enabled = enabledFeatures
         Task { await session.install(enabled) }
         return session
@@ -236,6 +244,7 @@ public final class BrowserModel {
             session.discardAllPages()
         }
         profiles.remove(id)
+        siteRules.removeRules(for: id)
         try? FileManager.default.removeItem(at: profileDirectory(id))
         try? await WKWebsiteDataStore.remove(forIdentifier: id)
     }
@@ -260,6 +269,7 @@ public final class BrowserModel {
             return pageOpened(newTab, from: opener, in: session)
         }
         watchDownloads(of: session)
+        connectRouting(session)
         let enabled = enabledFeatures
         Task { await session.install(enabled) }
         commandBar = nil
@@ -339,10 +349,16 @@ public final class BrowserModel {
     /// Opens what the user typed in the selected tab, or in a new one if there is none.
     public func go(to text: String) {
         guard let url = AddressInput.url(for: text, searchEngine: settings.searchEngine) else { return }
+        // Searches stay in this profile, even when the search engine's site has a rule.
+        if url != settings.searchEngine.url(for: text), openInRuleProfile(url) { return }
         session.open(url, inNewTab: false)
     }
 
-    public func openInNewTab(_ url: URL) { session.open(url, inNewTab: true) }
+    /// Opens a new tab, in the profile a site rule names if there is one.
+    public func openInNewTab(_ url: URL) {
+        if openInRuleProfile(url) { return }
+        session.open(url, inNewTab: true)
+    }
 
     // MARK: Command bar
 
@@ -365,6 +381,7 @@ public final class BrowserModel {
         case .switchToTab(let id, _, _):
             select(id)
         case .open(let url), .history(let url, _):
+            if openInRuleProfile(url) { return }
             session.open(url, inNewTab: newTab)
         case .search(let query):
             if let url = settings.searchEngine.url(for: query) { session.open(url, inNewTab: newTab) }

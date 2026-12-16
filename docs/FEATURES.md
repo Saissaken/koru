@@ -26,6 +26,14 @@ Every feature is also a set of [commands](COMMANDS.md).
   its size.
 - Panes: General (search engine), Appearance, Profiles, Performance, Features, Agents, Updates.
 - ⌘, opens it; `settings.open pane=agents` (or ⌘T **Settings**) jumps to a pane.
+- Back and forward in the toolbar (⌘[ and ⌘]) move through the panes you visited.
+
+## Look
+
+- Built with the macOS 26 SDK, so on macOS 26 and later every system control, the Settings
+  sidebar and toolbar use Liquid Glass. The command bar is a glass panel
+  (`glassEffect`); on macOS 15 they fall back to a translucent material. The smoke test fails if
+  the app is built with an older SDK.
 
 ## Command bar
 
@@ -95,6 +103,11 @@ Every feature is also a set of [commands](COMMANDS.md).
   (deleting removes its website data).
 - Export saves tabs, favorites and the profile's name to a JSON file; import adds it as a new
   profile. Sign-ins and cookies never leave the Mac.
+- Sites that always open in a profile: ⌘T "Always Open Site in Profile" on the site, or
+  Settings › Profiles. A rule covers subdomains; the most specific one wins. Clicked links,
+  typed addresses and links from other apps (Koru as default browser) open in a new tab of that
+  profile and switch to it. Searches, popups such as sign-in windows and agents' tabs stay where
+  they are. Rules live in `SiteProfileRules.json`; deleting a profile drops its rules.
 
 ## Dark pages
 
@@ -144,7 +157,9 @@ Every feature is also a set of [commands](COMMANDS.md).
   new lines from `RELEASE_NOTES.md` until you close it, with a link to the release. The
   sidebar is where Koru tells you things; nothing covers the page. ⌘T "What's New" shows it again.
   The same lines are the body of each GitHub release.
-- Settings › Updates chooses **Stable** (tagged releases) or **Nightly** (every change on main).
+- One number per build, and it is the version: Koru 21, Koru 22… Nightly gets every build;
+  Stable gets the builds we promote after testing them, the very same files.
+- Settings › Updates chooses **Stable** or **Nightly**.
 - Without an Apple Developer ID the app is signed ad-hoc; the release re-signs Sparkle the same
   way and launches the published zip before publishing it.
 

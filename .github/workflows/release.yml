@@ -1,10 +1,12 @@
 name: Release
 
-# Nightly: every change on main. Stable: a tag like v0.2.0.
+# One number per build, and it is the version: Koru 21, Koru 22…
+# Every change on main publishes the next build to the nightly channel.
+# Promoting a build to stable (Actions › Release › Run workflow, with its number) publishes that
+# same build to everyone: nothing is rebuilt.
 on:
   push:
     branches: [main]
-    tags: ['v*']
     paths:
       - 'App/**'
       - 'Packages/**'
@@ -12,45 +14,34 @@ on:
       - '.github/workflows/release.yml'
       - 'scripts/**'
       - 'RELEASE_NOTES.md'
+      - 'changes/**'
   workflow_dispatch:
     inputs:
-      stable:
-        description: 'Publish a stable release with this version, like 0.2.0. Empty: a nightly.'
+      promote:
+        description: 'Build number to publish as stable, like 21. Empty: build main as the next nightly.'
         required: false
         default: ''
 
 concurrency:
-  group: release-${{ github.ref }}-${{ inputs.stable }}
-  cancel-in-progress: true
+  group: release-${{ inputs.promote || 'build' }}
+  cancel-in-progress: ${{ !inputs.promote }}
 
 permissions:
   contents: write
 
 jobs:
   build:
-    runs-on: macos-15
+    if: ${{ !inputs.promote }}
+    runs-on: macos-26
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - name: Channel and version
-        id: meta
-        env:
-          STABLE: ${{ inputs.stable }}
+      - name: Release notes for this build
         run: |
-          if [[ -n "$STABLE" ]]; then
-            [[ "$STABLE" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::Version must look like 1.2.3"; exit 1; }
-            echo "channel=stable" >> "$GITHUB_OUTPUT"
-            echo "tag=v${STABLE}" >> "$GITHUB_OUTPUT"
-            echo "version=${STABLE}" >> "$GITHUB_OUTPUT"
-          elif [[ "$GITHUB_REF" == refs/tags/v* ]]; then
-            echo "channel=stable" >> "$GITHUB_OUTPUT"
-            echo "tag=${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
-            echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
-          else
-            echo "channel=nightly" >> "$GITHUB_OUTPUT"
-            echo "tag=nightly" >> "$GITHUB_OUTPUT"
-            echo "version=$(grep MARKETING_VERSION project.yml | head -1 | sed -E 's/.*"(.*)".*/\1/')" >> "$GITHUB_OUTPUT"
-          fi
+          # The lines this build ships, and the bundled notes with them under its number.
+          python3 -I scripts/release_notes.py lines RELEASE_NOTES.md > shipped.txt
+          python3 -I scripts/release_notes.py stamp RELEASE_NOTES.md "${{ github.run_number }}" shipped.txt
+          cat shipped.txt
       - name: Install XcodeGen
         run: brew install xcodegen
       - name: Generate project
@@ -66,9 +57,9 @@ jobs:
             -derivedDataPath build \
             -skipPackagePluginValidation \
             COMPILER_INDEX_STORE_ENABLE=NO \
-            MARKETING_VERSION="${{ steps.meta.outputs.version }}" \
+            MARKETING_VERSION="${{ github.run_number }}" \
             CURRENT_PROJECT_VERSION="${{ github.run_number }}" \
-            KORU_CHANNEL="${{ steps.meta.outputs.channel }}" \
+            KORU_CHANNEL=release \
             | tee build.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true
           grep -q "BUILD SUCCEEDED" build.log
       - name: Package
@@ -81,7 +72,6 @@ jobs:
           fi
           scripts/sign-adhoc.sh build/Build/Products/Release/Koru.app
           ditto -c -k --keepParent build/Build/Products/Release/Koru.app Koru.zip
-          cp Koru.zip "Koru-${{ github.run_number }}.zip"
           shasum -a 256 Koru.zip | tee Koru.zip.sha256
       - name: Launch the published zip
         run: |
@@ -100,28 +90,17 @@ jobs:
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ steps.meta.outputs.tag }}
-          CHANNEL: ${{ steps.meta.outputs.channel }}
+          BUILD: ${{ github.run_number }}
         run: |
-          # The same lines the app shows, from RELEASE_NOTES.md.
-          if [[ "$CHANNEL" == nightly ]]; then SECTION=Unreleased; else SECTION="${TAG#v}"; fi
-          python3 -I scripts/release_notes.py RELEASE_NOTES.md "$SECTION" > notes.md
-          printf '\n\nBuild ${{ github.run_number }} from %s.\n' "${GITHUB_SHA::7}" >> notes.md
-          if [[ "$CHANNEL" == nightly ]]; then
-            gh release delete nightly --yes --cleanup-tag || true
-            gh release create nightly Koru.zip Koru.zip.sha256 "Koru-${{ github.run_number }}.zip" \
-              --title "Nightly ${{ github.run_number }}" --notes-file notes.md --prerelease --target "$GITHUB_SHA"
-          else
-            gh release create "$TAG" Koru.zip Koru.zip.sha256 \
-              --title "Koru ${TAG#v}" --notes-file notes.md --target "$GITHUB_SHA"
-          fi
+          python3 -I scripts/release_notes.py body RELEASE_NOTES.md "$BUILD" > notes.md
+          [[ -s shipped.txt ]] || echo "No visible changes: fixes behind the scenes." > notes.md
+          printf '\n\nNightly. Built from %s.\n' "${GITHUB_SHA::7}" >> notes.md
+          gh release create "v$BUILD" Koru.zip Koru.zip.sha256 \
+            --title "Koru $BUILD" --notes-file notes.md --prerelease --target "$GITHUB_SHA"
       - name: Update appcast
         env:
           GH_TOKEN: ${{ github.token }}
           SPARKLE_KEY: ${{ secrets.SPARKLE_ED_PRIVATE_KEY }}
-          TAG: ${{ steps.meta.outputs.tag }}
-          CHANNEL: ${{ steps.meta.outputs.channel }}
-          VERSION: ${{ steps.meta.outputs.version }}
           BUILD: ${{ github.run_number }}
         run: |
           if [[ -z "$SPARKLE_KEY" ]]; then
@@ -129,17 +108,71 @@ jobs:
             exit 0
           fi
           SIGN=$(find build/SourcePackages/artifacts -path '*Sparkle*/bin/sign_update' -type f | head -1)
-          if [[ "$CHANNEL" == nightly ]]; then
-            ASSET="Koru-${BUILD}.zip"
-          else
-            ASSET="Koru.zip"
+          SIGNATURE=$(echo "$SPARKLE_KEY" | "$SIGN" --ed-key-file - -p Koru.zip)
+          LENGTH=$(stat -f%z Koru.zip)
+          URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/v${BUILD}/Koru.zip"
+          scripts/publish-appcast.sh add "$BUILD" "$URL" "$LENGTH" "$SIGNATURE"
+      - name: Move the shipped notes under the build number
+        env:
+          BUILD: ${{ github.run_number }}
+        run: |
+          # On the newest main: lines merged while this build ran stay in Unreleased for the next one.
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for attempt in 1 2 3 4; do
+            git fetch origin main && git checkout -f -B notes FETCH_HEAD
+            python3 -I scripts/release_notes.py stamp RELEASE_NOTES.md "$BUILD" shipped.txt
+            git add -A RELEASE_NOTES.md changes
+            git diff --cached --quiet && exit 0
+            git commit -m "Release notes: Koru $BUILD [skip ci]"
+            git push origin HEAD:main && exit 0
+            sleep $((attempt * 5))
+          done
+          echo "::warning::Couldn't move the notes for build $BUILD; the next build ships them again."
+      - name: Keep the releases page short
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Stable builds stay forever. Of the nightly-only builds, the latest 10 stay (the appcast keeps the same 10).
+          # Releases from before one-number versions. The old stable ones go once a numbered build is
+          # stable, so Homebrew's "latest release" always has a Koru.zip.
+          gh release delete nightly --yes --cleanup-tag 2>/dev/null || true
+          STABLE=$(gh api "repos/${GITHUB_REPOSITORY}/releases?per_page=100" \
+            --jq '[.[] | select((.prerelease | not) and (.tag_name | test("^v[0-9]+$")))] | length')
+          if [[ "$STABLE" -gt 0 ]]; then
+            for old in v0.1.0 v0.1.1; do gh release delete "$old" --yes --cleanup-tag 2>/dev/null || true; done
           fi
-          SIGNATURE=$(echo "$SPARKLE_KEY" | "$SIGN" --ed-key-file - -p "$ASSET")
-          LENGTH=$(stat -f%z "$ASSET")
-          URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/${ASSET}"
+          gh api "repos/${GITHUB_REPOSITORY}/releases?per_page=100" \
+            --jq '[.[] | select(.prerelease and (.tag_name | test("^v[0-9]+$")))] | sort_by(.tag_name[1:] | tonumber) | reverse | .[10:] | .[].tag_name' \
+          | while read -r tag; do gh release delete "$tag" --yes --cleanup-tag; done
 
-          gh release view updates >/dev/null 2>&1 || \
-            gh release create updates --title "Update feed" --notes "Sparkle appcast. Not a release." --prerelease --target "$GITHUB_SHA"
-          gh release download updates --pattern appcast.xml --clobber || true
-          python3 -I scripts/appcast.py appcast.xml "$CHANNEL" "$VERSION" "$BUILD" "$URL" "$LENGTH" "$SIGNATURE"
-          gh release upload updates appcast.xml --clobber
+  promote:
+    if: ${{ inputs.promote }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Publish the build as stable
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILD: ${{ inputs.promote }}
+        run: |
+          [[ "$BUILD" =~ ^[0-9]+$ ]] || { echo "::error::Give a build number, like 21."; exit 1; }
+          gh release view "v$BUILD" >/dev/null || { echo "::error::There is no release v$BUILD."; exit 1; }
+          # Everything since the last stable build, newest first.
+          PREVIOUS=$(gh api "repos/${GITHUB_REPOSITORY}/releases?per_page=100" \
+            --jq '[.[] | select((.prerelease | not) and (.tag_name | test("^v[0-9]+$")))] | map(.tag_name[1:] | tonumber) | map(select(. < '"$BUILD"')) | max // 0')
+          python3 -I scripts/release_notes.py since RELEASE_NOTES.md "$PREVIOUS" "$BUILD" > notes.md
+          [[ -s notes.md ]] || echo "Fixes behind the scenes." > notes.md
+          printf '\n\nStable. Everything since Koru %s.\n' "$PREVIOUS" >> notes.md
+          gh release edit "v$BUILD" --prerelease=false --latest --notes-file notes.md
+      - name: Update appcast
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILD: ${{ inputs.promote }}
+        run: |
+          scripts/publish-appcast.sh promote "$BUILD"
+      - name: Remove the releases from before one-number versions
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for old in nightly v0.1.0 v0.1.1; do gh release delete "$old" --yes --cleanup-tag 2>/dev/null || true; done

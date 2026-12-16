@@ -173,6 +173,9 @@ background too.
 | `profiles.new` | `name?` | Creates a profile and switches to it |
 | `profiles.export` | | Saves a backup of the active profile |
 | `profiles.import` | | Adds a profile from a backup |
+| `sites.setProfile` | `profile`, `site?` | A site (and its subdomains) always opens in a profile; default the current site |
+| `sites.clearProfile` | `site?` | Removes a site's profile rule; default the current site |
+| `sites.list` | | Site → profile rules as JSON (agents) |
 | `settings.open` | `pane?` | Opens Settings, optionally at `general`, `appearance`, `profiles`, `websites`, `performance`, `features`, `agents` or `updates` |
 | `settings.searchEngine` | `engine` | `google` or `duckduckgo` |
 | `settings.hibernation` | `minutes` | Minutes before tabs sleep: 0, 5, 15, 30, 60 |
