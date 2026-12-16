@@ -6,23 +6,10 @@ another browser, and say where Koru loses.
 
 ## Who Koru is for
 
-In order of how ready they are to switch today:
-
-1. **People leaving Arc.** Arc stops working on December 22, 2026. They want the sidebar,
-   spaces and ⌘T, on a Mac, without an account. Koru imports their spaces, pinned tabs and
-   sign-ins.
-2. **Mac people who want a native, light browser that isn't Safari.** WebKit, battery, a Mac
-   look, no Chromium.
-3. **Privacy-minded people who don't want bloat.** No telemetry, no account, ad and cookie
-   banner blocking built in, open source to check it.
-4. **Keyboard-driven power users and developers.** Every action is a command: ⌘T, menus, the
-   `koru` command line, profiles with their own cookies, split view.
-5. **People who use AI agents.** Claude, Claude Code and Codex control Koru over MCP in their
-   own background tabs.
-
-What they search for, and what they ask AI assistants, is in
-[growth/prompts.json](../growth/prompts.json): the same intents
-drive the site's pages and the Journal.
+The audiences, in order, and the phrases each one searches with, are in
+[website/editorial/AUDIENCE.md](../website/editorial/AUDIENCE.md): the Journal and this plan
+both work from that one list. The questions people ask AI assistants, by the same intents,
+are frozen in [growth/prompts.json](../growth/prompts.json) for the weekly benchmark.
 
 ## How engines pick sources (December 2026)
 
