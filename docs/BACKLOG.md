@@ -56,13 +56,8 @@ together.
 3. **Page tools in iframes and shadow DOM.** `page.find`, `page.click`, `page.type` and
    `page.scroll` reach only the main frame today.
 4. **Basics every browser has**, from the 1.0 audit (FEATURE_GAPS.md):
-   - Find in page: ⌘F, ⌘G, ⌘⇧G (`page.findText`).
-   - Print and Save as PDF: ⌘P (`page.print`, `page.savePDF`).
-   - Private window: ⌘⇧N, no history, nothing saved (`windows.newPrivate`).
-   - HTTPS by default: upgrade `http://`, warn before falling back.
+   - HTTPS by default: warn before falling back to HTTP (the upgrade itself is done).
    - Certificate error page with "Visit Anyway" for this site and session.
-   - Make Koru the default browser (`app.makeDefault`).
-   - Inspect Element and View Source (`page.inspect`, `page.viewSource`).
    - Mute a tab, speaker icon in the sidebar (`tabs.mute`).
    - Zoom remembered per site (`site.zoom`).
    - Share the page: Mail, Messages, AirDrop (`page.share`).
