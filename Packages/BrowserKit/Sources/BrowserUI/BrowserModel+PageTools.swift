@@ -4,13 +4,18 @@ import Foundation
 import WebEngine
 import WebKit
 
-/// Agents' hands on a page: find, click, type, scroll and look. They work in the tab's own
+/// Agents' hands on a page: find, click, type, press keys, scroll, wait and look. They work in the tab's own
 /// web view, in the background, so the user's selection and focus never move. They reach into
 /// the page's frames and open shadow roots; see `PageController.perform(_:)`.
 extension BrowserModel {
     func runPageTool(_ invocation: CommandInvocation, in id: Tab.ID, of session: ProfileSession? = nil) async throws -> CommandResult {
         let page = (session ?? self.session).page(for: id)
         page.ensureViewport(selectedPage?.webView.bounds.size ?? .zero)
+        // Waiting has its own clock, and words can show while the page still loads.
+        if let wait = try PageWait(invocation) {
+            let details = try await page.wait(for: wait)
+            return try .json(JSONValue.object(describe(page, id, details)))
+        }
         try await waitWhileLoading(page)
 
         if invocation.id == .pageScreenshot {
@@ -32,13 +37,20 @@ extension BrowserModel {
             try await Task.sleep(for: .milliseconds(300))
             try await waitWhileLoading(page)
         }
+        details = describe(page, id, details)
+        if action.mayNavigate { details["navigated"] = .bool(page.state.url != before) }
+        return try .json(JSONValue.object(details))
+    }
+
+    /// An action's details with the tab it happened in and where that tab is now.
+    private func describe(_ page: PageController, _ id: Tab.ID, _ details: [String: JSONValue]) -> [String: JSONValue] {
+        var details = details
         let state = page.state
         details["tab"] = .string(id.uuidString)
         details["title"] = .string(state.title)
         details["url"] = state.url.map { JSONValue.string($0.absoluteString) } ?? JSONValue.null
         details["isLoading"] = .bool(state.isLoading)
-        if action.mayNavigate { details["navigated"] = .bool(state.url != before) }
-        return try .json(JSONValue.object(details))
+        return details
     }
 
     /// Waits up to ten seconds for a page that is still loading.

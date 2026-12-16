@@ -150,11 +150,28 @@ forgotten and every request gets 404, even if `cloudflared` still runs (Control-
   `isTrusted` false. The answer's `trusted` says which one happened.
 - `page.screenshot` returns a JPEG up to 1280 points wide: an image over MCP, a file in the current
   folder from `koru`.
+- `page.wait` looks every 150 ms, in every frame, for `text` or a `selector` (with `gone=true`,
+  until it's gone), for up to `timeout` seconds (default 10, at most 30). It answers the element
+  with its `ref` and `waited` in seconds, or an error that says what didn't show. Without `text`
+  or `selector` it waits until the page has loaded and its content hasn't changed for half a
+  second; a page that keeps changing (a ticker, a carousel) answers `settled: false` at the end
+  instead of an error.
+- `page.press` takes a key the way the web names it: `Enter`, `Escape`, `Tab`, `Backspace`,
+  `Delete` (forward), `ArrowUp`/`Down`/`Left`/`Right`, `PageUp`, `PageDown`, `Home`, `End`, `Space`,
+  `F1`–`F12` or one character, with `shift+`, `ctrl+`, `opt+` or `cmd+` (`shift+tab`, `cmd+a`).
+  With a `ref`, `selector` or `text` it focuses that element first; otherwise the key goes to the
+  focused element. The key events are made in the page, so Koru also does what the key would
+  have done unless the page cancels it: Enter submits a form, starts a new line or presses a
+  button or link; Space presses buttons and checkboxes; Tab moves the focus; Backspace and Delete
+  delete; the arrows choose in a list box or scroll; a character goes into the field; cmd+a
+  selects everything. The answer's `did` says which, and `prevented` whether the page cancelled it.
 - Limits: closed shadow roots stay out of reach, and a CSS selector doesn't cross into a shadow
   root (it matches inside each one). Frames without an address of their own (`about:blank`
   written by script) aren't reached. Boxes ignore CSS transforms on iframes, and a frame inside a
   shadow root has no box; clicks there use events made in the page. Real key presses stop at
   Return: typing goes in as text, so sites that watch each key down see only the `input` event.
+  `page.press` keys are made in the page (`isTrusted` false): sites that only take real keys
+  ignore them, and system shortcuts like cmd+c don't reach the Mac.
   When the tab is zoomed with a pinch, clicks use events made in the page.
 
 ## Command line
@@ -272,6 +289,8 @@ koru shortcuts.reset                                                 # every com
 | `page.type` | `text`, `ref?`, `selector?`, `field?`, `clear?`, `submit?`, `trusted?`, `id?` | Types into a field, with the Mac's text input where it can; picks an option in a select box (agents) |
 | `page.scroll` | `direction?`, `amount?`, `ref?`, `selector?`, `id?` | Scrolls the page, or inside or to an element (agents) |
 | `page.screenshot` | `id?` | JPEG of what the tab shows, without bringing it to the front (agents) |
+| `page.wait` | `text?`, `selector?`, `gone?`, `timeout?`, `id?` | Waits until words or an element show, or leave with `gone`; without either, until the page has loaded and stopped changing (agents) |
+| `page.press` | `key`, `ref?`, `selector?`, `text?`, `id?` | Presses a key or chord like Enter, Tab, ArrowDown or cmd+a in the focused element or the one given (agents) |
 | `agents.status` | | Whether an agent is working, paused or followed (agents) |
 | `agents.follow` | | Shows the agent's tab live; again to stop following |
 | `agents.stop` | | Pauses agents until you resume |

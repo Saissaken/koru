@@ -72,6 +72,8 @@ extension CommandID {
     public static let pageType: CommandID = "page.type"
     public static let pageScroll: CommandID = "page.scroll"
     public static let pageScreenshot: CommandID = "page.screenshot"
+    public static let pageWait: CommandID = "page.wait"
+    public static let pagePress: CommandID = "page.press"
     // Agents
     public static let agentsStatus: CommandID = "agents.status"
     public static let agentsFollow: CommandID = "agents.follow"
@@ -304,6 +306,20 @@ extension CommandCatalog {
         .init(.pageScreenshot, title: "Screenshot Page", summary: "A JPEG image of what the tab shows, taken without bringing the tab to the front.",
               arguments: [.init("id", required: false, summary: "The tab id. Default: the agent's current tab.")],
               symbol: "camera", showsInCommandBar: false),
+        .init(.pageWait, title: "Wait on Page", summary: "Waits until words or an element show in the page or its frames, or with gone until they leave. Without text or selector: until the page has loaded and stopped changing. Answers the element's ref and how long it took.",
+              arguments: [.init("text", required: false, summary: "Words to wait for."),
+                          .init("selector", required: false, summary: "A CSS selector to wait for."),
+                          .init("gone", .boolean, required: false, summary: "Wait until it's gone instead. Default false."),
+                          .init("timeout", .integer, required: false, summary: "Seconds, 1 to 30. Default 10."),
+                          .init("id", required: false, summary: "The tab id. Default: the agent's current tab.")],
+              symbol: "hourglass", showsInCommandBar: false),
+        .init(.pagePress, title: "Press Key on Page", summary: "Presses a key or a chord, like Enter, Escape, Tab, ArrowDown, Backspace or cmd+a, in the focused element or the one given. Works in a background tab: Enter submits forms, Tab moves the focus, arrows move in lists or scroll.",
+              arguments: [.init("key", summary: "Enter, Escape, Tab, Backspace, Delete, ArrowUp, ArrowDown, ArrowLeft, ArrowRight, PageUp, PageDown, Home, End, Space, F1 to F12 or one character, with modifiers like shift+tab or cmd+a."),
+                          .init("ref", required: false, summary: "A ref from page_find, like e12: focus it first."),
+                          .init("selector", required: false, summary: "A CSS selector, like ref."),
+                          .init("text", required: false, summary: "Words the element shows or is labeled with, like ref."),
+                          .init("id", required: false, summary: "The tab id. Default: the agent's current tab.")],
+              symbol: "command", showsInCommandBar: false),
         // Agents
         .init(.agentsStatus, title: "Agent Status", summary: "Whether an agent is working, paused or followed, and its tabs.",
               symbol: "sparkles", showsInCommandBar: false),

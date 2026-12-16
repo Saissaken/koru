@@ -43,7 +43,7 @@ extension BrowserModel {
         case .pageRead:
             let id = try invocation.string("id").map { try tabID($0, in: session) } ?? requireAgentFocus()
             return try await readPage(id, of: session)
-        case .pageFind, .pageClick, .pageType, .pageScroll, .pageScreenshot:
+        case .pageFind, .pageClick, .pageType, .pageScroll, .pageScreenshot, .pageWait, .pagePress:
             let id = try invocation.string("id").map { try tabID($0, in: session) } ?? requireAgentFocus()
             return try await runPageTool(invocation, in: id, of: session)
         case .favoritesList:

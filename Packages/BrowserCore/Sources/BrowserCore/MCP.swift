@@ -77,7 +77,7 @@ public struct MCPServer: Sendable {
     public static func toolName(_ id: CommandID) -> String { id.rawValue.replacingOccurrences(of: ".", with: "_") }
 
     /// Tools that only look, so clients may run them without asking.
-    static let readOnlyTools: Set<CommandID> = [.pageRead, .pageFind, .pageScreenshot, .agentsStatus, .tabsList]
+    static let readOnlyTools: Set<CommandID> = [.pageRead, .pageFind, .pageScreenshot, .pageWait, .agentsStatus, .tabsList]
 
     /// Only commands agents may run become tools.
     public var tools: [CommandDescriptor] { catalog.descriptors.filter(\.availableToAgents) }

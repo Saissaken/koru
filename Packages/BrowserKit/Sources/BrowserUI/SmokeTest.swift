@@ -679,6 +679,7 @@ enum SmokeTest {
             <label for="email">Email</label> <input id="email">
             <button onclick="document.title = 'clicked ' + document.getElementById('email').value">Go</button>
             <a href="https://example.org/" target="_blank">Open elsewhere</a>
+            <button onclick="setTimeout(() => document.body.insertAdjacentHTML('beforeend', '<p>Arrived late</p>'), 600)">Later</button>
             <div style="height: 5000px"></div><p>The end</p>
             """, baseURL: URL(string: "https://example.com/"))
         try await waitUntil("the test page loads") { page.state.title == "Page tools" && !page.state.isLoading }
@@ -695,6 +696,18 @@ enum SmokeTest {
         _ = try await run(.pageClick, ["text": .string("Go")])
         try await waitUntil("page.click presses a button") { page.state.title == "clicked agent@example.com" }
         try expect(model.tabs.selectedID == userTab, "page tools never change the user's tab")
+
+        let pressed = try await run(.pagePress, ["key": .string("Tab"), "selector": .string("#email")]).text
+        try expect(pressed.contains("focused"), "page.press Tab moves the focus (\(pressed.prefix(300)))")
+        _ = try await run(.pageClick, ["text": .string("Later")])
+        let waited = try await run(.pageWait, ["text": .string("Arrived late")]).text
+        try expect(waited.contains("\"found\""), "page.wait sees words that show later (\(waited.prefix(300)))")
+        do {
+            _ = try await run(.pageWait, ["text": .string("Never shows"), "timeout": .integer(1)])
+            try expect(false, "page.wait gives up when time is up")
+        } catch let error as CommandError {
+            try expect(error.description.contains("didn't show"), "page.wait says what didn't show")
+        }
 
         let scrolled = try await run(.pageScroll, ["direction": .string("bottom")]).text
         try expect(scrolled.contains("\"atBottom\" : true"), "page.scroll reaches the bottom (\(scrolled.prefix(300)))")
