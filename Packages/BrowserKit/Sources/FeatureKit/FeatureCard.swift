@@ -56,7 +56,7 @@ public final class FeatureCard: Identifiable {
     @ObservationIgnored public var onClose: (() -> Void)?
 
     /// How long new words take to fade in. Arrivals well past it are dropped: they're fully shown.
-    public static let fadeDuration: TimeInterval = 0.45
+    public nonisolated static let fadeDuration: TimeInterval = 0.45
 
     public init(title: String, subtitle: String = "", symbol: String, badge: String? = nil) {
         self.title = title
