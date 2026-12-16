@@ -513,8 +513,6 @@ enum SmokeTest {
         let page = try await model.run(CommandInvocation(.pageRead), from: agent).text
         try expect(page.contains("Example Domain"), "page.read returns the agent tab's text")
         try expect(page.contains("\"untrusted\" : true"), "page.read marks the text as the website's")
-        let outline = try await model.run(CommandInvocation(.pageSnapshot), from: agent).text
-        try expect(outline.contains("heading") && outline.contains("[ref=e"), "page.snapshot outlines the page with refs: \(outline.prefix(600))")
 
         try await model.run(CommandInvocation(.agentsFollow))
         try expect(model.tabs.selectedID == agentTab, "Follow shows the agent's tab")
@@ -679,6 +677,7 @@ enum SmokeTest {
         try await waitUntil("the agent's page loads") { page.state.isLoading == false && page.state.url != nil }
         page.webView.loadHTMLString("""
             <!doctype html><title>Page tools</title>
+            <h1>Page tools</h1>
             <label for="email">Email</label> <input id="email">
             <button onclick="document.title = 'clicked ' + document.getElementById('email').value">Go</button>
             <a href="https://example.org/" target="_blank">Open elsewhere</a>
@@ -690,6 +689,9 @@ enum SmokeTest {
         func run(_ id: CommandID, _ arguments: [String: CommandValue] = [:]) async throws -> CommandResult {
             try await model.run(CommandInvocation(id, arguments), from: agent)
         }
+        let outline = try await run(.pageSnapshot).text
+        try expect(outline.contains("heading \\\"Page tools\\\"") && outline.contains("button \\\"Go\\\" [ref=e"),
+                   "page.snapshot outlines the page with refs (\(outline.prefix(800)))")
         let found = try await run(.pageFind).text
         try expect(found.contains("\"ref\"") && found.contains("Email"), "page.find lists the fields and buttons (\(found.prefix(300)))")
 
