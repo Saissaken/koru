@@ -121,7 +121,7 @@ extension BrowserModel {
             let id = try tabID(invocation.string("id"))
             moveTab(id, to: try index(invocation, count: tabs.tabs.count))
             return try .json(tabInfos(of: session))
-        case .tabsCopyLink, .tabsDuplicate, .tabsCloseOthers, .tabsCloseBelow, .favoritesToggle:
+        case .tabsCopyLink, .tabsDuplicate, .tabsCloseOthers, .tabsCloseBelow, .tabsRename, .favoritesToggle:
             return try runTabMenu(invocation, from: source)
         // Page
         case .pageReload: try requirePage().reload()
@@ -171,21 +171,8 @@ extension BrowserModel {
             settings.sidebarPosition = settings.sidebarPosition == .leading ? .trailing : .leading
         case .sidebarSetWidth: return setSidebarWidth(invocation)
         // Split view
-        case .splitOpen:
-            let other = try invocation.string("id").map(tabID)
-            _ = try requireSelected()
-            guard openSplit(with: other) else { throw CommandError.unavailable("Open a second tab first.") }
-        case .splitClose:
-            guard tabs.split != nil else { throw CommandError.unavailable("No split view is open.") }
-            closeSplit()
-        case .splitSwap:
-            guard tabs.split != nil else { throw CommandError.unavailable("No split view is open.") }
-            swapSplit()
-        case .splitFocusOther:
-            guard let split = tabs.visibleSplit, let selected = tabs.selectedID, let other = split.other(than: selected) else {
-                throw CommandError.unavailable("No split view is on screen.")
-            }
-            select(other)
+        case .splitOpen, .splitClose, .splitSwap, .splitFocusOther:
+            try runSplit(invocation)
         // Profiles
         case .profilesList:
             return try .json(profiles.profiles.map { profileInfo($0) })

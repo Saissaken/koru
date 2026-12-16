@@ -110,7 +110,15 @@ struct SidebarView: View {
                     toggleFavorite: { run(.favoritesToggle, ["id": .string(tab.id.uuidString)]) },
                     command: { run($0, ["id": .string(tab.id.uuidString)]) },
                     hasOtherTabs: listed.count > 1,
-                    hasTabsBelow: index < listed.count - 1
+                    hasTabsBelow: index < listed.count - 1,
+                    isRenaming: model.renamingTabID == tab.id,
+                    rename: { name in
+                        if let name {
+                            run(.tabsRename, ["id": .string(tab.id.uuidString), "title": .string(name)])
+                        } else {
+                            model.endRenamingTab()
+                        }
+                    }
                 )
                 .id(tab.id)
                 // Over the favorites, the row fades: the tile under the pointer is the tab now.

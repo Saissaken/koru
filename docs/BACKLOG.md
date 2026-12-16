@@ -143,7 +143,7 @@ together.
    - Spelling and Grammar items in the Edit menu.
    - VoiceOver and Full Keyboard Access audit of the sidebar and the command bar.
    - Recently closed tabs as a list in ⌘T, not only ⌘⇧T (`tabs.recentlyClosed`). Done.
-   - Rename a tab (`tabs.rename`).
+   - Rename a tab (`tabs.rename`). Done.
    - Block autoplay with sound, with an exception per site (`site.autoplay`).
    - WebRTC IP protection, so a VPN doesn't leak your address; "Allow for This Site".
    - No "Visit Anyway" on certificate errors for sites on the HSTS preload list.

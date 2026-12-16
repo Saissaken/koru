@@ -309,6 +309,7 @@ the docs test read both.
 | `tabs.duplicate` | `id?` | Opens the same page in a new tab right below (agents: in the background) |
 | `tabs.closeOthers` | `id?` | Closes the sidebar's other tabs; favorites stay, ⌘Z brings them back (you only) |
 | `tabs.closeBelow` | `id?` | Closes the tabs below in the sidebar; ⌘Z brings them back (you only) |
+| `tabs.rename` | `id?`, `title?` | Names a tab, kept over the page's title; empty title: back to the page's. Without one, edits it in the sidebar |
 | `tabs.recentNext` | | Previous Tab Used (⌃Tab): holding ⌃, each Tab goes further back; letting go switches |
 | `tabs.recentPrevious` | | Next Tab Used (⌃⇧Tab): the same list the other way, from the tab used longest ago |
 | `page.reload` | | Reloads the page |

@@ -37,6 +37,13 @@ extension BrowserModel {
             let id = try tabID(invocation.string("id"), in: session)
             session.moveTab(id, to: try index(invocation, count: session.tabs.tabs.count))
             return try .json(tabInfos(of: session))
+        case .tabsRename:
+            let id = try invocation.string("id").map { try tabID($0, in: session) } ?? requireAgentFocus(agentID)
+            guard let name = invocation.string("title") else { throw CommandError.missingArgument("title") }
+            // A name an agent gives the user's own tab could pass a page off as another site.
+            guard agent.tabs.contains(id) else { throw CommandError.unavailable("Agents can rename only the tabs they opened.") }
+            session.rename(id, to: name)
+            return CommandResult(session.tabs.tab(id)?.displayTitle ?? "")
         case .tabsCopyLink, .tabsDuplicate:
             let id = try invocation.string("id").map { try tabID($0, in: session) } ?? requireAgentFocus(agentID)
             guard let url = session.tabs.tab(id)?.url else { throw CommandError.unavailable("The tab has no address yet.") }

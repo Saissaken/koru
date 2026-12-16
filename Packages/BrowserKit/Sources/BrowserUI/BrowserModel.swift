@@ -87,6 +87,8 @@ public final class BrowserModel {
     @ObservationIgnored var toastTask: Task<Void, Never>?
     /// A feature's card over the page, like an on-device AI answer. Nil when none is showing.
     public internal(set) var featureCard: FeatureCard?
+    /// The tab whose name is being edited in the sidebar (Rename Tab). Nil when none is.
+    public internal(set) var renamingTabID: Tab.ID?
     /// What the toast's Undo button puts back. Nil when the toast has no Undo.
     @ObservationIgnored var toastUndo: UndoOnce?
     /// ⌃Tab while ⌃ is held: the recent tabs and the one picked. Nil when no switch is going on.
@@ -473,6 +475,7 @@ public final class BrowserModel {
     public func newTab() { openCommandBar(.newTab) }
 
     public func select(_ id: Tab.ID) {
+        if renamingTabID != id { renamingTabID = nil }
         session.tabs.select(id)
         session.scheduleSave()
     }
@@ -496,6 +499,7 @@ public final class BrowserModel {
     /// Closes a tab. A person's close can be undone with ⌘Z (Edit › Undo Close Tab), like Safari;
     /// typing in a page after it comes first, as the undo stack is the window's.
     public func close(_ id: Tab.ID, undoable: Bool = true) {
+        if renamingTabID == id { renamingTabID = nil }
         // A card about this tab has nothing left to show: stop its work too.
         if let card = featureCard, card.tabID == id { card.onClose?() }
         guard session.close(id), undoable, let undoManager else { return }
