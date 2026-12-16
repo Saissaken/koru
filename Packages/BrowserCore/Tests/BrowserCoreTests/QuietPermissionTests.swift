@@ -39,14 +39,18 @@ struct QuietPermissionTests {
         var queue = QuietPermissionQueue()
         let tab = UUID(), other = UUID()
         let request = PermissionRequest(site: "news.example", permissions: [.notifications], isVisible: true, hasUserGesture: false)
-        let first = try #require(queue.add(request, tab: tab, pageSite: "news.example"))
-        #expect(queue.add(request, tab: tab, pageSite: "news.example") == first, "asking again joins the one waiting")
+        let added = queue.add(request, tab: tab, pageSite: "news.example")
+        let first = try #require(added)
+        let again = queue.add(request, tab: tab, pageSite: "news.example")
+        #expect(again == first, "asking again joins the one waiting")
         #expect(queue.waiting(in: tab)?.id == first)
         #expect(queue.waiting(in: other) == nil)
         let location = PermissionRequest(site: "news.example", permissions: [.location], isVisible: true, hasUserGesture: false)
-        let second = try #require(queue.add(location, tab: tab, pageSite: "news.example"))
+        let addedLocation = queue.add(location, tab: tab, pageSite: "news.example")
+        let second = try #require(addedLocation)
         #expect(queue.waiting(in: tab)?.id == second, "the icon shows the latest")
-        #expect(queue.remove(second)?.request == location)
+        let removed = queue.remove(second)
+        #expect(removed?.request == location)
         #expect(queue.waiting(in: tab)?.id == first)
     }
 
@@ -55,10 +59,12 @@ struct QuietPermissionTests {
         let tab = UUID()
         for index in 0..<QuietPermissionQueue.limitPerTab {
             let request = PermissionRequest(site: "spam\(index).example", permissions: [.notifications], isVisible: true, hasUserGesture: false)
-            #expect(queue.add(request, tab: tab, pageSite: "spam.example") != nil)
+            let added = queue.add(request, tab: tab, pageSite: "spam.example")
+            #expect(added != nil)
         }
         let more = PermissionRequest(site: "more.example", permissions: [.notifications], isVisible: true, hasUserGesture: false)
-        #expect(queue.add(more, tab: tab, pageSite: "spam.example") == nil)
+        let refused = queue.add(more, tab: tab, pageSite: "spam.example")
+        #expect(refused == nil)
     }
 
     @Test func leavingTheSiteEndsItsRequests() {
@@ -66,11 +72,14 @@ struct QuietPermissionTests {
         let tab = UUID()
         let request = PermissionRequest(site: "news.example", permissions: [.notifications], isVisible: true, hasUserGesture: false)
         _ = queue.add(request, tab: tab, pageSite: "news.example")
-        #expect(queue.leave(tab, to: "news.example").isEmpty, "another page of the same site keeps it")
-        #expect(queue.leave(tab, to: "other.example").count == 1)
+        let sameSite = queue.leave(tab, to: "news.example")
+        #expect(sameSite.isEmpty, "another page of the same site keeps it")
+        let otherSite = queue.leave(tab, to: "other.example")
+        #expect(otherSite.count == 1)
         #expect(queue.entries.isEmpty)
         _ = queue.add(request, tab: tab, pageSite: "news.example")
-        #expect(queue.leave(tab, to: nil).count == 1, "closing the tab ends it")
+        let closed = queue.leave(tab, to: nil)
+        #expect(closed.count == 1, "closing the tab ends it")
     }
 
     @Test func choosingInSettingsAnswersWaitingRequests() {
@@ -79,7 +88,8 @@ struct QuietPermissionTests {
         let request = PermissionRequest(site: "maps.example", permissions: [.location], isVisible: true, hasUserGesture: false)
         _ = queue.add(request, tab: tab, pageSite: "maps.example")
         var store = SitePermissionStore()
-        #expect(queue.settled(by: store).isEmpty, "no choice yet: it keeps waiting")
+        let unanswered = queue.settled(by: store)
+        #expect(unanswered.isEmpty, "no choice yet: it keeps waiting")
         store.set(.location, .allow, for: "maps.example")
         let answered = queue.settled(by: store)
         #expect(answered.count == 1 && answered.first?.allowed == true)
