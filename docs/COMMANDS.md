@@ -101,14 +101,28 @@ app as `KORU_TOKEN`. Revoke one in Settings › Agents, or all with `agents.disc
 
 - `page.find` lists the elements an agent can act on, each with a short-lived `ref` like `e12`.
   Without `text` or `selector` it lists the clickable and editable elements on screen.
+- It looks inside iframes, cross-origin ones too, and inside open shadow roots. An element in a
+  frame has a ref like `f2:e12` and a `frame` with the frame's address; its `box` is in the
+  page's own coordinates. Elements of hidden frames are left out.
 - Refs live in Koru's own isolated script world: the page can't read or fake them. They are
   lost when the tab navigates; run `page.find` again.
 - `page.click`, `page.type` and `page.scroll` take a `ref`, a CSS `selector` or text. They work in
   background tabs and never move your selection or take focus. A password field's value is never read.
+  With a selector or text, every frame looks and the best match wins.
+- Real input (`trusted`, default true): `page.click` sends real mouse events to the tab's web view
+  at the element's middle, when the element is what's on top there; `page.type` types through the
+  Mac's text input and presses a real Return. The pointer doesn't move and no window comes
+  forward; a background tab borrows a window that is never shown, for the moment. Koru checks
+  the element saw the input, and otherwise falls back to events made in the page, which have
+  `isTrusted` false. The answer's `trusted` says which one happened.
 - `page.screenshot` returns a JPEG up to 1280 points wide: an image over MCP, a file in the current
   folder from `koru`.
-- Events are synthetic (`isTrusted` is false), so a few sites ignore them. Main frame only for now:
-  no iframes or shadow DOM.
+- Limits: closed shadow roots stay out of reach, and a CSS selector doesn't cross into a shadow
+  root (it matches inside each one). Frames without an address of their own (`about:blank`
+  written by script) aren't reached. Boxes ignore CSS transforms on iframes, and a frame inside a
+  shadow root has no box; clicks there use events made in the page. Real key presses stop at
+  Return: typing goes in as text, so sites that watch each key down see only the `input` event.
+  When the tab is zoomed with a pinch, clicks use events made in the page.
 
 ## Command line
 
@@ -185,10 +199,10 @@ background too.
 | `updates.check` | | Checks for updates |
 | `updates.channel` | `channel` | `stable` or `nightly` |
 | `updates.restart` | | Restarts now to finish a downloaded update (you only) |
-| `page.read` | `id?` | Title, address and visible text of a tab (agents) |
+| `page.read` | `id?` | Title, address and visible text of a tab and its visible frames (agents) |
 | `page.find` | `text?`, `selector?`, `limit?`, `id?` | Elements to act on, each with a `ref` (agents) |
-| `page.click` | `ref?`, `selector?`, `text?`, `id?` | Clicks an element in a tab, even in the background (agents) |
-| `page.type` | `text`, `ref?`, `selector?`, `field?`, `clear?`, `submit?`, `id?` | Types into a field; picks an option in a select box (agents) |
+| `page.click` | `ref?`, `selector?`, `text?`, `trusted?`, `id?` | Clicks an element in a tab or its frames, even in the background, with real mouse events where it can (agents) |
+| `page.type` | `text`, `ref?`, `selector?`, `field?`, `clear?`, `submit?`, `trusted?`, `id?` | Types into a field, with the Mac's text input where it can; picks an option in a select box (agents) |
 | `page.scroll` | `direction?`, `amount?`, `ref?`, `selector?`, `id?` | Scrolls the page, or inside or to an element (agents) |
 | `page.screenshot` | `id?` | JPEG of what the tab shows, without bringing it to the front (agents) |
 | `agents.status` | | Whether an agent is working, paused or followed (agents) |

@@ -47,8 +47,6 @@ together.
 1. **Agent profile sign-ins.** Copy chosen sites' sign-ins from your profile into the agent
    profile, so agents can use them without seeing the rest.
 2. **ChatGPT.** Needs a remote MCP endpoint; maybe through a tunnel the user turns on.
-3. **Page tools in iframes and shadow DOM.** `page.find`, `page.click`, `page.type` and
-   `page.scroll` reach only the main frame today.
 
 ## Later
 
@@ -60,7 +58,6 @@ together.
   entitlement; blocked until then.
 - Cookie banner rejection, reader mode, per-site settings.
 - Ad blocker: count of blocked requests per page (needs a WebKit callback, or a script that counts).
-- Trusted (native) input events for page tools, for sites that check `isTrusted`.
 - ⌘T **Copy Screenshot of Page** for users, built on `page.screenshot`.
 - Downloads: resume a failed download, ask where to save, a setting for the folder.
 
@@ -86,6 +83,8 @@ together.
 - Downloads to the Downloads folder with a small panel (`downloads.show`, `downloads.list`,
   `downloads.start`, `downloads.open`, `downloads.reveal`, `downloads.cancel`, `downloads.clear`).
 - Sites that always open in a profile (`sites.setProfile`, `sites.clearProfile`, `sites.list`).
+- Page tools in iframes (cross-origin too) and open shadow DOM, with real mouse and text input
+  where WebKit takes it (`trusted`).
 
 ## Not planned
 

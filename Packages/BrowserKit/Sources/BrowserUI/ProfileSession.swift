@@ -56,6 +56,7 @@ public final class ProfileSession {
         library = initialLibrary ?? libraryStore.load() ?? ProfileLibrary()
         if initial != nil { scheduleSave() }
         if let initialLibrary { try? libraryStore.save(initialLibrary) }
+        PageController.installAgentTools(in: userContentController)
     }
 
     // MARK: Pages
@@ -218,9 +219,11 @@ public final class ProfileSession {
         userContentController.removeAllUserScripts()
         userContentController.removeAllContentRuleLists()
         for feature in features { await feature.install(in: userContentController) }
+        PageController.installAgentTools(in: userContentController)
     }
 
-    var installedScriptCount: Int { userContentController.userScripts.count }
+    /// Features' scripts, without the one agents' page tools use.
+    var installedScriptCount: Int { userContentController.userScripts.filter { !PageController.isAgentScript($0) }.count }
 
     /// Releases every page. Used before the profile's data is deleted.
     func discardAllPages() {

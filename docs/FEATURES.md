@@ -137,9 +137,11 @@ Every feature is also a set of [commands](COMMANDS.md).
   stay out of reach. It keeps a ✦ in the profile switcher; **Follow** switches to it. Default:
   the active profile.
 - Agents can find, click, type into and scroll page elements, and take screenshots, in their
-  background tabs, without taking focus or moving your view.
-- Agents never see what a password field holds. A few sites that reject synthetic clicks may not
-  respond to them, and content inside iframes is out of reach for now.
+  background tabs, without taking focus or moving your view. They reach inside iframes, also
+  from other sites (like cookie banners), and inside web components' open shadow roots.
+- Clicks and typing are real input where WebKit takes it, so sites that ignore made-up events
+  respond. Koru checks each one landed, and falls back to events made in the page otherwise.
+- Agents never see what a password field holds.
 - Local only, one token per app, revocable. Details: [COMMANDS.md › MCP server](COMMANDS.md#mcp-server).
 
 ## Command line
