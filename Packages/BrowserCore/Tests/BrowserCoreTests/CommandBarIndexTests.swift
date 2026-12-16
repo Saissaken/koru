@@ -34,10 +34,17 @@ import Testing
         phrases.flatMap { phrase in phrase.indices.map { String(phrase[...$0]) } }
     }
 
+    // The reference only knows prefixes and substrings; where it finds nothing, a fuzzy match
+    // (`FuzzyMatchTests`) may still score, always below every substring match.
     @Test func pageScoresMatchFoldingEachTime() {
         for query in Self.queries {
             for tab in tabs {
-                #expect(CommandBarSearch.score(tab, query: query) == reference(title: tab.displayTitle, url: tab.url, query: query))
+                let score = CommandBarSearch.score(tab, query: query)
+                if let expected = reference(title: tab.displayTitle, url: tab.url, query: query) {
+                    #expect(score == expected, "\(query)")
+                } else {
+                    #expect(score.map { (1...Fuzzy.pageCeiling).contains($0) } ?? true, "\(query)")
+                }
             }
         }
     }
@@ -45,7 +52,12 @@ import Testing
     @Test func commandScoresMatchFoldingEachTime() {
         for query in Self.queries {
             for entry in commands {
-                #expect(CommandBarSearch.score(entry, query: query) == reference(entry, query: query))
+                let score = CommandBarSearch.score(entry, query: query)
+                if let expected = reference(entry, query: query) {
+                    #expect(score == expected, "\(query)")
+                } else {
+                    #expect(score.map { (1...Fuzzy.commandCeiling).contains($0) || $0 == Fuzzy.commandAcronymScore } ?? true, "\(query)")
+                }
             }
         }
     }

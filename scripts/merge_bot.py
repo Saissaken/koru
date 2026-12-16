@@ -18,10 +18,15 @@ Pull requests that conflict or fail are skipped; the stuck-work report lists the
 
 Needs GH_TOKEN and GITHUB_REPOSITORY. DRY_RUN=1 only prints.
 """
+import base64
 import json
 import os
+import re
+import shutil
 import subprocess
 import sys
+import tempfile
+from datetime import datetime, timezone
 
 REPO = os.environ["GITHUB_REPOSITORY"]
 DRY = os.environ.get("DRY_RUN") == "1"
@@ -36,10 +41,27 @@ OK = {"success", "skipped", "neutral"}
 # Workflows that check main. Merges made with the Actions token don't start them, so the bot
 # starts them after each batch; while one is red, nothing else merges.
 MAIN_CHECKS = ("release.yml", "ci.yml", "security.yml")
-# Lines that decide which updates every Mac trusts. A change to them never merges by itself:
-# with the bot merging anything green, a pull request could otherwise swap the update key.
-UPDATE_TRUST = ("SUPublicEDKey", "SUFeedURL", "SPARKLE_ED_PRIVATE_KEY")
-UPDATE_TRUST_FILES = ("project.yml", "App/Info.plist", ".github/workflows/release.yml")
+# What decides which updates every Mac trusts, and what guards it. A change to any of it never
+# merges by itself: with the bot merging anything green, a pull request could otherwise swap the
+# update key, point Sparkle at another feed or fork, or get a job into the `release` environment
+# that holds the signing key. The repository owner merges these by hand.
+UPDATE_TRUST_FILES = (
+    ".github/workflows/sign.yml",      # the only job with the signing key
+    "scripts/sparkle_sign.py",         # what that job runs
+    "scripts/publish-appcast.sh",      # writes the feed every install reads
+    "scripts/appcast.py",
+    "scripts/merge_bot.py",            # these rules
+    "scripts/privacy-check.py",        # the check that keeps the key in sign.yml
+    "App/Info.plist",
+    "Packages/BrowserKit/Sources/BrowserUI/Updater.swift",
+)
+# Lines that name the update key, the feed or Sparkle's checks, in any file.
+UPDATE_TRUST_WORDS = ("SUPublicEDKey", "SUFeedURL", "SPARKLE_ED_PRIVATE_KEY", "SURequireSignedFeed",
+                      "SUVerifyUpdateBeforeExtraction", "SUAllowsKeyRotationBeforeExtraction",
+                      "feedURLString", "setFeedURL", "sparkle_sign")
+# Files where any line that mentions Sparkle, an environment or a secret counts too.
+UPDATE_TRUST_SCOPED = ("Package.swift", "Package.resolved", "project.yml", ".github/workflows/")
+UPDATE_TRUST_SCOPED_WORDS = ("sparkle", "environment:", "secrets", "workflow_call", "uses: ./")
 
 
 def api(path, method="GET", **fields):
@@ -92,18 +114,79 @@ def release_waiting():
     return False
 
 
+_FILES = {}
+# GitHub lists at most 3000 files of a pull request.
+MAX_LISTED_FILES = 3000
+
+
+def pr_files(number):
+    """Every file the pull request changes, page by page (one page holds only 100)."""
+    if number not in _FILES:
+        files, page = [], 1
+        while True:
+            batch = api(f"pulls/{number}/files?per_page=100&page={page}") or []
+            files += batch
+            if len(batch) < 100:
+                break
+            page += 1
+        _FILES[number] = files
+    return _FILES[number]
+
+
+HOLD_MINUTES = 20
+
+
+def hold_minutes(sha):
+    """How long this head has been testing, or None when it can't hold: a check already failed."""
+    runs = api(f"commits/{sha}/check-runs?per_page=100")["check_runs"]
+    latest = {}
+    for run in sorted(runs, key=lambda r: r["id"]):
+        latest[run["name"]] = run
+    if any(r["status"] == "completed" and r["conclusion"] not in OK | {"cancelled"} for r in latest.values()):
+        return None
+    started = [r["started_at"] for r in latest.values() if r.get("started_at")]
+    if not started:
+        return 0
+    first = datetime.fromisoformat(min(started).replace("Z", "+00:00"))
+    return (datetime.now(timezone.utc) - first).total_seconds() / 60
+
+
+def files_of(number):
+    """Every path the pull request touches, renames under both names."""
+    return {name for f in pr_files(number) for name in names(f)}
+
+
 def changes_mac(number):
-    files = api(f"pulls/{number}/files?per_page=100")
-    return any(is_mac_path(f["filename"]) for f in files)
+    return any(is_mac_path(name) for f in pr_files(number) for name in names(f))
 
 
-def changes_update_trust(number):
-    """The pull request adds or removes a line naming the update key or the update feed."""
-    for f in api(f"pulls/{number}/files?per_page=100"):
-        if f["filename"] not in UPDATE_TRUST_FILES:
+def names(f):
+    """A renamed file counts under its old name too."""
+    return [f["filename"]] + ([f["previous_filename"]] if f.get("previous_filename") else [])
+
+
+def changes_update_trust(number, changed_files=None):
+    """The pull request touches what decides which updates every Mac trusts. Fails closed: a file
+    in scope whose diff GitHub doesn't show (too large, binary) counts as a change."""
+    files = pr_files(number)
+    if changed_files is not None and changed_files > len(files):
+        return True  # More files than GitHub lists: some are unseen.
+    for f in files:
+        paths = names(f)
+        if any(path in UPDATE_TRUST_FILES for path in paths):
+            return True
+        scoped = any(path.endswith(UPDATE_TRUST_SCOPED[:2]) or path.startswith(UPDATE_TRUST_SCOPED[2:]) for path in paths)
+        patch = f.get("patch")
+        if patch is None:
+            if scoped or f.get("status") in ("renamed", "removed"):
+                return True
             continue
-        for line in (f.get("patch") or "").splitlines():
-            if line[:1] in "+-" and not line.startswith(("+++", "---")) and any(k in line for k in UPDATE_TRUST):
+        for line in patch.splitlines():
+            if line[:1] not in "+-" or line.startswith(("+++", "---")):
+                continue
+            if any(word in line for word in UPDATE_TRUST_WORDS):
+                return True
+            if scoped and any(word in line.lower() for word in UPDATE_TRUST_SCOPED_WORDS):
                 return True
     return False
 
@@ -114,7 +197,7 @@ def state(pr):
     full = api(f"pulls/{number}")
     if full["mergeable_state"] == "dirty":
         return "conflict"
-    if changes_update_trust(number):
+    if changes_update_trust(number, full.get("changed_files")):
         return "update-trust"  # Changes the update key or feed: never merged by the bot.
     runs = checks(sha)
     if not runs or any(status != "completed" for _, status, _ in runs):
@@ -138,25 +221,55 @@ def git(*args, check=True):
 
 
 def touches_core(number):
-    files = api(f"pulls/{number}/files?per_page=100")
-    return any(f["filename"].startswith("Packages/BrowserCore/") for f in files)
+    return any(name.startswith("Packages/BrowserCore/") for f in pr_files(number) for name in names(f))
+
+
+# The checks run on a batch come from main as this run started, copied before any pull request
+# is merged into the tree: code from a pull request never runs here with the bot's token.
+TRUSTED = tempfile.mkdtemp(prefix="merge-bot-checks-")
+for script in ("english-check.py", "privacy-check.py"):
+    shutil.copy(os.path.join("scripts", script), TRUSTED)
+# What the checks see of the environment: no token.
+CHECK_ENV = {key: value for key, value in os.environ.items()
+             if key not in ("GH_TOKEN", "GITHUB_TOKEN") and not key.startswith("ACTIONS_")}
+
+
+SWIFTLINT = "ghcr.io/realm/swiftlint:0.65.1"  # the version ci.yml runs
+
+
+def lint_errors():
+    """SwiftLint's errors on the working tree, as (file, rule) pairs: line numbers move between PRs."""
+    result = subprocess.run(["docker", "run", "--rm", "-v", f"{os.getcwd()}:/src", "-w", "/src", SWIFTLINT,
+                             "swiftlint", "lint", "--strict", "--quiet", "--reporter", "xcode"],
+                            capture_output=True, text=True)
+    errors = set()
+    for line in result.stdout.splitlines():
+        match = re.match(r"^(\S+?):\d+(?::\d+)?: error: .*\((\w+)\)$", line.strip())
+        if match:
+            errors.add((match.group(1).removeprefix("/src/"), match.group(2)))
+    return errors
+
+
+def touches_swift(number):
+    return any(name.endswith(".swift") or name == ".swiftlint.yml" for name in files_of(number))
 
 
 def gate_checks(core):
     """Runs the cheap checks on the working tree. Returns the names of those that failed."""
     failed = set()
-    for name, cmd in (("English check", ["python3", "-I", "scripts/english-check.py"]),
-                      ("Privacy check", ["python3", "scripts/privacy-check.py"])):
-        result = subprocess.run(cmd, capture_output=True, text=True)
+    for name, cmd in (("English check", ["python3", "-I", os.path.join(TRUSTED, "english-check.py")]),
+                      ("Privacy check", ["python3", "-I", os.path.join(TRUSTED, "privacy-check.py"), os.getcwd()])):
+        result = subprocess.run(cmd, capture_output=True, text=True, env=CHECK_ENV)
         if result.returncode != 0:
             print(f"  {name} failed:\n{(result.stdout + result.stderr)[-1500:]}")
             failed.add(name)
     if core:
         tree = os.getcwd()
+        # Pull request code runs here, so it gets no network and no token (the checkout keeps none).
         result = subprocess.run(
-            ["docker", "run", "--rm", "-v", f"{tree}:/src", "-w", "/src/Packages/BrowserCore", "swift:6.1",
-             "bash", "-c", "swift build --product koru && swift test --parallel"],
-            capture_output=True, text=True)
+            ["docker", "run", "--rm", "--network", "none", "-v", f"{tree}:/src", "-w", "/src/Packages/BrowserCore",
+             "swift:6.1", "bash", "-c", "swift build --product koru && swift test --parallel"],
+            capture_output=True, text=True, env=CHECK_ENV)
         if result.returncode != 0:
             print(f"  Core tests failed:\n{(result.stdout + result.stderr)[-3000:]}")
             failed.add("Core tests")
@@ -209,17 +322,76 @@ def build_batch(candidates):
                 kept = [first]
             for pr in rest:
                 print(f"#{pr['number']} waits for the next run (core tests failed on the batch).")
+    # Two pull requests can each pass SwiftLint and fail it together: each adds a few lines to
+    # the same function, and together they pass its length limit. Lint the batch as main will be.
+    if kept and any(touches_swift(pr["number"]) for pr in kept):
+        batch = git("rev-parse", "HEAD").stdout.strip()
+        git("checkout", "--quiet", "--detach", "origin/main")
+        before = lint_errors()
+        git("checkout", "--quiet", batch)
+        added = lint_errors() - before
+        if added:
+            print(f"SwiftLint on the batch adds: {sorted(added)}")
+            first, rest = kept[0], kept[1:]
+            git("checkout", "--quiet", "-B", "merge-queue", "origin/main")
+            git("merge", "--quiet", "--no-edit", first["head"]["sha"])
+            if lint_errors() - before:
+                dropped[first["number"]] = "SwiftLint fails on top of main"
+                kept = []
+            else:
+                kept = [first]
+            for pr in rest:
+                print(f"#{pr['number']} waits for the next run (SwiftLint failed on the batch).")
     return kept, dropped
 
 
-def explain(number, sha, reason):
+NOW_ROWS = re.compile(r"^\s*(?:backlog\s+)?now rows?\s*:\s*([\d,#\s]+)$", re.IGNORECASE | re.MULTILINE)
+
+
+def now_rows(body):
+    """The Now table rows a pull request finishes, from a line like `Now rows: 3, 7` in its body."""
+    match = NOW_ROWS.search(body or "")
+    return sorted({int(n) for n in re.findall(r"\d+", match.group(1))}) if match else []
+
+
+def mark_done(text, rows):
+    """Sets the Status cell of these rows of BACKLOG.md's Now table to Done. Returns the new text."""
+    out, in_now = [], False
+    for line in text.splitlines(keepends=True):
+        if line.startswith("## "):
+            in_now = line.strip() == "## Now"
+        cells = line.rstrip("\n").split("|")
+        if in_now and len(cells) >= 6 and cells[1].strip().isdigit() and int(cells[1]) in rows:
+            cells[-2] = " Done "
+            line = "|".join(cells) + "\n"
+        out.append(line)
+    return "".join(out)
+
+
+def finish_rows(pr):
+    """After a merge, marks the backlog rows the pull request names as Done, so nobody edits them by hand."""
+    rows = now_rows(pr.get("body"))
+    if not rows:
+        return
+    current = api("contents/docs/BACKLOG.md?ref=main")
+    text = base64.b64decode(current["content"]).decode()
+    new = mark_done(text, rows)
+    if new == text:
+        return
+    act(f"Mark Now rows {rows} Done for #{pr['number']}", "contents/docs/BACKLOG.md", "PUT",
+        message=f"Backlog: Now rows {', '.join(map(str, rows))} done (#{pr['number']}) [skip ci]",
+        content=base64.b64encode(new.encode()).decode(), sha=current["sha"], branch="main")
+
+
+def explain(number, sha, reason, advice=None):
     """Tells the pull request once per head why it wasn't merged."""
     marker = f"{GATE_MARK} {sha}"
     comments = api(f"issues/{number}/comments?per_page=100")
     if any(marker in c["body"] for c in comments):
         return
-    body = (f"{marker}\nThe merge bot didn't merge this: {reason}. Merge main into this branch and fix it; "
-            "CI on this branch didn't catch it because it ran before main changed.")
+    advice = advice or ("Merge main into this branch and fix it; CI on this branch didn't catch it "
+                        "because it ran before main changed.")
+    body = f"{marker}\nThe merge bot didn't merge this: {reason}. {advice}"
     act(f"Comment on #{number}: {reason}", f"issues/{number}/comments", "POST", body=body)
 
 
@@ -232,6 +404,12 @@ def main():
     merged = 0
     candidates = []
     waiting = None
+    # Every pull request whose CI is still running holds its files against newer ones: a newer
+    # one that touches them waits, so merging it can't force the older one to merge main and run
+    # CI again (PR 38 and PR 42 were green four or five times and lost the race every time). So
+    # pull requests merge in the order they were opened. A hold ends when that CI finishes, when
+    # one of its checks fails, or after HOLD_MINUTES. Each run logs "HOLD #n m min" for the metrics.
+    holders = {}  # file -> the oldest pull request still testing that touches it
     prs = api("pulls?state=open&sort=created&direction=asc&per_page=100")
     for pr in prs:
         number, ref = pr["number"], pr["head"]["ref"]
@@ -242,6 +420,18 @@ def main():
             continue
         current = state(pr)
         print(f"#{number} {pr['title']}: {current}")
+        if current in ("running", "untested"):
+            # A red or stuck one never holds the queue: the hold ends when a check fails or after 20 min.
+            age = hold_minutes(pr["head"]["sha"])
+            if age is not None and age < HOLD_MINUTES:
+                for name in files_of(number):
+                    holders.setdefault(name, number)
+                print(f"HOLD #{number} {age:.1f} min: newer pull requests that share its files wait.")
+        if current == "green":
+            blocking = sorted({holders[name] for name in files_of(number) if name in holders})
+            if blocking:
+                print(f"#{number} waits for #{', #'.join(map(str, blocking))}: older, still testing, same files.")
+                continue
         if current == "untested":
             if waiting is None:
                 waiting = release_waiting()
@@ -250,6 +440,13 @@ def main():
                 continue
             act(f"Run CI with the macOS build on {ref}", "actions/workflows/ci.yml/dispatches", "POST", ref=ref)
         elif current == "green":
+            if any(name.startswith(".github/workflows/") for name in files_of(number)):
+                # GitHub doesn't let the Actions token merge a workflow change. Left in the batch it
+                # took the batch's one Mac slot and failed, so no other Mac change ever merged.
+                print(f"#{number} changes a workflow: the bot can't merge it, a person or agent does.")
+                explain(number, pr["head"]["sha"], "it changes a file in .github/workflows/, which the "
+                        "Actions token isn't allowed to merge", "It needs a merge by hand now that it's green.")
+                continue
             candidates.append(pr)
     if candidates:
         kept, dropped = build_batch(candidates)
@@ -263,6 +460,10 @@ def main():
                 act(f"Merge #{number}", f"pulls/{number}/merge", "PUT", merge_method="squash",
                     sha=pr["head"]["sha"], commit_title=f"{pr['title']} (#{number})")
                 merged += 1
+                try:
+                    finish_rows(pr)
+                except subprocess.CalledProcessError as error:
+                    print(f"Couldn't mark #{number}'s backlog rows: {error.stderr.strip()}")
             except subprocess.CalledProcessError as error:
                 # Main moved under it and now it conflicts: its author merges main.
                 print(f"Couldn't merge #{number}: {error.stderr.strip()}")

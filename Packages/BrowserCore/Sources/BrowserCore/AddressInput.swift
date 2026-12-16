@@ -47,6 +47,8 @@ public enum AddressInput {
         if text.contains(where: \.isWhitespace) { return .search(text) }
 
         let hostAndPort = text.prefix { !"/?#".contains($0) }
+        // "localhost:@example.com" names example.com, not localhost: user info isn't typed as an address.
+        if hostAndPort.contains("@") { return .search(text) }
         let host = String(hostAndPort.split(separator: ":", maxSplits: 1).first ?? "").lowercased()
         let local = host == "localhost" || isIPv4(host) || host.hasSuffix(".local")
         guard local || looksLikeDomain(host), let url = URL(string: (local ? "http://" : "https://") + text) else {
@@ -61,6 +63,15 @@ public enum AddressInput {
         case .search(let query): searchEngine.url(for: query)
         case nil: nil
         }
+    }
+
+    /// An address as the command bar shows it: host and path, without the scheme, "www.", the
+    /// query or a lone "/". Addresses without a host (file:, about:) stay as they are.
+    public static func display(_ url: URL) -> String {
+        guard let host = url.host, !host.isEmpty else { return url.absoluteString }
+        let site = host.hasPrefix("www.") ? String(host.dropFirst(4)) : host
+        let path = url.path
+        return path.isEmpty || path == "/" ? site : site + path
     }
 
     private static func isIPv4(_ host: String) -> Bool {

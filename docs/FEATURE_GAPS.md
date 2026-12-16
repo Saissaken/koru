@@ -26,13 +26,13 @@ People expect these from any browser. They have public APIs and no Apple account
 | View source | Has | Web Inspector › Sources | Through Inspect Element, as in Safari. |
 | Default browser | Has | `NSWorkspace.setDefaultApplication(at:toOpenURLsWithScheme:)` | Settings › General and `app.makeDefaultBrowser`; macOS asks to confirm. |
 | Private window | Has | `WKWebsiteDataStore.nonPersistent()` | ⌘⇧N turns the window private: no history, no saved tabs or permissions, notifications refused, invisible to agents. Tinted sidebar and a Private badge. `private.open`, `private.close`. |
-| Certificate errors | Partial | `didReceive challenge`, `didFailProvisionalNavigation` with `NSURLErrorServerCertificate*` | Show a clear error page; allow "visit anyway" per site and session. |
+| Certificate errors | Has | `didReceive challenge`, `didFailProvisionalNavigation` with `NSURLErrorServerCertificate*` | Error page with Show Certificate and Visit Anyway (`site.visitAnyway`) for that certificate until quit; never for HSTS sites. |
 | Error pages (offline, DNS) | Has | `didFailProvisionalNavigation` + a native error page | Try Again; offline pages retry when back online. |
 | HTTPS upgrade | Has | Rewrite `http://` in `decidePolicyFor`, fall back on failure | On by default, `settings.httpsUpgrade`. HTTP fallback lasts until quit. |
 | Fraudulent site warning | Has | `isFraudulentWebsiteWarningEnabled` | Uses Apple's Safe Browsing proxy, same as Safari. |
 | Web page crash recovery | Has | `webViewWebContentProcessDidTerminate` | Reloads; stops after 3 crashes in 10 minutes and says so. |
 | Fullscreen video | Has | `isElementFullscreenEnabled` | Check the window without title bar (PR #26) still enters fullscreen cleanly. |
-| Picture in Picture | Partial | WebKit's built-in PiP button in `<video>` controls | Works where the site shows native controls. No command to pop out the playing video. |
+| Picture in Picture | Has | WebKit's PiP button, plus `media.pictureInPicture` (⌃⌘P) via `requestPictureInPicture` | Works without native controls and in embedded frames. Never automatic. |
 | Session restore | Has | Own store | Tabs and split are saved per profile. Back/forward lists are not: add `interactionState` (macOS 12). |
 | Context menu basics | Partial | Default WKWebView menu; `willOpenMenu(_:with:)` on a subclass to edit it | Open in new tab, copy link work. Add "Open in Profile…", "Share". |
 | Keyboard shortcut parity | Partial | Main menu | Missing vs Safari: ⌘F, ⌘G, ⌘P, ⌘Y (history), ⌘⌥I (inspector), ⌘. (stop). |
@@ -46,13 +46,13 @@ Common in Safari, Chrome or Arc. Doable today, but not needed for a first releas
 | Feature | Koru today | WebKit API or approach | Notes |
 |---|---|---|---|
 | Tab search | Partial | Command bar | ⌘T already finds open tabs. A tab list command for agents exists (`tabs.list`). |
-| Per-site zoom | Partial | `pageZoom` saved per host | Zoom works but is forgotten on reload and for new tabs. |
-| Per-site settings | Partial | Own store; apply at navigation | Permissions are per site (Settings › Websites). Still missing: zoom, autoplay. |
+| Per-site zoom | Done | `pageZoom` saved per site | `site.zoom`; Zoom In/Out change every tab of the site and are remembered per profile. |
+| Per-site settings | Partial | Own store; apply at navigation | Permissions, pop-ups, autoplay and zoom are per site. |
 | Reader mode | Missing | Bundle Mozilla Readability (Apache 2.0) in its own content world | In backlog "Later". |
 | Share menu | Missing | `NSSharingServicePicker` | Share current page by Mail, Messages, AirDrop. |
-| Handoff | Missing | `NSUserActivity` with `webpageURL` | Lets an iPhone or iPad pick up the same page. |
+| Handoff | Done | `NSUserActivity` with `webpageURL` | Lets an iPhone or iPad pick up the same page. |
 | Translate page | Missing | Translation framework (`TranslationSession`, macOS 15); walk text nodes from a content-world script | Safari does it natively. On-device, private. |
-| Autoplay policy | Missing | `mediaTypesRequiringUserActionForPlayback` | Global today (WebKit default). Add "block audio autoplay" per site. |
+| Autoplay policy | Has | Private per-load `_autoplayPolicy` on `WKWebpagePreferences` | Sound waits for a click by default; Allow or Block per site (`permissions.set autoplay`). |
 | Clipboard permission | Partial | WebKit asks with its own paste callout | Nothing to build now; check it works in sandbox. |
 | Bookmarks and import | Missing | Parse Safari `Bookmarks.plist` (needs user-selected file access) and Chrome `Bookmarks` JSON | Favorites cover top sites only. Import should also bring history. |
 | Web notifications (tab open) | Has | Polyfill `window.Notification`, message bridge to `UNUserNotificationCenter` | Works while the tab is open (even in the background). Click brings the tab forward. |
@@ -64,13 +64,13 @@ Common in Safari, Chrome or Arc. Doable today, but not needed for a first releas
 | Crash reporting | Missing | MetricKit (`MXCrashDiagnostic`) or a local log the user can send | No telemetry: report only when the user chooses. |
 | Tab groups / spaces | Missing | Own model in BrowserCore | Arc Spaces, Safari Tab Groups. `Space` is already planned in ARCHITECTURE.md. |
 | Pinned / vertical tab polish | Partial | Own UI | Favorites act as pinned tabs. |
-| Audio indicator and mute | Partial | `requestMediaPlaybackState`, `setAllMediaPlaybackSuspended`, `pauseAllMediaPlayback` | Playing state is known (for hibernation). No speaker icon or `tabs.mute`. |
+| Audio indicator and mute | Done | `requestMediaPlaybackState`, `_setPageMuted:` (Safari's) | Speaker in the tab row; click or `tabs.mute` mutes. |
 
 ## Later
 
 | Feature | Koru today | WebKit API or approach | Notes |
 |---|---|---|---|
-| Web extensions | Missing | `WKWebExtensionController`, `WKWebExtensionContext` (macOS 15.4) | Chrome-style MV3 extensions. Big surface: action popups, permissions UI. In backlog. |
+| Web extensions | Built | `WKWebExtensionController`, `WKWebExtensionContext` (macOS 15.4) | Chrome-style MV3 extensions. Installed from the Web Store or files, popups from ⌘T. Updates and native messaging in backlog. |
 | Address and card autofill | Missing | Own store in Keychain; fill with a content-world script | WebKit's own AutoFill is Safari-only. Store cards only with Keychain and Touch ID. |
 | Own password manager | Missing | Keychain items + fill script; macOS 27 `willSubmitForm` helps capture | Second best to Apple Passwords (see Blocked). Big trust risk; maybe skip. |
 | Back/forward per-tab menu | Missing | `backForwardList` | Long-press on Back in Safari. |

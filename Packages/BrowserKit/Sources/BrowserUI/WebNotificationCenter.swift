@@ -18,8 +18,11 @@ final class WebNotificationCenter: NSObject {
     var deliversToSystem = true
     private(set) var posted: [WebNotification] = []
 
-    /// Page notification id → the identifier macOS knows it by (site + tag, or the id).
+    /// Site and page notification id → the identifier macOS knows it by (`PageBridge.notificationIdentifier`).
     private var identifiers: [String: String] = [:]
+    /// Keys of `identifiers`, oldest first, so a page posting endlessly can't grow it without end.
+    private var identifierOrder: [String] = []
+    private static let maxIdentifiers = 500
     private var isDelegateSet = false
 
     private var center: UNUserNotificationCenter {
@@ -34,7 +37,7 @@ final class WebNotificationCenter: NSObject {
     /// Asks macOS once to let Koru show notifications. Called when a person allows a site.
     func requestAuthorization() {
         guard deliversToSystem else { return }
-        center.requestAuthorization(options: [.alert, .sound, .badge]) { _, _ in }
+        center.requestAuthorization(options: [.alert, .sound]) { _, _ in }
     }
 
     func post(_ notification: WebNotification, profile: Profile.ID, tab: Tab.ID) {
@@ -48,8 +51,13 @@ final class WebNotificationCenter: NSObject {
         content.threadIdentifier = notification.site
         if !notification.isSilent { content.sound = .default }
         content.userInfo = ["profile": profile.uuidString, "tab": tab.uuidString, "id": notification.id]
-        let identifier = notification.tag.isEmpty ? notification.id : "\(notification.site) \(notification.tag)"
-        identifiers[notification.id] = identifier
+        let identifier = PageBridge.notificationIdentifier(site: notification.site, tag: notification.tag, id: notification.id)
+        let key = Self.key(site: notification.site, id: notification.id)
+        if identifiers.updateValue(identifier, forKey: key) == nil { identifierOrder.append(key) }
+        if identifierOrder.count > Self.maxIdentifiers {
+            let oldest = identifierOrder.removeFirst()
+            identifiers[oldest] = nil
+        }
         center.add(UNNotificationRequest(identifier: identifier, content: content, trigger: nil)) { _ in }
     }
 
@@ -57,7 +65,9 @@ final class WebNotificationCenter: NSObject {
     func postWatch(_ watch: PageWatch, body: String) {
         guard deliversToSystem else { return }
         let content = UNMutableNotificationContent()
-        content.title = watch.title.isEmpty ? (watch.url.host ?? watch.url.absoluteString) : watch.title
+        // The title is the page's own: no direction or invisible characters in Notification Center.
+        let title = PageBridge.displayText(watch.title, limit: 200)
+        content.title = title.isEmpty ? (watch.url.host ?? watch.url.absoluteString) : title
         content.subtitle = watch.condition ?? String(localized: "Watched Page")
         content.body = body
         content.threadIdentifier = "watch \(watch.id.uuidString)"
@@ -67,11 +77,17 @@ final class WebNotificationCenter: NSObject {
         center.add(UNNotificationRequest(identifier: identifier, content: content, trigger: nil)) { _ in }
     }
 
-    func remove(_ id: String) {
-        guard let identifier = identifiers.removeValue(forKey: id), deliversToSystem else { return }
+    /// Withdraws a notification the site showed. Another site's id finds nothing.
+    func remove(_ id: String, site: String) {
+        let key = Self.key(site: site, id: id)
+        guard let identifier = identifiers.removeValue(forKey: key) else { return }
+        identifierOrder.removeAll { $0 == key }
+        guard deliversToSystem else { return }
         center.removeDeliveredNotifications(withIdentifiers: [identifier])
         center.removePendingNotificationRequests(withIdentifiers: [identifier])
     }
+
+    private static func key(site: String, id: String) -> String { "\(site) \(id)" }
 
     /// Whether macOS lets Koru show notifications, for Settings.
     func systemAllows() async -> Bool? {

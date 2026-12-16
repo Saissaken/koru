@@ -55,10 +55,10 @@ public struct CookieBannerRules: Sendable {
     public init(data: Data) throws {
         guard let root = try JSONSerialization.jsonObject(with: data) as? [String: Any],
               let version = root["v"], let strings = root["s"] as? [String], let rules = root["r"] as? [[Any]],
-              let indexObject = root["index"] else { throw Failure.malformed("v, s, r and index") }
+              let indexObject = root["index"] as? [String: Any] else { throw Failure.malformed("v, s, r and index") }
         index = try JSONDecoder().decode(Index.self, from: JSONSerialization.data(withJSONObject: indexObject))
-        guard [index.genericRuleRange, index.frameRuleRange, index.specificRuleRange].allSatisfy({ $0.count == 2 && $0[0] <= $0[1] && $0[1] <= rules.count }),
-              index.frameStringEnd <= strings.count, index.genericStringEnd <= strings.count else { throw Failure.malformed("index") }
+        guard [index.genericRuleRange, index.frameRuleRange, index.specificRuleRange].allSatisfy({ $0.count == 2 && $0[0] >= 0 && $0[0] <= $0[1] && $0[1] <= rules.count }),
+              (0...strings.count).contains(index.frameStringEnd), (0...strings.count).contains(index.genericStringEnd) else { throw Failure.malformed("index") }
         self.version = try Self.fragment(version)
         self.strings = try strings.map(Self.fragment)
         self.rules = try rules.map { rule in
@@ -96,7 +96,8 @@ public struct CookieBannerRules: Sendable {
     private func ruleset(_ picked: [Rule], stringLimit: Int) -> String {
         var used = Set<Int>()
         for rule in picked { used.formUnion(rule.strings) }
-        let count = min((used.max() ?? -1) + 1, stringLimit)
+        // Indexes come from the file: one past the end (or Int.max) must not run past `strings`.
+        let count = max(0, min(used.max() ?? -1, stringLimit - 1) + 1)
         let list = (0..<count).map { used.contains($0) ? strings[$0] : #""""# }
         return Self.ruleset(version: version, strings: list.joined(separator: ","), rules: picked.map(\.json))
     }

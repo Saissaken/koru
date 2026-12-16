@@ -123,7 +123,7 @@ final class AgentServer {
     }
 
     private func hello(_ line: Data, on connection: AgentConnection) async {
-        guard line.first == UInt8(ascii: "{"), let hello = try? JSONDecoder().decode(AgentBridge.Hello.self, from: line) else {
+        guard AgentBridge.looksLikeHello(line), let hello = try? JSONDecoder().decode(AgentBridge.Hello.self, from: line) else {
             return refuse(connection, "Expected a hello.")
         }
         if let token = hello.token {
@@ -182,7 +182,11 @@ final class AgentServer {
 final class AgentConnection {
     private let connection: NWConnection
     private let queue: DispatchQueue
-    private var buffer = Data()
+    private var framer = AgentBridge.LineFramer()
+    /// The first line was seen; only it can be the hello.
+    private var sawFirstLine = false
+    /// The first line couldn't be a hello: nothing more is read.
+    private var ignoresInput = false
     /// Each connection is its own agent, with its own tab.
     let id = UUID()
     var client: AgentClient?
@@ -220,14 +224,19 @@ final class AgentConnection {
     }
 
     private func consume(_ data: Data) {
-        buffer.append(data)
-        while let newline = buffer.firstIndex(of: UInt8(ascii: "\n")) {
-            let line = buffer[buffer.startIndex..<newline]
-            buffer = Data(buffer[buffer.index(after: newline)...])
-            if !line.isEmpty { onLine?(Data(line)) }
+        guard !ignoresInput else { return }
+        for line in framer.append(data) {
+            // A first line that can't be a hello (a web page's HTTP request) is the last one read:
+            // it gets its refusal, and the rest of the request is dropped unread.
+            if client == nil, !sawFirstLine {
+                sawFirstLine = true
+                if !AgentBridge.looksLikeHello(line) { ignoresInput = true }
+            }
+            onLine?(line)
+            if ignoresInput { return }
         }
         // Before the hello only a short line is expected.
-        if buffer.count > (client == nil ? 65_536 : AgentBridge.maxLineLength) { close() }
+        if framer.pendingCount > (client == nil ? AgentBridge.maxHelloLength : AgentBridge.maxLineLength) { close() }
     }
 
     func send(_ data: Data, thenClose: Bool = false) {

@@ -84,12 +84,14 @@ public enum ArcSidebar {
     }
 
     /// The Chromium profile folder a space or the favorites use: `{"default": true}` is "Default",
-    /// `{"custom": {"_0": {"directoryBasename": "Profile 1"}}}` is "Profile 1".
+    /// `{"custom": {"_0": {"directoryBasename": "Profile 1"}}}` is "Profile 1". A name that isn't
+    /// a plain folder name ("../..") is "Default" too.
     static func profileFolder(_ value: Any?) -> String {
         guard let profile = value as? [String: Any],
               let custom = profile["custom"] as? [String: Any],
               let inner = custom["_0"] as? [String: Any],
-              let folder = inner["directoryBasename"] as? String, !folder.isEmpty else { return "Default" }
+              let folder = inner["directoryBasename"] as? String,
+              ChromiumData.isProfileFolder(folder) else { return "Default" }
         return folder
     }
 }

@@ -34,6 +34,16 @@ import Testing
         #expect(url?.absoluteString == "https://www.google.com/search?q=c%2B%2B%20%26%20rust")
     }
 
+    @Test(arguments: [
+        ("https://www.apple.com/", "apple.com"),
+        ("https://github.com/Saissaken/koru?tab=readme#top", "github.com/Saissaken/koru"),
+        ("http://localhost:8080/docs", "localhost/docs"),
+        ("about:blank", "about:blank"),
+    ])
+    func displaysHostAndPath(address: String, shown: String) throws {
+        #expect(AddressInput.display(try #require(URL(string: address))) == shown)
+    }
+
     @Test func urlForTextUsesEngine() {
         #expect(AddressInput.url(for: "hello world", searchEngine: .duckDuckGo)?.absoluteString == "https://duckduckgo.com/?q=hello%20world")
         #expect(AddressInput.url(for: "apple.com", searchEngine: .google)?.absoluteString == "https://apple.com")

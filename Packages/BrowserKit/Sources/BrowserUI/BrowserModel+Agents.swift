@@ -30,17 +30,34 @@ extension BrowserModel {
             let id = try invocation.string("id").map { try agentTab($0, in: session) } ?? requireAgentFocus(agentID)
             session.close(id)
         case .tabsReopen:
-            session.reopenClosedTab()
+            if let raw = invocation.string("id") { session.reopenClosedTab(try closedTabID(raw, in: session)) } else { session.reopenClosedTab() }
+        case .tabsRecentlyClosed:
+            return try .json(closedTabInfos(of: session))
         case .tabsMove:
             let id = try agentTab(invocation.string("id"), in: session)
             session.moveTab(id, to: try index(invocation, count: session.tabs.tabs.count))
             return try .json(tabInfos(of: session).filter { agent.mayUse($0.id) })
-        case .tabsCopyLink:
-            guard let url = session.tabs.tab(try requireAgentFocus(agentID))?.url else { throw CommandError.unavailable("The tab has no address yet.") }
+        case .tabsRename:
+            let id = try invocation.string("id").map { try agentTab($0, in: session) } ?? requireAgentFocus(agentID)
+            guard let name = invocation.string("title") else { throw CommandError.missingArgument("title") }
+            // A name an agent gives the user's own tab could pass a page off as another site.
+            guard agent.tabs.contains(id) else { throw CommandError.unavailable("Agents can rename only the tabs they opened.") }
+            session.rename(id, to: name)
+            return CommandResult(session.tabs.tab(id)?.displayTitle ?? "")
+        case .tabsCopyLink, .tabsDuplicate:
+            let id = try invocation.string("id").map { try agentTab($0, in: session) } ?? requireAgentFocus(agentID)
+            guard let url = session.tabs.tab(id)?.url else { throw CommandError.unavailable("The tab has no address yet.") }
+            // An agent's copy opens in the background, like its other tabs.
+            if invocation.id == .tabsDuplicate { return try agentOpen(url.absoluteString, inNewTab: true, as: agentID) }
             return CommandResult(url.absoluteString)
         case .pageReload: try agentPage(agentID).reload()
         case .pageBack: try agentPage(agentID).goBack()
         case .pageForward: try agentPage(agentID).goForward()
+        case .pageHistory:
+            let id = try invocation.string("id").map { try agentTab($0, in: session) } ?? requireAgentFocus(agentID)
+            return try runHistory(invocation, on: session.page(for: id))
+        case .pageGoToHistory:
+            return try runHistory(invocation, on: agentPage(agentID))
         case .pageZoomIn, .pageZoomOut, .pageActualSize:
             throw CommandError.unavailable("Zoom is the user's choice.")
         case .pageRead, .pageSnapshot:
@@ -55,6 +72,9 @@ extension BrowserModel {
             return try .json(session.history.search(invocation.string("query") ?? "", limit: limit))
         case .permissionsList:
             return try .json(session.permissions.infos)
+        case .screenshotCapture, .screenshotCopyPage:
+            let id = try invocation.string("id").map { try agentTab($0, in: session) } ?? requireAgentFocus(agentID)
+            return try await runScreenshot(invocation, in: session, tab: id, canPick: false)
         case .pageFindText:
             let id = try invocation.string("id").map { try agentTab($0, in: session) } ?? requireAgentFocus(agentID)
             guard let text = invocation.string("text"), !text.isEmpty else { throw CommandError.missingArgument("text") }
@@ -62,6 +82,9 @@ extension BrowserModel {
         case .pageConsole:
             let id = try invocation.string("id").map { try agentTab($0, in: session) } ?? requireAgentFocus(agentID)
             return try readConsole(invocation, in: id, of: session)
+        case .pageNetwork:
+            let id = try invocation.string("id").map { try agentTab($0, in: session) } ?? requireAgentFocus(agentID)
+            return try await readNetwork(invocation, in: id, of: session)
         case .pageSavePDF:
             let id = try invocation.string("id").map { try agentTab($0, in: session) } ?? requireAgentFocus(agentID)
             return try await savePDF(of: id, of: session, to: invocation.string("path"), byAgent: true)
@@ -90,7 +113,7 @@ extension BrowserModel {
             // Agents get the filled-in address to hand to the person; nothing opens on screen.
             guard let feedback = try feedback(from: invocation) else { throw CommandError.missingArgument("text") }
             return try .json(FeedbackInfo(feedback))
-        case .downloadsStart:
+        case .downloadsStart, .downloadsResume:
             return try await runDownloads(invocation, in: agentSession, showPanel: false)
         case .siteInfo:
             let id = try invocation.string("id").map { try agentTab($0, in: session) } ?? requireAgentFocus(agentID)
@@ -113,11 +136,7 @@ extension BrowserModel {
 
     /// A key runs its command as the user, so agents can't give keys to commands only the user may run.
     private func refuseUserOnlyKeys(_ invocation: CommandInvocation) throws {
-        guard let id = invocation.string("command") else { return }
-        let target = try CommandInvocation(CommandID(rawValue: id), argumentsJSON: invocation.string("arguments"))
-        guard commands.agentMayChangeKeys(of: target) else {
-            throw CommandError.unavailable("Only the user can change the keys of \(id).")
-        }
+        if let refusal = commands.agentShortcutRefusal(invocation) { throw CommandError.unavailable(refusal) }
     }
 
     private func agentOpen(_ text: String, inNewTab: Bool, as agentID: AgentID) throws -> CommandResult {
@@ -154,7 +173,7 @@ extension BrowserModel {
         select(id)
     }
 
-    private func requireAgentFocus(_ agentID: AgentID) throws -> Tab.ID {
+    func requireAgentFocus(_ agentID: AgentID) throws -> Tab.ID {
         guard let focus = agent.focus(for: agentID), agentSession.tabs.tab(focus) != nil else {
             throw CommandError.unavailable("No agent tab yet. Open one with tabs_open, or pick one with tabs_select.")
         }

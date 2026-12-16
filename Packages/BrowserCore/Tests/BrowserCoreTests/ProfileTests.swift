@@ -108,4 +108,12 @@ import Testing
         #expect(Set(tabs.tabs.map(\.id)).isDisjoint(with: backup.tabs.tabs.map(\.id)))
         #expect(tabs.selected?.title == "B")
     }
+
+    @Test func importKeepsTabNames() throws {
+        var backup = sample()
+        let first = try #require(backup.tabs.tabs.first?.id)
+        backup.tabs.update(first) { $0.customTitle = "Taxes" }
+        let (_, tabs, _) = backup.importable(existingNames: [])
+        #expect(tabs.tabs.first?.displayTitle == "Taxes")
+    }
 }

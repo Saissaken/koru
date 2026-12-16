@@ -11,28 +11,37 @@ public enum ConnectionSecurity: String, Codable, Sendable, CaseIterable {
     case notSecure
     /// The site's certificate isn't valid, so Koru refused to open it.
     case certificateError
-    /// A page on this Mac (`file:`, `about:`, `data:`), or a server on this Mac or the local network.
+    /// The site's certificate isn't valid and you chose Visit Anyway for this session.
+    case certificateBypassed
+    /// A page on this Mac (`file:`), or a server on this Mac or the local network.
     case local
+    /// A page another page wrote itself (`about:blank`, `data:`, `blob:`): it has no address of its
+    /// own, so nothing tells who made it. A popup can be written this way by the page that opened it.
+    case writtenByPage
     /// No page.
     case noPage
 
-    public static func evaluate(url: URL?, hasOnlySecureContent: Bool, certificateProblem: CertificateProblem?) -> ConnectionSecurity {
+    public static func evaluate(url: URL?, hasOnlySecureContent: Bool, certificateProblem: CertificateProblem?,
+                                certificateBypassed: Bool = false) -> ConnectionSecurity {
         if certificateProblem != nil { return .certificateError }
+        if certificateBypassed, url?.scheme?.lowercased() == "https" { return .certificateBypassed }
         guard let url, let scheme = url.scheme?.lowercased() else { return .noPage }
         switch scheme {
         case "https":
             return hasOnlySecureContent ? .secure : .mixedContent
         case "http":
             return SiteAddress.isLocalHost(url.host) ? .local : .notSecure
-        case "file", "about", "data", "blob":
+        case "file":
             return .local
+        case "about", "data", "blob":
+            return .writtenByPage
         default:
             return .notSecure
         }
     }
 
     /// Whether the address pill shows a warning instead of a lock.
-    public var isWarning: Bool { self == .notSecure || self == .mixedContent || self == .certificateError }
+    public var isWarning: Bool { [.notSecure, .mixedContent, .certificateError, .certificateBypassed].contains(self) }
 
     /// SF Symbol for the address pill.
     public var symbol: String {
@@ -41,7 +50,9 @@ public enum ConnectionSecurity: String, Codable, Sendable, CaseIterable {
         case .mixedContent: "lock.trianglebadge.exclamationmark.fill"
         case .notSecure: "exclamationmark.triangle.fill"
         case .certificateError: "exclamationmark.octagon.fill"
+        case .certificateBypassed: "lock.slash.fill"
         case .local: "info.circle"
+        case .writtenByPage: "questionmark.circle"
         case .noPage: "info.circle"
         }
     }
@@ -127,7 +138,9 @@ public struct SiteInfo: Codable, Equatable, Sendable {
         case .mixedContent: return "\(site): the connection is secure, but some parts of the page came over plain HTTP."
         case .notSecure: return "\(site): the connection is not secure (HTTP). Don't enter passwords or card numbers."
         case .certificateError: return "\(site): \(certificateProblem?.explanation ?? "The certificate isn't valid.") Koru didn't open it."
+        case .certificateBypassed: return "\(site): the certificate isn't valid; you chose to open it anyway for this session. Don't enter passwords or card numbers."
         case .local: return "\(site): a page on this Mac or the local network."
+        case .writtenByPage: return "\(site): a page written by another page. Koru can't tell who made it; don't enter passwords or card numbers."
         case .noPage: return "No page is open."
         }
     }
@@ -139,7 +152,13 @@ public enum SiteAddress {
     public static func isLocalHost(_ host: String?) -> Bool {
         guard let host = host?.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: "[]")), !host.isEmpty else { return false }
         return host == "localhost" || host.hasSuffix(".localhost") || host.hasSuffix(".local")
-            || host == "::1" || host.hasPrefix("127.")
+            || host == "::1" || isLoopbackIPv4(host)
+    }
+
+    /// 127.0.0.1 to 127.255.255.255. Not "127.0.0.1.example.com", which any site can be.
+    static func isLoopbackIPv4(_ host: String) -> Bool {
+        let parts = host.split(separator: ".", omittingEmptySubsequences: false)
+        return parts.count == 4 && parts[0] == "127" && parts.allSatisfy { !$0.isEmpty && $0.allSatisfy(\.isASCII) && UInt8($0) != nil }
     }
 
     /// Whether a cookie domain (".example.com" or "example.com") belongs to `host`'s site,

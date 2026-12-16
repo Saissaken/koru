@@ -4,6 +4,9 @@ options:
   deploymentTarget:
     macOS: "15.4"
   createIntermediateGroups: true
+  # English is the source language. Translations live in App/*.xcstrings (docs/LOCALIZATION.md);
+  # macOS shows the language a person picked, per app or for the whole Mac.
+  developmentLanguage: en
 settings:
   base:
     SWIFT_VERSION: "6.0"
@@ -13,6 +16,9 @@ settings:
     KORU_CHANNEL: dev
     ENABLE_USER_SCRIPT_SANDBOXING: YES
     DEAD_CODE_STRIPPING: YES
+    # Nightlies and local builds: Apple silicon only, about half the build time. Stable builds
+    # are rebuilt for Apple silicon and Intel when promoted (release.yml).
+    ARCHS: arm64
 packages:
   BrowserKit:
     path: Packages/BrowserKit
@@ -22,7 +28,8 @@ targets:
     platform: macOS
     sources:
       - path: App
-        excludes: [AppIcon.icon]
+        # IconDecoder is its own target, below.
+        excludes: [AppIcon.icon, IconDecoder]
       # The app icon, an Icon Composer file (see docs/BRAND.md). Xcode renders the
       # Liquid Glass icon for macOS 26+ and flat images for older systems from it.
       - path: App/AppIcon.icon
@@ -41,7 +48,17 @@ targets:
       - package: BrowserKit
         product: AdBlock
       - package: BrowserKit
+        product: Extensions
+      - package: BrowserKit
+        product: Reader
+      - package: BrowserKit
         product: CookieBanners
+      - package: BrowserKit
+        product: PageAssistant
+      - package: BrowserKit
+        product: WebRTCProtection
+      - package: BrowserKit
+        product: HideElements
       # The command line and MCP bridge, at Koru.app/Contents/Helpers/koru.
       - target: KoruCLI
         embed: true
@@ -49,6 +66,10 @@ targets:
         copy:
           destination: wrapper
           subpath: Contents/Helpers
+      # Decodes site icons in its own sandbox, at Koru.app/Contents/XPCServices/IconDecoder.xpc.
+      - target: IconDecoder
+        embed: true
+        codeSign: true
     info:
       path: App/Info.plist
       properties:
@@ -59,6 +80,7 @@ targets:
         # nightly, stable or dev; set by the release workflow.
         KoruChannel: $(KORU_CHANNEL)
         LSApplicationCategoryType: public.app-category.productivity
+        NSHumanReadableCopyright: "© 2026 Koru contributors. Open source under the Apache License 2.0."
         LSMinimumSystemVersion: "15.4"
         NSPrincipalClass: NSApplication
         NSSupportsAutomaticTermination: false
@@ -92,6 +114,8 @@ targets:
         com.apple.security.network.server: true
         com.apple.security.files.user-selected.read-write: true
         com.apple.security.files.downloads.read-write: true
+        # The download folder chosen in Settings stays allowed across launches (security-scoped bookmark).
+        com.apple.security.files.bookmarks.app-scope: true
         com.apple.security.device.camera: true
         com.apple.security.device.audio-input: true
         com.apple.security.personal-information.location: true
@@ -118,6 +142,37 @@ targets:
         CODE_SIGN_IDENTITY: "-"
     scheme:
       testTargets: []
+  # Site icons come from any web server, so they're decoded here and not in the app: a sandboxed
+  # XPC service with no network, no files and nothing to steal (security/entitlements.txt).
+  IconDecoder:
+    type: xpc-service
+    platform: macOS
+    sources:
+      - path: App/IconDecoder
+    dependencies:
+      - package: BrowserKit
+        product: IconDecoding
+    info:
+      path: App/IconDecoder/Info.plist
+      properties:
+        CFBundleDisplayName: IconDecoder
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        XPCService:
+          ServiceType: Application
+    entitlements:
+      path: App/IconDecoder/IconDecoder.entitlements
+      properties:
+        # The sandbox and nothing else: no network, no files, no devices.
+        com.apple.security.app-sandbox: true
+    settings:
+      base:
+        PRODUCT_NAME: IconDecoder
+        PRODUCT_BUNDLE_IDENTIFIER: com.saissaken.koru.IconDecoder
+        ENABLE_HARDENED_RUNTIME: YES
+        CODE_SIGN_STYLE: Manual
+        CODE_SIGN_IDENTITY: "-"
+        SKIP_INSTALL: YES
   KoruCLI:
     type: tool
     platform: macOS

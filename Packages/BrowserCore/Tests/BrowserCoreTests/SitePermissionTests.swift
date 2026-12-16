@@ -88,5 +88,82 @@ import Testing
     @Test func websitesPane() {
         #expect(SettingsPane.matching("camera") == [.websites])
         #expect(SettingsPane.matching("notifications") == [.websites])
+        #expect(SettingsPane.matching("autoplay") == [.websites])
+        #expect(SettingsPane.matching("pop-ups") == [.websites])
+    }
+
+    @Test func readsTypedPermissionNames() {
+        #expect(SitePermissionStore.permission(named: "camera") == .camera)
+        #expect(SitePermissionStore.permission(named: "Pop-ups") == .popups)
+        #expect(SitePermissionStore.permission(named: "popup") == .popups)
+        #expect(SitePermissionStore.permission(named: "screen sharing") == .screenSharing)
+        #expect(SitePermissionStore.permission(named: "screen-sharing") == .screenSharing)
+        #expect(SitePermissionStore.permission(named: "screen") == .screenSharing)
+        #expect(SitePermissionStore.permission(named: "AUTOPLAY") == .autoplay)
+        #expect(SitePermissionStore.permission(named: "notification") == .notifications)
+        #expect(SitePermissionStore.permission(named: "") == nil)
+        #expect(SitePermissionStore.permission(named: "clipboard") == nil)
+    }
+
+    @Test func onlyPromptedPermissionsAsk() {
+        #expect(SitePermission.allCases.filter { !$0.asks } == [.popups, .autoplay, .javascript])
+    }
+
+    @Test func javaScriptRunsUntilBlocked() {
+        var store = SitePermissionStore()
+        #expect(store.allowsJavaScript(on: "news.example"))
+        #expect(store.toggled(.javascript, for: "news.example") == .deny, "on by default, so the toggle turns it off")
+        store.set(.javascript, .deny, for: "news.example")
+        #expect(!store.allowsJavaScript(on: "news.example"))
+        #expect(store.toggled(.javascript, for: "news.example") == .allow)
+        store.set(.javascript, .allow, for: "news.example")
+        #expect(store.allowsJavaScript(on: "news.example"))
+        #expect(store.siteNames.isEmpty, "allowing what is allowed by default stores nothing")
+        #expect(SitePolicy.allowsJavaScript(.ask))
+        #expect(SitePolicy.allowsJavaScript(.allow))
+        #expect(!SitePolicy.allowsJavaScript(.deny))
+    }
+
+    @Test func javaScriptNamesAndCommand() throws {
+        #expect(SitePermissionStore.permission(named: "JavaScript") == .javascript)
+        #expect(SitePermissionStore.permission(named: "js") == .javascript)
+        #expect(SitePermissionStore.permission(named: "scripts") == .javascript)
+        let command = try #require(CommandCatalog.builtIn.first { $0.id == .siteJavaScript })
+        #expect(command.availableToAgents == false, "agents can't turn a site's scripts on or off")
+        #expect(command.arguments.map(\.name) == ["site", "enabled"])
+        #expect(SettingsPane.matching("javascript") == [.websites])
+    }
+
+    @Test func autoplayBlocksSoundByDefault() {
+        #expect(SitePolicy.autoplay(.ask) == .allowWithoutSound)
+        #expect(SitePolicy.autoplay(.allow) == .allow)
+        #expect(SitePolicy.autoplay(.deny) == .deny)
+    }
+
+    @Test func popUpsFollowTheSite() {
+        #expect(SitePolicy.popUps(.ask) == .default)
+        #expect(SitePolicy.popUps(.allow) == .allow)
+        #expect(SitePolicy.popUps(.deny) == .block)
+        #expect(SitePolicy.opensWindow(.ask, clickedLink: false))
+        #expect(!SitePolicy.opensWindow(.deny, clickedLink: false), "blocked even right after a click")
+        #expect(SitePolicy.opensWindow(.deny, clickedLink: true), "a clicked target=_blank link is a link")
+    }
+
+    @Test func screenSharingNeverFromHiddenPages() {
+        #expect(SitePolicy.mayShareScreen(.ask, isVisible: true))
+        #expect(SitePolicy.mayShareScreen(.allow, isVisible: true))
+        #expect(!SitePolicy.mayShareScreen(.deny, isVisible: true))
+        #expect(!SitePolicy.mayShareScreen(.allow, isVisible: false), "an agent's tab never opens the picker")
+    }
+
+    @Test func newChoicesAreRememberedAndListed() throws {
+        var store = SitePermissionStore()
+        store.set(.autoplay, .allow, for: "youtube.com")
+        store.set(.popups, .deny, for: "ads.example")
+        #expect(store.rules(for: "youtube.com").map(\.permission) == [.autoplay])
+        let data = try JSONEncoder().encode(store)
+        let decoded = try JSONDecoder().decode(SitePermissionStore.self, from: data)
+        #expect(decoded.decision(.popups, for: "ads.example") == .deny)
+        #expect(decoded.infos.first { $0.site == "youtube.com" }?.permissions == ["autoplay": .allow])
     }
 }

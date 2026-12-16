@@ -19,7 +19,7 @@ public final class CookieBannersFeature: BrowserFeature {
     static let handlerName = "koruCookieBanners"
 
     private weak var host: (any FeatureHost)?
-    private var sites = AdBlockSites()
+    private var sites = FeatureSites(in: FileManager.default.temporaryDirectory.appendingPathComponent("koru-cookie-banners", isDirectory: true))
     private var activity = CookieBannerActivity()
     private lazy var messages = CookieBannerMessages(feature: self)
 
@@ -43,17 +43,15 @@ public final class CookieBannersFeature: BrowserFeature {
 
     public func attach(to host: any FeatureHost) {
         self.host = host
-        if let data = try? Data(contentsOf: sitesURL), let stored = try? JSONDecoder().decode(AdBlockSites.self, from: data) {
-            sites = stored
-        }
+        sites = FeatureSites(in: host.storageDirectory(featureID: id))
     }
 
-    public func install(in controller: WKUserContentController) async {
+    public func install(in controller: WKUserContentController) {
         guard let engine else { return }
         _ = rules
         controller.addScriptMessageHandler(messages, contentWorld: Self.world, name: Self.handlerName)
         let script = WKUserScript(
-            source: CookieBannerScript.settings(skipping: sites) + engine,
+            source: CookieBannerScript.settings(skipping: sites.list) + engine,
             injectionTime: .atDocumentStart,
             forMainFrameOnly: false,
             in: Self.world
@@ -73,25 +71,10 @@ public final class CookieBannersFeature: BrowserFeature {
         case .cookieBannersStatus:
             return try .json(status)
         case .cookieBannersToggleForSite:
-            let site: String
-            if let typed = invocation.string("site") {
-                guard let normalized = AdBlockSites.normalize(typed) else { throw CommandError.invalidValue("site", typed) }
-                site = normalized
-            } else {
-                guard let url = host?.currentURL, let current = AdBlockSites.site(for: url) else {
-                    throw CommandError.unavailable("No website is open.")
-                }
-                site = current
-            }
-            let reject = invocation.boolean("enabled") ?? sites.isAllowed(site)
-            sites.setAllowed(site, !reject)
-            save()
-            if isOn {
-                host?.reinstallFeatures()
-                if let url = host?.currentURL, let current = AdBlockSites.site(for: url), current == site || current.hasSuffix("." + site) {
-                    host?.reloadCurrentPage()
-                }
-            }
+            let site = try FeatureSites.site(of: invocation, host: host)
+            let reject = invocation.boolean("enabled") ?? sites.contains(site)
+            sites.set(site, !reject)
+            if isOn { FeatureSites.apply(to: site, host: host) }
             return CommandResult(reject ? "Cookie banners are rejected on \(site)." : "Cookie banners are left alone on \(site).")
         default:
             throw CommandError.unknownCommand(invocation.id)
@@ -106,11 +89,11 @@ public final class CookieBannersFeature: BrowserFeature {
             isEnabled: isOn,
             engine: engineVersion.map { "DuckDuckGo Autoconsent \($0)" } ?? "missing",
             site: site,
-            isRejectingOnSite: site.map { isOn && !sites.isAllowed($0) },
+            isRejectingOnSite: site.map { isOn && !sites.contains($0) },
             lastOnSite: site.flatMap(activity.latest(for:)),
             handledSinceLaunch: activity.handledCount,
             recent: Array(activity.entries.prefix(20)),
-            skippedSites: sites.allowed
+            skippedSites: sites.list.allowed
         )
     }
 
@@ -127,20 +110,6 @@ public final class CookieBannersFeature: BrowserFeature {
         var recent: [CookieBannerActivity.Entry]
         /// Sites left alone, with their subdomains.
         var skippedSites: [String]
-    }
-
-    // MARK: Storage
-
-    private var sitesURL: URL {
-        (host?.storageDirectory(featureID: id) ?? FileManager.default.temporaryDirectory.appendingPathComponent("koru-cookie-banners", isDirectory: true))
-            .appendingPathComponent("Sites.json")
-    }
-
-    private func save() {
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-        try? FileManager.default.createDirectory(at: sitesURL.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try? encoder.encode(sites).write(to: sitesURL, options: .atomic)
     }
 }
 

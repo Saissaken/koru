@@ -16,20 +16,29 @@ concurrency:
   group: merge-bot
   cancel-in-progress: false
 
+# Read-only by default; the merge job asks for what it writes.
 permissions:
-  contents: write
-  pull-requests: write
-  actions: write
-  checks: read
+  contents: read
 
 jobs:
   merge:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write       # merges pull requests through the API
+      pull-requests: write  # comments on pull requests it holds back
+      actions: write        # starts CI and the release on main after a batch
+      checks: read          # reads each pull request's checks
     # Building the core in Swift for a batch takes a few minutes.
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v4
+      # Always the bot from main: on a `pull_request` event the default checkout is the pull
+      # request's own code, which would then run with this job's write token. No token is left in
+      # .git/config either: the bot merges through the API, and the core tests it runs on a batch
+      # mount this folder into a container.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
           fetch-depth: 0
       - name: Move the oldest finished pull request forward
         env:

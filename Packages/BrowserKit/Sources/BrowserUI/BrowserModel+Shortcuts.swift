@@ -60,6 +60,11 @@ extension BrowserModel {
         return shortcuts.chords(for: entry.invocation).first?.symbols
     }
 
+    /// A command's first key, like ⌘S, for tooltips and hints. Follows the person's own keys.
+    func shortcutSymbols(for id: CommandID) -> String? {
+        shortcuts.chords(for: CommandInvocation(id)).first?.symbols
+    }
+
     /// Every command a person can give keys to, in the order of the command list, for Settings.
     var shortcutRows: [ShortcutRow] {
         var rows: [ShortcutRow] = []
@@ -127,6 +132,10 @@ extension BrowserModel {
             Hibernation.choices.map { minutes in
                 CommandChoice(.integer(minutes), title: minutes == 0 ? String(localized: "Never Sleep Tabs") : String(localized: "Sleep Tabs After \(minutes) Minutes"))
             }
+        case .profilesSetColor:
+            ProfileColor.allCases.map { CommandChoice(.string($0.rawValue), title: String(localized: "Profile Color: \($0.displayName)")) }
+        case .settingsArchiveAfter:
+            ArchiveAfter.allCases.map { CommandChoice(.string($0.rawValue), title: $0.choiceTitle) }
         case .updatesChannel:
             UpdateChannel.allCases.map { CommandChoice(.string($0.rawValue), title: $0 == .nightly ? String(localized: "Nightly Builds") : String(localized: "Stable Releases")) }
         case .sitesSetProfile, .permissionsSet, .agentsProfile, .downloadsStart, .downloadsOpen, .downloadsReveal, .downloadsCancel:

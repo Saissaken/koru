@@ -38,6 +38,10 @@ public struct Download: Identifiable, Hashable, Codable, Sendable {
 
     public var isActive: Bool { state == .downloading }
 
+    /// A failed or cancelled download can start again: from where it stopped when WebKit kept resume data,
+    /// otherwise from its address.
+    public var canResume: Bool { state == .failed || state == .cancelled }
+
     /// From 0 to 1, or nil when the size isn't known.
     public var fraction: Double? {
         guard let totalBytes, totalBytes > 0 else { return state == .finished ? 1 : nil }
@@ -133,6 +137,21 @@ public struct DownloadList: Hashable, Codable, Sendable {
         }
     }
 
+    /// Starts a failed or cancelled download again. `keepingBytes` when WebKit resumes where it stopped;
+    /// otherwise it starts over and gets its file name again.
+    public mutating func restart(_ id: Download.ID, keepingBytes: Bool) {
+        update(id) { item in
+            guard item.canResume else { return }
+            item.state = .downloading
+            item.error = nil
+            item.finishedAt = nil
+            if !keepingBytes {
+                item.receivedBytes = 0
+                item.totalBytes = nil
+            }
+        }
+    }
+
     /// Removes the downloads that ended from the list. Files stay where they are.
     /// Returns what it removed, so `restore(_:)` can put it back for Undo.
     @discardableResult
@@ -160,6 +179,42 @@ public struct DownloadList: Hashable, Codable, Sendable {
     }
 }
 
+/// Where downloads are saved when it isn't the Downloads folder (Settings › General, `settings.downloadFolder`).
+public struct DownloadLocation: Codable, Sendable, Equatable {
+    /// The folder's absolute path.
+    public var path: String
+    /// A security-scoped bookmark, made when the folder is chosen in a panel, so the sandboxed app keeps
+    /// access to it across launches. Nil for a path given by command: that works only where Koru may write anyway.
+    public var bookmark: Data?
+
+    public init(path: String, bookmark: Data? = nil) {
+        self.path = path
+        self.bookmark = bookmark
+    }
+
+    /// The folder's name, for Settings.
+    public var name: String { (path as NSString).lastPathComponent }
+
+    /// An absolute, clean folder path from what was typed: `~` is the home folder, `file://` addresses work,
+    /// `.` and `..` are resolved. Nil for an empty or relative path.
+    public static func folderPath(from raw: String, home: String) -> String? {
+        var text = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        if text.lowercased().hasPrefix("file:") {
+            guard let url = URL(string: text), url.isFileURL else { return nil }
+            text = url.path
+        }
+        if text == "~" {
+            text = home
+        } else if text.hasPrefix("~/") {
+            text = (home as NSString).appendingPathComponent(String(text.dropFirst(2)))
+        }
+        guard text.hasPrefix("/") else { return nil }
+        var clean = URL(fileURLWithPath: text).standardized.path
+        while clean.count > 1, clean.hasSuffix("/") { clean.removeLast() }
+        return clean.isEmpty ? nil : clean
+    }
+}
+
 /// Downloads that `DownloadList.clearEnded()` removed, with their places, for Undo.
 public struct ClearedDownloads: Equatable, Sendable {
     public struct Entry: Equatable, Sendable {
@@ -182,17 +237,80 @@ public struct ClearedDownloads: Equatable, Sendable {
 /// Safe, unique file names in the Downloads folder.
 public enum DownloadNaming {
     /// A name that can't escape the folder or hide itself: no slashes, colons, control characters or leading dots.
+    /// Runs of spaces become one, so "invoice.pdf" followed by fifty spaces and ".command" can't
+    /// push the real extension out of sight, and a document-looking extension in front of one that
+    /// runs code is defused: "invoice.pdf.command" becomes "invoice_pdf.command", because Finder
+    /// hides the last extension by default and would show "invoice.pdf".
     public static func sanitized(_ suggested: String) -> String {
-        var name = suggested.components(separatedBy: CharacterSet(charactersIn: "/\\:").union(.controlCharacters)).joined(separator: "-")
-        name = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        while name.hasPrefix(".") { name.removeFirst() }
-        name = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        if name.count > 200 {
+        var name = suggested.components(separatedBy: CharacterSet(charactersIn: "/\\:").union(.controlCharacters).union(invisible)).joined(separator: "-")
+        name = tidied(name)
+        if name.count > 200 || name.utf8.count > maxNameBytes {
+            // A long "extension" is only the end of a long name: it's cut like the rest.
             let ext = (name as NSString).pathExtension
-            let base = String((name as NSString).deletingPathExtension.prefix(200 - ext.count - 1))
-            name = ext.isEmpty ? base : "\(base).\(ext)"
+            let suffix = !ext.isEmpty && ext.utf8.count <= 32 ? "." + ext : ""
+            var base = String((suffix.isEmpty ? name : (name as NSString).deletingPathExtension).prefix(200 - suffix.count))
+            while !base.isEmpty, base.utf8.count + suffix.utf8.count > maxNameBytes { base.removeLast() }
+            // The cut can end on a dot or a space: tidy again so a second pass changes nothing.
+            name = tidied(base + suffix)
         }
         return name.isEmpty ? "Download" : name
+    }
+
+    /// The longest file name macOS takes, in UTF-8 bytes.
+    static let maxNameBytes = 255
+
+    /// One space for each run of blanks, no dots or spaces at either end, and no disguised double extension.
+    /// Never makes a name longer.
+    private static func tidied(_ text: String) -> String {
+        var name = text.components(separatedBy: blank).filter { !$0.isEmpty }.joined(separator: " ")
+        name = withoutLeadingDots(name)
+        while name.hasSuffix(".") || name.hasSuffix(" ") { name.removeLast() }
+        return defusingDoubleExtension(name.trimmingCharacters(in: .whitespacesAndNewlines))
+    }
+
+    /// Without spaces around it and without leading dots, even when spaces and dots alternate (". .profile").
+    private static func withoutLeadingDots(_ text: String) -> String {
+        var name = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        while let first = name.first, first == "." || first.isWhitespace { name.removeFirst() }
+        return name.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    /// Direction marks and other invisible format characters (Unicode category Cf), listed too
+    /// because they are what "gpj.exe" tricks are made of: U+202E shows "photo\u{202E}gpj.app" as "photoppa.jpg".
+    private static let invisible = CharacterSet(charactersIn: "\u{200B}\u{200C}\u{200D}\u{200E}\u{200F}\u{202A}\u{202B}\u{202C}\u{202D}\u{202E}\u{2060}\u{2066}\u{2067}\u{2068}\u{2069}\u{FEFF}")
+    /// Spaces, and characters that draw as blank space without counting as it.
+    private static let blank = CharacterSet.whitespacesAndNewlines.union(CharacterSet(charactersIn: "\u{115F}\u{1160}\u{2800}\u{3164}\u{FFA0}"))
+
+    /// Extensions macOS opens by running something, installing something, or following a link
+    /// to another file or app. Quarantine still applies to them; this only decides how names read.
+    public static let riskyExtensions: Set<String> = [
+        "app", "command", "tool", "terminal", "sh", "bash", "zsh", "csh", "ksh", "py", "pl", "rb",
+        "scpt", "scptd", "applescript", "workflow", "action", "pkg", "mpkg", "dmg", "jar",
+        "webloc", "inetloc", "fileloc", "url", "mobileconfig", "prefpane", "kext", "osax", "saver",
+        "plugin", "bundle", "dylib", "service", "xpc", "qlgenerator", "shortcut",
+    ]
+
+    /// Extensions of files people open without a second thought, used to dress up a risky one.
+    static let disguises: Set<String> = [
+        "pdf", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "txt", "rtf", "csv", "pages", "numbers", "key",
+        "jpg", "jpeg", "png", "gif", "heic", "webp", "mp3", "mp4", "mov", "zip", "html", "htm",
+    ]
+
+    /// Whether opening the file can run code or follow a link elsewhere.
+    public static func isRisky(_ name: String) -> Bool {
+        riskyExtensions.contains((name as NSString).pathExtension.lowercased())
+    }
+
+    /// "invoice.pdf.command" → "invoice_pdf.command": the dot before a risky extension's
+    /// disguise goes, so Finder can't show the file as "invoice.pdf".
+    static func defusingDoubleExtension(_ name: String) -> String {
+        guard isRisky(name) else { return name }
+        let ext = (name as NSString).pathExtension
+        // "invoice.pdf .command" reads as "invoice.pdf " in Finder, so a space before the dot counts too.
+        let base = (name as NSString).deletingPathExtension.trimmingCharacters(in: .whitespaces)
+        let inner = (base as NSString).pathExtension
+        guard disguises.contains(inner.lowercased()), !(base as NSString).deletingPathExtension.isEmpty else { return name }
+        return (base as NSString).deletingPathExtension + "_" + inner + "." + ext
     }
 
     /// "report.pdf", then "report 2.pdf", "report 3.pdf", like Finder. `taken` says whether a name is used.

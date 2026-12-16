@@ -2,11 +2,12 @@ import AppKit
 import UniformTypeIdentifiers
 import BrowserCore
 import SwiftUI
+import WebEngine
 
 /// The main window: a translucent background, the sidebar on one side
 /// and the page as a rounded card filling the rest. No toolbar, no chrome.
 @MainActor
-public final class BrowserWindowController: NSWindowController, NSWindowDelegate {
+public final class BrowserWindowController: NSWindowController, NSWindowDelegate, NSMenuItemValidation {
     public let model: BrowserModel
     let layout: BrowserLayoutView
     let chrome = WindowChrome()
@@ -43,22 +44,57 @@ public final class BrowserWindowController: NSWindowController, NSWindowDelegate
         updateWindowButtons()
         registerCommands()
         listenForShortcuts()
-        if model.tabs.isEmpty { model.newTab() }
+        if !model.settings.hasCompletedOnboarding {
+            model.showOnboarding()
+        } else if model.tabs.isEmpty {
+            model.newTab()
+        }
     }
 
     /// Runs the command a key press is bound to, before the page or a field sees the key.
     /// Menus show the same keys; this also covers commands without a menu item and extra keys.
     private func listenForShortcuts() {
-        keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
-            let handled = MainActor.assumeIsolated { self?.runShortcut(for: event) ?? false }
+        keyMonitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .flagsChanged]) { [weak self] event in
+            let handled = MainActor.assumeIsolated { self?.handleKeyEvent(event) ?? false }
             return handled ? nil : event
         }
     }
 
+    private func handleKeyEvent(_ event: NSEvent) -> Bool {
+        if event.type == .flagsChanged {
+            endRecentSwitchIfReleased(event.modifierFlags)
+            return false
+        }
+        if recentSwitchModifiers != nil, event.keyCode == 53 {
+            recentSwitchModifiers = nil
+            model.endRecentSwitch(commit: false)
+            return true
+        }
+        return runShortcut(for: event)
+    }
+
+    /// The modifiers of the ⌃Tab press that started a switch; letting go of them switches tabs.
+    private var recentSwitchModifiers: NSEvent.ModifierFlags?
+
+    private func endRecentSwitchIfReleased(_ flags: NSEvent.ModifierFlags) {
+        guard let held = recentSwitchModifiers, !flags.contains(held) else { return }
+        recentSwitchModifiers = nil
+        model.endRecentSwitch()
+    }
+
     private func runShortcut(for event: NSEvent) -> Bool {
-        guard let window, event.window === window, window.attachedSheet == nil,
+        // The welcome tour takes Return and Escape itself; no command runs behind it.
+        guard let window, event.window === window, window.attachedSheet == nil, model.onboarding == nil,
               let chord = KeyChord(event: event), let invocation = model.shortcuts.invocation(for: chord)
         else { return false }
+        if invocation.id == .tabsRecentNext || invocation.id == .tabsRecentPrevious {
+            // Like ⌘Tab: while the modifiers stay down, more presses walk the list.
+            let held = event.modifierFlags.intersection([.control, .option, .command])
+            if !held.isEmpty {
+                recentSwitchModifiers = held
+                model.beginRecentSwitch()
+            }
+        }
         if invocation.id == .tabsClose, model.tabs.isEmpty {
             closeTab(nil)  // An empty window closes; an empty private window leaves private browsing.
         } else {
@@ -94,7 +130,7 @@ public final class BrowserWindowController: NSWindowController, NSWindowDelegate
         let fullScreen = window.styleMask.contains(.fullScreen)
         if defaultButtonX.count != buttons.count { defaultButtonX = buttons.map(\.frame.minX) }
         let shift = !fullScreen && model.settings.sidebarPosition == .trailing
-            ? window.frame.width - BrowserLayoutView.sidebarWidth : 0
+            ? window.frame.width - layout.sidebarWidth : 0
         for (button, x) in zip(buttons, defaultButtonX) {
             button.isHidden = !(model.settings.isSidebarVisible || chrome.isSidebarPeeking)
             if abs(button.frame.minX - (x + shift)) > 0.5 { button.setFrameOrigin(NSPoint(x: x + shift, y: button.frame.minY)) }
@@ -121,6 +157,11 @@ public final class BrowserWindowController: NSWindowController, NSWindowDelegate
     public func windowDidEnterFullScreen(_ notification: Notification) { updateWindowButtons() }
     public func windowDidExitFullScreen(_ notification: Notification) { updateWindowButtons() }
     public func windowDidBecomeKey(_ notification: Notification) { updateWindowButtons() }
+    public func windowDidResignKey(_ notification: Notification) {
+        guard recentSwitchModifiers != nil else { return }
+        recentSwitchModifiers = nil
+        model.endRecentSwitch()
+    }
 
     // MARK: Actions (reached through the responder chain from the main menu)
     // Each one runs a command, so menus, the command bar and agents share one path.
@@ -141,25 +182,54 @@ public final class BrowserWindowController: NSWindowController, NSWindowDelegate
     @objc public func focusAddressBar(_ sender: Any?) { run(.tabsEditAddress) }
     @objc public func toggleBrowserSidebar(_ sender: Any?) { run(.sidebarToggle) }
     @objc public func reloadPage(_ sender: Any?) { run(.pageReload) }
+    @objc public func toggleReaderMode(_ sender: Any?) { run(.readerToggle) }
+    @objc public func togglePictureInPicture(_ sender: Any?) { run(.mediaPictureInPicture) }
     @objc public func goBackPage(_ sender: Any?) { run(.pageBack) }
     @objc public func goForwardPage(_ sender: Any?) { run(.pageForward) }
     @objc public func zoomInPage(_ sender: Any?) { run(.pageZoomIn) }
     @objc public func zoomOutPage(_ sender: Any?) { run(.pageZoomOut) }
     @objc public func actualSizePage(_ sender: Any?) { run(.pageActualSize) }
     @objc public func toggleDarkModeForSite(_ sender: Any?) { run(.darkPagesToggleForSite) }
+    /// The page takes the keys first, so Esc and ↑ reach the picker even from the address field.
+    @objc public func hideElement(_ sender: Any?) {
+        if let webView = model.selectedPage?.webView { window?.makeFirstResponder(webView) }
+        run(.pageHideElement)
+    }
     @objc public func selectNextTab(_ sender: Any?) { run(.tabsNext) }
     @objc public func selectPreviousTab(_ sender: Any?) { run(.tabsPrevious) }
+    @objc public func selectRecentTab(_ sender: Any?) { run(.tabsRecentNext) }
+    @objc public func selectRecentTabReversed(_ sender: Any?) { run(.tabsRecentPrevious) }
     @objc public func selectTabByPosition(_ sender: NSMenuItem) {
         model.perform(CommandInvocation(.tabsSelectPosition, ["position": .integer(sender.tag + 1)]))
     }
 
     @objc public func toggleFavorite(_ sender: Any?) { run(.favoritesToggle) }
+    @objc public func copyLink(_ sender: Any?) { run(.tabsCopyLink) }
+
+    /// Asks first, like Safari: clearing can't be undone. The command itself (⌘T, CLI) doesn't ask.
+    @objc public func clearHistory(_ sender: Any?) {
+        guard let window else { return run(.historyClear) }
+        Task { @MainActor [weak self] in
+            let alert = NSAlert()
+            alert.messageText = String(localized: "Clear History?")
+            alert.informativeText = String(localized: "Every page visited in this profile is forgotten. This can't be undone.")
+            alert.addButton(withTitle: String(localized: "Clear History"))
+            alert.addButton(withTitle: String(localized: "Cancel"))
+            guard await alert.beginSheetModal(for: window) == .alertFirstButtonReturn else { return }
+            self?.run(.historyClear)
+        }
+    }
     @objc public func openSplitView(_ sender: Any?) { run(.splitOpen) }
+    @objc public func addToSplitView(_ sender: Any?) { run(.splitAdd) }
     @objc public func showDownloads(_ sender: Any?) { run(.downloadsShow) }
+    @objc public func takeScreenshot(_ sender: Any?) { run(.screenshotCapture) }
+    @objc public func copyFullPageScreenshot(_ sender: Any?) { run(.screenshotCopyPage) }
     @objc public func closeSplitView(_ sender: Any?) { run(.splitClose) }
     @objc public func swapSplitView(_ sender: Any?) { run(.splitSwap) }
     @objc public func focusOtherSplitSide(_ sender: Any?) { run(.splitFocusOther) }
     @objc public func newProfile(_ sender: Any?) { run(.profilesNew) }
+    @objc public func nextProfile(_ sender: Any?) { run(.profilesNext) }
+    @objc public func previousProfile(_ sender: Any?) { run(.profilesPrevious) }
     @objc public func switchProfileByPosition(_ sender: NSMenuItem) {
         model.perform(CommandInvocation(.profilesSwitchPosition, ["position": .integer(sender.tag + 1)]))
     }
@@ -168,6 +238,38 @@ public final class BrowserWindowController: NSWindowController, NSWindowDelegate
     @objc public func newPrivateWindow(_ sender: Any?) { run(.privateOpen) }
     @objc public func sendFeedback(_ sender: Any?) { run(.appFeedback) }
     @objc public func showReleaseNotes(_ sender: Any?) { run(.appWhatsNew) }
+
+    // MARK: Menu validation
+
+    /// Menus show only what can run now: decided in `MenuItemState`, from a snapshot of the model.
+    public func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
+        guard let invocation = menuItem.representedObject as? CommandInvocation else { return true }
+        let state = MenuItemState.state(for: invocation, in: menuContext)
+        switch state.title {
+        case .english(let text): menuItem.title = String(localized: String.LocalizationValue(text))
+        case .name(let name): menuItem.title = name
+        case nil: break
+        }
+        if [.profilesSwitchPosition, .devDisableCaches, .devResponsive].contains(invocation.id) { menuItem.state = state.isChecked ? .on : .off }
+        return state.isEnabled
+    }
+
+    private var menuContext: MenuContext {
+        let page = model.tabs.selectedID.flatMap(model.state(of:))
+        let profiles = model.profiles
+        return MenuContext(
+            canGoBack: page?.canGoBack == true,
+            canGoForward: page?.canGoForward == true,
+            isSplitOpen: model.tabs.split != nil,
+            isSplitOnScreen: model.tabs.visibleSplit != nil,
+            tabCount: model.tabs.tabs.count,
+            profileNames: profiles.profiles.map(\.name),
+            activeProfileIndex: profiles.profiles.firstIndex { $0.id == profiles.activeID },
+            isSidebarVisible: model.settings.isSidebarVisible,
+            areCachesDisabled: model.areCachesDisabled,
+            isResponsive: model.tabs.selectedID.map { model.responsiveViewports[$0] != nil } ?? false
+        )
+    }
 
     /// Commands that need this window, for its save and open panels.
     private func registerCommands() {
@@ -178,6 +280,7 @@ public final class BrowserWindowController: NSWindowController, NSWindowDelegate
             try await self?.importProfileFromFile() ?? CommandResult()
         }
         registerPageCommands()
+        registerSpellingCommands()
         model.handle(.appFeedback) { [weak self] invocation in
             guard let self else { return CommandResult() }
             if let feedback = try model.feedback(from: invocation) {

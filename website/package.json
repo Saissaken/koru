@@ -6,12 +6,19 @@
     "sync": "node scripts/sync.mjs",
     "dev": "npm run sync && astro dev",
     "build": "npm run sync && astro build",
-    "preview": "astro preview"
+    "preview": "astro preview",
+    "check:layout": "node scripts/layout-check.mjs",
+    "check:lighthouse": "node scripts/lighthouse.mjs",
+    "check:axe": "node scripts/axe-check.mjs"
   },
   "dependencies": {
     "@astrojs/rss": "^4.0.20",
     "@astrojs/starlight": "^0.43.3",
     "astro": "^7.5.2",
     "sharp": "^0.35.6"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "playwright": "^1.63.0"
   }
 }

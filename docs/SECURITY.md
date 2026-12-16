@@ -80,6 +80,12 @@ would load; that needs write access to the app, which an attacker with user righ
 The release workflow checks that every Mach-O is ad hoc with no Team ID, and that
 `disable-library-validation` is present, before publishing.
 
+Each release's `Koru.zip` also gets `Koru.zip.sigstore.json`: the publish and promote jobs in
+`release.yml` sign it with keyless Sigstore (`actions/attest-build-provenance`, an OIDC token of
+that job, no stored key) after checking it is the zip sign.yml signed. It proves which workflow
+and commit built a download, independent of Sparkle; it doesn't replace the update key. Verify:
+`gh attestation verify Koru.zip -R saissaken/koru` (more in [SECURITY.md](../SECURITY.md)).
+
 ## Profile isolation
 
 Each profile gets `WKWebsiteDataStore(forIdentifier: profileID)` (`ProfileSession.init`):
@@ -125,14 +131,15 @@ only open web addresses (`SiteAddress.isAllowedForAgents`); `file:` and `data:` 
 
 ## Updates
 
-- Sparkle 2 (`Package.swift`: `from: "2.6.0"`, no committed `Package.resolved`, so the exact
+- Sparkle 2 (`Package.swift`: `from: "2.8.0"`, no committed `Package.resolved`, so the exact
   version is chosen at build time).
 - Feed: `https://raw.githubusercontent.com/Saissaken/koru/appcast/appcast.xml` (the `appcast` branch).
-- Archives are EdDSA-signed in CI (`sign_update` with the `SPARKLE_ED_PRIVATE_KEY` secret of the `release` environment, which only main can use);
+- Archives are EdDSA-signed in CI by `scripts/sparkle_sign.py` in `sign.yml`, the only job with the `SPARKLE_ED_PRIVATE_KEY` secret of the `release` environment (main only). It runs nothing from the build, refuses a key that isn't `SUPublicEDKey`'s, and OpenSSL checks each signature;
   `SUPublicEDKey` is in `Info.plist`, so Sparkle refuses unsigned or mis-signed archives.
   The appcast itself is not signed; it relies on HTTPS.
 - Checks hourly and installs automatically (`SUAutomaticallyUpdate: true`).
-- CI: actions are pinned by tag, not commit hash; the release job has `contents: write`.
+- CI: actions are pinned by commit SHA; the build job has read access only, and only the publish jobs can write.
+- Homebrew: the cask names one stable build and its SHA-256, written by the release when a build is promoted.
 
 ## Site security UI
 
@@ -144,10 +151,15 @@ only open web addresses (`SiteAddress.isAllowedForAgents`); `file:` and `data:` 
 - A click on the lock opens the site popover (`site.info`): connection, certificate subject,
   issuer and expiry from `serverTrust`, the system `SFCertificatePanel` (`site.certificate`),
   the site's cookie count in this profile and "Clear Site Data" (`site.clearData`).
-- Certificate errors: Koru implements no authentication-challenge handler, so WebKit's default
-  handling refuses invalid certificates. `didFailProvisionalNavigation` records the
-  `NSURLErrorServerCertificate*` code and the refused trust, so the popover can explain it and
-  show the certificate. There is no "proceed anyway".
+- Certificate errors: WebKit's default handling refuses invalid certificates.
+  `didFailProvisionalNavigation` records the `NSURLErrorServerCertificate*` code and the refused
+  trust, so the popover can explain it and show the certificate. Visit Anyway
+  (`site.visitAnyway`, not for agents) stores the SHA-256 of the refused leaf certificate for that
+  host, in memory and per data store; the server-trust challenge accepts only that exact
+  certificate on that host (`CertificateExceptions`, tested on Linux). Never offered for a failed
+  handshake, client certificates, the HSTS preload list (`App/hsts-preload.txt`, refreshed
+  weekly from Chromium by `hsts-preload.yml`, plus the built-in `HSTSPreload`) or a host that
+  sent `Strict-Transport-Security` this session.
 - Agents can only open `http`, `https` and `about:blank` (`SiteAddress.isAllowedForAgents`),
   never your files or `data:` pages.
 

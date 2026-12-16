@@ -36,8 +36,11 @@ enum PermissionPrompt {
             .withSymbolConfiguration(.init(pointSize: 40, weight: .regular)) {
             alert.icon = image
         }
-        alert.addButton(withTitle: String(localized: "Allow"))
-        alert.addButton(withTitle: String(localized: "Don't Allow"))
+        let allow = alert.addButton(withTitle: String(localized: "Allow"))
+        let deny = alert.addButton(withTitle: String(localized: "Don't Allow"))
+        // A page can ask at any moment, with no click, while you type in it: Return must not allow.
+        allow.keyEquivalent = ""
+        deny.keyEquivalent = "\r"
         alert.showsSuppressionButton = true
         alert.suppressionButton?.title = String(localized: "Remember for this website")
         alert.suppressionButton?.state = .on
@@ -54,7 +57,8 @@ enum PermissionPrompt {
         case .microphone: return String(localized: "Allow “\(site)” to use your microphone?")
         case .location: return String(localized: "Allow “\(site)” to use your current location?")
         case .notifications: return String(localized: "Allow “\(site)” to send you notifications?")
-        case nil: return String(localized: "Allow “\(site)”?")
+        // Never prompted by Koru: screen sharing shows the macOS picker; pop-ups, autoplay and JavaScript follow the site's rule.
+        case .screenSharing, .popups, .autoplay, .javascript, nil: return String(localized: "Allow “\(site)”?")
         }
     }
 }

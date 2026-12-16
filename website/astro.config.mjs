@@ -10,13 +10,16 @@ export default defineConfig({
   integrations: [
     starlight({
       title: 'Koru',
-      description: 'A fast, minimal browser for Mac, built on WebKit. Unfold the web.',
+      description: 'A quiet browser for Mac. Free, open source and built on WebKit.',
       logo: { src: './src/assets/icon.svg', replacesTitle: false },
       favicon: '/favicon.svg',
       social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/Saissaken/koru' }],
       editLink: { baseUrl: 'https://github.com/Saissaken/koru/edit/main/' },
       lastUpdated: false,
       customCss: ['./src/styles/docs.css'],
+      // Code blocks and tables that scroll sideways take keyboard focus, so arrow keys can scroll them.
+      head: [{ tag: 'script', attrs: { type: 'module' }, content: "for (const el of document.querySelectorAll('pre, table')) if (el.scrollWidth > el.clientWidth && !el.hasAttribute('tabindex')) el.tabIndex = 0;" }],
+      routeMiddleware: './src/routeData.ts',
       sidebar: [
         { label: 'Start here', items: [
           { label: 'Introduction', slug: 'docs' },

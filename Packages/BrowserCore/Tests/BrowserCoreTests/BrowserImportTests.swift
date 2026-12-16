@@ -131,6 +131,24 @@ import Testing
         #expect(profiles.map(\.name) == ["Work", "Personal", "Profile 3"])
     }
 
+    @Test func profileFoldersOutsideTheDataFolderAreLeftOut() throws {
+        let json = #"""
+        {"profile": {"profiles_order": ["../../Library/Keychains", "Default", "/etc", ".."],
+                     "info_cache": {"Default": {"name": "Personal"}, "../../Library/Keychains": {"name": "Evil"},
+                                    "/etc": {"name": "Root"}, "..": {"name": "Up"}, "a\\b": {"name": "Back"},
+                                    "Profile 2": {"name": "Ok"}}}}
+        """#
+        let profiles = try ChromiumData.profiles(localState: Data(json.utf8))
+        #expect(profiles.map(\.folder) == ["Default", "Profile 2"])
+        #expect(ChromiumData.isProfileFolder("Profile 1"))
+        #expect(!ChromiumData.isProfileFolder(""))
+        #expect(!ChromiumData.isProfileFolder("."))
+        #expect(!ChromiumData.isProfileFolder("x\ny"))
+        #expect(!ChromiumData.isProfileFolder(String(repeating: "a", count: 256)))
+        #expect(ArcSidebar.profileFolder(["custom": ["_0": ["directoryBasename": "../../.ssh"]]]) == "Default")
+        #expect(ArcSidebar.profileFolder(["custom": ["_0": ["directoryBasename": "Profile 4"]]]) == "Profile 4")
+    }
+
     @Test func historyRowsKeepOnlyWebPages() {
         let entry = ChromiumData.historyEntry(url: "https://a.example.com/", title: nil, visitCount: 0, lastVisitTime: 13_000_000_000_000_000)
         #expect(entry?.visitCount == 1)

@@ -5,66 +5,199 @@ import WebEngine
 struct SidebarView: View {
     @Bindable var model: BrowserModel
     @State private var reorder = ReorderState<Tab.ID>()
+    @Namespace private var selection
+    @State private var favoritesDrop = FavoritesDrop()
+    /// Where the favorites are, or the New Tab row when there are none: the drop zone's highlight.
+    @State private var favoritesZone = CGRect.zero
+    @State private var newTabZone = CGRect.zero
     let chrome: WindowChrome
+    let swipe: ProfileSwipe
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             TopRow(model: model, chrome: chrome)
             AddressPill(model: model)
-            FavoritesGrid(model: model)
-            // Above the list, so it never scrolls away.
-            NewTabRow { model.perform(CommandInvocation(.tabsNew)) }
-            ScrollView {
-                // A plain VStack: dragging measures every row, which a lazy stack wouldn't lay out.
-                let listed = model.listedTabs
-                let order = listed.map(\.id)
-                VStack(spacing: 2) {
-                    ForEach(Array(listed.enumerated()), id: \.element.id) { index, tab in
-                        // Tabs brought over from Arc keep their folders: a header above each group.
-                        if let folder = tab.folder, index == 0 || listed[index - 1].folder != folder {
-                            TabFolderHeader(title: folder)
-                        }
-                        TabRow(
-                            tab: tab,
-                            state: model.state(of: tab.id),
-                            isSelected: tab.id == model.tabs.selectedID,
-                            isFavorite: model.isFavorite(tab.id),
-                            isAgentTab: model.agent.tabs.contains(tab.id),
-                            isPrivate: model.isPrivate,
-                            select: { model.select(tab.id) },
-                            close: { model.close(tab.id) },
-                            toggleFavorite: {
-                                if let favorite = model.favorites.first(where: { $0.matches(tab.url) }) {
-                                    model.removeFavorite(favorite.id)
-                                } else {
-                                    model.addFavorite(tab.id)
-                                }
-                            }
-                        )
-                        .reorderable(tab.id, in: order, state: reorder, space: "tabs") { id, index in
-                            model.moveListedTab(id, to: index)
-                        }
-                    }
-                }
-                .coordinateSpace(.named("tabs"))
-            }
-            .scrollIndicators(.never)
+            profileContent
             // Koru talks to you here, at the bottom of the sidebar, never over the page.
-            WhatsNewCard(model: model)
-            ImportCard(model: model)
-            AgentStatusBar(model: model)
-            UpdateReadyBar(model: model)
-            ProfileSwitcher(model: model)
+            VStack(spacing: 10) {
+                WhatsNewCard(model: model)
+                ImportCard(model: model)
+                AgentStatusBar(model: model)
+                UpdateReadyBar(model: model)
+                ProfileSwitcher(model: model)
+            }
+            .glassContainer(spacing: 10)
         }
         .padding(.horizontal, 8)
         .padding(.bottom, 8)
-        .frame(width: BrowserLayoutView.sidebarWidth)
+        .frame(maxWidth: .infinity)
         .frame(maxHeight: .infinity, alignment: .top)
-        // Private browsing tints the sidebar, so it's clear at a glance.
-        .background { if model.isPrivate { Color.indigo.opacity(0.1).ignoresSafeArea() } }
-        .animation(.spring(duration: 0.35, bounce: 0.15), value: model.whatsNew)
-        .animation(.spring(duration: 0.35, bounce: 0.15), value: model.updateReady)
-        .animation(.spring(duration: 0.35, bounce: 0.15), value: model.importOffer)
+        .coordinateSpace(.named(FavoritesDrop.space))
+        .opensDroppedItems(model)
+        .overlay {
+            FavoritesDropOverlay(
+                drop: favoritesDrop,
+                favorites: model.favorites,
+                zone: model.favorites.isEmpty && !FavoritesGrid.showsHint(for: model) ? newTabZone : favoritesZone
+            )
+        }
+        // Private browsing tints the sidebar, so it's clear at a glance; otherwise the profile's color does.
+        .background { SidebarTint(color: model.isPrivate ? .indigo : model.activeProfile.color?.color, isPrivate: model.isPrivate) }
+        .motion(Motion.standard, value: model.whatsNew)
+        .motion(Motion.standard, value: model.updateReady)
+        .motion(Motion.standard, value: model.importOffer)
+    }
+
+    /// What belongs to the profile: favorites, New Tab and the tabs. A sideways swipe slides it,
+    /// with the next or previous profile coming in beside it.
+    private var profileContent: some View {
+        ZStack(alignment: .top) {
+            VStack(alignment: .leading, spacing: 10) {
+                FavoritesGrid(model: model, drop: favoritesDrop)
+                    .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(FavoritesDrop.space)) } action: { favoritesZone = $0 }
+                // Above the list, so it never scrolls away.
+                NewTabRow(keys: model.shortcutSymbols(for: .tabsNew)) { model.perform(CommandInvocation(.tabsNew)) }
+                    .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(FavoritesDrop.space)) } action: { newTabZone = $0 }
+                tabList
+                ArchiveSection(model: model)
+            }
+            .offset(x: swipe.offset)
+            if let preview = swipe.preview {
+                SidebarPreview(preview: preview)
+                    .offset(x: swipe.offset + CGFloat(preview.side) * CGFloat(swipe.width))
+            }
+        }
+        // Slides stay inside the sidebar; the 8 points of margin keep shadows whole.
+        .mask(Rectangle().padding(.horizontal, -8).padding(.vertical, -40))
+    }
+
+    private var tabList: some View {
+        ScrollViewReader { proxy in
+            ScrollView { tabRows }
+                .scrollIndicators(.never)
+                // A tab picked from the keyboard or ⌘T scrolls into view, as little as needed.
+                .onChange(of: model.tabs.selectedID) { _, id in
+                    guard let id else { return }
+                    withAnimation(Motion.resolved(Motion.standard)) { proxy.scrollTo(id) }
+                }
+                // A new empty folder sits at the end: show it, so its name can be typed.
+                .onChange(of: model.renamingFolder) { _, name in
+                    guard let name else { return }
+                    withAnimation(Motion.resolved(Motion.standard)) { proxy.scrollTo(TabFolderHeader.scrollID(name)) }
+                }
+        }
+        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(FavoritesDrop.space)).minY } action: { favoritesDrop.listTop = $0 }
+    }
+
+    private var tabRows: some View {
+        // Lazy: only rows near the screen are built, so 500 tabs cost what 30 do. Dragging fills in
+        // the places of rows it never measured (`ReorderSlots`).
+        let layout = model.tabs.sidebarLayout(for: model.listedTabs)
+        let listed = layout.tabs
+        let order = listed.map(\.id)
+        let closeKeys = model.shortcutSymbols(for: .tabsClose)
+        let favoriteSites = model.favoriteSites
+        let agentTabs = model.agent.tabs
+        let folderNames = model.tabs.allFolders.map(\.name)
+        let tabSelection = model.session.tabSelection
+        let pickedCount = tabSelection.ids(in: model.listedTabs.map(\.id)).count
+        // Private tabs stay in the private window.
+        let otherProfiles = model.isPrivate ? [] : model.profiles.profiles.filter { $0.id != model.profiles.activeID }
+        return LazyVStack(spacing: 2) {
+            ForEach(Array(layout.items.enumerated()), id: \.element.id) { index, item in
+                let tab = item.tab
+                ForEach(item.headers, id: \.folder.name) { header in
+                    TabFolderHeader(model: model, header: header)
+                }
+                TabRow(
+                    tab: tab,
+                    state: model.state(of: tab.id),
+                    isSelected: tab.id == model.tabs.selectedID,
+                    isFavorite: favoriteSites.contains(tab.url),
+                    isAgentTab: agentTabs.contains(tab.id),
+                    selection: selection,
+                    isPrivate: model.isPrivate,
+                    closeKeys: closeKeys,
+                    select: { run(.tabsSelect, ["id": .string(tab.id.uuidString)]) },
+                    close: { run(.tabsClose, ["id": .string(tab.id.uuidString)]) },
+                    toggleFavorite: { run(.favoritesToggle, ["id": .string(tab.id.uuidString)]) },
+                    command: { run($0, ["id": .string(tab.id.uuidString)]) },
+                    hasOtherTabs: listed.count > 1,
+                    hasTabsBelow: index < listed.count - 1,
+                    isRenaming: model.renamingTabID == tab.id,
+                    rename: { name in
+                        if let name {
+                            run(.tabsRename, ["id": .string(tab.id.uuidString), "title": .string(name)])
+                        } else {
+                            model.endRenamingTab()
+                        }
+                    },
+                    folders: folderNames,
+                    moveToFolder: { folder in
+                        run(.tabsMoveToFolder, ["id": .string(tab.id.uuidString), "folder": .string(folder ?? "")])
+                    },
+                    picked: PickedTabs(
+                        isPicked: tabSelection.contains(tab.id), count: pickedCount, otherProfiles: otherProfiles,
+                        pick: { pick in
+                            run(.tabsSelect, ["id": .string(tab.id.uuidString), (pick == .range ? "range" : "add"): .boolean(true)])
+                        },
+                        run: run
+                    )
+                )
+                .id(tab.id)
+                // Over the favorites, the row fades: the tile under the pointer is the tab now.
+                .opacity(favoritesDrop.hover?.tab.id == tab.id ? 0.3 : 1)
+                // Tabs in a folder sit a little to the right of its header.
+                .padding(.leading, tab.folder == nil ? 0 : 10)
+                .reorderable(tab.id, in: order, state: reorder, outside: toFavorites) { id, index in
+                    // A tab dropped under a folder's tab joins that folder; elsewhere it leaves.
+                    let folder = model.tabs.folder(dropping: id, at: index, in: layout) ?? ""
+                    run(.tabsMove, ["id": .string(id.uuidString), "index": .integer(model.tabs.storedIndex(placing: id, at: index, in: layout)),
+                                    "folder": .string(folder)])
+                }
+                .transition(.row)
+            }
+            ForEach(layout.trailing, id: \.folder.name) { header in
+                TabFolderHeader(model: model, header: header)
+                    .id(TabFolderHeader.scrollID(header.folder.name))
+            }
+        }
+        // New tabs grow in, closed tabs fade out, the rest slide to close the gap,
+        // and the selection glides to the tab you picked.
+        .motion(Motion.standard, value: order)
+        .motion(Motion.quick, value: model.tabs.selectedID)
+        .coordinateSpace(.named("tabs"))
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(Text("Tabs"))
+        // Another profile is another list: swap it whole, without animating every row out
+        // and in (that made ⌃1/⌃2 cost 240 ms instead of 40).
+        .id(model.profiles.activeID)
+    }
+
+    private func run(_ id: CommandID, _ arguments: [String: CommandValue] = [:]) {
+        model.perform(CommandInvocation(id, arguments))
+    }
+
+    /// A tab dragged up out of the list lands in the favorites; dragged onto the page's edge, it
+    /// joins the split view there.
+    private var toFavorites: OutsideDrop<Tab.ID> {
+        OutsideDrop(group: "tabs", space: FavoritesDrop.space) { id, point in
+            guard let tab = model.tabs.tab(id) else { return false }
+            // The page's edge first: past the sidebar, above the list is the page too.
+            if chrome.trackPageDrop?(id, point) == true {
+                favoritesDrop.clear()
+                return true
+            }
+            return !model.isPrivate && favoritesDrop.track(tab, at: point, favorites: model.favorites)
+        } drop: { id in
+            if chrome.finishPageDrop?(id) == true { return true }
+            guard let index = favoritesDrop.finish(id) else { return false }
+            withAnimation(Motion.resolved(Motion.standard)) {
+                model.addFavorite(id)
+                if let favorite = model.favorite(owning: id) { model.moveFavorite(favorite.id, to: index) }
+            }
+            return true
+        }
     }
 }
 
@@ -77,16 +210,19 @@ private struct TopRow: View {
     var body: some View {
         let state = model.tabs.selectedID.flatMap(model.state(of:))
         let sidebarSymbol = model.settings.sidebarPosition == .leading ? "sidebar.left" : "sidebar.right"
+        let loading = state?.isLoading == true
         HStack(spacing: 2) {
-            IconButton(symbol: sidebarSymbol, help: "Hide Sidebar (⌘S)") { run(.sidebarToggle) }
+            IconButton(symbol: sidebarSymbol, help: model.settings.isSidebarVisible ? "Hide Sidebar" : "Show Sidebar", keys: model.shortcutSymbols(for: .sidebarToggle)) { run(.sidebarToggle) }
             Spacer()
-            IconButton(symbol: "chevron.left", help: "Back", enabled: state?.canGoBack == true) { run(.pageBack) }
-            IconButton(symbol: "chevron.right", help: "Forward", enabled: state?.canGoForward == true) { run(.pageForward) }
-            if state?.isLoading == true {
-                IconButton(symbol: "xmark", help: "Stop") { model.selectedPage?.stopLoading() }
-            } else {
-                IconButton(symbol: "arrow.clockwise", help: "Reload", enabled: model.tabs.selectedID != nil) { run(.pageReload) }
-            }
+            HistoryButton(model: model, direction: .back, state: state)
+            HistoryButton(model: model, direction: .forward, state: state)
+            // One button: the arrow turns into a cross while the page loads, and back.
+            IconButton(
+                symbol: loading ? "xmark" : "arrow.clockwise",
+                help: loading ? "Stop" : "Reload",
+                keys: model.shortcutSymbols(for: loading ? .pageStop : .pageReload),
+                enabled: model.tabs.selectedID != nil
+            ) { run(loading ? .pageStop : .pageReload) }
         }
         .padding(.leading, max(0, chrome.topRowLeadingInset - 8))
         .frame(height: chrome.topRowHeight)
@@ -100,6 +236,8 @@ private struct TopRow: View {
 private struct IconButton: View {
     let symbol: String
     let help: LocalizedStringKey
+    /// The command's current keys, like ⌘S, read from Shortcuts so the tooltip follows a rebinding.
+    var keys: String?
     var enabled = true
     let action: () -> Void
     @State private var hovering = false
@@ -107,20 +245,44 @@ private struct IconButton: View {
     var body: some View {
         Button(action: action) {
             Image(systemName: symbol)
+                .contentTransition(.symbolEffect(.replace))
                 .font(.system(size: 13, weight: .medium))
                 .frame(width: 26, height: 24)
-                .background(RoundedRectangle(cornerRadius: 6).fill(.primary.opacity(hovering && enabled ? 0.08 : 0)))
         }
-        .buttonStyle(.plain)
-        .foregroundStyle(.secondary)
-        .opacity(enabled ? 1 : 0.35)
+        .buttonStyle(SidebarButtonStyle(shape: RoundedRectangle(cornerRadius: CornerRadius.row, style: .continuous), hovering: hovering, enabled: enabled))
+        .foregroundStyle(enabled ? .secondary : .tertiary)
         .disabled(!enabled)
-        .help(Text(help))
+        .help(keys.map { Text("\(Text(help)) (\($0))") } ?? Text(help))
+        .accessibilityLabel(Text(help))
         .onHover { hovering = $0 }
+        .motion(Motion.quick, value: hovering)
     }
 }
 
-private struct NewTabRow: View {
+/// Small buttons in the sidebar: a light fill under the pointer, a stronger one while pressed,
+/// so a click always looks answered.
+struct SidebarButtonStyle<S: Shape>: ButtonStyle {
+    let shape: S
+    var hovering = false
+    var enabled = true
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .background(shape.fill(.primary.opacity(fillOpacity(pressed: configuration.isPressed))))
+            .contentShape(shape)
+            .motion(Motion.quick, value: configuration.isPressed)
+    }
+
+    private func fillOpacity(pressed: Bool) -> Double {
+        guard enabled else { return 0 }
+        if pressed { return 0.16 }
+        return hovering ? 0.08 : 0
+    }
+}
+
+struct NewTabRow: View {
+    /// ⌘T, or the person's own keys, for the tooltip.
+    var keys: String?
     let action: () -> Void
     @State private var hovering = false
 
@@ -135,10 +297,30 @@ private struct NewTabRow: View {
             .foregroundStyle(.secondary)
             .padding(.horizontal, 8)
             .frame(height: 32)
-            .background(RoundedRectangle(cornerRadius: 8).fill(.primary.opacity(hovering ? 0.06 : 0)))
+            .background { RowHighlight(isSelected: false, hovering: hovering) }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .help(keys.map { Text("New Tab (\($0))") } ?? Text("New Tab"))
         .onHover { hovering = $0 }
+        .motion(Motion.quick, value: hovering)
+    }
+}
+
+/// The wash of color behind the sidebar's glass: the profile's color, or indigo while private.
+/// Light enough that text keeps its contrast; a little stronger in dark mode, where color reads weaker.
+private struct SidebarTint: View {
+    let color: Color?
+    let isPrivate: Bool
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        // Always there, clear without a color, so switching profiles fades from one color to the next.
+        Rectangle()
+            .fill((color ?? .clear).opacity(isPrivate ? 0.1 : (colorScheme == .dark ? 0.16 : 0.12)))
+            .ignoresSafeArea()
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+            .motion(Motion.standard, value: color)
     }
 }

@@ -2,8 +2,8 @@ name: Release
 
 # One number per build, and it is the version: Koru 21, Koru 22…
 # Every change on main publishes the next build to the nightly channel.
-# Promoting a build to stable (Actions › Release › Run workflow, with its number) publishes that
-# same build to everyone: nothing is rebuilt.
+# Nightlies are Apple silicon only. Promoting a build to stable (Actions › Release › Run workflow,
+# with its number) rebuilds that same commit for Apple silicon and Intel, with the same number.
 on:
   push:
     branches: [main]
@@ -29,8 +29,9 @@ concurrency:
   group: release-${{ inputs.promote || 'build' }}
   cancel-in-progress: false
 
+# Each job asks for what it needs. Only the sign job (sign.yml) sees the update signing key.
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   # There are only a few macOS runners. A nightly shouldn't queue behind pull request builds, so
@@ -69,99 +70,159 @@ jobs:
             sleep 30
           done
 
+  # Builds and checks the app. It runs everything merged into main (Swift packages and their
+  # plugins, Xcode, Homebrew), so it gets no secret and no write access: the update signing key
+  # stays in the sign job, which runs none of that.
   build:
     if: ${{ !inputs.promote }}
-    # The update signing key is a secret of this environment, which only main can use.
-    environment: release
     runs-on: macos-26
     timeout-minutes: 30
+    permissions:
+      contents: read
     steps:
-      # Without the key a build can't reach anyone's Check for Updates: fail before publishing it.
-      - name: Update signing key is available
-        env:
-          SPARKLE_KEY: ${{ secrets.SPARKLE_ED_PRIVATE_KEY }}
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      # The last nightly's build folder (packages, objects, products), so only what changed since
+      # that build compiles again. Saved under a new key every run, restored from the newest.
+      # This job holds no secret, so a cached folder can't reach the signing key.
+      - name: Restore the last nightly's build
+        id: build-cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: build
+          key: release-build-${{ runner.os }}-${{ github.run_id }}
+          restore-keys: release-build-${{ runner.os }}-
+      # A checkout gives every file a new modification time, which makes Xcode compile everything.
+      # Give unchanged files an old time and keep the files changed since the cached build new.
+      - name: Keep unchanged files older than the cached build
         run: |
-          if [[ -z "$SPARKLE_KEY" ]]; then
-            echo "::error::SPARKLE_ED_PRIVATE_KEY is missing from the release environment: this build would never reach the appcast."
-            exit 1
+          OLD=$(cat build/.koru-commit 2>/dev/null || true)
+          if [[ -n "$OLD" ]] && git fetch -q --depth 1 origin "$OLD" 2>/dev/null; then
+            git ls-files -z | xargs -0 touch -h -t 202001010000
+            git diff --name-only "$OLD" HEAD | while IFS= read -r f; do [[ -e "$f" ]] && touch "$f"; done
+            echo "Incremental build from $OLD: $(git diff --name-only "$OLD" HEAD | wc -l | tr -d ' ') files changed."
+          else
+            echo "No usable cached build: building everything."
+            rm -rf build/Build build/Intermediates.noindex
           fi
-      - uses: actions/checkout@v4
       - name: Release notes for this build
         run: |
           # The lines this build ships, and the bundled notes with them under its number.
           python3 -I scripts/release_notes.py lines RELEASE_NOTES.md > shipped.txt
           python3 -I scripts/release_notes.py stamp RELEASE_NOTES.md "${{ github.run_number }}" shipped.txt
           cat shipped.txt
-      - name: Cache Swift packages
-        uses: actions/cache@v4
-        with:
-          path: build/SourcePackages
-          key: spm-${{ runner.os }}-${{ hashFiles('Packages/**/Package.swift', 'Packages/**/Package.resolved', 'project.yml') }}
-          restore-keys: spm-${{ runner.os }}-
       - name: Install XcodeGen
         run: HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1 brew install xcodegen
       - name: Generate project
         run: xcodegen generate
-      - name: Build Release
+      - name: List command titles for translation (docs/LOCALIZATION.md)
+        run: python3 -I scripts/runtime-strings.py
+      - name: Build, sign ad hoc and launch the zip (nightlies are Apple silicon only)
+        # Whole-module builds compile every file of a changed module again (141s of Swift on an
+        # incremental nightly). Nightlies compile file by file; stable builds keep whole-module.
+        env:
+          SWIFT_COMPILATION_MODE: incremental
         run: |
-          set -o pipefail
-          xcodebuild build \
-            -project Koru.xcodeproj \
-            -scheme Koru \
-            -configuration Release \
-            -destination 'platform=macOS' \
-            -derivedDataPath build \
-            -skipPackagePluginValidation \
-            COMPILER_INDEX_STORE_ENABLE=NO \
-            MARKETING_VERSION="${{ github.run_number }}" \
-            CURRENT_PROJECT_VERSION="${{ github.run_number }}" \
-            KORU_CHANNEL=release \
-            | tee build.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true
-          grep -q "BUILD SUCCEEDED" build.log
-      - name: Package
-        run: |
-          PLIST=build/Build/Products/Release/Koru.app/Contents/Info.plist
-          BUILT=$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$PLIST")
-          if [[ "$BUILT" != "${{ github.run_number }}" ]]; then
-            echo "::error::CFBundleVersion is $BUILT, expected ${{ github.run_number }}. Sparkle would offer the same update forever."
-            exit 1
+          # If the incremental build fails, build everything once before calling it a failure.
+          if ! scripts/build-release.sh "${{ github.run_number }}" arm64; then
+            echo "::warning::The incremental build failed; building everything."
+            rm -rf build/Build build/Intermediates.noindex
+            scripts/build-release.sh "${{ github.run_number }}" arm64
           fi
-          scripts/sign-adhoc.sh build/Build/Products/Release/Koru.app
-          ditto -c -k --keepParent build/Build/Products/Release/Koru.app Koru.zip
-          shasum -a 256 Koru.zip | tee Koru.zip.sha256
-      - name: Launch the published zip
+          git rev-parse HEAD > build/.koru-commit
+      # The new strings go onto main's catalog here, where the build's .stringsdata files are;
+      # this job can't push, so the publish job commits the result. Never blocking: a string
+      # without a translation shows in English.
+      - name: Add this build's new UI strings to main's String Catalog (docs/LOCALIZATION.md)
+        continue-on-error: true
         run: |
-          rm -rf check && mkdir check
-          ditto -x -k Koru.zip check
-          # Every Mach-O inside must be signed like the app: ad hoc, no Team ID.
-          find check/Koru.app -type f -perm -u+x -print0 | while IFS= read -r -d '' f; do
-            if file "$f" | grep -q Mach-O; then
-              info=$(codesign -dv "$f" 2>&1)
-              echo "$info" | grep -q "Signature=adhoc" || { echo "::error::$f is not signed ad hoc"; echo "$info"; exit 1; }
-              echo "$info" | grep -q "TeamIdentifier=not set" || { echo "::error::$f has a Team ID"; echo "$info"; exit 1; }
-            fi
-          done
-          codesign -d --entitlements - check/Koru.app 2>&1 | grep -q disable-library-validation
-          scripts/launch-check.sh check/Koru.app
+          mkdir -p catalog
+          args=()
+          while IFS= read -r file; do args+=(--stringsdata "$file"); done \
+            < <(find build/Build/Intermediates.noindex -name '*.stringsdata')
+          [ ${#args[@]} -gt 0 ] || { echo "::warning::The build wrote no .stringsdata files"; exit 0; }
+          git fetch -q --depth 1 origin main
+          git show FETCH_HEAD:App/Localizable.xcstrings > catalog/Localizable.xcstrings
+          # Only adds: strings main dropped while this build ran keep their translations.
+          xcrun xcstringstool sync catalog/Localizable.xcstrings "${args[@]}" --skip-marking-strings-stale
+          python3 -I scripts/catalog-check.py catalog/Localizable.xcstrings >> "$GITHUB_STEP_SUMMARY"
+          # The catalog it was synced onto, so the publish job doesn't overwrite a newer one.
+          git rev-parse FETCH_HEAD:App/Localizable.xcstrings > catalog/base.txt
+      - name: Hand the zip to the sign and publish jobs
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: koru-${{ github.run_number }}
+          path: |
+            Koru.zip
+            Koru.zip.sha256
+            shipped.txt
+            catalog
+          retention-days: 3
+          if-no-files-found: error
+
+  # Fails, before anything is published, when the release environment has no signing key.
+  sign:
+    needs: build
+    if: ${{ !inputs.promote }}
+    uses: ./.github/workflows/sign.yml
+    # A called workflow gets no secrets unless the caller passes them; sign.yml reads only the
+    # signing key, from its `release` environment.
+    secrets: inherit
+    with:
+      artifact: koru-${{ github.run_number }}
+
+  # Publishes what the build made and the sign job signed. Runs only repository scripts.
+  publish:
+    needs: [build, sign]
+    if: ${{ !inputs.promote }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write  # creates the release, pushes the appcast branch and the notes on main
+      id-token: write      # signs Koru.zip with Sigstore (keyless, bound to this workflow)
+      attestations: write  # records that signature as the zip's build provenance
+    steps:
+      # Keeps the token: the appcast and the notes are pushed with git.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: koru-${{ github.run_number }}
+      - name: The zip is the one that was signed
+        env:
+          SIGNED: ${{ needs.sign.outputs.sha256 }}
+        run: |
+          [[ -n "$SIGNED" && "$(sha256sum Koru.zip | cut -d' ' -f1)" == "$SIGNED" ]] || {
+            echo "::error::Koru.zip isn't the file the sign job signed."; exit 1; }
+      # A public, keyless Sigstore signature of the zip (docs/SECURITY.md: "Verify a download").
+      # The update signature Sparkle checks stays the one sign.yml makes.
+      - name: Sign the zip with Sigstore (build provenance)
+        id: provenance
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: Koru.zip
+      - name: Keep the signature next to the zip
+        env:
+          BUNDLE: ${{ steps.provenance.outputs.bundle-path }}
+        run: cp "$BUNDLE" Koru.zip.sigstore.json
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
           BUILD: ${{ github.run_number }}
         run: |
+          python3 -I scripts/release_notes.py stamp RELEASE_NOTES.md "$BUILD" shipped.txt
           python3 -I scripts/release_notes.py body RELEASE_NOTES.md "$BUILD" > notes.md
           [[ -s shipped.txt ]] || echo "No visible changes: fixes behind the scenes." > notes.md
           printf '\n\nNightly. Built from %s.\n' "${GITHUB_SHA::7}" >> notes.md
-          gh release create "v$BUILD" Koru.zip Koru.zip.sha256 \
+          gh release create "v$BUILD" Koru.zip Koru.zip.sha256 Koru.zip.sigstore.json \
             --title "Koru $BUILD" --notes-file notes.md --prerelease --target "$GITHUB_SHA"
       - name: Update appcast
         env:
           GH_TOKEN: ${{ github.token }}
-          SPARKLE_KEY: ${{ secrets.SPARKLE_ED_PRIVATE_KEY }}
+          SIGNATURE: ${{ needs.sign.outputs.signature }}
           BUILD: ${{ github.run_number }}
         run: |
-          SIGN=$(find build/SourcePackages/artifacts -path '*Sparkle*/bin/sign_update' -type f | head -1)
-          SIGNATURE=$(echo "$SPARKLE_KEY" | "$SIGN" --ed-key-file - -p Koru.zip)
-          LENGTH=$(stat -f%z Koru.zip)
+          LENGTH=$(stat -c%s Koru.zip)
           URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/v${BUILD}/Koru.zip"
           scripts/publish-appcast.sh add "$BUILD" "$URL" "$LENGTH" "$SIGNATURE"
       - name: The appcast lists this build
@@ -191,6 +252,26 @@ jobs:
             sleep $((attempt * 5))
           done
           echo "::warning::Couldn't move the notes for build $BUILD; the next build ships them again."
+      - name: Add this build's new UI strings to the String Catalog (docs/LOCALIZATION.md)
+        # After publishing, and never blocking: a string without a translation shows in English.
+        continue-on-error: true
+        env:
+          BUILD: ${{ github.run_number }}
+        run: |
+          [[ -s catalog/Localizable.xcstrings && -s catalog/base.txt ]] || { echo "::warning::The build synced no String Catalog."; exit 0; }
+          for attempt in 1 2 3 4; do
+            git fetch origin main && git checkout -f -B strings FETCH_HEAD
+            # Synced onto an older catalog, it would undo what main changed since.
+            [[ "$(git rev-parse HEAD:App/Localizable.xcstrings)" == "$(cat catalog/base.txt)" ]] || {
+              echo "::warning::The String Catalog changed on main while build $BUILD ran; the next build adds its strings."; exit 0; }
+            cp catalog/Localizable.xcstrings App/Localizable.xcstrings
+            git add App/Localizable.xcstrings
+            git diff --cached --quiet && exit 0
+            git commit -m "String Catalog: new strings from Koru $BUILD [skip ci]"
+            git push origin HEAD:main && exit 0
+            sleep $((attempt * 5))
+          done
+          echo "::warning::Couldn't add the new strings of build $BUILD; the next build adds them."
       - name: Keep the releases page short
         env:
           GH_TOKEN: ${{ github.token }}
@@ -208,18 +289,115 @@ jobs:
             --jq '[.[] | select(.prerelease and (.tag_name | test("^v[0-9]+$")))] | sort_by(.tag_name[1:] | tonumber) | reverse | .[10:] | .[].tag_name' \
           | while read -r tag; do gh release delete "$tag" --yes --cleanup-tag; done
 
+  # Stable builds run on Intel Macs too, so promoting rebuilds the same commit for both
+  # architectures with the same number, and replaces the nightly's Apple silicon zip.
+  # Same split as a nightly: the macOS build gets no secret and no write access, sign.yml signs,
+  # and the promote job publishes.
+  promote-build:
+    if: ${{ inputs.promote }}
+    runs-on: macos-26
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      BUILD: ${{ inputs.promote }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Check out the build being promoted
+        run: |
+          [[ "$BUILD" =~ ^[0-9]+$ ]] || { echo "::error::Give a build number, like 21."; exit 1; }
+          gh release view "v$BUILD" >/dev/null || { echo "::error::There is no release v$BUILD."; exit 1; }
+          git fetch -q --depth 1 origin "refs/tags/v$BUILD:refs/tags/v$BUILD"
+          git worktree add -q src "v$BUILD"
+      - name: Release notes for this build
+        working-directory: src
+        run: |
+          python3 -I scripts/release_notes.py lines RELEASE_NOTES.md > shipped.txt
+          python3 -I scripts/release_notes.py stamp RELEASE_NOTES.md "$BUILD" shipped.txt
+      - name: Cache Swift packages
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: src/build/SourcePackages
+          key: spm-${{ runner.os }}-${{ hashFiles('src/Packages/**/Package.swift', 'src/Packages/**/Package.resolved', 'src/project.yml') }}
+          restore-keys: spm-${{ runner.os }}-
+      - name: Install XcodeGen
+        run: HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1 brew install xcodegen
+      - name: Build for Apple silicon and Intel, sign ad hoc and launch the zip
+        working-directory: src
+        run: |
+          xcodegen generate
+          "$GITHUB_WORKSPACE/scripts/build-release.sh" "$BUILD" "arm64 x86_64"
+      - name: Hand the zip to the sign and promote jobs
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: koru-${{ inputs.promote }}-stable
+          path: |
+            src/Koru.zip
+            src/Koru.zip.sha256
+          retention-days: 3
+          if-no-files-found: error
+
+  promote-sign:
+    needs: promote-build
+    if: ${{ inputs.promote }}
+    uses: ./.github/workflows/sign.yml
+    # A called workflow gets no secrets unless the caller passes them; sign.yml reads only the
+    # signing key, from its `release` environment.
+    secrets: inherit
+    with:
+      artifact: koru-${{ inputs.promote }}-stable
+
+  # Publishes what promote-build made and promote-sign signed. Runs only repository scripts.
   promote:
+    needs: [promote-build, promote-sign]
     if: ${{ inputs.promote }}
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write  # edits the release, pushes the appcast branch and the cask on main
+      id-token: write      # signs Koru.zip with Sigstore (keyless, bound to this workflow)
+      attestations: write  # records that signature as the zip's build provenance
     steps:
-      - uses: actions/checkout@v4
+      # Keeps the token: the appcast and the cask are pushed with git.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: koru-${{ inputs.promote }}-stable
+      - name: The zip is the one that was signed
+        env:
+          SIGNED: ${{ needs.promote-sign.outputs.sha256 }}
+        run: |
+          [[ -n "$SIGNED" && "$(sha256sum Koru.zip | cut -d' ' -f1)" == "$SIGNED" ]] || {
+            echo "::error::Koru.zip isn't the file the sign job signed."; exit 1; }
+      # A public, keyless Sigstore signature of the zip (docs/SECURITY.md: "Verify a download").
+      # The update signature Sparkle checks stays the one sign.yml makes.
+      - name: Sign the zip with Sigstore (build provenance)
+        id: provenance
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: Koru.zip
+      - name: Keep the signature next to the zip
+        env:
+          BUNDLE: ${{ steps.provenance.outputs.bundle-path }}
+        run: cp "$BUNDLE" Koru.zip.sigstore.json
+      - name: Replace the release's zip and its appcast entry
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SIGNATURE: ${{ needs.promote-sign.outputs.signature }}
+          BUILD: ${{ inputs.promote }}
+        run: |
+          gh release upload "v$BUILD" Koru.zip Koru.zip.sha256 Koru.zip.sigstore.json --clobber
+          LENGTH=$(stat -c%s Koru.zip)
+          URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/v${BUILD}/Koru.zip"
+          scripts/publish-appcast.sh add "$BUILD" "$URL" "$LENGTH" "$SIGNATURE"
       - name: Publish the build as stable
         env:
           GH_TOKEN: ${{ github.token }}
           BUILD: ${{ inputs.promote }}
         run: |
-          [[ "$BUILD" =~ ^[0-9]+$ ]] || { echo "::error::Give a build number, like 21."; exit 1; }
-          gh release view "v$BUILD" >/dev/null || { echo "::error::There is no release v$BUILD."; exit 1; }
           # Everything since the last stable build, newest first.
           PREVIOUS=$(gh api "repos/${GITHUB_REPOSITORY}/releases?per_page=100" \
             --jq '[.[] | select((.prerelease | not) and (.tag_name | test("^v[0-9]+$")))] | map(.tag_name[1:] | tonumber) | map(select(. < '"$BUILD"')) | max // 0')
@@ -233,6 +411,29 @@ jobs:
           BUILD: ${{ inputs.promote }}
         run: |
           scripts/publish-appcast.sh promote "$BUILD"
+      # Homebrew installs this exact build and checks its checksum, instead of whatever the
+      # latest release serves. The checksum is of the zip as GitHub serves it now.
+      - name: Point the Homebrew cask at this build
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILD: ${{ inputs.promote }}
+        run: |
+          rm -rf cask-download && mkdir cask-download
+          gh release download "v$BUILD" --pattern Koru.zip --dir cask-download
+          SHA=$(sha256sum cask-download/Koru.zip | cut -d' ' -f1)
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for attempt in 1 2 3 4; do
+            git fetch origin main && git checkout -f -B cask FETCH_HEAD
+            python3 -I scripts/cask.py Casks/koru.rb "$BUILD" "$SHA"
+            git add Casks/koru.rb
+            git diff --cached --quiet && exit 0
+            git commit -m "Homebrew cask: Koru $BUILD [skip ci]"
+            git push origin HEAD:main && exit 0
+            sleep $((attempt * 5))
+          done
+          echo "::error::Couldn't update the cask for build $BUILD."
+          exit 1
       - name: Remove the releases from before one-number versions
         env:
           GH_TOKEN: ${{ github.token }}

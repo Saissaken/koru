@@ -1,7 +1,8 @@
 import BrowserCore
 import SwiftUI
 
-/// Settings › Profiles: sites that always open in one profile.
+/// Settings › Profiles: sites that always open in one profile. Changes run `sites.setProfile`
+/// and `sites.clearProfile`, like the command bar.
 struct SiteRulesSection: View {
     let model: BrowserModel
     @State private var newSite = ""
@@ -13,9 +14,9 @@ struct SiteRulesSection: View {
                 HStack {
                     Text(rule.site)
                     Spacer()
-                    Picker("Profile", selection: Binding(
+                    Picker(String(localized: "Profile for \(rule.site)"), selection: Binding(
                         get: { rule.profileID },
-                        set: { model.setSiteRule(rule.site, profile: $0) }
+                        set: { setRule(rule.site, profile: $0) }
                     )) {
                         ForEach(model.profiles.profiles) { profile in
                             Label(profile.name, systemImage: profile.symbol).tag(profile.id)
@@ -23,16 +24,15 @@ struct SiteRulesSection: View {
                     }
                     .labelsHidden()
                     .fixedSize()
-                    Button(role: .destructive) { model.setSiteRule(rule.site, profile: nil) } label: {
-                        Image(systemName: "minus.circle")
+                    RemoveRowButton(title: String(localized: "Remove \(rule.site)")) {
+                        model.perform(CommandInvocation(.sitesClearProfile, ["site": .string(rule.site)]))
                     }
-                    .buttonStyle(.borderless)
-                    .help("Remove Rule")
                 }
             }
             HStack {
                 TextField("Site", text: $newSite, prompt: Text("example.com"))
-                    .textFieldStyle(.plain)
+                    .textFieldStyle(.roundedBorder)
+                    .labelsHidden()
                     .onSubmit(add)
                 Picker("Profile", selection: Binding(
                     get: { newProfile ?? model.activeProfile.id },
@@ -58,7 +58,11 @@ struct SiteRulesSection: View {
 
     private func add() {
         guard SiteProfileRules.normalize(newSite) != nil else { return }
-        model.setSiteRule(newSite, profile: newProfile ?? model.activeProfile.id)
+        setRule(newSite, profile: newProfile ?? model.activeProfile.id)
         newSite = ""
+    }
+
+    private func setRule(_ site: String, profile: Profile.ID) {
+        model.perform(CommandInvocation(.sitesSetProfile, ["site": .string(site), "profile": .string(profile.uuidString)]))
     }
 }

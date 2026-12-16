@@ -4,10 +4,18 @@ Ordered by priority. The top item is what's being built now. Each item lists the
 adds, because everything must work from the command bar and for agents
 ([COMMANDS.md](COMMANDS.md)).
 
+The Done list is frozen: don't add to it. What shipped is in `changes/` and then
+`RELEASE_NOTES.md`.
+
 ## Architecture and performance
 
 From [ARCHITECTURE_REVIEW.md](ARCHITECTURE_REVIEW.md) (plans in its section 4) and
 [PERFORMANCE.md](PERFORMANCE.md). Big refactors wait until few PRs are open.
+
+- **Performance audit** ([audits/PERFORMANCE_AUDIT.md](audits/PERFORMANCE_AUDIT.md), 22 findings ranked
+  by impact). Round 1 (in progress): page-load ticks no longer rewrite tabs and history, memory
+  pressure and a 30-awake-tab cap, quieter timers. Next: session save off main (P3), sidebar with
+  500 tabs (P6), agents' tabs throttled again (P7), Dark Reader only in dark mode (P9).
 
 - **Opening a page in a new tab got 2× slower** (`app.commandBar.openURL.toLoaded` 311 → 767 ms
   on CI). Started: a new tab's page now starts loading at once instead of when the window next
@@ -20,20 +28,30 @@ From [ARCHITECTURE_REVIEW.md](ARCHITECTURE_REVIEW.md) (plans in its section 4) a
 - **Faster typing in ⌘T.** Done: tab, history and command text is folded once per open
   (`CommandBarIndex`), about 1.8 ms a keystroke with 500 tabs on Linux CI (was 9 ms; budget 4 ms).
   Left: stop scoring early once the top results can't change, if 5,000 history entries need it.
+- **One structure for docs (with AR-01).** Move the remaining sections of `FEATURES.md` and the
+  areas of the "All commands" table in `COMMANDS.md` to `docs/features/` and `docs/commands/`,
+  one area per change, when few PRs are open. The command specs below do the same for the code.
 - **Command specs (AR-01, AR-02, AR-03).** One spec per command with its own `run`; agent rules
   from the context, not a second switch. Then the missing commands (`page.stop`, profile rename
   and delete, revoke one agent). Start when no command PR is open.
-- **Saving (AR-06).** One debounced, off-main save coordinator with a schema version; never
+- **Saving (AR-06).** Done (2026-12): the session, history and tab histories are encoded on the
+  main thread and written by `BackgroundFileWriter` (one write a file, last one wins, flushed on
+  quit); tab histories are one file a tab, written only when they change and read lazily. Left:
+  move settings, profiles, library and permissions to the same writer, a schema version; never
   replace an unreadable `Profiles.json`; keep the readable tabs when one is bad.
 - **Finer observation (AR-05).** Page-load progress must not rebuild the window layout or every
   sidebar row.
 - **Split BrowserModel (AR-09)**, then **FeatureKit extension points and ad-block rules out of
   core (AR-10, AR-11)**, then **more than one window (AR-08)**.
-- **Localization pipeline (AR-04).** String Catalog, `defaultLocalization`, `bundle: .module`.
+- **UX audit ([audits/UX_AUDIT.md](audits/UX_AUDIT.md)).** 40 findings ranked P0–P2. Next:
+  Import and default browser inside the welcome tour once #55 and #36 land (UX-01), error page actions (UX-10), recently closed kept across
+  launches (UX-11), Help menu and fuller menus (UX-17), fuzzy ⌘T ranking (UX-18).
+- **Every language (AR-04, UX-08).** In progress: 11 languages; next RTL and long-text screenshots,
+  core messages, more languages. Plan in [LOCALIZATION.md](LOCALIZATION.md#plan).
 - **Small fixes that touch no busy files:** AR-07, AR-14, AR-15, AR-16, AR-20, AR-23, AR-24,
   AR-26, duplications D1-D5 and D13.
-- **Security:** commit `Package.resolved` to pin Sparkle; fuzz tests for the filter list and MCP
-  parsers ([SECURITY_CHECKS.md](SECURITY_CHECKS.md)).
+- **Security:** commit `Package.resolved` to pin Sparkle ([SECURITY_CHECKS.md](SECURITY_CHECKS.md)).
+  Next in `IconDecoder`: screenshots' PDF.
 - **Privacy, from [audits/PRIVACY_AUDIT.md](audits/PRIVACY_AUDIT.md):** a smoke check that
   tracking prevention is on (PA-10); say in Settings › Agents that Cloudflare sees remote-agent
   traffic (PA-06). New features it suggests wait for a yes, in the audit's Proposals section.
@@ -41,9 +59,14 @@ From [ARCHITECTURE_REVIEW.md](ARCHITECTURE_REVIEW.md) (plans in its section 4) a
   for file and type length back to 700 and 450.
 - **Benchmarks:** Release build for the app run, launch restoring 50 tabs, web content memory,
   scrolling smoothness, signposts in the real flows.
-- **Public benchmarks against Safari, Chrome, Zen and Dia** (in progress): Speedometer 3.1, JetStream 3,
+- **Public benchmarks against every browser** (in progress): Speedometer 3.1, JetStream 3,
   MotionMark 1.3, memory with 40 tabs and energy impact, weekly in CI ([BENCHMARKS.md](BENCHMARKS.md)).
-  Next: battery results by hand on a real Mac laptop.
+  Tiers 1 and 2 (22 browsers) weekly, tier 3 (18 more) monthly, with launch time. Next:
+  battery by hand on a real Mac laptop.
+- **Scorecard** ([SCORECARD.md](SCORECARD.md)): 41 measured objectives in 9 areas, run every
+  Monday. Started: website on four screens, OpenSSF Scorecard, delivery and community numbers.
+  Next: Search Console clicks, `robots.txt` at the site's root, a weekly session that works the
+  Chase next list once the first version's features are in.
 
 ## Now
 
@@ -84,81 +107,82 @@ together.
 | 29 | Security page in the docs: WebKit's per-site processes and sandbox, Koru's entitlements, what's next | Production readiness | In review (PR 28) |
 | 30 | Answer in the docs which browser Koru says it is, and why | Web compatibility | Done |
 | 31 | Confetti the first time Koru opens after an update; What's New redesigned (lines by kind, full width, build and date) and a Release Notes view with every build | Updates | In review |
+| 32 | Natural-language commands in ⌘T with Apple's on-device model ("close all YouTube tabs"), with a preview before anything that can't be undone (approved) | Command bar | Done |
 
 ## Next
 
 - **Security audit, what is still open** ([audits/SECURITY_AUDIT.md](audits/SECURITY_AUDIT.md)):
   agents limited to their own tabs, page text marked as untrusted for agents, the Sparkle key
-  in a protected environment, a versioned cask with a checksum, HTTPS-first without silent
-  fallback, private favicons in memory, extension permissions asked at run time.
+  in a protected environment, a versioned cask with a checksum, private favicons in memory, extension permissions asked at run time.
 
-- **Gaps before 1.0**, from [FEATURE_GAPS.md](FEATURE_GAPS.md): certificate error "visit anyway", crash banner polish. Checklist: [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md).
-- **Developer tools, the rest:** responsive design mode (page at iPhone and iPad sizes,
-  `dev.responsive`), disable caches while the inspector is open, network log for agents.
-- **Crash reports in Settings › Privacy.** The list and Share button for what ⌘T already does
-  (`diagnostics.*`, [SECURITY.md](../SECURITY.md#crash-reports)).
-- **Check the built app's entitlements in CI** against `security/entitlements.txt`
-  ([SECURITY.md](../SECURITY.md#sandbox-and-hardened-runtime)).
-- **Site permissions, the rest:** screen sharing, pop-ups and autoplay per site, in the same
-  `permissions.set` command and Settings › Websites.
+- **Search by meaning in ⌘T** (approved 2026-12-16, in progress). ⌘T finds pages by what they're
+  about, not only their words, from fingerprints made on the Mac by Apple's language models
+  (`search.meaning`, `search.meaningStatus`). Tuned from the macOS eval: 14 of 25 paraphrased
+  queries found, 0 of 10 unrelated show anything. Next: index open tabs that aren't in history.
+  Private windows are never indexed.
+- **Quiet polish: media keys, Back history, link address.** In review: hold Back or Forward
+  for the tab's history (`page.goToHistory`), the link address at the bottom of the page, and
+  `media.playPause` / `media.showPlaying` on the tab that played last. Left: check on a Mac that
+  WebKit's Now Playing follows the last tab with two tabs playing.
+- **Arc gesture parity, the rest** (bugs, from comparing with Arc): drag a tab onto a profile
+  icon to move it there (`tabs.moveToProfile`); drag a favorite down into the list to remove it;
+  ⌘-click Back or Forward opens it in a new tab and ⌘-click Reload duplicates; middle-click a tab
+  closes it; tabs animate when they close; hovering a favorite shows its title sooner.
+- **Gaps before 1.0**, from [FEATURE_GAPS.md](FEATURE_GAPS.md): crash banner polish. Checklist: [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md).
 - **Web compatibility fixes, from [audits/COMPAT_AUDIT.md](audits/COMPAT_AUDIT.md):** a
   "Pop-up blocked" notice with Open; client
   certificates; open-panel `accept` filters; a weekly report-only sweep of about 30 public sites on
   the CI Mac. Passkeys wait for the Developer ID.
 
 1. **Basics every browser has**, from the 1.0 audit (FEATURE_GAPS.md):
-   - HTTPS by default: warn before falling back to HTTP (the upgrade itself is done).
-   - Certificate error page with "Visit Anyway" for this site and session.
-   - Mute a tab, speaker icon in the sidebar (`tabs.mute`).
-   - Zoom remembered per site (`site.zoom`).
-   - Share the page: Mail, Messages, AirDrop (`page.share`).
-   - Spelling and Grammar items in the Edit menu.
-   - VoiceOver and Full Keyboard Access audit of the sidebar and the command bar.
-   - Recently closed tabs as a list in ⌘T, not only ⌘⇧T (`tabs.recentlyClosed`).
-   - Rename a tab (`tabs.rename`).
-   - Block autoplay with sound, with an exception per site (`site.autoplay`).
-   - WebRTC IP protection, so a VPN doesn't leak your address; "Allow for This Site".
-   - No "Visit Anyway" on certificate errors for sites on the HSTS preload list.
+   - HTTPS by default: warn before falling back to HTTP (`site.continueOverHTTP`). Done.
+   - Certificate error page with "Visit Anyway" for this site and session (`site.visitAnyway`). Done.
+   - Spelling and Grammar items in the Edit menu (`spelling.*`). Done.
+   - VoiceOver and Full Keyboard Access audit of the sidebar and the command bar. Done.
+   - Recently closed tabs as a list in ⌘T, not only ⌘⇧T (`tabs.recentlyClosed`). Done.
+   - Rename a tab (`tabs.rename`). Done.
+   - Block autoplay with sound, with an exception per site (`permissions.set autoplay`). Done.
+   - WebRTC IP protection, so a VPN doesn't leak your address; "Allow for This Site" (`webRTC.allowForSite`). Done.
+   - No "Visit Anyway" on certificate errors for sites on the HSTS preload list. Done.
    - Help › Send Feedback: bugs to GitHub Issues, ideas to Discussions (`app.feedback`). Done.
 2. **Archive.** Tabs unused for 12 hours, a day or a week (Settings) close by themselves and go
    to an Archive section at the bottom of the sidebar: one click brings a tab back, and ⌘T finds
-   archived tabs too (`tabs.archive`, `tabs.restoreArchived`, `settings.archiveAfter`).
+   archived tabs too (`tabs.archive`, `tabs.restoreArchived`, `settings.archiveAfter`). Done.
 3. **Folders in the sidebar.** Collapsible folders of tabs; drag tabs in and out
-   (`folders.create`, `folders.rename`, `folders.delete`, `tabs.moveToFolder`).
+   (`folders.create`, `folders.rename`, `folders.delete`, `tabs.moveToFolder`). In review.
 4. **Search shortcuts in ⌘T.** "yt cats" searches YouTube, "gh koru" GitHub. Common ones built
-   in; add, edit or remove your own in Settings (`searchShortcuts.add`, `searchShortcuts.remove`).
+   in; add, edit or remove your own in Settings (`searchShortcuts.add`, `searchShortcuts.remove`). Done.
 5. **Import from Arc, Chrome and Safari.** Favorites, history and cookies, so you stay signed in;
    macOS asks before Koru reads another browser's data (`import.fromBrowser`).
 6. **Screenshots.** ⇧⌘2: an area, one element, or the whole page (even what's scrolled off), to
    the clipboard (`page.capture`).
-7. **Profile colors.** Each profile tints the sidebar glass with its own color (`profiles.setColor`).
+7. **Profile colors.** Each profile tints the sidebar glass with its own color (`profiles.setColor`). Done.
 8. **Clean links.** Remove tracking parameters (utm_*, fbclid, gclid…) when opening and
     copying links; off per site (`site.cleanLinks`).
 9. **Quiet permission prompts.** A site asking for notifications or location without a click
-    shows a small icon in the address field instead of a prompt.
+    shows a small icon in the address field instead of a prompt (`permissions.reviewRequest`). Done.
 10. **Ask Claude about this page.** ⌘T sends the current tab to your connected Claude through
     MCP (`agents.askAboutPage`). No API key, no AI inside Koru.
 11. **Picture in Picture on demand.** A shortcut and ⌘T command pop the playing video out
-    (`media.pictureInPicture`). Never automatic.
-12. **Tab keys.** ⌘1–⌘8 go to that tab, ⌘9 to the last one; ⌃Tab and ⌃⇧Tab, or ⌥⌘↓ and ⌥⌘↑,
-    go to the next and previous tab. All of them configurable. No separate all-tabs view: ⌘T
-    already finds open tabs.
+    (`media.pictureInPicture`, ⌃⌘P). Never automatic. Done.
+12. **Tab keys.** Done: ⌘1–⌘9, ⌥⌘↓ / ⌥⌘↑ and ⌃Tab by recent use (see Done).
 16. **Live folders.** A sidebar folder that fills itself from GitHub (your pull requests, review
     requests, issues) or an RSS/Atom feed; new items get a dot. Checks every 30 minutes
     (`folders.createLive`, `folders.refresh`).
 17. **Favorites go home.** Clicking a favorite whose tab has wandered off takes it back to the
-    page you saved; a command resets it too (`favorites.resetToSaved`).
+    page you saved; a command resets it too (`favorites.resetToSaved`). Done.
 18. **Split view, more.** Up to four tabs; drag a tab to the edge of the page to split; drag the
-    divider to resize (`split.add`, `split.resize`).
+    divider to resize (`split.add`, `split.resize`). Done.
 19. **Containers.** A tab can have its own sign-ins inside a profile, so two accounts on the same
     site live side by side without a second profile (`tabs.openInContainer`, `containers.list`).
 20. **Select several tabs.** ⌘-click and ⇧-click in the sidebar, then close, move to a folder or
-    move to another profile together (`tabs.select`, `tabs.closeSelected`, `tabs.moveSelected`).
+    move to another profile together (`tabs.select`, `tabs.closeSelected`, `tabs.moveSelected`). Done.
 21. **Hide an element.** Pick a banner, popup or box on a page and it stays hidden on that site;
-    undo from the lock (`page.hideElement`, `site.hiddenElements`, `site.unhideAll`).
+    undo from the lock (`page.hideElement`, `site.hiddenElements`, `site.unhideAll`). In review.
 22. **JavaScript per site.** Turn JavaScript off for one site from the lock or ⌘T
-    (`site.javascript`).
-23. **Handoff.** The current tab shows up on your iPhone and iPad to open there (`NSUserActivity`).
+    (`site.javascript`). Done.
+23. **Handoff.** The current tab shows up on your iPhone and iPad to open there, never from a
+    private window (`settings.handoff`). Done.
 24. **Folders inside folders.** Nest folders at any depth in the sidebar, by dragging
     (`folders.moveToFolder`).
 25. **Watch a page.** "Tell me when the price drops": Koru checks a page in the background and
@@ -175,25 +199,31 @@ together.
   - Press and hold (or right-click) Back or Forward to list that tab's history.
   - Hovering a link shows its address at the bottom of the page, after a short delay, without flicker.
 
-- **Brand, the rest:** website and Homebrew page with the icon and "Unfold the web.", onboarding
+- **Brand, the rest:** website and Homebrew page with the icon and "A quiet browser for Mac.", onboarding
   in the brand colours, a dark-appearance tweak to the icon once it's checked on a real Mac.
 
 ## Later
 
 - Tab drag feedback with trackpad haptics (see [DESIGN.md](DESIGN.md)).
 
-- Chrome extensions (`WKWebExtensionController`).
+- Extensions, next: updates from the Chrome Web Store on their own, a developer-mode switch
+  before installing unsigned folders and zips, remembering allowed optional permissions across
+  launches, an "Add to Koru" button on
+  Web Store pages, per-site access (on click, on some sites), native messaging for password
+  managers (1Password, Bitwarden), keyboard shortcuts from `commands` in the manifest, and the
+  extension's menu items in a page's right-click menu.
 - Apple Passwords and passkeys. Needs an Apple Developer account and Apple's browser
   entitlement; blocked until then. Address and card autofill wait for this too: no password or card store
   of Koru's own.
 - Cookie banners: a count per page in the sidebar or the address field.
-- Reader mode. (Cookie banner rejection: PR 23. Per-site settings: PR 28 and 29.)
-- Ad blocker: count of blocked requests per page (needs a WebKit callback, or a script that counts).
-- ⌘T **Copy Screenshot of Page** for users, built on `page.screenshot`.
-- Downloads: resume a failed download, ask where to save, a setting for the folder.
 
 ## Done
 
+- Screenshots to the clipboard: ⇧⌘2 picks an area or an element, or takes the full page
+  (`screenshot.capture`, `screenshot.copyPage`).
+- On-device AI with Apple Intelligence: Summarize, Translate and Ask About This Page in a glowing
+  Liquid Glass card, streaming, long pages by parts, follow-ups, for agents too (`ai.summarize`,
+  `ai.translate`, `ai.ask`, `ai.stop`, `ai.copy`, `ai.close`, `ai.status`).
 - Undo instead of "Are you sure?": clearing downloads happens at once with a 5-second Undo toast
   and ⌘Z (`toast.undo`). Closing several tabs, Clean Up and deleting folders use the same toast
   when they land.
@@ -215,6 +245,7 @@ together.
   `shortcuts.set`, `shortcuts.remove`, `shortcuts.reset`, `shortcuts.show`.
 - ⇧⌘C copies the page address with a "Link Copied" confirmation (`tabs.copyLink`).
 - Drag to reorder tabs, favorites and profiles, with trackpad feedback; favorites own their tab (`tabs.move`, `favorites.move`, `profiles.move`).
+- Arc gestures: swipe sideways on the sidebar to switch profile, following the fingers (`profiles.next`, `profiles.previous`, ⌥⌘→ ⌥⌘←); drag a tab up into the favorites.
 - Site permissions: native prompts, remembered per site and profile, Settings › Websites,
   `permissions.list`, `permissions.set`, `permissions.reset`; web notifications while the tab is open.
 - Liquid Glass: built with the macOS 26 SDK, glass command bar, Settings back and forward.
@@ -240,6 +271,11 @@ together.
   Not Private warnings (`site.info`, `site.certificate`, `site.clearData`).
 - Security review of the app in [SECURITY.md](SECURITY.md).
 - Sites that always open in a profile (`sites.setProfile`, `sites.clearProfile`, `sites.list`).
+- Website on GitHub Pages (`site/`, built with the release notes by `scripts/build-site.sh`).
+- Reader mode with Readability (`reader.toggle`, ⇧⌘R).
+- Ad blocker: about how many requests were blocked on the page, by the address (`adblock.status` `blockedOnPage`).
+- Downloads: resume (`downloads.resume`), a download folder (`settings.downloadFolder`) and
+  "Ask where to save each file" (`settings.askWhereToSave`).
 - ChatGPT: MCP over HTTP through a Cloudflare quick tunnel, with a secret address that turns off
   by itself (`agents.connect client=chatgpt`, `agents.remoteStop`, `agents.remoteStatus`).
 - Agent profile sign-ins: chosen sites' cookies copied from your profile into the agent profile
@@ -250,8 +286,12 @@ together.
 - Website and docs at saissaken.github.io/koru (`website/`, Astro and Starlight): landing page,
   download and Homebrew, docs generated from FEATURES.md, COMMANDS.md and the command registry,
   release notes, benchmarks, FAQ and the Journal (RSS, social images, JSON-LD, llms.txt).
+- Found and recommended: an SEO check on every page in CI, structured data and social images on
+  every page, IndexNow after each deploy, and a weekly AI visibility benchmark ([GROWTH.md](GROWTH.md)).
 - Agents read pages cheaply and safely: `page.snapshot` outline with refs, `page.read` in slices
   (`maxChars`, `offset`), hidden text left out, page content marked untrusted, MCP tool hints.
+- Journal on autopilot: a post a day from a 30-day calendar refreshed with that day's news, in
+  one voice for one audience (`website/editorial/`), checked by `website/scripts/journal-check.mjs`.
 
 ## Not planned
 

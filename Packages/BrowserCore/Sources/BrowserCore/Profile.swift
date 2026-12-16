@@ -6,11 +6,25 @@ public struct Profile: Identifiable, Hashable, Codable, Sendable {
     public var name: String
     /// SF Symbol shown in the sidebar.
     public var symbol: String
+    /// Tints the sidebar glass while this profile is on screen. Nil: no tint.
+    public var color: ProfileColor?
 
-    public init(id: UUID = UUID(), name: String, symbol: String = "person.crop.circle") {
+    public init(id: UUID = UUID(), name: String, symbol: String = "person.crop.circle", color: ProfileColor? = nil) {
         self.id = id
         self.name = name
         self.symbol = symbol
+        self.color = color
+    }
+
+    private enum CodingKeys: String, CodingKey { case id, name, symbol, color }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(UUID.self, forKey: .id)
+        name = try c.decode(String.self, forKey: .name)
+        symbol = try c.decode(String.self, forKey: .symbol)
+        // A color this version doesn't know (from a newer Koru) leaves the profile untinted, never unreadable.
+        color = try? c.decodeIfPresent(ProfileColor.self, forKey: .color)
     }
 
     public static let symbols = [
@@ -61,6 +75,14 @@ public struct ProfileList: Codable, Sendable, Equatable {
     /// Sets the profile agents use. Nil, or an unknown id, means the active profile.
     public mutating func setAgentProfile(_ id: Profile.ID?) {
         agentProfileID = id.flatMap { profile($0) != nil ? $0 : nil }
+    }
+
+    /// The profile `step` places from the active one (1 next, -1 previous), or nil past either end.
+    /// The sidebar swipe and ⌥⌘← / ⌥⌘→ stop at the ends, like Arc's spaces.
+    public func neighbor(_ step: Int) -> Profile? {
+        guard let index = profiles.firstIndex(where: { $0.id == activeID }) else { return nil }
+        let target = index + step
+        return step != 0 && profiles.indices.contains(target) ? profiles[target] : nil
     }
 
     /// Finds a profile by id or by name, ignoring case.
@@ -173,10 +195,11 @@ public struct ProfileBackup: Codable, Sendable, Equatable {
             while existingNames.contains("\(profile.name) \(n)") { n += 1 }
             name = "\(profile.name) \(n)"
         }
-        let newProfile = Profile(name: name, symbol: profile.symbol)
+        let newProfile = Profile(name: name, symbol: profile.symbol, color: profile.color)
         var list = TabList()
         for tab in tabs.tabs {
-            list.open(Tab(url: tab.url, title: tab.title, lastActiveAt: tab.lastActiveAt), selecting: false, at: tab.lastActiveAt)
+            let copy = Tab(url: tab.url, title: tab.title, lastActiveAt: tab.lastActiveAt, customTitle: tab.customTitle)
+            list.open(copy, selecting: false, at: tab.lastActiveAt)
         }
         if let selected = tabs.selectedID.flatMap(tabs.index(of:)), list.tabs.indices.contains(selected) {
             list.select(list.tabs[selected].id, at: tabs.tabs[selected].lastActiveAt)
