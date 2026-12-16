@@ -87,6 +87,7 @@ enum RuntimeStrings {
         String(localized: "Print…", comment: "A command's name in menus and the command bar."),
         String(localized: "Read Page", comment: "A command's name in menus and the command bar."),
         String(localized: "Reject or Allow Cookie Banners on This Site", comment: "A command's name in menus and the command bar."),
+        String(localized: "Release Notes", comment: "A command's name in menus and the command bar."),
         String(localized: "Reload Page", comment: "A command's name in menus and the command bar."),
         String(localized: "Remove Shortcut", comment: "A command's name in menus and the command bar."),
         String(localized: "Reopen Closed Tab", comment: "A command's name in menus and the command bar."),
