@@ -88,7 +88,7 @@ import Testing
     }
 
     @Test func wordsIgnoreAccentsCaseAndCommonWords() {
-        #expect(PassageRanker.words("¿Qué dice la PÁGINA sobre Batería?") == ["sobre", "bateria"])
+        #expect(PassageRanker.words("¿Qué dice la PÁGINA sobre Batería?") == ["sobre", "bateria"]) // english-check: ignore
     }
 
     @Test func promptsNameTheLanguage() {
@@ -100,7 +100,7 @@ import Testing
 
     @Test func questionsAreRecognized() {
         #expect(AssistantQuestion.looksLikeQuestion("what does this cost?"))
-        #expect(AssistantQuestion.looksLikeQuestion("¿qué dice del precio"))
+        #expect(AssistantQuestion.looksLikeQuestion("¿qué dice del precio")) // english-check: ignore
         #expect(AssistantQuestion.looksLikeQuestion("how do I install it"))
         #expect(!AssistantQuestion.looksLikeQuestion("github.com"))
         #expect(!AssistantQuestion.looksLikeQuestion("cats?"))

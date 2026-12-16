@@ -205,7 +205,7 @@ public enum PassageRanker {
         "from", "about", "can", "i", "you", "me", "my", "page", "article", "say", "says", "tell",
         // Spanish and Portuguese
         "el", "la", "los", "las", "un", "una", "y", "o", "de", "del", "en", "que", "es", "son", "por", "para", "con",
-        "como", "cual", "quien", "donde", "cuando", "se", "su", "lo", "al", "dice", "pagina", "articulo", "da", "do",
+        "como", "cual", "quien", "donde", "cuando", "se", "su", "lo", "al", "dice", "pagina", "articulo", "da", "do", // english-check: ignore
         "os", "as", "um", "uma", "no", "na", "e",
         // French, German, Italian
         "le", "les", "des", "du", "et", "est", "une", "der", "die", "das", "und", "ist", "ein", "eine", "il", "di", "che",
@@ -321,15 +321,16 @@ public enum AssistantText {
 public enum AssistantQuestion {
     static let questionWords: Set<String> = [
         "what", "why", "how", "who", "when", "where", "which", "does", "is", "are", "can", "should", "explain", "summarize",
-        "que", "qué", "por", "como", "cómo", "quien", "quién", "cuando", "cuándo", "donde", "dónde", "cual", "cuál", "explica", "explicá",
+        "que", "qué", "por", "como", "cómo", "quien", "quién", "cuando", "cuándo", "donde", "dónde", "cual", "cuál", "explica", "explicá", // english-check: ignore
         "resumi", "resumí", "resume", "pourquoi", "comment", "warum", "wie", "was",
     ]
 
-    /// True for "what does it cost?", "¿qué dice?" or "how do I install it", never for an address or one word.
+    /// True for "what does it cost?", a Spanish question with its opening mark, or "how do I install it";
+    /// never for an address or one word.
     public static func looksLikeQuestion(_ raw: String) -> Bool {
         let text = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         guard text.count >= 8, !text.contains("://"), text.contains(" ") else { return false }
-        if text.hasSuffix("?") || text.hasPrefix("¿") { return true }
+        if text.hasSuffix("?") || text.hasPrefix("¿") { return true } // english-check: ignore
         let first = text.lowercased().split(separator: " ").first.map(String.init) ?? ""
         return questionWords.contains(first) && text.split(separator: " ").count >= 3
     }
