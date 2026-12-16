@@ -100,6 +100,7 @@ extension CommandID {
     public static let settingsConfirmQuit: CommandID = "settings.confirmQuit"
     public static let settingsSwipeNavigation: CommandID = "settings.swipeNavigation"
     public static let settingsHTTPSUpgrade: CommandID = "settings.httpsUpgrade"
+    public static let settingsHandoff: CommandID = "settings.handoff"
     // Search shortcuts: "yt cats" in ⌘T
     public static let searchShortcutsAdd: CommandID = "searchShortcuts.add"
     public static let searchShortcutsRemove: CommandID = "searchShortcuts.remove"
@@ -554,6 +555,11 @@ extension CommandCatalog {
               keywords: ["swipe", "gesture", "trackpad", "back", "forward"],
               arguments: [.init("enabled", .boolean, required: false, summary: "On or off. Default: the opposite of now.")],
               symbol: "hand.draw", availableToAgents: false),
+        .init(.settingsHandoff, title: "Handoff to iPhone and iPad",
+              summary: "Whether the current tab shows up on your iPhone and iPad, to open there. Never for private windows.",
+              keywords: ["handoff", "continuity", "iphone", "ipad", "send tab", "other device"],
+              arguments: [.init("enabled", .boolean, required: false, summary: "On or off. Default: the opposite of now.")],
+              symbol: "iphone.and.arrow.forward", availableToAgents: false),
         .init(.settingsHTTPSUpgrade, title: "Upgrade to HTTPS", summary: "Whether http:// addresses are tried over HTTPS first, falling back to HTTP only when the site has no HTTPS.",
               keywords: ["https", "http", "secure", "encrypted", "upgrade", "https only"],
               arguments: [.init("enabled", .boolean, required: false, summary: "On or off. Default: the opposite of now.")],

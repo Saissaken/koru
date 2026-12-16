@@ -1,0 +1,1 @@
+- New: Handoff. The tab you're looking at shows up on your iPhone and iPad to open there, never from a private window.

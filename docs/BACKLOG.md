@@ -181,7 +181,8 @@ together.
     undo from the lock (`page.hideElement`, `site.hiddenElements`, `site.unhideAll`).
 22. **JavaScript per site.** Turn JavaScript off for one site from the lock or ⌘T
     (`site.javascript`). In review.
-23. **Handoff.** The current tab shows up on your iPhone and iPad to open there (`NSUserActivity`).
+23. **Handoff.** The current tab shows up on your iPhone and iPad to open there, never from a
+    private window (`settings.handoff`). Done.
 24. **Folders inside folders.** Nest folders at any depth in the sidebar, by dragging
     (`folders.moveToFolder`).
 25. **Watch a page.** "Tell me when the price drops": Koru checks a page in the background and
