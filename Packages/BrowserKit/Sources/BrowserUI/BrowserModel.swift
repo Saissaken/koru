@@ -93,6 +93,8 @@ public final class BrowserModel {
     @ObservationIgnored private let profilesStore: JSONFileStore<ProfileList>
     @ObservationIgnored private let settingsStore: JSONFileStore<BrowserSettings>
     @ObservationIgnored private var hibernationTask: Task<Void, Never>?
+    /// Wakes hibernation when macOS reports memory pressure (warning, critical).
+    @ObservationIgnored private var memoryPressureSources: [any DispatchSourceMemoryPressure] = []
 
     /// - Parameter downloadsFolder: where downloads go. Default: the user's Downloads folder.
     public init(storageDirectory: URL, features: [any BrowserFeature] = [], downloadsFolder: URL? = nil) {
@@ -154,23 +156,34 @@ public final class BrowserModel {
     /// Scripts installed in the active profile. For tests and diagnostics.
     public var installedScriptCount: Int { session.installedScriptCount }
 
-    /// Checks once a minute for tabs idle long enough to sleep.
+    /// Checks about once a minute for tabs idle long enough to sleep, and right away when macOS
+    /// says memory is low. The tolerance lets macOS group the wakeup with others to save battery.
     private func startHibernation() {
         hibernationTask = Task { [weak self] in
             while !Task.isCancelled {
-                try? await Task.sleep(for: .seconds(60))
+                try? await Task.sleep(for: .seconds(60), tolerance: .seconds(15))
                 await self?.hibernateIdleTabs()
             }
         }
+        let events: [(DispatchSource.MemoryPressureEvent, Hibernation.Pressure)] = [(.warning, .warning), (.critical, .critical)]
+        for (event, pressure) in events {
+            let source = DispatchSource.makeMemoryPressureSource(eventMask: event, queue: .main)
+            source.setEventHandler { [weak self] in
+                guard let self else { return }
+                Task { @MainActor in await self.hibernateIdleTabs(pressure: pressure) }
+            }
+            source.activate()
+            memoryPressureSources.append(source)
+        }
     }
 
-    public func hibernateIdleTabs(now: Date = Date()) async {
+    public func hibernateIdleTabs(pressure: Hibernation.Pressure = .normal, now: Date = Date()) async {
         let minutes = settings.hibernateAfterMinutes
         let active = profiles.activeID
         let agents = profiles.agentWorkspaceID
         for (id, session) in sessions {
             let agentTab = id == agents ? agent.focus.map { Set([$0]) } ?? [] : []
-            await session.hibernateIdleTabs(after: minutes, keepSelected: id == active, protecting: agentTab, now: now)
+            await session.hibernateIdleTabs(after: minutes, keepSelected: id == active, protecting: agentTab, pressure: pressure, now: now)
         }
     }
 

@@ -117,7 +117,9 @@ wake a tab 460 ms, 47 MB a second after launch. Runners differ by up to 2× (`ap
 - **Hibernation frees little in the app process**: 152 MB with 20 loaded tabs, 144 MB after 19
   hibernate (`app.memory.20tabs.hibernated`, 3 runs between 141 and 208 MB). Most of a tab's memory
   is in WebKit's content processes, which aren't counted yet, so the real saving is unknown.
-  Hibernating 20 tabs takes about 300 ms on the main thread.
+  Hibernating 20 tabs takes about 300 ms on the main thread. Since the performance audit
+  (`docs/audits/PERFORMANCE_AUDIT.md`) only the tabs about to sleep are asked whether they play sound,
+  and memory pressure and a 30-awake-tab cap also put tabs to sleep.
 - **Cold launch** to the first drawn frame is 1.2 s on CI (`app.launch.toInteractive`, Debug), and the
   first page load 1.7 s, most of it starting WebKit's processes. Budget: 400 ms and 300 ms.
 - **Tab switch and ⌘T open** are about 20 ms on CI, just over one frame. Budget: 16 ms.
