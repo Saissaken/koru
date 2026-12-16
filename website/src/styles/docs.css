@@ -68,3 +68,8 @@ h1#_top { font-size: clamp(2rem, 5vw, 2.75rem); letter-spacing: -0.04em; }
 /* Small screens: the menu button sits flat in the header. */
 button.sl-menu-button { background-color: transparent; color: var(--sl-color-white); box-shadow: none; }
 button.sl-menu-button:hover { background-color: color-mix(in srgb, var(--sl-color-gray-5) 50%, transparent); }
+
+/* The search button's "Ctrl K" hint isn't part of its name ("Search"), which screen readers and
+   voice control expect to match what's on screen. The shortcut is still announced
+   (aria-keyshortcuts) and still works. */
+button[data-open-modal] kbd { display: none; }
