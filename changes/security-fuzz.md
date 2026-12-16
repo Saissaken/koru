@@ -1,4 +1,0 @@
-- Fixed: A download whose name ends in a very long extension no longer closes Koru.
-- Fixed: Downloads with long names are saved, and names like ". .profile" no longer become hidden files.
-- Fixed: Plain HTTP sites at addresses like 127.0.0.1.example.com now show the Not Secure warning.
-- Fixed: Typing "localhost:@example.com" searches for it instead of opening example.com.

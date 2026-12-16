@@ -7,6 +7,15 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 131
+_2026-12-16_
+
+- Improved: Tabs agents opened stop running at full speed in the background once agents stop working, saving battery.
+- Fixed: A download whose name ends in a very long extension no longer closes Koru.
+- Fixed: Downloads with long names are saved, and names like ". .profile" no longer become hidden files.
+- Fixed: Plain HTTP sites at addresses like 127.0.0.1.example.com now show the Not Secure warning.
+- Fixed: Typing "localhost:@example.com" searches for it instead of opening example.com.
+
 ## 129
 _2026-12-16_
 
