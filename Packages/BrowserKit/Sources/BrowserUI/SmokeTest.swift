@@ -478,14 +478,20 @@ enum SmokeTest {
         try await Task.sleep(for: .milliseconds(300))
         let granted = await page.pageValue("return Notification.permission")
         try expect(granted == "granted", "an allowed site sees granted (\(granted ?? "nil"))")
-        let shown = await page.pageValue("""
-            return await new Promise((resolve) => {
-              const n = new Notification('Hello', { body: 'From the smoke test' });
-              n.onshow = () => resolve('shown'); n.onerror = () => resolve('error');
-              setTimeout(() => resolve('timeout'), 5000);
-            })
+        // No timer in the page: a CI window can be throttled, which once delayed a 5 s timeout to 9 s.
+        _ = await page.pageValue("""
+            window.__koruShown = 'pending';
+            const n = new Notification('Hello', { body: 'From the smoke test' });
+            n.onshow = () => { window.__koruShown = 'shown'; }; n.onerror = () => { window.__koruShown = 'error'; };
+            return 'started'
             """)
-        try expect(shown == "shown" && WebNotificationCenter.shared.posted.last?.title == "Hello", "an allowed site shows a notification (\(shown ?? "nil"))")
+        try await waitUntil("an allowed site posts a notification", timeout: .seconds(15)) { WebNotificationCenter.shared.posted.last?.title == "Hello" }
+        var shown: String?
+        for _ in 0..<50 where shown != "shown" {
+            shown = await page.pageValue("return window.__koruShown")
+            if shown != "shown" { try await Task.sleep(for: .milliseconds(200)) }
+        }
+        try expect(shown == "shown", "the page hears onshow (\(shown ?? "nil"))")
 
         try await run(["permission": .string("notifications")])
         try expect(model.sitePermissions.decision(.notifications, for: "example.com") == .deny, "permissions.set without a decision toggles to blocked")
