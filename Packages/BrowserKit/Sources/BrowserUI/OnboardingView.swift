@@ -191,7 +191,7 @@ private struct WelcomePage: View {
                     .font(.system(size: 34, weight: .bold))
                     .opacity(shown ? 1 : 0)
                     .offset(y: shown ? 0 : 8)
-                Text("Unfold the web.")
+                Text("A quiet browser for Mac.")
                     .font(.title2)
                     .foregroundStyle(.secondary)
                     .opacity(unfolded == 1 ? 1 : 0)

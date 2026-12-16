@@ -101,9 +101,14 @@ together.
 
 - **Search by meaning in ⌘T** (approved 2026-12-16, in progress). ⌘T finds pages by what they're
   about, not only their words, from fingerprints made on the Mac by Apple's language models
-  (`search.meaning`, `search.meaningStatus`). Next: tune the thresholds from the `-Benchmark`
-  quality numbers (`app.semantic.*`), then index open tabs that aren't in history. Private
-  windows are never indexed.
+  (`search.meaning`, `search.meaningStatus`). Tuned from the macOS eval: 14 of 25 paraphrased
+  queries found, 0 of 10 unrelated show anything. Next: index open tabs that aren't in history.
+  Private windows are never indexed.
+- **Quiet polish: media keys, Back history, link address.** In review: hold Back or Forward
+  for the tab's history (`page.goToHistory`), the link address at the bottom of the page, and
+  `media.playPause` / `media.showPlaying` on the tab that played last. Left: check on a Mac that
+  WebKit's Now Playing follows the last tab with two tabs playing, and a speaker icon with
+  `tabs.mute` (Basics, below).
 - **Arc gesture parity, the rest** (bugs, from comparing with Arc): drag a tab onto a profile
   icon to move it there (`tabs.moveToProfile`); drag a favorite down into the list to remove it;
   ⌘-click Back or Forward opens it in a new tab and ⌘-click Reload duplicates; middle-click a tab
@@ -191,7 +196,7 @@ together.
   - Press and hold (or right-click) Back or Forward to list that tab's history.
   - Hovering a link shows its address at the bottom of the page, after a short delay, without flicker.
 
-- **Brand, the rest:** website and Homebrew page with the icon and "Unfold the web.", onboarding
+- **Brand, the rest:** website and Homebrew page with the icon and "A quiet browser for Mac.", onboarding
   in the brand colours, a dark-appearance tweak to the icon once it's checked on a real Mac.
 
 ## Later

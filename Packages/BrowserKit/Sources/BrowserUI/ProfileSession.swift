@@ -65,6 +65,8 @@ public final class ProfileSession {
     @ObservationIgnored var routeLink: ((URL, Tab.ID) -> Bool)?
     /// Search by meaning for this profile's pages.
     @ObservationIgnored let semantic: SemanticIndexer
+    /// A tab started or stopped making sound. Set by the model, for the media keys.
+    @ObservationIgnored var onSoundChange: ((Tab.ID, Bool) -> Void)?
 
     init(profileID: Profile.ID, directory: URL, tabs initial: TabList? = nil, library initialLibrary: ProfileLibrary? = nil, isEphemeral: Bool = false) {
         self.profileID = profileID
@@ -100,6 +102,7 @@ public final class ProfileSession {
         }
         PageController.installAgentTools(in: userContentController)
         semantic.history = { [weak self] in self?.history ?? BrowsingHistory() }
+        PageController.installPageSignals(in: userContentController)
     }
 
     func clearConsole(_ id: Tab.ID) { consoleLogs[id] = nil }
@@ -167,6 +170,8 @@ public final class ProfileSession {
         }
         let previous = pageStates[id]
         if previous != state { pageStates[id] = state }
+        let wasPlaying = previous?.isPlayingSound ?? false
+        if state.isPlayingSound != wasPlaying { onSoundChange?(id, state.isPlayingSound) }
         // Progress ticks arrive dozens of times a load. Write the tab list, history and the
         // session only when the address or title changed, so a tick doesn't redraw every
         // sidebar row or save the session again (see docs/audits/PERFORMANCE_AUDIT.md, P2).
@@ -449,12 +454,13 @@ public final class ProfileSession {
         userContentController.addUserScript(ConsoleBridge.userScript)
         for feature in features { await feature.install(in: userContentController) }
         PageController.installAgentTools(in: userContentController)
+        PageController.installPageSignals(in: userContentController)
     }
 
     /// Scripts features installed, not counting Koru's own notifications and console scripts or the one agents' page tools use.
     var installedScriptCount: Int {
         let own: Set<String> = [NotificationBridge.userScript.source, ConsoleBridge.userScript.source]
-        return userContentController.userScripts.filter { !own.contains($0.source) && !PageController.isAgentScript($0) }.count
+        return userContentController.userScripts.filter { !own.contains($0.source) && !PageController.isAgentScript($0) && !PageController.isPageSignalScript($0) }.count
     }
 
     /// Releases every page. Used before the profile's data is deleted.
