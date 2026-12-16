@@ -27,6 +27,9 @@ jobs:
   changes:
     name: Detect Mac changes
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
     outputs:
       mac: ${{ steps.filter.outputs.mac }}
     steps:
