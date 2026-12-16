@@ -1,7 +1,9 @@
-// Serves dist/ under /koru, as GitHub Pages does, for the layout and Lighthouse checks.
+// Serves dist/ under /koru as GitHub Pages does (gzip for text, a 10-minute cache), for the
+// layout and Lighthouse checks. Without compression Lighthouse scores a page slower than visitors see it.
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, join } from 'node:path';
+import { gzipSync } from 'node:zlib';
 
 export const DIST = new URL('../dist/', import.meta.url).pathname;
 export const BASE = '/koru';
@@ -16,8 +18,14 @@ export function serve(port = 0) {
     path = path.slice(BASE.length) || '/';
     if (path.endsWith('/')) path += 'index.html';
     try {
-      const body = await readFile(join(DIST, path));
-      res.writeHead(200, { 'content-type': types[extname(path)] ?? 'application/octet-stream' }).end(body);
+      let body = await readFile(join(DIST, path));
+      const type = types[extname(path)] ?? 'application/octet-stream';
+      const headers = { 'content-type': type, 'cache-control': 'max-age=600' };
+      if (/text|javascript|json|xml|svg/.test(type) && /gzip/.test(req.headers['accept-encoding'] ?? '')) {
+        body = gzipSync(body);
+        headers['content-encoding'] = 'gzip';
+      }
+      res.writeHead(200, headers).end(body);
     } catch {
       res.writeHead(404).end('not found');
     }
