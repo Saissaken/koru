@@ -594,6 +594,21 @@ enum SmokeTest {
         let safari = await userAgent(id)
         try expect(safari.hasSuffix("Version/\(WebEngine.safariVersion) Safari/605.1.15"), "sites see this Mac's Safari: \(safari)")
 
+        // FairPlay (Netflix, Spotify) through EME. Reported, not required: CI Macs are virtual machines.
+        let fairPlay = await withCheckedContinuation { (continuation: CheckedContinuation<String, Never>) in
+            let script = """
+            try {
+              await navigator.requestMediaKeySystemAccess('com.apple.fps', [{ initDataTypes: ['sinf', 'skd'],
+                videoCapabilities: [{ contentType: 'video/mp4; codecs="avc1.42E01E"' }] }]);
+              return 'available';
+            } catch (error) { return 'unavailable: ' + error.name; }
+            """
+            model.page(for: id).webView.callAsyncJavaScript(script, arguments: [:], in: nil, in: .page) { result in
+                continuation.resume(returning: (try? result.get()) as? String ?? "no answer")
+            }
+        }
+        say("  · FairPlay DRM (com.apple.fps): \(fairPlay)")
+
         try await model.run(CommandInvocation(.userAgentSetForSite, ["identity": .string("chrome")]))
         try await waitUntil("presenting as Chrome reloads the page") { model.state(of: id)?.isLoading == false && model.state(of: id)?.title == "Example Domain" }
         try await Task.sleep(for: .milliseconds(500))

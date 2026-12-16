@@ -158,8 +158,9 @@ Every feature is also a set of [commands](COMMANDS.md).
 - When a page can't load, Koru shows a native error page (offline, site not found, can't
   connect, timed out, invalid certificate, redirect loop, an empty error from the server)
   with Try Again. Offline pages retry by themselves when the Mac is back online.
-- A page whose web process crashes reloads by itself; if it crashes 3 times in a minute, Koru
-  stops and says so. Links to other apps (mailto:, zoommtg:...) open those apps.
+- A page whose web process crashes reloads by itself; if it crashes 3 times in 10 minutes, Koru
+  stops and says so. A tab in the background whose process ends goes to sleep instead and reloads
+  when opened, so heavy sites aren't asked for the page again and again. Links to other apps (mailto:, zoommtg:...) open those apps.
 
 ## Privacy and security
 

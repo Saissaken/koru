@@ -16,7 +16,10 @@ Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, lik
   macOS 26 and later → the same number). Before, Koru always said 18.4 and looked outdated.
 - `10_15_7` is frozen by every Mac browser on purpose; it isn't the real macOS version.
 - `navigator.vendor` is "Apple Computer, Inc.", like Safari.
-- DRM (Netflix, Spotify, Apple TV) uses FairPlay and needs Koru to present as Safari.
+- DRM (Netflix, Spotify, Apple TV) uses FairPlay through EME, which WebKit gives every app,
+  not only Safari; Orion, another WebKit browser, plays Netflix the same way. Those sites check
+  the user agent and only offer FairPlay to Safari, so keep them on Safari. The smoke test
+  reports whether `com.apple.fps` is available.
 
 ## Presenting as Chrome or Firefox
 

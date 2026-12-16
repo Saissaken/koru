@@ -78,7 +78,9 @@ public final class ProfileSession {
         pages[id] = page
         page.onStateChange = { [weak self] state in self?.pageDidChange(id, state) }
         page.onDownload = { [weak self] download in self?.onDownload?(download, id) }
+        page.onBackgroundTermination = { [weak self] in self?.discardPage(id) }
         page.onOpenNewPage = { [weak self] newPage, inBackground in
+
             guard let self else { return }
             let tab = Tab()
             adopt(newPage, for: tab.id)

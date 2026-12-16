@@ -24,7 +24,10 @@ public final class PageController: NSObject {
 
     /// Called whenever `state` changes.
     public var onStateChange: ((PageState) -> Void)?
+    /// The web process of a page that isn't on screen ended. The owner puts the tab to sleep.
+    public var onBackgroundTermination: (() -> Void)?
     /// A page asked for a new tab (⌘-click, target=_blank, window.open).
+
     /// The handler must adopt the given controller as a new tab.
     public var onOpenNewPage: ((PageController, _ inBackground: Bool) -> Void)?
     /// The page started a download (a link with `download`, an attachment, a file it can't show).
@@ -435,7 +438,6 @@ extension PageController: WKNavigationDelegate {
             errorNavigation = nil
             return
         }
-        crashes.reset()
         findIcon()
         if let status = mainFrameStatus, status >= 400 { checkForEmptyErrorPage(status: status) }
         mainFrameStatus = nil
@@ -449,9 +451,15 @@ extension PageController: WKNavigationDelegate {
         handleLoadFailure(error, afterCommit: true)
     }
 
-    /// The page's web process ended (a crash, or macOS reclaiming memory). Reloads it quietly,
-    /// unless it keeps crashing: then says so, so a broken page can't loop.
+    /// The page's web process ended (a crash, or macOS reclaiming memory). A tab that isn't on
+    /// screen goes to sleep instead, and reloads when you open it. One on screen reloads quietly,
+    /// unless it keeps crashing: then Koru says so. Reloading without a limit used to hammer
+    /// heavy sites with requests until they rate-limited the browser.
     public func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        if webView.window == nil, let onBackgroundTermination {
+            onBackgroundTermination()
+            return
+        }
         let url = failure?.url ?? webView.url ?? state.url
         if crashes.shouldReload() {
             if failure != nil, let url { load(url) } else { webView.reload() }

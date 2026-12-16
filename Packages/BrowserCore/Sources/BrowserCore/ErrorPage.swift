@@ -84,7 +84,7 @@ public struct CrashPolicy: Sendable, Equatable {
     public var maxReloads: Int
     public private(set) var crashes: [Date] = []
 
-    public init(window: TimeInterval = 60, maxReloads: Int = 2) {
+    public init(window: TimeInterval = 600, maxReloads: Int = 2) {
         self.window = window
         self.maxReloads = maxReloads
     }
