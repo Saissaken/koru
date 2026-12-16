@@ -9,7 +9,7 @@ extension BrowserModel {
     public var sitePermissions: SitePermissionStore { session.permissions }
 
     /// The site of the page on screen, if it's a website.
-    public var currentSite: String? { SitePermissionStore.site(of: tabs.selected?.url) }
+    public var currentPermissionSite: String? { SitePermissionStore.site(of: tabs.selected?.url) }
 
     func runPermissionCommand(_ invocation: CommandInvocation) throws -> CommandResult {
         switch invocation.id {
@@ -39,7 +39,7 @@ extension BrowserModel {
 
     /// ⌘T entries for `permissions.set` on the current site: "Allow Camera on example.com"…
     var permissionChoices: [CommandChoice] {
-        guard let site = currentSite else { return [] }
+        guard let site = currentPermissionSite else { return [] }
         return SitePermission.allCases.map { permission in
             let allow = session.permissions.toggled(permission, for: site) == .allow
             let name = permission.displayName
@@ -71,7 +71,7 @@ extension BrowserModel {
             guard let site = SitePermissionStore.normalize(text) else { throw CommandError.invalidValue("site", text) }
             return site
         }
-        guard let site = currentSite else { throw CommandError.unavailable("Open a website first, or name a site.") }
+        guard let site = currentPermissionSite else { throw CommandError.unavailable("Open a website first, or name a site.") }
         return site
     }
 
