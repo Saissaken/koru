@@ -113,8 +113,7 @@ together.
 
 - **Security audit, what is still open** ([audits/SECURITY_AUDIT.md](audits/SECURITY_AUDIT.md)):
   agents limited to their own tabs, page text marked as untrusted for agents, the Sparkle key
-  in a protected environment, a versioned cask with a checksum, HTTPS-first without silent
-  fallback, private favicons in memory, extension permissions asked at run time.
+  in a protected environment, a versioned cask with a checksum, private favicons in memory, extension permissions asked at run time.
 
 - **Search by meaning in ⌘T** (approved 2026-12-16, in progress). ⌘T finds pages by what they're
   about, not only their words, from fingerprints made on the Mac by Apple's language models
@@ -138,7 +137,7 @@ together.
   the CI Mac. Passkeys wait for the Developer ID.
 
 1. **Basics every browser has**, from the 1.0 audit (FEATURE_GAPS.md):
-   - HTTPS by default: warn before falling back to HTTP (the upgrade itself is done).
+   - HTTPS by default: warn before falling back to HTTP (`site.continueOverHTTP`). Done.
    - Certificate error page with "Visit Anyway" for this site and session (`site.visitAnyway`). Done.
    - Spelling and Grammar items in the Edit menu.
    - VoiceOver and Full Keyboard Access audit of the sidebar and the command bar.

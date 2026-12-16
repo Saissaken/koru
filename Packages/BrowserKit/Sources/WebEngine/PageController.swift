@@ -160,6 +160,17 @@ public final class PageController: NSObject {
         }
     }
 
+    /// `site.continueOverHTTP`: the site has no HTTPS, so its HTTP address loads, and stays HTTP
+    /// for this site until Koru quits. Only from the page that said so.
+    public func continueOverHTTP() throws {
+        guard let failure, failure.kind == .httpsUnavailable, let url = failure.url,
+              url.scheme?.lowercased() == "http", let host = url.host?.lowercased(), !host.isEmpty else {
+            throw CommandError.unavailable("This page isn't asking to continue over HTTP.")
+        }
+        fallbackHosts.insert(host)
+        load(url)
+    }
+
     /// Reloads the page. On an error page, tries the address that failed.
     public func reload() {
         if let failure, let url = failure.url {
@@ -222,10 +233,9 @@ public final class PageController: NSObject {
             let failing = (error.userInfo[NSURLErrorFailingURLErrorKey] as? URL)?.host?.lowercased()
             if error.domain == NSURLErrorDomain, HTTPSUpgrade.fallsBack(afterErrorCode: error.code),
                failing == nil || failing == upgrade.secure.host?.lowercased(),
-               let host = upgrade.original.host?.lowercased() {
-                fallbackHosts.insert(host)
-                koruLoad = upgrade.original
-                webView.load(URLRequest(url: upgrade.original))
+               upgrade.original.host?.isEmpty == false {
+                // No secure connection: ask before loading it over HTTP (`continueOverHTTP`).
+                showError(.httpsUnavailable, for: upgrade.original)
                 return
             }
         }
@@ -277,6 +287,10 @@ public final class PageController: NSObject {
         case .insecureConnection:
             return ErrorPageText(title: String(localized: "This Connection Isn't Private"),
                                  message: String(localized: "The site's certificate isn't valid, so someone could read or change what you send. Koru stopped loading it."),
+                                 retry: retry)
+        case .httpsUnavailable:
+            return ErrorPageText(title: String(localized: "This Site Doesn't Offer a Secure Connection"),
+                                 message: String(localized: "Koru tried HTTPS first, but the site doesn't support it. Over HTTP, anyone on your network could read or change what you see and send."),
                                  retry: retry)
         case .badAddress:
             return ErrorPageText(title: String(localized: "Koru Can't Open This Address"),
@@ -762,11 +776,13 @@ extension PageController: WKNavigationDelegate {
             if navigationAction.navigationType == .linkActivated { askToOpenApp(url) }
             return .cancel
         }
-        // The upgraded address redirected back to HTTP: the site has no working HTTPS, so stop trying it.
+        // The upgraded address redirected back to HTTP: the site has no working HTTPS. Ask first,
+        // as when it can't connect; Continue keeps the site on HTTP (`continueOverHTTP`).
         if let upgrade = pendingUpgrade, url.scheme?.lowercased() == "http",
            let host = url.host?.lowercased(), host == upgrade.original.host?.lowercased() {
-            fallbackHosts.insert(host)
             pendingUpgrade = nil
+            Task { @MainActor [weak self] in self?.showError(.httpsUnavailable, for: url) }
+            return .cancel
         }
         // Loading again as Koru only for Koru's own loads and same-site moves (NavigationReissue).
         let mayReissue = NavigationReissue.allowed(to: url, from: committedURL, startedByKoru: url == koruLoad)
