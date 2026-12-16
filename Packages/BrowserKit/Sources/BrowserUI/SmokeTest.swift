@@ -10,8 +10,10 @@ import WebKit
 /// CI uses it so every change is checked in a running browser, not only compiled.
 @MainActor
 enum SmokeTest {
-    /// Benchmarks use the same throwaway storage, so they start from a first launch too.
-    static var isRequested: Bool { UserDefaults.standard.bool(forKey: "SmokeTest") || PerformanceRun.isRequested }
+    /// Benchmarks, screenshots and the walkthrough use the same throwaway storage, so they start from a first launch too.
+    static var isRequested: Bool {
+        UserDefaults.standard.bool(forKey: "SmokeTest") || PerformanceRun.isRequested || UXScreenshots.isRequested || Walkthrough.isRequested
+    }
 
     static func storageDirectory() -> URL {
         FileManager.default.temporaryDirectory.appendingPathComponent("SmokeTest-\(UUID().uuidString)", isDirectory: true)
@@ -25,6 +27,7 @@ enum SmokeTest {
                 try await checkAgents(model: model, server: agentServer)
                 try await checkAgentProfile(model: model)
                 try checkWhatsNew(model: model)
+                try await checkOnboarding(model: model)
                 try await checkReleaseNotesLook(model: model)
                 try await checkPageTools(model: model)
                 try await checkFindAndPDF(model: model)
@@ -669,6 +672,17 @@ enum SmokeTest {
         try expect(major >= 26, "built with the macOS 26 SDK or later (found \(sdk.isEmpty ? "none" : sdk))")
     }
 
+    /// The welcome tour: a command opens it, Continue walks it, the last page closes it for good.
+    private static func checkOnboarding(model: BrowserModel) async throws {
+        try expect(model.onboarding == nil, "test runs start without the welcome tour")
+        try await model.run(CommandInvocation(.onboardingShow))
+        try expect(model.onboarding == .welcome && model.commandBar == nil, "Welcome to Koru opens the tour on its first page")
+        for _ in model.onboardingSteps.dropLast() { model.moveOnboarding(by: 1) }
+        try expect(model.onboarding == .ready, "Continue walks every page")
+        model.moveOnboarding(by: 1)
+        try expect(model.onboarding == nil && model.settings.hasCompletedOnboarding, "Start Browsing closes the tour for good")
+    }
+
     private static func checkWhatsNew(model: BrowserModel) throws {
         let bundled = BrowserApplication.bundledReleaseNotes
         try expect(bundled.sections.first?.isUnreleased == true, "RELEASE_NOTES.md is in the app")
@@ -1006,8 +1020,25 @@ enum SmokeTest {
         model.select(id)
         try await waitUntil("after waking, Back still works") { model.state(of: id)?.canGoBack == true && model.state(of: id)?.isLoading == false }
         try expect(model.state(of: id)?.url?.query == "second", "it wakes on the page it was on")
+        try await checkHistoryAndLinks(model: model, tab: id)
         model.close(failing)
         model.close(id)
+    }
+
+    /// Holding Back lists the earlier page and jumps to it; pointing at a link reports its address.
+    private static func checkHistoryAndLinks(model: BrowserModel, tab id: Tab.ID) async throws {
+        let history = try await model.run(CommandInvocation(.pageHistory)).text
+        try expect(history.contains("\"offset\" : -1"), "page.history lists the page before")
+        try expect(model.commandEntries.contains { $0.invocation.id == .pageGoToHistory }, "⌘T offers Back to the earlier page")
+        let page = model.page(for: id)
+        var hovered: URL?
+        let previous = page.onLinkHover
+        page.onLinkHover = { hovered = $0 }
+        _ = try await page.webView.evaluateJavaScript("document.querySelector('a').dispatchEvent(new MouseEvent('mouseover', {bubbles: true})); true")
+        try await waitUntil("pointing at a link reports its address") { hovered != nil }
+        page.onLinkHover = previous
+        try await model.run(CommandInvocation(.pageGoToHistory, ["offset": .integer(-1)]))
+        try await waitUntil("page.goToHistory goes back") { model.state(of: id)?.url?.query == nil && model.state(of: id)?.isLoading == false }
     }
 
     static func expect(_ condition: Bool, _ what: String) throws {

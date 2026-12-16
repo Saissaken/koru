@@ -3,6 +3,8 @@
 What Koru does today and how each part works. Planned work is in [BACKLOG.md](BACKLOG.md).
 Every feature is also a set of [commands](COMMANDS.md).
 
+Koru runs on macOS 15.4 or later. Stable builds run on Apple silicon and Intel Macs; nightly builds on Apple silicon only, so they ship faster.
+
 ## Window and sidebar
 
 - The page fills the window as a rounded card. No toolbar and no title bar strip, in a window or
@@ -24,6 +26,17 @@ Every feature is also a set of [commands](COMMANDS.md).
   trackpad taps once when letting go would switch. At the first or last profile it stretches and
   springs back. Vertical scrolling never switches. ⌥⌘→ and ⌥⌘← do the same
   (`profiles.next`, `profiles.previous`). With Reduce Motion it switches without sliding.
+
+## Welcome tour
+
+- A clean install opens a short tour over the window, on glass with a slow wash of Koru's
+  greens: the mark unfolds and "A quiet browser for Mac." appears; when Arc, Chrome or Safari is on the
+  Mac, one click brings its tabs, spaces, history and sign-ins over; a small ⌘T types examples by itself;
+  pick the sidebar's side (it moves behind the card at once); switch the ad blocker, cookie
+  banners and dark pages; what agents can do; pick a search engine, make Koru the default browser, and Start Browsing, which
+  opens ⌘T. Return goes on, Escape skips, pages slide the way you're going.
+- Seen or skipped, it never shows again by itself. `onboarding.show` ("Welcome to Koru" in ⌘T)
+  opens it again. People who used Koru before the tour existed don't get it after updating.
 
 ## Settings
 
@@ -59,6 +72,21 @@ Every feature is also a set of [commands](COMMANDS.md).
 - In the sidebar, the address pill, favorite tiles, the active profile and Restart to Update sit
   on interactive glass; the open favorite is tinted with the accent color. What's New is a glass
   card.
+- Downloads, the command bar, toasts and What's New are glass cards; nearby glass (favorite tiles,
+  the controls at the foot of the sidebar) is grouped in a `GlassEffectContainer`.
+- Motion comes from one place (`BrowserUI/Motion.swift`): short springs (0.2–0.3 s, little
+  bounce). New tabs grow in, closed ones fade out and the rest slide up; the selection glides
+  between tabs, ⌘T results and profiles; ⌘T rises into place and sinks away; cards and bars slide
+  in at the foot of the sidebar; toasts drop in from the top. With Reduce Motion on, everything
+  fades in place and the sidebar appears without sliding.
+- A 2 pt accent line runs along the top of the page while it loads, with or without the sidebar.
+- With no tabs, the page card says "No Open Tabs" with the key for ⌘T and a New Tab button.
+- Accessibility: every icon button has a name; tab rows read their state (loading, asleep, opened
+  by an agent) and have Close Tab and Favorite actions; ⌘T results are buttons and the selected one
+  is read as the arrows move; the hidden sidebar is out of VoiceOver's and Tab's reach; selected
+  rows get an edge with Increase Contrast. Tooltips show the person's own shortcuts.
+- `-UXScreenshots YES` (debug builds) saves every main screen in Light and Dark; CI uploads them as
+  `ux-screenshots`. Findings and their status: [audits/UX_AUDIT.md](audits/UX_AUDIT.md).
 - The app icon is an Icon Composer file (`App/AppIcon.icon`): a fern frond unfolding, which
   macOS renders in Liquid Glass with dark, clear and tinted versions. See [BRAND.md](BRAND.md).
 
@@ -93,13 +121,28 @@ Every feature is also a set of [commands](COMMANDS.md).
   tab not on screen does (still sparing ones playing media). Turning hibernation off turns all of
   this off.
 - ⌘W closes, ⌘⇧T reopens, ⌃Tab and ⌘1–⌘9 switch.
-- Each tab keeps its back and forward history across restarts, naps and ⌘⇧T, in the
-  profile's `TabHistory.json` (WebKit's own saved state, at most 512 KB a tab).
+- Each tab keeps its back and forward history across restarts, naps and ⌘⇧T, in one file a tab
+  in the profile's `TabHistory/` folder (WebKit's own saved state, at most 512 KB a tab). Only
+  tabs whose page changed are written, off the main thread, and a tab's file is read when its
+  page is first shown. An older `TabHistory.json` is moved to the folder once.
 - Links opened from a page (⌘-click or a new window) go right below it, in the order you
   opened them. Close one you went to straight away and you're back on the page that opened it;
   after using another tab, closing picks the tab you used last.
 - ⌘⇧T puts the tab back where it was in the list. ⌘Z does it too (Edit › Undo Close Tab) when
   nothing typed in the page is waiting to be undone, like Safari. Agents' closes aren't undoable.
+- Press and hold Back or Forward, or right-click it, to list the tab's earlier or later pages,
+  nearest first (at most 20, like Safari). ⌘T offers each as "Back to…" or "Forward to…"
+  (`page.goToHistory`); `page.history` lists them as JSON for agents and scripts.
+- Pointing at a link shows its address in a small pill at the bottom of the page, after 0.25 s,
+  so sweeping across a page shows nothing. It follows the pointer from link to link at once and
+  lingers 0.2 s between links, so it never flickers; it moves to the other corner when the pointer
+  is over it and never takes clicks. The site part is shown as is, never decoded, so a link
+  can't pass for another site; `javascript:` links show nothing. Timing: `LinkPreview`.
+- Media keys and Control Center's Now Playing control the media that played last, in any tab
+  (WebKit's own Now Playing, which Koru leaves in charge). Koru follows the same tab
+  (`MediaFocus`): ⌘T "Play or Pause Media" (`media.playPause`) pauses or resumes it and
+  "Go to Tab Playing Sound" (`media.showPlaying`) switches to it, in any profile. Muted videos
+  don't count; agents' tabs never take over.
 
 ## Split view
 

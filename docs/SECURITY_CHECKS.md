@@ -9,7 +9,7 @@ the same way [PERFORMANCE.md](PERFORMANCE.md) keeps the app fast. How to report 
 
 | Check | Tool | Runs | Fails when |
 |---|---|---|---|
-| Secrets in code and history | gitleaks (`.gitleaks.toml`) | every push and PR, daily | a token, key or password is committed, in any commit |
+| Secrets in code and history | gitleaks (`.gitleaks.toml`) | every push and PR, daily | a token, key or password is committed: a PR scans its own commits, main and the daily run all of main's history |
 | Privacy and entitlements | `scripts/privacy-check.py` | every push and PR, daily | see below |
 | Everything in English | `scripts/english-check.py` | every push and PR, daily | a tracked file has Spanish text (Spanish-only letters, punctuation or words); translations belong in String Catalogs |
 | Dependency review | GitHub dependency review | every PR | a dependency added or updated has a known vulnerability (moderate or worse) |

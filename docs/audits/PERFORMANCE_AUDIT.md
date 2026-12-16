@@ -18,7 +18,7 @@ Status: **Fixed** (merged), **In PR** (open, named), **Planned** (next PRs), **O
 |---|---|---|---|---|
 | P1 | Cookie-banner script (860 KB, 776 KB of it rules) parsed in every frame of every page | Scripts | High | In progress (architecture thread) |
 | P2 | Every page progress tick rewrites `tabs`, `pageStates`, history and schedules a save; the whole sidebar and window layout re-run | Main thread, energy | High | In PR (perf audit round 1) |
-| P3 | Session save encodes every tab's back-forward data (up to 512 KB each) on the main thread about 1 s after any change | Main thread, energy | High | Planned |
+| P3 | Session save encodes every tab's back-forward data (up to 512 KB each) on the main thread about 1 s after any change | Main thread, energy | High | Fixed (#76) |
 | P4 | No memory-pressure response and no cap on awake tabs | Memory | High | In PR (perf audit round 1) |
 | P5 | Typing in ⌘T is ~9 ms a keystroke with 500 tabs (budget 4 ms) | Main thread | High | Fixed (#61) |
 | P6 | Sidebar is O(tabs²) per render and not lazy | Main thread, 100+ tabs | High | Planned |
@@ -30,7 +30,7 @@ Status: **Fixed** (merged), **In PR** (open, named), **Planned** (next PRs), **O
 | P12 | Hibernation pass: 60 s timer with no tolerance, one serial IPC per awake tab before choosing | Energy | Medium | In PR (perf audit round 1) |
 | P13 | `AgentStatusBar` `TimelineView` wakes every 2 s for the life of the app | Energy | Medium | In PR (perf audit round 1) |
 | P14 | No occlusion or inactive handling for Koru's own timers and animations | Energy | Medium | Open |
-| P15 | Launch decodes all tab histories and 5,000 history entries synchronously before the first window | Launch | Medium | Planned |
+| P15 | Launch decodes all tab histories and 5,000 history entries synchronously before the first window | Launch | Medium | Partly (#76: tab histories lazy; History.json still read at launch) |
 | P16 | Web content process memory isn't measured, so hibernation's saving is unknown | Measurement | Medium | Planned |
 | P17 | Agent frame script runs in a third content world in every frame, for every user | Scripts | Medium | Open |
 | P18 | Download progress updates the model at KVO rate | Main thread | Med-low | Open |

@@ -97,6 +97,13 @@ extension BrowserModel {
         case .pageZoomIn: try requirePage().zoom(by: 0.1)
         case .pageZoomOut: try requirePage().zoom(by: -0.1)
         case .pageActualSize: try requirePage().resetZoom()
+        case .pageHistory:
+            let page = try invocation.string("id").map { session.page(for: try tabID($0)) } ?? requirePage()
+            return try runHistory(invocation, on: page)
+        case .pageGoToHistory:
+            return try runHistory(invocation, on: requirePage())
+        case .mediaPlayPause, .mediaShowPlaying:
+            return try await runMedia(invocation)
         // Favorites
         case .favoritesToggle:
             _ = try requireSelected()
@@ -199,6 +206,8 @@ extension BrowserModel {
         case .settingsHTTPSUpgrade:
             settings.upgradesToHTTPS = invocation.boolean("enabled") ?? !settings.upgradesToHTTPS
             return CommandResult(settings.upgradesToHTTPS ? "http:// addresses try HTTPS first." : "http:// addresses load as they are.")
+        case .onboardingShow:
+            showOnboarding()
         case .featuresList:
             return try .json(features.map { FeatureInfo(id: $0.id, name: $0.displayName, summary: $0.summary, isEnabled: isEnabled($0)) })
         case .featuresToggle:
@@ -358,6 +367,8 @@ extension BrowserModel {
             downloadChoices(for: descriptor.id)
         case .permissionsSet:
             permissionChoices
+        case .pageGoToHistory:
+            historyChoices
         case .watchRemove:
             watchChoices
         default:

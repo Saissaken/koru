@@ -71,6 +71,8 @@ public final class BrowserModel {
         didSet { if siteRules != oldValue { try? siteRulesStore.save(siteRules) } }
     }
     @ObservationIgnored private let siteRulesStore: JSONFileStore<SiteProfileRules>
+    /// The welcome tour's page while it is open. Nil when it isn't.
+    public internal(set) var onboarding: OnboardingStep?
     /// A short confirmation over the page, like "Link Copied". Nil when none is showing.
     public internal(set) var toast: Toast?
     @ObservationIgnored var toastTask: Task<Void, Never>?
@@ -111,6 +113,10 @@ public final class BrowserModel {
     @ObservationIgnored var privateDownloads: Set<Download.ID> = []
 
     @ObservationIgnored private var sessions: [Profile.ID: ProfileSession] = [:]
+    /// Every profile opened since launch. See BrowserModel+Media.swift.
+    var liveSessions: [ProfileSession] { Array(sessions.values) + [privateSession].compactMap { $0 } }
+    /// The tab the media keys and ⌘T "Play or Pause Media" control.
+    @ObservationIgnored var mediaFocus = MediaFocus()
     /// The private session the window shows instead of the active profile, while browsing privately.
     /// Never in `sessions`, so agents, saving and Profiles.json never reach it. See BrowserModel+Private.swift.
     var privateSession: ProfileSession?
@@ -252,6 +258,7 @@ public final class BrowserModel {
         }
         watchDownloads(of: session)
         connectRouting(session)
+        watchMedia(of: session)
         let enabled = enabledFeatures
         Task { await session.install(enabled) }
         return session
@@ -363,6 +370,7 @@ public final class BrowserModel {
         }
         watchDownloads(of: session)
         connectRouting(session)
+        watchMedia(of: session)
         let enabled = enabledFeatures
         Task { await session.install(enabled) }
         commandBar = nil
@@ -565,8 +573,10 @@ public final class BrowserModel {
 
     // MARK: Persistence
 
+    /// Saves every profile and waits until it's on disk: for quitting, closing the window and restarting.
     public func saveNow() {
-        for session in sessions.values { session.saveNow() }
+        for session in sessions.values { session.saveNow(capturingAll: true) }
+        BackgroundFileWriter.shared.flush()
     }
 }
 
