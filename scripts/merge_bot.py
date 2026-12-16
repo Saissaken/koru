@@ -156,8 +156,16 @@ def build_batch(candidates):
     kept, dropped = [], {}
     # A check main already fails doesn't hold anyone back (a fix-main PR may be the one fixing it).
     failing = gate_checks(core=False)
+    mac_taken = False
     for pr in candidates:
         number = pr["number"]
+        # Two pull requests can each build alone and break the Mac build together (#62 removed an
+        # API that #74 called). This runner can't build the app, so a batch takes one Mac change:
+        # its own macOS build is the build of main plus it. The rest go in the next run.
+        mac = changes_mac(number)
+        if mac and mac_taken:
+            print(f"#{number} waits for the next run: this batch already has a Mac change.")
+            continue
         if git("merge", "--quiet", "--no-edit", pr["head"]["sha"], check=False).returncode != 0:
             git("merge", "--abort", check=False)
             dropped[number] = "it conflicts with main or with an older pull request in this batch"
@@ -168,6 +176,7 @@ def build_batch(candidates):
             dropped[number] = f"{', '.join(sorted(now - failing))} fails on top of main"
             continue
         failing = now
+        mac_taken = mac_taken or mac
         kept.append(pr)
     if kept and any(touches_core(pr["number"]) for pr in kept):
         print("Core tests on the batch:")
