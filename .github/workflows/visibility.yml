@@ -81,7 +81,7 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           RUNS: ${{ inputs.runs || '3' }}
         run: |
-          if [ -n "$ANTHROPIC_API_KEY" ]; then pip install --quiet anthropic; fi
+          if [ -n "$ANTHROPIC_API_KEY" ]; then pip install --quiet --require-hashes -r .github/requirements/anthropic.txt; fi
           mkdir -p metrics/visibility
           python3 scripts/visibility/run.py --runs "$RUNS" --seo /tmp/seo.json \
             --out "metrics/visibility/$(date -u +%F)" --history metrics/visibility/history.jsonl \
