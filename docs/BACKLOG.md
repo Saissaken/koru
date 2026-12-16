@@ -221,10 +221,6 @@ together.
 
 ## Done
 
-- Chrome extensions (`WKWebExtensionController`): install from the Chrome Web Store, a folder,
-  a .zip or a .crx (signatures checked), one controller per profile, popups from ⌘T,
-  Settings › Extensions; `extensions.list`, `extensions.install`, `extensions.remove`,
-  `extensions.toggle`, `extensions.use`, `extensions.options`.
 - Screenshots to the clipboard: ⇧⌘2 picks an area or an element, or takes the full page
   (`screenshot.capture`, `screenshot.copyPage`).
 - On-device AI with Apple Intelligence: Summarize, Translate and Ask About This Page in a glowing
