@@ -26,6 +26,7 @@ No run yet. The first scheduled run fills this in.
 | [Speedometer 3.1](https://browserbench.org/Speedometer3.1/) | How fast web apps respond: adding to-dos, editing text, drawing charts, in React, Vue, Angular, Svelte and plain JS | higher |
 | [JetStream 3](https://browserbench.org/JetStream3.0/) | JavaScript and WebAssembly speed: start-up, throughput and worst cases | higher |
 | [MotionMark 1.3.1](https://browserbench.org/MotionMark1.3.1/) | Graphics: how much drawing a page can do and still keep its frame rate | higher |
+| Launch | From `open` to a small local page loaded, with the profile of an earlier start: the median of 5 (the first start, with a new profile, is kept as `coldMs` in the JSON) | lower |
 | Memory, 40 tabs | Every process the browser started (app, helpers, WebKit or renderer processes), in MB, as Activity Monitor counts memory | lower |
 | Energy impact, idle | Activity Monitor's energy impact for those processes, averaged over 2 minutes with the 40 tabs open and nobody touching them | lower |
 
@@ -43,8 +44,10 @@ No run yet. The first scheduled run fills this in.
    for Chromium and Firefox browsers, the app's data removed for WebKit ones (Koru, Orion,
    DuckDuckGo), Safari's saved windows ignored. Defaults
    stay as shipped, so Koru's ad blocker is on, as it is for everyone who uses it.
-3. **One at a time.** Browsers run one after another, each test on its own, with nothing else open.
-4. **Memory and energy.** The 40 public pages in `scripts/browser-bench/tabs.txt` open one by one,
+3. **One at a time.** Each browser gets its own runner; its tests run one after another, with nothing else open.
+4. **Launch.** The browser starts on a one-line page from the harness, which reports when it has
+   loaded. Once with a new profile, then 5 times with the same one, each from fully quit.
+5. **Memory and energy.** The 40 public pages in `scripts/browser-bench/tabs.txt` open one by one,
    two seconds apart. After a minute, the memory of every process the browser started is read
    with `top` (the same footprint Activity Monitor shows) three times; the median counts. Then
    `top` samples energy impact every 10 seconds for 2 minutes, and `ps` adds up CPU time. The
@@ -93,7 +96,10 @@ Mac laptop, once per release or so:
    YouTube video (pass `--url` for another one) and logs the battery level every minute, then
    prints the percentage used an hour. Keep the video playing in a window of the same size.
 3. Charge back to 100% between browsers, and alternate the order on a second pass.
-4. Add a line under "Battery results" with the Mac, macOS, each browser's version and its % an hour.
+4. Optionally, power in milliwatts: in another Terminal, `sudo powermetrics --samplers tasks
+   --show-process-energy -i 60000 -n 10` while the video plays. CI can't do this: its Macs are
+   virtual and have no power sensors.
+5. Add a line under "Battery results" with the Mac, macOS, each browser's version and its % an hour.
 
 ### Battery results
 

@@ -1,0 +1,1 @@
+- Improved: The weekly benchmarks also time how fast each browser starts.
