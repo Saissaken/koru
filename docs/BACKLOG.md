@@ -9,6 +9,8 @@ adds, because everything must work from the command bar and for agents
 From [ARCHITECTURE_REVIEW.md](ARCHITECTURE_REVIEW.md) (plans in its section 4) and
 [PERFORMANCE.md](PERFORMANCE.md). Big refactors wait until few PRs are open.
 
+- **Hibernation must free memory.** 20 tabs: 196 MB awake, 208 MB after hibernating 19
+  (`app.memory.20tabs.hibernated`). Find what keeps released pages alive; target under 80 MB.
 - **Faster typing in ⌘T.** Cache normalized tab and command text; target 4 ms a keystroke with
   500 tabs (`core.commandBar.keystroke.500tabs`, now about 9 ms).
 - **Command specs (AR-01, AR-02, AR-03).** One spec per command with its own `run`; agent rules
