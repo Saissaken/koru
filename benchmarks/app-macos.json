@@ -59,6 +59,25 @@
       "median": 35.8,
       "unit": "ms"
     },
+    "app.semantic.embedQuery": {
+      "median": 27.5,
+      "unit": "ms"
+    },
+    "app.semantic.falseRelated.contextual": {
+      "median": 0,
+      "tolerance": 1,
+      "unit": "count"
+    },
+    "app.semantic.recallMiss.contextual": {
+      "median": 9,
+      "tolerance": 1.25,
+      "unit": "count"
+    },
+    "app.semantic.shownMiss.contextual": {
+      "median": 11,
+      "tolerance": 1.2,
+      "unit": "count"
+    },
     "app.tab.hibernate.20tabs": {
       "median": 304,
       "tolerance": 4,

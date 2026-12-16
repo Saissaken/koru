@@ -34,10 +34,23 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-      - name: Scan every commit
+      # gitleaks scans every branch by default, so one agent branch's test data failed every PR.
+      # A pull request scans its own commits; main and the daily run scan main's whole history.
+      - name: Scan the commits this change adds (all of main's history on main)
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
+          if [[ -n "$BASE" ]]; then
+            RANGE="$BASE..$HEAD"
+          elif [[ "$GITHUB_REF" == refs/heads/main ]]; then
+            RANGE="HEAD"
+          else
+            RANGE="origin/main..HEAD"
+          fi
+          echo "Scanning $RANGE"
           docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.24.2 \
-            git /repo --config /repo/.gitleaks.toml --redact --verbose --no-banner
+            git /repo --config /repo/.gitleaks.toml --redact --verbose --no-banner --log-opts="$RANGE"
 
   privacy:
     name: Privacy and entitlements

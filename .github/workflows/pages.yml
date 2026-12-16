@@ -5,8 +5,9 @@ name: Pages
 # are generated from the repo on every build, so the site follows main by itself.
 #
 # Pull requests that touch the site or the docs it reads only build it, as a check.
-# The release workflow commits each build's notes with [skip ci], which starts no workflow, so
-# the site is also rebuilt when a release run finishes.
+# The merge bot merges with the workflow token, and pushes made with it start no workflow, so the
+# push trigger only fires for people's own pushes. The site is rebuilt when a release run finishes,
+# whether or not the release succeeded: a failed release must not hold back the website.
 on:
   push:
     branches: [main]
@@ -36,6 +37,8 @@ on:
 permissions:
   contents: read
 
+# One deploy at a time; a newer waiting run replaces an older one, which is fine because every
+# deploy builds the latest main.
 concurrency:
   group: pages-${{ github.event_name == 'pull_request' && github.ref || 'deploy' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -43,7 +46,6 @@ concurrency:
 jobs:
   build:
     name: Build website
-    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -65,6 +67,24 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}  # Reads the latest release without the anonymous rate limit.
         run: npm run build
+      - name: SEO check
+        # Title, description, canonical, social image, structured data, links and sitemap on
+        # every page; fails on any miss. See website/README.md.
+        working-directory: website
+        run: node scripts/seo-check.mjs
+      - name: Journal check
+        # Voice rules, sources on comparison and news posts, and the calendar's format
+        # (website/editorial/).
+        working-directory: website
+        run: node scripts/journal-check.mjs
+      - name: Check the layout on phone, tablet, laptop and desktop
+        working-directory: website
+        run: |
+          npx playwright install --with-deps chromium
+          npm run check:layout
+      - name: Lighthouse (phone and desktop; floors in scripts/lighthouse.mjs)
+        working-directory: website
+        run: npm run check:lighthouse
       - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3
         if: ${{ github.event_name != 'pull_request' }}
         with:
@@ -84,3 +104,10 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          sparse-checkout: website
+      - name: Tell search engines what changed (IndexNow)
+        continue-on-error: true
+        run: node website/scripts/indexnow.mjs

@@ -14,12 +14,21 @@ extension BrowserModel {
         commandHandlers[id] = handler
     }
 
+    /// Forgets agents' tabs that were closed. Writes `agent` only when something changed, since
+    /// every sidebar row reads it and this runs after every command.
+    private func pruneAgentTabs() {
+        guard !agent.tabs.isEmpty || !agent.focusedTabs.isEmpty else { return }
+        var pruned = agent
+        pruned.keep(only: Set(agentSession.tabs.tabs.map(\.id)))
+        if pruned != agent { agent = pruned }
+    }
+
     /// Runs a command. Agents' commands work on their own tabs in the background and never
     /// change what the user sees, unless the user is following them.
     @discardableResult
     public func run(_ invocation: CommandInvocation, from source: CommandSource = .user) async throws -> CommandResult {
         let descriptor = try commands.validate(invocation)
-        defer { agent.keep(only: Set(agentSession.tabs.tabs.map(\.id))) }
+        defer { pruneAgentTabs() }
         if let agentID = source.agentID {
             guard descriptor.availableToAgents else { throw CommandError.unavailable("Only the user can run \(descriptor.id).") }
             guard !agent.isPaused else { throw CommandError.unavailable("The user paused agents. Wait until they resume, then try again.") }
@@ -31,16 +40,43 @@ extension BrowserModel {
         } else if !PrivateBrowsing.allows(descriptor.id, isPrivate: isPrivate) {
             throw CommandError.unavailable(descriptor.id == .privateClose ? PrivateBrowsing.notOpen : PrivateBrowsing.refusal)
         }
-        if let feature = features.first(where: { $0.commandIDs.contains(descriptor.id) }) { return try await feature.run(invocation) }
+        if let feature = features.first(where: { $0.commandIDs.contains(descriptor.id) }) { return try await feature.run(invocation, from: source) }
         if let handler = commandHandlers[descriptor.id] { return try await handler(invocation) }
         return try await runBuiltIn(invocation, from: source)
     }
 
-    /// Runs a command from the command bar or a menu, where errors have nowhere to go but a beep.
-    public func perform(_ invocation: CommandInvocation) {
+    /// Runs a command from the command bar, a menu, a shortcut or a button. Errors show as a toast
+    /// that says what went wrong. `showsResult` also shows a short sentence the command answers with,
+    /// for commands the person picked in ⌘T, where nothing else on screen may change.
+    public func perform(_ invocation: CommandInvocation, showsResult: Bool = false) {
         Task {
-            do { try await run(invocation) } catch { NSSound.beep() }
+            let toastBefore = toast?.id
+            do {
+                let result = try await run(invocation)
+                // A command that showed its own toast, like "Link Copied", already said what it did.
+                guard showsResult, toast?.id == toastBefore, let text = Self.toastText(for: result) else { return }
+                showToast(text)
+            } catch is CancellationError {
+                return
+            } catch {
+                showToast(Self.message(for: error), symbol: "exclamationmark.triangle.fill")
+            }
         }
+    }
+
+    /// A result worth a toast: one short sentence, not data like JSON or a list.
+    private static func toastText(for result: CommandResult) -> String? {
+        let text = result.text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty, text != "Done.", text != "Cancelled.", text.count <= 120,
+              !text.hasPrefix("["), !text.hasPrefix("{"), !text.contains("\n")
+        else { return nil }
+        return text
+    }
+
+    /// What went wrong, in words a person can read.
+    private static func message(for error: any Error) -> String {
+        if let error = error as? CommandError { return error.description }
+        return error.localizedDescription
     }
 
     private func runBuiltIn(_ invocation: CommandInvocation, from source: CommandSource) async throws -> CommandResult {
@@ -87,6 +123,13 @@ extension BrowserModel {
         case .pageZoomIn: try requirePage().zoom(by: 0.1)
         case .pageZoomOut: try requirePage().zoom(by: -0.1)
         case .pageActualSize: try requirePage().resetZoom()
+        case .pageHistory:
+            let page = try invocation.string("id").map { session.page(for: try tabID($0)) } ?? requirePage()
+            return try runHistory(invocation, on: page)
+        case .pageGoToHistory:
+            return try runHistory(invocation, on: requirePage())
+        case .mediaPlayPause, .mediaShowPlaying:
+            return try await runMedia(invocation)
         // Favorites
         case .favoritesToggle:
             _ = try requireSelected()
@@ -161,6 +204,11 @@ extension BrowserModel {
             let position = try position(invocation)
             guard profiles.profiles.indices.contains(position) else { throw CommandError.unavailable("There is no profile \(position + 1).") }
             switchProfile(position: position)
+        case .profilesNext, .profilesPrevious:
+            let step = invocation.id == .profilesNext ? 1 : -1
+            guard switchProfile(step: step) else {
+                throw CommandError.unavailable(step > 0 ? "This is the last profile." : "This is the first profile.")
+            }
         // Sites that always open in a profile
         case .sitesSetProfile, .sitesClearProfile, .sitesList:
             return try runSiteRuleCommand(invocation)
@@ -184,6 +232,8 @@ extension BrowserModel {
         case .settingsHTTPSUpgrade:
             settings.upgradesToHTTPS = invocation.boolean("enabled") ?? !settings.upgradesToHTTPS
             return CommandResult(settings.upgradesToHTTPS ? "http:// addresses try HTTPS first." : "http:// addresses load as they are.")
+        case .onboardingShow:
+            showOnboarding()
         case .featuresList:
             return try .json(features.map { FeatureInfo(id: $0.id, name: $0.displayName, summary: $0.summary, isEnabled: isEnabled($0)) })
         case .featuresToggle:
@@ -256,8 +306,13 @@ extension BrowserModel {
         case .userAgentStatus, .userAgentSet, .userAgentSetForSite:
             return try await runUserAgent(invocation)
         // Downloads
-        case .downloadsShow, .downloadsList, .downloadsStart, .downloadsOpen, .downloadsReveal, .downloadsCancel, .downloadsClear:
+        case .downloadsShow, .downloadsList, .downloadsStart, .downloadsOpen, .downloadsReveal, .downloadsCancel, .downloadsClear,
+             .downloadsResume, .settingsDownloadFolder, .settingsAskWhereToSave:
             return try await runDownloads(invocation)
+        // Screenshots
+        case .screenshotCapture, .screenshotCopyPage:
+            let id = try invocation.string("id").map(tabID) ?? requireSelected()
+            return try await runScreenshot(invocation, in: session, tab: id, canPick: invocation.string("id") == nil)
         // Undo
         case .toastUndo:
             try undoFromToast()
@@ -276,6 +331,15 @@ extension BrowserModel {
             try showCertificate()
         case .siteClearData:
             return CommandResult(try await clearSiteData())
+        // Search by meaning
+        case .searchMeaning, .searchMeaningStatus:
+            return try await runSemanticCommand(invocation)
+        // Ask
+        case .commandBarAsk:
+            return try await ask(invocation.string("text") ?? "")
+        case .settingsNaturalLanguage:
+            settings.naturalLanguageCommands = invocation.boolean("enabled") ?? !settings.naturalLanguageCommands
+            return CommandResult(settings.naturalLanguageCommands ? "⌘T offers to do what a sentence asks." : "Natural-language commands are off.")
         // Import from other browsers
         case .importSources, .importArc, .importChrome, .importSafari:
             return try await runImportCommand(invocation, from: source)
@@ -295,6 +359,9 @@ extension BrowserModel {
         let privateNow = isPrivate
         return commands.entries { [self] descriptor in commandChoices(for: descriptor) }
             .filter { PrivateBrowsing.offers($0.invocation.id, isPrivate: privateNow) }
+            .filter { entry in
+                features.first { $0.commandIDs.contains(entry.invocation.id) }?.showsInCommandBar(entry.invocation.id) ?? true
+            }
     }
 
     /// The choices ⌘T offers for a command's one required argument, like the other profiles.
@@ -339,10 +406,12 @@ extension BrowserModel {
             UpdateChannel.allCases.filter { $0 != settings.updateChannel }.map { channel in
                 CommandChoice(.string(channel.rawValue), title: channel == .nightly ? String(localized: "Nightly") : String(localized: "Stable"))
             }
-        case .downloadsStart, .downloadsOpen, .downloadsReveal, .downloadsCancel:
+        case .downloadsStart, .downloadsOpen, .downloadsReveal, .downloadsCancel, .downloadsResume:
             downloadChoices(for: descriptor.id)
         case .permissionsSet:
             permissionChoices
+        case .pageGoToHistory:
+            historyChoices
         case .watchRemove:
             watchChoices
         default:

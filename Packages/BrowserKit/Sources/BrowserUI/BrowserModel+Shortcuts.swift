@@ -60,6 +60,11 @@ extension BrowserModel {
         return shortcuts.chords(for: entry.invocation).first?.symbols
     }
 
+    /// A command's first key, like ⌘S, for tooltips and hints. Follows the person's own keys.
+    func shortcutSymbols(for id: CommandID) -> String? {
+        shortcuts.chords(for: CommandInvocation(id)).first?.symbols
+    }
+
     /// Every command a person can give keys to, in the order of the command list, for Settings.
     var shortcutRows: [ShortcutRow] {
         var rows: [ShortcutRow] = []

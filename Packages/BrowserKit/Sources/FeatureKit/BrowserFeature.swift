@@ -29,6 +29,12 @@ public protocol BrowserFeature: AnyObject {
     /// Runs one of `commandIDs`. Called even when the feature is off, so status commands can say so.
     func run(_ invocation: CommandInvocation) async throws -> CommandResult
 
+    /// Runs one of `commandIDs` for someone: the user, or an agent working in its own tabs.
+    /// By default the same as `run(_:)`.
+    func run(_ invocation: CommandInvocation, from source: CommandSource) async throws -> CommandResult
+
+    /// Whether ⌘T offers one of `commandIDs` right now. For example, not while the Mac can't run it.
+    func showsInCommandBar(_ id: CommandID) -> Bool
     /// On/off choices shown under the feature in Settings › Features. Each one runs a command.
     var settingsToggles: [FeatureToggle] { get }
 }
@@ -57,6 +63,10 @@ extension BrowserFeature {
     public func run(_ invocation: CommandInvocation) async throws -> CommandResult {
         throw CommandError.unknownCommand(invocation.id)
     }
+    public func run(_ invocation: CommandInvocation, from source: CommandSource) async throws -> CommandResult {
+        try await run(invocation)
+    }
+    public func showsInCommandBar(_ id: CommandID) -> Bool { true }
 }
 
 /// The few things a feature may ask of the browser. Never the UI or its state.
@@ -72,10 +82,67 @@ public protocol FeatureHost: AnyObject {
     func reinstallFeatures()
     /// A folder of the feature's own, created if needed.
     func storageDirectory(featureID: String) -> URL
+
+    /// The readable text of a tab: the user's current tab, or for an agent its own tab.
+    /// `tabID` picks another tab of the same profile.
+    func pageContent(for source: CommandSource, tabID: String?) async throws -> PageContent
+    /// Shows a card over the page of `card.tabID` (the current tab when nil). One card at a time:
+    /// a new one replaces the one shown.
+    func present(_ card: FeatureCard)
+    /// Takes the card away, with its animation.
+    func dismiss(_ card: FeatureCard)
+    /// A short confirmation over the page, like "Copied".
+    func showConfirmation(_ text: String, symbol: String)
     /// Runs a script (a function body) in the main frame of the page the user is looking at, in the
     /// given world, and returns its result as text. nil without a page or when the script fails.
     func runInCurrentPage(_ script: String, in world: WKContentWorld) async -> String?
     /// Runs a script in the main frame of every page that's loaded, in every profile. For choices
     /// that should reach open pages without a reload.
     func runInEveryPage(_ script: String, in world: WKContentWorld)
+    /// Runs a function body (as `callAsyncJavaScript` takes it) in the page the user is looking at,
+    /// in the feature's own content world, and returns its answer when that's a string.
+    /// Throws when no page is open.
+    func evaluateInCurrentPage(_ functionBody: String, in world: WKContentWorld) async throws -> String?
+    /// Shows a small number next to the address of the tab showing `webView`; nil removes it.
+    /// The browser clears it when the feature is turned off.
+    func setBadge(_ badge: PageBadge?, featureID: String, for webView: WKWebView)
+    /// The badge the feature set on the page the user is looking at.
+    func pageBadge(featureID: String) -> PageBadge?
+}
+
+/// A quiet number a feature shows by a page's address, like the requests it blocked there.
+public struct PageBadge: Equatable, Sendable {
+    /// An SF Symbol name.
+    public var symbol: String
+    public var count: Int
+    /// What the number means, for the tooltip and VoiceOver.
+    public var help: String
+
+    public init(symbol: String, count: Int, help: String) {
+        self.symbol = symbol
+        self.count = count
+        self.help = help
+    }
+}
+
+/// A tab's text, for features that read pages.
+public struct PageContent: Sendable, Equatable {
+    public var tabID: UUID
+    public var title: String
+    public var url: URL?
+    /// The page's main text: its article or main element when it has one, else the whole body.
+    public var text: String
+    /// The text the user selected, if any.
+    public var selection: String
+    /// The page's declared language, like `en` or `pt-BR`, when it has one.
+    public var language: String?
+
+    public init(tabID: UUID, title: String, url: URL?, text: String, selection: String = "", language: String? = nil) {
+        self.tabID = tabID
+        self.title = title
+        self.url = url
+        self.text = text
+        self.selection = selection
+        self.language = language
+    }
 }

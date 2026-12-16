@@ -9,6 +9,8 @@ struct TabRow: View {
     let isSelected: Bool
     let isFavorite: Bool
     var isAgentTab = false
+    /// Shared by the rows so the selection slides from the old tab to the new one.
+    var selection: Namespace.ID?
     var isPrivate = false
     let select: () -> Void
     let close: () -> Void
@@ -17,8 +19,8 @@ struct TabRow: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            icon.frame(width: 16, height: 16)
-            Text(tab.displayTitle.isEmpty ? String(localized: "New Tab") : tab.displayTitle)
+            icon.frame(width: 16, height: 16).motion(Motion.quick, value: state?.isLoading == true)
+            Text(title)
                 .lineLimit(1)
                 .truncationMode(.tail)
                 // Sleeping tabs (no live page) are a little quieter.
@@ -29,6 +31,8 @@ struct TabRow: View {
                     .font(.system(size: 10))
                     .foregroundStyle(.secondary)
                     .help("Opened by an agent")
+                    .accessibilityHidden(true)
+                    .transition(.opacity)
             }
             if hovering || isSelected {
                 Button(action: close) {
@@ -40,19 +44,18 @@ struct TabRow: View {
                 .buttonStyle(.plain)
                 .foregroundStyle(.secondary)
                 .help("Close Tab")
+                .accessibilityLabel("Close Tab")
+                .transition(.opacity.combined(with: .scale(scale: 0.6)))
             }
         }
         .font(.system(size: 13))
         .padding(.horizontal, 8)
         .frame(height: 32)
-        .background(
-            RoundedRectangle(cornerRadius: 8, style: .continuous)
-                .fill(isSelected ? AnyShapeStyle(.background.opacity(0.85)) : AnyShapeStyle(.primary.opacity(hovering ? 0.06 : 0)))
-                .shadow(color: .black.opacity(isSelected ? 0.08 : 0), radius: 1, y: 0.5)
-        )
+        .background { highlight }
         .contentShape(Rectangle())
         .onTapGesture(perform: select)
         .onHover { hovering = $0 }
+        .motion(Motion.quick, value: hovering)
         .contextMenu {
             Button("Copy Link") {
                 guard let url = tab.url else { return }
@@ -65,15 +68,40 @@ struct TabRow: View {
             Divider()
             Button("Close Tab", action: close)
         }
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(title)
+        .accessibilityValue(accessibilityState)
+        .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
+        .accessibilityAction(.default, select)
+        .accessibilityAction(named: Text("Close Tab"), close)
+        .accessibilityAction(named: isFavorite ? Text("Remove from Favorites") : Text("Add to Favorites"), toggleFavorite)
+    }
+
+    private var title: String { tab.displayTitle.isEmpty ? String(localized: "New Tab") : tab.displayTitle }
+
+    /// The selected tab's fill moves between rows instead of jumping, like a segmented control.
+    @ViewBuilder private var highlight: some View {
+        if isSelected, let selection {
+            RowHighlight(isSelected: true).matchedGeometryEffect(id: "selectedTab", in: selection)
+        } else {
+            RowHighlight(isSelected: isSelected, hovering: hovering)
+        }
+    }
+
+    /// What the eye sees but VoiceOver wouldn't: loading, asleep, opened by an agent.
+    private var accessibilityState: String {
+        var parts: [String] = []
+        if state?.isLoading == true { parts.append(String(localized: "Loading")) }
+        if state == nil { parts.append(String(localized: "Asleep")) }
+        if isAgentTab { parts.append(String(localized: "Opened by an agent")) }
+        return parts.joined(separator: ", ")
     }
 
     @ViewBuilder private var icon: some View {
         if state?.isLoading == true {
-            ProgressView().controlSize(.mini)
+            ProgressView().controlSize(.mini).transition(.opacity)
         } else {
-            FaviconView(url: tab.url, size: 16, keepsOnDisk: !isPrivate)
+            FaviconView(url: tab.url, size: 16, keepsOnDisk: !isPrivate).transition(.opacity)
         }
     }
 }
