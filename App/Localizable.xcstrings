@@ -231,6 +231,16 @@
         }
       }
     },
+    "%@ at %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ at %2$@."
+          }
+        }
+      }
+    },
     "%@ blocked" : {
       "localizations" : {
         "de" : {
@@ -539,6 +549,16 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "%1$@ wants to open a link in %2$@."
+          }
+        }
+      }
+    },
+    "%@ · %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ · %2$@"
           }
         }
       }
@@ -3063,6 +3083,9 @@
         }
       }
     },
+    "Allow “%@” to download several files?" : {
+
+    },
     "Allow “%@” to send you notifications?" : {
       "localizations" : {
         "de" : {
@@ -3699,6 +3722,12 @@
           }
         }
       }
+    },
+    "An embedded page" : {
+
+    },
+    "Another page wrote this one, so Koru can't tell who made it. Don't enter passwords or card numbers here." : {
+
     },
     "Answer Copied" : {
 
@@ -8124,6 +8153,9 @@
     "Close Downloads" : {
 
     },
+    "Close Other Tabs" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
     "Close Private Window" : {
       "comment" : "A command's name in menus and the command bar.",
       "localizations" : {
@@ -8340,6 +8372,12 @@
     "Close Tab (%@)" : {
 
     },
+    "Close Tabs" : {
+
+    },
+    "Close Tabs Below" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
     "Close Window" : {
       "localizations" : {
         "de" : {
@@ -8481,6 +8519,9 @@
       }
     },
     "Closed %lld Tabs" : {
+
+    },
+    "Closed %lld tabs." : {
 
     },
     "Closed 1 Tab" : {
@@ -9625,6 +9666,12 @@
         }
       }
     },
+    "Crash" : {
+
+    },
+    "Crash Reports" : {
+
+    },
     "Crash reports" : {
 
     },
@@ -10053,6 +10100,9 @@
         }
       }
     },
+    "Delete" : {
+
+    },
     "Delete %@" : {
 
     },
@@ -10125,6 +10175,9 @@
           }
         }
       }
+    },
+    "Delete All Crash Reports…" : {
+
     },
     "Delete Crash Reports" : {
       "comment" : "A command's name in menus and the command bar.",
@@ -10266,6 +10319,9 @@
           }
         }
       }
+    },
+    "Delete every crash report on this Mac?" : {
+
     },
     "Deleted profile" : {
       "localizations" : {
@@ -10759,6 +10815,9 @@
         }
       }
     },
+    "Don't show more dialogs from this page" : {
+
+    },
     "Done" : {
 
     },
@@ -10991,6 +11050,9 @@
     },
     "Drag over an area or click an element. Esc cancels." : {
 
+    },
+    "Duplicate Tab" : {
+      "comment" : "A command's name in menus and the command bar."
     },
     "Each profile has its own sign-ins, cookies and tabs. Switch with ⌃1, ⌃2…" : {
       "localizations" : {
@@ -12867,6 +12929,9 @@
     "Go to Tab Playing Sound" : {
       "comment" : "A command's name in menus and the command bar."
     },
+    "Hang" : {
+
+    },
     "Help" : {
       "localizations" : {
         "de" : {
@@ -14733,6 +14798,9 @@
           }
         }
       }
+    },
+    "Kept only on this Mac, without page addresses, titles or content. Share opens a new GitHub issue with the report filled in: read it, then submit it yourself if you want. Nothing is sent by itself." : {
+
     },
     "Keyboard Shortcuts" : {
       "comment" : "A command's name in menus and the command bar.",
@@ -17718,6 +17786,15 @@
         }
       }
     },
+    "Mute Tab" : {
+
+    },
+    "Mute or Unmute Tab" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Muted" : {
+
+    },
     "Name" : {
       "localizations" : {
         "de" : {
@@ -18587,6 +18664,9 @@
 
     },
     "No Open Tabs" : {
+
+    },
+    "No crash or hang reports." : {
 
     },
     "No downloads yet" : {
@@ -19818,6 +19898,9 @@
     "Open github.com" : {
 
     },
+    "Open in Split View" : {
+
+    },
     "Open “%@”?" : {
 
     },
@@ -19890,6 +19973,9 @@
           }
         }
       }
+    },
+    "Opens a new GitHub issue with this report, for you to read and submit" : {
+
     },
     "Other" : {
       "localizations" : {
@@ -20187,6 +20273,9 @@
           }
         }
       }
+    },
+    "Page without an address" : {
+
     },
     "Password" : {
       "localizations" : {
@@ -20762,6 +20851,9 @@
     },
     "Play or Pause Media" : {
       "comment" : "A command's name in menus and the command bar."
+    },
+    "Playing sound" : {
+
     },
     "Playing." : {
 
@@ -21421,6 +21513,9 @@
           }
         }
       }
+    },
+    "Privacy" : {
+
     },
     "Private" : {
       "localizations" : {
@@ -25153,6 +25248,9 @@
         }
       }
     },
+    "See the crash reports kept on this Mac, and share one if you want to." : {
+
+    },
     "Select All" : {
       "localizations" : {
         "de" : {
@@ -25718,6 +25816,9 @@
           }
         }
       }
+    },
+    "Share…" : {
+
     },
     "Short summary, like “Videos stutter on YouTube”" : {
       "localizations" : {
@@ -29441,6 +29542,12 @@
         }
       }
     },
+    "Tab muted." : {
+
+    },
+    "Tab unmuted." : {
+
+    },
     "Tabs" : {
       "localizations" : {
         "de" : {
@@ -30289,6 +30396,9 @@
           }
         }
       }
+    },
+    "The page started another download by itself. Allow it only if you expect several files from this site." : {
+
     },
     "The price is now %@." : {
       "localizations" : {
@@ -32448,6 +32558,9 @@
           }
         }
       }
+    },
+    "Unmute Tab" : {
+
     },
     "Update" : {
 
@@ -35228,6 +35341,19 @@
         }
       }
     },
+    "Zoom %@ to %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Zoom %1$@ to %2$@"
+          }
+        }
+      }
+    },
+    "Zoom %@." : {
+
+    },
     "Zoom In" : {
       "comment" : "A command's name in menus and the command bar.",
       "localizations" : {
@@ -35369,6 +35495,9 @@
           }
         }
       }
+    },
+    "Zoom for This Site" : {
+      "comment" : "A command's name in menus and the command bar."
     },
     "and %lld more" : {
 

@@ -49,6 +49,13 @@ public final class ProfileSession {
         didSet { if permissions != oldValue, !isEphemeral { try? permissionsStore.save(permissions) } }
     }
     @ObservationIgnored private let permissionsStore: JSONFileStore<SitePermissionStore>
+    /// How big each site of this profile shows. A private window remembers it until it closes.
+    public private(set) var zooms: SiteZoomStore {
+        didSet { if zooms != oldValue, !isEphemeral { try? zoomStore.save(zooms) } }
+    }
+    @ObservationIgnored private let zoomStore: JSONFileStore<SiteZoomStore>
+    /// Tabs you muted, while the app runs, so a tab that sleeps and wakes up stays quiet.
+    @ObservationIgnored private var mutedTabs: Set<Tab.ID> = []
     /// Choices made in a prompt without "Remember", kept until the app quits so a page can't ask again and again.
     @ObservationIgnored private var unsavedDenials: Set<String> = []
     /// Gives pages `Notification`; see WebNotifications.swift.
@@ -75,6 +82,8 @@ public final class ProfileSession {
     @ObservationIgnored let semantic: SemanticIndexer
     /// A tab started or stopped making sound. Set by the model, for the media keys.
     @ObservationIgnored var onSoundChange: ((Tab.ID, Bool) -> Void)?
+    /// A secondary button of an error page was clicked (Go Back, Search). Set by the model, which runs its command.
+    @ObservationIgnored var onErrorAction: ((ErrorPageAction, Tab.ID) -> Void)?
 
     init(profileID: Profile.ID, directory: URL, tabs initial: TabList? = nil, library initialLibrary: ProfileLibrary? = nil, isEphemeral: Bool = false) {
         self.profileID = profileID
@@ -86,18 +95,21 @@ public final class ProfileSession {
         historyStore = JSONFileStore(url: directory.appendingPathComponent("History.json"), prettyPrinted: false)
         semantic = SemanticIndexer(directory: directory, isPrivate: isEphemeral)
         permissionsStore = JSONFileStore(url: directory.appendingPathComponent("Permissions.json"))
+        zoomStore = JSONFileStore(url: directory.appendingPathComponent("Zoom.json"))
         if isEphemeral {
             history = BrowsingHistory()
             dataStore = WKWebsiteDataStore.nonPersistent()
             tabs = initial ?? TabList()
             library = initialLibrary ?? ProfileLibrary()
             permissions = SitePermissionStore()
+            zooms = SiteZoomStore()
         } else {
             history = historyStore.load() ?? BrowsingHistory()
             dataStore = WKWebsiteDataStore(forIdentifier: profileID)
             tabs = initial ?? sessionStore.load() ?? TabList()
             library = initialLibrary ?? libraryStore.load() ?? ProfileLibrary()
             permissions = permissionsStore.load() ?? SitePermissionStore()
+            zooms = zoomStore.load() ?? SiteZoomStore()
             if initial != nil { scheduleSave() }
             if let initialLibrary { try? libraryStore.save(initialLibrary) }
         }
@@ -111,6 +123,7 @@ public final class ProfileSession {
         PageController.installAgentTools(in: userContentController)
         semantic.history = { [weak self] in self?.history ?? BrowsingHistory() }
         PageController.installPageSignals(in: userContentController)
+        PageController.installErrorActions(in: userContentController)
     }
 
     func clearConsole(_ id: Tab.ID) { consoleLogs[id] = nil }
@@ -128,6 +141,8 @@ public final class ProfileSession {
         let page = PageController(configuration: configuration)
         adopt(page, for: id)
         let url = tabs.tab(id)?.url
+        if mutedTabs.contains(id) { page.setMuted(true) }
+        page.zoom = zooms.zoom(for: SitePermissionStore.site(of: url))
         if let snapshot = sessionStorageSnapshots.removeValue(forKey: id) {
             let expiry = Date().addingTimeInterval(SessionStorageSnapshot.restoreWindow)
             userContentController.addUserScript(WKUserScript(source: snapshot.restoreScript(expiresAt: expiry), injectionTime: .atDocumentStart, forMainFrameOnly: true, in: .defaultClient))
@@ -160,6 +175,7 @@ public final class ProfileSession {
             semantic.pageLoaded(page)
         }
         page.onClose = { [weak self] in self?.close(id) }
+        page.onErrorAction = { [weak self] action in self?.onErrorAction?(action, id) }
         page.onOpenNewPage = { [weak self] newPage, inBackground in
 
             guard let self else { return }
@@ -185,6 +201,11 @@ public final class ProfileSession {
         }
         let previous = pageStates[id]
         if previous != state { pageStates[id] = state }
+        // A new site opens at the zoom it was left at.
+        let site = SitePermissionStore.site(of: state.url)
+        if site != SitePermissionStore.site(of: previous?.url), let page = pages[id] {
+            page.zoom = zooms.zoom(for: site)
+        }
         let wasPlaying = previous?.isPlayingSound ?? false
         if state.isPlayingSound != wasPlaying { onSoundChange?(id, state.isPlayingSound) }
         // Progress ticks arrive dozens of times a load. Write the tab list, history and the
@@ -223,6 +244,31 @@ public final class ProfileSession {
             guard let host = page.webView.url?.host?.lowercased(), matches(host) else { continue }
             page.webView.reload()
         }
+    }
+
+    // MARK: Mute and zoom
+
+    func isMuted(_ id: Tab.ID) -> Bool { mutedTabs.contains(id) }
+
+    /// Mutes or unmutes a tab, awake or asleep. False when this Mac's WebKit can't.
+    func setMuted(_ muted: Bool, tab id: Tab.ID) -> Bool {
+        guard PageController.canMute else { return false }
+        if muted { mutedTabs.insert(id) } else { mutedTabs.remove(id) }
+        pages[id]?.setMuted(muted)
+        return true
+    }
+
+    /// Sets a tab's zoom and remembers it for its site, so every tab of the site follows.
+    /// A page without a site, like a file, changes alone.
+    func setZoom(_ zoom: Double, in id: Tab.ID) {
+        let page = page(for: id)
+        guard let site = SitePermissionStore.site(of: page.state.url) else {
+            page.zoom = zoom
+            return
+        }
+        zooms.set(zoom, for: site)
+        let level = zooms.zoom(for: site)
+        for open in pages.values where SitePermissionStore.site(of: open.state.url) == site { open.zoom = level }
     }
 
     // MARK: History
@@ -485,6 +531,7 @@ public final class ProfileSession {
         for feature in features { feature.install(in: userContentController) }
         PageController.installAgentTools(in: userContentController)
         PageController.installPageSignals(in: userContentController)
+        PageController.installErrorActions(in: userContentController)
     }
 
     /// Scripts features installed, not counting Koru's own notifications and console scripts or the one agents' page tools use.

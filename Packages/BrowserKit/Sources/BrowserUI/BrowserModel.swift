@@ -294,6 +294,7 @@ public final class BrowserModel {
         }
         watchDownloads(of: session)
         connectRouting(session)
+        connectErrorPages(session)
         connectFeatures(session)
         session.semantic.isEnabled = { [weak self] in self?.settings.searchesByMeaning ?? false }
         session.semantic.start()
@@ -409,6 +410,7 @@ public final class BrowserModel {
         }
         watchDownloads(of: session)
         connectRouting(session)
+        connectErrorPages(session)
         connectFeatures(session)
         watchMedia(of: session)
         let enabled = enabledFeatures

@@ -40,6 +40,19 @@ import Testing
         #expect(!settings.isDark(host: "a.com", macIsDark: true, pageIsLight: true))
     }
 
+    @Test func darkReaderIsOnlyNeededWhenAPageCanBeDark() {
+        var settings = DarkPagesSettings()
+        #expect(settings.needsScript(macIsDark: true))
+        #expect(!settings.needsScript(macIsDark: false))
+        settings.setMode(.light, for: "example.com")
+        #expect(!settings.needsScript(macIsDark: false))
+        settings.setMode(.dark, for: "example.org")
+        #expect(settings.needsScript(macIsDark: false))
+        settings.setMode(nil, for: "example.org")
+        settings.autoDarken = false
+        #expect(!settings.needsScript(macIsDark: true))
+    }
+
     @Test func settingsSurviveAndDefaultToAuto() throws {
         var settings = DarkPagesSettings(autoDarken: false)
         settings.setMode(.light, for: "b.com")

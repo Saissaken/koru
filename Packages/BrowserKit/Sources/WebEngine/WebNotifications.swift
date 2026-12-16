@@ -57,7 +57,7 @@ public final class NotificationBridge: NSObject, WKScriptMessageHandlerWithReply
         // Any script can post here, so the page-side secure-context check doesn't count: an HTTP
         // page that a network attacker rewrote must not ask or notify as the site.
         guard PageBridge.isSecureContext(scheme: origin.protocol, host: origin.host),
-              let site = SitePermissionStore.site(host: origin.host, port: origin.port, scheme: origin.protocol) else {
+              let site = SitePermissionStore.requestingSite(host: origin.host, port: origin.port, scheme: origin.protocol) else {
             if type == "show" { return (false, nil) }
             return ("denied", nil)
         }

@@ -7,3 +7,5 @@
   itself: if the service fails or takes more than 5 seconds, the site keeps the globe.
 - The disk cache keeps those pixels, not the site's file; icons cached by an older Koru are
   fetched again once.
+- Icons load only from public addresses: a page can't point its icon at your router or a server on
+  this Mac, unless the page is on that same server itself. Redirects are checked the same way.
