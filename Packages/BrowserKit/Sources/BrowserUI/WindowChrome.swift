@@ -1,0 +1,21 @@
+import CoreGraphics
+import Observation
+
+/// Where the window buttons are, so the sidebar's top row lines up with them, the way Arc does.
+/// The window controller measures; the sidebar reads.
+@MainActor
+@Observable
+final class WindowChrome {
+    /// Distance from the top of the window to the middle of the window buttons.
+    var buttonsMidY: CGFloat = 14
+    /// Right edge of the zoom button, measured from the sidebar's left edge.
+    var buttonsTrailing: CGFloat = 70
+    var isFullScreen = false
+    /// The hidden sidebar is showing over the page because the pointer reached the window's edge.
+    var isSidebarPeeking = false
+
+    /// The sidebar's top row: as tall as needed to center its buttons on the window buttons.
+    var topRowHeight: CGFloat { isFullScreen ? 32 : max(28, buttonsMidY * 2) }
+    /// Room the top row leaves on its left for the window buttons. None in full screen, where they're hidden.
+    var topRowLeadingInset: CGFloat { isFullScreen ? 4 : buttonsTrailing + 4 }
+}

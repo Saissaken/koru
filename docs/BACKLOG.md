@@ -15,18 +15,18 @@ together.
 | 2 | ⌘T finds any page from history without retyping it | Command bar | Done |
 | 3 | Updates download and install by themselves; never a dialog, never a restart on their own; "Restart to Update" in the sidebar | Updates | Done |
 | 4 | What's New appears in the sidebar, not over the page; the sidebar is how Koru talks to you | Updates | Done |
-| 5 | No title bar: traffic lights on the same row as sidebar toggle, back, forward, reload, like Arc; the page uses all the height | Window | Planned |
-| 6 | No black band at the top in full screen | Window | Planned |
-| 7 | A visible button to show and hide the sidebar; with it hidden, the traffic lights hide too and come back on hover at the edge (as in Arc) | Window | Planned |
-| 8 | Dragging inside the sidebar never moves the window (only its empty top strip does) | Window | Planned |
+| 5 | No title bar: traffic lights on the same row as sidebar toggle, back, forward, reload, like Arc; the page uses all the height | Window | Done |
+| 6 | No black band at the top in full screen | Window | Done |
+| 7 | A visible button to show and hide the sidebar; with it hidden, the traffic lights hide too and come back on hover at the edge (as in Arc) | Window | Done |
+| 8 | Dragging inside the sidebar never moves the window (only its empty top strip does) | Window | Done |
 | 9 | Reorder tabs by dragging | Drag and drop | Planned |
 | 10 | Reorder favorites by dragging | Drag and drop | Planned |
 | 11 | Reorder profiles by dragging | Drag and drop | Planned |
 | 12 | Haptic feedback on the trackpad while dragging and when items snap into place | Drag and drop | Planned |
-| 13 | New-tab button above the tab list, always visible while the list scrolls | Sidebar | Planned |
+| 13 | New-tab button above the tab list, always visible while the list scrolls | Sidebar | Done |
 | 14 | Clicking a favorite goes to its tab; it never adds a duplicate tab | Sidebar | Planned |
-| 15 | Confirm ⌘Q when tabs are open, with a setting to turn it off | Safety | Planned |
-| 16 | Setting to turn off swipe back and forward | Safety | Planned |
+| 15 | Confirm ⌘Q when tabs are open, with a setting to turn it off | Safety | Done |
+| 16 | Setting to turn off swipe back and forward | Safety | Done |
 | 17 | Back and forward history of each tab survives a restart | Web compatibility | Planned |
 | 18 | A current user agent: Safari's current version, not the one WebKit reports (sites called Koru "Safari 18.4, outdated") | Web compatibility | Planned |
 | 19 | Present as another browser (latest Chrome, Firefox, Edge, Safari), generated automatically, for everything or per site; `site.userAgent` | Web compatibility | Planned |
@@ -58,13 +58,14 @@ together.
 - Sites that always open in a given profile.
 - Cookie banner rejection, reader mode, per-site settings.
 - Ad blocker: count of blocked requests per page (needs a WebKit callback, or a script that counts).
-- Show the sidebar by pushing the pointer to the edge.
 - Downloads panel.
 - Trusted (native) input events for page tools, for sites that check `isTrusted`.
 - ⌘T **Copy Screenshot of Page** for users, built on `page.screenshot`.
 
 ## Done
 
+- Window without a title bar: window buttons in the sidebar's top row on either side, New Tab
+  above the tab list, ⌘Q asks first (`settings.confirmQuit`), swipe setting (`settings.swipeNavigation`), hidden sidebar shows when the pointer reaches the edge.
 - History per profile, in ⌘T, `history.search`, `history.clear`.
 - Every action is a command, in ⌘T ([COMMANDS.md](COMMANDS.md)).
 - MCP server, `koru` command line, Connect Claude / Claude Code / Codex, background agent

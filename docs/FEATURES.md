@@ -5,10 +5,19 @@ Every feature is also a set of [commands](COMMANDS.md).
 
 ## Window and sidebar
 
-- The page fills the window as a rounded card. No toolbar.
-- The sidebar holds back/forward/reload, the address, favorites, tabs and the profile switcher.
+- The page fills the window as a rounded card. No toolbar and no title bar strip, in a window or
+  in full screen.
+- The sidebar's top row sits beside the window buttons, like Arc: sidebar toggle on the left;
+  back, forward and reload on the right. With the sidebar on the right, the window buttons move
+  into it. Only that row drags the window; dragging elsewhere in the sidebar doesn't.
+- Below it: the address, favorites, **New Tab** (always visible, above the list), the tabs and the
+  profile switcher.
 - ⌘S shows or hides it (`sidebar.toggle`). Settings › Appearance puts it on the left or right
-  (`sidebar.switchSide`). With the sidebar hidden on the left, the window buttons hide too.
+  (`sidebar.switchSide`). With the sidebar hidden, the window buttons hide too; push the pointer
+  to that edge and the sidebar, with the buttons, floats over the page until you move away.
+- ⌘Q asks before quitting, with "Don't ask again" (Settings › General, `settings.confirmQuit`).
+  Quitting from the Dock, at logout or for an update doesn't ask.
+- Two-finger swipe goes back and forward; Settings › General turns it off (`settings.swipeNavigation`).
 
 ## Settings
 

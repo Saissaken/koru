@@ -18,7 +18,7 @@ enum MainMenu {
             item("Hide Others", #selector(NSApplication.hideOtherApplications(_:)), "h", [.command, .option]),
             item("Show All", #selector(NSApplication.unhideAllApplications(_:))),
             .separator(),
-            item("Quit \(appName)", #selector(NSApplication.terminate(_:)), "q"),
+            item("Quit \(appName)", #selector(BrowserApplication.quitAfterAsking(_:)), "q"),
         ]))
         main.addItem(submenu("File", [
             item("New Tab", #selector(BrowserWindowController.newTab(_:)), "t"),

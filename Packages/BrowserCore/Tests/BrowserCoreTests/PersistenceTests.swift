@@ -38,5 +38,16 @@ import Testing
         #expect(settings.isSidebarVisible)
         #expect(settings.searchEngine == .google)
         #expect(settings.updateChannel == .stable)
+        #expect(settings.confirmsQuit)
+        #expect(settings.swipesBetweenPages)
+    }
+
+    @Test func quitAndSwipeSettingsRoundTrip() throws {
+        var settings = BrowserSettings()
+        settings.confirmsQuit = false
+        settings.swipesBetweenPages = false
+        let decoded = try JSONDecoder().decode(BrowserSettings.self, from: JSONEncoder().encode(settings))
+        #expect(!decoded.confirmsQuit)
+        #expect(!decoded.swipesBetweenPages)
     }
 }
