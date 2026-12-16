@@ -64,7 +64,7 @@ extension BrowserModel {
         case .tabsMove:
             let id = try tabID(invocation.string("id"))
             moveTab(id, to: try index(invocation, count: tabs.tabs.count))
-            return try .json(tabInfos)
+            return try .json(tabInfos(of: session))
         case .tabsCopyLink:
             guard let url = tabs.selected?.url else { throw CommandError.unavailable("No page is open.") }
             NSPasteboard.general.clearContents()
@@ -137,7 +137,7 @@ extension BrowserModel {
                 $0.id.uuidString == key || $0.name.localizedCaseInsensitiveCompare(key) == .orderedSame
             }) else { throw CommandError.invalidValue("profile", key) }
             moveProfile(profile.id, to: try index(invocation, count: profiles.profiles.count))
-            return try .json(profiles.profiles.map { ProfileInfo(profile: $0, isActive: $0.id == profiles.activeID) })
+            return try .json(profiles.profiles.map { profileInfo($0) })
         case .profilesNew:
             addProfile()
             if let name = invocation.string("name"), !name.isEmpty {
@@ -272,7 +272,7 @@ extension BrowserModel {
     }
 
     /// A 0-based position for the move commands, refused when it's outside the list.
-    private func index(_ invocation: CommandInvocation, count: Int) throws -> Int {
+    func index(_ invocation: CommandInvocation, count: Int) throws -> Int {
         let index = invocation.integer("index") ?? -1
         guard (0..<count).contains(index) else { throw CommandError.invalidValue("index (0 to \(count - 1))", String(index)) }
         return index
