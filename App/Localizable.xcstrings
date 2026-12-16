@@ -17732,6 +17732,12 @@
         }
       }
     },
+    "Move Folder to Folder" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Move Out of Folder" : {
+
+    },
     "Move Profile" : {
       "comment" : "A command's name in menus and the command bar.",
       "localizations" : {
@@ -18343,6 +18349,9 @@
     },
     "New Folder" : {
       "comment" : "A command's name in menus and the command bar."
+    },
+    "New Folder Inside" : {
+
     },
     "New Folder with Tab" : {
 
