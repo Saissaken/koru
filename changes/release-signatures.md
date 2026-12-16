@@ -1,1 +1,0 @@
-- New: Every download comes with a Sigstore signature, so you can check it was built by Koru's release workflow (see SECURITY.md).
