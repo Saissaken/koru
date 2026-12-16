@@ -7,6 +7,7 @@ make its own. Usage: audio.py cues.json out.wav
 cues.json: {"duration": 62.0, "bloom": [0.4, 58.0], "whoosh": [4.1, 9.6], "tick": [4.6, 10.1],
             "beat_from": 4.0, "end": 58.0}
 - bloom: a deep swell under the logo; whoosh: a transition; tick: a title appearing
+- keys: [start, end] spans of typing on screen, filled with soft key clicks
 - beat_from: the soft pulse starts here; end: the music resolves and fades out after this
 """
 import json
@@ -115,6 +116,17 @@ def tick():
     return np.repeat((tone * 0.25)[:, None], 2, axis=1)
 
 
+def key_click():
+    """A soft laptop key: a short noise burst with a low body, a little different each time."""
+    n = int(0.06 * RATE)
+    t = np.arange(n) / RATE
+    body = np.sin(2 * np.pi * RNG.uniform(180, 240) * t) * np.exp(-t * 90)
+    click = RNG.standard_normal(n) * np.exp(-t * 400)
+    sound = (0.6 * body + 0.35 * click) * envelope(n, 0.0005, 0.01) * RNG.uniform(0.7, 1.0)
+    pan = RNG.uniform(-0.25, 0.25)
+    return np.stack([sound * (1 - pan), sound * (1 + pan)], axis=1) * 0.22
+
+
 def bloom():
     n = int(3.2 * RATE)
     t = np.arange(n) / RATE
@@ -187,6 +199,11 @@ def main():
         add(effects, at - 0.55, whoosh() * 0.55)
     for at in cues.get("tick", []):
         add(effects, at, tick())
+    for begin, end in cues.get("keys", []):
+        at = begin
+        while at < end:
+            add(effects, at, key_click())
+            at += RNG.uniform(0.06, 0.12)
     mix += reverb(effects, seconds=1.6, mix=0.2)
     # Gentle limiter: soft clip, then normalize to -1 dBFS.
     mix = np.tanh(mix * 1.2)

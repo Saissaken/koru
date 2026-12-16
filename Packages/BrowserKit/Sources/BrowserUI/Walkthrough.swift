@@ -12,7 +12,9 @@ import Foundation
 /// when any scene failed.
 ///
 /// Each scene prints `WALKTHROUGH-SCENE <unix time> | <title> | <detail>`. The workflow turns those
-/// lines into titles and chapters on the video.
+/// lines into titles and chapters on the video. `WALKTHROUGH-HERO <unix time> <focus>` marks the
+/// moment a scene shows its feature and where it is on the window, and `WALKTHROUGH-KEYS <start>
+/// <end>` a burst of typing: the promo cut starts its shot there, zooms in and adds key sounds.
 @MainActor
 enum Walkthrough {
     static var isRequested: Bool { UserDefaults.standard.bool(forKey: "Walkthrough") }
@@ -55,12 +57,15 @@ enum Walkthrough {
         Scene(title: "Start with ⌘T", detail: "One bar for addresses, searches, tabs and commands") { model in
             try SmokeTest.expect(model.commandBar != nil, "first launch opens the command bar")
             try await pause(1.5)
-            try await typeInCommandBar(model, "wikipedia.org")
-            try await waitForPage(model, titled: "Wikipedia")
+            hero(.commandBar)
+            try await typeInCommandBar(model, "en.wikipedia.org/wiki/Koru")
+            try await waitForPage(model, titled: "Koru")
+            hero(.page)
             try await scroll(model)
         },
         Scene(title: "Search as you type", detail: "Your search engine, without leaving the keyboard") { model in
             model.newTab()
+            hero(.commandBar)
             try await typeInCommandBar(model, "how do web browsers work")
             try await waitForLoad(model)
             try await pause(2)
@@ -68,6 +73,7 @@ enum Walkthrough {
         Scene(title: "Tabs in the sidebar", detail: "Vertical tabs that stay out of the way") { model in
             try await open(model, "https://www.apple.com/macos/")
             try await open(model, "https://github.com/Saissaken/koru")
+            hero(.sidebar)
             for _ in 0..<3 {
                 try await model.run(CommandInvocation(.tabsPrevious))
                 try await pause(1.2)
@@ -77,7 +83,9 @@ enum Walkthrough {
         },
         Scene(title: "Split view", detail: "Two tabs side by side") { model in
             try await model.run(CommandInvocation(.splitOpen))
-            try await pause(3)
+            try await pause(0.4)
+            hero(.window)
+            try await pause(2.6)
             try await model.run(CommandInvocation(.splitSwap))
             try await pause(2)
             try await model.run(CommandInvocation(.splitClose))
@@ -85,16 +93,19 @@ enum Walkthrough {
         },
         Scene(title: "Everything is a command", detail: "Type what you want: every action is in ⌘T") { model in
             model.newTab()
+            hero(.commandBar)
             try await typeInCommandBar(model, "dark pages", submit: false)
             try await pause(2.5)
             model.dismissCommandBar()
             try await model.run(CommandInvocation(.darkPagesToggleForSite))
+            hero(.page)
             try await pause(3)
             try await model.run(CommandInvocation(.darkPagesToggleForSite))
             try await pause(1.5)
         },
         Scene(title: "Find, zoom and favorites", detail: "The basics, all from the keyboard") { model in
             try await model.run(CommandInvocation(.pageFindText, ["text": .string("browser")]))
+            hero(.page)
             try await pause(2.5)
             hideFindBar()
             try await model.run(CommandInvocation(.pageZoomIn))
@@ -108,11 +119,14 @@ enum Walkthrough {
         Scene(title: "Know who you're talking to", detail: "The lock shows the connection and the certificate") { model in
             try await model.run(CommandInvocation(.siteInfo))
             try SmokeTest.expect(model.isSiteInfoShown, "site info shows its popover")
-            try await pause(3.5)
+            try await pause(0.5)
+            hero(.address)
+            try await pause(3)
             model.isSiteInfoShown = false
         },
         Scene(title: "Private by default", detail: "Ads, trackers and cookie banners blocked") { model in
             try await open(model, "https://www.theverge.com")
+            hero(.page)
             try await scroll(model)
             let status = try await model.run(CommandInvocation(.adblockStatus)).text
             SmokeTest.say("    ad blocker: \(status.prefix(200))")
@@ -121,6 +135,8 @@ enum Walkthrough {
             try await model.run(CommandInvocation(.privateOpen))
             try await pause(1.5)
             try await typeInCommandBar(model, "duckduckgo.com")
+            try await waitForLoad(model)
+            hero(.window)
             try await pause(3)
             try await model.run(CommandInvocation(.privateClose))
             try await pause(1)
@@ -129,6 +145,7 @@ enum Walkthrough {
             try await model.run(CommandInvocation(.profilesNew, ["name": .string("Work")]))
             try await pause(1.5)
             try await open(model, "https://news.ycombinator.com")
+            hero(.sidebar)
             try await pause(2)
             try await model.run(CommandInvocation(.profilesSwitchPosition, ["position": .integer(1)]))
             try await pause(2)
@@ -138,6 +155,7 @@ enum Walkthrough {
             try await model.run(CommandInvocation(.tabsOpen, ["text": .string("https://en.wikipedia.org/wiki/Special:Search"), "newTab": .boolean(true)]), from: agent)
             try await model.run(CommandInvocation(.agentsFollow))
             try await pause(2.5)
+            hero(.page)
             try await model.run(CommandInvocation(.pageType, ["text": .string("Koru"), "selector": .string("input[name=search]")]), from: agent)
             try await pause(1.5)
             try await model.run(CommandInvocation(.pagePress, ["key": .string("Enter")]), from: agent)
@@ -150,11 +168,14 @@ enum Walkthrough {
         Scene(title: "Downloads", detail: "Progress in the sidebar and the Dock") { model in
             try await model.run(CommandInvocation(.downloadsStart, ["url": .string("https://www.w3.org/WAI/WCAG21/working-examples/pdf-table/table.pdf")]))
             try await model.run(CommandInvocation(.downloadsShow))
-            try await pause(3)
+            try await pause(0.5)
+            hero(.sidebar)
+            try await pause(2.5)
             model.showDownloads(false)
         },
         Scene(title: "Make it yours", detail: "Settings, shortcuts and the sidebar on either side") { model in
             try await model.run(CommandInvocation(.sidebarSwitchSide))
+            hero(.window)
             try await pause(2)
             try await model.run(CommandInvocation(.sidebarSwitchSide))
             try await pause(1)
@@ -166,13 +187,24 @@ enum Walkthrough {
         },
         Scene(title: "What's new", detail: "Every update tells you what changed") { model in
             try await model.run(CommandInvocation(.appWhatsNew))
-            try await pause(4)
+            try await pause(0.5)
+            hero(.window)
+            try await pause(3.5)
             model.dismissWhatsNew()
             try await pause(1)
         },
     ]
 
     // MARK: Helpers
+
+    /// Where on the window a scene's feature shows, for the promo cut to zoom in on.
+    enum Focus: String {
+        case window, page, commandBar, sidebar, address
+    }
+
+    static func hero(_ focus: Focus) {
+        SmokeTest.say("WALKTHROUGH-HERO \(Date().timeIntervalSince1970) \(focus.rawValue)")
+    }
 
     static func pause(_ seconds: Double) async throws {
         try await Task.sleep(for: .milliseconds(Int(seconds * 1000)))
@@ -184,10 +216,14 @@ enum Walkthrough {
         if model.commandBar == nil { model.newTab() }
         try await pause(0.6)
         let field = NSApp.windows.lazy.compactMap { $0.firstResponder as? NSTextView }.first
+        // ⌘T may bring back what was typed a minute ago: type over it.
+        field?.selectAll(nil)
+        let start = Date().timeIntervalSince1970
         for character in text {
-            field?.insertText(String(character), replacementRange: NSRange(location: NSNotFound, length: 0))
+            field?.insertText(String(character), replacementRange: field?.selectedRange() ?? NSRange(location: NSNotFound, length: 0))
             try await pause(Double.random(in: 0.05...0.11))
         }
+        SmokeTest.say("WALKTHROUGH-KEYS \(start) \(Date().timeIntervalSince1970)")
         try await pause(0.8)
         guard submit else { return }
         guard let first = model.suggestions(for: text).first else { return try SmokeTest.expect(false, "suggestions for \(text)") }
@@ -241,8 +277,12 @@ enum Walkthrough {
         NSApp.sendAction(#selector(NSResponder.performTextFinderAction(_:)), to: nil, from: item)
     }
 
+    /// Settings is the only other titled window the tour opens; its title is the pane's name.
     static func closeSettings() {
-        NSApp.windows.first { $0.isVisible && !($0.windowController is BrowserWindowController) && $0.title.localizedCaseInsensitiveContains("settings") }?.close()
+        for window in NSApp.windows where window.isVisible && window.styleMask.contains(.titled)
+            && !(window.windowController is BrowserWindowController) {
+            window.close()
+        }
     }
 }
 #endif

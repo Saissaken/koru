@@ -6,7 +6,8 @@ The app prints `WALKTHROUGH-SCENE <unix time> | <title> | <detail>` as each scen
 
 - titles.ass: a lower-third title for each scene (burned in by ffmpeg's subtitles filter)
 - chapters.txt: ffmpeg metadata, so players list the scenes as chapters
-- chapters.json: the same scenes and where the window is on screen, for editing the video later
+- chapters.json: the same scenes, their hero moments, the typing and where the window is on
+  screen, for editing the video later
 - trim.txt: where to cut the recording ("start duration", seconds)
 
 Usage: titles.py walkthrough.log <recording start, unix time> <output folder>
@@ -48,7 +49,7 @@ def escape(text):
 
 
 def parse(lines):
-    scenes, end, screen = [], None, {}
+    scenes, end, screen, keys = [], None, {}, []
     for line in lines:
         line = line.strip()
         if line.startswith("WALKTHROUGH-SCREEN "):
@@ -59,22 +60,32 @@ def parse(lines):
         elif line.startswith("WALKTHROUGH-SCENE "):
             when, title, detail = (line[len("WALKTHROUGH-SCENE "):].split(" | ", 2) + ["", ""])[:3]
             scenes.append({"at": float(when), "title": title.strip(), "detail": detail.strip()})
+        elif line.startswith("WALKTHROUGH-HERO ") and scenes:
+            parts = line.split()
+            scenes[-1].setdefault("heroes", []).append({"at": float(parts[1]), "focus": parts[2] if len(parts) > 2 else "window"})
+        elif line.startswith("WALKTHROUGH-KEYS "):
+            parts = line.split()
+            keys.append([float(parts[1]), float(parts[2])])
         elif line.startswith("WALKTHROUGH-END "):
             end = float(line.split()[1])
-    return scenes, end, screen
+    return scenes, end, screen, keys
 
 
 def main():
     log, started, folder = sys.argv[1], float(sys.argv[2]), sys.argv[3]
     with open(log, encoding="utf-8", errors="replace") as handle:
-        scenes, end, screen = parse(handle)
+        scenes, end, screen, keys = parse(handle)
     if not scenes:
         sys.exit("No WALKTHROUGH-SCENE lines in the log: the app didn't start the tour.")
     end = end or scenes[-1]["at"] + 10
     start = max(0.0, scenes[0]["at"] - started - LEAD_IN)
     duration = end - started + TAIL - start
+    def at(moment):
+        return round(moment - started - start, 2)
+
     for scene in scenes:
-        scene["time"] = round(scene["at"] - started - start, 2)
+        scene["time"] = at(scene["at"])
+        scene["heroes"] = [{"time": at(h["at"]), "focus": h["focus"]} for h in scene.get("heroes", [])]
     os.makedirs(folder, exist_ok=True)
 
     events = []
@@ -96,7 +107,8 @@ def main():
             handle.write(f"\n[CHAPTER]\nTIMEBASE=1/1000\nSTART={int(scene['time'] * 1000)}\nEND={int(stop * 1000)}\ntitle={title}\n")
 
     with open(os.path.join(folder, "chapters.json"), "w", encoding="utf-8") as handle:
-        summary = dict(screen, duration=round(duration, 2), scenes=[{k: s[k] for k in ("time", "title", "detail")} for s in scenes])
+        summary = dict(screen, duration=round(duration, 2), keys=[[at(a), at(b)] for a, b in keys],
+                       scenes=[{k: s[k] for k in ("time", "title", "detail", "heroes")} for s in scenes])
         json.dump(summary, handle, indent=2, ensure_ascii=False)
 
     with open(os.path.join(folder, "trim.txt"), "w", encoding="utf-8") as handle:

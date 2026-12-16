@@ -1,6 +1,7 @@
 import AdBlock
 import CookieBanners
 import DarkPages
+import Extensions
 import FeatureKit
 import Reader
 import PageAssistant
@@ -10,6 +11,7 @@ import PageAssistant
 let features: [any BrowserFeature] = [
     DarkPagesFeature(),
     AdBlockFeature(),
+    ExtensionsFeature(),
     ReaderFeature(),
     CookieBannersFeature(),
     PageAssistantFeature(),
