@@ -85,6 +85,13 @@ extension BrowserModel {
                 throw CommandError.invalidValue("favorite id", id ?? "")
             }
             openFavorite(favorite)
+        // History
+        case .historySearch:
+            let limit = min(max(invocation.integer("limit") ?? 20, 1), 100)
+            return try .json(session.history.search(invocation.string("query") ?? "", limit: limit))
+        case .historyClear:
+            session.clearHistory()
+            return CommandResult(String(localized: "History cleared."))
         // Window
         case .sidebarToggle:
             settings.isSidebarVisible.toggle()

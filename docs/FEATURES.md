@@ -23,7 +23,14 @@ Every feature is also a set of [commands](COMMANDS.md).
 - ⌘T opens it for a new tab, ⌘L for the current one (prefilled with the address).
 - It opens addresses, searches the web, switches to open tabs and runs every command.
 - No blank tab is created until you pick something.
+- It also finds pages you visited before (history), leaving out the ones already open.
 - Ranking: [COMMANDS.md › Command bar](COMMANDS.md#command-bar-t).
+
+## History
+
+- Each profile keeps the pages it visited (web pages only) in `History.json`, on this Mac only.
+- Up to 5,000 pages, most recent first; a reload within 30 seconds isn't another visit.
+- ⌘T "Clear History" forgets them. Agents can search history (`history.search`) but not clear it.
 
 ## Tabs and hibernation
 
@@ -118,10 +125,13 @@ Every feature is also a set of [commands](COMMANDS.md).
 
 ## Updates
 
-- Sparkle checks every hour and installs in the background. Updates are verified with an
+- Sparkle checks every hour and downloads in the background. Updates are verified with an
   EdDSA signature.
-- After an update, a small "What's New in Koru" card shows the new lines from
-  `RELEASE_NOTES.md` for 20 seconds, with a link to the release. ⌘T "What's New" shows it again.
+- A downloaded update installs when you quit. Koru never restarts on its own and shows no
+  dialog: a quiet "Restart to Update" line appears above the profiles (⌘T "Restart to Update").
+- After an update, a small "What's New in Koru" card at the bottom of the sidebar shows the
+  new lines from `RELEASE_NOTES.md` until you close it, with a link to the release. The
+  sidebar is where Koru tells you things; nothing covers the page. ⌘T "What's New" shows it again.
   The same lines are the body of each GitHub release.
 - Settings › Updates chooses **Stable** (tagged releases) or **Nightly** (every change on main).
 - Without an Apple Developer ID the app is signed ad-hoc; the release re-signs Sparkle the same

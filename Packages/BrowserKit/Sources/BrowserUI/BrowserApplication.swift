@@ -73,7 +73,10 @@ public final class BrowserApplication: NSObject, NSApplicationDelegate {
     }
 
     private func startUpdater(model: BrowserModel) {
-        updater = Updater { [weak model] in model?.settings.updateChannel ?? .stable }
+        updater = Updater(channel: { [weak model] in model?.settings.updateChannel ?? .stable }) { [weak model] version, restart in
+            model?.updateReady = version
+            model?.restartToUpdate = restart
+        }
         lastChannel = model.settings.updateChannel
         observeChannel(model: model)
     }
@@ -128,6 +131,12 @@ public final class BrowserApplication: NSObject, NSApplicationDelegate {
         model.handle(.updatesCheck) { [weak self] _ in
             guard let updater = self?.updater else { throw CommandError.unavailable("Updates aren't available in this build.") }
             updater.checkForUpdates()
+            return CommandResult()
+        }
+        model.handle(.updatesRestart) { [weak model] _ in
+            guard let model, let restart = model.restartToUpdate else { throw CommandError.unavailable("No update is ready yet.") }
+            model.saveNow()
+            restart()
             return CommandResult()
         }
     }
