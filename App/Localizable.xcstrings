@@ -4482,6 +4482,9 @@
         }
       }
     },
+    "Autoplay" : {
+
+    },
     "Back" : {
       "comment" : "A command's name in menus and the command bar.",
       "localizations" : {
@@ -20900,6 +20903,9 @@
     "Playing." : {
 
     },
+    "Pop-ups" : {
+
+    },
     "Present As" : {
       "comment" : "A command's name in menus and the command bar.",
       "localizations" : {
@@ -24522,6 +24528,9 @@
           }
         }
       }
+    },
+    "Screen Sharing" : {
+
     },
     "Screenshot Copied" : {
 
