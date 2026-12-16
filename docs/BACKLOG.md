@@ -191,7 +191,7 @@ together.
   - Press and hold (or right-click) Back or Forward to list that tab's history.
   - Hovering a link shows its address at the bottom of the page, after a short delay, without flicker.
 
-- **Brand, the rest:** website and Homebrew page with the icon and "Unfold the web.", onboarding
+- **Brand, the rest:** website and Homebrew page with the icon and "A quiet browser for Mac.", onboarding
   in the brand colours, a dark-appearance tweak to the icon once it's checked on a real Mac.
 
 ## Later

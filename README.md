@@ -2,7 +2,7 @@
 
 # Koru
 
-**Unfold the web.** A fast, light, minimal browser for Mac. Native Swift on the WebKit that ships with macOS.
+**A quiet browser for Mac.** Fast, light and minimal. Native Swift on the WebKit that ships with macOS.
 
 > Early work in progress.
 
