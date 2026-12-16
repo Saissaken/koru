@@ -1,5 +1,6 @@
 import BrowserCore
 import Foundation
+import SwiftUI
 import WebKit
 
 /// An optional piece of the browser. Features plug into pages through the profile's
@@ -29,12 +30,27 @@ public protocol BrowserFeature: AnyObject {
     /// Runs one of `commandIDs`. Called even when the feature is off, so status commands can say so.
     func run(_ invocation: CommandInvocation) async throws -> CommandResult
 
+    /// The ⌘T entries of one of `commandIDs` that takes a choice, like one entry per installed extension.
+    func commandChoices(for id: CommandID) -> [CommandChoice]
+
+    /// Adjusts each new page's configuration in a profile before its web view is made. Called only while the feature is on.
+    func configure(_ configuration: WKWebViewConfiguration, profileID: Profile.ID)
+
+    /// A profile's pages changed: a tab opened, closed, was selected, loaded, woke up or went to sleep.
+    /// Coalesced, so it comes at most once per turn of the run loop. See `FeatureHost.pages(in:)`.
+    func pagesDidChange(in profileID: Profile.ID)
+
+    /// The Settings pane this feature fills, if any, and what it shows there.
+    var settingsPane: SettingsPane? { get }
+    func settingsView() -> AnyView
+
     /// Runs one of `commandIDs` for someone: the user, or an agent working in its own tabs.
     /// By default the same as `run(_:)`.
     func run(_ invocation: CommandInvocation, from source: CommandSource) async throws -> CommandResult
 
     /// Whether ⌘T offers one of `commandIDs` right now. For example, not while the Mac can't run it.
     func showsInCommandBar(_ id: CommandID) -> Bool
+
     /// On/off choices shown under the feature in Settings › Features. Each one runs a command.
     var settingsToggles: [FeatureToggle] { get }
 }
@@ -67,6 +83,31 @@ extension BrowserFeature {
         try await run(invocation)
     }
     public func showsInCommandBar(_ id: CommandID) -> Bool { true }
+    public func commandChoices(for id: CommandID) -> [CommandChoice] { [] }
+    public func configure(_ configuration: WKWebViewConfiguration, profileID: Profile.ID) {}
+    public func pagesDidChange(in profileID: Profile.ID) {}
+    public var settingsPane: SettingsPane? { nil }
+    public func settingsView() -> AnyView { AnyView(EmptyView()) }
+}
+
+/// A tab as features see it. Only a tab that's awake has a web view.
+@MainActor
+public struct FeaturePage {
+    public var id: UUID
+    public var url: URL?
+    public var title: String
+    public var isSelected: Bool
+    public var isLoading: Bool
+    public var webView: WKWebView?
+
+    public init(id: UUID, url: URL?, title: String, isSelected: Bool, isLoading: Bool, webView: WKWebView?) {
+        self.id = id
+        self.url = url
+        self.title = title
+        self.isSelected = isSelected
+        self.isLoading = isLoading
+        self.webView = webView
+    }
 }
 
 /// The few things a feature may ask of the browser. Never the UI or its state.
@@ -93,6 +134,20 @@ public protocol FeatureHost: AnyObject {
     func dismiss(_ card: FeatureCard)
     /// A short confirmation over the page, like "Copied".
     func showConfirmation(_ text: String, symbol: String)
+    /// The profile on screen.
+    var activeProfileID: Profile.ID { get }
+    /// The tabs of a profile, in sidebar order. Empty for a profile that hasn't been opened since launch.
+    func pages(in profileID: Profile.ID) -> [FeaturePage]
+    /// Opens an address in a new tab of a profile and returns the tab. Shown only when `selected`.
+    @discardableResult
+    func openTab(_ url: URL, in profileID: Profile.ID, selected: Bool) -> FeaturePage?
+    /// Shows a tab, switching to its profile if needed.
+    func selectTab(_ id: UUID)
+    func closeTab(_ id: UUID)
+    /// Loads an address in a tab, waking it if it sleeps.
+    func load(_ url: URL, inTab id: UUID)
+    /// The tab's web view, waking the tab if it sleeps.
+    func wake(_ id: UUID) -> WKWebView?
     /// Runs a script (a function body) in the main frame of the page the user is looking at, in the
     /// given world, and returns its result as text. nil without a page or when the script fails.
     func runInCurrentPage(_ script: String, in world: WKContentWorld) async -> String?
