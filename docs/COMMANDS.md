@@ -445,6 +445,7 @@ the docs test read both.
 | `page.findPrevious` | | Previous match of the find bar (⌘⇧G) |
 | `page.print` | | Prints the current page (⌘P, you only) |
 | `page.share` | | The share menu for the page's address: Mail, Messages, AirDrop, Notes… (File › Share…, you only) |
+| `page.hideElement` | `selector?` | Hides a banner, popup or box on the current site from now on; without a selector you click it on the page, ↑ picks the box around it, Esc cancels (View › Hide an Element…, you only) |
 | `page.savePDF` | `path?`, `id?` | Saves the page as a PDF; without a path, a save panel. Agents write inside Downloads only, and never replace a file |
 | `private.open` | | ⌘⇧N: the window turns private; nothing is saved and agents can't see it (you only) |
 | `private.close` | | Leaves private browsing and discards its tabs, cookies and site data (you only) |

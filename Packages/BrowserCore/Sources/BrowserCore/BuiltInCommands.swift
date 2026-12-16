@@ -216,6 +216,10 @@ extension CommandID {
     // WebRTC IP protection
     public static let webRTCAllowForSite: CommandID = "webRTC.allowForSite"
     public static let webRTCStatus: CommandID = "webRTC.status"
+    // Hide an element
+    public static let pageHideElement: CommandID = "page.hideElement"
+    public static let siteHiddenElements: CommandID = "site.hiddenElements"
+    public static let siteUnhideAll: CommandID = "site.unhideAll"
     // Cookie banners
     public static let cookieBannersToggleForSite: CommandID = "cookieBanners.toggleForSite"
     public static let cookieBannersStatus: CommandID = "cookieBanners.status"
@@ -921,6 +925,22 @@ extension CommandCatalog {
         .init(.webRTCStatus, title: "WebRTC Protection Status",
               summary: "Whether WebRTC IP protection is on, on the current site and overall, with the allowed sites.",
               keywords: ["webrtc", "ip", "vpn"], symbol: "network.badge.shield.half.filled", showsInCommandBar: false),
+        // Hide an element
+        .init(.pageHideElement, title: "Hide an Element…",
+              summary: "Hides a banner, popup or box on the current site, from now on. Without a selector, lets you click it on the page: ↑ picks the box around it, Esc cancels.",
+              keywords: ["hide", "remove", "element", "banner", "popup", "pop-up", "overlay", "annoyance", "zap", "block", "box", "newsletter"],
+              arguments: [.init("selector", required: false, summary: "A CSS selector to hide. Default: click the element on the page.")],
+              symbol: "eye.slash", availableToAgents: false),
+        .init(.siteHiddenElements, title: "Hidden Elements on This Site",
+              summary: "The CSS selectors hidden on a site with Hide an Element, oldest first. Default: the current site.",
+              keywords: ["hide", "hidden", "elements"],
+              arguments: [.init("site", required: false, summary: "A site like example.com. Default: the current page's site.")],
+              symbol: "eye.slash", showsInCommandBar: false),
+        .init(.siteUnhideAll, title: "Show Hidden Elements",
+              summary: "Shows everything hidden on a site with Hide an Element again. Default: the current site.",
+              keywords: ["unhide", "show", "hidden", "elements", "undo", "restore", "reset"],
+              arguments: [.init("site", required: false, summary: "A site like example.com. Default: the current page's site.")],
+              symbol: "eye", availableToAgents: false),
         // Cookie banners
         .init(.cookieBannersToggleForSite, title: "Reject or Allow Cookie Banners on This Site",
               summary: "Turns cookie banner rejection off or on for a site. Default: the current site, the opposite of now.",

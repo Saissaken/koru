@@ -46,12 +46,19 @@ struct SiteInfoView: View {
     let tabID: Tab.ID
     @State private var info: SiteInfo?
     @State private var adBlock: AdBlockState?
+    /// How many elements were hidden on this site with Hide an Element.
+    @State private var hiddenCount = 0
     @State private var confirmingClear = false
 
     /// What `adblock.status` says about this site.
     struct AdBlockState: Decodable {
         var isEnabled: Bool
         var isBlockingOnSite: Bool?
+    }
+
+    /// What `site.hiddenElements` says about this site.
+    struct HiddenElementsState: Decodable {
+        var selectors: [String]
     }
 
     var body: some View {
@@ -66,7 +73,7 @@ struct SiteInfoView: View {
                     certificate(info)
                 }
                 if info.cookieCount != nil || adBlock?.isEnabled == true || info.usesCamera || info.usesMicrophone
-                    || permissionSite(info) != nil {
+                    || permissionSite(info) != nil || hiddenCount > 0 {
                     Divider()
                     siteSettings(info)
                 }
@@ -96,6 +103,10 @@ struct SiteInfoView: View {
         if let text = try? await model.run(CommandInvocation(.adblockStatus)).text {
             adBlock = try? JSONDecoder().decode(AdBlockState.self, from: Data(text.utf8))
         }
+        // Fails quietly without a website, in private windows and when the feature isn't built in.
+        let hidden = (try? await model.run(CommandInvocation(.siteHiddenElements)).text)
+            .flatMap { try? JSONDecoder().decode(HiddenElementsState.self, from: Data($0.utf8)) }
+        hiddenCount = hidden?.selectors.count ?? 0
     }
 
     // MARK: Sections
@@ -168,6 +179,21 @@ struct SiteInfoView: View {
             }
             if info.usesCamera { Label("Using your camera", systemImage: "video.fill").foregroundStyle(.green) }
             if info.usesMicrophone { Label("Using your microphone", systemImage: "mic.fill").foregroundStyle(.orange) }
+            if hiddenCount > 0 {
+                HStack {
+                    Label(hiddenCount == 1 ? String(localized: "1 hidden element") : String(localized: "\(hiddenCount) hidden elements"),
+                          systemImage: "eye.slash")
+                    Spacer()
+                    Button("Show All") {
+                        Task {
+                            if let result = try? await model.run(CommandInvocation(.siteUnhideAll)) { model.showToast(result.text) }
+                            await load()
+                        }
+                    }
+                    .controlSize(.small)
+                    .help(Text("Shows what you hid on this site with Hide an Element"))
+                }
+            }
             if let count = info.cookieCount {
                 HStack {
                     Label(count == 1 ? String(localized: "1 cookie") : String(localized: "\(count) cookies"), systemImage: "list.bullet.rectangle")
