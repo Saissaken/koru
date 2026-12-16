@@ -10,6 +10,7 @@ npm ci
 npm run dev      # http://localhost:4321/koru/ (drafts show here)
 npm run build    # into dist/
 npm run check:layout   # every page at iPhone, iPad, MacBook and desktop sizes
+npm run check:axe        # no serious WCAG 2.2 AA problem on any page (axe)
 npm run check:lighthouse   # 100 in accessibility, best practices and SEO; 95+ performance
 ```
 

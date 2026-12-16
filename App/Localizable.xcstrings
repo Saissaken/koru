@@ -141,6 +141,19 @@
         }
       }
     },
+    "%@ (%@)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ (%2$@)"
+          }
+        }
+      }
+    },
+    "%@ Settings" : {
+
+    },
     "%@ already runs “%@”." : {
       "localizations" : {
         "de" : {
@@ -502,6 +515,28 @@
           }
         }
       }
+    },
+    "%@ needs more details. Try saying which one." : {
+
+    },
+    "%@ reopens closed tabs" : {
+
+    },
+    "%@ · %@ Reopens" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ · %2$@ Reopens"
+          }
+        }
+      }
+    },
+    "%@. Press Command-Z to undo." : {
+
+    },
+    "%lld Downloads Cleared" : {
+
     },
     "%lld Minutes" : {
       "localizations" : {
@@ -1219,6 +1254,9 @@
         }
       }
     },
+    "A quiet browser for Mac." : {
+
+    },
     "A sleeping tab frees its memory and reloads when you open it. Tabs playing sound or using the camera stay awake." : {
       "localizations" : {
         "de" : {
@@ -1358,6 +1396,9 @@
           }
         }
       }
+    },
+    "About %lld ads and trackers blocked on this page" : {
+
     },
     "Actual Size" : {
       "comment" : "A command's name in menus and the command bar.",
@@ -1571,6 +1612,9 @@
         }
       }
     },
+    "Ad blocking" : {
+
+    },
     "Add" : {
       "localizations" : {
         "de" : {
@@ -1640,6 +1684,12 @@
           }
         }
       }
+    },
+    "Add Chrome extensions from the Chrome Web Store or from files." : {
+
+    },
+    "Add Extension" : {
+
     },
     "Add Shortcut" : {
       "comment" : "A command's name in menus and the command bar.",
@@ -1711,6 +1761,12 @@
           }
         }
       }
+    },
+    "Add Shortcut for %@" : {
+
+    },
+    "Add an Extension" : {
+
     },
     "Add or Remove Favorite" : {
       "comment" : "A command's name in menus and the command bar.",
@@ -1852,6 +1908,9 @@
           }
         }
       }
+    },
+    "Add “%@”?" : {
+
     },
     "Add ⌘ or ⌃ to %@, so it doesn't get in the way of typing." : {
       "localizations" : {
@@ -2897,6 +2956,9 @@
         }
       }
     },
+    "Allow “%@” more access?" : {
+
+    },
     "Allow “%@” to control Koru?" : {
       "localizations" : {
         "de" : {
@@ -3604,6 +3666,9 @@
         }
       }
     },
+    "Answer Copied" : {
+
+    },
     "Anyone on your network could see or change this page. Don't enter passwords or card numbers." : {
       "localizations" : {
         "de" : {
@@ -3814,6 +3879,21 @@
         }
       }
     },
+    "Apple Intelligence couldn't answer. Try again." : {
+
+    },
+    "Apple Intelligence declined to work with this page." : {
+
+    },
+    "Apple Intelligence doesn't support this language yet." : {
+
+    },
+    "Apple Intelligence is busy. Try again in a moment." : {
+
+    },
+    "Apple Intelligence is getting ready. Try again in a few minutes." : {
+
+    },
     "Arc is shutting down. Bring over your spaces, pinned tabs and folders, favorites, history and sign-ins. macOS asks once to let Koru read Arc's sign-ins." : {
       "localizations" : {
         "de" : {
@@ -3884,6 +3964,9 @@
         }
       }
     },
+    "Area" : {
+
+    },
     "Ask" : {
       "localizations" : {
         "de" : {
@@ -3953,6 +4036,12 @@
           }
         }
       }
+    },
+    "Ask About This Page" : {
+
+    },
+    "Ask About This Page…" : {
+      "comment" : "A command's name in menus and the command bar."
     },
     "Ask Before Quitting" : {
       "comment" : "A command's name in menus and the command bar.",
@@ -4025,6 +4114,21 @@
         }
       }
     },
+    "Ask Koru" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Ask Koru · Apple Intelligence" : {
+
+    },
+    "Ask Where to Save Downloads" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Ask a follow-up" : {
+
+    },
+    "Ask anything about this page" : {
+
+    },
     "Ask before quitting" : {
       "localizations" : {
         "de" : {
@@ -4094,6 +4198,12 @@
           }
         }
       }
+    },
+    "Ask where to save each file" : {
+
+    },
+    "Asleep" : {
+
     },
     "Attach a screenshot of this page" : {
       "localizations" : {
@@ -4376,6 +4486,15 @@
           }
         }
       }
+    },
+    "Back and Forward History" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Back to %@" : {
+
+    },
+    "Back. Hold for earlier pages." : {
+
     },
     "Block" : {
       "localizations" : {
@@ -4734,6 +4853,9 @@
         }
       }
     },
+    "Bring All to Front" : {
+
+    },
     "Bring Your Tabs to Koru" : {
       "localizations" : {
         "de" : {
@@ -4944,6 +5066,9 @@
         }
       }
     },
+    "Bring your tabs" : {
+
+    },
     "Browser Identity" : {
       "comment" : "A command's name in menus and the command bar.",
       "localizations" : {
@@ -5085,6 +5210,9 @@
         }
       }
     },
+    "Browser identity for %@" : {
+
+    },
     "Browsing privately." : {
       "localizations" : {
         "de" : {
@@ -5225,6 +5353,9 @@
         }
       }
     },
+    "Built for agents" : {
+
+    },
     "By %@" : {
       "localizations" : {
         "de" : {
@@ -5294,6 +5425,9 @@
           }
         }
       }
+    },
+    "Calmer pages" : {
+
     },
     "Camera" : {
       "localizations" : {
@@ -5575,6 +5709,9 @@
         }
       }
     },
+    "Cancel (Esc)" : {
+
+    },
     "Cancel Download" : {
       "comment" : "A command's name in menus and the command bar.",
       "localizations" : {
@@ -5645,6 +5782,9 @@
           }
         }
       }
+    },
+    "Capture" : {
+
     },
     "Certificate" : {
       "localizations" : {
@@ -6418,6 +6558,9 @@
         }
       }
     },
+    "Choose" : {
+
+    },
     "Choose a file made with Export Profile." : {
       "localizations" : {
         "de" : {
@@ -6487,6 +6630,9 @@
           }
         }
       }
+    },
+    "Choose an extension's folder, or a .zip or .crx file." : {
+
     },
     "Choose how Koru searches the web." : {
       "localizations" : {
@@ -6634,6 +6780,9 @@
         }
       }
     },
+    "Choose the folder Koru saves downloads in." : {
+
+    },
     "Choose which builds Koru installs and check for a new one." : {
       "localizations" : {
         "de" : {
@@ -6774,6 +6923,9 @@
         }
       }
     },
+    "Choose…" : {
+
+    },
     "Chrome %lld" : {
       "localizations" : {
         "de" : {
@@ -6843,6 +6995,15 @@
           }
         }
       }
+    },
+    "Chrome Web Store link or id" : {
+
+    },
+    "Chrome extensions" : {
+
+    },
+    "Claude, ChatGPT and other AI apps can browse for you in a profile of their own while you watch, pause or take over. Connect them in Settings › Agents." : {
+
     },
     "Clear" : {
       "localizations" : {
@@ -7055,6 +7216,9 @@
         }
       }
     },
+    "Clear Data" : {
+
+    },
     "Clear Data for %@" : {
       "localizations" : {
         "de" : {
@@ -7266,6 +7430,15 @@
           }
         }
       }
+    },
+    "Clear History?" : {
+
+    },
+    "Clear History…" : {
+
+    },
+    "Clear Search" : {
+
     },
     "Clear Site Data" : {
       "comment" : "A command's name in menus and the command bar.",
@@ -7758,6 +7931,12 @@
         }
       }
     },
+    "Click + and press the new keys, or Esc to cancel. Shortcuts need ⌘ or ⌃, except F1–F20." : {
+
+    },
+    "Click an element" : {
+
+    },
     "Click on Page" : {
       "comment" : "A command's name in menus and the command bar.",
       "localizations" : {
@@ -7898,6 +8077,18 @@
           }
         }
       }
+    },
+    "Close %lld Tabs" : {
+
+    },
+    "Close 1 Tab" : {
+
+    },
+    "Close Answer" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Close Downloads" : {
+
     },
     "Close Private Window" : {
       "comment" : "A command's name in menus and the command bar.",
@@ -8252,6 +8443,15 @@
         }
       }
     },
+    "Closed %lld Tabs" : {
+
+    },
+    "Closed 1 Tab" : {
+
+    },
+    "Command Bar" : {
+
+    },
     "Command copied" : {
       "localizations" : {
         "de" : {
@@ -8603,6 +8803,9 @@
         }
       }
     },
+    "Connected apps work in their own tabs and never take yours. In the active profile they use your sign-ins; in a profile of their own they see none of your tabs or cookies." : {
+
+    },
     "Connection is not secure" : {
       "localizations" : {
         "de" : {
@@ -8812,6 +9015,9 @@
           }
         }
       }
+    },
+    "Continue" : {
+
     },
     "Continue on GitHub" : {
       "localizations" : {
@@ -9164,6 +9370,9 @@
         }
       }
     },
+    "Copy Answer" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
     "Copy ChatGPT Address" : {
       "comment" : "A command's name in menus and the command bar.",
       "localizations" : {
@@ -9306,6 +9515,9 @@
         }
       }
     },
+    "Copy Screenshot of Full Page" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
     "Copy Tunnel Command" : {
       "localizations" : {
         "de" : {
@@ -9376,6 +9588,9 @@
         }
       }
     },
+    "Crash reports" : {
+
+    },
     "Current Website: %@" : {
       "localizations" : {
         "de" : {
@@ -9445,6 +9660,9 @@
           }
         }
       }
+    },
+    "Current website: %@" : {
+
     },
     "Cut" : {
       "localizations" : {
@@ -9797,6 +10015,9 @@
           }
         }
       }
+    },
+    "Delete %@" : {
+
     },
     "Delete %@?" : {
       "localizations" : {
@@ -10501,6 +10722,9 @@
         }
       }
     },
+    "Done" : {
+
+    },
     "Don’t Allow" : {
       "localizations" : {
         "de" : {
@@ -10642,6 +10866,15 @@
         }
       }
     },
+    "Download Cleared" : {
+
+    },
+    "Download Folder…" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Download folder" : {
+
+    },
     "Downloads" : {
       "comment" : "A command's name in menus and the command bar.",
       "localizations" : {
@@ -10712,6 +10945,15 @@
           }
         }
       }
+    },
+    "Downloads go to this folder, or to the place you pick each time." : {
+
+    },
+    "Drag over an area" : {
+
+    },
+    "Drag over an area or click an element. Esc cancels." : {
+
     },
     "Each profile has its own sign-ins, cookies and tabs. Switch with ⌃1, ⌃2…" : {
       "localizations" : {
@@ -10994,6 +11236,9 @@
         }
       }
     },
+    "Element" : {
+
+    },
     "Empty Caches" : {
       "comment" : "A command's name in menus and the command bar.",
       "localizations" : {
@@ -11205,6 +11450,12 @@
         }
       }
     },
+    "Every page visited in this profile is forgotten. This can't be undone." : {
+
+    },
+    "Explain it simply" : {
+
+    },
     "Export Profile…" : {
       "comment" : "A command's name in menus and the command bar.",
       "localizations" : {
@@ -11345,6 +11596,24 @@
           }
         }
       }
+    },
+    "Extension Settings" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Extensions" : {
+
+    },
+    "Extensions are off in Settings › Features." : {
+
+    },
+    "Extensions aren't part of this build." : {
+
+    },
+    "Extensions run in every profile, each with its own data. Use one from ⌘T by typing its name." : {
+
+    },
+    "Favorites" : {
+
     },
     "Features" : {
       "localizations" : {
@@ -11697,6 +11966,9 @@
           }
         }
       }
+    },
+    "Find Shortcut" : {
+
     },
     "Find in Page" : {
       "comment" : "A command's name in menus and the command bar.",
@@ -12333,6 +12605,12 @@
         }
       }
     },
+    "Forward to %@" : {
+
+    },
+    "Forward. Hold for later pages." : {
+
+    },
     "From" : {
       "localizations" : {
         "de" : {
@@ -12402,6 +12680,9 @@
           }
         }
       }
+    },
+    "Full Page" : {
+
     },
     "General" : {
       "localizations" : {
@@ -12542,6 +12823,12 @@
           }
         }
       }
+    },
+    "Go Back or Forward To" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Go to Tab Playing Sound" : {
+      "comment" : "A command's name in menus and the command bar."
     },
     "Help" : {
       "localizations" : {
@@ -12753,6 +13040,9 @@
         }
       }
     },
+    "Hide Sidebar" : {
+
+    },
     "Hide Sidebar (⌘S)" : {
       "localizations" : {
         "de" : {
@@ -12822,6 +13112,9 @@
           }
         }
       }
+    },
+    "Hide it with %@. Push the pointer to the edge to peek." : {
+
     },
     "History" : {
       "localizations" : {
@@ -13102,6 +13395,12 @@
           }
         }
       }
+    },
+    "If a site has no secure connection, it loads over HTTP until Koru quits." : {
+
+    },
+    "Import" : {
+
     },
     "Import Profile…" : {
       "comment" : "A command's name in menus and the command bar.",
@@ -13808,6 +14107,18 @@
         }
       }
     },
+    "Install" : {
+
+    },
+    "Install Extension" : {
+
+    },
+    "Install Extension…" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Install from File…" : {
+
+    },
     "Installed" : {
       "localizations" : {
         "de" : {
@@ -13948,6 +14259,15 @@
         }
       }
     },
+    "It already runs “%@”, and a key can run only one command." : {
+
+    },
+    "It also uses: %@." : {
+
+    },
+    "It asks for: %@." : {
+
+    },
     "It closed unexpectedly more than once, so Koru stopped reloading it. The rest of Koru is fine." : {
       "localizations" : {
         "de" : {
@@ -14017,6 +14337,12 @@
           }
         }
       }
+    },
+    "It may ask you later for: %@. Koru asks you each time." : {
+
+    },
+    "It runs in every profile, with each profile's own data." : {
+
     },
     "It will be able to open, read and close tabs in your active profile, with your sign-ins. You can stop it at any time, and revoke it in Settings › Agents." : {
       "localizations" : {
@@ -14439,6 +14765,9 @@
         }
       }
     },
+    "Keyboard shortcuts" : {
+
+    },
     "Keys you added or removed go back to how Koru ships." : {
       "localizations" : {
         "de" : {
@@ -14578,6 +14907,9 @@
           }
         }
       }
+    },
+    "Koru" : {
+
     },
     "Koru %@" : {
       "localizations" : {
@@ -14864,6 +15196,12 @@
           }
         }
       }
+    },
+    "Koru can quietly remove what gets between you and the page. Change these any time in Settings." : {
+
+    },
+    "Koru can't do that yet. Press Esc to search for it instead." : {
+
     },
     "Koru copies it. On GitHub, paste it with ⌘V." : {
       "localizations" : {
@@ -15917,6 +16255,9 @@
         }
       }
     },
+    "List Extensions" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
     "List Favorites" : {
       "comment" : "A command's name in menus and the command bar.",
       "localizations" : {
@@ -16556,6 +16897,9 @@
         }
       }
     },
+    "Loading" : {
+
+    },
     "Location" : {
       "localizations" : {
         "de" : {
@@ -16695,6 +17039,9 @@
           }
         }
       }
+    },
+    "Make Koru Your Default Browser" : {
+
     },
     "Make Koru the Default Browser" : {
       "comment" : "A command's name in menus and the command bar.",
@@ -17401,6 +17748,18 @@
         }
       }
     },
+    "Natural-Language Commands" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Natural-language commands" : {
+
+    },
+    "Needs macOS 26 or later with Apple Intelligence." : {
+
+    },
+    "Needs macOS 26 or later." : {
+
+    },
     "Never" : {
       "localizations" : {
         "de" : {
@@ -17964,6 +18323,9 @@
         }
       }
     },
+    "Next Profile" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
     "Next Tab" : {
       "comment" : "A command's name in menus and the command bar.",
       "localizations" : {
@@ -18175,6 +18537,15 @@
         }
       }
     },
+    "Nightly gets every build. Stable gets builds we've tested." : {
+
+    },
+    "No Open Tabs" : {
+
+    },
+    "No downloads yet" : {
+
+    },
     "No downloads yet." : {
       "localizations" : {
         "de" : {
@@ -18244,6 +18615,12 @@
           }
         }
       }
+    },
+    "No extensions yet." : {
+
+    },
+    "No open tab matches “%@”." : {
+
     },
     "No optional features in this build." : {
       "localizations" : {
@@ -18524,6 +18901,9 @@
           }
         }
       }
+    },
+    "No tab is open." : {
+
     },
     "Not Private" : {
       "localizations" : {
@@ -18875,6 +19255,21 @@
         }
       }
     },
+    "On This Mac" : {
+
+    },
+    "On a Chrome Web Store page, ⌘T › Install Extension adds the extension you're looking at. A file can be a folder, a .zip or a .crx." : {
+
+    },
+    "On-Device AI Status" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "On-device AI" : {
+
+    },
+    "One key for everything" : {
+
+    },
     "Only this profile. Clearing cookies signs you out of the sites." : {
       "localizations" : {
         "de" : {
@@ -19015,6 +19410,9 @@
           }
         }
       }
+    },
+    "Open Chrome Web Store" : {
+
     },
     "Open Download" : {
       "comment" : "A command's name in menus and the command bar.",
@@ -19298,6 +19696,9 @@
         }
       }
     },
+    "Open a page, search, or run any command from the command bar." : {
+
+    },
     "Open a site to see its information." : {
       "localizations" : {
         "de" : {
@@ -19367,6 +19768,9 @@
           }
         }
       }
+    },
+    "Open github.com" : {
+
     },
     "Opened by an agent" : {
       "localizations" : {
@@ -19574,6 +19978,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "其他网站"
+          }
+        }
+      }
+    },
+    "Other websites" : {
+
+    },
+    "Page" : {
+
+    },
+    "Page %lld of %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Page %1$lld of %2$lld"
           }
         }
       }
@@ -19999,6 +20419,12 @@
         }
       }
     },
+    "Pause" : {
+
+    },
+    "Pause Agents" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
     "Pause agents" : {
       "localizations" : {
         "de" : {
@@ -20139,6 +20565,9 @@
         }
       }
     },
+    "Paused." : {
+
+    },
     "Performance" : {
       "localizations" : {
         "de" : {
@@ -20209,6 +20638,9 @@
         }
       }
     },
+    "Pick a search engine and start. \"Welcome to Koru\" in %@ shows this tour again." : {
+
+    },
     "Place the sidebar and choose when it shows." : {
       "localizations" : {
         "de" : {
@@ -20278,6 +20710,12 @@
           }
         }
       }
+    },
+    "Play or Pause Media" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Playing." : {
+
     },
     "Present As" : {
       "comment" : "A command's name in menus and the command bar.",
@@ -20637,6 +21075,12 @@
         }
       }
     },
+    "Press %@ to open a page, search, find a tab, or run any command. Everything Koru does is in there." : {
+
+    },
+    "Press %@ to open a page, search, or run any command." : {
+
+    },
     "Press Key on Page" : {
       "comment" : "A command's name in menus and the command bar.",
       "localizations" : {
@@ -20777,6 +21221,12 @@
           }
         }
       }
+    },
+    "Press the new shortcut for %@" : {
+
+    },
+    "Previous Profile" : {
+      "comment" : "A command's name in menus and the command bar."
     },
     "Previous Tab" : {
       "comment" : "A command's name in menus and the command bar.",
@@ -21270,6 +21720,12 @@
         }
       }
     },
+    "Profile Icon" : {
+
+    },
+    "Profile for %@" : {
+
+    },
     "Profiles" : {
       "localizations" : {
         "de" : {
@@ -21409,6 +21865,9 @@
           }
         }
       }
+    },
+    "Putting it together…" : {
+
     },
     "Questions, thanks or anything else, in GitHub Discussions." : {
       "localizations" : {
@@ -21690,6 +22149,9 @@
         }
       }
     },
+    "Quit and reopen %@ to see Koru's tools. Agents work in their own tabs; use Follow Agent or Pause Agents in ⌘T at any time." : {
+
+    },
     "Quit and reopen %@ to see Koru's tools. Agents work in their own tabs; use Follow Agent or Stop Agent in ⌘T at any time." : {
       "localizations" : {
         "de" : {
@@ -21830,6 +22292,25 @@
           }
         }
       }
+    },
+    "Reader Mode" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Reader mode" : {
+
+    },
+    "Reading part %lld of %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Reading part %1$lld of %2$lld"
+          }
+        }
+      }
+    },
+    "Reading the page…" : {
+
     },
     "Redo" : {
       "localizations" : {
@@ -22041,6 +22522,9 @@
           }
         }
       }
+    },
+    "Related · %@" : {
+
     },
     "Release Notes" : {
       "comment" : "A command's name in menus and the command bar.",
@@ -22323,6 +22807,15 @@
           }
         }
       }
+    },
+    "Remove" : {
+
+    },
+    "Remove %@" : {
+
+    },
+    "Remove Extension" : {
+      "comment" : "A command's name in menus and the command bar."
     },
     "Remove Rule" : {
       "localizations" : {
@@ -23451,6 +23944,9 @@
         }
       }
     },
+    "Resume Download" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
     "Revoke" : {
       "localizations" : {
         "de" : {
@@ -23661,6 +24157,15 @@
         }
       }
     },
+    "Run %lld Commands" : {
+
+    },
+    "Runs extensions from the Chrome Web Store, a folder, a .zip or a .crx." : {
+
+    },
+    "Runs on this Mac with Apple Intelligence. Nothing is sent anywhere." : {
+
+    },
     "Safari %@" : {
       "localizations" : {
         "de" : {
@@ -23801,6 +24306,9 @@
           }
         }
       }
+    },
+    "Screenshot Copied" : {
+
     },
     "Screenshot Page" : {
       "comment" : "A command's name in menus and the command bar.",
@@ -24084,6 +24592,9 @@
         }
       }
     },
+    "Search Commands…" : {
+
+    },
     "Search History" : {
       "comment" : "A command's name in menus and the command bar.",
       "localizations" : {
@@ -24296,6 +24807,21 @@
         }
       }
     },
+    "Search by Meaning" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Search by Meaning Status" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Search by meaning" : {
+
+    },
+    "Search by meaning is off. Its index was deleted." : {
+
+    },
+    "Search by meaning is on." : {
+
+    },
     "Search engine" : {
       "localizations" : {
         "de" : {
@@ -24435,6 +24961,15 @@
           }
         }
       }
+    },
+    "Search the web" : {
+
+    },
+    "Search with" : {
+
+    },
+    "Search, how websites see Koru, and quitting." : {
+
     },
     "See %lld More" : {
       "localizations" : {
@@ -24623,6 +25158,9 @@
           }
         }
       }
+    },
+    "Selection · %@" : {
+
     },
     "Send Feedback" : {
       "comment" : "A command's name in menus and the command bar.",
@@ -25470,6 +26008,9 @@
         }
       }
     },
+    "Show History" : {
+
+    },
     "Show JavaScript Console" : {
       "comment" : "A command's name in menus and the command bar.",
       "localizations" : {
@@ -25540,6 +26081,9 @@
           }
         }
       }
+    },
+    "Show Sidebar" : {
+
     },
     "Show in Finder" : {
       "localizations" : {
@@ -25821,6 +26365,9 @@
         }
       }
     },
+    "Shows articles without clutter, in a clean, readable layout, with ⇧⌘R." : {
+
+    },
     "Shows light websites in dark colors. ⇧⌘D chooses for the site you're on." : {
       "localizations" : {
         "de" : {
@@ -25890,6 +26437,15 @@
           }
         }
       }
+    },
+    "Sidebar" : {
+
+    },
+    "Sidebar on the left" : {
+
+    },
+    "Sidebar on the right" : {
+
     },
     "Sidebar position" : {
       "localizations" : {
@@ -26383,6 +26939,12 @@
         }
       }
     },
+    "Site security" : {
+
+    },
+    "Sites in profiles" : {
+
+    },
     "Sites that always open in a profile" : {
       "localizations" : {
         "de" : {
@@ -26452,6 +27014,9 @@
           }
         }
       }
+    },
+    "Skip" : {
+
     },
     "Sleep Tabs After" : {
       "comment" : "A command's name in menus and the command bar.",
@@ -27001,6 +27566,9 @@
         }
       }
     },
+    "Spaces, pinned tabs, favorites, history and sign-ins come over as they are. Nothing leaves your Mac." : {
+
+    },
     "Split View" : {
       "comment" : "A command's name in menus and the command bar.",
       "localizations" : {
@@ -27071,6 +27639,9 @@
           }
         }
       }
+    },
+    "Split view" : {
+
     },
     "Stable" : {
       "localizations" : {
@@ -27211,6 +27782,9 @@
           }
         }
       }
+    },
+    "Start Browsing" : {
+
     },
     "Stop" : {
       "localizations" : {
@@ -27424,6 +27998,9 @@
         }
       }
     },
+    "Stop Answering" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
     "Stop Sharing" : {
       "localizations" : {
         "de" : {
@@ -27493,6 +28070,9 @@
           }
         }
       }
+    },
+    "Stop Sharing %@" : {
+
     },
     "Stop Sharing Sign-In with Agents" : {
       "comment" : "A command's name in menus and the command bar.",
@@ -27852,6 +28432,9 @@
         }
       }
     },
+    "Stopped." : {
+
+    },
     "Subject" : {
       "localizations" : {
         "de" : {
@@ -27921,6 +28504,28 @@
           }
         }
       }
+    },
+    "Summarize Page" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Summarize, translate and ask about pages with Apple Intelligence. It runs on this Mac: nothing is sent anywhere." : {
+
+    },
+    "Summarized the first %lld of %lld parts of this long page." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Summarized the first %1$lld of %2$lld parts of this long page."
+          }
+        }
+      }
+    },
+    "Summary" : {
+
+    },
+    "Summary of the Selection" : {
+
     },
     "Swap Split Sides" : {
       "comment" : "A command's name in menus and the command bar.",
@@ -28908,6 +29513,15 @@
           }
         }
       }
+    },
+    "Tabs live in the sidebar, so the page gets the whole window. Pick a side." : {
+
+    },
+    "Take Screenshot" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "That took too long. Try a shorter sentence." : {
+
     },
     "That user name or password didn't work. Try again." : {
       "localizations" : {
@@ -30385,6 +30999,9 @@
         }
       }
     },
+    "Thinking…" : {
+
+    },
     "This Connection Isn't Private" : {
       "localizations" : {
         "de" : {
@@ -30454,6 +31071,9 @@
           }
         }
       }
+    },
+    "This Mac can't run Apple Intelligence." : {
+
     },
     "This Page" : {
       "localizations" : {
@@ -30665,6 +31285,9 @@
         }
       }
     },
+    "This can't be undone." : {
+
+    },
     "This file isn't a profile backup" : {
       "localizations" : {
         "de" : {
@@ -30734,6 +31357,9 @@
           }
         }
       }
+    },
+    "This is too long for the on-device model." : {
+
     },
     "This page doesn't come from the internet." : {
       "localizations" : {
@@ -30946,6 +31572,22 @@
         }
       }
     },
+    "Translate Page" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Translated the first %lld of %lld parts of this long page." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Translated the first %1$lld of %2$lld parts of this long page."
+          }
+        }
+      }
+    },
+    "Translation to %@" : {
+
+    },
     "Try Again" : {
       "localizations" : {
         "de" : {
@@ -31155,6 +31797,12 @@
           }
         }
       }
+    },
+    "Turn Dark Pages On or Off" : {
+
+    },
+    "Turn Extension On or Off" : {
+      "comment" : "A command's name in menus and the command bar."
     },
     "Turn Feature On or Off" : {
       "comment" : "A command's name in menus and the command bar.",
@@ -31367,6 +32015,12 @@
         }
       }
     },
+    "Turn On Extensions" : {
+
+    },
+    "Turn on Apple Intelligence in System Settings to use it." : {
+
+    },
     "Turn optional parts of Koru on or off." : {
       "localizations" : {
         "de" : {
@@ -31578,7 +32232,11 @@
         }
       }
     },
+    "Type what you want in ⌘T, like “close all YouTube tabs”. Apple Intelligence works it out on this Mac; nothing is sent anywhere." : {
+
+    },
     "Undo" : {
+      "comment" : "A command's name in menus and the command bar.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -31647,6 +32305,9 @@
           }
         }
       }
+    },
+    "Undo (⌘Z)" : {
+
     },
     "Unfollow" : {
       "localizations" : {
@@ -31718,6 +32379,9 @@
         }
       }
     },
+    "Update" : {
+
+    },
     "Update Channel" : {
       "comment" : "A command's name in menus and the command bar.",
       "localizations" : {
@@ -31788,6 +32452,9 @@
           }
         }
       }
+    },
+    "Update “%@”?" : {
+
     },
     "Updates" : {
       "localizations" : {
@@ -31926,6 +32593,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "升级到 HTTPS"
+          }
+        }
+      }
+    },
+    "Use %@ for “%@”?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Use %1$@ for “%2$@”?"
           }
         }
       }
@@ -32071,6 +32748,9 @@
         }
       }
     },
+    "Use Extension" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
     "Use It for “%@”" : {
       "localizations" : {
         "de" : {
@@ -32140,6 +32820,9 @@
           }
         }
       }
+    },
+    "Use the Default on %@" : {
+
     },
     "Use the default on %@" : {
       "localizations" : {
@@ -33333,6 +34016,9 @@
         }
       }
     },
+    "Website permissions" : {
+
+    },
     "Websites" : {
       "localizations" : {
         "de" : {
@@ -33403,6 +34089,12 @@
         }
       }
     },
+    "Welcome to Koru" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "What are the key points?" : {
+
+    },
     "What happened, and what did you expect? Steps to make it happen again help a lot." : {
       "localizations" : {
         "de" : {
@@ -33472,6 +34164,9 @@
           }
         }
       }
+    },
+    "What is this page about?" : {
+
     },
     "What would you like Koru to do, and why?" : {
       "localizations" : {
@@ -33894,6 +34589,9 @@
         }
       }
     },
+    "Writing the summary…" : {
+
+    },
     "You can change this later in Settings › Websites or from the site's info." : {
       "localizations" : {
         "de" : {
@@ -34103,6 +34801,9 @@
           }
         }
       }
+    },
+    "You're all set" : {
+
     },
     "You're on Koru %@" : {
       "localizations" : {
@@ -34384,6 +35085,9 @@
         }
       }
     },
+    "Your tabs, on the side" : {
+
+    },
     "Zoom" : {
       "localizations" : {
         "de" : {
@@ -34596,6 +35300,9 @@
         }
       }
     },
+    "and %lld more" : {
+
+    },
     "example.com" : {
       "localizations" : {
         "de" : {
@@ -34805,6 +35512,18 @@
           }
         }
       }
+    },
+    "“%@”" : {
+
+    },
+    "↩" : {
+
+    },
+    "⌘Q asks first, so a slip doesn't close Koru. Quitting from the Dock or for an update never asks." : {
+
+    },
+    "⌘T also finds pages by what they're about, not just their words. Koru reads the pages you visit and keeps an index on this Mac, built while it's plugged in or idle. Turning it off deletes the index." : {
+
     },
     "⌘↩" : {
       "localizations" : {

@@ -61,7 +61,7 @@ From [ARCHITECTURE_REVIEW.md](ARCHITECTURE_REVIEW.md) (plans in its section 4) a
   scrolling smoothness, signposts in the real flows.
 - **Public benchmarks against every browser** (in progress): Speedometer 3.1, JetStream 3,
   MotionMark 1.3, memory with 40 tabs and energy impact, weekly in CI ([BENCHMARKS.md](BENCHMARKS.md)).
-  Tier 1 (13 browsers) runs now. Next: launch time, tier 2 Mac browsers, tier 3 AI browsers,
+  Tiers 1 and 2 (22 browsers) weekly, tier 3 (18 more) monthly, with launch time. Next:
   battery by hand on a real Mac laptop.
 - **Scorecard** ([SCORECARD.md](SCORECARD.md)): 41 measured objectives in 9 areas, run every
   Monday. Started: website on four screens, OpenSSF Scorecard, delivery and community numbers.
@@ -107,7 +107,7 @@ together.
 | 29 | Security page in the docs: WebKit's per-site processes and sandbox, Koru's entitlements, what's next | Production readiness | In review (PR 28) |
 | 30 | Answer in the docs which browser Koru says it is, and why | Web compatibility | Done |
 | 31 | Confetti the first time Koru opens after an update; What's New redesigned (lines by kind, full width, build and date) and a Release Notes view with every build | Updates | In review |
-| 32 | Natural-language commands in ⌘T with Apple's on-device model ("close all YouTube tabs"), with a preview before anything that can't be undone (approved) | Command bar | In progress |
+| 32 | Natural-language commands in ⌘T with Apple's on-device model ("close all YouTube tabs"), with a preview before anything that can't be undone (approved) | Command bar | Done |
 
 ## Next
 
@@ -215,7 +215,12 @@ together.
 
 - Tab drag feedback with trackpad haptics (see [DESIGN.md](DESIGN.md)).
 
-- Chrome extensions (`WKWebExtensionController`).
+- Extensions, next: updates from the Chrome Web Store on their own, a developer-mode switch
+  before installing unsigned folders and zips, remembering allowed optional permissions across
+  launches, an "Add to Koru" button on
+  Web Store pages, per-site access (on click, on some sites), native messaging for password
+  managers (1Password, Bitwarden), keyboard shortcuts from `commands` in the manifest, and the
+  extension's menu items in a page's right-click menu.
 - Apple Passwords and passkeys. Needs an Apple Developer account and Apple's browser
   entitlement; blocked until then. Address and card autofill wait for this too: no password or card store
   of Koru's own.
