@@ -59,6 +59,7 @@ struct SidebarView: View {
                 NewTabRow(keys: model.shortcutSymbols(for: .tabsNew)) { model.perform(CommandInvocation(.tabsNew)) }
                     .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(FavoritesDrop.space)) } action: { newTabZone = $0 }
                 tabList
+                ArchiveSection(model: model)
             }
             .offset(x: swipe.offset)
             if let preview = swipe.preview {
@@ -135,6 +136,8 @@ struct SidebarView: View {
         .motion(Motion.standard, value: order)
         .motion(Motion.quick, value: model.tabs.selectedID)
         .coordinateSpace(.named("tabs"))
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(Text("Tabs"))
         // Another profile is another list: swap it whole, without animating every row out
         // and in (that made ⌃1/⌃2 cost 240 ms instead of 40).
         .id(model.profiles.activeID)

@@ -138,7 +138,7 @@ together.
    - HTTPS by default: warn before falling back to HTTP (`site.continueOverHTTP`). Done.
    - Certificate error page with "Visit Anyway" for this site and session (`site.visitAnyway`). Done.
    - Spelling and Grammar items in the Edit menu (`spelling.*`). Done.
-   - VoiceOver and Full Keyboard Access audit of the sidebar and the command bar.
+   - VoiceOver and Full Keyboard Access audit of the sidebar and the command bar. Done.
    - Recently closed tabs as a list in ⌘T, not only ⌘⇧T (`tabs.recentlyClosed`). Done.
    - Rename a tab (`tabs.rename`). Done.
    - Block autoplay with sound, with an exception per site (`permissions.set autoplay`). Done.
@@ -147,7 +147,7 @@ together.
    - Help › Send Feedback: bugs to GitHub Issues, ideas to Discussions (`app.feedback`). Done.
 2. **Archive.** Tabs unused for 12 hours, a day or a week (Settings) close by themselves and go
    to an Archive section at the bottom of the sidebar: one click brings a tab back, and ⌘T finds
-   archived tabs too (`tabs.archive`, `tabs.restoreArchived`, `settings.archiveAfter`).
+   archived tabs too (`tabs.archive`, `tabs.restoreArchived`, `settings.archiveAfter`). Done.
 3. **Folders in the sidebar.** Collapsible folders of tabs; drag tabs in and out
    (`folders.create`, `folders.rename`, `folders.delete`, `tabs.moveToFolder`).
 4. **Search shortcuts in ⌘T.** "yt cats" searches YouTube, "gh koru" GitHub. Common ones built

@@ -45,7 +45,7 @@ Screenshots of every main screen, in Light and Dark, come from CI: see
 | UX-22 | **Profiles are anonymous**: icons only, the name in a tooltip, "+" creates "Profile N" with no naming step. Risk of signing in to work in the wrong profile. | `ProfileSwitcher.swift`, `BrowserModel.swift:225` | Name beside the active icon; naming popover on +; profile colors (backlog). | Open |
 | UX-23 | **Permission prompts block the whole window** (window-modal sheet). `window.prompt()` returns nil. | `PermissionPrompt.swift:169` | Popover anchored to the address pill; a text input panel. | Open |
 | UX-24 | **With the sidebar hidden, nothing shows the site or its security.** | `AddressPill` | Host-and-lock chip for 2 s after navigation. | Open |
-| UX-25 | **The sidebar items can't be reached with Tab** (Full Keyboard Access): tab rows, tiles, profiles are tap gestures. The split can only be resized with the mouse. | `TabRow`, `FavoritesGrid`, `ProfileSwitcher`, `PageArea.swift:62` | Focusable rows with Return; `split.resize` command. | Partial: tab rows, PR (ui-scorecard-tabmenu) |
+| UX-25 | **The sidebar items can't be reached with Tab** (Full Keyboard Access): tab rows, tiles, profiles are tap gestures. The split can only be resized with the mouse. | `TabRow`, `FavoritesGrid`, `ProfileSwitcher`, `PageArea.swift:62` | Focusable rows with Return; `split.resize` command. | Sidebar done: tab rows (ui-scorecard-tabmenu); favorites, profiles, Back and Forward (accessible-sidebar-command-bar). Split resize: open |
 
 ## P2: polish a design reviewer would flag
 

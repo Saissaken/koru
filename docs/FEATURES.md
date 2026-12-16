@@ -112,10 +112,7 @@ changes never edit the same lines. Edit a section here only to change that featu
   Reopen Closed Tab (`tabs.reopen`, dimmed when there's nothing to reopen).
 - Sidebar buttons (back, forward, reload, a tab's ✕, the private window's Close) light up under
   the pointer and darken while pressed. Reload turns into Stop while the page loads (`page.stop`).
-- Accessibility: every icon button has a name; tab rows read their state (loading, asleep, opened
-  by an agent) and have Close Tab and Favorite actions; ⌘T results are buttons and the selected one
-  is read as the arrows move; the hidden sidebar is out of VoiceOver's and Tab's reach; selected
-  rows get an edge with Increase Contrast. Tooltips show the person's own shortcuts.
+- Accessibility: see [features/accessibility.md](features/accessibility.md).
 - `-UXScreenshots YES` (debug builds) saves every main screen in Light and Dark; CI uploads them as
   `ux-screenshots`. Findings and their status: [audits/UX_AUDIT.md](audits/UX_AUDIT.md).
 - The app icon is an Icon Composer file (`App/AppIcon.icon`): a fern frond unfolding, which

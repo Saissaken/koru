@@ -42,6 +42,8 @@ struct FavoritesGrid: View {
                 }
             }
             .coordinateSpace(.named("favorites"))
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel(Text("Favorites"))
             .motion(Motion.standard, value: order)
             .glassContainer(spacing: Self.spacing)
         } else if Self.showsHint(for: model) {
@@ -130,6 +132,8 @@ private struct FavoriteTile: View {
             )
             .contentShape(Rectangle())
             .onTapGesture(perform: open)
+            // Full Keyboard Access: Return or Space opens it, Delete removes it.
+            .activatesFromKeyboard(radius: CornerRadius.tile, activate: open, delete: remove)
             .help(tooltip)
             .onHover { hovering = $0 }
             .contextMenu {

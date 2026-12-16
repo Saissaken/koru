@@ -126,6 +126,7 @@ private struct ProfileButton: View {
             }
             .contentShape(Rectangle())
             .onTapGesture(perform: action)
+            .activatesFromKeyboard(activate: action)
             .help(help)
             .onHover { hovering = $0 }
             .motion(Motion.quick, value: hovering)

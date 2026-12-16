@@ -12,6 +12,8 @@ public enum CommandSuggestion: Equatable, Sendable, Identifiable {
     case related(URL, title: String, tab: Tab.ID?)
     /// A tab closed recently, brought back where it was (`tabs.reopen` with its id).
     case reopenTab(Tab.ID, title: String, url: URL?)
+    /// A tab from the Archive, opened again (`tabs.restoreArchived` with its id).
+    case restoreArchived(Tab.ID, title: String, url: URL?)
     /// Search one site with a keyword: "yt cats" searches YouTube for "cats".
     case searchSite(SearchShortcut, query: String)
 
@@ -19,7 +21,7 @@ public enum CommandSuggestion: Equatable, Sendable, Identifiable {
     public var pageURL: URL? {
         switch self {
         case .open(let url), .history(let url, _), .related(let url, _, _): url
-        case .switchToTab(_, _, let url), .reopenTab(_, _, let url): url
+        case .switchToTab(_, _, let url), .reopenTab(_, _, let url), .restoreArchived(_, _, let url): url
         case .search, .command, .ask, .searchSite: nil
         }
     }
@@ -35,6 +37,7 @@ public enum CommandSuggestion: Equatable, Sendable, Identifiable {
         case .history(let url, _): "history:\(url.absoluteString)"
         case .related(let url, _, _): "related:\(url.absoluteString)"
         case .reopenTab(let id, _, _): "closed:\(id.uuidString)"
+        case .restoreArchived(let id, _, _): "archived:\(id.uuidString)"
         case .ask(let text): "ask:\(text)"
         case .searchSite(let shortcut, let query): "shortcut:\(shortcut.keyword):\(query)"
         }
@@ -52,13 +55,16 @@ public enum CommandBarSearch {
     public static let minFrequentVisits = 2
     /// Recently closed tabs: the latest with nothing typed, the best matches while typing.
     public static let maxClosedResults = 3
+    /// Archived tabs shown while typing: only the best matches.
+    public static let maxArchivedResults = 3
 
     /// - Parameter excluding: the tab the bar was opened from, which you don't need to switch to.
     /// - Parameter commands: what the bar can run, from `CommandCatalog.entries`. Shown only when typed for.
     /// While the user types, build a `CommandBarIndex` once and call `suggestions(for:in:)` instead.
     public static func suggestions(
         for raw: String, tabs: [Tab], excluding current: Tab.ID? = nil, commands: [CommandEntry] = [],
-        history: BrowsingHistory = BrowsingHistory(), closed: [Tab] = [], shortcuts: SearchShortcutSettings = SearchShortcutSettings()
+        history: BrowsingHistory = BrowsingHistory(), closed: [Tab] = [], archived: [Tab] = [],
+        shortcuts: SearchShortcutSettings = SearchShortcutSettings()
     ) -> [CommandSuggestion] {
         // Nothing typed lists recent tabs, recently closed ones and frequent pages: there's no text to fold.
         guard !isBlank(raw) else {
@@ -70,21 +76,30 @@ public enum CommandBarSearch {
             return recent + frequentPages(history.entries.lazy.filter { !shown.contains($0.url) })
         }
         let index = CommandBarIndex(tabs: tabs, excluding: current, commands: commands, history: history)
-        return suggestions(for: raw, in: index, closed: closed, shortcuts: shortcuts)
+        return suggestions(for: raw, in: index, closed: closed, archived: archived, shortcuts: shortcuts)
     }
 
     /// The `tabs.recentlyClosed` list: every closed tab, latest first, or those matching the text.
     public static func closedTabs(matching raw: String, in closed: [Tab]) -> [CommandSuggestion] {
         let q = normalize(raw.trimmingCharacters(in: .whitespacesAndNewlines))
         guard !q.isEmpty else { return closed.map(reopen) }
-        return matchingClosed(q, FuzzyQuery(q), in: closed, limit: closed.count).map(\.suggestion)
+        return matchingClosed(q, FuzzyQuery(q), in: closed, limit: closed.count, as: reopen).map(\.suggestion)
+    }
+
+    /// The Archive in ⌘T (`tabs.restoreArchived`): every archived tab, latest first, or those matching the text.
+    public static func archivedTabs(matching raw: String, in archived: [Tab]) -> [CommandSuggestion] {
+        let q = normalize(raw.trimmingCharacters(in: .whitespacesAndNewlines))
+        guard !q.isEmpty else { return archived.map(restore) }
+        return matchingClosed(q, FuzzyQuery(q), in: archived, limit: archived.count, as: restore).map(\.suggestion)
     }
 
     /// Suggestions from text folded once in `index`, so a keystroke only compares strings.
     /// - Parameter closed: tabs closed recently, latest first. Few, so they're folded per keystroke.
+    /// - Parameter archived: the Archive, latest first. Found only while typing.
     /// - Parameter shortcuts: text that starts with one of their keywords searches that site first.
     public static func suggestions(
-        for raw: String, in index: CommandBarIndex, closed: [Tab] = [], shortcuts: SearchShortcutSettings = SearchShortcutSettings()
+        for raw: String, in index: CommandBarIndex, closed: [Tab] = [], archived: [Tab] = [],
+        shortcuts: SearchShortcutSettings = SearchShortcutSettings()
     ) -> [CommandSuggestion] {
         let text = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         let open = Set(index.tabs.compactMap(\.url))
@@ -106,9 +121,12 @@ public enum CommandBarSearch {
         let fuzzy = FuzzyQuery(q)
         let tabScored = q.isEmpty ? [] : matchingTabs(q, fuzzy, in: index)
         let commandScored = q.isEmpty ? [] : matchingCommands(q, fuzzy, in: index)
-        let closedScored = q.isEmpty ? [] : matchingClosed(q, fuzzy, in: notOpen(closed, open), limit: maxClosedResults)
+        let closedScored = q.isEmpty ? [] : matchingClosed(q, fuzzy, in: notOpen(closed, open), limit: maxClosedResults, as: reopen)
+        let closedPages = open.union(closed.compactMap(\.url))
+        let archivedScored = q.isEmpty || archived.isEmpty
+            ? [] : matchingClosed(q, fuzzy, in: notOpen(archived, closedPages), limit: maxArchivedResults, as: restore)
         // A page closed a moment ago shows once: as the tab to reopen, not again from history.
-        let reopened = Set(closedScored.compactMap(\.suggestion.pageURL))
+        let reopened = Set((closedScored + archivedScored).compactMap(\.suggestion.pageURL))
         let historyMatches = (q.isEmpty ? [] : matchingHistory(q, fuzzy, in: index))
             .filter { $0.suggestion.pageURL.map { !reopened.contains($0) } ?? true }
 
@@ -116,11 +134,12 @@ public enum CommandBarSearch {
         // Among them a tab wins a tie, then a closed tab, a command, then history (a stable sort keeps that order).
         var candidatesForTop: [Scored] = Array(tabScored.prefix(1))
         candidatesForTop += closedScored.prefix(1)
+        candidatesForTop += archivedScored.prefix(1)
         candidatesForTop += commandScored
         candidatesForTop += historyMatches.prefix(1)
         let strongScored = candidatesForTop.filter { $0.score >= 100 }
         let strong: [CommandSuggestion] = stableSortedByScore(strongScored).map(\.suggestion)
-        let all: [CommandSuggestion] = (tabScored + closedScored + commandScored + historyMatches).map(\.suggestion)
+        let all: [CommandSuggestion] = (tabScored + closedScored + archivedScored + commandScored + historyMatches).map(\.suggestion)
         let rest = all.filter { !strong.contains($0) }
         // A keyword was typed on purpose: its site's search comes before everything else.
         guard let (shortcut, query) = shortcuts.match(text) else { return strong + results + rest }
@@ -167,15 +186,21 @@ public enum CommandBarSearch {
     }
 
     /// Best first; a tie keeps the latest closed first.
-    private static func matchingClosed(_ q: String, _ fuzzy: FuzzyQuery, in closed: [Tab], limit: Int) -> [Scored] {
+    private static func matchingClosed(
+        _ q: String, _ fuzzy: FuzzyQuery, in closed: [Tab], limit: Int, as make: (Tab) -> CommandSuggestion
+    ) -> [Scored] {
         let scored = closed.compactMap { tab in
-            FoldedText(title: tab.displayTitle, url: tab.url).pageScore(q, fuzzy: fuzzy).map { Scored(suggestion: reopen(tab), score: $0) }
+            FoldedText(title: tab.displayTitle, url: tab.url).pageScore(q, fuzzy: fuzzy).map { Scored(suggestion: make(tab), score: $0) }
         }
         return Array(stableSortedByScore(scored).prefix(limit))
     }
 
     private static func reopen(_ tab: Tab) -> CommandSuggestion {
         .reopenTab(tab.id, title: tab.displayTitle, url: tab.url)
+    }
+
+    private static func restore(_ tab: Tab) -> CommandSuggestion {
+        .restoreArchived(tab.id, title: tab.displayTitle, url: tab.url)
     }
 
     private static func visitedMore(_ a: HistoryEntry, than b: HistoryEntry) -> Bool {

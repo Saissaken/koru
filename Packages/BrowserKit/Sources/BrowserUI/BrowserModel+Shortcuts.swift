@@ -132,6 +132,8 @@ extension BrowserModel {
             Hibernation.choices.map { minutes in
                 CommandChoice(.integer(minutes), title: minutes == 0 ? String(localized: "Never Sleep Tabs") : String(localized: "Sleep Tabs After \(minutes) Minutes"))
             }
+        case .settingsArchiveAfter:
+            ArchiveAfter.allCases.map { CommandChoice(.string($0.rawValue), title: $0.choiceTitle) }
         case .updatesChannel:
             UpdateChannel.allCases.map { CommandChoice(.string($0.rawValue), title: $0 == .nightly ? String(localized: "Nightly Builds") : String(localized: "Stable Releases")) }
         case .sitesSetProfile, .permissionsSet, .agentsProfile, .downloadsStart, .downloadsOpen, .downloadsReveal, .downloadsCancel:

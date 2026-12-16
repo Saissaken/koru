@@ -240,6 +240,7 @@ public final class BrowserModel {
         hibernationTask = Task { [weak self] in
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(60), tolerance: .seconds(15))
+                self?.archiveIdleTabs()
                 await self?.hibernateIdleTabs()
             }
         }
@@ -589,6 +590,7 @@ public final class BrowserModel {
 
     public func suggestions(for text: String) -> [CommandSuggestion] {
         if commandBar?.mode == .recentlyClosed { return CommandBarSearch.closedTabs(matching: text, in: session.recentlyClosedTabs) }
+        if commandBar?.mode == .archived { return CommandBarSearch.archivedTabs(matching: text, in: session.archivedTabs) }
         let found = addingAsk(to: searchSuggestions(for: text), for: text)
         guard let watch = typedWatchSuggestion(for: text) else { return found }
         return [watch] + found
@@ -597,6 +599,7 @@ public final class BrowserModel {
     private func searchSuggestions(for text: String) -> [CommandSuggestion] {
         let tabList = tabs
         let closed = session.recentlyClosedTabs
+        let archived = session.archivedTabs
         // Nothing typed lists recent tabs and the pages you visit most: nothing to fold.
         if text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             return CommandBarSearch.suggestions(for: text, tabs: tabList.tabs, excluding: tabList.selectedID, history: session.history, closed: closed)
@@ -605,8 +608,8 @@ public final class BrowserModel {
         // Without the bar open (agents, the smoke test) there's no typing to reuse the folded text for.
         var results = commandBar == nil
             ? CommandBarSearch.suggestions(for: text, tabs: tabList.tabs, excluding: tabList.selectedID, commands: commandEntries,
-                                           history: session.history, closed: closed, shortcuts: shortcuts)
-            : CommandBarSearch.suggestions(for: text, in: currentCommandBarIndex(), closed: closed, shortcuts: shortcuts)
+                                           history: session.history, closed: closed, archived: archived, shortcuts: shortcuts)
+            : CommandBarSearch.suggestions(for: text, in: currentCommandBarIndex(), closed: closed, archived: archived, shortcuts: shortcuts)
         // Typed a question: offer to ask the page, right after the best match.
         if AssistantQuestion.looksLikeQuestion(text), commandEntries.contains(where: { $0.invocation.id == .aiAsk }),
            let ask = AssistantQuestion.suggestion(for: text, in: commands) {
@@ -643,6 +646,8 @@ public final class BrowserModel {
             select(id)
         case .reopenTab(let id, _, _):
             session.reopenClosedTab(id)
+        case .restoreArchived(let id, _, _):
+            session.restoreArchived(id)
         case .open(let url), .history(let url, _):
             if openInRuleProfile(url) { return }
             session.open(url, inNewTab: newTab)
@@ -693,6 +698,8 @@ public struct CommandBarState: Equatable, Sendable {
         case currentTab
         /// `tabs.recentlyClosed`: only the closed tabs, to reopen one.
         case recentlyClosed
+        /// `tabs.restoreArchived`: only the Archive, to open one again.
+        case archived
     }
 
     public var mode: Mode

@@ -23,6 +23,8 @@ public struct BrowserSettings: Codable, Sendable, Equatable {
     public var updateChannel: UpdateChannel = .stable
     /// Minutes before an unused tab goes to sleep. 0 means never.
     public var hibernateAfterMinutes: Int = 15
+    /// How long a tab goes unused before it closes into the Archive, like Arc.
+    public var archiveAfter: ArchiveAfter = .twelveHours
     /// Feature on/off choices by feature id. Missing means the feature's default.
     public var features: [String: Bool] = [:]
     /// Which browser Koru tells sites it is, overall and per site.
@@ -65,6 +67,7 @@ public struct BrowserSettings: Codable, Sendable, Equatable {
         searchShortcuts = (try? c.decodeIfPresent(SearchShortcutSettings.self, forKey: .searchShortcuts)) ?? d.searchShortcuts
         updateChannel = (try? c.decodeIfPresent(UpdateChannel.self, forKey: .updateChannel)) ?? d.updateChannel
         hibernateAfterMinutes = (try? c.decodeIfPresent(Int.self, forKey: .hibernateAfterMinutes)) ?? d.hibernateAfterMinutes
+        archiveAfter = (try? c.decodeIfPresent(ArchiveAfter.self, forKey: .archiveAfter)) ?? d.archiveAfter
         features = (try? c.decodeIfPresent([String: Bool].self, forKey: .features)) ?? d.features
         userAgents = (try? c.decodeIfPresent(UserAgentRules.self, forKey: .userAgents)) ?? d.userAgents
         confirmsQuit = (try? c.decodeIfPresent(Bool.self, forKey: .confirmsQuit)) ?? d.confirmsQuit
