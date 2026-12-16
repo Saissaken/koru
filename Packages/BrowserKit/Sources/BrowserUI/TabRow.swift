@@ -9,6 +9,7 @@ struct TabRow: View {
     let isSelected: Bool
     let isFavorite: Bool
     var isAgentTab = false
+    var isPrivate = false
     let select: () -> Void
     let close: () -> Void
     let toggleFavorite: () -> Void
@@ -72,7 +73,7 @@ struct TabRow: View {
         if state?.isLoading == true {
             ProgressView().controlSize(.mini)
         } else {
-            FaviconView(url: tab.url, size: 16)
+            FaviconView(url: tab.url, size: 16, keepsOnDisk: !isPrivate)
         }
     }
 }

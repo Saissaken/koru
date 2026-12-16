@@ -42,9 +42,14 @@ public enum JSONValue: Hashable, Codable, Sendable {
         return nil
     }
 
-    /// Re-encodes any Encodable value as JSON, for building responses.
-    static func from(_ value: some Encodable) -> JSONValue {
-        (try? JSONDecoder().decode(JSONValue.self, from: JSONEncoder().encode(value))) ?? .null
+    /// An input schema, built directly: a JSON encode and decode per tool doubled the cost of `tools/list`.
+    init(_ schema: ArgumentSchema) {
+        self = .object([
+            "type": .string(schema.type),
+            "properties": .object(schema.properties.mapValues { .object(["type": .string($0.type), "description": .string($0.description)]) }),
+            "required": .array(schema.required.map { .string($0) }),
+            "additionalProperties": .bool(schema.additionalProperties),
+        ])
     }
 }
 
@@ -154,7 +159,7 @@ public struct MCPServer: Sendable {
             "name": .string(Self.toolName(d.id)),
             "title": .string(d.title),
             "description": .string(d.summary),
-            "inputSchema": .from(ArgumentSchema(d)),
+            "inputSchema": JSONValue(ArgumentSchema(d)),
         ]
         if d.id.rawValue.hasSuffix(".list") || Self.readOnlyTools.contains(d.id) {
             tool["annotations"] = .object(["readOnlyHint": .bool(true)])
