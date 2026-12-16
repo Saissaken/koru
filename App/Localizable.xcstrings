@@ -1174,6 +1174,19 @@
         }
       }
     },
+    "%lld hidden elements" : {
+
+    },
+    "%lld hidden elements show on %@ again." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld hidden elements show on %2$@ again."
+          }
+        }
+      }
+    },
     "%lld tabs" : {
 
     },
@@ -1246,6 +1259,12 @@
           }
         }
       }
+    },
+    "1 hidden element" : {
+
+    },
+    "1 hidden element shows on %@ again." : {
+
     },
     "A key can run only one command." : {
       "localizations" : {
@@ -8161,6 +8180,9 @@
         }
       }
     },
+    "Click what to hide. ↑ picks the box around it. Esc cancels." : {
+
+    },
     "Close" : {
       "localizations" : {
         "de" : {
@@ -13161,6 +13183,15 @@
         }
       }
     },
+    "Hidden Elements on This Site" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Hidden on %@. Show it again from the lock, or with Show Hidden Elements." : {
+
+    },
+    "Hidden on This Site" : {
+
+    },
     "Hide %@" : {
       "localizations" : {
         "de" : {
@@ -13377,7 +13408,16 @@
         }
       }
     },
+    "Hide an Element…" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Hide elements" : {
+
+    },
     "Hide it with %@. Push the pointer to the edge to peek." : {
+
+    },
+    "Hides a banner, popup or box you pick on a page, on that site from then on." : {
 
     },
     "History" : {
@@ -26518,6 +26558,9 @@
         }
       }
     },
+    "Show Hidden Elements" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
     "Show History" : {
 
     },
@@ -26950,6 +26993,9 @@
           }
         }
       }
+    },
+    "Shows what you hid on this site with Hide an Element" : {
+
     },
     "Sidebar" : {
 
