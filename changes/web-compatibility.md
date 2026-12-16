@@ -1,5 +1,0 @@
-- Improved: Koru presents as the Safari on your Mac, so sites no longer call it outdated.
-- New: Present as Chrome, Firefox or Edge, everywhere or on one site, for sites that only accept those: ⌘T "Present as".
-- New: Native error pages when a site can't load, instead of a blank tab. Offline pages retry when you're back online.
-- Fixed: Back and Forward keep working after Koru restarts or a tab sleeps.
-- Fixed: A page that kept crashing in the background reloaded without end, so sites like GitHub could block Koru for too many requests.

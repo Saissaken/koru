@@ -7,13 +7,17 @@ extension BrowserModel {
 
     /// Called at launch. Shows the lines this build brings that weren't shown before.
     /// On a first launch nothing shows: everything counts as seen.
+    /// Every build's version is its build number, whichever channel it reached you on.
     public func loadReleaseNotes(_ notes: ReleaseNotes, version: String, channel: String) {
-        let isStable = channel == "stable"
-        currentNotes = notes.current(version: version, isNightly: !isStable)
-        releaseURL = URL(string: "https://github.com/Saissaken/koru/releases/" + (isStable ? "tag/v\(version)" : channel == "nightly" ? "tag/nightly" : ""))
+        currentNotes = notes.current(version: version)
+        // A local build has no section of its own: show the latest notes there is.
+        if currentNotes.isEmpty, let latest = notes.sections.first(where: { !$0.items.isEmpty }) { currentNotes = latest.items }
+        releaseURL = URL(string: "https://github.com/Saissaken/koru/releases/" + (channel == "dev" ? "" : "tag/v\(version)"))
         let seen = seenNotesStore.load().map(Set.init)
         whatsNew = Array(ReleaseNotes.whatsNew(current: currentNotes, seen: seen).prefix(Self.maxWhatsNewLines))
-        try? seenNotesStore.save(Array((seen ?? []).union(currentNotes.map(\.text))).sorted())
+        // Every line this build knows counts as seen from now on, so an update only shows what it adds.
+        let known = notes.sections.flatMap(\.items).map(\.text)
+        try? seenNotesStore.save(Array((seen ?? []).union(known)).sorted())
     }
 
     /// ⌘T "What's New": shows this build's notes again. Agents only get the text.

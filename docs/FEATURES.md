@@ -152,7 +152,9 @@ Every feature is also a set of [commands](COMMANDS.md).
   new lines from `RELEASE_NOTES.md` until you close it, with a link to the release. The
   sidebar is where Koru tells you things; nothing covers the page. ⌘T "What's New" shows it again.
   The same lines are the body of each GitHub release.
-- Settings › Updates chooses **Stable** (tagged releases) or **Nightly** (every change on main).
+- One number per build, and it is the version: Koru 21, Koru 22… Nightly gets every build;
+  Stable gets the builds we promote after testing them, the very same files.
+- Settings › Updates chooses **Stable** or **Nightly**.
 - Without an Apple Developer ID the app is signed ad-hoc; the release re-signs Sparkle the same
   way and launches the published zip before publishing it.
 
