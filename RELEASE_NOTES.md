@@ -7,6 +7,11 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 160
+_2026-12-16_
+
+- New: Folders inside folders. Drag a folder's header onto another to put it inside, at any depth; drop a tab on a folder's header to file it there.
+
 ## 159
 _2026-12-16_
 
