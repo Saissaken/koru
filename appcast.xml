@@ -3,6 +3,15 @@
   <channel>
     <title>Updates</title>
     <item>
+      <title>Koru 37</title>
+      <pubDate>Wed, 16 Dec 2026 06:50:01 GMT</pubDate>
+      <sparkle:version>37</sparkle:version>
+      <sparkle:shortVersionString>37</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>15.4</sparkle:minimumSystemVersion>
+      <sparkle:channel>nightly</sparkle:channel>
+      <enclosure url="https://github.com/Saissaken/koru/releases/download/v37/Koru.zip" length="3830391" type="application/octet-stream" sparkle:edSignature="R2ikTfcE7IQwhX7SDnqFxR0qtV1EsEZuM7UbrjfvIPyZH/wwDxyZehHJldv0112C6DDBs3VBKwoinxB4aUHWCA==" />
+    </item>
+    <item>
       <title>Koru 36</title>
       <pubDate>Wed, 16 Dec 2026 06:41:57 GMT</pubDate>
       <sparkle:version>36</sparkle:version>
