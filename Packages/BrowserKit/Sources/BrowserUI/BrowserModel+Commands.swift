@@ -306,8 +306,13 @@ extension BrowserModel {
         case .userAgentStatus, .userAgentSet, .userAgentSetForSite:
             return try await runUserAgent(invocation)
         // Downloads
-        case .downloadsShow, .downloadsList, .downloadsStart, .downloadsOpen, .downloadsReveal, .downloadsCancel, .downloadsClear:
+        case .downloadsShow, .downloadsList, .downloadsStart, .downloadsOpen, .downloadsReveal, .downloadsCancel, .downloadsClear,
+             .downloadsResume, .settingsDownloadFolder, .settingsAskWhereToSave:
             return try await runDownloads(invocation)
+        // Screenshots
+        case .screenshotCapture, .screenshotCopyPage:
+            let id = try invocation.string("id").map(tabID) ?? requireSelected()
+            return try await runScreenshot(invocation, in: session, tab: id, canPick: invocation.string("id") == nil)
         // Undo
         case .toastUndo:
             try undoFromToast()
@@ -392,7 +397,7 @@ extension BrowserModel {
             UpdateChannel.allCases.filter { $0 != settings.updateChannel }.map { channel in
                 CommandChoice(.string(channel.rawValue), title: channel == .nightly ? String(localized: "Nightly") : String(localized: "Stable"))
             }
-        case .downloadsStart, .downloadsOpen, .downloadsReveal, .downloadsCancel:
+        case .downloadsStart, .downloadsOpen, .downloadsReveal, .downloadsCancel, .downloadsResume:
             downloadChoices(for: descriptor.id)
         case .permissionsSet:
             permissionChoices

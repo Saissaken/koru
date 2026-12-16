@@ -1,0 +1,1 @@
+- New: Screenshots. ⇧⌘2 copies an area, an element or the full page to the clipboard.

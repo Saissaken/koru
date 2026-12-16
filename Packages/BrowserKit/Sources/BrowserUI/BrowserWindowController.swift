@@ -147,6 +147,7 @@ public final class BrowserWindowController: NSWindowController, NSWindowDelegate
     @objc public func focusAddressBar(_ sender: Any?) { run(.tabsEditAddress) }
     @objc public func toggleBrowserSidebar(_ sender: Any?) { run(.sidebarToggle) }
     @objc public func reloadPage(_ sender: Any?) { run(.pageReload) }
+    @objc public func toggleReaderMode(_ sender: Any?) { run(.readerToggle) }
     @objc public func goBackPage(_ sender: Any?) { run(.pageBack) }
     @objc public func goForwardPage(_ sender: Any?) { run(.pageForward) }
     @objc public func zoomInPage(_ sender: Any?) { run(.pageZoomIn) }
@@ -177,6 +178,8 @@ public final class BrowserWindowController: NSWindowController, NSWindowDelegate
     }
     @objc public func openSplitView(_ sender: Any?) { run(.splitOpen) }
     @objc public func showDownloads(_ sender: Any?) { run(.downloadsShow) }
+    @objc public func takeScreenshot(_ sender: Any?) { run(.screenshotCapture) }
+    @objc public func copyFullPageScreenshot(_ sender: Any?) { run(.screenshotCopyPage) }
     @objc public func closeSplitView(_ sender: Any?) { run(.splitClose) }
     @objc public func swapSplitView(_ sender: Any?) { run(.splitSwap) }
     @objc public func focusOtherSplitSide(_ sender: Any?) { run(.splitFocusOther) }

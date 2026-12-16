@@ -213,13 +213,11 @@ together.
   entitlement; blocked until then. Address and card autofill wait for this too: no password or card store
   of Koru's own.
 - Cookie banners: a count per page in the sidebar or the address field.
-- Reader mode. (Cookie banner rejection: PR 23. Per-site settings: PR 28 and 29.)
-- Ad blocker: count of blocked requests per page (needs a WebKit callback, or a script that counts).
-- ⌘T **Copy Screenshot of Page** for users, built on `page.screenshot`.
-- Downloads: resume a failed download, ask where to save, a setting for the folder.
 
 ## Done
 
+- Screenshots to the clipboard: ⇧⌘2 picks an area or an element, or takes the full page
+  (`screenshot.capture`, `screenshot.copyPage`).
 - On-device AI with Apple Intelligence: Summarize, Translate and Ask About This Page in a glowing
   Liquid Glass card, streaming, long pages by parts, follow-ups, for agents too (`ai.summarize`,
   `ai.translate`, `ai.ask`, `ai.stop`, `ai.copy`, `ai.close`, `ai.status`).
@@ -270,6 +268,11 @@ together.
   Not Private warnings (`site.info`, `site.certificate`, `site.clearData`).
 - Security review of the app in [SECURITY.md](SECURITY.md).
 - Sites that always open in a profile (`sites.setProfile`, `sites.clearProfile`, `sites.list`).
+- Website on GitHub Pages (`site/`, built with the release notes by `scripts/build-site.sh`).
+- Reader mode with Readability (`reader.toggle`, ⇧⌘R).
+- Ad blocker: about how many requests were blocked on the page, by the address (`adblock.status` `blockedOnPage`).
+- Downloads: resume (`downloads.resume`), a download folder (`settings.downloadFolder`) and
+  "Ask where to save each file" (`settings.askWhereToSave`).
 - ChatGPT: MCP over HTTP through a Cloudflare quick tunnel, with a secret address that turns off
   by itself (`agents.connect client=chatgpt`, `agents.remoteStop`, `agents.remoteStatus`).
 - Agent profile sign-ins: chosen sites' cookies copied from your profile into the agent profile
