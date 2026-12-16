@@ -7,6 +7,12 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 137
+_2026-12-16_
+
+- New: ⌘T lists the tabs you closed recently, and "Recently Closed Tabs" finds any of them to reopen.
+- New: File › Share… sends the page with Mail, Messages, AirDrop and more.
+
 ## 136
 _2026-12-16_
 
