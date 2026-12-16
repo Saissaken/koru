@@ -7,6 +7,11 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 161
+_2026-12-16_
+
+- New: Containers. Open a tab with sign-ins of its own, so two accounts of the same site sit side by side in one profile (⌘T › Open in New Container).
+
 ## 160
 _2026-12-16_
 
