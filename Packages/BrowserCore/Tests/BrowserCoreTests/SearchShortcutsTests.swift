@@ -52,10 +52,13 @@ import Testing
 
     @Test func removingABuiltInKeepsItRemoved() throws {
         var shortcuts = SearchShortcutSettings()
-        #expect(shortcuts.remove("YT"))
+        let removed = shortcuts.remove("YT")
+        #expect(removed)
         #expect(shortcuts.match("yt cats") == nil)
-        #expect(!shortcuts.remove("yt"))
-        #expect(!shortcuts.remove("nope"))
+        let removedTwice = shortcuts.remove("yt")
+        let removedUnknown = shortcuts.remove("nope")
+        #expect(!removedTwice)
+        #expect(!removedUnknown)
 
         // Adding it back brings it back.
         shortcuts.add(try SearchShortcut.make(keyword: "yt", name: "YouTube", template: "https://www.youtube.com/results?search_query=%s"))
@@ -63,7 +66,8 @@ import Testing
         #expect(shortcuts.match("yt cats") != nil)
 
         // Removing your version of a built-in removes the keyword altogether.
-        #expect(shortcuts.remove("yt"))
+        let removedOwn = shortcuts.remove("yt")
+        #expect(removedOwn)
         #expect(shortcuts.shortcut("yt") == nil)
     }
 
