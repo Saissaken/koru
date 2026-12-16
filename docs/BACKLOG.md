@@ -4,6 +4,9 @@ Ordered by priority. The top item is what's being built now. Each item lists the
 adds, because everything must work from the command bar and for agents
 ([COMMANDS.md](COMMANDS.md)).
 
+The Done list is frozen: don't add to it. What shipped is in `changes/` and then
+`RELEASE_NOTES.md`.
+
 ## Architecture and performance
 
 From [ARCHITECTURE_REVIEW.md](ARCHITECTURE_REVIEW.md) (plans in its section 4) and
@@ -25,6 +28,9 @@ From [ARCHITECTURE_REVIEW.md](ARCHITECTURE_REVIEW.md) (plans in its section 4) a
 - **Faster typing in ⌘T.** Done: tab, history and command text is folded once per open
   (`CommandBarIndex`), about 1.8 ms a keystroke with 500 tabs on Linux CI (was 9 ms; budget 4 ms).
   Left: stop scoring early once the top results can't change, if 5,000 history entries need it.
+- **One structure for docs (with AR-01).** Move the remaining sections of `FEATURES.md` and the
+  areas of the "All commands" table in `COMMANDS.md` to `docs/features/` and `docs/commands/`,
+  one area per change, when few PRs are open. The command specs below do the same for the code.
 - **Command specs (AR-01, AR-02, AR-03).** One spec per command with its own `run`; agent rules
   from the context, not a second switch. Then the missing commands (`page.stop`, profile rename
   and delete, revoke one agent). Start when no command PR is open.

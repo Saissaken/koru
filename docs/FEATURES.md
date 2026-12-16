@@ -5,6 +5,9 @@ Every feature is also a set of [commands](COMMANDS.md).
 
 Koru runs on macOS 15.4 or later. Stable builds run on Apple silicon and Intel Macs; nightly builds on Apple silicon only, so they ship faster.
 
+**A new feature gets its own file** in [features/](features/) (see its README), so parallel
+changes never edit the same lines. Edit a section here only to change that feature.
+
 ## Window and sidebar
 
 - The page fills the window as a rounded card. No toolbar and no title bar strip, in a window or

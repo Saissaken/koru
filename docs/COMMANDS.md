@@ -259,10 +259,15 @@ koru shortcuts.reset                                                 # every com
 1. Add an id and a descriptor in `BuiltInCommands.swift` (or in the feature, once features
    contribute commands).
 2. Handle it in `BrowserModel+Commands.swift`, or register a handler where the UI lives.
-3. Add a row below. Add or extend a test in `CommandTests.swift` and, if it touches the page,
+3. Add a row below, or for a new area its rows in `docs/commands/<area>.md` (see
+   [commands/README.md](commands/README.md)). An area's rows live in one place: to grow an area
+   still in this table past the limit, move all its rows to its own file first. Add or extend a test in `CommandTests.swift` and, if it touches the page,
    a check in `SmokeTest.swift`.
 
 ## All commands
+
+Newer areas keep their rows in [docs/commands/](commands/), one file each; the website and
+the docs test read both.
 
 | Id | Arguments | What it does |
 |---|---|---|

@@ -173,7 +173,14 @@ function eachProseLine(md, fn) {
 
 // ---------------------------------------------------------------- sources
 
-const featuresMd = read('docs/FEATURES.md');
+/** Files of one folder, sorted, without its README: one file per feature, so parallel work never edits the same lines. */
+const fragments = (dir) => {
+  const full = path.join(REPO, dir);
+  if (!fs.existsSync(full)) return [];
+  return fs.readdirSync(full).filter((f) => f.endsWith('.md') && f !== 'README.md').sort().map((f) => read(`${dir}/${f}`));
+};
+
+const featuresMd = [read('docs/FEATURES.md'), ...fragments('docs/features')].join('\n\n');
 const commandsMd = read('docs/COMMANDS.md');
 const releaseMd = read('RELEASE_NOTES.md');
 const performanceMd = read('docs/PERFORMANCE.md');
@@ -466,7 +473,7 @@ function parseCommandTable() {
   const section = commands.sections.find((s) => s.slug === 'all-commands');
   if (!section) throw new Error('docs/COMMANDS.md has no "## All commands" section');
   const rows = [];
-  for (const line of section.body.split('\n')) {
+  for (const line of [section.body, ...fragments('docs/commands')].join('\n').split('\n')) {
     if (!line.startsWith('|')) continue;
     const cells = line
       .slice(1, line.trimEnd().endsWith('|') ? line.trimEnd().length - 1 : undefined)
