@@ -201,6 +201,8 @@ public struct Shortcuts: Hashable, Codable, Sendable {
             .init(.pageZoomOut, [:], "cmd+-"),
             .init(.pageActualSize, [:], "cmd+0"),
             .init(.profilesNew, [:], "opt+shift+cmd+n"),
+            .init(.profilesNext, [:], "opt+cmd+right"),
+            .init(.profilesPrevious, [:], "opt+cmd+left"),
             .init(.settingsOpen, [:], "cmd+,"),
             .init(.privateOpen, [:], "shift+cmd+n"),
             .init(.pagePrint, [:], "cmd+p"),

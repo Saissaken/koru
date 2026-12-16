@@ -46,3 +46,15 @@ and `llms.txt`.
 - **Calm and plain**, as in [docs/BRAND.md](../docs/BRAND.md). English only. Nothing personal
   about anyone.
 - When a fact changes (a feature ships, a benchmark lands), update the post and set `updated:`.
+
+## Search and answer engines
+
+- `npm run build` then `node scripts/seo-check.mjs` checks every page for what search engines
+  and AI answer engines read: a title and description of the right length and unique, a
+  canonical URL, a social image, valid structured data, one `h1`, image `alt`, working internal
+  links, and a place in the sitemap. CI fails on any miss (`pages.yml`), so the score stays 100.
+- Every page carries `Organization` and `WebSite` data (`src/lib/seo.ts`); docs pages add
+  `TechArticle` and breadcrumbs (`src/routeData.ts`), posts `BlogPosting` and `FAQPage`.
+- After each deploy, `scripts/indexnow.mjs` sends the sitemap's URLs to IndexNow (Bing, which
+  ChatGPT search and Copilot draw on, and others). The key is the file `public/<key>.txt`.
+- Feature pages are titled "<Feature> in Koru", the words people search with.

@@ -1,0 +1,190 @@
+# Performance, memory and energy audit
+
+December 2026. Written as a rival browser's performance team would read Koru: what makes it
+slower, heavier or hungrier for battery than Safari, Arc, Chrome or Orion, and what we would
+attack first. Ranked by impact on a real person: how often the cost is paid, and whether it
+grows with the number of tabs.
+
+Measurements come from the CI benchmarks in [../PERFORMANCE.md](../PERFORMANCE.md) (Debug build,
+shared macOS 26 runners) and from reading the code. Numbers marked "estimate" were not measured.
+The new-tab regression (cookie banners in every frame) is owned by the architecture thread and
+PR 53; it's listed here so the ranking is complete.
+
+Status: **Fixed** (merged), **In PR** (open, named), **Planned** (next PRs), **Open**.
+
+## Summary
+
+| # | Finding | Area | Impact | Status |
+|---|---|---|---|---|
+| P1 | Cookie-banner script (860 KB, 776 KB of it rules) parsed in every frame of every page | Scripts | High | In progress (architecture thread) |
+| P2 | Every page progress tick rewrites `tabs`, `pageStates`, history and schedules a save; the whole sidebar and window layout re-run | Main thread, energy | High | In PR (perf audit round 1) |
+| P3 | Session save encodes every tab's back-forward data (up to 512 KB each) on the main thread about 1 s after any change | Main thread, energy | High | Planned |
+| P4 | No memory-pressure response and no cap on awake tabs | Memory | High | In PR (perf audit round 1) |
+| P5 | Typing in ⌘T is ~9 ms a keystroke with 500 tabs (budget 4 ms) | Main thread | High | Fixed (#61) |
+| P6 | Sidebar is O(tabs²) per render and not lazy | Main thread, 100+ tabs | High | Planned |
+| P7 | Agents' tabs stay unthrottled for life; popups inherit it | Energy | Med-high | Planned |
+| P8 | Every command run writes the observed `agent` state, which re-renders the sidebar | Main thread | Med-high | In PR (perf audit round 1) |
+| P9 | Dark Reader (362 KB, not minified) injected into every page, even in Light Mode | Scripts | Med-high | Planned |
+| P10 | Features installed twice at launch; the first page can load before scripts and block rules | Launch, correctness | Medium | Planned |
+| P11 | Favicons read from disk inside view bodies, kept full size, one global version invalidates all | Main thread, memory | Medium | Planned |
+| P12 | Hibernation pass: 60 s timer with no tolerance, one serial IPC per awake tab before choosing | Energy | Medium | In PR (perf audit round 1) |
+| P13 | `AgentStatusBar` `TimelineView` wakes every 2 s for the life of the app | Energy | Medium | In PR (perf audit round 1) |
+| P14 | No occlusion or inactive handling for Koru's own timers and animations | Energy | Medium | Open |
+| P15 | Launch decodes all tab histories and 5,000 history entries synchronously before the first window | Launch | Medium | Planned |
+| P16 | Web content process memory isn't measured, so hibernation's saving is unknown | Measurement | Medium | Planned |
+| P17 | Agent frame script runs in a third content world in every frame, for every user | Scripts | Medium | Open |
+| P18 | Download progress updates the model at KVO rate | Main thread | Med-low | Open |
+| P19 | Ad blocker reads and slices lists on main; allowing one site recompiles every chunk | Main thread | Med-low | Open |
+| P20 | Separate glass shapes with no `GlassEffectContainer`; behind-window material under an opaque page | GPU, energy | Low-med | Open |
+| P21 | Spinners animate in hidden tab rows; window-wide `mouseMoved` monitor | Energy | Low | Open |
+| P22 | Release binary not stripped (`xcodebuild build`, no post-processing) | Size | Low-med | Open |
+
+## Findings
+
+### P1. Cookie-banner script in every frame (high)
+
+`CookieBannersFeature.swift:46-53` injects Autoconsent at document start with
+`forMainFrameOnly: false`. 860 KB of JavaScript, about 776 KB of inlined rules, is parsed and run
+in every frame, iframes included, before the early "skip this site" checks run. Pages with ads and
+embeds pay it many times. CI: new tab with a page 640 ms, 288 ms without cookie banners, 279 ms
+with every feature off. Fix: inject only the engine and send each frame its matching rules from
+Swift; skip excluded sites in Swift. Owner: architecture thread.
+
+### P2. Page state churn (high)
+
+`PageController` observes 7 KVO keys including `estimatedProgress` and publishes a new
+`PageState` on each tick (dozens per load). `ProfileSession.pageDidChange` then, every tick:
+writes `pageStates[id]` (one observed dictionary), assigns `tabs[i]` even when nothing changed
+(`@Observable` doesn't compare), calls `history.record` (linear scan of 5,000 entries plus a
+remove and an insert at 0) and schedules a save. Every reader of `tabs` re-runs: the sidebar
+(all rows), the top row, the address pill, and `BrowserLayoutView.track()`, which re-applies the
+window layout inside an animation group. A background tab whose title ticks (chat unread counts)
+keeps this going forever.
+
+Fix (round 1): the tab list is written, and the session saved, only when a tab's address or title
+changed; history is recorded only when the address, title or loading state changed; the page state
+is written only when it differs.
+Next: a per-tab observable page model so one tab's progress redraws one row (AR-05).
+
+### P3. Session save on the main thread (high at 100+ tabs)
+
+`ProfileSession.saveNow` encodes Session.json and TabHistory.json (every tab's opaque WebKit
+state, up to 512 KB each, base64 in pretty-printed JSON) and calls `interactionState` on every
+awake page, synchronously, about 1 s after any change. With 100 tabs that can be several MB per
+write. Fix: snapshot on main, encode and write on a background actor; one file per tab history,
+written only when dirty; no pretty printing; load histories lazily on wake. This is AR-06.
+
+### P4. Memory pressure and awake-tab cap (high)
+
+Hibernation was time-only (15 min default, checked each minute). Opening 80 tabs in 10 minutes
+kept 80 WebContent processes alive (an estimated 100-300 MB each), and macOS memory warnings were
+ignored. Fix (round 1): a `DispatchSource` memory-pressure source. On a warning, tabs not on
+screen that have been idle a minute go to sleep, least recently used first; on critical, every
+tab not on screen and not busy. And a cap of 30 awake tabs per profile, least recently used
+first. The choice is pure logic in `Hibernation`, tested on Linux.
+
+### P5. Typing in ⌘T (high)
+
+`core.commandBar.keystroke.500tabs.100commands` is 229 ms for 25 keystrokes on Linux CI, about
+9 ms a key. Each keystroke folded (case and diacritics) every tab's title, host and address and
+every command title again. Fixed in #61: each candidate is folded once per command bar open and
+reused for every keystroke. CI: about 5.7× faster on Linux, `app.commandBar.keystroke` 2.7 → 0.45 ms.
+
+### P6. Sidebar with many tabs (high)
+
+`SidebarView` is a non-lazy `VStack` (for drag measuring). For every row it calls
+`model.isFavorite`, a linear scan of tabs and then of favorites, so a render is O(tabs²); with
+500 tabs about 250,000 comparisons, many times a second during loads (P2). Fix: precompute a
+favorite-host set and agent-tab set once per render, `LazyVStack` with fixed row height for drop
+math, `Equatable` rows.
+
+### P7. Agents' tabs unthrottled for life (med-high)
+
+`openInBackground` creates agent pages with `inactiveSchedulingPolicy = .none`. It is never reset
+when the agent stops, and `createWebViewWith` reuses the opener's configuration, so popups inherit
+it. Tabs an agent left behind run timers and animations at full speed off screen until they sleep.
+Fix: switch the live web view's preference back to `.suspend` when agent activity ends; fresh
+configuration for user-opened popups; shorter hibernation for agent tabs.
+
+### P8. Every command writes `agent` (med-high)
+
+`BrowserModel+Commands.swift:22` runs `agent.keep(only:)` after every command, building an
+O(tabs) set and assigning the observed `agent` struct even when nothing changed; the sidebar reads
+`agent.tabs` in every row. Fix (round 1): only assign when the set actually shrinks.
+
+### P9. Dark Reader always injected (med-high)
+
+`DarkPagesFeature.swift:18-31` adds 362 KB of unminified Dark Reader to every main frame and
+starts `DarkReader.auto`, even when the Mac is in Light Mode. CI: 379 ms vs 279 ms with features
+off. Fix: install only while the appearance is dark (reinstall on change); bundle the minified
+build; skip pages that already declare a dark `color-scheme`.
+
+### P10. Features installed twice at launch (medium)
+
+`session(for:)` starts an async `install`, then AdBlock's `restoreCompiled` calls
+`reinstallFeatures()`, removing and re-adding every script in every profile and sending them to
+every content process again. `install` awaits between removing and re-adding, so a page created in
+that window has no scripts or block rules. Fix: look up compiled rule lists first, install once,
+add or remove only the changed rule lists.
+
+### P11. Favicons (medium)
+
+`FaviconStore.image(for:)` does `NSImage(contentsOf:)` inside SwiftUI bodies (100+ sync reads in
+the first sidebar pass after restore), keeps icons up to 512 px decoded in an unbounded dictionary,
+and bumps one global `version` per arriving icon, redrawing every favicon. Fix: downsample to
+32 px @2x once off main, `NSCache`, per-host observation.
+
+### P12. Hibernation pass (medium)
+
+The loop slept exactly 60 s with no tolerance, and `hibernateIdleTabs` awaited
+`requestMediaPlaybackState` for every awake page, one at a time, before choosing. Fix (round 1):
+15 s tolerance so macOS can coalesce wakeups; ask only the candidates whether they're busy.
+
+### P13. Agent status timeline (medium)
+
+`AgentStatusBar` used `TimelineView(.periodic(by: 2))` for the life of the app, also with no agent,
+the sidebar hidden or the app in the background. Fix (round 1): no timeline while idle; one
+scheduled refresh when the "working" window ends.
+
+### P14. No occlusion or inactive handling (medium)
+
+Nothing observes `NSWindow.didChangeOcclusionState` or app activation. WebKit throttles hidden
+pages itself, but Koru's own timers, spinners and SwiftUI updates keep going while the window is
+hidden or on another Space. Fix: pause them while occluded or inactive.
+
+### P15. Launch decodes everything (medium)
+
+`ProfileSession.init` decodes TabHistory.json (all tabs' WebKit state) and History.json (5,000
+entries) before the first window; they're only needed when a tab wakes and when ⌘T opens. CI cold
+launch to first frame is 1.2 s (Debug), budget 400 ms. Fix: load both lazily or in the background.
+
+### P16. Web content memory not measured (medium)
+
+`app.memory.*` counts only the app process (152 MB with 20 tabs, 144 MB with 19 asleep). The
+saving from hibernation is in WebKit's content processes, which no metric reads. Fix: sum the
+footprint of `com.apple.WebKit.WebContent` children from the CI job (outside the sandbox) after
+`app.memory.20tabs` and `.hibernated`.
+
+### P17-P22 (lower)
+
+- **P17.** The agent frame "hello" script (`PageFrames.swift:125`) runs in its own content world
+  in every frame for every user. Install it only when agent access is on.
+- **P18.** `DownloadManager` turns each `fractionCompleted` KVO tick into a model write. Throttle to
+  about 4 Hz.
+- **P19.** `AdBlockFeature.refreshLists` reads multi-MB lists and slices ~100k rules on main;
+  allowing a site recompiles every chunk; each build compiles a throwaway probe list.
+- **P20.** 12 favorite tiles, the address pill and the profile switcher each have their own
+  interactive `.glassEffect` with no `GlassEffectContainer`; a full-window behind-window material
+  sits under an opaque page.
+- **P21.** A `ProgressView` spinner per loading tab animates even with the sidebar hidden; a
+  window-wide `mouseMoved` monitor runs on every pointer move even with the sidebar visible.
+- **P22.** `release.yml` runs `xcodebuild build`, so `STRIP_INSTALLED_PRODUCT` never applies.
+  The scripts (1.2 MB raw) and Sparkle (estimate 3-4 MB) are most of the bundle.
+
+## What already works
+
+- Web views are created lazily; at restore only the selected tab gets one.
+- One `WKUserContentController` and data store per profile; no process pool needed.
+- Only visible web views are in the window, so WebKit throttles the rest (except P7).
+- Hibernation removes the web view and drops the controller; no retain cycles found.
+- Compiled content rule lists are looked up from the store at launch, not recompiled.

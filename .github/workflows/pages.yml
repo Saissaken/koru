@@ -64,6 +64,11 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}  # Reads the latest release without the anonymous rate limit.
         run: npm run build
+      - name: SEO check
+        # Title, description, canonical, social image, structured data, links and sitemap on
+        # every page; fails on any miss. See website/README.md.
+        working-directory: website
+        run: node scripts/seo-check.mjs
       - name: Check the layout on phone, tablet, laptop and desktop
         working-directory: website
         run: |
@@ -91,3 +96,9 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: website
+      - name: Tell search engines what changed (IndexNow)
+        continue-on-error: true
+        run: node website/scripts/indexnow.mjs
