@@ -33,6 +33,9 @@ extension CommandID {
     public static let pageConsole: CommandID = "page.console"
     public static let devShowConsole: CommandID = "dev.showConsole"
     public static let devEmptyCaches: CommandID = "dev.emptyCaches"
+    public static let devDisableCaches: CommandID = "dev.disableCaches"
+    public static let devResponsive: CommandID = "dev.responsive"
+    public static let pageNetwork: CommandID = "page.network"
     // Back and forward history
     public static let pageHistory: CommandID = "page.history"
     public static let pageGoToHistory: CommandID = "page.goToHistory"
@@ -289,6 +292,27 @@ extension CommandCatalog {
               keywords: ["console", "javascript", "developer", "devtools", "errors", "log"], symbol: "terminal", availableToAgents: false),
         .init(.devEmptyCaches, title: "Empty Caches", summary: "Removes cached pages, images and scripts of the active profile. Cookies and sign-ins stay.",
               keywords: ["cache", "developer", "reload", "clear", "stale"], symbol: "trash", availableToAgents: false),
+        .init(.devDisableCaches, title: "Disable Caches",
+              summary: "Turns caches off or on until you quit: every page loads fresh, as when the Web Inspector ignores the cache. Without on, it switches.",
+              keywords: ["cache", "developer", "fresh", "stale", "no cache", "inspector"],
+              arguments: [.init("on", .boolean, required: false, summary: "true turns caches off, false back on. Default: the other way.")],
+              symbol: "arrow.triangle.2.circlepath", availableToAgents: false),
+        .init(.devResponsive, title: "Responsive Design Mode",
+              summary: "Shows the current page at an iPhone or iPad size, centered; iPhones also get mobile pages. Without arguments, it switches iPhone size on or off.",
+              keywords: ["responsive", "mobile", "iphone", "ipad", "device", "viewport", "screen size", "developer"],
+              arguments: [.init("device", required: false, summary: "iphone, iphone-se, iphone-max, ipad, ipad-landscape, or off."),
+                          .init("width", .integer, required: false, summary: "A size of your own, in points, with height."),
+                          .init("height", .integer, required: false, summary: "A size of your own, in points, with width.")],
+              symbol: "iphone", availableToAgents: false),
+        .init(.pageNetwork, title: "Page Network Requests",
+              summary: "What a tab loaded: each request's address, type, timing, size, cache and status, oldest first, as JSON. Default: the agent's current tab.",
+              arguments: [.init("id", required: false, summary: "The tab id."),
+                          .init("type", required: false, summary: "Only this kind: navigation, script, img, css, fetch, xmlhttprequest, link..."),
+                          .init("contains", required: false, summary: "Only addresses with this text."),
+                          .init("since", .integer, required: false, summary: "Only requests that started after this time, in ms since 1970: the last start you read."),
+                          .init("failed", .boolean, required: false, summary: "Only HTTP errors. Default false."),
+                          .init("limit", .integer, required: false, summary: "At most this many, the newest. Default 50, at most 500.")],
+              symbol: "network", showsInCommandBar: false),
         // Back and forward history
         .init(.pageHistory, title: "Back and Forward History",
               summary: "The current tab's earlier and later pages, nearest first, as JSON. Each has the offset page.goToHistory takes.",

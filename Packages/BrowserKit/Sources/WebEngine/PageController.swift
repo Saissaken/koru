@@ -73,7 +73,8 @@ public final class PageController: NSObject {
     var errorActions: [ErrorPageAction] = []
     /// A secondary button of Koru's error page was clicked. The owner runs its command.
     public var onErrorAction: ((ErrorPageAction) -> Void)?
-    private var mainFrameStatus: Int?
+    /// The page's own HTTP status, also for `page.network`.
+    private(set) var mainFrameStatus: Int?
     /// A new page was allowed and hasn't arrived yet. Until it does, the old page stays on screen
     /// and so does its address: otherwise a page could show bank.com in the address bar by
     /// starting a load to it that never finishes.
@@ -104,6 +105,14 @@ public final class PageController: NSObject {
     var soundFrame: WKFrameInfo?
     /// Set by `setMuted(_:)`, in PageController+Signals.swift.
     var muted = false { didSet { if muted != oldValue { refreshState() } } }
+    /// A user agent that wins over the site's, while responsive design mode shows an iPhone. nil: the usual one.
+    public var userAgentOverride: String? {
+        didSet {
+            guard userAgentOverride != oldValue else { return }
+            webView.customUserAgent = userAgentOverride ?? WebEngine.customUserAgent(for: webView.url)
+            if webView.url != nil { webView.reload() }
+        }
+    }
 
     public init(configuration: WKWebViewConfiguration) {
         webView = WKWebView(frame: .zero, configuration: configuration)
@@ -765,7 +774,7 @@ extension PageController: WKNavigationDelegate {
         }
         // Present as the browser chosen for this site. The user agent is part of the request,
         // so a fresh load restarts with the new one; moves in history keep their place.
-        let agent = WebEngine.customUserAgent(for: url)
+        let agent = userAgentOverride ?? WebEngine.customUserAgent(for: url)
         if (webView.customUserAgent ?? "") != (agent ?? "") {
             webView.customUserAgent = agent
             let request = navigationAction.request
@@ -780,6 +789,8 @@ extension PageController: WKNavigationDelegate {
             loadIsPending = true
             allowedLoads += 1
             lastAllowedWasKoru = url == koruLoad
+            // Develop › Disable Caches: nothing cached is left for the new page to reuse.
+            if WebEngine.cachesDisabled { await webView.configuration.websiteDataStore.removeData(ofTypes: WebEngine.cacheTypes, modifiedSince: .distantPast) }
         }
         return .allow
     }

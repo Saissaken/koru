@@ -1,0 +1,3 @@
+- New: Responsive Design Mode (⌥⌘R) shows a page at iPhone and iPad sizes.
+- New: Develop › Disable Caches loads every page fresh until you quit.
+- New: Agents can read the network requests of their tabs (`page.network`).
