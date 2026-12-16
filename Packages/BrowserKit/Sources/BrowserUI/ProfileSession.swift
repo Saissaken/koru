@@ -29,6 +29,11 @@ public final class ProfileSession {
     /// Sleeping tabs' `sessionStorage`, in memory only, put back when they wake.
     @ObservationIgnored private var sessionStorageSnapshots: [Tab.ID: SessionStorageSnapshot] = [:]
     @ObservationIgnored private var recentlyClosed: [ClosedTab] = []
+    /// Tabs that closed themselves after going unused, shown at the bottom of the sidebar.
+    public private(set) var tabArchive: TabArchive {
+        didSet { if tabArchive != oldValue, !isEphemeral { try? archiveStore.save(tabArchive) } }
+    }
+    @ObservationIgnored private let archiveStore: JSONFileStore<TabArchive>
     @ObservationIgnored let dataStore: WKWebsiteDataStore
     /// Shared by every page of the profile, so features apply to all of them.
     @ObservationIgnored let userContentController = WKUserContentController()
@@ -96,6 +101,7 @@ public final class ProfileSession {
         semantic = SemanticIndexer(directory: directory, isPrivate: isEphemeral)
         permissionsStore = JSONFileStore(url: directory.appendingPathComponent("Permissions.json"))
         zoomStore = JSONFileStore(url: directory.appendingPathComponent("Zoom.json"))
+        archiveStore = JSONFileStore(url: directory.appendingPathComponent("Archive.json"), prettyPrinted: false)
         if isEphemeral {
             history = BrowsingHistory()
             dataStore = WKWebsiteDataStore.nonPersistent()
@@ -103,6 +109,7 @@ public final class ProfileSession {
             library = initialLibrary ?? ProfileLibrary()
             permissions = SitePermissionStore()
             zooms = SiteZoomStore()
+            tabArchive = TabArchive()
         } else {
             history = historyStore.load() ?? BrowsingHistory()
             dataStore = WKWebsiteDataStore(forIdentifier: profileID)
@@ -110,6 +117,7 @@ public final class ProfileSession {
             library = initialLibrary ?? libraryStore.load() ?? ProfileLibrary()
             permissions = permissionsStore.load() ?? SitePermissionStore()
             zooms = zoomStore.load() ?? SiteZoomStore()
+            tabArchive = archiveStore.load() ?? TabArchive()
             if initial != nil { scheduleSave() }
             if let initialLibrary { try? libraryStore.save(initialLibrary) }
         }
@@ -362,6 +370,43 @@ public final class ProfileSession {
         scheduleSave()
     }
 
+    // MARK: Archive
+
+    /// The Archive, latest first, for the sidebar and ⌘T.
+    var archivedTabs: [Tab] { tabArchive.tabs.map(\.tab) }
+
+    /// Closes a tab into the Archive. Its Back and Forward history is kept for when it comes back.
+    @discardableResult
+    func archive(_ id: Tab.ID, at date: Date = Date()) -> Bool {
+        guard let closed = tabs.closeRemembering(id, at: date) else { return false }
+        library.unbind(id)
+        discardPage(id)
+        sessionStorageSnapshots[id] = nil
+        tabArchive.add(closed, at: date)
+        scheduleSave()
+        return true
+    }
+
+    /// Opens an archived tab again where it was. False if it isn't in the Archive.
+    @discardableResult
+    func restoreArchived(_ id: Tab.ID) -> Bool {
+        guard let archived = tabArchive.remove(id) else { return false }
+        tabs.restore(archived.closedTab)
+        scheduleSave()
+        return true
+    }
+
+    /// Archives tabs unused for longer than `after`. Favorites' own tabs, tabs playing sound and
+    /// `kept` ones stay. A private window never archives: it forgets everything when it closes.
+    func archiveIdleTabs(after: ArchiveAfter, protecting kept: Set<Tab.ID> = [], now: Date = Date()) {
+        guard !isEphemeral else { return }
+        tabArchive.prune(now: now)
+        let playing = Set(pageStates.filter { $0.value.isPlayingSound }.keys)
+        let favorites = Set(library.favorites.compactMap(\.tabID))
+        let idle = TabArchive.tabsToArchive(in: tabs, after: after, protected: kept.union(playing).union(favorites), now: now)
+        for id in idle { archive(id, at: now) }
+    }
+
     // MARK: Favorites
 
     func addFavorite(_ id: Tab.ID) {
@@ -590,7 +635,7 @@ public final class ProfileSession {
             if let page = pages[id] { tabHistories.capture(page.sessionState, for: id) }
         }
         changedPages = []
-        tabHistories.save(keeping: Set(tabs.tabs.map(\.id)).union(recentlyClosed.map(\.tab.id)))
+        tabHistories.save(keeping: Set(tabs.tabs.map(\.id)).union(recentlyClosed.map(\.tab.id)).union(tabArchive.tabs.map(\.id)))
         if historySaveTask != nil {
             historySaveTask?.cancel()
             historySaveTask = nil

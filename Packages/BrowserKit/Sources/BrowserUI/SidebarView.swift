@@ -59,6 +59,7 @@ struct SidebarView: View {
                 NewTabRow(keys: model.shortcutSymbols(for: .tabsNew)) { model.perform(CommandInvocation(.tabsNew)) }
                     .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(FavoritesDrop.space)) } action: { newTabZone = $0 }
                 tabList
+                ArchiveSection(model: model)
             }
             .offset(x: swipe.offset)
             if let preview = swipe.preview {
