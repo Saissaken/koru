@@ -11,7 +11,9 @@ import WebKit
 @Observable
 public final class ProfileSession {
     public let profileID: Profile.ID
-    public var tabs: TabList
+    public var tabs: TabList {
+        didSet { onPagesChange?() }
+    }
     public private(set) var pageStates: [Tab.ID: PageState] = [:]
     public private(set) var library: ProfileLibrary {
         didSet { if library != oldValue { try? libraryStore.save(library) } }
@@ -51,6 +53,10 @@ public final class ProfileSession {
     @ObservationIgnored private var downloader: WKWebView?
     /// Opens a clicked link in another profile when a site rule says so. True if it did.
     @ObservationIgnored var routeLink: ((URL, Tab.ID) -> Bool)?
+    /// Lets features adjust a new page's configuration (extensions). Set by the model.
+    @ObservationIgnored var configurePage: ((WKWebViewConfiguration) -> Void)?
+    /// Tabs or pages changed, for features that follow tabs. Set by the model.
+    @ObservationIgnored var onPagesChange: (() -> Void)?
 
     init(profileID: Profile.ID, directory: URL, tabs initial: TabList? = nil, library initialLibrary: ProfileLibrary? = nil) {
         self.profileID = profileID
@@ -77,7 +83,9 @@ public final class ProfileSession {
     /// The live page for a tab, created (and loaded) on first use.
     func page(for id: Tab.ID) -> PageController {
         if let page = pages[id] { return page }
-        let page = PageController(configuration: WebEngine.makeConfiguration(dataStore: dataStore, userContentController: userContentController))
+        let configuration = WebEngine.makeConfiguration(dataStore: dataStore, userContentController: userContentController)
+        configurePage?(configuration)
+        let page = PageController(configuration: configuration)
         adopt(page, for: id)
         let url = tabs.tab(id)?.url
         if let saved = tabHistories[id] {
@@ -90,6 +98,7 @@ public final class ProfileSession {
 
     private func adopt(_ page: PageController, for id: Tab.ID) {
         pages[id] = page
+        onPagesChange?()
         page.onStateChange = { [weak self] state in self?.pageDidChange(id, state) }
         page.onPermissionRequest = { [weak self, weak page] request in
             guard let self, let page else { return false }
@@ -114,6 +123,7 @@ public final class ProfileSession {
             FaviconStore.shared.update(icon, for: state.url)
         }
         pageStates[id] = state
+        onPagesChange?()
         tabs.update(id) { tab in
             if let url = state.url { tab.url = url }
             if !state.title.isEmpty { tab.title = state.title }
@@ -225,6 +235,8 @@ public final class ProfileSession {
     }
 
     var awakeCount: Int { pages.count }
+    /// The live page of a tab, without waking it.
+    func awakePage(_ id: Tab.ID) -> PageController? { pages[id] }
     func isAwake(_ id: Tab.ID) -> Bool { pages[id] != nil }
 
     // MARK: Permissions
@@ -331,6 +343,7 @@ public final class ProfileSession {
             page.webView.removeFromSuperview()
         }
         pageStates[id] = nil
+        onPagesChange?()
     }
 
     // MARK: Persistence

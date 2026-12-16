@@ -1,5 +1,6 @@
 import BrowserCore
 import Foundation
+import SwiftUI
 import WebKit
 
 /// An optional piece of the browser. Features plug into pages through the profile's
@@ -28,6 +29,20 @@ public protocol BrowserFeature: AnyObject {
 
     /// Runs one of `commandIDs`. Called even when the feature is off, so status commands can say so.
     func run(_ invocation: CommandInvocation) async throws -> CommandResult
+
+    /// The ⌘T entries of one of `commandIDs` that takes a choice, like one entry per installed extension.
+    func commandChoices(for id: CommandID) -> [CommandChoice]
+
+    /// Adjusts each new page's configuration in a profile before its web view is made. Called only while the feature is on.
+    func configure(_ configuration: WKWebViewConfiguration, profileID: Profile.ID)
+
+    /// A profile's pages changed: a tab opened, closed, was selected, loaded, woke up or went to sleep.
+    /// Coalesced, so it comes at most once per turn of the run loop. See `FeatureHost.pages(in:)`.
+    func pagesDidChange(in profileID: Profile.ID)
+
+    /// The Settings pane this feature fills, if any, and what it shows there.
+    var settingsPane: SettingsPane? { get }
+    func settingsView() -> AnyView
 }
 
 extension BrowserFeature {
@@ -35,6 +50,31 @@ extension BrowserFeature {
     public var commandIDs: Set<CommandID> { [] }
     public func run(_ invocation: CommandInvocation) async throws -> CommandResult {
         throw CommandError.unknownCommand(invocation.id)
+    }
+    public func commandChoices(for id: CommandID) -> [CommandChoice] { [] }
+    public func configure(_ configuration: WKWebViewConfiguration, profileID: Profile.ID) {}
+    public func pagesDidChange(in profileID: Profile.ID) {}
+    public var settingsPane: SettingsPane? { nil }
+    public func settingsView() -> AnyView { AnyView(EmptyView()) }
+}
+
+/// A tab as features see it. Only a tab that's awake has a web view.
+@MainActor
+public struct FeaturePage {
+    public var id: Tab.ID
+    public var url: URL?
+    public var title: String
+    public var isSelected: Bool
+    public var isLoading: Bool
+    public var webView: WKWebView?
+
+    public init(id: Tab.ID, url: URL?, title: String, isSelected: Bool, isLoading: Bool, webView: WKWebView?) {
+        self.id = id
+        self.url = url
+        self.title = title
+        self.isSelected = isSelected
+        self.isLoading = isLoading
+        self.webView = webView
     }
 }
 
@@ -51,4 +91,19 @@ public protocol FeatureHost: AnyObject {
     func reinstallFeatures()
     /// A folder of the feature's own, created if needed.
     func storageDirectory(featureID: String) -> URL
+
+    /// The profile on screen.
+    var activeProfileID: Profile.ID { get }
+    /// The tabs of a profile, in sidebar order. Empty for a profile that hasn't been opened since launch.
+    func pages(in profileID: Profile.ID) -> [FeaturePage]
+    /// Opens an address in a new tab of a profile and returns the tab. Shown only when `selected`.
+    @discardableResult
+    func openTab(_ url: URL, in profileID: Profile.ID, selected: Bool) -> FeaturePage?
+    /// Shows a tab, switching to its profile if needed.
+    func selectTab(_ id: Tab.ID)
+    func closeTab(_ id: Tab.ID)
+    /// Loads an address in a tab, waking it if it sleeps.
+    func load(_ url: URL, inTab id: Tab.ID)
+    /// The tab's web view, waking the tab if it sleeps.
+    func wake(_ id: Tab.ID) -> WKWebView?
 }

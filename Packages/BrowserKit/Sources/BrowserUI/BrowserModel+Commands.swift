@@ -251,7 +251,7 @@ extension BrowserModel {
             case .downloadsStart, .downloadsOpen, .downloadsReveal, .downloadsCancel:
                 downloadChoices(for: descriptor.id)
             default:
-                []
+                features.first { $0.commandIDs.contains(descriptor.id) }?.commandChoices(for: descriptor.id) ?? []
             }
         }
     }

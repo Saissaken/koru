@@ -175,7 +175,7 @@ background too.
 | `sites.setProfile` | `profile`, `site?` | A site (and its subdomains) always opens in a profile; default the current site |
 | `sites.clearProfile` | `site?` | Removes a site's profile rule; default the current site |
 | `sites.list` | | Site → profile rules as JSON (agents) |
-| `settings.open` | `pane?` | Opens Settings, optionally at `general`, `appearance`, `profiles`, `websites`, `performance`, `features`, `agents` or `updates` |
+| `settings.open` | `pane?` | Opens Settings, optionally at `general`, `appearance`, `profiles`, `websites`, `performance`, `features`, `extensions`, `agents` or `updates` |
 | `settings.searchEngine` | `engine` | `google` or `duckduckgo` |
 | `settings.hibernation` | `minutes` | Minutes before tabs sleep: 0, 5, 15, 30, 60 |
 | `settings.confirmQuit` | `enabled?` | Whether ⌘Q asks before quitting; toggles without `enabled` |
@@ -201,6 +201,12 @@ background too.
 | `app.whatsNew` | | Shows this version's release notes |
 | `adblock.toggleForSite` | `site?`, `enabled?` | Blocks or allows ads on a site; default the current one |
 | `adblock.status` | | Lists, rule count, current site and allowed sites (agents) |
+| `extensions.list` | | Installed Chrome extensions: id, version, on or off, what they can reach (agents) |
+| `extensions.install` | `source?` | Installs from a Web Store link or id, a folder, `.zip` or `.crx`; without one, the Web Store page you're on or a file picker |
+| `extensions.remove` | `extension` | Uninstalls an extension and its data |
+| `extensions.toggle` | `extension`, `enabled?` | Turns an extension on or off |
+| `extensions.use` | `extension` | Opens the extension's popup for the current page (its toolbar button in Chrome) |
+| `extensions.options` | `extension` | Opens the extension's settings page in a new tab |
 | `permissions.list` | | Sites of the active profile and what each may use (agents) |
 | `permissions.set` | `permission`, `decision?`, `site?` | Allows, blocks (`deny`) or resets (`ask`) `camera`, `microphone`, `location` or `notifications` for a site; default the current one, toggled |
 | `permissions.reset` | `site?` | Forgets every choice for a site, so it asks again |

@@ -91,6 +91,13 @@ extension CommandID {
     public static let downloadsReveal: CommandID = "downloads.reveal"
     public static let downloadsCancel: CommandID = "downloads.cancel"
     public static let downloadsClear: CommandID = "downloads.clear"
+    // Extensions
+    public static let extensionsList: CommandID = "extensions.list"
+    public static let extensionsInstall: CommandID = "extensions.install"
+    public static let extensionsRemove: CommandID = "extensions.remove"
+    public static let extensionsToggle: CommandID = "extensions.toggle"
+    public static let extensionsUse: CommandID = "extensions.use"
+    public static let extensionsOptions: CommandID = "extensions.options"
     // Help
     public static let commandsList: CommandID = "commands.list"
 }
@@ -181,7 +188,7 @@ extension CommandCatalog {
               symbol: "list.bullet.indent", showsInCommandBar: false),
         // Settings
         .init(.settingsOpen, title: "Settings", summary: "Opens Settings, optionally at one pane.", keywords: ["preferences", "options"],
-              arguments: [.init("pane", required: false, summary: "general, appearance, profiles, websites, performance, features, agents or updates.")],
+              arguments: [.init("pane", required: false, summary: "general, appearance, profiles, websites, performance, features, extensions, agents or updates.")],
               symbol: "gearshape", availableToAgents: false),
         .init(.settingsSearchEngine, title: "Search With", summary: "Chooses the search engine.", keywords: ["search engine", "google", "duckduckgo"],
               arguments: [.init("engine", summary: "google or duckduckgo.")], symbol: "magnifyingglass", availableToAgents: false),
@@ -263,6 +270,30 @@ extension CommandCatalog {
         // App
         .init(.appWhatsNew, title: "What's New", summary: "Shows what this version of Koru brings, and returns it as text.",
               keywords: ["release notes", "changelog", "version", "update"], symbol: "sparkles.rectangle.stack"),
+        // Extensions
+        .init(.extensionsList, title: "List Extensions", summary: "Lists installed Chrome extensions with their ids, versions, whether each is on and what it can reach.",
+              keywords: ["extensions", "add-ons", "plugins"], symbol: "puzzlepiece", showsInCommandBar: false),
+        .init(.extensionsInstall, title: "Install Extension…",
+              summary: "Installs a Chrome extension from a Chrome Web Store link or id, a folder, a .zip or a .crx. Without a source: the Web Store page you're on, or a file picker.",
+              keywords: ["extension", "add-on", "plugin", "chrome web store", "crx", "add"],
+              arguments: [.init("source", required: false, summary: "A Chrome Web Store link or id, or the path of a folder, .zip or .crx.")],
+              symbol: "puzzlepiece.extension", availableToAgents: false),
+        .init(.extensionsRemove, title: "Remove Extension", summary: "Uninstalls an extension and deletes its data in every profile.",
+              keywords: ["extension", "uninstall", "delete"], arguments: [.init("extension", summary: "The extension id or name.")],
+              symbol: "trash", availableToAgents: false),
+        .init(.extensionsToggle, title: "Turn Extension On or Off", summary: "Turns an installed extension on or off without removing it.",
+              keywords: ["extension", "enable", "disable"],
+              arguments: [.init("extension", summary: "The extension id or name."),
+                          .init("enabled", .boolean, required: false, summary: "On or off. Default: the opposite of now.")],
+              symbol: "puzzlepiece", availableToAgents: false),
+        .init(.extensionsUse, title: "Use Extension", summary: "Opens an extension's popup for the current page, like clicking its toolbar button in Chrome.",
+              keywords: ["extension", "popup", "toolbar", "button", "action"],
+              arguments: [.init("extension", summary: "The extension id or name.")],
+              symbol: "puzzlepiece.extension.fill", availableToAgents: false),
+        .init(.extensionsOptions, title: "Extension Settings", summary: "Opens an extension's own settings page in a new tab.",
+              keywords: ["extension", "options", "preferences", "configure"],
+              arguments: [.init("extension", summary: "The extension id or name.")],
+              symbol: "gearshape.2", availableToAgents: false),
         // Ad blocker
         .init(.adblockToggleForSite, title: "Block or Allow Ads on This Site", summary: "Turns ad blocking off or on for a site. Default: the current site, the opposite of now.",
               keywords: ["adblock", "ads", "trackers", "allow", "whitelist", "broken"],
