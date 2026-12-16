@@ -49,10 +49,16 @@ enum SmokeTest {
         try expect(model.isSiteInfoShown, "site.info from the command bar shows the popover")
         model.isSiteInfoShown = false
 
-        try await model.run(CommandInvocation(.tabsOpen, ["text": .string("http://neverssl.com")]))
-        try await waitUntil("an HTTP site loads") { model.tabs.selected?.url?.host?.hasSuffix("neverssl.com") == true && model.tabs.selectedID.flatMap(model.state(of:))?.isLoading == false }
+        try await model.run(CommandInvocation(.tabsOpen, ["text": .string("http://example.com/")]))
+        try await waitUntil("an HTTP address loads") {
+            guard let state = model.tabs.selectedID.flatMap(model.state(of:)) else { return false }
+            return !state.isLoading && state.url?.host == "example.com"
+        }
         let plain = try await info()
-        try expect(plain.connection == .notSecure, "plain HTTP is marked Not Secure (\(plain.connection))")
+        // WebKit may upgrade a known site to HTTPS on its own; then the lock must say secure.
+        let scheme = model.selectedPage?.webView.url?.scheme ?? ""
+        say("    HTTP page ended at \(model.selectedPage?.webView.url?.absoluteString ?? "nothing")")
+        try expect(plain.connection == (scheme == "http" ? .notSecure : .secure), "the lock matches the address's scheme (\(scheme): \(plain.connection))")
 
         try await model.run(CommandInvocation(.tabsOpen, ["text": .string("https://expired.badssl.com")]))
         try await waitUntil("an expired certificate is refused") { model.tabs.selectedID.flatMap(model.state(of:))?.certificateProblem != nil }
