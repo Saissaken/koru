@@ -34,7 +34,7 @@ enum CoreBenchmarks {
             let host = hosts[i % hosts.count]
             let tab = Tab(
                 url: URL(string: "https://\(host)/path/\(i)?q=item\(i)"),
-                title: "Página \(i) · \(host) — Résumé of issue #\(i * 7)",
+                title: "Page \(i) · \(host) — Résumé of issue #\(i * 7)",
                 lastActiveAt: start.addingTimeInterval(Double(i))
             )
             _ = list.open(tab, at: start.addingTimeInterval(Double(i)))

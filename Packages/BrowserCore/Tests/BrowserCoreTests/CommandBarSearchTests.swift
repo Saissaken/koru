@@ -5,7 +5,7 @@ import Testing
 @Suite struct CommandBarSearchTests {
     let gmail = Tab(url: URL(string: "https://mail.google.com/mail/u/0"), title: "Inbox (3) - Gmail", lastActiveAt: Date(timeIntervalSince1970: 10))
     let github = Tab(url: URL(string: "https://github.com/apple/swift"), title: "apple/swift: The Swift Programming Language", lastActiveAt: Date(timeIntervalSince1970: 20))
-    let news = Tab(url: URL(string: "https://www.lanacion.com.ar/economia"), title: "Economía - LA NACION", lastActiveAt: Date(timeIntervalSince1970: 30))
+    let news = Tab(url: URL(string: "https://www.dailynews.example/world"), title: "Café Society - DAILY NEWS", lastActiveAt: Date(timeIntervalSince1970: 30))
 
     var tabs: [Tab] { [gmail, github, news] }
 
@@ -33,7 +33,7 @@ import Testing
     }
 
     @Test func diacriticsAndCaseDoNotMatter() {
-        let results = CommandBarSearch.suggestions(for: "ECONOMIA", tabs: tabs)
+        let results = CommandBarSearch.suggestions(for: "CAFE", tabs: tabs)
         #expect(results.contains { $0.id == "tab:\(news.id.uuidString)" })
     }
 
@@ -47,6 +47,6 @@ import Testing
     }
 
     @Test func hostIgnoresWWW() {
-        #expect(CommandBarSearch.score(news, query: "lanac") == 120)
+        #expect(CommandBarSearch.score(news, query: "dailyn") == 120)
     }
 }
