@@ -21,7 +21,7 @@ Status: **Fixed** (merged), **In PR** (open, named), **Planned** (next PRs), **O
 | P3 | Session save encodes every tab's back-forward data (up to 512 KB each) on the main thread about 1 s after any change | Main thread, energy | High | Fixed (#76) |
 | P4 | No memory-pressure response and no cap on awake tabs | Memory | High | In PR (perf audit round 1) |
 | P5 | Typing in ⌘T is ~9 ms a keystroke with 500 tabs (budget 4 ms) | Main thread | High | Fixed (#61) |
-| P6 | Sidebar is O(tabs²) per render and not lazy | Main thread, 100+ tabs | High | Planned |
+| P6 | Sidebar is O(tabs²) per render and not lazy | Main thread, 100+ tabs | High | Partly (O(tabs) rows in PR; lazy list waits for the sidebar PR 95) |
 | P7 | Agents' tabs stay unthrottled for life; popups inherit it | Energy | Med-high | Planned |
 | P8 | Every command run writes the observed `agent` state, which re-renders the sidebar | Main thread | Med-high | In PR (perf audit round 1) |
 | P9 | Dark Reader (362 KB, not minified) injected into every page, even in Light Mode | Scripts | Med-high | Planned |

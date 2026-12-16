@@ -10,6 +10,18 @@ import Testing
         #expect(!favorite.matches(nil))
     }
 
+    @Test func favoriteSitesAnswerLikeIsFavorite() throws {
+        var library = ProfileLibrary()
+        library.addFavorite(url: try #require(URL(string: "https://www.github.com/")), title: "GitHub")
+        let sites = library.favoriteSites
+        for text in ["https://github.com/a", "http://www.github.com", "https://gist.github.com/", "https://example.com/"] {
+            let url = URL(string: text)
+            #expect(sites.contains(url) == library.isFavorite(url), "\(text)")
+        }
+        #expect(sites.contains(URL(string: "https://github.com/swift")))
+        #expect(!sites.contains(nil))
+    }
+
     @Test func addSkipsDuplicatesAndRespectsLimit() {
         var library = ProfileLibrary()
         let first = library.addFavorite(url: URL(string: "https://a.com")!, title: "A")
