@@ -68,12 +68,82 @@ public enum PageFailure: Equatable, Sendable {
         }
     }
 
+    /// The picture at the top of its error page.
+    public var symbol: ErrorPage.Symbol {
+        switch self {
+        case .offline: .offline
+        case .crashed: .brokenPage
+        default: .warning
+        }
+    }
+
     /// Worth trying again by itself once the Mac is back online.
     public var retriesWhenOnline: Bool {
         switch self {
         case .offline, .hostNotFound, .cannotConnect, .timedOut: true
         default: false
         }
+    }
+
+    /// The ways out its error page offers besides Try Again. Go Back whenever there is a page
+    /// before, except after a crash, where Back would only find the same page; a search for an
+    /// address that wasn't found; the certificate a site sent, when it sent one. Never a way past
+    /// a certificate error.
+    public func actions(for url: URL?, canGoBack: Bool, hasCertificate: Bool) -> [ErrorPageAction] {
+        var actions: [ErrorPageAction] = []
+        if canGoBack, self != .crashed { actions.append(.goBack) }
+        switch self {
+        case .hostNotFound:
+            if let host = url?.host, !host.isEmpty { actions.append(.search(host)) }
+        case .insecureConnection:
+            if hasCertificate { actions.append(.showCertificate) }
+        default:
+            break
+        }
+        return actions
+    }
+}
+
+/// A button on an error page next to Try Again. Each one runs a command, so it does nothing a
+/// person couldn't do from the command bar.
+public enum ErrorPageAction: Equatable, Sendable {
+    /// Back to the page before (`page.back`).
+    case goBack
+    /// The certificate the site sent, in the system viewer (`site.certificate`).
+    case showCertificate
+    /// A web search for the address that wasn't found (`tabs.open` with the search's address).
+    case search(String)
+
+    /// The name the page's button carries. The page never says what to search for: Koru keeps that.
+    public var identifier: String {
+        switch self {
+        case .goBack: "back"
+        case .showCertificate: "certificate"
+        case .search: "search"
+        }
+    }
+
+    /// The command the button runs. nil when the search engine can't make an address.
+    public func invocation(searchEngine: SearchEngine) -> CommandInvocation? {
+        switch self {
+        case .goBack:
+            CommandInvocation(.pageBack)
+        case .showCertificate:
+            CommandInvocation(.siteCertificate)
+        case .search(let query):
+            searchEngine.url(for: query).map { CommandInvocation(.tabsOpen, ["text": .string($0.absoluteString)]) }
+        }
+    }
+}
+
+/// A secondary button of an error page and its words, already translated.
+public struct ErrorPageButton: Sendable, Equatable {
+    public var action: ErrorPageAction
+    public var title: String
+
+    public init(_ action: ErrorPageAction, title: String) {
+        self.action = action
+        self.title = title
     }
 }
 
@@ -112,11 +182,53 @@ public struct ErrorPageText: Sendable, Equatable {
 }
 
 public enum ErrorPage {
-    /// A small page in the system font, light and dark, with a Try Again button. It goes back to
-    /// `url` by itself when the Mac comes back online, if `retriesWhenOnline`.
-    public static func html(_ text: ErrorPageText, url: URL?, symbol: String, retriesWhenOnline: Bool) -> String {
+    /// The small line drawing above an error page's title, drawn inline so the page loads nothing.
+    public enum Symbol: String, CaseIterable, Sendable {
+        /// Wi-Fi waves with a slash through them.
+        case offline
+        /// An exclamation mark in a triangle.
+        case warning
+        /// A page torn in two.
+        case brokenPage
+
+        /// An SVG in `currentColor`, so it follows light and dark.
+        public var svg: String {
+            let paths = switch self {
+            case .offline:
+                """
+                <path d="M2.5 9a14 14 0 0 1 19 0"/><path d="M5.5 12.5a9.5 9.5 0 0 1 13 0"/>\
+                <path d="M8.75 16a5 5 0 0 1 6.5 0"/><circle cx="12" cy="19.25" r="1" fill="currentColor" stroke="none"/>\
+                <path d="M4 3.5l16 17"/>
+                """
+            case .warning:
+                """
+                <path d="M10.3 4.2a2 2 0 0 1 3.4 0l7.6 13.3a2 2 0 0 1-1.7 3H4.4a2 2 0 0 1-1.7-3z"/>\
+                <path d="M12 9.5v4.5"/><circle cx="12" cy="17.25" r="1" fill="currentColor" stroke="none"/>
+                """
+            case .brokenPage:
+                """
+                <path d="M6 11.5V4a1 1 0 0 1 1-1h7l4 4v4.5l-2 1.5-2-1.5-2 1.5-2-1.5-2 1.5z"/>\
+                <path d="M14 3v4h4"/><path d="M6 16.5l2-1.5 2 1.5 2-1.5 2 1.5 2-1.5 2 1.5V20a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1z"/>
+                """
+            }
+            return """
+            <svg viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.5" \
+            stroke-linecap="round" stroke-linejoin="round">\(paths)</svg>
+            """
+        }
+    }
+
+    /// A small page in the system font, light and dark, with a Try Again button and `buttons`
+    /// beside it. It goes back to `url` by itself when the Mac comes back online, if
+    /// `retriesWhenOnline`. The secondary buttons do nothing on their own: a script in Koru's
+    /// own world, which the page can't reach, sends their clicks to the app (see
+    /// PageController+ErrorActions.swift).
+    public static func html(_ text: ErrorPageText, url: URL?, symbol: Symbol, retriesWhenOnline: Bool, buttons: [ErrorPageButton] = []) -> String {
         let address = url?.absoluteString ?? ""
         let target = javaScriptString(address)
+        let secondary = buttons.map {
+            "<button type=\"button\" class=\"secondary\" data-koru-action=\"\(escape($0.action.identifier))\">\(escape($0.title))</button>"
+        }.joined()
         return """
         <!DOCTYPE html>
         <html><head><meta charset="utf-8">
@@ -130,20 +242,37 @@ public enum ErrorPage {
         body { font: 13px -apple-system, BlinkMacSystemFont, sans-serif; display: flex; align-items: center;
                justify-content: center; background: Canvas; color: CanvasText; -webkit-user-select: none; }
         main { max-width: 440px; padding: 32px; text-align: center; }
-        .symbol { font-size: 44px; line-height: 1; opacity: .35; margin-bottom: 18px; }
+        .symbol { height: 48px; opacity: .35; margin-bottom: 16px; }
+        .symbol svg { display: block; margin: 0 auto; }
         h1 { font-size: 20px; font-weight: 600; margin: 0 0 8px; letter-spacing: -.01em; }
         p { margin: 0 0 6px; line-height: 1.45; opacity: .7; }
         .address { font-size: 12px; opacity: .45; word-break: break-all; -webkit-user-select: text; margin-bottom: 22px; }
-        button { font: inherit; font-weight: 500; padding: 5px 16px; border-radius: 6px; border: 0;
+        button { font: inherit; font-weight: 500; padding: 6px 18px; border-radius: 999px; border: 0;
                  background: AccentColor; color: AccentColorText; cursor: default; }
+        button:hover { filter: brightness(1.05); }
         button:active { filter: brightness(.9); }
+        button:focus { outline: none; }
+        button:focus-visible { outline: 3px solid AccentColor; outline-offset: 2px; }
+        .actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+        button.secondary { background: transparent; color: CanvasText; box-shadow: inset 0 0 0 1px rgba(128, 128, 128, .45); }
+        button.secondary:hover { filter: none; background: rgba(128, 128, 128, .12); }
+        button.secondary:active { filter: none; background: rgba(128, 128, 128, .22); }
+        @media (prefers-contrast: more) {
+          p, .address { opacity: 1; }
+          button.secondary { box-shadow: inset 0 0 0 1px CanvasText; }
+          .symbol { opacity: .6; }
+        }
+        @media (prefers-reduced-motion: no-preference) {
+          main { animation: appear .2s ease-out both; }
+          @keyframes appear { from { opacity: 0; transform: translateY(4px); } }
+        }
         </style></head>
         <body><main>
-        <div class="symbol" aria-hidden="true">\(escape(symbol))</div>
+        <div class="symbol" aria-hidden="true">\(symbol.svg)</div>
         <h1>\(escape(text.title))</h1>
         <p>\(escape(text.message))</p>
         <p class="address">\(escape(address))</p>
-        <button id="retry" autofocus>\(escape(text.retry))</button>
+        <div class="actions"><button type="button" id="retry" autofocus>\(escape(text.retry))</button>\(secondary)</div>
         </main>
         <script>
         (() => {
@@ -159,16 +288,18 @@ public enum ErrorPage {
 
     /// Escapes text for HTML content and attributes.
     public static func escape(_ text: String) -> String {
+        // By scalar, not by Character: "<" can be part of a larger Character (after U+0600, before a
+        // combining mark) that isn't equal to "<", yet the HTML parser still reads a "<".
         var out = ""
-        out.reserveCapacity(text.count)
-        for character in text {
-            switch character {
+        out.reserveCapacity(text.utf8.count)
+        for scalar in text.unicodeScalars {
+            switch scalar {
             case "&": out += "&amp;"
             case "<": out += "&lt;"
             case ">": out += "&gt;"
             case "\"": out += "&quot;"
             case "'": out += "&#39;"
-            default: out.append(character)
+            default: out.unicodeScalars.append(scalar)
             }
         }
         return out

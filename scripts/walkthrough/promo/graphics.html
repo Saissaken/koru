@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- Motion graphics for the promo cut. render.mjs calls draw(kind, t, data) for every frame:
+     everything is computed from t, so frames are exact and repeatable. 1920x1080. -->
+<style>
+  :root { --night: #0A1612; --frond: #0F5E45; --sap: #34C38F; --sprout: #9BF0C2; --mist: #F4F7F5; }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { width: 1920px; height: 1080px; overflow: hidden; background: transparent;
+    font-family: "Inter Display", "SF Pro Display", "Inter", system-ui, sans-serif; color: var(--mist);
+    -webkit-font-smoothing: antialiased; }
+  .layer { position: absolute; inset: 0; display: none; }
+  /* Background: deep night with slow light. */
+  #background { background: var(--night); overflow: hidden; }
+  .glow { position: absolute; border-radius: 50%; filter: blur(140px); opacity: .55; }
+  .grain { position: absolute; inset: 0; opacity: .05; mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"); }
+  /* Logo and words */
+  #brand { display: none; place-items: center; }
+  .stack { position: absolute; left: 0; right: 0; top: 0; bottom: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 34px; }
+  #mark { width: 220px; height: 220px; border-radius: 52px; display: grid; place-items: center;
+    background: linear-gradient(160deg, #2FD08F, #0A7350); box-shadow: 0 40px 120px rgba(52,195,143,.35), inset 0 1px 0 rgba(255,255,255,.35); }
+  #mark img { width: 150px; height: 150px; }
+  #wordmark { font-size: 132px; font-weight: 600; letter-spacing: -4px; }
+  #line { font-size: 40px; font-weight: 400; color: rgba(244,247,245,.72); letter-spacing: -.3px; }
+  #small { font-size: 28px; font-weight: 500; color: var(--sprout); letter-spacing: .5px; }
+  /* Scene caption, above the footage */
+  #caption { display: none; }
+  #caption .box { position: absolute; left: 210px; top: 64px; }
+  #eyebrow { font: 600 22px "Inter", sans-serif; color: var(--sap); letter-spacing: 4px; text-transform: uppercase; margin-bottom: 14px; }
+  #title { font-size: 66px; font-weight: 600; letter-spacing: -1.6px; line-height: 1; white-space: nowrap; }
+  #title span { display: inline-block; }
+  #detail { font-size: 28px; font-weight: 400; color: rgba(244,247,245,.66); margin-top: 14px; }
+</style>
+</head>
+<body>
+<div id="background" class="layer">
+  <div class="glow" id="g1" style="width:1100px;height:900px;background:#0F5E45"></div>
+  <div class="glow" id="g2" style="width:900px;height:800px;background:#167a59"></div>
+  <div class="glow" id="g3" style="width:700px;height:700px;background:#1d3d6b"></div>
+  <div class="grain"></div>
+</div>
+<div id="brand" class="layer">
+  <div class="stack">
+    <div id="mark"><img id="markimg" alt=""></div>
+    <div id="wordmark">Koru</div>
+    <div id="line"></div>
+    <div id="small"></div>
+  </div>
+</div>
+<div id="caption" class="layer">
+  <div class="box"><div id="eyebrow"></div><div id="title"></div><div id="detail"></div></div>
+</div>
+<script>
+const $ = (id) => document.getElementById(id);
+const clamp = (x) => Math.max(0, Math.min(1, x));
+const ease = (x) => 1 - Math.pow(1 - clamp(x), 3);          // easeOutCubic
+const easeIO = (x) => { x = clamp(x); return x < .5 ? 4*x*x*x : 1 - Math.pow(-2*x + 2, 3) / 2; };
+const span = (t, a, b) => clamp((t - a) / (b - a));
+
+function show(id) { for (const el of document.querySelectorAll('.layer')) el.style.display = 'none'; $(id).style.display = id === 'brand' ? 'grid' : 'block'; }
+
+function background(t) {
+  show('background');
+  const p = [[.22, .30, .07, .05], [.78, .62, .05, .08], [.55, .15, .06, .04]];
+  ['g1', 'g2', 'g3'].forEach((id, i) => {
+    const [x, y, ax, ay] = p[i];
+    const el = $(id);
+    el.style.left = (1920 * (x + ax * Math.sin(t * .21 + i * 2)) - el.offsetWidth / 2) + 'px';
+    el.style.top = (1080 * (y + ay * Math.cos(t * .17 + i)) - el.offsetHeight / 2) + 'px';
+  });
+}
+
+// Intro and outro: the mark unfurls (a turning reveal), then the words rise out of a blur.
+function brand(t, data) {
+  show('brand');
+  const reveal = easeIO(span(t, .1, 1.5)) * 380;
+  const mark = $('mark');
+  mark.style.webkitMaskImage = `conic-gradient(from -90deg, #000 ${reveal}deg, transparent ${reveal + 25}deg)`;
+  mark.style.transform = `scale(${.82 + .18 * ease(span(t, 0, 1.6))}) rotate(${-14 * (1 - ease(span(t, 0, 1.8)))}deg)`;
+  mark.style.opacity = ease(span(t, 0, .4));
+  const rise = (el, a) => { const k = ease(span(t, a, a + .9));
+    el.style.opacity = k; el.style.transform = `translateY(${24 * (1 - k)}px)`; el.style.filter = `blur(${10 * (1 - k)}px)`; };
+  $('line').textContent = data.line || '';
+  $('small').textContent = data.small || '';
+  rise($('wordmark'), .9); rise($('line'), 1.35); rise($('small'), 1.8);
+  const out = data.out ? ease(span(t, data.out, data.out + .6)) : 0;
+  $('brand').style.opacity = 1 - out;
+  $('brand').style.transform = `scale(${1 + .04 * out})`;
+}
+
+// Caption: eyebrow slides in, the title rises word by word, the detail follows; all leave together.
+function caption(t, data) {
+  show('caption');
+  document.querySelector('#caption .box').style.left = (data.left ?? 210) + 'px';
+  $('eyebrow').textContent = data.eyebrow;
+  $('detail').textContent = data.detail;
+  const title = $('title');
+  if (title.dataset.text !== data.title) {
+    title.dataset.text = data.title;
+    title.innerHTML = data.title.split(' ').map((w) => `<span>${w.replace(/</g, '&lt;')}</span>`).join(' ');
+  }
+  const out = ease(span(t, data.length - .45, data.length));
+  const set = (el, k, dy) => { el.style.opacity = k * (1 - out); el.style.transform = `translateY(${dy * (1 - k) - 14 * out}px)`; el.style.filter = `blur(${8 * (1 - k) + 6 * out}px)`; };
+  set($('eyebrow'), ease(span(t, .05, .6)), 18);
+  [...title.children].forEach((w, i) => set(w, ease(span(t, .15 + i * .07, .75 + i * .07)), 40));
+  set($('detail'), ease(span(t, .45, 1.1)), 22);
+}
+
+window.draw = (kind, t, data = {}) => { ({ background, brand, caption })[kind](t, data); };
+window.setMark = (src) => new Promise((done) => { const img = $('markimg'); img.onload = done; img.src = src; });
+</script>
+</body>
+</html>

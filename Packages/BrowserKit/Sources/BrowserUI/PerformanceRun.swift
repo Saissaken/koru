@@ -72,6 +72,8 @@ enum PerformanceRun {
         try await measureMemoryAndHibernation(model, site, recorder)
         try await measureProfileSwitch(model, site, recorder)
         try await measurePageOverhead(model, site, recorder)
+        await SemanticEval.measure(recorder)
+        await measureAsk(model, recorder)
         return PerformanceReport(suite: "app", metrics: recorder.metrics, environment: environment())
     }
 
@@ -139,10 +141,10 @@ enum PerformanceRun {
 
         let variants = featureVariants(model)
         for (index, variant) in variants.enumerated() where !variant.suffix.isEmpty {
-            await model.session.install(variant.features)
+            model.session.install(variant.features)
             recorder.record("app.tab.new.toLoaded\(variant.suffix)", try await openAndClose(model, site, from: 400 + index * 10))
         }
-        await model.session.install(variants[0].features)
+        model.session.install(variants[0].features)
 
         model.settings.isSidebarVisible = false
         await settle()
@@ -256,7 +258,7 @@ enum PerformanceRun {
     private static func measurePageOverhead(_ model: BrowserModel, _ site: LocalSite, _ recorder: Recorder) async throws {
         let variants = featureVariants(model)
         for (index, variant) in variants.enumerated() {
-            await model.session.install(variant.features)
+            model.session.install(variant.features)
             var dom: [Double] = []
             var script: [Double] = []
             var frames: [Double] = []
@@ -277,7 +279,7 @@ enum PerformanceRun {
             recorder.record("app.page.script\(variant.suffix)", script)
             recorder.record("app.page.frames20.toLoaded\(variant.suffix)", frames)
         }
-        await model.session.install(variants[0].features)
+        model.session.install(variants[0].features)
     }
 
     /// The features that are on (no suffix), none (`.featuresOff`), and each one off in turn

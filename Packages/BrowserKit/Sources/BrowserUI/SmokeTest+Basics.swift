@@ -8,7 +8,8 @@ import WebKit
 /// Smoke checks for the browser basics: developer tools, HTTPS first, site permissions, find and
 /// PDF, and private windows.
 extension SmokeTest {
-    /// The console lines agents read with page.console, and Empty Caches.
+    /// The console lines and requests agents read with page.console and page.network, Empty Caches,
+    /// responsive design mode and Disable Caches.
     static func checkDeveloper(model: BrowserModel) async throws {
         try await model.run(CommandInvocation(.tabsOpen, ["text": .string("example.com"), "newTab": .boolean(true)]))
         guard let tab = model.tabs.selectedID else { return try expect(false, "a tab for the console check") }
@@ -23,7 +24,56 @@ extension SmokeTest {
         try expect(model.session.consoleLogs[tab] == nil, "clear forgets the lines")
         let emptied = try await model.run(CommandInvocation(.devEmptyCaches)).text
         try expect(emptied.contains("empty"), "dev.emptyCaches answers")
+        let network = try await model.run(CommandInvocation(.pageNetwork, ["type": .string("navigation")])).text
+        let report = try JSONDecoder().decode(NetworkReport.self, from: Data(network.utf8))
+        try expect(report.matched == 1 && report.entries.first?.url.contains("example.com") == true && report.entries.first?.status == 200,
+                   "page.network lists the page load with its status (\(network.prefix(300)))")
+        try await checkResponsiveAndCaches(model: model, tab: tab, page: page)
         model.close(tab)
+    }
+
+    /// Responsive design mode: iPhone size and its user agent, and back. Disable Caches on and off.
+    private static func checkResponsiveAndCaches(model: BrowserModel, tab: Tab.ID, page: PageController) async throws {
+        try await model.run(CommandInvocation(.devResponsive))
+        try expect(model.responsiveViewports[tab]?.device == .iPhone, "dev.responsive starts at iPhone size")
+        // The page reloads with iPhone Safari's user agent.
+        var agent = ""
+        for _ in 0..<120 where !agent.contains("iPhone") {
+            try await Task.sleep(for: .milliseconds(250))
+            agent = await page.pageValue("return navigator.userAgent") ?? ""
+        }
+        try expect(agent.contains("iPhone"), "dev.responsive asks for mobile pages (\(agent))")
+        try await model.run(CommandInvocation(.devResponsive, ["device": .string("off")]))
+        try expect(model.responsiveViewports[tab] == nil, "dev.responsive off goes back")
+        try await model.run(CommandInvocation(.devDisableCaches, ["on": .boolean(true)]))
+        try expect(WebEngine.cachesDisabled && model.areCachesDisabled, "dev.disableCaches turns caches off")
+        try await model.run(CommandInvocation(.devDisableCaches))
+        try expect(!WebEngine.cachesDisabled, "dev.disableCaches again turns them back on")
+    }
+
+    /// Blocking the main thread for 1.2 s shows up in Crash Reports as a freeze, with the command
+    /// that ran before it. The watchdog only runs while Koru is the active app.
+    static func checkFreezeWatchdog(model: BrowserModel) async throws {
+        guard NSApp.isActive else { return say("  · freeze watchdog: skipped, Koru isn't the active app") }
+        try await model.run(CommandInvocation(.tabsList))
+        try await Task.sleep(for: .seconds(1.5))
+        let end = Date().addingTimeInterval(1.2)
+        while Date() < end {} // Holds the main thread, like a slow page script or a big save would.
+        try await Task.sleep(for: .seconds(0.5))
+        let reports = try await model.run(CommandInvocation(.diagnosticsList)).text
+        try expect(reports.contains("Freeze") && reports.contains("after tabs.list"), "a main-thread freeze is reported (\(reports.prefix(300)))")
+    }
+
+    /// A tab opened in the background for an agent or a feature runs at full speed while hidden,
+    /// and is throttled like any hidden page once no agent works.
+    static func checkBackgroundThrottling(model: BrowserModel) async throws {
+        guard let url = URL(string: "https://example.com/"),
+              let page = model.openTab(url, in: model.profiles.activeID, selected: false) else { return try expect(false, "a background tab opens") }
+        let controller = model.page(for: page.id)
+        try expect(controller.runsWhileHidden, "a background tab for agents runs while hidden")
+        await model.hibernateIdleTabs(now: Date().addingTimeInterval(60))
+        try expect(!controller.runsWhileHidden, "it's throttled once no agent works (setting it on a live page sticks)")
+        model.close(page.id)
     }
 
     /// An http:// address loads over HTTPS when the site has it; the setting turns that off.

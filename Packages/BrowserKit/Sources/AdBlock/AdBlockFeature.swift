@@ -26,6 +26,18 @@ public final class AdBlockFeature: BrowserFeature {
     /// Converted lists, kept so a site change only needs a compile, not a conversion.
     private var converted: [FilterListConverter.Output]?
     private var build: Task<Void, Never>?
+    /// Estimates what the rules blocked, for the badge and `adblock.status`. WebKit doesn't report its blocks.
+    private var matcher: BlockedRequestMatcher?
+    /// Requests counted on each page, by web view.
+    private var pages: [ObjectIdentifier: PageCount] = [:]
+    private lazy var counter = CountingHandler(feature: self)
+    /// The profiles' controllers the rules went into, so new rules replace old ones there
+    /// without reinstalling every feature in every profile.
+    private var controllers: [ObjectIdentifier: WeakController] = [:]
+
+    private struct WeakController {
+        weak var controller: WKUserContentController?
+    }
 
     public init(sources: [FilterListSource] = FilterListSource.builtIn) {
         self.sources = sources
@@ -44,8 +56,14 @@ public final class AdBlockFeature: BrowserFeature {
         }
     }
 
-    public func install(in controller: WKUserContentController) async {
+    public func install(in controller: WKUserContentController) {
+        controllers = controllers.filter { $0.value.controller != nil }
+        controllers[ObjectIdentifier(controller)] = WeakController(controller: controller)
         for list in compiled { controller.add(list) }
+        // Adding a handler twice raises an exception, so take any earlier one away first.
+        controller.removeScriptMessageHandler(forName: Self.messageName, contentWorld: Self.world)
+        controller.add(counter, contentWorld: Self.world, name: Self.messageName)
+        controller.addUserScript(WKUserScript(source: Self.countingScript, injectionTime: .atDocumentStart, forMainFrameOnly: true, in: Self.world))
         if build == nil { startBuild(.launch) }
     }
 
@@ -94,6 +112,7 @@ public final class AdBlockFeature: BrowserFeature {
             lists: sources.map { .init(id: $0.id, name: $0.name, url: $0.url) },
             site: site,
             isBlockingOnSite: site.map { !sites.isAllowed($0) },
+            blockedOnPage: isOn && site != nil ? host?.pageBadge(featureID: id)?.count ?? 0 : nil,
             allowedSites: sites.allowed,
             error: state.error
         )
@@ -113,6 +132,8 @@ public final class AdBlockFeature: BrowserFeature {
     }
 
     private func rebuild(_ reason: Reason) async {
+        if reason == .launch, matcher == nil { matcher = await Self.loadMatcher(from: matcherURL) }
+        defer { if matcher == nil { startMatcherFromCache() } }
         if reason == .launch, converted == nil, await restoreCompiled() {
             // Rules from the last run are ready. Refresh the lists in the background when they're old.
             if let downloaded = state.downloadedAt, Date().timeIntervalSince(downloaded) < Self.refreshInterval { return }
@@ -134,10 +155,23 @@ public final class AdBlockFeature: BrowserFeature {
             guard let list = await Self.lookUp(identifier) else { return false }
             lists.append(list)
         }
-        compiled = lists
         state.phase = .ready
-        host?.reinstallFeatures()
+        replaceRules(with: lists)
         return true
+    }
+
+    /// Puts new rule lists in every profile in place of the old ones. Synchronous, and each new list
+    /// goes in before the old one with another identifier comes out, so no page loads without rules.
+    /// A list added under an identifier already there replaces it.
+    private func replaceRules(with lists: [WKContentRuleList]) {
+        let old = compiled
+        compiled = lists
+        guard isOn else { return }
+        let kept = Set<String>(lists.map { $0.identifier })
+        for controller in controllers.values.compactMap({ $0.controller }) {
+            for list in lists { controller.add(list) }
+            for list in old where !kept.contains(list.identifier) { controller.remove(list) }
+        }
     }
 
     /// Reads the lists from disk, downloading the ones missing or old, then converts and compiles them.
@@ -167,9 +201,15 @@ public final class AdBlockFeature: BrowserFeature {
             return
         }
         let lists = texts
-        converted = await Task.detached(priority: .utility) {
-            lists.map { FilterListConverter.convert($0) }
+        let url = matcherURL
+        let (outputs, counting) = await Task.detached(priority: .utility) {
+            let outputs = lists.map { FilterListConverter.convert($0) }
+            let counting = BlockedRequestMatcher(outputs)
+            try? JSONEncoder().encode(counting).write(to: url, options: .atomic)
+            return (outputs, counting)
         }.value
+        converted = outputs
+        matcher = counting
         state.downloadedAt = downloaded
         await compileAndInstall()
     }
@@ -198,7 +238,6 @@ public final class AdBlockFeature: BrowserFeature {
         let identifiers = lists.map(\.0)
         for stale in state.identifiers where !identifiers.contains(stale) { await Self.remove(stale) }
 
-        compiled = lists.map(\.1)
         state.identifiers = identifiers
         state.allowedSites = sites.allowed
         state.converterVersion = FilterListConverter.version
@@ -206,7 +245,7 @@ public final class AdBlockFeature: BrowserFeature {
         state.phase = lists.isEmpty ? .failed : .ready
         if lists.isEmpty { state.error = "WebKit couldn't compile the filter lists." } else { state.error = nil }
         save(state, to: stateURL)
-        host?.reinstallFeatures()
+        replaceRules(with: lists.map(\.1))
     }
 
     /// Compiles a chunk. If WebKit refuses it, one rule is bad: halves are tried until the bad part is small
@@ -218,6 +257,130 @@ public final class AdBlockFeature: BrowserFeature {
         let half = rules.count / 2
         return await compileSplitting(Array(rules[..<half]), tail: tail, identifier: identifier + "a")
             + compileSplitting(Array(rules[half...]), tail: tail, identifier: identifier + "b")
+    }
+
+    // MARK: Counting blocked requests
+
+    static let world = WKContentWorld.world(name: "koru.adblock")
+    static let messageName = "koruAdblockCount"
+
+    /// Collects the addresses the page asks for (elements added to the page and resource timing) in the
+    /// feature's own world, and posts each new one once, at most once a second. Requests made by the page's
+    /// own scripts with fetch or XMLHttpRequest can't be seen from another world, so the count is an estimate.
+    static let countingScript = """
+    (() => {
+      const handler = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.\(messageName);
+      if (!handler) return;
+      const page = Math.random().toString(36).slice(2);
+      const seen = new Set();
+      let pending = [];
+      let timer = 0;
+      const post = (message) => { try { handler.postMessage(message); } catch (e) {} };
+      const flush = () => {
+        timer = 0;
+        if (!pending.length) return;
+        post({ page, host: location.hostname, urls: pending });
+        pending = [];
+      };
+      const add = (value) => {
+        if (typeof value !== 'string' || !value || seen.size >= 5000) return;
+        let url;
+        try { url = new URL(value, document.baseURI).href; } catch (e) { return; }
+        if (!/^(https?|wss?):/.test(url) || seen.has(url)) return;
+        seen.add(url);
+        pending.push(url);
+        if (!timer) timer = setTimeout(flush, 1000);
+      };
+      const look = (element) => {
+        switch (element.tagName) {
+          case 'SCRIPT': case 'IMG': case 'IFRAME': case 'EMBED': case 'VIDEO': case 'AUDIO': case 'SOURCE':
+            add(element.getAttribute('src')); break;
+          case 'LINK':
+            if (/stylesheet|preload|prefetch|icon/i.test(element.getAttribute('rel') || '')) add(element.getAttribute('href'));
+            break;
+        }
+      };
+      const selector = 'script[src],img[src],iframe[src],embed[src],video[src],audio[src],source[src],link[href]';
+      post({ page, reset: true });
+      new MutationObserver((records) => {
+        for (const record of records) {
+          if (record.type === 'attributes') { if (record.target.nodeType === 1) look(record.target); continue; }
+          for (const node of record.addedNodes) {
+            if (node.nodeType !== 1) continue;
+            look(node);
+            if (node.firstElementChild) node.querySelectorAll(selector).forEach(look);
+          }
+        }
+      }).observe(document, { childList: true, subtree: true, attributes: true, attributeFilter: ['src', 'href'] });
+      try {
+        new PerformanceObserver((list) => list.getEntries().forEach((entry) => add(entry.name)))
+          .observe({ type: 'resource', buffered: true });
+      } catch (e) {}
+      addEventListener('pageshow', (event) => {
+        if (!event.persisted) return;
+        post({ page, reset: true });
+        pending = Array.from(seen);
+        flush();
+      });
+    })();
+    """
+
+    fileprivate struct PageCount {
+        weak var webView: WKWebView?
+        var page: String
+        var count = 0
+    }
+
+    fileprivate func received(_ message: WKScriptMessage) {
+        guard message.frameInfo.isMainFrame, let webView = message.webView,
+              let body = message.body as? [String: Any], let page = body["page"] as? String else { return }
+        let key = ObjectIdentifier(webView)
+        if body["reset"] as? Bool == true {
+            pages[key] = PageCount(webView: webView, page: page)
+            if pages.count > 64 { pages = pages.filter { $0.value.webView != nil } }
+            host?.setBadge(nil, featureID: id, for: webView)
+            return
+        }
+        guard isOn, !compiled.isEmpty, let matcher, var counted = pages[key], counted.page == page,
+              let urls = body["urls"] as? [String] else { return }
+        let pageHost = body["host"] as? String ?? ""
+        guard !sites.isAllowed(pageHost) else { return }
+        let found = matcher.blockedCount(of: urls.prefix(1000), onPage: pageHost)
+        guard found > 0 else { return }
+        counted.count += found
+        pages[key] = counted
+        let count = counted.count
+        let badge = PageBadge(
+            symbol: "shield.lefthalf.filled",
+            count: count,
+            help: String(localized: "About \(count) ads and trackers blocked on this page")
+        )
+        host?.setBadge(badge, featureID: id, for: webView)
+    }
+
+    private static func loadMatcher(from url: URL) async -> BlockedRequestMatcher? {
+        await Task.detached(priority: .utility) {
+            guard let data = try? Data(contentsOf: url) else { return nil }
+            return try? JSONDecoder().decode(BlockedRequestMatcher.self, from: data)
+        }.value
+    }
+
+    /// For rules restored from WebKit without their lists converted (the first launch after an update):
+    /// builds the matcher from the cached lists in the background.
+    private func startMatcherFromCache() {
+        let files = sources.map { directory.appendingPathComponent("\($0.id).txt") }
+        let url = matcherURL
+        Task { [weak self] in
+            let counting = await Task.detached(priority: .background) { () -> BlockedRequestMatcher? in
+                let texts = files.compactMap { try? String(contentsOf: $0, encoding: .utf8) }
+                guard !texts.isEmpty else { return nil }
+                let counting = BlockedRequestMatcher(texts.map { FilterListConverter.convert($0) })
+                try? JSONEncoder().encode(counting).write(to: url, options: .atomic)
+                return counting
+            }.value
+            guard let self, self.matcher == nil else { return }
+            self.matcher = counting
+        }
     }
 
     // MARK: WebKit and network
@@ -274,6 +437,7 @@ public final class AdBlockFeature: BrowserFeature {
 
     private var sitesURL: URL { directory.appendingPathComponent("Sites.json") }
     private var stateURL: URL { directory.appendingPathComponent("Rules.json") }
+    private var matcherURL: URL { directory.appendingPathComponent("Counting.json") }
 
     private func save(_ value: some Encodable, to url: URL) {
         let encoder = JSONEncoder()
@@ -339,7 +503,23 @@ extension AdBlockFeature {
         /// The site of the page you're looking at.
         var site: String?
         var isBlockingOnSite: Bool?
+        /// About how many requests were blocked on the current page; an estimate.
+        var blockedOnPage: Int?
         var allowedSites: [String]
         var error: String?
+    }
+}
+
+/// Passes the counting script's messages on. Holds the feature weakly: the controller keeps its handlers.
+@MainActor
+private final class CountingHandler: NSObject, WKScriptMessageHandler {
+    weak var feature: AdBlockFeature?
+
+    init(feature: AdBlockFeature) {
+        self.feature = feature
+    }
+
+    nonisolated func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
+        MainActor.assumeIsolated { feature?.received(message) }
     }
 }

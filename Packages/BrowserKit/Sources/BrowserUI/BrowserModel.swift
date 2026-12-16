@@ -17,7 +17,10 @@ public final class BrowserModel {
             guard settings != oldValue else { return }
             try? settingsStore.save(settings)
             if settings.features != oldValue.features { applyFeatures() }
+            if settings.searchesByMeaning != oldValue.searchesByMeaning { searchByMeaningChanged() }
             WebEngine.userAgentRules = settings.userAgents
+            if settings.downloadLocation != oldValue.downloadLocation { applyDownloadLocation() }
+            downloadManager.asksWhereToSave = settings.asksWhereToSave
             WebEngine.upgradesToHTTPS = settings.upgradesToHTTPS
         }
     }
@@ -29,12 +32,16 @@ public final class BrowserModel {
     @ObservationIgnored private var commandBarText = ""
     /// The command bar, when it's open.
     public internal(set) var commandBar: CommandBarState?
+    /// Natural-language commands in the command bar: thinking, a preview, or why it couldn't.
+    public let assistant = CommandAssistant()
     /// The command bar's folded text, built on the first typed key after it opens and reused while it stays open.
     @ObservationIgnored private var commandBarIndex: CommandBarIndex?
     @ObservationIgnored private var commandBarIndexProfile: Profile.ID?
     /// Every command the app can run. The command bar, the menus and agents all go through it.
     @ObservationIgnored public private(set) var commands = CommandCatalog()
     @ObservationIgnored var commandHandlers: [CommandID: CommandHandler] = [:]
+    /// The last command that started, for freeze reports (see `MainThreadWatchdog`).
+    @ObservationIgnored var lastCommand: CommandID?
     /// What agents are doing, for the indicator and the Follow and Stop buttons.
     public internal(set) var agent = AgentActivity()
     /// Apps allowed to control Koru over MCP.
@@ -51,6 +58,10 @@ public final class BrowserModel {
     public internal(set) var whatsNew: [ReleaseNotes.Item] = []
     /// The site information popover by the lock, open from a click or ⌘T "Site Information".
     public var isSiteInfoShown = false
+    /// Tabs in responsive design mode (`dev.responsive`) and their size, until Koru quits.
+    public internal(set) var responsiveViewports: [Tab.ID: ResponsiveViewport] = [:]
+    /// Develop › Disable Caches is on, for its checkmark.
+    public internal(set) var areCachesDisabled = false
     /// The release page for this build, linked from "What's new".
     @ObservationIgnored public internal(set) var releaseURL: URL?
     @ObservationIgnored var currentNotes: [ReleaseNotes.Item] = []
@@ -69,11 +80,22 @@ public final class BrowserModel {
         didSet { if siteRules != oldValue { try? siteRulesStore.save(siteRules) } }
     }
     @ObservationIgnored private let siteRulesStore: JSONFileStore<SiteProfileRules>
+    /// The welcome tour's page while it is open. Nil when it isn't.
+    public internal(set) var onboarding: OnboardingStep?
     /// A short confirmation over the page, like "Link Copied". Nil when none is showing.
     public internal(set) var toast: Toast?
     @ObservationIgnored var toastTask: Task<Void, Never>?
+    /// A feature's card over the page, like an on-device AI answer. Nil when none is showing.
+    public internal(set) var featureCard: FeatureCard?
     /// What the toast's Undo button puts back. Nil when the toast has no Undo.
     @ObservationIgnored var toastUndo: UndoOnce?
+    /// ⌃Tab while ⌃ is held: the recent tabs and the one picked. Nil when no switch is going on.
+    public internal(set) var recentSwitch: RecentTabSwitch?
+    /// The recent-tabs list is on screen; it shows only if ⌃ stays down a moment, so a quick tap doesn't flash it.
+    public internal(set) var isRecentSwitchShown = false
+    /// The window holds ⌃ after a recent-tab key, so presses walk the list until it's let go.
+    @ObservationIgnored var holdsRecentSwitch = false
+    @ObservationIgnored var recentSwitchTask: Task<Void, Never>?
     /// Keyboard shortcuts: Koru's defaults with the user's changes.
     public internal(set) var shortcuts: Shortcuts {
         didSet {
@@ -96,6 +118,10 @@ public final class BrowserModel {
     /// An import is running; the card shows progress.
     public internal(set) var isImporting = false
 
+    /// Crash and hang reports kept on this Mac, newest first, for Settings › Privacy.
+    /// `CrashReporter` keeps it current.
+    public internal(set) var crashReports: [CrashReport] = []
+
     /// Every download, newest first, for the panel and `downloads.list`.
     public internal(set) var downloads = DownloadList()
     /// The downloads panel is on screen.
@@ -103,12 +129,23 @@ public final class BrowserModel {
     @ObservationIgnored let downloadManager: DownloadManager
     @ObservationIgnored let downloadsStore: JSONFileStore<DownloadList>
     @ObservationIgnored var savedDownloadsKey: [String] = []
+    /// The screenshot picker over the page, while it's open, in the mode it's in.
+    public internal(set) var screenshotPicker: ScreenshotMode?
+
+    /// Numbers features show by a tab's address, by tab and feature.
+    public internal(set) var pageBadges: [Tab.ID: [String: PageBadge]] = [:]
+    /// The chosen download folder while Koru holds its security-scoped access.
+    @ObservationIgnored var downloadFolderAccess: URL?
     /// Pages checked in the background for a condition (`watch.*`).
     @ObservationIgnored let pageWatcher: PageWatcher
     /// Downloads started in a private window: listed until Koru quits, never written to Downloads.json.
     @ObservationIgnored var privateDownloads: Set<Download.ID> = []
 
-    @ObservationIgnored private var sessions: [Profile.ID: ProfileSession] = [:]
+    @ObservationIgnored private(set) var sessions: [Profile.ID: ProfileSession] = [:]
+    /// Every profile opened since launch. See BrowserModel+Media.swift.
+    var liveSessions: [ProfileSession] { Array(sessions.values) + [privateSession].compactMap { $0 } }
+    /// The tab the media keys and ⌘T "Play or Pause Media" control.
+    @ObservationIgnored var mediaFocus = MediaFocus()
     /// The private session the window shows instead of the active profile, while browsing privately.
     /// Never in `sessions`, so agents, saving and Profiles.json never reach it. See BrowserModel+Private.swift.
     var privateSession: ProfileSession?
@@ -116,6 +153,8 @@ public final class BrowserModel {
     @ObservationIgnored private let profilesStore: JSONFileStore<ProfileList>
     @ObservationIgnored private let settingsStore: JSONFileStore<BrowserSettings>
     @ObservationIgnored private var hibernationTask: Task<Void, Never>?
+    /// Profiles whose pages changed since features were last told.
+    @ObservationIgnored private var pendingPageChanges: Set<Profile.ID> = []
     /// Wakes hibernation when macOS reports memory pressure (warning, critical).
     @ObservationIgnored private var memoryPressureSources: [any DispatchSourceMemoryPressure] = []
 
@@ -153,6 +192,9 @@ public final class BrowserModel {
         }
         startHibernation()
         downloadManager.onChange = { [weak self] list in self?.downloadsDidChange(list) }
+        downloadManager.chooseDestination = { [weak self] suggested in await self?.askWhereToSave(suggested) }
+        downloadManager.asksWhereToSave = settings.asksWhereToSave
+        applyDownloadLocation()
         downloadManager.recordsWhereFrom = { [weak self] id in self?.privateDownloads.contains(id) == false }
         for feature in features { feature.attach(to: self) }
         WebNotificationCenter.shared.onClick = { [weak self] profile, tab, id in
@@ -176,8 +218,14 @@ public final class BrowserModel {
     /// Reinstalls the features that are on into every open profile.
     func applyFeatures() {
         let enabled = enabledFeatures
+        let on = Set(enabled.map { $0.id })
+        let kept = pageBadges.compactMapValues { badges in
+            let left = badges.filter { on.contains($0.key) }
+            return left.isEmpty ? nil : left
+        }
+        if kept != pageBadges { pageBadges = kept }
         for session in Array(sessions.values) + (privateSession.map { [$0] } ?? []) {
-            Task { await session.install(enabled) }
+            session.install(enabled)
         }
     }
 
@@ -209,7 +257,9 @@ public final class BrowserModel {
         let minutes = settings.hibernateAfterMinutes
         let active = profiles.activeID
         let agents = profiles.agentWorkspaceID
+        let agentsWork = agent.isWorking(now: now)
         for (id, session) in sessions {
+            if !agentsWork { session.throttleHiddenPages() }
             let agentTabs = id == agents ? agent.focusedTabs : []
             await session.hibernateIdleTabs(after: minutes, keepSelected: id == active, protecting: agentTabs, pressure: pressure, now: now)
         }
@@ -250,8 +300,13 @@ public final class BrowserModel {
         }
         watchDownloads(of: session)
         connectRouting(session)
+        connectErrorPages(session)
+        connectFeatures(session)
+        session.semantic.isEnabled = { [weak self] in self?.settings.searchesByMeaning ?? false }
+        session.semantic.start()
+        watchMedia(of: session)
         let enabled = enabledFeatures
-        Task { await session.install(enabled) }
+        session.install(enabled)
         return session
     }
 
@@ -361,8 +416,11 @@ public final class BrowserModel {
         }
         watchDownloads(of: session)
         connectRouting(session)
+        connectErrorPages(session)
+        connectFeatures(session)
+        watchMedia(of: session)
         let enabled = enabledFeatures
-        Task { await session.install(enabled) }
+        session.install(enabled)
         commandBar = nil
         profiles.add(profile)
         return profile
@@ -380,6 +438,8 @@ public final class BrowserModel {
 
     public var favorites: [Favorite] { session.library.favorites }
     public func isFavorite(_ id: Tab.ID) -> Bool { session.library.isFavorite(tabs.tab(id)?.url) }
+    /// For many tabs at once, like the sidebar's rows.
+    public var favoriteSites: FavoriteSites { session.library.favoriteSites }
     public func addFavorite(_ id: Tab.ID) { session.addFavorite(id) }
     public func removeFavorite(_ id: Favorite.ID) { session.removeFavorite(id) }
     public func moveFavorite(_ id: Favorite.ID, to index: Int) { session.moveFavorite(id, to: index) }
@@ -395,7 +455,11 @@ public final class BrowserModel {
 
     /// ⌘D: adds the current site to favorites, or removes it if it's there.
     public func toggleFavoriteForSelectedTab() {
-        guard let id = tabs.selectedID else { return }
+        if let id = tabs.selectedID { toggleFavorite(id) }
+    }
+
+    /// Adds the tab's site to favorites, or removes it if it's there.
+    public func toggleFavorite(_ id: Tab.ID) {
         if let favorite = favorites.first(where: { $0.matches(tabs.tab(id)?.url) }) {
             removeFavorite(favorite.id)
         } else {
@@ -432,6 +496,8 @@ public final class BrowserModel {
     /// Closes a tab. A person's close can be undone with ⌘Z (Edit › Undo Close Tab), like Safari;
     /// typing in a page after it comes first, as the undo stack is the window's.
     public func close(_ id: Tab.ID, undoable: Bool = true) {
+        // A card about this tab has nothing left to show: stop its work too.
+        if let card = featureCard, card.tabID == id { card.onClose?() }
         guard session.close(id), undoable, let undoManager else { return }
         undoManager.registerUndo(withTarget: session) { target in
             MainActor.assumeIsolated { target.reopenClosedTab(id) }
@@ -440,6 +506,8 @@ public final class BrowserModel {
     }
     public func closeSelected() { if let id = tabs.selectedID { close(id) } }
     public func reopenClosedTab() { session.reopenClosedTab() }
+    /// Whether `tabs.reopen` has a tab to bring back. Read it with `tabs`, which changes with it.
+    public var canReopenClosedTab: Bool { session.canReopenClosedTab }
 
     // MARK: Split view
 
@@ -492,13 +560,17 @@ public final class BrowserModel {
         let mode = tabs.isEmpty ? .newTab : mode
         let text = mode == .currentTab ? (tabs.selected?.url?.absoluteString ?? "") : (commandBarDraft.text() ?? "")
         commandBarText = text
+        assistant.cancel()
+        assistant.refreshAvailability()
         commandBarIndex = nil
         commandBar = CommandBarState(mode: mode, initialText: text)
+        prewarmSearchByMeaning()
     }
 
     /// Closes the command bar without opening anything. What was typed in ⌘T comes back if it
     /// opens again within a minute.
     public func dismissCommandBar() {
+        assistant.cancel()
         if commandBar?.mode == .newTab { commandBarDraft.keep(commandBarText) }
         commandBar = nil
         commandBarIndex = nil
@@ -508,23 +580,28 @@ public final class BrowserModel {
     public func commandBarTextChanged(_ text: String) { commandBarText = text }
 
     public func suggestions(for text: String) -> [CommandSuggestion] {
-        let found = searchSuggestions(for: text)
+        let found = addingAsk(to: searchSuggestions(for: text), for: text)
         guard let watch = typedWatchSuggestion(for: text) else { return found }
         return [watch] + found
     }
 
     private func searchSuggestions(for text: String) -> [CommandSuggestion] {
         let tabList = tabs
-        // Nothing typed lists recent tabs: nothing to fold.
+        // Nothing typed lists recent tabs and the pages you visit most: nothing to fold.
         if text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            return CommandBarSearch.suggestions(for: text, tabs: tabList.tabs, excluding: tabList.selectedID)
+            return CommandBarSearch.suggestions(for: text, tabs: tabList.tabs, excluding: tabList.selectedID, history: session.history)
         }
         // Without the bar open (agents, the smoke test) there's no typing to reuse the folded text for.
-        guard commandBar != nil else {
-            return CommandBarSearch.suggestions(for: text, tabs: tabList.tabs, excluding: tabList.selectedID, commands: commandEntries,
-                                                history: session.history)
+        var results = commandBar == nil
+            ? CommandBarSearch.suggestions(for: text, tabs: tabList.tabs, excluding: tabList.selectedID, commands: commandEntries,
+                                           history: session.history)
+            : CommandBarSearch.suggestions(for: text, in: currentCommandBarIndex())
+        // Typed a question: offer to ask the page, right after the best match.
+        if AssistantQuestion.looksLikeQuestion(text), commandEntries.contains(where: { $0.invocation.id == .aiAsk }),
+           let ask = AssistantQuestion.suggestion(for: text, in: commands) {
+            results.insert(.command(ask), at: min(1, results.count))
         }
-        return CommandBarSearch.suggestions(for: text, in: currentCommandBarIndex())
+        return results
     }
 
     /// Folds tab, history and command text once per open of the bar. Tabs or history that change
@@ -545,6 +622,8 @@ public final class BrowserModel {
     }
 
     public func perform(_ suggestion: CommandSuggestion) {
+        // Asking keeps the bar open: it shows the model thinking, then what will happen.
+        if case .ask(let text) = suggestion { return startAsk(text) }
         let newTab = (commandBar?.mode ?? .newTab) == .newTab
         commandBar = nil
         commandBarDraft.clear()
@@ -554,17 +633,30 @@ public final class BrowserModel {
         case .open(let url), .history(let url, _):
             if openInRuleProfile(url) { return }
             session.open(url, inNewTab: newTab)
+        case .related(let url, _, let tab):
+            if let tab, tabs.tab(tab) != nil {
+                select(tab)
+            } else if !openInRuleProfile(url) {
+                session.open(url, inNewTab: newTab)
+            }
         case .search(let query):
             if let url = settings.searchEngine.url(for: query) { session.open(url, inNewTab: newTab) }
         case .command(let entry):
-            perform(entry.invocation)
+            perform(entry.invocation, showsResult: true)
+        case .ask:
+            break
         }
     }
 
     // MARK: Persistence
 
+    /// Saves every profile and waits until it's on disk: for quitting, closing the window and restarting.
     public func saveNow() {
-        for session in sessions.values { session.saveNow() }
+        for session in sessions.values {
+            session.saveNow(capturingAll: true)
+            session.semantic.saveNow()
+        }
+        BackgroundFileWriter.shared.flush()
     }
 }
 
@@ -602,6 +694,29 @@ extension BrowserModel: FeatureHost {
 
     public func reinstallFeatures() { applyFeatures() }
 
+    public func evaluateInCurrentPage(_ functionBody: String, in world: WKContentWorld) async throws -> String? {
+        guard let page = selectedPage else { throw CommandError.unavailable("No page is open.") }
+        return try await page.runScript(functionBody, in: world)
+    }
+
+    public func setBadge(_ badge: PageBadge?, featureID: String, for webView: WKWebView) {
+        guard let tab = sessions.values.lazy.compactMap({ $0.tabID(of: webView) }).first,
+              pageBadges[tab]?[featureID] != badge else { return }
+        var badges = pageBadges[tab] ?? [:]
+        badges[featureID] = badge
+        pageBadges[tab] = badges.isEmpty ? nil : badges
+    }
+
+    public func pageBadge(featureID: String) -> PageBadge? {
+        tabs.selectedID.flatMap { pageBadges[$0]?[featureID] }
+    }
+
+    /// The badges of the tab the user is looking at, in a stable order.
+    public var selectedPageBadges: [PageBadge] {
+        guard let id = tabs.selectedID, let badges = pageBadges[id] else { return [] }
+        return badges.sorted { $0.key < $1.key }.map(\.value)
+    }
+
     public func runInCurrentPage(_ script: String, in world: WKContentWorld) async -> String? {
         await selectedPage?.pageValue(script, in: world)
     }
@@ -616,5 +731,74 @@ extension BrowserModel: FeatureHost {
         let url = directory.appendingPathComponent("Features", isDirectory: true).appendingPathComponent(featureID, isDirectory: true)
         try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
         return url
+    }
+
+    public var activeProfileID: Profile.ID { profiles.activeID }
+
+    public func pages(in profileID: Profile.ID) -> [FeaturePage] {
+        guard let session = sessions[profileID] else { return [] }
+        let selected = session.tabs.selectedID
+        return session.tabs.tabs.map { tab in
+            FeaturePage(id: tab.id, url: tab.url, title: tab.displayTitle, isSelected: tab.id == selected,
+                        isLoading: session.pageStates[tab.id]?.isLoading ?? false, webView: session.awakePage(tab.id)?.webView)
+        }
+    }
+
+    @discardableResult
+    public func openTab(_ url: URL, in profileID: Profile.ID, selected: Bool) -> FeaturePage? {
+        guard profiles.profile(profileID) != nil else { return nil }
+        let session = self.session(for: profileID)
+        let id: Tab.ID
+        if selected {
+            if profileID != profiles.activeID { switchProfile(to: profileID) }
+            id = session.tabs.open(Tab(url: url), after: session.tabs.selectedID)
+            session.scheduleSave()
+        } else {
+            id = session.openInBackground(url, after: session.tabs.selectedID)
+        }
+        _ = session.page(for: id)
+        return pages(in: profileID).first { $0.id == id }
+    }
+
+    public func selectTab(_ id: Tab.ID) {
+        guard let held = sessionHolding(id) else { return }
+        if held.profileID != profiles.activeID { switchProfile(to: held.profileID) }
+        held.session.tabs.select(id)
+        held.session.scheduleSave()
+    }
+
+    public func closeTab(_ id: Tab.ID) { sessionHolding(id)?.session.close(id) }
+
+    public func load(_ url: URL, inTab id: Tab.ID) { sessionHolding(id)?.session.load(url, in: id) }
+
+    public func wake(_ id: Tab.ID) -> WKWebView? { sessionHolding(id)?.session.page(for: id).webView }
+
+    private func sessionHolding(_ tab: Tab.ID) -> (profileID: Profile.ID, session: ProfileSession)? {
+        sessions.first { $0.value.tabs.tab(tab) != nil }.map { ($0.key, $0.value) }
+    }
+
+    /// Lets features configure the profile's new pages and follow its tabs.
+    func connectFeatures(_ session: ProfileSession) {
+        let profileID = session.profileID
+        session.configurePage = { [weak self] configuration in
+            guard let self else { return }
+            for feature in features where isEnabled(feature) { feature.configure(configuration, profileID: profileID) }
+        }
+        session.onPagesChange = { [weak self] in self?.notePagesChanged(in: profileID) }
+    }
+
+    /// Tells features once per turn of the run loop, however many changes came.
+    private func notePagesChanged(in profileID: Profile.ID) {
+        let first = pendingPageChanges.isEmpty
+        pendingPageChanges.insert(profileID)
+        guard first else { return }
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            let changed = pendingPageChanges
+            pendingPageChanges = []
+            for id in changed {
+                for feature in features where isEnabled(feature) { feature.pagesDidChange(in: id) }
+            }
+        }
     }
 }

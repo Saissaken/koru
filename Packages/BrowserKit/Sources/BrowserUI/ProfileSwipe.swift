@@ -152,12 +152,12 @@ final class ProfileSwipe {
 /// A still picture of a profile's favorites and tabs, laid out like the live sidebar, for the swipe.
 struct SidebarPreview: View {
     let preview: ProfileSwipe.Preview
-    private let columns = Array(repeating: GridItem(.flexible(), spacing: 6), count: 4)
+    private let columns = Array(repeating: GridItem(.flexible(), spacing: 8), count: 4)
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             if !preview.favorites.isEmpty {
-                LazyVGrid(columns: columns, spacing: 6) {
+                LazyVGrid(columns: columns, spacing: 8) {
                     ForEach(preview.favorites) { favorite in
                         FaviconView(url: favorite.url, size: 20)
                             .frame(maxWidth: .infinity)

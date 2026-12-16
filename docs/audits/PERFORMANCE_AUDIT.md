@@ -18,19 +18,19 @@ Status: **Fixed** (merged), **In PR** (open, named), **Planned** (next PRs), **O
 |---|---|---|---|---|
 | P1 | Cookie-banner script (860 KB, 776 KB of it rules) parsed in every frame of every page | Scripts | High | In progress (architecture thread) |
 | P2 | Every page progress tick rewrites `tabs`, `pageStates`, history and schedules a save; the whole sidebar and window layout re-run | Main thread, energy | High | In PR (perf audit round 1) |
-| P3 | Session save encodes every tab's back-forward data (up to 512 KB each) on the main thread about 1 s after any change | Main thread, energy | High | Planned |
+| P3 | Session save encodes every tab's back-forward data (up to 512 KB each) on the main thread about 1 s after any change | Main thread, energy | High | Fixed (#76) |
 | P4 | No memory-pressure response and no cap on awake tabs | Memory | High | In PR (perf audit round 1) |
 | P5 | Typing in ⌘T is ~9 ms a keystroke with 500 tabs (budget 4 ms) | Main thread | High | Fixed (#61) |
-| P6 | Sidebar is O(tabs²) per render and not lazy | Main thread, 100+ tabs | High | Planned |
-| P7 | Agents' tabs stay unthrottled for life; popups inherit it | Energy | Med-high | Planned |
+| P6 | Sidebar is O(tabs²) per render and not lazy | Main thread, 100+ tabs | High | Partly (O(tabs) rows in PR; lazy list waits for the sidebar PR 95) |
+| P7 | Agents' tabs stay unthrottled for life; popups inherit it | Energy | Med-high | Fixed (#161) |
 | P8 | Every command run writes the observed `agent` state, which re-renders the sidebar | Main thread | Med-high | In PR (perf audit round 1) |
-| P9 | Dark Reader (362 KB, not minified) injected into every page, even in Light Mode | Scripts | Med-high | Planned |
-| P10 | Features installed twice at launch; the first page can load before scripts and block rules | Launch, correctness | Medium | Planned |
+| P9 | Dark Reader (362 KB, not minified) injected into every page, even in Light Mode | Scripts | Med-high | Fixed (#157) |
+| P10 | Features installed twice at launch; the first page can load before scripts and block rules | Launch, correctness | Medium | Fixed (#156) |
 | P11 | Favicons read from disk inside view bodies, kept full size, one global version invalidates all | Main thread, memory | Medium | Planned |
 | P12 | Hibernation pass: 60 s timer with no tolerance, one serial IPC per awake tab before choosing | Energy | Medium | In PR (perf audit round 1) |
 | P13 | `AgentStatusBar` `TimelineView` wakes every 2 s for the life of the app | Energy | Medium | In PR (perf audit round 1) |
 | P14 | No occlusion or inactive handling for Koru's own timers and animations | Energy | Medium | Open |
-| P15 | Launch decodes all tab histories and 5,000 history entries synchronously before the first window | Launch | Medium | Planned |
+| P15 | Launch decodes all tab histories and 5,000 history entries synchronously before the first window | Launch | Medium | Partly (#76: tab histories lazy; History.json still read at launch) |
 | P16 | Web content process memory isn't measured, so hibernation's saving is unknown | Measurement | Medium | Planned |
 | P17 | Agent frame script runs in a third content world in every frame, for every user | Scripts | Medium | Open |
 | P18 | Download progress updates the model at KVO rate | Main thread | Med-low | Open |
@@ -38,6 +38,9 @@ Status: **Fixed** (merged), **In PR** (open, named), **Planned** (next PRs), **O
 | P20 | Separate glass shapes with no `GlassEffectContainer`; behind-window material under an opaque page | GPU, energy | Low-med | Open |
 | P21 | Spinners animate in hidden tab rows; window-wide `mouseMoved` monitor | Energy | Low | Open |
 | P22 | Release binary not stripped (`xcodebuild build`, no post-processing) | Size | Low-med | Open |
+| P23 | Freezes only known a day later (MetricKit); no live detection | Main thread | Medium | Fixed (#101) |
+| P24 | Pages may draw at 120 Hz on ProMotion displays: double the main-thread and GPU work on heavy pages | Energy | Low-med | Fixed (#104) |
+| P25 | Sleeping a tab lost its `sessionStorage` (Microsoft 365 signs out) and typed, unsent text | Hibernation | High (correctness) | In PR (hibernation keeps sign-ins) |
 
 ## Findings
 
@@ -126,6 +129,10 @@ build; skip pages that already declare a dark `color-scheme`.
 every content process again. `install` awaits between removing and re-adding, so a page created in
 that window has no scripts or block rules. Fix: look up compiled rule lists first, install once,
 add or remove only the changed rule lists.
+Fix (install once): `install(in:)` is synchronous, and `session(for:)` installs before it returns,
+so the controller is never empty when a page is made. AdBlock no longer calls `reinstallFeatures()`
+after restoring or compiling its lists: it adds the new lists to each profile's controller, then
+removes only the old ones whose identifier is gone.
 
 ### P11. Favicons (medium)
 
@@ -180,6 +187,20 @@ footprint of `com.apple.WebKit.WebContent` children from the CI job (outside the
   window-wide `mouseMoved` monitor runs on every pointer move even with the sidebar visible.
 - **P22.** `release.yml` runs `xcodebuild build`, so `STRIP_INSTALLED_PRODUCT` never applies.
   The scripts (1.2 MB raw) and Sparkle (estimate 3-4 MB) are most of the bundle.
+
+### P23. Live freeze detection (medium)
+
+MetricKit delivers hang reports about a day later, so a freeze caused by a change can't be tied to
+what the person did. Fix: `MainThreadWatchdog` pings the main thread about once a second (with
+leeway, only while Koru is active); `HangDetector` turns a ping that waited 0.5 s or more into one
+report per freeze, with the command that ran before it, a log line and a "Freeze" signpost.
+
+### P24. Frame pacing on 120 Hz displays (low-med)
+
+WebKit's "Prefer page rendering updates near 60 fps" feature keeps layout, paint and
+`requestAnimationFrame` near 60 Hz while scrolling stays at 120 Hz in the app's process. Safari has
+it on; in a `WKWebView` it's a private feature. Fix: `WebEngine.preferRenderingNear60FPS` turns it on
+by name when present; the smoke test prints and checks its state.
 
 ## What already works
 

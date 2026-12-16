@@ -109,13 +109,64 @@ import Testing
     @Test func htmlEscapesEverything() {
         let text = ErrorPageText(title: "<b>Title</b>", message: "a & b", retry: "Try \"Again\"")
         let url = URL(string: "https://example.com/?q=%3C/script%3E&x='y'")!
-        let html = ErrorPage.html(text, url: url, symbol: "!", retriesWhenOnline: true)
+        let html = ErrorPage.html(text, url: url, symbol: .warning, retriesWhenOnline: true)
         #expect(html.contains("&lt;b&gt;Title&lt;/b&gt;"))
         #expect(html.contains("a &amp; b"))
         #expect(html.contains("Try &quot;Again&quot;"))
         #expect(!html.contains("<b>"))
         #expect(html.contains("addEventListener('online', retry)"))
-        #expect(!ErrorPage.html(text, url: url, symbol: "!", retriesWhenOnline: false).contains("'online'"))
+        #expect(!ErrorPage.html(text, url: url, symbol: .warning, retriesWhenOnline: false).contains("'online'"))
+    }
+
+    @Test func symbolsAreInlineDrawings() {
+        #expect(PageFailure.offline.symbol == .offline)
+        #expect(PageFailure.crashed.symbol == .brokenPage)
+        #expect(PageFailure.hostNotFound.symbol == .warning)
+        for symbol in ErrorPage.Symbol.allCases {
+            #expect(symbol.svg.hasPrefix("<svg "))
+            #expect(symbol.svg.hasSuffix("</svg>"))
+            #expect(symbol.svg.contains("currentColor"))
+            #expect(!symbol.svg.contains("http"))
+        }
+        let html = ErrorPage.html(ErrorPageText(title: "T", message: "M", retry: "R"), url: nil, symbol: .offline, retriesWhenOnline: false)
+        #expect(html.contains(ErrorPage.Symbol.offline.svg))
+        #expect(html.contains("prefers-reduced-motion: no-preference"))
+    }
+
+    @Test func eachFailureOffersAWayOut() {
+        let url = URL(string: "https://exampel.com/page")!
+        #expect(PageFailure.offline.actions(for: url, canGoBack: true, hasCertificate: false) == [.goBack])
+        #expect(PageFailure.offline.actions(for: url, canGoBack: false, hasCertificate: false).isEmpty)
+        #expect(PageFailure.cannotConnect.actions(for: url, canGoBack: true, hasCertificate: false) == [.goBack])
+        #expect(PageFailure.hostNotFound.actions(for: url, canGoBack: false, hasCertificate: false) == [.search("exampel.com")])
+        #expect(PageFailure.hostNotFound.actions(for: url, canGoBack: true, hasCertificate: false) == [.goBack, .search("exampel.com")])
+        #expect(PageFailure.hostNotFound.actions(for: nil, canGoBack: false, hasCertificate: false).isEmpty)
+        #expect(PageFailure.insecureConnection.actions(for: url, canGoBack: true, hasCertificate: true) == [.goBack, .showCertificate])
+        #expect(PageFailure.insecureConnection.actions(for: url, canGoBack: false, hasCertificate: false).isEmpty)
+        #expect(PageFailure.crashed.actions(for: url, canGoBack: true, hasCertificate: true).isEmpty)
+    }
+
+    @Test func errorPageActionsRunCommands() {
+        #expect(ErrorPageAction.goBack.invocation(searchEngine: .google) == CommandInvocation(.pageBack))
+        #expect(ErrorPageAction.showCertificate.invocation(searchEngine: .google) == CommandInvocation(.siteCertificate))
+        let search = ErrorPageAction.search("exampel.com").invocation(searchEngine: .duckDuckGo)
+        #expect(search?.id == CommandID.tabsOpen)
+        #expect(search?.string("text") == "https://duckduckgo.com/?q=exampel.com")
+        let known = Set(CommandCatalog.builtIn.map(\.id))
+        for action in [ErrorPageAction.goBack, .showCertificate, .search("a")] {
+            let id = action.invocation(searchEngine: .google)?.id
+            #expect(id.map { known.contains($0) } == true)
+        }
+    }
+
+    @Test func secondaryButtonsCarryOnlyTheirName() {
+        let text = ErrorPageText(title: "T", message: "M", retry: "R")
+        let buttons = [ErrorPageButton(.goBack, title: "Go <Back>"), ErrorPageButton(.search("evil\"><script>"), title: "Search")]
+        let html = ErrorPage.html(text, url: nil, symbol: .warning, retriesWhenOnline: false, buttons: buttons)
+        #expect(html.contains("data-koru-action=\"back\">Go &lt;Back&gt;</button>"))
+        #expect(html.contains("data-koru-action=\"search\">Search</button>"))
+        #expect(!html.contains("evil"))
+        #expect(!ErrorPage.html(text, url: nil, symbol: .warning, retriesWhenOnline: false).contains("data-koru-action"))
     }
 
     @Test func javaScriptStringCannotCloseTheScript() {
@@ -168,5 +219,88 @@ import Testing
         histories[a] = Data("history".utf8)
         let decoded = try JSONDecoder().decode(TabHistories.self, from: JSONEncoder().encode(histories))
         #expect(decoded == histories)
+    }
+}
+
+@Suite struct TabHistoryJournalTests {
+    func profileDirectory() -> URL {
+        FileManager.default.temporaryDirectory.appendingPathComponent("journal-\(UUID().uuidString)", isDirectory: true)
+    }
+
+    @Test func writesOneFileATabOnlyWhenItChanged() throws {
+        let writer = BackgroundFileWriter(label: "test")
+        let folder = TabHistoryFolder(profileDirectory: profileDirectory())
+        var journal = TabHistoryJournal(folder: folder, writer: writer)
+        let a = UUID(), b = UUID()
+        journal.capture(Data([1]), for: a)
+        journal.capture(Data([2]), for: b)
+        journal.capture(nil, for: b)
+        journal.save(keeping: [a, b])
+        writer.flush()
+        #expect(folder.storedIDs() == [a, b])
+        #expect(try Data(contentsOf: folder.url(for: a)) == Data([1]))
+        #expect(folder.load(b) == Data([2]))
+
+        // The same state again queues nothing.
+        journal.capture(Data([1]), for: a)
+        #expect(journal.unsaved.isEmpty)
+        journal.capture(Data([3]), for: a)
+        #expect(journal.unsaved == [a])
+        journal.save(keeping: [a, b])
+        #expect(writer.pendingChanges.count <= 1)
+        writer.flush()
+        #expect(folder.load(a) == Data([3]))
+    }
+
+    @Test func removesFilesOfTabsThatCantComeBack() {
+        let writer = BackgroundFileWriter(label: "test")
+        let folder = TabHistoryFolder(profileDirectory: profileDirectory())
+        var journal = TabHistoryJournal(folder: folder, writer: writer)
+        let open = UUID(), closed = UUID(), reopenable = UUID()
+        for id in [open, closed, reopenable] { journal.capture(Data([7]), for: id) }
+        journal.save(keeping: [open, closed, reopenable])
+        journal.save(keeping: [open, reopenable])
+        writer.flush()
+        #expect(folder.storedIDs() == [open, reopenable])
+        #expect(journal.state(for: closed) == nil)
+        // A state too big to keep removes the old file too.
+        journal.capture(Data(count: TabHistories.maxBytesPerTab + 1), for: open)
+        journal.save(keeping: [open, reopenable])
+        writer.flush()
+        #expect(folder.storedIDs() == [reopenable])
+    }
+
+    @Test func readsATabsFileOnlyWhenAsked() throws {
+        let writer = BackgroundFileWriter(label: "test")
+        let directory = profileDirectory()
+        let folder = TabHistoryFolder(profileDirectory: directory)
+        let a = UUID()
+        var first = TabHistoryJournal(folder: folder, writer: writer)
+        first.capture(Data("back".utf8), for: a)
+        first.save(keeping: [a])
+        writer.flush()
+
+        var relaunched = TabHistoryJournal(folder: folder, writer: writer)
+        #expect(relaunched.stored == [a])
+        #expect(relaunched.state(for: a) == Data("back".utf8))
+        #expect(relaunched.state(for: UUID()) == nil)
+        // A profile made from a backup starts empty and reads nothing.
+        var fresh = TabHistoryJournal(folder: folder, writer: writer, readsSaved: false)
+        #expect(fresh.state(for: a) == nil)
+    }
+
+    @Test func movesTheOldSingleFileToPerTabFiles() throws {
+        let writer = BackgroundFileWriter(label: "test")
+        let directory = profileDirectory()
+        let folder = TabHistoryFolder(profileDirectory: directory)
+        let a = UUID(), b = UUID()
+        try JSONFileStore<TabHistories>(url: folder.legacyFile).save(TabHistories(states: [a: Data([1]), b: Data([2, 2])]))
+
+        var journal = TabHistoryJournal(folder: folder, writer: writer)
+        #expect(journal.state(for: a) == Data([1]))
+        writer.flush()
+        #expect(!FileManager.default.fileExists(atPath: folder.legacyFile.path))
+        #expect(folder.storedIDs() == [a, b])
+        #expect(folder.load(b) == Data([2, 2]))
     }
 }

@@ -13,6 +13,7 @@ final class AgentServer {
     private var connections: [ObjectIdentifier: AgentConnection] = [:]
     private let queue = DispatchQueue(label: "koru.agent-server")
     private var mcp: MCPServer
+    private var isAsking = false
 
     init(model: BrowserModel) {
         self.model = model
@@ -72,6 +73,8 @@ final class AgentServer {
     }
 
     private func accept(_ nw: NWConnection) {
+        // A page or app opening connections without end can't use up memory.
+        guard connections.count < Self.maxConnections else { return nw.cancel() }
         let connection = AgentConnection(nw, queue: queue)
         let key = ObjectIdentifier(connection)
         connections[key] = connection
@@ -93,9 +96,19 @@ final class AgentServer {
             }
         }
         connection.start()
+        // A connection that doesn't say hello soon is closed, unless the user is being asked about it.
+        Task { [weak connection] in
+            try? await Task.sleep(for: .seconds(5))
+            if let connection, connection.client == nil, !connection.isPairing { connection.close() }
+        }
     }
 
+    private static let maxConnections = 16
+
     private func receive(_ line: Data, on connection: AgentConnection) async {
+        // After a refused hello nothing else is read: a web page posting to this port could
+        // otherwise hide a hello in the body of its request.
+        guard !connection.isRefused else { return }
         guard let client = connection.client else { return await hello(line, on: connection) }
         switch mcp.receive(line) {
         case .reply(let data):
@@ -110,7 +123,7 @@ final class AgentServer {
     }
 
     private func hello(_ line: Data, on connection: AgentConnection) async {
-        guard let hello = try? JSONDecoder().decode(AgentBridge.Hello.self, from: line) else {
+        guard AgentBridge.looksLikeHello(line), let hello = try? JSONDecoder().decode(AgentBridge.Hello.self, from: line) else {
             return refuse(connection, "Expected a hello.")
         }
         if let token = hello.token {
@@ -119,14 +132,28 @@ final class AgentServer {
             }
             connection.client = client
             connection.send(reply(AgentBridge.Reply(ok: true)))
-        } else if let name = hello.pair?.trimmingCharacters(in: .whitespacesAndNewlines), !name.isEmpty {
-            guard await askToAllow(String(name.prefix(60))) else { return refuse(connection, "The user didn't allow it.") }
-            let client = model.allowAgent(named: String(name.prefix(60)))
+        } else if let name = hello.pair.map(Self.displayName), !name.isEmpty {
+            // One question at a time: nobody can stack prompts until one gets a stray Return.
+            guard !isAsking else { return refuse(connection, "Koru is already asking about another app. Try again in a moment.") }
+            isAsking = true
+            connection.isPairing = true
+            let allowed = await askToAllow(name)
+            isAsking = false
+            connection.isPairing = false
+            guard allowed else { return refuse(connection, "The user didn't allow it.") }
+            let client = model.allowAgent(named: name)
             connection.client = client
             connection.send(reply(AgentBridge.Reply(ok: true, token: client.token)))
         } else {
             refuse(connection, "Expected a token.")
         }
+    }
+
+    /// The name an app gives itself, as one plain line: no control or direction characters that
+    /// could add made-up text to the question.
+    private static func displayName(_ raw: String) -> String {
+        let plain = raw.unicodeScalars.filter { !CharacterSet.controlCharacters.contains($0) && !CharacterSet.newlines.contains($0) }
+        return String(String(plain).trimmingCharacters(in: .whitespaces).prefix(60))
     }
 
     private func askToAllow(_ name: String) async -> Bool {
@@ -140,6 +167,7 @@ final class AgentServer {
     }
 
     private func refuse(_ connection: AgentConnection, _ message: String) {
+        connection.isRefused = true
         // Close only once the answer is out; cancelling right away would drop it.
         connection.send(reply(AgentBridge.Reply(ok: false, error: message)), thenClose: true)
     }
@@ -154,10 +182,18 @@ final class AgentServer {
 final class AgentConnection {
     private let connection: NWConnection
     private let queue: DispatchQueue
-    private var buffer = Data()
+    private var framer = AgentBridge.LineFramer()
+    /// The first line was seen; only it can be the hello.
+    private var sawFirstLine = false
+    /// The first line couldn't be a hello: nothing more is read.
+    private var ignoresInput = false
     /// Each connection is its own agent, with its own tab.
     let id = UUID()
     var client: AgentClient?
+    /// The hello was refused: the connection closes once the answer is out, and reads nothing more.
+    var isRefused = false
+    /// The user is being asked whether to allow this app.
+    var isPairing = false
     var onLine: ((Data) -> Void)?
     var onClose: (() -> Void)?
 
@@ -188,13 +224,19 @@ final class AgentConnection {
     }
 
     private func consume(_ data: Data) {
-        buffer.append(data)
-        while let newline = buffer.firstIndex(of: UInt8(ascii: "\n")) {
-            let line = buffer[buffer.startIndex..<newline]
-            buffer = Data(buffer[buffer.index(after: newline)...])
-            if !line.isEmpty { onLine?(Data(line)) }
+        guard !ignoresInput else { return }
+        for line in framer.append(data) {
+            // A first line that can't be a hello (a web page's HTTP request) is the last one read:
+            // it gets its refusal, and the rest of the request is dropped unread.
+            if client == nil, !sawFirstLine {
+                sawFirstLine = true
+                if !AgentBridge.looksLikeHello(line) { ignoresInput = true }
+            }
+            onLine?(line)
+            if ignoresInput { return }
         }
-        if buffer.count > AgentBridge.maxLineLength { close() }
+        // Before the hello only a short line is expected.
+        if framer.pendingCount > (client == nil ? AgentBridge.maxHelloLength : AgentBridge.maxLineLength) { close() }
     }
 
     func send(_ data: Data, thenClose: Bool = false) {

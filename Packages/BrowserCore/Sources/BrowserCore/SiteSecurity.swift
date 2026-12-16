@@ -11,8 +11,11 @@ public enum ConnectionSecurity: String, Codable, Sendable, CaseIterable {
     case notSecure
     /// The site's certificate isn't valid, so Koru refused to open it.
     case certificateError
-    /// A page on this Mac (`file:`, `about:`, `data:`), or a server on this Mac or the local network.
+    /// A page on this Mac (`file:`), or a server on this Mac or the local network.
     case local
+    /// A page another page wrote itself (`about:blank`, `data:`, `blob:`): it has no address of its
+    /// own, so nothing tells who made it. A popup can be written this way by the page that opened it.
+    case writtenByPage
     /// No page.
     case noPage
 
@@ -24,8 +27,10 @@ public enum ConnectionSecurity: String, Codable, Sendable, CaseIterable {
             return hasOnlySecureContent ? .secure : .mixedContent
         case "http":
             return SiteAddress.isLocalHost(url.host) ? .local : .notSecure
-        case "file", "about", "data", "blob":
+        case "file":
             return .local
+        case "about", "data", "blob":
+            return .writtenByPage
         default:
             return .notSecure
         }
@@ -42,6 +47,7 @@ public enum ConnectionSecurity: String, Codable, Sendable, CaseIterable {
         case .notSecure: "exclamationmark.triangle.fill"
         case .certificateError: "exclamationmark.octagon.fill"
         case .local: "info.circle"
+        case .writtenByPage: "questionmark.circle"
         case .noPage: "info.circle"
         }
     }
@@ -128,6 +134,7 @@ public struct SiteInfo: Codable, Equatable, Sendable {
         case .notSecure: return "\(site): the connection is not secure (HTTP). Don't enter passwords or card numbers."
         case .certificateError: return "\(site): \(certificateProblem?.explanation ?? "The certificate isn't valid.") Koru didn't open it."
         case .local: return "\(site): a page on this Mac or the local network."
+        case .writtenByPage: return "\(site): a page written by another page. Koru can't tell who made it; don't enter passwords or card numbers."
         case .noPage: return "No page is open."
         }
     }
@@ -139,7 +146,13 @@ public enum SiteAddress {
     public static func isLocalHost(_ host: String?) -> Bool {
         guard let host = host?.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: "[]")), !host.isEmpty else { return false }
         return host == "localhost" || host.hasSuffix(".localhost") || host.hasSuffix(".local")
-            || host == "::1" || host.hasPrefix("127.")
+            || host == "::1" || isLoopbackIPv4(host)
+    }
+
+    /// 127.0.0.1 to 127.255.255.255. Not "127.0.0.1.example.com", which any site can be.
+    static func isLoopbackIPv4(_ host: String) -> Bool {
+        let parts = host.split(separator: ".", omittingEmptySubsequences: false)
+        return parts.count == 4 && parts[0] == "127" && parts.allSatisfy { !$0.isEmpty && $0.allSatisfy(\.isASCII) && UInt8($0) != nil }
     }
 
     /// Whether a cookie domain (".example.com" or "example.com") belongs to `host`'s site,
@@ -173,5 +186,19 @@ public enum SiteAddress {
         case "about": url.absoluteString.lowercased() == "about:blank"
         default: false
         }
+    }
+}
+
+/// When Koru may cancel a navigation and load it again itself (to drop tracking parameters or
+/// change the user agent). A load Koru starts counts as the user's own: WebKit sends SameSite=Strict
+/// cookies and `Sec-Fetch-Site: none`. Doing that for a page's cross-site navigation would let any
+/// page make signed-in requests to another site, so it is only allowed for loads Koru started and
+/// for navigations that stay on the same site.
+public enum NavigationReissue {
+    public static func allowed(to target: URL, from current: URL?, startedByKoru: Bool) -> Bool {
+        if startedByKoru { return true }
+        guard let current, let currentHost = current.host, let targetHost = target.host else { return false }
+        return current.scheme?.lowercased() == target.scheme?.lowercased()
+            && SiteAddress.site(of: currentHost) == SiteAddress.site(of: targetHost)
     }
 }

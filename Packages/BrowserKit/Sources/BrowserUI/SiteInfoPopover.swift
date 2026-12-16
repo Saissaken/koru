@@ -25,7 +25,7 @@ struct SiteSecurityButton: View {
             .foregroundStyle(security.tint)
             .padding(.horizontal, 6)
             .frame(height: 22)
-            .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(.primary.opacity(hovering ? 0.08 : 0)))
+            .background(RoundedRectangle(cornerRadius: CornerRadius.row, style: .continuous).fill(.primary.opacity(hovering ? 0.08 : 0)))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -55,15 +55,20 @@ struct SiteInfoView: View {
     }
 
     var body: some View {
+        // Plain sections and dividers: the popover is already glass, so no boxes inside it.
         VStack(alignment: .leading, spacing: 12) {
             if let info {
                 header(info)
-                group { connection(info) }
+                Divider()
+                connection(info)
                 if info.certificate != nil || info.certificateProblem != nil {
-                    group { certificate(info) }
+                    Divider()
+                    certificate(info)
                 }
-                if info.cookieCount != nil || adBlock?.isEnabled == true || info.usesCamera || info.usesMicrophone {
-                    group { siteSettings(info) }
+                if info.cookieCount != nil || adBlock?.isEnabled == true || info.usesCamera || info.usesMicrophone
+                    || permissionSite(info) != nil {
+                    Divider()
+                    siteSettings(info)
                 }
             } else {
                 ProgressView().controlSize(.small).frame(maxWidth: .infinity, minHeight: 80)
@@ -73,9 +78,9 @@ struct SiteInfoView: View {
         .frame(width: 320)
         .task(id: tabID) { await load() }
         .alert("Clear data for \(info?.host.map(SiteAddress.site(of:)) ?? "")?", isPresented: $confirmingClear) {
-            Button("Clear", role: .destructive) {
+            Button("Clear Data", role: .destructive) {
                 Task {
-                    try? await model.run(CommandInvocation(.siteClearData))
+                    if let result = try? await model.run(CommandInvocation(.siteClearData)) { model.showToast(result.text) }
                     await load()
                 }
             }
@@ -98,10 +103,10 @@ struct SiteInfoView: View {
     private func header(_ info: SiteInfo) -> some View {
         HStack(spacing: 10) {
             FaviconView(url: info.url, size: 20, keepsOnDisk: !model.isPrivate)
-            Text(info.host ?? info.url?.absoluteString ?? String(localized: "No page"))
+            Text(info.url.map(AddressDisplay.text(for:)) ?? String(localized: "No page"))
                 .font(.headline)
                 .lineLimit(1)
-                .truncationMode(.middle)
+                .truncationMode(.head)
         }
     }
 
@@ -158,7 +163,9 @@ struct SiteInfoView: View {
                 .toggleStyle(.switch)
                 .controlSize(.small)
             }
-            // Site permissions go here: SitePermissionsList(host:)
+            if let site = permissionSite(info) {
+                SitePermissionsList(model: model, host: site)
+            }
             if info.usesCamera { Label("Using your camera", systemImage: "video.fill").foregroundStyle(.green) }
             if info.usesMicrophone { Label("Using your microphone", systemImage: "mic.fill").foregroundStyle(.orange) }
             if let count = info.cookieCount {
@@ -172,14 +179,12 @@ struct SiteInfoView: View {
         }
         .font(.system(size: 13))
         .labelStyle(SiteLabelStyle())
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private func group(@ViewBuilder _ content: () -> some View) -> some View {
-        content()
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(10)
-            .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(.primary.opacity(0.04)))
-            .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(.primary.opacity(0.06)))
+    /// The name site permissions are remembered under, like Settings › Websites uses.
+    private func permissionSite(_ info: SiteInfo) -> String? {
+        SitePermissionStore.site(of: info.url)
     }
 }
 
@@ -196,7 +201,7 @@ extension ConnectionSecurity {
     var tint: Color {
         switch self {
         case .secure, .local, .noPage: .secondary
-        case .mixedContent, .notSecure: .orange
+        case .mixedContent, .notSecure, .writtenByPage: .orange
         case .certificateError: .red
         }
     }
@@ -208,6 +213,7 @@ extension ConnectionSecurity {
         case .notSecure: "Connection is not secure"
         case .certificateError: "Certificate isn't valid"
         case .local: "Page on this Mac or network"
+        case .writtenByPage: "Page without an address"
         case .noPage: "No page"
         }
     }
@@ -219,6 +225,7 @@ extension ConnectionSecurity {
         case .notSecure: "Anyone on your network could see or change this page. Don't enter passwords or card numbers."
         case .certificateError: "Koru didn't open this site, so nothing was sent to it."
         case .local: "This page doesn't come from the internet."
+        case .writtenByPage: "Another page wrote this one, so Koru can't tell who made it. Don't enter passwords or card numbers here."
         case .noPage: "Open a site to see its information."
         }
     }

@@ -6,7 +6,6 @@ import SwiftUI
 /// After clearing or closing something it carries an Undo button for a few seconds.
 struct ToastView: View {
     let model: BrowserModel
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         ZStack {
@@ -25,13 +24,13 @@ struct ToastView: View {
                 .padding(.horizontal, 14)
                 .padding(.vertical, 8)
                 .floatingGlass(in: Capsule(), interactive: toast.actionTitle != nil)
-                .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.9)))
+                .transition(.card(from: .top))
                 .id(toast.id)
             }
         }
         .padding(4)
         // The same spring as the rest of Koru's cards; a plain fade with Reduce Motion on.
-        .animation(reduceMotion ? .easeInOut(duration: 0.15) : .spring(duration: 0.3, bounce: 0.16), value: model.toast)
+        .motion(Motion.standard, value: model.toast)
     }
 }
 
@@ -70,9 +69,15 @@ extension BrowserModel {
     /// How long a toast with Undo stays: long enough to notice and reach for it.
     static let undoToastSeconds = 5.0
 
-    /// Shows a short confirmation over the page for a moment.
+    /// Shows a short confirmation over the page for a moment: longer for a longer sentence, such as
+    /// an error, so there's time to read it.
     public func showToast(_ text: String, symbol: String = "checkmark.circle.fill") {
-        present(Toast(text: text, symbol: symbol), for: 1.6, announcing: text)
+        present(Toast(text: text, symbol: symbol), for: Self.toastSeconds(for: text), announcing: text)
+    }
+
+    /// 1.6 seconds for "Link Copied", about 60 ms a character for longer text, 5 seconds at most.
+    static func toastSeconds(for text: String) -> Double {
+        min(5, max(1.6, 0.06 * Double(text.count)))
     }
 
     /// Says what just happened, with an Undo button for 5 seconds. ⌘Z (Edit › Undo `actionName`) undoes it too.

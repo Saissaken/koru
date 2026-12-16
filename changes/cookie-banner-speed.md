@@ -1,1 +1,0 @@
-- Improved: Pages load faster with cookie banner rejection on: each page gets only the rules for its own site.
