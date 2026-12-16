@@ -50,6 +50,7 @@ enum MainMenu {
                 command("Find Next", #selector(BrowserWindowController.findNextInPage(_:)), .pageFindNext),
                 command("Find Previous", #selector(BrowserWindowController.findPreviousInPage(_:)), .pageFindPrevious),
             ]),
+            spellingMenu(),
         ]))
         main.addItem(submenu("View", [
             command("Toggle Sidebar", #selector(BrowserWindowController.toggleBrowserSidebar(_:)), .sidebarToggle),
@@ -107,6 +108,19 @@ enum MainMenu {
     }
 
     /// Like Safari's Develop menu. The Web Inspector is WebKit's own, the same as Safari's.
+    /// Edit › Spelling and Grammar. Each item sends the standard action to whatever you're typing
+    /// in (the page or a text field), which checks the toggles, as in Safari.
+    private static func spellingMenu() -> NSMenuItem {
+        submenu("Spelling and Grammar", [
+            command("Show Spelling and Grammar", Selector(("showGuessPanel:")), .spellingShowPanel),
+            command("Check Document Now", Selector(("checkSpelling:")), .spellingCheckNow),
+            .separator(),
+            command("Check Spelling While Typing", Selector(("toggleContinuousSpellChecking:")), .spellingWhileTyping),
+            command("Check Grammar With Spelling", Selector(("toggleGrammarChecking:")), .spellingGrammar),
+            command("Correct Spelling Automatically", Selector(("toggleAutomaticSpellingCorrection:")), .spellingAutocorrect),
+        ])
+    }
+
     private static func developMenu() -> NSMenuItem {
         var identities: [NSMenuItem] = BrowserIdentity.allCases.map { identity in
             let menuItem = item(verbatim(identity.displayName), #selector(BrowserWindowController.presentAsBrowser(_:)))

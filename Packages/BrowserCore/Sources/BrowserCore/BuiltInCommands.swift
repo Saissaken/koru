@@ -215,6 +215,12 @@ extension CommandID {
     public static let pagePrint: CommandID = "page.print"
     public static let pageShare: CommandID = "page.share"
     public static let pageSavePDF: CommandID = "page.savePDF"
+    // Spelling and grammar (Edit › Spelling and Grammar)
+    public static let spellingShowPanel: CommandID = "spelling.showPanel"
+    public static let spellingCheckNow: CommandID = "spelling.checkNow"
+    public static let spellingWhileTyping: CommandID = "spelling.whileTyping"
+    public static let spellingGrammar: CommandID = "spelling.grammar"
+    public static let spellingAutocorrect: CommandID = "spelling.autocorrect"
     // Private browsing
     public static let privateOpen: CommandID = "private.open"
     public static let privateClose: CommandID = "private.close"
@@ -846,6 +852,17 @@ extension CommandCatalog {
               arguments: [.init("path", required: false, summary: "A file name or path inside Downloads; .pdf is added if missing."),
                           .init("id", required: false, summary: "The tab id. Default: the current tab (an agent's own tab).")],
               symbol: "doc.richtext"),
+        // Spelling and grammar
+        .init(.spellingShowPanel, title: "Show Spelling and Grammar", summary: "Opens the macOS spelling panel for the text you're writing on the page.",
+              keywords: ["spelling", "grammar", "typo", "dictionary", "spell"], symbol: "textformat.abc", availableToAgents: false),
+        .init(.spellingCheckNow, title: "Check Document Now", summary: "Underlines the misspelled words in the text you're writing on the page.",
+              keywords: ["spelling", "typo", "misspelled", "spell"], symbol: "checkmark.circle", availableToAgents: false),
+        .init(.spellingWhileTyping, title: "Check Spelling While Typing", summary: "Turns underlining misspelled words as you type on or off.",
+              keywords: ["spelling", "typo", "underline", "spell"], symbol: "textformat.abc.dottedunderline", availableToAgents: false),
+        .init(.spellingGrammar, title: "Check Grammar With Spelling", summary: "Turns grammar checking on or off when spelling is checked.",
+              keywords: ["grammar", "spelling", "spell"], symbol: "text.badge.checkmark", availableToAgents: false),
+        .init(.spellingAutocorrect, title: "Correct Spelling Automatically", summary: "Turns fixing misspelled words as you type on or off.",
+              keywords: ["autocorrect", "spelling", "typo", "correct", "spell"], symbol: "wand.and.stars", availableToAgents: false),
         // Private browsing
         .init(.privateOpen, title: "New Private Window", summary: "Turns the window private: tabs, history and site data stay in memory and are discarded when you leave. Agents can't see it.",
               keywords: ["private", "incognito", "privacy", "secret"], symbol: "eye.slash", availableToAgents: false),

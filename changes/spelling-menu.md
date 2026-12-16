@@ -1,0 +1,1 @@
+- New: Edit › Spelling and Grammar checks and corrects what you type, like in other Mac apps.
