@@ -179,18 +179,27 @@ public final class ProfileSession {
         scheduleSave()
     }
 
-    func close(_ id: Tab.ID) {
-        guard let closed = tabs.closeRemembering(id) else { return }
+    @discardableResult
+    func close(_ id: Tab.ID) -> Bool {
+        guard let closed = tabs.closeRemembering(id) else { return false }
         library.unbind(id)
         discardPage(id)
         recentlyClosed.append(closed)
         if recentlyClosed.count > 25 { recentlyClosed.removeFirst() }
         scheduleSave()
+        return true
     }
 
     func reopenClosedTab() {
         guard let closed = recentlyClosed.popLast() else { return }
         tabs.restore(closed)
+        scheduleSave()
+    }
+
+    /// Reopens one closed tab, for Edit › Undo. Nothing if it was already reopened.
+    func reopenClosedTab(_ id: Tab.ID) {
+        guard let index = recentlyClosed.lastIndex(where: { $0.tab.id == id }) else { return }
+        tabs.restore(recentlyClosed.remove(at: index))
         scheduleSave()
     }
 

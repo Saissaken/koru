@@ -152,3 +152,35 @@ import Testing
         #expect(draft.text(at: t0) == nil)
     }
 }
+
+@Suite struct DownloadFinderTouchesTests {
+    @Test func combinedProgressAddsUpRunningDownloads() {
+        var list = DownloadList()
+        #expect(list.combinedProgress == nil)
+        let a = Download(fileName: "a", receivedBytes: 50, totalBytes: 100)
+        let b = Download(fileName: "b", receivedBytes: 0, totalBytes: 300)
+        let unknown = Download(fileName: "c", receivedBytes: 999)
+        list.add(a)
+        list.add(unknown)
+        #expect(list.combinedProgress == 0.5)
+        list.add(b)
+        #expect(list.combinedProgress == 50.0 / 400.0)
+        list.finish(a.id)
+        list.finish(b.id)
+        list.finish(unknown.id)
+        #expect(list.combinedProgress == nil)
+    }
+
+    @Test func unknownSizesOnlyShowAnEmptyBar() {
+        var list = DownloadList()
+        list.add(Download(fileName: "c", receivedBytes: 10))
+        #expect(list.combinedProgress == 0)
+    }
+
+    @Test func whereFromDropsCredentialsAndOtherSchemes() {
+        let signed = Download(fileName: "a", sourceURL: URL(string: "https://user:secret@example.com/f.zip?x=1"))
+        #expect(signed.whereFrom == "https://example.com/f.zip?x=1")
+        #expect(Download(fileName: "b", sourceURL: URL(string: "blob:https://example.com/123")).whereFrom == nil)
+        #expect(Download(fileName: "c").whereFrom == nil)
+    }
+}

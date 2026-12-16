@@ -37,6 +37,7 @@ public final class BrowserWindowController: NSWindowController, NSWindowDelegate
 
         super.init(window: window)
         window.delegate = self
+        model.undoManager = window.undoManager
         layout.onChromeChange = { [weak self] in self?.updateWindowButtons() }
         observeWindowButtons()
         updateWindowButtons()

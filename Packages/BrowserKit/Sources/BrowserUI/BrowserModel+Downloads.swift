@@ -17,6 +17,7 @@ extension BrowserModel {
 
     func downloadsDidChange(_ list: DownloadList) {
         downloads = list
+        DockProgress.shared.show(list.combinedProgress)
         // Progress changes many times a second; the file only needs to know names and states.
         let key = list.items.map { "\($0.id) \($0.state.rawValue) \($0.fileName)" }
         guard key != savedDownloadsKey else { return }

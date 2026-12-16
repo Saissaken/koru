@@ -22,6 +22,10 @@ public final class BrowserModel {
     }
     /// Every optional feature the app was built with, on or off.
     @ObservationIgnored public let features: [any BrowserFeature]
+    /// The window's undo stack, for ⌘Z after closing a tab. Set by the window.
+    @ObservationIgnored public weak var undoManager: UndoManager?
+    @ObservationIgnored private var commandBarDraft = CommandBarDraft()
+    @ObservationIgnored private var commandBarText = ""
     /// The command bar, when it's open.
     public internal(set) var commandBar: CommandBarState?
     /// Every command the app can run. The command bar, the menus and agents all go through it.
@@ -364,7 +368,15 @@ public final class BrowserModel {
 
     public func selectAdjacent(_ offset: Int) { session.tabs.selectAdjacent(offset: offset) }
     public func select(position: Int) { session.tabs.select(position: position) }
-    public func close(_ id: Tab.ID) { session.close(id) }
+    /// Closes a tab. A person's close can be undone with ⌘Z (Edit › Undo Close Tab), like Safari;
+    /// typing in a page after it comes first, as the undo stack is the window's.
+    public func close(_ id: Tab.ID, undoable: Bool = true) {
+        guard session.close(id), undoable, let undoManager else { return }
+        undoManager.registerUndo(withTarget: session) { target in
+            MainActor.assumeIsolated { target.reopenClosedTab(id) }
+        }
+        undoManager.setActionName(String(localized: "Close Tab"))
+    }
     public func closeSelected() { if let id = tabs.selectedID { close(id) } }
     public func reopenClosedTab() { session.reopenClosedTab() }
 
@@ -416,11 +428,21 @@ public final class BrowserModel {
     // MARK: Command bar
 
     public func openCommandBar(_ mode: CommandBarState.Mode) {
-        let text = mode == .currentTab ? (tabs.selected?.url?.absoluteString ?? "") : ""
-        commandBar = CommandBarState(mode: tabs.isEmpty ? .newTab : mode, initialText: text)
+        let mode = tabs.isEmpty ? .newTab : mode
+        let text = mode == .currentTab ? (tabs.selected?.url?.absoluteString ?? "") : (commandBarDraft.text() ?? "")
+        commandBarText = text
+        commandBar = CommandBarState(mode: mode, initialText: text)
     }
 
-    public func dismissCommandBar() { commandBar = nil }
+    /// Closes the command bar without opening anything. What was typed in ⌘T comes back if it
+    /// opens again within a minute.
+    public func dismissCommandBar() {
+        if commandBar?.mode == .newTab { commandBarDraft.keep(commandBarText) }
+        commandBar = nil
+    }
+
+    /// The command bar's field, as typed, so a dismissed ⌘T can keep it.
+    public func commandBarTextChanged(_ text: String) { commandBarText = text }
 
     public func suggestions(for text: String) -> [CommandSuggestion] {
         CommandBarSearch.suggestions(for: text, tabs: tabs.tabs, excluding: tabs.selectedID, commands: commandEntries,
@@ -430,6 +452,7 @@ public final class BrowserModel {
     public func perform(_ suggestion: CommandSuggestion) {
         let newTab = (commandBar?.mode ?? .newTab) == .newTab
         commandBar = nil
+        commandBarDraft.clear()
         switch suggestion {
         case .switchToTab(let id, _, _):
             select(id)

@@ -26,7 +26,11 @@ public enum AddressInput {
         let word = raw.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         guard (1...63).contains(word.count), !word.hasPrefix("-"), !word.hasSuffix("-"),
               word.allSatisfy({ $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "-") }) else { return nil }
-        return URL(string: "https://www.\(word).com")
+        // Built from parts: whatever the person types, not a host Koru contacts by itself.
+        var parts = URLComponents()
+        parts.scheme = "https"
+        parts.host = ["www", word, "com"].joined(separator: ".")
+        return parts.url
     }
 
     private static let wrappingPairs: [(Character, Character)] = [

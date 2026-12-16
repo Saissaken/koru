@@ -106,6 +106,19 @@ extension DownloadManager: WKDownloadDelegate {
             if let size { list.progress(id, received: size, total: size) }
             list.finish(id)
         }
+        if let file { Self.markFinished(file, whereFrom: list.item(id)?.whereFrom) }
+    }
+
+    /// Finder shows where the file came from (Get Info › Where from), and the Dock's Downloads
+    /// stack bounces, as with Safari.
+    private static func markFinished(_ file: URL, whereFrom: String?) {
+        if let whereFrom, let data = try? PropertyListSerialization.data(fromPropertyList: [whereFrom], format: .binary, options: 0) {
+            _ = data.withUnsafeBytes { bytes in
+                setxattr(file.path, "com.apple.metadata:kMDItemWhereFroms", bytes.baseAddress, bytes.count, 0, 0)
+            }
+        }
+        DistributedNotificationCenter.default().post(name: Notification.Name("com.apple.DownloadFileFinished"),
+                                                     object: file.resolvingSymlinksInPath().path)
     }
 
     public func download(_ download: WKDownload, didFailWithError error: any Error, resumeData: Data?) {
