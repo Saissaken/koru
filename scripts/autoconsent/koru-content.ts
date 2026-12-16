@@ -67,4 +67,6 @@ declare const webkit: { messageHandlers: Record<string, { postMessage(message: u
             compact: filterCompactRules(compactRules as IndexedCMPRuleset, { url: location.href, mainFrame }),
         },
     );
+    // Visible only in Koru's script world; the smoke test reads its state.
+    (globalThis as { koruAutoconsent?: AutoConsent }).koruAutoconsent = consent;
 })();

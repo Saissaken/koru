@@ -268,8 +268,11 @@ enum SmokeTest {
         }
         let seen = current.recent.map { "\($0.site) \($0.cmp) \($0.outcome)" }
         let inPage = await evaluate("document.getElementById('state').textContent + ' declined=' + Cookiebot.declined", in: webView, world: .page)
+        let engineState = await evaluate("JSON.stringify(koruAutoconsent && koruAutoconsent.state)", in: webView, world: .world(name: "koru.cookie-banners"))
+        let probe = await callAsync("return await webkit.messageHandlers.koruCookieBanners.postMessage({type: 'eval', code: '(() => !!window.Cookiebot)()'})",
+                                    in: webView, world: .world(name: "koru.cookie-banners"))
         try expect(current.recent.contains { $0.site == "cookie-banner-test.example" && $0.cmp == "Cybotcookiebot" && $0.outcome == "rejected" },
-                   "a Cookiebot banner is rejected (reported: \(seen); page: \(inPage))")
+                   "a Cookiebot banner is rejected (reported: \(seen); page: \(inPage); eval probe: \(probe); state: \(engineState))")
         let page = try await model.run(CommandInvocation(.pageRead, ["id": .string(tab.uuidString)])).text
         try expect(page.contains("Declined"), "Decline was clicked in the page")
         try await model.run(CommandInvocation(.tabsClose, ["id": .string(tab.uuidString)]))
@@ -291,6 +294,17 @@ enum SmokeTest {
                 switch result {
                 case .success(let value): continuation.resume(returning: "\(value)")
                 case .failure(let error): continuation.resume(returning: "error: \(error.localizedDescription)")
+                }
+            }
+        }
+    }
+
+    private static func callAsync(_ body: String, in webView: WKWebView, world: WKContentWorld) async -> String {
+        await withCheckedContinuation { (continuation: CheckedContinuation<String, Never>) in
+            webView.callAsyncJavaScript(body, arguments: [:], in: nil, in: world) { result in
+                switch result {
+                case .success(let value): continuation.resume(returning: "\(value)")
+                case .failure(let error): continuation.resume(returning: "error: \(error)")
                 }
             }
         }
