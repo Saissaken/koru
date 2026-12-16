@@ -154,7 +154,8 @@ func list() -> Never {
         let name = (tool["name"]?.stringValue ?? "").replacingOccurrences(of: "_", with: ".")
         var args: [String] = []
         if case .object(let properties)? = tool["inputSchema"]?["properties"] {
-            let required = Set((tool["inputSchema"]?["required"]).flatMap { if case .array(let a) = $0 { a.compactMap(\.stringValue) } else { nil } } ?? [])
+            var required: Set<String> = []
+            if case .array(let names)? = tool["inputSchema"]?["required"] { required = Set(names.compactMap(\.stringValue)) }
             args = properties.keys.sorted().map { required.contains($0) ? "\($0)=…" : "[\($0)=…]" }
         }
         print(([name] + args).joined(separator: " ").padding(toLength: 44, withPad: " ", startingAt: 0), tool["description"]?.stringValue ?? "")
