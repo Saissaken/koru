@@ -189,6 +189,10 @@ extension BrowserModel {
         // Downloads
         case .downloadsShow, .downloadsList, .downloadsStart, .downloadsOpen, .downloadsReveal, .downloadsCancel, .downloadsClear:
             return try await runDownloads(invocation)
+        // Screenshots
+        case .screenshotCapture, .screenshotCopyPage:
+            let id = try invocation.string("id").map(tabID) ?? requireSelected()
+            return try await runScreenshot(invocation, in: session, tab: id, canPick: invocation.string("id") == nil)
         // Help
         case .commandsList:
             return try .json(commands.descriptors.map(CommandInfo.init))

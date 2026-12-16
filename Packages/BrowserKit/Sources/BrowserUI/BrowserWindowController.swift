@@ -123,6 +123,8 @@ public final class BrowserWindowController: NSWindowController, NSWindowDelegate
     @objc public func toggleFavorite(_ sender: Any?) { run(.favoritesToggle) }
     @objc public func openSplitView(_ sender: Any?) { run(.splitOpen) }
     @objc public func showDownloads(_ sender: Any?) { run(.downloadsShow) }
+    @objc public func takeScreenshot(_ sender: Any?) { run(.screenshotCapture) }
+    @objc public func copyFullPageScreenshot(_ sender: Any?) { run(.screenshotCopyPage) }
     @objc public func closeSplitView(_ sender: Any?) { run(.splitClose) }
     @objc public func swapSplitView(_ sender: Any?) { run(.splitSwap) }
     @objc public func focusOtherSplitSide(_ sender: Any?) { run(.splitFocusOther) }

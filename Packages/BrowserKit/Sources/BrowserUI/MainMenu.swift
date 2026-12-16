@@ -43,6 +43,11 @@ enum MainMenu {
             .separator(),
             item("Downloads", #selector(BrowserWindowController.showDownloads(_:)), "l", [.command, .option]),
             .separator(),
+            item("Take Screenshot", #selector(BrowserWindowController.takeScreenshot(_:)), "2", [.command, .shift]),
+            // The same keys as typed on layouts where Shift-2 gives @, for when AppKit matches the character.
+            item("Take Screenshot", #selector(BrowserWindowController.takeScreenshot(_:)), "@", [.command], alternate: true),
+            item("Copy Screenshot of Full Page", #selector(BrowserWindowController.copyFullPageScreenshot(_:))),
+            .separator(),
             item("Split View", #selector(BrowserWindowController.openSplitView(_:)), "\\"),
             item("Close Split View", #selector(BrowserWindowController.closeSplitView(_:)), "\\", [.command, .option]),
             item("Focus Other Side", #selector(BrowserWindowController.focusOtherSplitSide(_:)), "\\", [.command, .control]),

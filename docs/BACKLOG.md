@@ -61,11 +61,12 @@ together.
 - Cookie banner rejection, reader mode, per-site settings.
 - Ad blocker: count of blocked requests per page (needs a WebKit callback, or a script that counts).
 - Trusted (native) input events for page tools, for sites that check `isTrusted`.
-- ⌘T **Copy Screenshot of Page** for users, built on `page.screenshot`.
 - Downloads: resume a failed download, ask where to save, a setting for the folder.
 
 ## Done
 
+- Screenshots to the clipboard: ⇧⌘2 picks an area or an element, or takes the full page
+  (`screenshot.capture`, `screenshot.copyPage`).
 - Liquid Glass: built with the macOS 26 SDK, glass command bar, Settings back and forward.
 - Design guide ([DESIGN.md](DESIGN.md)) and how Arc, Dia, Zen and Safari do it ([research/BROWSERS.md](research/BROWSERS.md)).
 - Window without a title bar: window buttons in the sidebar's top row on either side, New Tab

@@ -481,6 +481,17 @@ enum SmokeTest {
         let jpeg = shot.images.first?.data ?? Data()
         try expect(jpeg.count > 1000 && jpeg.starts(with: [0xFF, 0xD8]), "page.screenshot returns a JPEG of a background tab (\(jpeg.count) bytes)")
 
+        let png: [UInt8] = [0x89, 0x50, 0x4E, 0x47]
+        let element = try await run(.screenshotCapture, ["mode": .string("element"), "selector": .string("button")])
+        let elementPNG = element.images.first?.data ?? Data()
+        try expect(elementPNG.starts(with: png), "screenshot.capture mode=element returns a PNG (\(elementPNG.count) bytes)")
+        try expect(NSPasteboard.general.data(forType: .png) == elementPNG, "screenshot.capture copies the PNG to the clipboard")
+        let full = try await run(.screenshotCopyPage)
+        let fullPNG = full.images.first?.data ?? Data()
+        let fullSize = NSBitmapImageRep(data: fullPNG).map { ($0.pixelsWide, $0.pixelsHigh) } ?? (0, 0)
+        try expect(fullPNG.starts(with: png) && fullSize.1 > fullSize.0, "screenshot.copyPage takes the whole long page (\(fullSize.0)×\(fullSize.1))")
+        try expect(model.tabs.selectedID == userTab, "screenshots of an agent's tab don't change the user's tab")
+
         do {
             _ = try await run(.pageClick, ["ref": .string("e999")])
             try expect(false, "an unknown ref is refused")
