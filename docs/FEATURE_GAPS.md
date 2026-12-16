@@ -22,9 +22,9 @@ People expect these from any browser. They have public APIs and no Apple account
 | History | In progress (PR #21) | Own store in BrowserCore; record on `didFinish` / `didCommit` | ⌘T search is in the PR. Still needed: a History view, clear by range. |
 | Camera and microphone prompts | Has | `webView(_:requestMediaCapturePermissionFor:initiatedByFrame:type:decisionHandler:)` (macOS 12) | Own prompt, remembered per site and profile; Settings › Websites; `permissions.*`. Screen sharing (`getDisplayMedia`) still uses WebKit's prompt. |
 | Print and save as PDF (⌘P) | Has | `printOperation(with:)`, `createPDF(configuration:)` | `page.print` (you only), `page.savePDF` (agents: Downloads only). Save as PDF makes one long page; the print panel makes paged PDFs. |
-| Web Inspector / Inspect Element | Partial | `isInspectable = true` (macOS 13.3) | Set, so Safari's Develop menu can attach. No in-app menu item or command. |
-| View source | Missing | Load `view-source:` is not supported; fetch HTML and show it in a read-only tab | Low effort. |
-| Default browser | Partial | `NSWorkspace.setDefaultApplication(at:toOpenURLsWithScheme:)` (macOS 12) | Info.plist declares http/https, so System Settings can pick Koru. No in-app "Make Default" command. |
+| Web Inspector / Inspect Element | Has | `isInspectable`, the `developerExtrasEnabled` preference, WebKit's inspector object | Right-click › Inspect Element, ⌥⌘I, `page.inspect`. The preference and the inspector object are not public API, so both are guarded. |
+| View source | Has | Web Inspector › Sources | Through Inspect Element, as in Safari. |
+| Default browser | Has | `NSWorkspace.setDefaultApplication(at:toOpenURLsWithScheme:)` | Settings › General and `app.makeDefaultBrowser`; macOS asks to confirm. |
 | Private window | Has | `WKWebsiteDataStore.nonPersistent()` | ⌘⇧N turns the window private: no history, no saved tabs or permissions, notifications refused, invisible to agents. Tinted sidebar and a Private badge. `private.open`, `private.close`. |
 | Certificate errors | Missing | `didReceive challenge`, `didFailProvisionalNavigation` with `NSURLErrorServerCertificate*` | Show a clear error page; allow "visit anyway" per site and session. |
 | Error pages (offline, DNS) | Missing | `didFailProvisionalNavigation` + `loadHTMLString` | Today a failed load leaves the old page or a blank card. |

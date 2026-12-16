@@ -44,8 +44,7 @@ together.
 
 ## Next
 
-- **Gaps before 1.0**, from [FEATURE_GAPS.md](FEATURE_GAPS.md): error pages and certificate errors, HTTPS upgrade, view source and
-  Inspect Element commands, Make Default Browser, crash banner. Checklist: [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md).
+- **Gaps before 1.0**, from [FEATURE_GAPS.md](FEATURE_GAPS.md): error pages and certificate errors, HTTPS upgrade, crash banner. Checklist: [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md).
 - **Site permissions, the rest:** screen sharing, pop-ups and autoplay per site, in the same
   `permissions.set` command and Settings › Websites.
 
@@ -69,6 +68,9 @@ together.
 - ⌘T **Copy Screenshot of Page** for users, built on `page.screenshot`.
 
 ## Done
+
+- Make Koru the default browser (`app.makeDefaultBrowser`, Settings › General) and Inspect Element
+  (`page.inspect`, ⌥⌘I, right-click).
 
 - Find in page (⌘F, ⌘G, ⌘⇧G) with the system find bar, print (⌘P) and Save as PDF:
   `page.findText`, `page.findNext`, `page.findPrevious`, `page.print`, `page.savePDF`.

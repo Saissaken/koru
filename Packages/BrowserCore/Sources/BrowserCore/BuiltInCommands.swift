@@ -18,6 +18,7 @@ extension CommandID {
     public static let pageZoomIn: CommandID = "page.zoomIn"
     public static let pageZoomOut: CommandID = "page.zoomOut"
     public static let pageActualSize: CommandID = "page.actualSize"
+    public static let pageInspect: CommandID = "page.inspect"
     // Favorites
     public static let favoritesToggle: CommandID = "favorites.toggle"
     public static let favoritesList: CommandID = "favorites.list"
@@ -66,6 +67,7 @@ extension CommandID {
     public static let agentsProfile: CommandID = "agents.profile"
     // App
     public static let appWhatsNew: CommandID = "app.whatsNew"
+    public static let appMakeDefaultBrowser: CommandID = "app.makeDefaultBrowser"
     // Ad blocker
     public static let adblockToggleForSite: CommandID = "adblock.toggleForSite"
     public static let adblockStatus: CommandID = "adblock.status"
@@ -73,9 +75,6 @@ extension CommandID {
     public static let permissionsList: CommandID = "permissions.list"
     public static let permissionsSet: CommandID = "permissions.set"
     public static let permissionsReset: CommandID = "permissions.reset"
-    // Mac integration and developer tools
-    public static let appMakeDefaultBrowser: CommandID = "app.makeDefaultBrowser"
-    public static let pageInspect: CommandID = "page.inspect"
     // Help
     public static let commandsList: CommandID = "commands.list"
     // Find, print and save as PDF
@@ -118,6 +117,8 @@ extension CommandCatalog {
         .init(.pageZoomIn, title: "Zoom In", summary: "Makes the page bigger.", keywords: ["bigger", "larger"], symbol: "plus.magnifyingglass"),
         .init(.pageZoomOut, title: "Zoom Out", summary: "Makes the page smaller.", keywords: ["smaller"], symbol: "minus.magnifyingglass"),
         .init(.pageActualSize, title: "Actual Size", summary: "Resets the page zoom.", keywords: ["zoom", "reset"], symbol: "1.magnifyingglass"),
+        .init(.pageInspect, title: "Inspect Element", summary: "Opens the Web Inspector for the current page: elements, console, network, sources.",
+              keywords: ["inspector", "developer", "devtools", "console", "view source", "html"], symbol: "hammer", availableToAgents: false),
         // Favorites
         .init(.favoritesToggle, title: "Add or Remove Favorite", summary: "Adds the current site to favorites, or removes it.",
               keywords: ["bookmark", "pin", "star"], symbol: "star"),
@@ -235,6 +236,8 @@ extension CommandCatalog {
         // App
         .init(.appWhatsNew, title: "What's New", summary: "Shows what this version of Koru brings, and returns it as text.",
               keywords: ["release notes", "changelog", "version", "update"], symbol: "sparkles.rectangle.stack"),
+        .init(.appMakeDefaultBrowser, title: "Make Koru the Default Browser", summary: "Asks macOS to open web links in Koru. Answers whether Koru is the default browser.",
+              keywords: ["default", "browser", "links", "open with"], symbol: "star.circle", availableToAgents: false),
         // Ad blocker
         .init(.adblockToggleForSite, title: "Block or Allow Ads on This Site", summary: "Turns ad blocking off or on for a site. Default: the current site, the opposite of now.",
               keywords: ["adblock", "ads", "trackers", "allow", "whitelist", "broken"],
@@ -256,11 +259,6 @@ extension CommandCatalog {
               keywords: ["permissions", "forget", "clear", "camera", "microphone", "notifications"],
               arguments: [.init("site", required: false, summary: "A site like example.com. Default: the current page's site.")],
               symbol: "arrow.counterclockwise", availableToAgents: false),
-        // Mac integration and developer tools
-        .init(.appMakeDefaultBrowser, title: "Make Koru the Default Browser", summary: "Asks macOS to open web links in Koru. Answers whether Koru is the default browser.",
-              keywords: ["default", "browser", "links", "open with"], symbol: "star.circle", availableToAgents: false),
-        .init(.pageInspect, title: "Inspect Element", summary: "Opens the Web Inspector for the current page: elements, console, network, sources.",
-              keywords: ["inspector", "developer", "devtools", "console", "view source", "html"], symbol: "hammer", availableToAgents: false),
         // Help
         .init(.commandsList, title: "List Commands", summary: "Lists every command with its arguments.", symbol: "command",
               showsInCommandBar: false),

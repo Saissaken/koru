@@ -26,7 +26,7 @@ Check a line in the PR that finishes it.
 
 ## Mac integration
 
-- [ ] Make Default Browser command
+- [x] Make Default Browser command
 - [x] Web notifications while the tab is open
 - [ ] Share menu
 - [ ] Handoff
@@ -35,7 +35,7 @@ Check a line in the PR that finishes it.
 
 ## Developers
 
-- [ ] Inspect Element and View Source commands
+- [x] Inspect Element (View Source through the inspector)
 
 ## Distribution
 

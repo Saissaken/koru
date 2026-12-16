@@ -9,6 +9,7 @@ enum MainMenu {
         main.addItem(submenu(appName, [
             item("About \(appName)", #selector(NSApplication.orderFrontStandardAboutPanel(_:))),
             item("Check for Updates…", #selector(BrowserApplication.checkForUpdates(_:))),
+            item("Make Koru the Default Browser", #selector(BrowserWindowController.makeDefaultBrowser(_:))),
             .separator(),
             item("Settings…", #selector(BrowserApplication.showSettings(_:)), ","),
             .separator(),
@@ -63,6 +64,8 @@ enum MainMenu {
             item("Actual Size", #selector(BrowserWindowController.actualSizePage(_:)), "0"),
             .separator(),
             item("Enter Full Screen", #selector(NSWindow.toggleFullScreen(_:)), "f", [.command, .control]),
+            .separator(),
+            item("Inspect Element", #selector(BrowserWindowController.inspectPage(_:)), "i", [.command, .option]),
         ]))
         main.addItem(submenu("History", [
             item("Back", #selector(BrowserWindowController.goBackPage(_:)), "["),

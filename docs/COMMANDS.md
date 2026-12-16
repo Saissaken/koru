@@ -195,6 +195,8 @@ background too.
 | `agents.disconnect` | | Revokes every agent and turns MCP off |
 | `agents.profile` | `profile` | Where agents work: a profile id or name, `new` or `active` |
 | `app.whatsNew` | | Shows this version's release notes |
+| `app.makeDefaultBrowser` | | Asks macOS to open web links in Koru (you only) |
+| `page.inspect` | | Opens the Web Inspector for the current page (⌥⌘I, you only) |
 | `adblock.toggleForSite` | `site?`, `enabled?` | Blocks or allows ads on a site; default the current one |
 | `adblock.status` | | Lists, rule count, current site and allowed sites (agents) |
 | `permissions.list` | | Sites of the active profile and what each may use (agents) |

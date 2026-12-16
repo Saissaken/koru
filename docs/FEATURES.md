@@ -176,6 +176,13 @@ Every feature is also a set of [commands](COMMANDS.md).
   command bar, split view and features unchanged; a second window would need multi-window support
   first. Your profile's tabs are waiting, untouched, when you leave.
 
+## Default browser and developer tools
+
+- Settings › General shows whether Koru is the default browser, with **Make Default**
+  (`app.makeDefaultBrowser`, also in the Koru menu). macOS asks to confirm.
+- Right-click › **Inspect Element**, View › Inspect Element (⌥⌘I) or ⌘T (`page.inspect`) opens
+  WebKit's Web Inspector: elements, console, network, and the page's source.
+
 ## Privacy and security
 
 - App Sandbox and hardened runtime. No telemetry, no account, no server of our own.

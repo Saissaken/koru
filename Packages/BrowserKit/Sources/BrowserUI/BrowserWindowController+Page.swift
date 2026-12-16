@@ -13,6 +13,8 @@ extension BrowserWindowController {
     @objc public func findPreviousInPage(_ sender: Any?) { model.perform(CommandInvocation(.pageFindPrevious)) }
     @objc public func printPage(_ sender: Any?) { model.perform(CommandInvocation(.pagePrint)) }
     @objc public func savePageAsPDF(_ sender: Any?) { model.perform(CommandInvocation(.pageSavePDF)) }
+    @objc public func inspectPage(_ sender: Any?) { model.perform(CommandInvocation(.pageInspect)) }
+    @objc public func makeDefaultBrowser(_ sender: Any?) { model.perform(CommandInvocation(.appMakeDefaultBrowser)) }
 
     func registerPageCommands() {
         model.handle(.pageFindText) { [weak self] invocation in

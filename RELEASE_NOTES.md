@@ -6,9 +6,6 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
-- New: Find in page. ⌘F shows the find bar, ⌘G and ⌘⇧G go to the next and previous match.
-- New: Print (⌘P) and Save as PDF… in the File menu.
-- New: Private windows. ⌘⇧N browses without history, saved tabs or cookies; closing it forgets everything, and agents can't see it.
 - New: Site permissions. Sites ask before using your camera, microphone or location, and Koru remembers your answer. Change it in Settings › Websites or ⌘T "Allow Camera on…".
 - New: Web notifications. Sites you allow, like mail or chat, can show macOS notifications while their tab is open.
 - Improved: What's New now appears at the bottom of the sidebar and stays until you close it.

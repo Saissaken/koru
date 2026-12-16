@@ -1,0 +1,1 @@
+- New: Private windows. ⌘⇧N browses without history, saved tabs or cookies; closing it forgets everything, and agents can't see it.

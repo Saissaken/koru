@@ -104,6 +104,20 @@ private struct SettingsPaneView: View {
             } footer: {
                 Footer("Used when what you type in the command bar isn't an address.")
             }
+            Section {
+                if model.isDefaultBrowser {
+                    Label("Koru is your default browser", systemImage: "checkmark.circle.fill")
+                        .foregroundStyle(.secondary)
+                } else {
+                    HStack {
+                        Text("Koru isn't your default browser")
+                        Spacer()
+                        Button("Make Default") { model.perform(CommandInvocation(.appMakeDefaultBrowser)) }
+                    }
+                }
+            } footer: {
+                Footer("Links from other apps open in your default browser. Also ⌘T \"Make Koru the Default Browser\".")
+            }
         case .appearance:
             Section {
                 Picker("Sidebar position", selection: $model.settings.sidebarPosition) {
