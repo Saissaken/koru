@@ -3,9 +3,11 @@ name: Browser benchmarks
 # Koru against Safari, Chrome, Zen and Dia: Speedometer 3.1, JetStream 3, MotionMark 1.3, memory
 # with 40 tabs and energy impact. Weekly; results go to docs/BENCHMARKS.md and GitHub Pages.
 # See docs/BENCHMARKS.md.
+# Never on pull requests: it holds a macOS runner for about two hours, and releases come first.
+# Sundays at 05:37 UTC, when nothing else is building; by hand only when no release is running.
 on:
   schedule:
-    - cron: '37 2 * * 0'     # Sundays
+    - cron: '37 5 * * 0'     # Sundays, at night in the Americas
   workflow_dispatch:
     inputs:
       quick:
@@ -15,14 +17,10 @@ on:
       browsers:
         description: 'Browsers, comma-separated'
         default: 'koru,safari,chrome,zen,dia'
-  pull_request:
-    paths:
-      - 'scripts/browser-bench/**'
-      - '.github/workflows/browser-bench.yml'
 
 concurrency:
-  group: browser-bench-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: browser-bench
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -31,9 +29,9 @@ jobs:
   run:
     name: Run (macOS)
     runs-on: macos-26
-    timeout-minutes: 300
+    timeout-minutes: 150
     env:
-      QUICK: ${{ github.event_name == 'pull_request' || inputs.quick == true }}
+      QUICK: ${{ inputs.quick == true }}
       BROWSERS: ${{ inputs.browsers || 'koru,safari,chrome,zen,dia' }}
     steps:
       - uses: actions/checkout@v4
@@ -83,7 +81,7 @@ jobs:
   publish:
     name: Publish
     needs: run
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && inputs.quick != true
+    if: github.ref == 'refs/heads/main' && inputs.quick != true
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

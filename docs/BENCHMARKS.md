@@ -62,13 +62,14 @@ can open one by hand in any browser; the score prints in Terminal.
 
 [`.github/workflows/browser-bench.yml`](../.github/workflows/browser-bench.yml):
 
-- **Every Sunday** and by hand (Actions › Browser benchmarks › Run workflow). It installs the
+- **Every Sunday at 05:37 UTC** and by hand (Actions › Browser benchmarks › Run workflow). It installs the
   latest Koru build from Releases, Zen and Dia from Homebrew; Safari and Chrome come with the
   runner. It takes about two hours.
 - It commits the results to this file and `site/benchmarks/results.json` (`[skip ci]`), then
   starts the website's Pages workflow so the page shows them.
-- **Pull requests** that change the harness run a quick check (one iteration, 10 tabs) and only
-  show the table in the job summary.
+- **Never on pull requests.** It holds a macOS runner for about two hours, and releases need
+  those runners. To check a harness change, run it by hand with **quick** on (one iteration,
+  10 tabs, about 40 minutes) when no release is building.
 - A browser that doesn't install, needs a sign-in or doesn't report a score within the timeout gets
   "—" and a reason under the table. The rest still run.
 
