@@ -10,9 +10,10 @@ From [ARCHITECTURE_REVIEW.md](ARCHITECTURE_REVIEW.md) (plans in its section 4) a
 [PERFORMANCE.md](PERFORMANCE.md). Big refactors wait until few PRs are open.
 
 - **Opening a page in a new tab got 2× slower** (`app.commandBar.openURL.toLoaded` 311 → 767 ms
-  on CI) while main gained cookie-banner rejection, site rules and more scripts per page; loads in
-  an existing tab rose less (+47%). Find which per-page setup costs it and bring it back under 350 ms.
-  The baseline was raised to 620 ms meanwhile so other PRs aren't blocked.
+  on CI). Started: a new tab's page now starts loading at once instead of when the window next
+  lays it out, and `app.tab.new.toLoaded.featuresOff` / `.sidebarHidden` show what features and the
+  sidebar add. Next: cut what those show (cookie-banner rules are 727 KB of the 860 KB script run in
+  every frame; filtering them per site in Swift, as DuckDuckGo's apps do, would leave about 150 KB).
 - **Measure web content memory** (WebKit's processes) so hibernation's real saving shows; the app
   process alone goes from 152 to 144 MB when 19 of 20 tabs sleep. Then make hibernation off-main
   (about 300 ms for 20 tabs today).

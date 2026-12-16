@@ -157,7 +157,9 @@ public final class ProfileSession {
 
     func open(_ url: URL, inNewTab: Bool) {
         if inNewTab || tabs.selectedID == nil {
-            tabs.open(Tab(url: url), after: tabs.selectedID)
+            let id = tabs.open(Tab(url: url), after: tabs.selectedID)
+            // Start loading now, not when the window next lays out the new tab.
+            _ = page(for: id)
         } else if let id = tabs.selectedID {
             tabs.update(id) { $0.url = url }
             page(for: id).load(url)
@@ -217,6 +219,7 @@ public final class ProfileSession {
         case .open(let url):
             let id = tabs.open(Tab(url: url, title: favorite.title), after: tabs.tabs.last?.id)
             library.bind(favorite.id, to: id)
+            _ = page(for: id)
         case nil:
             return
         }

@@ -65,6 +65,7 @@ enum PerformanceRun {
         defer { site.stop() }
         try await measurePageLoads(model, site, recorder)
         try await measureCommandBar(model, site, recorder)
+        try await measureNewTabCost(model, site, recorder)
         try await measureTabSwitch(model, recorder)
         try await measureMemoryAndHibernation(model, site, recorder)
         try await measureProfileSwitch(model, site, recorder)
@@ -125,6 +126,36 @@ enum PerformanceRun {
         }
         model.dismissCommandBar()
         recorder.record("app.commandBar.keystroke", keystrokes)
+    }
+
+    /// New tab with a page, then the same with every feature off and with the sidebar hidden.
+    /// The differences say what features and the sidebar add to every new tab (docs/PERFORMANCE.md).
+    private static func measureNewTabCost(_ model: BrowserModel, _ site: LocalSite, _ recorder: Recorder) async throws {
+        recorder.record("app.tab.new.toLoaded", try await openAndClose(model, site, from: 300))
+
+        let enabled = model.features.filter { model.isEnabled($0) }
+        await model.session.install([])
+        recorder.record("app.tab.new.toLoaded.featuresOff", try await openAndClose(model, site, from: 320))
+        await model.session.install(enabled)
+
+        model.settings.isSidebarVisible = false
+        await settle()
+        recorder.record("app.tab.new.toLoaded.sidebarHidden", try await openAndClose(model, site, from: 340))
+        model.settings.isSidebarVisible = true
+        await settle()
+    }
+
+    /// Ten new tabs, each timed until its page loads, closed again so later flows see the same tabs.
+    private static func openAndClose(_ model: BrowserModel, _ site: LocalSite, from first: Int) async throws -> [Double] {
+        var samples: [Double] = []
+        var opened: [Tab.ID] = []
+        for number in first..<first + 10 {
+            samples.append(try await time("tab.new") { try await openTab(model, site, number) })
+            if let id = model.tabs.selectedID { opened.append(id) }
+        }
+        for id in opened { model.close(id) }
+        await settle()
+        return samples
     }
 
     /// Switch tab: between two loaded tabs, until the frame is drawn.

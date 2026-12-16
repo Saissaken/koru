@@ -18,6 +18,7 @@ are slower and use Debug builds.
 | ⌘T opens the command bar | `app.commandBar.open`, `core.commandBar.open.500tabs` | app, core | 16 ms (1 frame) | The main way to do anything |
 | Typing in ⌘T | `app.commandBar.keystroke`, `core.commandBar.keystroke.500tabs.100commands` (per phrase of 25 keystrokes) | app, core | 4 ms a keystroke | Runs on every key; must fit inside a frame at 120 Hz |
 | ⌘T, type an address, Enter | `app.commandBar.openURL.toLoaded` | app | 150 ms on a local page | The full "open something" flow |
+| New tab with a page | `app.tab.new.toLoaded`, `.featuresOff`, `.sidebarHidden` | app | 150 ms local | The two variants are diagnostics: the gap to the first says what features and the sidebar add to every new tab |
 | Load a page | `app.page.load`, `app.page.load.first` | app | 100 ms local; first one 300 ms | Browser overhead on top of the network |
 | Switch tab | `app.tab.switch`, `core.tabs.switch.500tabs` | app, core | 16 ms | Done hundreds of times a day |
 | Switch profile | `app.profile.switch` | app | 50 ms | ⌃1-9 must feel like switching tabs |
@@ -106,8 +107,11 @@ keystroke with 30 tabs, tab switch 17 ms, ⌘T open 19 ms, profile switch 36 ms,
 wake a tab 460 ms, 47 MB a second after launch. Runners differ by up to 2× (`app.calibration` 28 to 52 ms).
 
 - **New tab with a page** went from about 310 to 770 ms on CI as main gained per-page features
-  (cookie banners, site rules). Baseline raised to 620 ms on 2026-12-16 so other PRs can merge;
-  the fix is in the backlog.
+  (cookie banners, agent page tools) and a heavier sidebar. Part of it: a new tab's web view was
+  created only when the window next laid out the tab, so every UI update delayed the load. It's
+  created at once now. Compare `app.tab.new.toLoaded` with its `.featuresOff` and `.sidebarHidden`
+  runs to see what's left. Known: the cookie-banner script is 860 KB, 727 KB of it rules for every
+  site, parsed in every frame of every page.
 - **Typing in ⌘T** costs about 9 ms a keystroke with 500 tabs (`core.commandBar.keystroke.500tabs.100commands`
   is 229 ms for 25 keystrokes on Linux CI). Every keystroke re-folds every tab's title, host and
   address and every command title. Fix: cache the normalized strings per tab and per command entry,
