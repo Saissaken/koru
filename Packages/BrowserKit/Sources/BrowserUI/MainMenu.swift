@@ -29,6 +29,7 @@ enum MainMenu {
             command("Open Location…", #selector(BrowserWindowController.focusAddressBar(_:)), .tabsEditAddress),
             command("Add to Favorites", #selector(BrowserWindowController.toggleFavorite(_:)), .favoritesToggle),
             .separator(),
+            command("Share…", #selector(BrowserWindowController.sharePage(_:)), .pageShare),
             command("Save as PDF…", #selector(BrowserWindowController.savePageAsPDF(_:)), .pageSavePDF),
             command("Print…", #selector(BrowserWindowController.printPage(_:)), .pagePrint),
             .separator(),

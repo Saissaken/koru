@@ -145,7 +145,6 @@ together.
    - Certificate error page with "Visit Anyway" for this site and session.
    - Mute a tab, speaker icon in the sidebar (`tabs.mute`).
    - Zoom remembered per site (`site.zoom`).
-   - Share the page: Mail, Messages, AirDrop (`page.share`).
    - Spelling and Grammar items in the Edit menu.
    - VoiceOver and Full Keyboard Access audit of the sidebar and the command bar.
    - Recently closed tabs as a list in ⌘T, not only ⌘⇧T (`tabs.recentlyClosed`).

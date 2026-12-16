@@ -204,6 +204,7 @@ extension CommandID {
     public static let pageFindNext: CommandID = "page.findNext"
     public static let pageFindPrevious: CommandID = "page.findPrevious"
     public static let pagePrint: CommandID = "page.print"
+    public static let pageShare: CommandID = "page.share"
     public static let pageSavePDF: CommandID = "page.savePDF"
     // Private browsing
     public static let privateOpen: CommandID = "private.open"
@@ -786,6 +787,8 @@ extension CommandCatalog {
               symbol: "chevron.up", availableToAgents: false),
         .init(.pagePrint, title: "Print…", summary: "Prints the current page.", keywords: ["printer", "paper"],
               symbol: "printer", availableToAgents: false),
+        .init(.pageShare, title: "Share…", summary: "Sends the page's address with Mail, Messages, AirDrop, Notes or another app.",
+              keywords: ["send", "airdrop", "mail", "messages", "link"], symbol: "square.and.arrow.up", availableToAgents: false),
         .init(.pageSavePDF, title: "Save as PDF…", summary: "Saves the page as a PDF file. Without a path you choose where; agents save in the Downloads folder only, by default under the page's title.",
               keywords: ["pdf", "export", "save", "document"],
               arguments: [.init("path", required: false, summary: "A file name or path inside Downloads; .pdf is added if missing."),
