@@ -10,11 +10,13 @@ public struct TabList: Codable, Sendable, Equatable {
     /// A tab opened in front from the selected one. Closing it before using another tab goes
     /// back to the tab that opened it, like Chrome and Firefox. Not saved.
     private var returnTarget: (child: Tab.ID, opener: Tab.ID)?
+    /// Tabs from the most recently selected, for ⌃Tab. Closed tabs drop out.
+    private var recentIDs: [Tab.ID] = []
 
-    private enum CodingKeys: String, CodingKey { case tabs, selectedID, split }
+    private enum CodingKeys: String, CodingKey { case tabs, selectedID, split, recentIDs }
 
     public static func == (lhs: TabList, rhs: TabList) -> Bool {
-        lhs.tabs == rhs.tabs && lhs.selectedID == rhs.selectedID && lhs.split == rhs.split
+        lhs.tabs == rhs.tabs && lhs.selectedID == rhs.selectedID && lhs.split == rhs.split && lhs.recentIDs == rhs.recentIDs
             && lhs.returnTarget?.child == rhs.returnTarget?.child && lhs.returnTarget?.opener == rhs.returnTarget?.opener
     }
 
@@ -29,6 +31,7 @@ public struct TabList: Codable, Sendable, Equatable {
         tabs = try container.decodeIfPresent([Tab].self, forKey: .tabs) ?? []
         selectedID = try container.decodeIfPresent(Tab.ID.self, forKey: .selectedID)
         split = try container.decodeIfPresent(TabSplit.self, forKey: .split)
+        recentIDs = try container.decodeIfPresent([Tab.ID].self, forKey: .recentIDs) ?? []
         normalizeSelection()
         if let split, tab(split.leading) == nil || tab(split.trailing) == nil || split.leading == split.trailing {
             self.split = nil
@@ -80,23 +83,46 @@ public struct TabList: Codable, Sendable, Equatable {
         if returnTarget?.child != id { returnTarget = nil }
         selectedID = id
         tabs[i].lastActiveAt = date
+        recentIDs.removeAll { $0 == id }
+        recentIDs.insert(id, at: 0)
     }
 
-    /// Selects the tab `offset` positions away, wrapping around (⌃Tab / ⌃⇧Tab).
-    public mutating func selectAdjacent(offset: Int, at date: Date = Date()) {
-        guard !tabs.isEmpty else { return }
-        let current = selectedID.flatMap(index(of:)) ?? 0
-        let count = tabs.count
-        let next = ((current + offset) % count + count) % count
-        select(tabs[next].id, at: date)
+    /// Every tab from the most recently used: the selected one, the ones selected before it,
+    /// then tabs never selected (opened in the background), newest first.
+    public var recentlyUsedIDs: [Tab.ID] {
+        var result = selectedID.map { [$0] } ?? []
+        let open = Set(tabs.map(\.id))
+        var placed = Set(result)
+        for id in recentIDs where open.contains(id) && !placed.contains(id) {
+            placed.insert(id)
+            result.append(id)
+        }
+        let rest = tabs.filter { !placed.contains($0.id) }.sorted { $0.lastActiveAt > $1.lastActiveAt }
+        return result + rest.map(\.id)
     }
 
-    /// Selects by 0-based position. Like Safari and Chrome, ⌘9 means "last tab".
-    public mutating func select(position: Int, at date: Date = Date()) {
-        guard !tabs.isEmpty else { return }
-        let i = position >= 8 ? tabs.count - 1 : position
-        guard tabs.indices.contains(i) else { return }
-        select(tabs[i].id, at: date)
+    /// Selects the tab `offset` positions away in `order` (default: every tab), wrapping around
+    /// (⌥⌘↓ / ⌥⌘↑). When the selected tab isn't in `order`, goes to its first or last tab.
+    public mutating func selectAdjacent(offset: Int, in order: [Tab.ID]? = nil, at date: Date = Date()) {
+        let ids = order ?? tabs.map(\.id)
+        guard !ids.isEmpty else { return }
+        let count = ids.count
+        let next: Int
+        if let current = selectedID.flatMap({ ids.firstIndex(of: $0) }) {
+            next = ((current + offset) % count + count) % count
+        } else {
+            next = offset > 0 ? 0 : count - 1
+        }
+        select(ids[next], at: date)
+    }
+
+    /// Selects by 0-based position in `order` (default: every tab). Like Safari and Chrome, ⌘9 means "last tab".
+    public mutating func select(position: Int, in order: [Tab.ID]? = nil, at date: Date = Date()) {
+        let ids = order ?? tabs.map(\.id)
+        guard !ids.isEmpty else { return }
+        let i = position >= 8 ? ids.count - 1 : position
+        guard ids.indices.contains(i) else { return }
+        select(ids[i], at: date)
     }
 
     /// Removes a tab. If it was selected, the tab that opened it gets selected when you went
@@ -105,6 +131,7 @@ public struct TabList: Codable, Sendable, Equatable {
     public mutating func close(_ id: Tab.ID, at date: Date = Date()) -> Tab? {
         guard let i = index(of: id) else { return nil }
         let removed = tabs.remove(at: i)
+        recentIDs.removeAll { $0 == id }
         if split?.contains(id) == true { split = nil }
         if selectedID == id {
             if let target = returnTarget, target.child == id, tab(target.opener) != nil {

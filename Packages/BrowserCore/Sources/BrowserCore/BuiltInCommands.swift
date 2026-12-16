@@ -14,6 +14,9 @@ extension CommandID {
     public static let tabsEditAddress: CommandID = "tabs.editAddress"
     public static let tabsSelectPosition: CommandID = "tabs.selectPosition"
     public static let tabsMove: CommandID = "tabs.move"
+    // Tab keys
+    public static let tabsRecentNext: CommandID = "tabs.recentNext"
+    public static let tabsRecentPrevious: CommandID = "tabs.recentPrevious"
     // Page
     public static let pageReload: CommandID = "page.reload"
     public static let pageBack: CommandID = "page.back"
@@ -235,6 +238,13 @@ extension CommandCatalog {
               keywords: ["reorder", "drag", "order"],
               arguments: [.init("id", summary: "The tab id."), .init("index", .integer, summary: "The new position, from 0.")],
               symbol: "arrow.up.arrow.down", showsInCommandBar: false),
+        // Tab keys
+        .init(.tabsRecentNext, title: "Previous Tab Used",
+              summary: "Switches to the tab used before this one. Hold ⌃ and press Tab again to go further back; let go to switch.",
+              keywords: ["recent", "last tab", "mru"], symbol: "clock.arrow.circlepath", availableToAgents: false),
+        .init(.tabsRecentPrevious, title: "Next Tab Used",
+              summary: "Walks the recently used tabs the other way, from the one used longest ago.",
+              keywords: ["recent", "mru"], symbol: "clock.arrow.circlepath", availableToAgents: false),
         // Page
         .init(.pageReload, title: "Reload Page", summary: "Reloads the current page.", keywords: ["refresh"], symbol: "arrow.clockwise"),
         .init(.pageBack, title: "Back", summary: "Goes back in the current tab.", symbol: "chevron.left"),

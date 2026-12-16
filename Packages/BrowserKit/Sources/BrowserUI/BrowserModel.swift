@@ -85,6 +85,13 @@ public final class BrowserModel {
     public internal(set) var featureCard: FeatureCard?
     /// What the toast's Undo button puts back. Nil when the toast has no Undo.
     @ObservationIgnored var toastUndo: UndoOnce?
+    /// ⌃Tab while ⌃ is held: the recent tabs and the one picked. Nil when no switch is going on.
+    public internal(set) var recentSwitch: RecentTabSwitch?
+    /// The recent-tabs list is on screen; it shows only if ⌃ stays down a moment, so a quick tap doesn't flash it.
+    public internal(set) var isRecentSwitchShown = false
+    /// The window holds ⌃ after a recent-tab key, so presses walk the list until it's let go.
+    @ObservationIgnored var holdsRecentSwitch = false
+    @ObservationIgnored var recentSwitchTask: Task<Void, Never>?
     /// Keyboard shortcuts: Koru's defaults with the user's changes.
     public internal(set) var shortcuts: Shortcuts {
         didSet {

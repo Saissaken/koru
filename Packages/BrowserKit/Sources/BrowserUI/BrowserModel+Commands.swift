@@ -100,13 +100,17 @@ extension BrowserModel {
         case .tabsReopen:
             reopenClosedTab()
         case .tabsNext:
-            selectAdjacent(1)
+            selectListedTab(offset: 1)
         case .tabsPrevious:
-            selectAdjacent(-1)
+            selectListedTab(offset: -1)
+        case .tabsRecentNext:
+            try switchToRecentTab(step: 1)
+        case .tabsRecentPrevious:
+            try switchToRecentTab(step: -1)
         case .tabsEditAddress:
             openCommandBar(.currentTab)
         case .tabsSelectPosition:
-            select(position: try position(invocation))
+            selectListedTab(position: try position(invocation))
         case .tabsMove:
             let id = try tabID(invocation.string("id"))
             moveTab(id, to: try index(invocation, count: tabs.tabs.count))

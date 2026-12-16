@@ -291,12 +291,14 @@ the docs test read both.
 | `tabs.select` | `id` | Switches to a tab (agents) |
 | `tabs.close` | `id?` | Closes a tab, the current one by default |
 | `tabs.reopen` | | Reopens the last closed tab |
-| `tabs.next` | | Next tab |
-| `tabs.previous` | | Previous tab |
+| `tabs.next` | | Next tab in the sidebar (⌥⌘↓, ⇧⌘]) |
+| `tabs.previous` | | Previous tab in the sidebar (⌥⌘↑, ⇧⌘[) |
 | `tabs.copyLink` | | Copies the current address (⇧⌘C), with a "Link Copied" confirmation |
 | `tabs.editAddress` | | Opens the command bar on the current address (⌘L) |
-| `tabs.selectPosition` | `position` | Switches to tab 1–9; 9 is the last (⌘1–⌘9) |
+| `tabs.selectPosition` | `position` | Switches to tab 1–9 in the sidebar; 9 is the last (⌘1–⌘9) |
 | `tabs.move` | `id`, `index` | Moves a tab to a position in `tabs.list`; in the sidebar, drag it |
+| `tabs.recentNext` | | Previous Tab Used (⌃Tab): holding ⌃, each Tab goes further back; letting go switches |
+| `tabs.recentPrevious` | | Next Tab Used (⌃⇧Tab): the same list the other way, from the tab used longest ago |
 | `page.reload` | | Reloads the page |
 | `page.back` | | Back |
 | `page.forward` | | Forward |

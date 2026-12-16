@@ -1,0 +1,1 @@
+- New: ⌃Tab switches to the tab you used before; hold ⌃ to see recent tabs and go further back. ⌥⌘↓ and ⌥⌘↑ go to the next and previous tab.
