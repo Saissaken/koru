@@ -126,6 +126,8 @@ extension CommandID {
     public static let downloadsReveal: CommandID = "downloads.reveal"
     public static let downloadsCancel: CommandID = "downloads.cancel"
     public static let downloadsClear: CommandID = "downloads.clear"
+    // Undo
+    public static let toastUndo: CommandID = "toast.undo"
     // Watched pages
     public static let watchAdd: CommandID = "watch.add"
     public static let watchList: CommandID = "watch.list"
@@ -505,6 +507,9 @@ extension CommandCatalog {
               arguments: [.init("id", summary: "The download id from downloads.list.")], symbol: "xmark.circle"),
         .init(.downloadsClear, title: "Clear Downloads", summary: "Removes finished, failed and cancelled downloads from the list. Files stay.",
               keywords: ["downloads", "remove", "empty"], symbol: "trash"),
+        // Undo
+        .init(.toastUndo, title: "Undo", summary: "Puts back what was just cleared or closed, while its Undo toast shows. ⌘Z works longer.",
+              keywords: ["undo", "restore", "back", "revert"], symbol: "arrow.uturn.backward", availableToAgents: false),
         // Watched pages
         .init(.watchAdd, title: "Watch This Page for Changes",
               summary: "Checks a page in the background and sends a notification when your condition is met, like \"price below 80\" or \"back in stock\", or when it changes at all. In the command bar, type \"watch\" and the condition.",

@@ -39,7 +39,7 @@ final class BrowserLayoutView: NSView {
     private let confetti = ConfettiView()
     private var shownCelebrations = 0
     /// A short confirmation over the page, like "Copied". Never takes clicks.
-    private let toast: PassThroughHostingView<ToastView>
+    private let toast: ToastHostingView
     private var layoutConstraints: [NSLayoutConstraint] = []
 
     init(model: BrowserModel, chrome: WindowChrome) {
@@ -49,7 +49,7 @@ final class BrowserLayoutView: NSView {
         commandBar = NSHostingView(rootView: CommandBarOverlay(model: model))
         downloadsPanel = NSHostingView(rootView: DownloadsPanel(model: model))
         releaseNotesPanel = NSHostingView(rootView: ReleaseNotesOverlay(model: model))
-        toast = PassThroughHostingView(rootView: ToastView(model: model))
+        toast = ToastHostingView(rootView: ToastView(model: model))
         super.init(frame: .zero)
 
         background.material = .sidebar

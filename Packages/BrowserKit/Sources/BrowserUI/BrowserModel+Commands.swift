@@ -258,6 +258,10 @@ extension BrowserModel {
         // Downloads
         case .downloadsShow, .downloadsList, .downloadsStart, .downloadsOpen, .downloadsReveal, .downloadsCancel, .downloadsClear:
             return try await runDownloads(invocation)
+        // Undo
+        case .toastUndo:
+            try undoFromToast()
+        // Watched pages
         case .watchAdd, .watchList, .watchRemove, .watchCheck:
             return try await runPageWatch(invocation, from: source)
         // Keyboard shortcuts

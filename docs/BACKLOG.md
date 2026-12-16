@@ -189,6 +189,9 @@ together.
 
 ## Done
 
+- Undo instead of "Are you sure?": clearing downloads happens at once with a 5-second Undo toast
+  and ⌘Z (`toast.undo`). Closing several tabs, Clean Up and deleting folders use the same toast
+  when they land.
 - Develop menu: Show JavaScript Console (`dev.showConsole`), Empty Caches (`dev.emptyCaches`), user
   agent for this site; `page.console` for agents.
 

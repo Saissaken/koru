@@ -114,7 +114,10 @@ Every feature is also a set of [commands](COMMANDS.md).
   progress. From ⌘T: "Open Download", "Show Download in Finder", "Cancel Download", "Clear
   Downloads", and "Download This Page" (`downloads.start`).
 - The list (up to 50) is kept between launches. Downloads running when Koru quit show as
-  interrupted. Clearing the list never deletes files.
+  interrupted. Clearing the list never deletes files, and it doesn't ask: a toast says how many
+  were cleared, with Undo for 5 seconds. ⌘Z (Edit › Undo Clear Downloads) works after it fades,
+  and ⌘T "Undo" (`toast.undo`) while it shows. Undo puts them back in their places, below
+  downloads that started since.
 - Agents can start, list and cancel downloads (`downloads.start` uses the profile's sign-ins).
   Their downloads don't open the panel. Opening or revealing files is user-only.
 - Only the page itself can download: a hidden frame can't drop files on you. macOS quarantines
