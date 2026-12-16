@@ -48,7 +48,7 @@ jobs:
           persist-credentials: false
       - name: zizmor
         run: |
-          python3 -m pip install --quiet 'zizmor==1.*'
+          python3 -m pip install --quiet --no-deps --require-hashes -r .github/requirements/zizmor.txt
           zizmor --offline --min-severity medium .github/workflows
 
   dependencies:
@@ -61,7 +61,7 @@ jobs:
           persist-credentials: false
       - name: osv-scanner
         run: |
-          go install github.com/google/osv-scanner/v2/cmd/osv-scanner@v2
+          go install github.com/google/osv-scanner/v2/cmd/osv-scanner@v2.7.1
           "$(go env GOPATH)/bin/osv-scanner" scan source --recursive .
 
   report:
