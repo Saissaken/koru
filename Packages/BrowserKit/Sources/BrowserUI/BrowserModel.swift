@@ -56,6 +56,11 @@ public final class BrowserModel {
     @ObservationIgnored let downloadManager: DownloadManager
     @ObservationIgnored let downloadsStore: JSONFileStore<DownloadList>
     @ObservationIgnored var savedDownloadsKey: [String] = []
+    /// The screenshot picker over the page, while it's open, in the mode it's in.
+    public internal(set) var screenshotPicker: ScreenshotMode?
+    /// A short confirmation over the page, like "Screenshot copied". It goes away by itself.
+    public internal(set) var notice: String?
+    @ObservationIgnored var noticeTask: Task<Void, Never>?
 
     /// Numbers features show by a tab's address, by tab and feature.
     public internal(set) var pageBadges: [Tab.ID: [String: PageBadge]] = [:]

@@ -42,6 +42,9 @@ extension BrowserModel {
         case .pageFind, .pageClick, .pageType, .pageScroll, .pageScreenshot:
             let id = try invocation.string("id").map { try tabID($0, in: session) } ?? requireAgentFocus()
             return try await runPageTool(invocation, in: id, of: session)
+        case .screenshotCapture, .screenshotCopyPage:
+            let id = try invocation.string("id").map { try tabID($0, in: session) } ?? requireAgentFocus()
+            return try await runScreenshot(invocation, in: session, tab: id, canPick: false)
         case .favoritesList:
             return try .json(session.library.favorites)
         case .favoritesOpen:

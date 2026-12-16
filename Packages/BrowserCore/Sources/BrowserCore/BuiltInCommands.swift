@@ -89,6 +89,9 @@ extension CommandID {
     public static let downloadsClear: CommandID = "downloads.clear"
     // Reader mode
     public static let readerToggle: CommandID = "reader.toggle"
+    // Screenshots
+    public static let screenshotCapture: CommandID = "screenshot.capture"
+    public static let screenshotCopyPage: CommandID = "screenshot.copyPage"
     // Help
     public static let commandsList: CommandID = "commands.list"
 }
@@ -298,6 +301,23 @@ extension CommandCatalog {
         // Reader mode
         .init(.readerToggle, title: "Reader Mode", summary: "Shows the current page as a clean, readable article, or the original page again.",
               keywords: ["read", "article", "clean", "reader"], symbol: "doc.plaintext", availableToAgents: false),
+        // Screenshots
+        .init(.screenshotCapture, title: "Take Screenshot",
+              summary: "Copies a PNG of part of the page to the clipboard and returns it. Without mode, lets you drag over an area or click an element. mode=area takes x, y, width and height in CSS pixels of the viewport (without them, what the tab shows); mode=element takes a CSS selector; mode=page takes the whole scrolling page.",
+              keywords: ["screenshot", "capture", "snapshot", "picture", "image", "clipboard", "copy", "area", "element", "grab"],
+              arguments: [.init("mode", required: false, summary: "area, element or page. Default: pick on screen."),
+                          .init("selector", required: false, summary: "With mode=element: a CSS selector."),
+                          .init("x", .integer, required: false, summary: "With mode=area: left edge, in CSS pixels of the viewport."),
+                          .init("y", .integer, required: false, summary: "With mode=area: top edge, in CSS pixels of the viewport."),
+                          .init("width", .integer, required: false, summary: "With mode=area: width in CSS pixels."),
+                          .init("height", .integer, required: false, summary: "With mode=area: height in CSS pixels."),
+                          .init("id", required: false, summary: "The tab id. Default: the current tab (an agent's own tab for agents).")],
+              symbol: "camera.viewfinder"),
+        .init(.screenshotCopyPage, title: "Copy Screenshot of Full Page",
+              summary: "Copies a PNG of the whole scrolling page to the clipboard and returns it.",
+              keywords: ["screenshot", "capture", "full page", "whole page", "long", "scrolling", "picture", "image", "clipboard"],
+              arguments: [.init("id", required: false, summary: "The tab id. Default: the current tab (an agent's own tab for agents).")],
+              symbol: "doc.on.clipboard"),
         // Help
         .init(.commandsList,
  title: "List Commands", summary: "Lists every command with its arguments.", symbol: "command",

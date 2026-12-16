@@ -30,6 +30,9 @@ final class BrowserLayoutView: NSView {
     private var shownTabs: [Tab.ID?] = [nil, nil]
     private var clickMonitor: Any?
     private let downloadsPanel: NSHostingView<DownloadsPanel>
+    /// Over the page while a screenshot is being picked.
+    private let screenshotOverlay: ScreenshotOverlay
+    private let noticeView: NSHostingView<NoticeView>
     private var layoutConstraints: [NSLayoutConstraint] = []
 
     init(model: BrowserModel, chrome: WindowChrome) {
@@ -38,7 +41,12 @@ final class BrowserLayoutView: NSView {
         sidebar = NSHostingView(rootView: SidebarView(model: model, chrome: chrome))
         commandBar = NSHostingView(rootView: CommandBarOverlay(model: model))
         downloadsPanel = NSHostingView(rootView: DownloadsPanel(model: model))
+        screenshotOverlay = ScreenshotOverlay(model: model)
+        noticeView = NSHostingView(rootView: NoticeView(model: model))
         super.init(frame: .zero)
+        screenshotOverlay.target = { [weak self] in self?.focusedWebView }
+        screenshotOverlay.isHidden = true
+        noticeView.isHidden = true
 
         background.material = .sidebar
         background.blendingMode = .behindWindow
@@ -61,7 +69,7 @@ final class BrowserLayoutView: NSView {
         peekBackground.alphaValue = 0
 
         // The sidebar is above the page so it can float over it when it peeks.
-        for view in [background, card, peekBackground, sidebar, downloadsPanel, commandBar] as [NSView] {
+        for view in [background, card, screenshotOverlay, peekBackground, sidebar, downloadsPanel, noticeView, commandBar] as [NSView] {
             view.translatesAutoresizingMaskIntoConstraints = false
             addSubview(view)
         }
@@ -86,6 +94,12 @@ final class BrowserLayoutView: NSView {
             // Downloads in the top corner, where Safari puts them.
             downloadsPanel.trailingAnchor.constraint(equalTo: card.trailingAnchor, constant: -14),
             downloadsPanel.topAnchor.constraint(equalTo: card.topAnchor, constant: 14),
+            screenshotOverlay.leadingAnchor.constraint(equalTo: card.leadingAnchor),
+            screenshotOverlay.trailingAnchor.constraint(equalTo: card.trailingAnchor),
+            screenshotOverlay.topAnchor.constraint(equalTo: card.topAnchor),
+            screenshotOverlay.bottomAnchor.constraint(equalTo: card.bottomAnchor),
+            noticeView.centerXAnchor.constraint(equalTo: card.centerXAnchor),
+            noticeView.bottomAnchor.constraint(equalTo: card.bottomAnchor, constant: -24),
         ])
         track()
     }
@@ -101,6 +115,8 @@ final class BrowserLayoutView: NSView {
             applySwipe(model.settings.swipesBetweenPages)
             showCommandBar(model.commandBar != nil)
             downloadsPanel.isHidden = !model.isShowingDownloads
+            showScreenshotPicker(model.screenshotPicker)
+            noticeView.isHidden = model.notice == nil
         } onChange: {
             Task { @MainActor [weak self] in self?.track() }
         }
@@ -221,10 +237,22 @@ final class BrowserLayoutView: NSView {
     }
 
     private func selectCard(under event: NSEvent) {
-        guard event.window === window, card.isSplit, model.commandBar == nil,
+        guard event.window === window, card.isSplit, model.commandBar == nil, model.screenshotPicker == nil,
               let index = card.card(at: event.locationInWindow), index != card.focusedCard,
               let id = shownTabs[index] else { return }
         model.select(id)
+    }
+
+    /// The screenshot picker covers the page and takes the keyboard, for Esc, while it's open.
+    private func showScreenshotPicker(_ mode: ScreenshotMode?) {
+        let wasOpen = screenshotOverlay.mode != nil
+        screenshotOverlay.mode = mode
+        screenshotOverlay.isHidden = mode == nil
+        if mode != nil, !wasOpen {
+            window?.makeFirstResponder(screenshotOverlay)
+        } else if mode == nil, wasOpen, model.commandBar == nil, let webView = focusedWebView {
+            window?.makeFirstResponder(webView)
+        }
     }
 
     /// Hidden when closed so it never takes clicks meant for the page.
