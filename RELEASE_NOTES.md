@@ -7,6 +7,23 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 71
+_2026-12-16_
+
+- Improved: Pages that change a lot, like web apps, run faster with the ad blocker on.
+- Improved: Nightly builds are for Apple silicon Macs only, so they ship faster. Stable builds still run on Intel Macs.
+- New: Swipe sideways with two fingers on the sidebar to switch profile; the sidebar follows your fingers. ⌥⌘→ and ⌥⌘← work too.
+- New: Drag a tab up onto your favorites to add it there.
+- Improved: When your Mac runs low on memory, or more than 30 tabs are awake, Koru puts the least recently used tabs to sleep, and loading pages uses less battery.
+- Improved: Smoother motion everywhere: tabs grow in and fade out, the selection glides between tabs and profiles, ⌘T rises into place, and cards slide in at the bottom of the sidebar. With Reduce Motion on, things fade instead.
+- New: A thin progress line at the top of the page while it loads, also with the sidebar hidden.
+- New: With no tabs open, the page says how to start instead of staying blank.
+- Improved: VoiceOver names every button, reads a tab's state (loading, asleep, opened by an agent) and each ⌘T result as you move through them.
+- Fixed: The selected tab no longer looks darker than the sidebar in Dark Mode.
+- Fixed: ⌘T fits in narrow windows.
+- Improved: Downloads is a Liquid Glass card like the others, and tooltips show your own keyboard shortcuts.
+- New: A short welcome tour on first launch: pick where the sidebar goes, which pages get calmer, and your search engine. "Welcome to Koru" in ⌘T shows it again.
+
 ## 67
 _2026-12-16_
 
