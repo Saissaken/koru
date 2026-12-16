@@ -47,6 +47,8 @@ targets:
       - package: BrowserKit
         product: AdBlock
       - package: BrowserKit
+        product: Extensions
+      - package: BrowserKit
         product: Reader
       - package: BrowserKit
         product: CookieBanners
