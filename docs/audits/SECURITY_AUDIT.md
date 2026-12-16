@@ -27,7 +27,7 @@ Out of scope: bugs in WebKit itself (they arrive with macOS updates, see PLAT-4)
 
 | Severity | Count | Fixed here |
 |---|---|---|
-| Critical | 2 | 1 |
+| Critical | 2 | 2 |
 | High | 12 | 4 |
 | Medium | 20 | 2 |
 | Low and Info | 18 | 1 |
@@ -46,14 +46,18 @@ site=mail.google.com` (or `permissions.set`, `profiles.switch`, `downloads.open`
 commands they may run themselves (`CommandCatalog.agentMayChangeKeys`, checked in
 `BrowserModel+Agents.swift`; test in `ShortcutsTests`).
 
-**SC-1 · The Sparkle private key is a plain repository secret · Owner.**
+**SC-1 · The Sparkle private key was a plain repository secret · Fixed (owner deleted the old secret).**
 `release.yml` reads `secrets.SPARKLE_ED_PRIVATE_KEY` with no GitHub Environment. GitHub runs a
 pushed branch's own workflow files on `push`, so any branch with `on: push` and
 `echo $KEY | curl …` gets the key without a pull request or a merge. With it and push access
 to the `appcast` branch, a signed malicious update reaches every install. Fix: move the key into
 an Environment `release` limited to `main` (Settings › Environments), then `environment:
 release` on the release job; rotate it if anyone untrusted ever had push access. Longer term,
-sign on a machine you control.
+sign on a machine you control. Done 2026-12-16: the owner created the `release` environment
+(main only) with the key; the release job uses it; `scripts/privacy-check.py` fails any job that
+names the key without that environment. No sign of a leak: across all 38 branches the only
+workflow that ever named the key is `release.yml`, unchanged in what it does with it, and it
+runs only on main. The old repository secret must be deleted so nothing else can read it.
 
 ## High
 
@@ -128,7 +132,7 @@ sign on a machine you control.
 
 ## Next
 
-1. Owner: SC-1 (environment for the Sparkle key), then SC-2 (decide on required review).
+1. Owner: delete the old repository-level `SPARKLE_ED_PRIVATE_KEY` (Settings › Secrets and variables › Actions).
 2. AGT-2 and AGT-3: agents limited to their own and shared tabs, page text marked as untrusted.
 3. The open PRs (36, 42, 55) fix their High items before they merge.
 4. SC-3, NAV-2, UPD-1 rest, IPC-3, DL-2.

@@ -128,7 +128,7 @@ only open web addresses (`SiteAddress.isAllowedForAgents`); `file:` and `data:` 
 - Sparkle 2 (`Package.swift`: `from: "2.6.0"`, no committed `Package.resolved`, so the exact
   version is chosen at build time).
 - Feed: `https://raw.githubusercontent.com/Saissaken/koru/appcast/appcast.xml` (the `appcast` branch).
-- Archives are EdDSA-signed in CI (`sign_update` with the `SPARKLE_ED_PRIVATE_KEY` secret);
+- Archives are EdDSA-signed in CI (`sign_update` with the `SPARKLE_ED_PRIVATE_KEY` secret of the `release` environment, which only main can use);
   `SUPublicEDKey` is in `Info.plist`, so Sparkle refuses unsigned or mis-signed archives.
   The appcast itself is not signed; it relies on HTTPS.
 - Checks hourly and installs automatically (`SUAutomaticallyUpdate: true`).
