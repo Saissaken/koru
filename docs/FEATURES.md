@@ -265,7 +265,7 @@ changes never edit the same lines. Edit a section here only to change that featu
 - A card at the bottom of the sidebar offers it until you import or close it; ⌘T "Import from
   Arc", "Import from Chrome", "Import from Safari" and the `import.*` commands do the same.
 - **Arc:** each space becomes a profile (or, with `spacesAs=folders`, one profile per Arc
-  profile with a folder per space). Pinned tabs keep their nested folders, which show as headers
+  profile with a folder per space; ⌘T "Import Arc Spaces as Folders"). Pinned tabs keep their nested folders, which show as headers
   in the tab list; open tabs come after them. Favorites (Arc's top grid) go to every profile made
   from that Arc profile. History, bookmarks and sign-ins come from the Arc profile the space uses.
 - **Chrome:** each Chrome profile becomes a Koru profile with its history, bookmarks and

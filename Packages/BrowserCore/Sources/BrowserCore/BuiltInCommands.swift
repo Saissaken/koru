@@ -249,6 +249,7 @@ extension CommandID {
     // Import from other browsers
     public static let importSources: CommandID = "import.sources"
     public static let importArc: CommandID = "import.arc"
+    public static let importArcFolders: CommandID = "import.arcFolders"
     public static let importChrome: CommandID = "import.chrome"
     public static let importSafari: CommandID = "import.safari"
     // Help
@@ -1051,6 +1052,11 @@ extension CommandCatalog {
               arguments: [.init("spacesAs", required: false, summary: "\"profiles\" (default): each space becomes a profile. \"folders\": one profile per Arc profile, each space a folder of tabs."),
                           .init("signIns", .boolean, required: false, summary: "Also bring over sign-ins (cookies). Default true.")],
               symbol: "square.and.arrow.down", availableToAgents: false),
+        .init(.importArcFolders, title: "Import Arc Spaces as Folders",
+              summary: "Like Import from Arc, but one profile per Arc profile, with a folder of tabs for each space.",
+              keywords: ["import", "arc", "migrate", "spaces", "folders", "one profile"],
+              arguments: [.init("signIns", .boolean, required: false, summary: "Also bring over sign-ins (cookies). Default true.")],
+              symbol: "folder", availableToAgents: false),
         .init(.importChrome, title: "Import from Chrome",
               summary: "Brings over each Chrome profile as a Koru profile, with its history, bookmarks and sign-ins. macOS asks once to let Koru read Chrome's sign-ins.",
               keywords: ["import", "google", "migrate", "bookmarks", "cookies"],

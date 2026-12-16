@@ -1,0 +1,1 @@
+- New: ⌘T "Import Arc Spaces as Folders" keeps each Arc profile in one Koru profile, with a folder for each space.

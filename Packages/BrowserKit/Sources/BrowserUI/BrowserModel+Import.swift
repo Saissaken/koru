@@ -10,14 +10,14 @@ extension BrowserModel {
     func runImportCommand(_ invocation: CommandInvocation, from source: CommandSource) async throws -> CommandResult {
         let browser: ImportSource
         switch invocation.id {
-        case .importArc: browser = .arc
+        case .importArc, .importArcFolders: browser = .arc
         case .importChrome: browser = .chrome
         case .importSafari: browser = .safari
         default:
             let sources = await Self.importSources()
             return try .json(sources)
         }
-        var mapping = SpaceMapping.profiles
+        var mapping: SpaceMapping = invocation.id == .importArcFolders ? .folders : .profiles
         if let raw = invocation.string("spacesAs") {
             guard let value = SpaceMapping(rawValue: raw.lowercased()) else { throw CommandError.invalidValue("spacesAs", raw) }
             mapping = value
