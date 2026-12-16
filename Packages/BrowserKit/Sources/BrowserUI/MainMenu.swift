@@ -61,6 +61,7 @@ enum MainMenu {
             command("Copy Screenshot of Full Page", #selector(BrowserWindowController.copyFullPageScreenshot(_:)), .screenshotCopyPage),
             .separator(),
             command("Split View", #selector(BrowserWindowController.openSplitView(_:)), .splitOpen),
+            command("Add to Split View", #selector(BrowserWindowController.addToSplitView(_:)), .splitAdd),
             command("Close Split View", #selector(BrowserWindowController.closeSplitView(_:)), .splitClose),
             command("Focus Other Side", #selector(BrowserWindowController.focusOtherSplitSide(_:)), .splitFocusOther),
             command("Swap Split Sides", #selector(BrowserWindowController.swapSplitView(_:)), .splitSwap),

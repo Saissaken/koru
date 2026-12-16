@@ -60,8 +60,8 @@ struct TabRow: View {
         .background { highlight }
         .contentShape(Rectangle())
         .onTapGesture {
-            // ⌥-click shows this tab beside the current one, like Arc.
-            if NSEvent.modifierFlags.contains(.option), !isSelected { command(.splitOpen) } else { select() }
+            // ⌥-click shows this tab beside the current one, like Arc, or adds it to the split on screen.
+            if NSEvent.modifierFlags.contains(.option), !isSelected { command(.splitAdd) } else { select() }
         }
         // A middle click closes the tab, as in Safari.
         .background { MiddleClickMonitor(action: close) }

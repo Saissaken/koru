@@ -147,12 +147,19 @@ struct SidebarView: View {
         model.perform(CommandInvocation(id, arguments))
     }
 
-    /// A tab dragged up out of the list lands in the favorites.
+    /// A tab dragged up out of the list lands in the favorites; dragged onto the page's edge, it
+    /// joins the split view there.
     private var toFavorites: OutsideDrop<Tab.ID> {
         OutsideDrop(group: "tabs", space: FavoritesDrop.space) { id, point in
-            guard !model.isPrivate, let tab = model.tabs.tab(id) else { return false }
-            return favoritesDrop.track(tab, at: point, favorites: model.favorites)
+            guard let tab = model.tabs.tab(id) else { return false }
+            // The page's edge first: past the sidebar, above the list is the page too.
+            if chrome.trackPageDrop?(id, point) == true {
+                favoritesDrop.clear()
+                return true
+            }
+            return !model.isPrivate && favoritesDrop.track(tab, at: point, favorites: model.favorites)
         } drop: { id in
+            if chrome.finishPageDrop?(id) == true { return true }
             guard let index = favoritesDrop.finish(id) else { return false }
             withAnimation(Motion.resolved(Motion.standard)) {
                 model.addFavorite(id)

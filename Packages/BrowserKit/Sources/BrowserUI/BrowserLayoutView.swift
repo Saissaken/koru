@@ -28,7 +28,7 @@ final class BrowserLayoutView: NSView {
     /// Notices the pointer leaving the window, which ends a peek.
     private var windowTracking: NSTrackingArea?
     private let sidebar: NSHostingView<SidebarView>
-    /// The page, or two pages in a split view.
+    /// The page, or two to four pages in a split view.
     private let card = PageArea()
     private let emptyState: NSHostingView<EmptyPageView>
     /// A thin line on the page's top edge while it loads, shown with or without the sidebar.
@@ -37,18 +37,20 @@ final class BrowserLayoutView: NSView {
     /// The welcome tour, over everything else while it's open.
     private let onboarding: NSHostingView<OnboardingOverlay>
     /// The web view shown in each card, left to right.
-    private var hostedWebViews: [NSView?] = [nil, nil]
+    private var hostedWebViews = [NSView?](repeating: nil, count: TabSplit.maxTabs)
     /// The tab shown in each card, so a click on a card can select it.
-    private var shownTabs: [Tab.ID?] = [nil, nil]
+    private var shownTabs = [Tab.ID?](repeating: nil, count: TabSplit.maxTabs)
     /// The page in each card, which tells its card's link preview what the pointer is on.
-    private var hostedPages: [PageController?] = [nil, nil]
+    private var hostedPages = [PageController?](repeating: nil, count: TabSplit.maxTabs)
     /// The address of the link under the pointer, at the bottom of each card.
-    private let linkPreviews = [LinkPreviewLabel(), LinkPreviewLabel()]
+    private let linkPreviews = (0..<TabSplit.maxTabs).map { _ in LinkPreviewLabel() }
     /// Each web view's top constraint, which the find bar moves down.
-    private var webViewTops: [NSLayoutConstraint?] = [nil, nil]
+    private var webViewTops = [NSLayoutConstraint?](repeating: nil, count: TabSplit.maxTabs)
     /// Each web view's sides and bottom: pinned to its card, or a device's size in responsive design mode.
-    private var webViewFits: [[NSLayoutConstraint]] = [[], []]
-    private var shownViewports: [ResponsiveViewport?] = [nil, nil]
+    private var webViewFits = [[NSLayoutConstraint]](repeating: [], count: TabSplit.maxTabs)
+    private var shownViewports = [ResponsiveViewport?](repeating: nil, count: TabSplit.maxTabs)
+    /// The tab being dragged from the sidebar over the page's edge, and where in the split it would go.
+    private var pageDrop: (tab: Tab.ID, index: Int)?
     /// ⌘F: the system find bar for the focused page.
     let findBar = FindBar()
     private var clickMonitor: Any?
@@ -113,7 +115,10 @@ final class BrowserLayoutView: NSView {
         background.blendingMode = .behindWindow
         background.state = .followsWindowActiveState
 
-        card.onResize = { [weak model] fraction in model?.resizeSplit(to: fraction) }
+        card.onResize = { [weak model] divider, position in model?.resizeSplit(divider: divider, to: position) }
+        card.onEqualize = { [weak model] in model?.equalizeSplit() }
+        chrome.trackPageDrop = { [weak self] id, point in self?.trackPageDrop(id, at: point) ?? false }
+        chrome.finishPageDrop = { [weak self] id in self?.finishPageDrop(id) ?? false }
 
         sidebar.sizingOptions = []
         // The sidebar starts at the very top, its first row beside the window buttons, not below a title bar.
@@ -375,10 +380,11 @@ final class BrowserLayoutView: NSView {
         sidebar.isHidden = true
     }
 
-    /// Shows the selected tab, and the tab beside it when the selected tab is in a split.
+    /// Shows the selected tab, and the tabs beside it when the selected tab is in a split.
     private func showPages(_ tabs: TabList) {
         let split = tabs.visibleSplit
-        let ids: [Tab.ID?] = split.map { [$0.leading, $0.trailing] } ?? [tabs.selectedID, nil]
+        let onScreen: [Tab.ID?] = split?.ids ?? [tabs.selectedID]
+        let ids = onScreen + [Tab.ID?](repeating: nil, count: TabSplit.maxTabs - onScreen.count)
         let pages = ids.map { id in id.map { model.page(for: $0) } }
         let webViews = pages.map { $0?.webView as NSView? }
         for (index, webView) in webViews.enumerated() where webView !== hostedWebViews[index] {
@@ -399,7 +405,7 @@ final class BrowserLayoutView: NSView {
         showLinkPreviews(for: pages)
         let selectionChanged = shownTabs[card.focusedCard] != tabs.selectedID
         shownTabs = ids
-        card.splitFraction = split?.fraction
+        card.splitWidths = split?.widths
         card.focusedCard = ids.firstIndex(of: tabs.selectedID) ?? 0
         emptyState.isHidden = webViews[0] != nil
         findBar.attach(focusedWebView as? WKWebView, in: card.cards[card.focusedCard], top: webViewTops[card.focusedCard])
@@ -559,6 +565,32 @@ final class BrowserLayoutView: NSView {
     override func mouseExited(with event: NSEvent) {
         guard event.trackingArea === windowTracking else { return super.mouseExited(with: event) }
         setSidebarPeeking(false)
+    }
+
+    /// A tab dragged from the sidebar, at `point` in the sidebar's coordinates: whether it's over
+    /// an edge of the page where it would join the split, which the page then shows.
+    private func trackPageDrop(_ id: Tab.ID, at point: CGPoint) -> Bool {
+        let shown = model.tabs.visibleIDs
+        // Over the sidebar, even one peeking over the page, the drag belongs to the sidebar.
+        let overPage = !sidebar.bounds.contains(point) || sidebar.isHidden
+        let index = overPage ? card.dropIndex(at: card.convert(point, from: sidebar)) : nil
+        guard let index, !shown.contains(id), shown.count < TabSplit.maxTabs, model.commandBar == nil else {
+            pageDrop = nil
+            card.showDropHint(at: nil)
+            return false
+        }
+        if pageDrop?.index != index { Haptics.tap(.alignment) }
+        pageDrop = (id, index)
+        card.showDropHint(at: index)
+        return true
+    }
+
+    /// The drag ended: adds the tab to the split where the page showed it would go.
+    private func finishPageDrop(_ id: Tab.ID) -> Bool {
+        defer { pageDrop = nil; card.showDropHint(at: nil) }
+        guard let drop = pageDrop, drop.tab == id else { return false }
+        model.perform(CommandInvocation(.splitAdd, ["id": .string(id.uuidString), "position": .integer(drop.index)]))
+        return true
     }
 
     private func selectCard(under event: NSEvent) {

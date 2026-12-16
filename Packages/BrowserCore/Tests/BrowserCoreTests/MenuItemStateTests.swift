@@ -33,6 +33,7 @@ import Testing
         #expect(!state(.splitSwap, none).isEnabled)
         #expect(!state(.splitFocusOther, none).isEnabled)
         #expect(state(.splitOpen, none).isEnabled)
+        #expect(state(.splitAdd, none).isEnabled)
     }
 
     @Test func focusOtherSideNeedsTheSplitOnScreen() {
@@ -40,8 +41,10 @@ import Testing
         #expect(state(.splitClose, offScreen).isEnabled)
         #expect(state(.splitSwap, offScreen).isEnabled)
         #expect(!state(.splitFocusOther, offScreen).isEnabled)
+        #expect(!state(.splitResize, offScreen).isEnabled)
         let onScreen = MenuContext(isSplitOpen: true, isSplitOnScreen: true, tabCount: 3)
         #expect(state(.splitFocusOther, onScreen).isEnabled)
+        #expect(state(.splitResize, onScreen).isEnabled)
     }
 
     // MARK: Tab by position
