@@ -2,11 +2,12 @@ import AppKit
 import UniformTypeIdentifiers
 import BrowserCore
 import SwiftUI
+import WebEngine
 
 /// The main window: a translucent background, the sidebar on one side
 /// and the page as a rounded card filling the rest. No toolbar, no chrome.
 @MainActor
-public final class BrowserWindowController: NSWindowController, NSWindowDelegate {
+public final class BrowserWindowController: NSWindowController, NSWindowDelegate, NSMenuItemValidation {
     public let model: BrowserModel
     let layout: BrowserLayoutView
     let chrome = WindowChrome()
@@ -43,7 +44,11 @@ public final class BrowserWindowController: NSWindowController, NSWindowDelegate
         updateWindowButtons()
         registerCommands()
         listenForShortcuts()
-        if model.tabs.isEmpty { model.newTab() }
+        if !model.settings.hasCompletedOnboarding {
+            model.showOnboarding()
+        } else if model.tabs.isEmpty {
+            model.newTab()
+        }
     }
 
     /// Runs the command a key press is bound to, before the page or a field sees the key.
@@ -56,7 +61,8 @@ public final class BrowserWindowController: NSWindowController, NSWindowDelegate
     }
 
     private func runShortcut(for event: NSEvent) -> Bool {
-        guard let window, event.window === window, window.attachedSheet == nil,
+        // The welcome tour takes Return and Escape itself; no command runs behind it.
+        guard let window, event.window === window, window.attachedSheet == nil, model.onboarding == nil,
               let chord = KeyChord(event: event), let invocation = model.shortcuts.invocation(for: chord)
         else { return false }
         if invocation.id == .tabsClose, model.tabs.isEmpty {
@@ -154,6 +160,21 @@ public final class BrowserWindowController: NSWindowController, NSWindowDelegate
     }
 
     @objc public func toggleFavorite(_ sender: Any?) { run(.favoritesToggle) }
+    @objc public func copyLink(_ sender: Any?) { run(.tabsCopyLink) }
+
+    /// Asks first, like Safari: clearing can't be undone. The command itself (⌘T, CLI) doesn't ask.
+    @objc public func clearHistory(_ sender: Any?) {
+        guard let window else { return run(.historyClear) }
+        Task { @MainActor [weak self] in
+            let alert = NSAlert()
+            alert.messageText = String(localized: "Clear History?")
+            alert.informativeText = String(localized: "Every page visited in this profile is forgotten. This can't be undone.")
+            alert.addButton(withTitle: String(localized: "Clear History"))
+            alert.addButton(withTitle: String(localized: "Cancel"))
+            guard await alert.beginSheetModal(for: window) == .alertFirstButtonReturn else { return }
+            self?.run(.historyClear)
+        }
+    }
     @objc public func openSplitView(_ sender: Any?) { run(.splitOpen) }
     @objc public func showDownloads(_ sender: Any?) { run(.downloadsShow) }
     @objc public func closeSplitView(_ sender: Any?) { run(.splitClose) }
@@ -170,6 +191,36 @@ public final class BrowserWindowController: NSWindowController, NSWindowDelegate
     @objc public func newPrivateWindow(_ sender: Any?) { run(.privateOpen) }
     @objc public func sendFeedback(_ sender: Any?) { run(.appFeedback) }
     @objc public func showReleaseNotes(_ sender: Any?) { run(.appWhatsNew) }
+
+    // MARK: Menu validation
+
+    /// Menus show only what can run now: decided in `MenuItemState`, from a snapshot of the model.
+    public func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
+        guard let invocation = menuItem.representedObject as? CommandInvocation else { return true }
+        let state = MenuItemState.state(for: invocation, in: menuContext)
+        switch state.title {
+        case .english(let text): menuItem.title = String(localized: String.LocalizationValue(text))
+        case .name(let name): menuItem.title = name
+        case nil: break
+        }
+        if invocation.id == .profilesSwitchPosition { menuItem.state = state.isChecked ? .on : .off }
+        return state.isEnabled
+    }
+
+    private var menuContext: MenuContext {
+        let page = model.tabs.selectedID.flatMap(model.state(of:))
+        let profiles = model.profiles
+        return MenuContext(
+            canGoBack: page?.canGoBack == true,
+            canGoForward: page?.canGoForward == true,
+            isSplitOpen: model.tabs.split != nil,
+            isSplitOnScreen: model.tabs.visibleSplit != nil,
+            tabCount: model.tabs.tabs.count,
+            profileNames: profiles.profiles.map(\.name),
+            activeProfileIndex: profiles.profiles.firstIndex { $0.id == profiles.activeID },
+            isSidebarVisible: model.settings.isSidebarVisible
+        )
+    }
 
     /// Commands that need this window, for its save and open panels.
     private func registerCommands() {

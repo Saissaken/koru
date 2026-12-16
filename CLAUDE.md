@@ -54,6 +54,8 @@ own**, and shared files only get small edits:
 ## Checks
 
 - `cd Packages/BrowserCore && swift test` (Linux or Mac).
+- **Scorecard.** Every area has measured objectives in `scripts/scorecard/objectives.json`, scored
+  weekly by `scorecard.yml` ([docs/SCORECARD.md](docs/SCORECARD.md)). Targets move only in a PR of their own.
 - **Performance stays measured.** A change to a flow in [docs/PERFORMANCE.md](docs/PERFORMANCE.md)
   keeps its benchmark; a new main flow gets one. CI fails when a flow gets slower than its baseline in
   `benchmarks/`. Update a baseline only in the PR that moves it, and say why.

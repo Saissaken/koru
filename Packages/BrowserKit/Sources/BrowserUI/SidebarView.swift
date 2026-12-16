@@ -5,6 +5,7 @@ import WebEngine
 struct SidebarView: View {
     @Bindable var model: BrowserModel
     @State private var reorder = ReorderState<Tab.ID>()
+    @Namespace private var selection
     @State private var favoritesDrop = FavoritesDrop()
     /// Where the favorites are, or the New Tab row when there are none: the drop zone's highlight.
     @State private var favoritesZone = CGRect.zero
@@ -18,11 +19,14 @@ struct SidebarView: View {
             AddressPill(model: model)
             profileContent
             // Koru talks to you here, at the bottom of the sidebar, never over the page.
-            WhatsNewCard(model: model)
-            ImportCard(model: model)
-            AgentStatusBar(model: model)
-            UpdateReadyBar(model: model)
-            ProfileSwitcher(model: model)
+            VStack(spacing: 10) {
+                WhatsNewCard(model: model)
+                ImportCard(model: model)
+                AgentStatusBar(model: model)
+                UpdateReadyBar(model: model)
+                ProfileSwitcher(model: model)
+            }
+            .glassContainer(spacing: 10)
         }
         .padding(.horizontal, 8)
         .padding(.bottom, 8)
@@ -38,9 +42,9 @@ struct SidebarView: View {
         }
         // Private browsing tints the sidebar, so it's clear at a glance.
         .background { if model.isPrivate { Color.indigo.opacity(0.1).ignoresSafeArea() } }
-        .animation(.spring(duration: 0.35, bounce: 0.15), value: model.whatsNew)
-        .animation(.spring(duration: 0.35, bounce: 0.15), value: model.updateReady)
-        .animation(.spring(duration: 0.35, bounce: 0.15), value: model.importOffer)
+        .motion(Motion.standard, value: model.whatsNew)
+        .motion(Motion.standard, value: model.updateReady)
+        .motion(Motion.standard, value: model.importOffer)
     }
 
     /// What belongs to the profile: favorites, New Tab and the tabs. A sideways swipe slides it,
@@ -82,6 +86,7 @@ struct SidebarView: View {
                         isSelected: tab.id == model.tabs.selectedID,
                         isFavorite: model.isFavorite(tab.id),
                         isAgentTab: model.agent.tabs.contains(tab.id),
+                        selection: selection,
                         isPrivate: model.isPrivate,
                         select: { model.select(tab.id) },
                         close: { model.close(tab.id) },
@@ -98,9 +103,17 @@ struct SidebarView: View {
                     .reorderable(tab.id, in: order, state: reorder, outside: toFavorites) { id, index in
                         model.moveListedTab(id, to: index)
                     }
+                    .transition(.row)
                 }
             }
+            // New tabs grow in, closed tabs fade out, the rest slide to close the gap,
+            // and the selection glides to the tab you picked.
+            .motion(Motion.standard, value: order)
+            .motion(Motion.quick, value: model.tabs.selectedID)
             .coordinateSpace(.named("tabs"))
+            // Another profile is another list: swap it whole, without animating every row out
+            // and in (that made ⌃1/⌃2 cost 240 ms instead of 40).
+            .id(model.profiles.activeID)
         }
         .scrollIndicators(.never)
         .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(FavoritesDrop.space)).minY } action: { favoritesDrop.listTop = $0 }
@@ -132,14 +145,14 @@ private struct TopRow: View {
         let state = model.tabs.selectedID.flatMap(model.state(of:))
         let sidebarSymbol = model.settings.sidebarPosition == .leading ? "sidebar.left" : "sidebar.right"
         HStack(spacing: 2) {
-            IconButton(symbol: sidebarSymbol, help: "Hide Sidebar (⌘S)") { run(.sidebarToggle) }
+            IconButton(symbol: sidebarSymbol, help: model.settings.isSidebarVisible ? "Hide Sidebar" : "Show Sidebar", keys: model.shortcutSymbols(for: .sidebarToggle)) { run(.sidebarToggle) }
             Spacer()
-            IconButton(symbol: "chevron.left", help: "Back", enabled: state?.canGoBack == true) { run(.pageBack) }
-            IconButton(symbol: "chevron.right", help: "Forward", enabled: state?.canGoForward == true) { run(.pageForward) }
+            HistoryButton(model: model, direction: .back, state: state)
+            HistoryButton(model: model, direction: .forward, state: state)
             if state?.isLoading == true {
                 IconButton(symbol: "xmark", help: "Stop") { model.selectedPage?.stopLoading() }
             } else {
-                IconButton(symbol: "arrow.clockwise", help: "Reload", enabled: model.tabs.selectedID != nil) { run(.pageReload) }
+                IconButton(symbol: "arrow.clockwise", help: "Reload", keys: model.shortcutSymbols(for: .pageReload), enabled: model.tabs.selectedID != nil) { run(.pageReload) }
             }
         }
         .padding(.leading, max(0, chrome.topRowLeadingInset - 8))
@@ -154,6 +167,8 @@ private struct TopRow: View {
 private struct IconButton: View {
     let symbol: String
     let help: LocalizedStringKey
+    /// The command's current keys, like ⌘S, read from Shortcuts so the tooltip follows a rebinding.
+    var keys: String?
     var enabled = true
     let action: () -> Void
     @State private var hovering = false
@@ -163,14 +178,16 @@ private struct IconButton: View {
             Image(systemName: symbol)
                 .font(.system(size: 13, weight: .medium))
                 .frame(width: 26, height: 24)
-                .background(RoundedRectangle(cornerRadius: 6).fill(.primary.opacity(hovering && enabled ? 0.08 : 0)))
+                .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(.primary.opacity(hovering && enabled ? 0.08 : 0)))
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .foregroundStyle(.secondary)
-        .opacity(enabled ? 1 : 0.35)
+        .foregroundStyle(enabled ? .secondary : .tertiary)
         .disabled(!enabled)
-        .help(Text(help))
+        .help(keys.map { Text("\(Text(help)) (\($0))") } ?? Text(help))
+        .accessibilityLabel(Text(help))
         .onHover { hovering = $0 }
+        .motion(Motion.quick, value: hovering)
     }
 }
 
@@ -189,10 +206,11 @@ struct NewTabRow: View {
             .foregroundStyle(.secondary)
             .padding(.horizontal, 8)
             .frame(height: 32)
-            .background(RoundedRectangle(cornerRadius: 8).fill(.primary.opacity(hovering ? 0.06 : 0)))
+            .background { RowHighlight(isSelected: false, hovering: hovering) }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .onHover { hovering = $0 }
+        .motion(Motion.quick, value: hovering)
     }
 }

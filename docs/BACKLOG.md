@@ -4,6 +4,9 @@ Ordered by priority. The top item is what's being built now. Each item lists the
 adds, because everything must work from the command bar and for agents
 ([COMMANDS.md](COMMANDS.md)).
 
+The Done list is frozen: don't add to it. What shipped is in `changes/` and then
+`RELEASE_NOTES.md`.
+
 ## Architecture and performance
 
 From [ARCHITECTURE_REVIEW.md](ARCHITECTURE_REVIEW.md) (plans in its section 4) and
@@ -31,12 +34,18 @@ From [ARCHITECTURE_REVIEW.md](ARCHITECTURE_REVIEW.md) (plans in its section 4) a
 - **Command specs (AR-01, AR-02, AR-03).** One spec per command with its own `run`; agent rules
   from the context, not a second switch. Then the missing commands (`page.stop`, profile rename
   and delete, revoke one agent). Start when no command PR is open.
-- **Saving (AR-06).** One debounced, off-main save coordinator with a schema version; never
+- **Saving (AR-06).** Done (2026-12): the session, history and tab histories are encoded on the
+  main thread and written by `BackgroundFileWriter` (one write a file, last one wins, flushed on
+  quit); tab histories are one file a tab, written only when they change and read lazily. Left:
+  move settings, profiles, library and permissions to the same writer, a schema version; never
   replace an unreadable `Profiles.json`; keep the readable tabs when one is bad.
 - **Finer observation (AR-05).** Page-load progress must not rebuild the window layout or every
   sidebar row.
 - **Split BrowserModel (AR-09)**, then **FeatureKit extension points and ad-block rules out of
   core (AR-10, AR-11)**, then **more than one window (AR-08)**.
+- **UX audit ([audits/UX_AUDIT.md](audits/UX_AUDIT.md)).** 40 findings ranked P0–P2. Next:
+  Import and default browser inside the welcome tour once #55 and #36 land (UX-01), error page actions (UX-10), recently closed kept across
+  launches (UX-11), Help menu and fuller menus (UX-17), fuzzy ⌘T ranking (UX-18).
 - **Localization pipeline (AR-04).** String Catalog, `defaultLocalization`, `bundle: .module`.
 - **Small fixes that touch no busy files:** AR-07, AR-14, AR-15, AR-16, AR-20, AR-23, AR-24,
   AR-26, duplications D1-D5 and D13.
@@ -52,6 +61,10 @@ From [ARCHITECTURE_REVIEW.md](ARCHITECTURE_REVIEW.md) (plans in its section 4) a
 - **Public benchmarks against Safari, Chrome, Zen and Dia** (in progress): Speedometer 3.1, JetStream 3,
   MotionMark 1.3, memory with 40 tabs and energy impact, weekly in CI ([BENCHMARKS.md](BENCHMARKS.md)).
   Next: battery results by hand on a real Mac laptop.
+- **Scorecard** ([SCORECARD.md](SCORECARD.md)): 41 measured objectives in 9 areas, run every
+  Monday. Started: website on four screens, OpenSSF Scorecard, delivery and community numbers.
+  Next: Search Console clicks, `robots.txt` at the site's root, a weekly session that works the
+  Chase next list once the first version's features are in.
 
 ## Now
 
@@ -95,6 +108,11 @@ together.
 
 ## Next
 
+- **Quiet polish: media keys, Back history, link address.** In review: hold Back or Forward
+  for the tab's history (`page.goToHistory`), the link address at the bottom of the page, and
+  `media.playPause` / `media.showPlaying` on the tab that played last. Left: check on a Mac that
+  WebKit's Now Playing follows the last tab with two tabs playing, and a speaker icon with
+  `tabs.mute` (Basics, below).
 - **Arc gesture parity, the rest** (bugs, from comparing with Arc): drag a tab onto a profile
   icon to move it there (`tabs.moveToProfile`); drag a favorite down into the list to remove it;
   ⌘-click Back or Forward opens it in a new tab and ⌘-click Reload duplicates; middle-click a tab
@@ -182,7 +200,7 @@ together.
   - Press and hold (or right-click) Back or Forward to list that tab's history.
   - Hovering a link shows its address at the bottom of the page, after a short delay, without flicker.
 
-- **Brand, the rest:** website and Homebrew page with the icon and "Unfold the web.", onboarding
+- **Brand, the rest:** website and Homebrew page with the icon and "A quiet browser for Mac.", onboarding
   in the brand colours, a dark-appearance tweak to the icon once it's checked on a real Mac.
 
 ## Later
@@ -201,8 +219,9 @@ together.
 
 ## Done
 
-Frozen: don't add lines here. What shipped is in `changes/` and then `RELEASE_NOTES.md`.
-
+- On-device AI with Apple Intelligence: Summarize, Translate and Ask About This Page in a glowing
+  Liquid Glass card, streaming, long pages by parts, follow-ups, for agents too (`ai.summarize`,
+  `ai.translate`, `ai.ask`, `ai.stop`, `ai.copy`, `ai.close`, `ai.status`).
 - Undo instead of "Are you sure?": clearing downloads happens at once with a 5-second Undo toast
   and ⌘Z (`toast.undo`). Closing several tabs, Clean Up and deleting folders use the same toast
   when they land.
@@ -264,6 +283,8 @@ Frozen: don't add lines here. What shipped is in `changes/` and then `RELEASE_NO
   every page, IndexNow after each deploy, and a weekly AI visibility benchmark ([GROWTH.md](GROWTH.md)).
 - Agents read pages cheaply and safely: `page.snapshot` outline with refs, `page.read` in slices
   (`maxChars`, `offset`), hidden text left out, page content marked untrusted, MCP tool hints.
+- Journal on autopilot: a post a day from a 30-day calendar refreshed with that day's news, in
+  one voice for one audience (`website/editorial/`), checked by `website/scripts/journal-check.mjs`.
 
 ## Not planned
 

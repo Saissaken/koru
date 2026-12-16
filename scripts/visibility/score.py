@@ -20,6 +20,7 @@ class Answer:
     text: str
     citations: list[str] = field(default_factory=list)
     error: str | None = None
+    model: str | None = None
 
 
 def compile_brands(brands: dict[str, str]) -> dict[str, re.Pattern[str]]:
