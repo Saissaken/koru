@@ -209,6 +209,9 @@ together.
 
 ## Done
 
+- On-device AI with Apple Intelligence: Summarize, Translate and Ask About This Page in a glowing
+  Liquid Glass card, streaming, long pages by parts, follow-ups, for agents too (`ai.summarize`,
+  `ai.translate`, `ai.ask`, `ai.stop`, `ai.copy`, `ai.close`, `ai.status`).
 - Undo instead of "Are you sure?": clearing downloads happens at once with a 5-second Undo toast
   and ⌘Z (`toast.undo`). Closing several tabs, Clean Up and deleting folders use the same toast
   when they land.

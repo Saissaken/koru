@@ -40,7 +40,7 @@ extension BrowserModel {
         } else if !PrivateBrowsing.allows(descriptor.id, isPrivate: isPrivate) {
             throw CommandError.unavailable(descriptor.id == .privateClose ? PrivateBrowsing.notOpen : PrivateBrowsing.refusal)
         }
-        if let feature = features.first(where: { $0.commandIDs.contains(descriptor.id) }) { return try await feature.run(invocation) }
+        if let feature = features.first(where: { $0.commandIDs.contains(descriptor.id) }) { return try await feature.run(invocation, from: source) }
         if let handler = commandHandlers[descriptor.id] { return try await handler(invocation) }
         return try await runBuiltIn(invocation, from: source)
     }
@@ -318,6 +318,9 @@ extension BrowserModel {
         let privateNow = isPrivate
         return commands.entries { [self] descriptor in commandChoices(for: descriptor) }
             .filter { PrivateBrowsing.offers($0.invocation.id, isPrivate: privateNow) }
+            .filter { entry in
+                features.first { $0.commandIDs.contains(entry.invocation.id) }?.showsInCommandBar(entry.invocation.id) ?? true
+            }
     }
 
     /// The choices ⌘T offers for a command's one required argument, like the other profiles.
