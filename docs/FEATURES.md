@@ -226,18 +226,6 @@ changes never edit the same lines. Edit a section here only to change that featu
   is over it and never takes clicks. The site part is shown as is, never decoded, so a link
   can't pass for another site; `javascript:` links show nothing. Timing: `LinkPreview`.
 
-## Split view
-
-- Two tabs side by side in the page area, each in its own rounded card.
-- ⌘\\ opens it with the tab you used last (or ⌘T → "Split View"). ⌥⌘\\ closes it. Click a side,
-  or press ⌃⌘\\ (`split.focusOther`), to focus it. Drag the gap between them to resize
-  (20–80 %). `split.swap` swaps the sides.
-- ⌥-click a tab in the sidebar (or right-click › Open in Split View) to show it beside the current one, like Arc.
-- Selecting another tab shows it alone; selecting either split tab brings the split back.
-  Closing either tab ends the split.
-- Both visible tabs stay awake (no hibernation). The split is saved with the profile's tabs.
-- The split commands are user-only: agents can't change your screen.
-
 ## Screenshots
 
 - ⇧⌘2 or ⌘T "Take Screenshot" (`screenshot.capture`) dims the page: drag over an area, or switch

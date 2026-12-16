@@ -179,7 +179,7 @@ extension BrowserModel {
             settings.sidebarPosition = settings.sidebarPosition == .leading ? .trailing : .leading
         case .sidebarSetWidth: return setSidebarWidth(invocation)
         // Split view
-        case .splitOpen, .splitClose, .splitSwap, .splitFocusOther:
+        case .splitOpen, .splitAdd, .splitClose, .splitSwap, .splitFocusOther, .splitResize:
             try runSplit(invocation)
         // Profiles
         case .profilesList:

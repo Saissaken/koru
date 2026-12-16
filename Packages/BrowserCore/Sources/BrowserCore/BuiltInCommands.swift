@@ -76,6 +76,8 @@ extension CommandID {
     public static let splitClose: CommandID = "split.close"
     public static let splitSwap: CommandID = "split.swap"
     public static let splitFocusOther: CommandID = "split.focusOther"
+    public static let splitAdd: CommandID = "split.add"
+    public static let splitResize: CommandID = "split.resize"
     // Profiles
     public static let profilesList: CommandID = "profiles.list"
     public static let profilesSwitch: CommandID = "profiles.switch"
@@ -459,10 +461,21 @@ extension CommandCatalog {
               symbol: "rectangle.split.2x1", availableToAgents: false),
         .init(.splitClose, title: "Close Split View", summary: "Shows only the current tab again.", keywords: ["single", "unsplit"],
               symbol: "rectangle", availableToAgents: false),
-        .init(.splitSwap, title: "Swap Split Sides", summary: "Swaps the two tabs of the split view.", keywords: ["flip", "switch"],
+        .init(.splitAdd, title: "Add to Split View", summary: "Adds a tab to the split view on screen, up to four: the tab id, or the tab you used last. Or drag a tab from the sidebar to the edge of the page.",
+              keywords: ["side by side", "three tabs", "four tabs", "more", "split screen"],
+              arguments: [.init("id", required: false, summary: "The tab to add. Default: the tab used last."),
+                          .init("position", .integer, required: false, summary: "Where it goes, 0 for the left edge. Default: the right.")],
+              symbol: "rectangle.split.3x1", availableToAgents: false),
+        .init(.splitSwap, title: "Swap Split Sides", summary: "Shows the tabs of the split view in the opposite order.", keywords: ["flip", "switch", "reverse"],
               symbol: "arrow.left.arrow.right", availableToAgents: false),
-        .init(.splitFocusOther, title: "Focus Other Side", summary: "Moves focus to the other tab of the split view.", keywords: ["split", "pane"],
+        .init(.splitFocusOther, title: "Focus Other Side", summary: "Moves focus to the next tab of the split view.", keywords: ["split", "pane", "next"],
               symbol: "rectangle.lefthalf.inset.filled.arrow.left", availableToAgents: false),
+        .init(.splitResize, title: "Resize Split View", summary: "Moves a divider of the split view: to a place across the page, or by some percent (⌃⌥⌘← and ⌃⌥⌘→). Without either, every tab gets the same width. Or drag the divider; double-click it to even them out.",
+              keywords: ["divider", "wider", "narrower", "width", "even", "equal"],
+              arguments: [.init("divider", .integer, required: false, summary: "1 is between the first two tabs. Default: the one right of the focused tab (left of it for the last tab)."),
+                          .init("position", .integer, required: false, summary: "Percent across the page, 0 to 100."),
+                          .init("by", .integer, required: false, summary: "Percent of the page to move it, negative to the left.")],
+              symbol: "arrow.left.and.right", availableToAgents: false),
         // Profiles
         .init(.profilesList, title: "List Profiles", summary: "Lists profiles with their ids; the active one is marked.",
               symbol: "person.2", showsInCommandBar: false),

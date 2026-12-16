@@ -172,7 +172,7 @@ together.
 17. **Favorites go home.** Clicking a favorite whose tab has wandered off takes it back to the
     page you saved; a command resets it too (`favorites.resetToSaved`). Done.
 18. **Split view, more.** Up to four tabs; drag a tab to the edge of the page to split; drag the
-    divider to resize (`split.add`, `split.resize`).
+    divider to resize (`split.add`, `split.resize`). Done.
 19. **Containers.** A tab can have its own sign-ins inside a profile, so two accounts on the same
     site live side by side without a second profile (`tabs.openInContainer`, `containers.list`).
 20. **Select several tabs.** ⌘-click and ⇧-click in the sidebar, then close, move to a folder or

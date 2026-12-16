@@ -5,6 +5,12 @@ import Testing
 @Suite struct SplitTests {
     let t0 = Date(timeIntervalSince1970: 0)
 
+    /// Widths equal to the last few digits, which sums and divisions don't keep exactly.
+    func close(_ widths: [Double]?, _ expected: [Double]) -> Bool {
+        guard let widths, widths.count == expected.count else { return false }
+        return zip(widths, expected).allSatisfy { abs($0 - $1) < 1e-9 }
+    }
+
     /// Three tabs a, b, c opened in order; a selected last, so c is the most recent other tab.
     func threeTabs() -> (TabList, Tab.ID, Tab.ID, Tab.ID) {
         var list = TabList()
@@ -24,7 +30,7 @@ import Testing
         let opened = list.openSplit(at: t0.addingTimeInterval(10))
         #expect(opened)
         #expect(list.split == TabSplit(leading: a, trailing: c))
-        #expect(list.split?.fraction == 0.5)
+        #expect(list.split?.widths == [0.5, 0.5])
         #expect(list.selectedID == a)
         #expect(list.tab(c)?.lastActiveAt == t0.addingTimeInterval(10))
     }
@@ -50,7 +56,7 @@ import Testing
         let (start, _, b, _) = threeTabs()
         var list = start
         list.openSplit(with: b, fraction: 0.95)
-        #expect(list.split?.fraction == 0.8)
+        #expect(close(list.split?.widths, [0.8, 0.2]))
     }
 
     @Test func openFailsWithoutASecondTab() {
@@ -107,14 +113,14 @@ import Testing
 
     // MARK: Changing it
 
-    @Test func swapFlipsSidesAndFraction() {
+    @Test func swapFlipsSidesAndWidths() {
         let (start, a, b, _) = threeTabs()
         var list = start
         list.openSplit(with: b, fraction: 0.25)
         list.swapSplit()
         #expect(list.split?.leading == b)
         #expect(list.split?.trailing == a)
-        #expect(list.split?.fraction == 0.75)
+        #expect(list.split?.widths == [0.75, 0.25])
         #expect(list.visibleIDs == [b, a])
     }
 
@@ -130,13 +136,13 @@ import Testing
         var list = start
         list.openSplit(with: b)
         list.resizeSplit(to: 0.6)
-        #expect(list.split?.fraction == 0.6)
+        #expect(close(list.split?.widths, [0.6, 0.4]))
         list.resizeSplit(to: 0.05)
-        #expect(list.split?.fraction == 0.2)
+        #expect(close(list.split?.widths, [0.2, 0.8]))
         list.resizeSplit(to: 0.95)
-        #expect(list.split?.fraction == 0.8)
+        #expect(close(list.split?.widths, [0.8, 0.2]))
         list.resizeSplit(to: .nan)
-        #expect(list.split?.fraction == 0.5)
+        #expect(close(list.split?.widths, [0.8, 0.2]))
     }
 
     @Test func resizeWithoutSplitDoesNothing() {
@@ -155,12 +161,16 @@ import Testing
         #expect(list.visibleIDs == [a])
     }
 
-    @Test func otherSide() {
-        let a = UUID(), b = UUID()
+    @Test func otherSide() throws {
+        let a = UUID(), b = UUID(), c = UUID()
         let split = TabSplit(leading: a, trailing: b)
         #expect(split.other(than: a) == b)
         #expect(split.other(than: b) == a)
         #expect(split.other(than: UUID()) == nil)
+        // With more tabs, the next one to the right, going around.
+        let three = try #require(TabSplit(ids: [a, b, c]))
+        #expect(three.other(than: b) == c)
+        #expect(three.other(than: c) == a)
     }
 
     // MARK: Closing tabs
@@ -199,7 +209,7 @@ import Testing
         let data = try JSONEncoder().encode(list)
         let decoded = try JSONDecoder().decode(TabList.self, from: data)
         #expect(decoded == list)
-        #expect(decoded.split?.fraction == 0.3)
+        #expect(close(decoded.split?.widths, [0.3, 0.7]))
     }
 
     @Test func decodingDropsSplitWithMissingTab() throws {
@@ -209,7 +219,9 @@ import Testing
         let data = try JSONEncoder().encode(list)
         var object = try JSONSerialization.jsonObject(with: data) as! [String: Any]
         var split = try #require(object["split"] as? [String: Any])
-        split["trailing"] = UUID().uuidString
+        var ids = try #require(split["ids"] as? [String])
+        ids[1] = UUID().uuidString
+        split["ids"] = ids
         object["split"] = split
         let broken = try JSONSerialization.data(withJSONObject: object)
         let decoded = try JSONDecoder().decode(TabList.self, from: broken)
@@ -224,7 +236,7 @@ import Testing
         let data = try JSONEncoder().encode(list)
         var object = try JSONSerialization.jsonObject(with: data) as! [String: Any]
         var split = try #require(object["split"] as? [String: Any])
-        split["trailing"] = a.uuidString
+        split["ids"] = [a.uuidString, a.uuidString]
         object["split"] = split
         let broken = try JSONSerialization.data(withJSONObject: object)
         let decoded = try JSONDecoder().decode(TabList.self, from: broken)

@@ -5,7 +5,7 @@ import Foundation
 public struct TabList: Codable, Sendable, Equatable {
     public private(set) var tabs: [Tab]
     public private(set) var selectedID: Tab.ID?
-    /// Two tabs shown side by side. On screen whenever one of them is selected.
+    /// Two to four tabs shown side by side. On screen whenever one of them is selected.
     public private(set) var split: TabSplit?
     /// The sidebar's folders in order, with whether each is collapsed. A folder a tab names but
     /// this list doesn't (an older save, an import) is shown too, open (`TabFolders.swift`).
@@ -34,11 +34,12 @@ public struct TabList: Codable, Sendable, Equatable {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         tabs = try container.decodeIfPresent([Tab].self, forKey: .tabs) ?? []
         selectedID = try container.decodeIfPresent(Tab.ID.self, forKey: .selectedID)
-        split = try container.decodeIfPresent(TabSplit.self, forKey: .split)
+        // A split that no longer makes sense is dropped, not the whole list.
+        split = try? container.decodeIfPresent(TabSplit.self, forKey: .split)
         recentIDs = try container.decodeIfPresent([Tab.ID].self, forKey: .recentIDs) ?? []
         folders = try container.decodeIfPresent([TabFolder].self, forKey: .folders) ?? []
         normalizeSelection()
-        if let split, tab(split.leading) == nil || tab(split.trailing) == nil || split.leading == split.trailing {
+        if let split, split.ids.contains(where: { tab($0) == nil }) {
             self.split = nil
         }
     }
@@ -137,7 +138,7 @@ public struct TabList: Codable, Sendable, Equatable {
         guard let i = index(of: id) else { return nil }
         let removed = tabs.remove(at: i)
         recentIDs.removeAll { $0 == id }
-        if split?.contains(id) == true { split = nil }
+        if split?.contains(id) == true { split = split?.removing(id) }
         if selectedID == id {
             if let target = returnTarget, target.child == id, tab(target.opener) != nil {
                 select(target.opener, at: date)
@@ -184,23 +185,43 @@ public struct TabList: Codable, Sendable, Equatable {
         return split
     }
 
-    /// The tabs on screen, left to right: one, or two in a split.
+    /// The tabs on screen, left to right: one, or two to four in a split.
     public var visibleIDs: [Tab.ID] {
-        if let visibleSplit { return [visibleSplit.leading, visibleSplit.trailing] }
+        if let visibleSplit { return visibleSplit.ids }
         return selectedID.map { [$0] } ?? []
     }
 
     /// The tab to put beside the selected one when none is named: the one used most recently.
     public var splitCandidate: Tab.ID? {
-        tabs.filter { $0.id != selectedID }.max { $0.lastActiveAt < $1.lastActiveAt }?.id
+        let shown = Set(visibleIDs)
+        return tabs.filter { !shown.contains($0.id) }.max { $0.lastActiveAt < $1.lastActiveAt }?.id
     }
 
     /// Shows the selected tab on the left and `other` on the right. Replaces any earlier split.
     /// Returns false when there is no second tab.
     @discardableResult
     public mutating func openSplit(with other: Tab.ID? = nil, fraction: Double = 0.5, at date: Date = Date()) -> Bool {
-        guard let selectedID, let other = other ?? splitCandidate, other != selectedID, let i = index(of: other) else { return false }
+        guard let selectedID else { return false }
+        let other = other ?? tabs.filter { $0.id != selectedID }.max { $0.lastActiveAt < $1.lastActiveAt }?.id
+        guard let other, other != selectedID, let i = index(of: other) else { return false }
         split = TabSplit(leading: selectedID, trailing: other, fraction: fraction)
+        tabs[i].lastActiveAt = date
+        return true
+    }
+
+    /// Adds `other` (default: the tab used last that isn't on screen) to the split on screen, at
+    /// `position` (0 is the left edge; default: the right). Without a split on screen, starts one
+    /// with the selected tab. False when the split already has four tabs or there is no such tab.
+    @discardableResult
+    public mutating func addToSplit(_ other: Tab.ID? = nil, position: Int? = nil, at date: Date = Date()) -> Bool {
+        guard let selectedID, let other = other ?? splitCandidate, other != selectedID, let i = index(of: other) else { return false }
+        if var current = visibleSplit {
+            guard current.insert(other, at: position) else { return false }
+            split = current
+        } else {
+            let ids = position == 0 ? [other, selectedID] : [selectedID, other]
+            split = TabSplit(ids: ids)
+        }
         tabs[i].lastActiveAt = date
         return true
     }
@@ -208,16 +229,25 @@ public struct TabList: Codable, Sendable, Equatable {
     /// Ends the split; the selected tab fills the page again.
     public mutating func closeSplit() { split = nil }
 
-    /// Swaps the two sides.
+    /// Shows the split's tabs in the opposite order.
     public mutating func swapSplit() {
-        guard let old = split else { return }
-        split = TabSplit(leading: old.trailing, trailing: old.leading, fraction: 1 - old.fraction)
+        split = split?.reversed()
     }
 
-    /// Moves the divider. `fraction` is the left side's share of the width.
+    /// Moves the first divider. `fraction` is the left tab's share of the width.
     public mutating func resizeSplit(to fraction: Double) {
-        split?.fraction = TabSplit.clamp(fraction)
+        split?.moveDivider(1, to: fraction)
     }
+
+    /// Moves divider `divider` (1 is between the first two tabs) to `position` across the page,
+    /// 0 to 1. False when the split has no such divider.
+    @discardableResult
+    public mutating func resizeSplit(divider: Int, to position: Double) -> Bool {
+        split?.moveDivider(divider, to: position) ?? false
+    }
+
+    /// Every tab of the split the same width.
+    public mutating func equalizeSplit() { split?.equalize() }
 
     private mutating func normalizeSelection() {
         if let id = selectedID, tab(id) != nil { return }
@@ -236,32 +266,5 @@ public struct ClosedTab: Sendable, Equatable {
         self.tab = tab
         self.index = index
         self.previousID = previousID
-    }
-}
-
-/// Two tabs side by side.
-public struct TabSplit: Codable, Sendable, Equatable {
-    public static let fractionRange: ClosedRange<Double> = 0.2...0.8
-
-    public var leading: Tab.ID
-    public var trailing: Tab.ID
-    /// The left side's share of the width.
-    public var fraction: Double
-
-    public init(leading: Tab.ID, trailing: Tab.ID, fraction: Double = 0.5) {
-        self.leading = leading
-        self.trailing = trailing
-        self.fraction = Self.clamp(fraction)
-    }
-
-    public func contains(_ id: Tab.ID) -> Bool { id == leading || id == trailing }
-
-    /// The tab on the other side of `id`, if `id` is in the split.
-    public func other(than id: Tab.ID) -> Tab.ID? {
-        id == leading ? trailing : id == trailing ? leading : nil
-    }
-
-    static func clamp(_ fraction: Double) -> Double {
-        fraction.isFinite ? min(max(fraction, fractionRange.lowerBound), fractionRange.upperBound) : 0.5
     }
 }
