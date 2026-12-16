@@ -1,1 +1,0 @@
-- New: Reader mode. ⇧⌘R shows an article without clutter, in a clean layout that follows light and dark mode.
