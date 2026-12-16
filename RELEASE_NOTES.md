@@ -7,6 +7,14 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 118
+_2026-12-16_
+
+- Fixed: Pressing Return on a website's permission question no longer allows it; click Allow instead.
+- Fixed: Websites that aren't secure (HTTP) can no longer show notifications.
+- Fixed: A website can no longer bring Koru in front of the app you're using by starting to print.
+- Fixed: A website flooding its console can no longer slow Koru down or fill its memory.
+
 ## 117
 _2026-12-16_
 
