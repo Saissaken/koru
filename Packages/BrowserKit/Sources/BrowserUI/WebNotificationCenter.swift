@@ -12,6 +12,8 @@ final class WebNotificationCenter: NSObject {
 
     /// A notification was clicked: show this tab and tell its page.
     var onClick: ((_ profile: Profile.ID, _ tab: Tab.ID, _ id: String) -> Void)?
+    /// A watched page's notification was clicked: open the page.
+    var onOpenWatched: ((_ profile: Profile.ID, _ url: URL) -> Void)?
     /// Off in the smoke test, which can't answer macOS's own question. Posted ones are kept in `posted`.
     var deliversToSystem = true
     private(set) var posted: [WebNotification] = []
@@ -51,6 +53,19 @@ final class WebNotificationCenter: NSObject {
         center.add(UNNotificationRequest(identifier: identifier, content: content, trigger: nil)) { _ in }
     }
 
+    /// Tells you a watched page met its condition. Clicking it opens the page.
+    func postWatch(title: String, subtitle: String, body: String, url: URL, profile: Profile.ID, id: String) {
+        guard deliversToSystem else { return }
+        let content = UNMutableNotificationContent()
+        content.title = title
+        content.subtitle = subtitle
+        content.body = body
+        content.threadIdentifier = "watch \(id)"
+        content.sound = .default
+        content.userInfo = ["profile": profile.uuidString, "watchURL": url.absoluteString]
+        center.add(UNNotificationRequest(identifier: "watch \(id) \(Date().timeIntervalSince1970)", content: content, trigger: nil)) { _ in }
+    }
+
     func remove(_ id: String) {
         guard let identifier = identifiers.removeValue(forKey: id), deliversToSystem else { return }
         center.removeDeliveredNotifications(withIdentifiers: [identifier])
@@ -80,6 +95,12 @@ extension WebNotificationCenter: UNUserNotificationCenterDelegate {
 
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
         let info = response.notification.request.content.userInfo
+        if response.actionIdentifier == UNNotificationDefaultActionIdentifier,
+           let profile = (info["profile"] as? String).flatMap(UUID.init(uuidString:)),
+           let url = (info["watchURL"] as? String).flatMap(URL.init(string:)) {
+            await MainActor.run { WebNotificationCenter.shared.onOpenWatched?(profile, url) }
+            return
+        }
         guard response.actionIdentifier == UNNotificationDefaultActionIdentifier,
               let profile = (info["profile"] as? String).flatMap(UUID.init(uuidString:)),
               let tab = (info["tab"] as? String).flatMap(UUID.init(uuidString:)),

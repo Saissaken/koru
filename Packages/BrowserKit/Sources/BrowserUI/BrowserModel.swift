@@ -84,6 +84,8 @@ public final class BrowserModel {
     @ObservationIgnored let downloadManager: DownloadManager
     @ObservationIgnored let downloadsStore: JSONFileStore<DownloadList>
     @ObservationIgnored var savedDownloadsKey: [String] = []
+    /// Pages checked in the background for a condition (`watch.*`).
+    @ObservationIgnored let pageWatcher: PageWatcher
 
     @ObservationIgnored private var sessions: [Profile.ID: ProfileSession] = [:]
     @ObservationIgnored let directory: URL
@@ -114,6 +116,7 @@ public final class BrowserModel {
         shortcuts = shortcutsStore.load() ?? Shortcuts()
         sharedSignInsStore = JSONFileStore(url: storageDirectory.appendingPathComponent("SharedSignIns.json"))
         sharedSignIns = sharedSignInsStore.load() ?? SharedSignIns()
+        pageWatcher = PageWatcher(directory: storageDirectory)
         let loaded = profilesStore.load()
         profiles = loaded ?? ProfileList()
         if loaded == nil {
@@ -126,6 +129,7 @@ public final class BrowserModel {
         WebNotificationCenter.shared.onClick = { [weak self] profile, tab, id in
             self?.openNotification(profile: profile, tab: tab, id: id)
         }
+        connectPageWatcher()
     }
 
     // MARK: Features
@@ -423,8 +427,10 @@ public final class BrowserModel {
     public func dismissCommandBar() { commandBar = nil }
 
     public func suggestions(for text: String) -> [CommandSuggestion] {
-        CommandBarSearch.suggestions(for: text, tabs: tabs.tabs, excluding: tabs.selectedID, commands: commandEntries,
-                                      history: session.history)
+        let found = CommandBarSearch.suggestions(for: text, tabs: tabs.tabs, excluding: tabs.selectedID, commands: commandEntries,
+                                                 history: session.history)
+        guard let watch = typedWatchSuggestion(for: text) else { return found }
+        return [watch] + found
     }
 
     public func perform(_ suggestion: CommandSuggestion) {
