@@ -42,6 +42,8 @@ public final class BrowserApplication: NSObject, NSApplicationDelegate {
         self.model = model
         remoteAgentServer = RemoteAgentServer(model: model)
         NSApp.mainMenu = MainMenu.make(appName: Self.appName)
+        MainMenu.apply(model.shortcuts, to: NSApp.mainMenu)
+        model.shortcutsDidChange = { MainMenu.apply($0, to: NSApp.mainMenu) }
         registerCommands(model: model)
         let crashReporter = CrashReporter(directory: storage)
         crashReporter.registerCommands(on: model)

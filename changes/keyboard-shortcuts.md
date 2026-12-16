@@ -1,0 +1,1 @@
+- New: Settings › Keyboard Shortcuts. Give any command the keys you like, remove keys, or reset them. ⌘T shows each command's key.

@@ -1,0 +1,1 @@
+- New: ⇧⌘C copies the page address and shows "Link Copied".
