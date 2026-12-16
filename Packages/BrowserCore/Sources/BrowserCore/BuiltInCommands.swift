@@ -18,6 +18,7 @@ extension CommandID {
     public static let tabsDuplicate: CommandID = "tabs.duplicate"
     public static let tabsCloseOthers: CommandID = "tabs.closeOthers"
     public static let tabsCloseBelow: CommandID = "tabs.closeBelow"
+    public static let tabsRename: CommandID = "tabs.rename"
     // Tab keys
     public static let tabsRecentNext: CommandID = "tabs.recentNext"
     public static let tabsRecentPrevious: CommandID = "tabs.recentPrevious"
@@ -264,6 +265,12 @@ extension CommandCatalog {
         .init(.tabsCloseBelow, title: "Close Tabs Below", summary: "Closes the tabs below this one in the sidebar's list. ⌘Z brings them back.",
               keywords: ["close all below", "clean up"], arguments: [.init("id", required: false, summary: "The tab id. Default: the current tab.")],
               symbol: "arrow.down.to.line", availableToAgents: false, isDestructive: true),
+        .init(.tabsRename, title: "Rename Tab",
+              summary: "Gives a tab a name of its own, kept over the page's title. Without a title, edits the name in the sidebar; an empty one goes back to the page's title.",
+              keywords: ["name", "title", "label"],
+              arguments: [.init("id", required: false, summary: "The tab id. Default: the current tab."),
+                          .init("title", required: false, summary: "The new name. Empty: back to the page's title.")],
+              symbol: "pencil"),
         // Tab keys
         .init(.tabsRecentNext, title: "Previous Tab Used",
               summary: "Switches to the tab used before this one. Hold ⌃ and press Tab again to go further back; let go to switch.",

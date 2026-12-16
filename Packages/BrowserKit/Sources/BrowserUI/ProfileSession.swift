@@ -299,6 +299,12 @@ public final class ProfileSession {
 
     // MARK: Tabs
 
+    /// Gives a tab a name of its own; nil or blank gives it back its page's title.
+    func rename(_ id: Tab.ID, to name: String?) {
+        tabs.update(id) { $0.customTitle = TabMenu.tabName(name) }
+        scheduleSave()
+    }
+
     func open(_ url: URL, inNewTab: Bool) {
         if inNewTab || tabs.selectedID == nil {
             let id = tabs.open(Tab(url: url), after: tabs.selectedID)

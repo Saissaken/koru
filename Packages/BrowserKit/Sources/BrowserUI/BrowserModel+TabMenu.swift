@@ -26,6 +26,8 @@ extension BrowserModel {
             let below = TabMenu.below(id, in: listedTabs.map(\.id))
             guard !below.isEmpty else { throw CommandError.unavailable("No tabs are below this one.") }
             return closeTabs(below)
+        case .tabsRename:
+            return renameTab(id, to: invocation.string("title"))
         case .favoritesToggle:
             toggleFavorite(id)
         default:
@@ -33,6 +35,23 @@ extension BrowserModel {
         }
         return CommandResult()
     }
+
+    /// With a name, keeps it as the tab's title. Without one, edits the name in the sidebar's row,
+    /// showing the sidebar if it was hidden.
+    private func renameTab(_ id: Tab.ID, to name: String?) -> CommandResult {
+        guard let name else {
+            commandBar = nil
+            if !settings.isSidebarVisible { settings.isSidebarVisible = true }
+            renamingTabID = id
+            return CommandResult()
+        }
+        renamingTabID = nil
+        session.rename(id, to: name)
+        return CommandResult(tabs.tab(id)?.displayTitle ?? "")
+    }
+
+    /// Ends editing a tab's name without changing it (Escape).
+    func endRenamingTab() { renamingTabID = nil }
 
     /// Opens the tab's page again right below it and switches to the copy.
     private func duplicateTab(_ id: Tab.ID) throws -> CommandResult {

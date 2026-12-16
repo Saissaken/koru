@@ -36,4 +36,34 @@ import Testing
     @Test func blankTabsHaveNothingToDuplicate() {
         #expect(TabMenu.duplicate(of: Tab()) == nil)
     }
+
+    @Test func aNameWinsOverThePageTitle() {
+        var tab = Tab(url: URL(string: "https://example.com/a"), title: "Example")
+        tab.customTitle = "Taxes"
+        #expect(tab.displayTitle == "Taxes")
+        tab.title = "A newer page title"
+        #expect(tab.displayTitle == "Taxes")
+        tab.customTitle = nil
+        #expect(tab.displayTitle == "A newer page title")
+    }
+
+    @Test func tabNamesAreTrimmedToOneLine() {
+        #expect(TabMenu.tabName("  Taxes 2026 ") == "Taxes 2026")
+        #expect(TabMenu.tabName("Line one\nline two") == "Line one line two")
+        #expect(TabMenu.tabName(String(repeating: "a", count: 500))?.count == TabMenu.maxTabNameLength)
+    }
+
+    @Test func anEmptyNameGivesBackThePageTitle() {
+        #expect(TabMenu.tabName(nil) == nil)
+        #expect(TabMenu.tabName("") == nil)
+        #expect(TabMenu.tabName(" \n ") == nil)
+        #expect(Tab(title: "Example", customTitle: "  ").displayTitle == "Example")
+    }
+
+    @Test func tabsSavedBeforeNamesStillLoad() throws {
+        let json = #"{"id":"\#(UUID().uuidString)","title":"Old","lastActiveAt":0}"#
+        let tab = try JSONDecoder().decode(Tab.self, from: Data(json.utf8))
+        #expect(tab.customTitle == nil)
+        #expect(tab.displayTitle == "Old")
+    }
 }

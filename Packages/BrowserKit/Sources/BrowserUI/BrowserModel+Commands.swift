@@ -119,7 +119,7 @@ extension BrowserModel {
             let id = try tabID(invocation.string("id"))
             moveTab(id, to: try index(invocation, count: tabs.tabs.count))
             return try .json(tabInfos(of: session))
-        case .tabsCopyLink, .tabsDuplicate, .tabsCloseOthers, .tabsCloseBelow, .favoritesToggle:
+        case .tabsCopyLink, .tabsDuplicate, .tabsCloseOthers, .tabsCloseBelow, .tabsRename, .favoritesToggle:
             return try runTabMenu(invocation, from: source)
         // Page
         case .pageReload: try requirePage().reload()

@@ -87,6 +87,8 @@ public final class BrowserModel {
     @ObservationIgnored var toastTask: Task<Void, Never>?
     /// A feature's card over the page, like an on-device AI answer. Nil when none is showing.
     public internal(set) var featureCard: FeatureCard?
+    /// The tab whose name is being edited in the sidebar (Rename Tab). Nil when none is.
+    public internal(set) var renamingTabID: Tab.ID?
     /// What the toast's Undo button puts back. Nil when the toast has no Undo.
     @ObservationIgnored var toastUndo: UndoOnce?
     /// ⌃Tab while ⌃ is held: the recent tabs and the one picked. Nil when no switch is going on.
