@@ -20,6 +20,7 @@ Needs GH_TOKEN and GITHUB_REPOSITORY. DRY_RUN=1 only prints.
 """
 import json
 import os
+from datetime import datetime, timezone
 import subprocess
 import sys
 
@@ -86,6 +87,24 @@ def release_waiting():
             if any(job["name"] == "build" and job["status"] in ("queued", "waiting") for job in jobs) or not jobs:
                 return True
     return False
+
+
+HOLD_MINUTES = 20
+
+
+def hold_minutes(sha):
+    """How long this head has been testing, or None when it can't hold: a check already failed."""
+    runs = api(f"commits/{sha}/check-runs?per_page=100")["check_runs"]
+    latest = {}
+    for run in sorted(runs, key=lambda r: r["id"]):
+        latest[run["name"]] = run
+    if any(r["status"] == "completed" and r["conclusion"] not in OK | {"cancelled"} for r in latest.values()):
+        return None
+    started = [r["started_at"] for r in latest.values() if r.get("started_at")]
+    if not started:
+        return 0
+    first = datetime.fromisoformat(min(started).replace("Z", "+00:00"))
+    return (datetime.now(timezone.utc) - first).total_seconds() / 60
 
 
 def files_of(number):
@@ -221,7 +240,8 @@ def main():
     waiting = None
     # The oldest pull request whose CI is still running holds its files: a newer one that touches
     # them waits, so merging it can't force the older one to merge main and run CI again (PR 38
-    # was green five times and lost the race every time). The hold ends when its CI finishes.
+    # was green five times and lost the race every time). The hold ends when its CI finishes, when
+    # one of its checks fails, or after HOLD_MINUTES. Each run logs "HOLD #n m min" for the metrics.
     reserved, reserved_files = None, set()
     prs = api("pulls?state=open&sort=created&direction=asc&per_page=100")
     for pr in prs:
@@ -234,8 +254,12 @@ def main():
         current = state(pr)
         print(f"#{number} {pr['title']}: {current}")
         if current in ("running", "untested") and reserved is None:
-            reserved, reserved_files = number, files_of(number)
-            print(f"#{number} is the oldest one still testing: newer ones that share its files wait.")
+            # A red or stuck one never holds the queue: the hold ends when a check fails or after 20 min.
+            age = hold_minutes(pr["head"]["sha"])
+            if age is not None and age < HOLD_MINUTES:
+                reserved, reserved_files = number, files_of(number)
+                print(f"#{number} is the oldest one still testing ({age:.0f} min): newer ones that share its files wait.")
+                print(f"HOLD #{number} {age:.1f} min")
         if current == "green" and reserved is not None and files_of(number) & reserved_files:
             print(f"#{number} waits for #{reserved}, which is older and touches the same files.")
             continue
