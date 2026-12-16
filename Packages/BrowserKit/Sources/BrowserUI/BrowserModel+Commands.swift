@@ -275,6 +275,8 @@ extension BrowserModel {
         // Site permissions
         case .permissionsList, .permissionsSet, .permissionsReset:
             return try runPermissionCommand(invocation)
+        case .permissionsReviewRequest:
+            return try await reviewPermissionRequest()
         case .agentsShareSignIn, .agentsUnshareSignIn, .agentsSharedSignIns, .agentsSyncSignIns:
             return try await runSignInCommand(invocation)
         // App

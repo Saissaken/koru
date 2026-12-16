@@ -149,6 +149,7 @@ extension CommandID {
     public static let permissionsList: CommandID = "permissions.list"
     public static let permissionsSet: CommandID = "permissions.set"
     public static let permissionsReset: CommandID = "permissions.reset"
+    public static let permissionsReviewRequest: CommandID = "permissions.reviewRequest"
     // Web compatibility
     public static let userAgentStatus: CommandID = "userAgent.status"
     public static let userAgentSet: CommandID = "userAgent.set"
@@ -706,6 +707,10 @@ extension CommandCatalog {
               keywords: ["permissions", "forget", "clear", "camera", "microphone", "notifications"],
               arguments: [.init("site", required: false, summary: "A site like example.com. Default: the current page's site.")],
               symbol: "arrow.counterclockwise", availableToAgents: false, isDestructive: true),
+        .init(.permissionsReviewRequest, title: "Review Permission Request",
+              summary: "Asks you about the request waiting by the address: a site that wanted your location or to send notifications without a click.",
+              keywords: ["permissions", "notifications", "location", "quiet", "blocked", "allow"],
+              symbol: "bell.badge", availableToAgents: false),
         // Web compatibility
         .init(.userAgentStatus, title: "Browser Identity", summary: "Which browser Koru tells sites it is: the user agent for the current site, the default and each site's choice.",
               keywords: ["user agent", "safari", "chrome", "firefox", "compatibility"], symbol: "person.text.rectangle", showsInCommandBar: false),

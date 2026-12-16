@@ -37,6 +37,20 @@ extension BrowserModel {
         }
     }
 
+    /// The request waiting quietly in the tab on screen, for the icon by the address.
+    public var waitingPermissionRequest: PermissionRequest? {
+        tabs.selectedID.flatMap { session.quietRequests.waiting(in: $0)?.request }
+    }
+
+    /// `permissions.reviewRequest`: the prompt for the request behind the address icon.
+    func reviewPermissionRequest() async throws -> CommandResult {
+        guard let tab = tabs.selectedID, let entry = session.quietRequests.waiting(in: tab), let page = session.awakePage(tab) else {
+            throw CommandError.unavailable("No site is waiting for an answer in this tab.")
+        }
+        let allowed = await session.review(entry, in: page.webView)
+        return CommandResult(allowed ? "\(entry.request.site) is allowed." : "\(entry.request.site) isn't allowed.")
+    }
+
     /// ⌘T entries for `permissions.set` on the current site: "Allow Camera on example.com"…
     var permissionChoices: [CommandChoice] {
         guard let site = currentPermissionSite else { return [] }

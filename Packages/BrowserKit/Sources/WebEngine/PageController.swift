@@ -133,6 +133,7 @@ public final class PageController: NSObject {
         webView.underPageBackgroundColor = .windowBackgroundColor
         observeWebView()
         AgentFrameListener.shared.pages.setObject(self, forKey: webView)
+        UserInputTracker.start()
     }
 
     public func load(_ url: URL) {
@@ -1081,7 +1082,8 @@ extension PageController: WKUIDelegate {
             site: site,
             permissions: permissions,
             isVisible: webView.window?.isVisible == true,
-            isFromThirdPartyFrame: !frame.isMainFrame && SitePermissionStore.site(of: webView.url) != site
+            isFromThirdPartyFrame: !frame.isMainFrame && SitePermissionStore.site(of: webView.url) != site,
+            hasUserGesture: UserInputTracker.hadRecentInput(in: webView)
         )
     }
 
