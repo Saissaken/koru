@@ -62,16 +62,15 @@ jobs:
       BROWSER: ${{ matrix.browser }}
     steps:
       - uses: actions/checkout@v4
-      - name: Install the latest Koru build
+      # Koru from main, built like a stable release (whole-module optimization, the default of
+      # build-release.sh). Nightlies compile file by file, and the last stable can be weeks old.
+      - name: Build Koru from main like a stable release
         if: matrix.browser == 'koru'
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
-          TAG=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=30" \
-            --jq '[.[] | select(.draft | not) | select(any(.assets[]; .name == "Koru.zip"))][0].tag_name')
-          echo "Koru from release $TAG"
-          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern Koru.zip --dir "$RUNNER_TEMP"
-          ditto -x -k "$RUNNER_TEMP/Koru.zip" /Applications
+          HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1 brew install xcodegen
+          xcodegen generate
+          scripts/build-release.sh 0 arm64
+          ditto -x -k Koru.zip /Applications
           xattr -cr /Applications/Koru.app
       - name: Install the browser
         run: python3 -I scripts/browser-bench/bench.py install --browsers "$BROWSER"
