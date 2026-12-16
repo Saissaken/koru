@@ -8,7 +8,14 @@ on:
   schedule:
     - cron: '41 6 * * *'     # daily: new advisories and rules apply to unchanged code too
     - cron: '7 7 * * 1'      # Mondays: also CodeQL for Swift, which needs a macOS build
+  # The merge bot starts this on main after every batch; that run stays on Linux. CodeQL for
+  # Swift takes a macOS runner for about 20 minutes, so it runs only when asked for.
   workflow_dispatch:
+    inputs:
+      swift:
+        description: 'Also run CodeQL for Swift (macOS, about 20 minutes)'
+        type: boolean
+        default: false
 
 concurrency:
   group: security-${{ github.ref }}-${{ github.event_name }}
@@ -78,8 +85,8 @@ jobs:
 
   codeql-swift:
     name: CodeQL (Swift)
-    # A macOS build takes minutes, so weekly and on demand rather than on every push.
-    if: github.event.schedule == '7 7 * * 1' || github.event_name == 'workflow_dispatch'
+    # A macOS build takes minutes, so weekly and on demand (Run workflow › Swift) only.
+    if: github.event.schedule == '7 7 * * 1' || (github.event_name == 'workflow_dispatch' && inputs.swift)
     runs-on: macos-26
     timeout-minutes: 45
     permissions:
