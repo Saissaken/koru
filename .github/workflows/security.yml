@@ -87,14 +87,18 @@ jobs:
       security-events: write
     steps:
       - uses: actions/checkout@v4
+      # Before CodeQL's init: after it, every process runs under its x86 tracer, and Homebrew
+      # refuses to install under Rosetta in the ARM prefix.
+      - name: Generate the project
+        run: |
+          HOMEBREW_NO_AUTO_UPDATE=1 brew install xcodegen
+          xcodegen generate
       - uses: github/codeql-action/init@v4
         with:
           languages: swift
           build-mode: manual
       - name: Build
         run: |
-          brew install xcodegen
-          xcodegen generate
           xcodebuild build -project Koru.xcodeproj -scheme Koru -configuration Debug \
             -destination 'platform=macOS' -derivedDataPath build -skipPackagePluginValidation \
             CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO | tail -5
