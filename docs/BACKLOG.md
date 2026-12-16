@@ -44,8 +44,6 @@ together.
 
 ## Next
 
-1. **Agent profile sign-ins.** Copy chosen sites' sign-ins from your profile into the agent
-   profile, so agents can use them without seeing the rest.
 2. **ChatGPT.** Needs a remote MCP endpoint; maybe through a tunnel the user turns on.
 3. **Page tools in iframes and shadow DOM.** `page.find`, `page.click`, `page.type` and
    `page.scroll` reach only the main frame today.
@@ -86,6 +84,8 @@ together.
 - Downloads to the Downloads folder with a small panel (`downloads.show`, `downloads.list`,
   `downloads.start`, `downloads.open`, `downloads.reveal`, `downloads.cancel`, `downloads.clear`).
 - Sites that always open in a profile (`sites.setProfile`, `sites.clearProfile`, `sites.list`).
+- Agent profile sign-ins: chosen sites' cookies copied from your profile into the agent profile
+  (`agents.shareSignIn`, `agents.unshareSignIn`, `agents.sharedSignIns`, `agents.syncSignIns`).
 
 ## Not planned
 

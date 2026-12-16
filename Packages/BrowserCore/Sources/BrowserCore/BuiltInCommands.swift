@@ -70,6 +70,11 @@ extension CommandID {
     public static let agentsConnect: CommandID = "agents.connect"
     public static let agentsDisconnect: CommandID = "agents.disconnect"
     public static let agentsProfile: CommandID = "agents.profile"
+    // Agents: shared sign-ins
+    public static let agentsShareSignIn: CommandID = "agents.shareSignIn"
+    public static let agentsUnshareSignIn: CommandID = "agents.unshareSignIn"
+    public static let agentsSharedSignIns: CommandID = "agents.sharedSignIns"
+    public static let agentsSyncSignIns: CommandID = "agents.syncSignIns"
     // App
     public static let appWhatsNew: CommandID = "app.whatsNew"
     // Ad blocker
@@ -256,6 +261,24 @@ extension CommandCatalog {
         .init(.agentsProfile, title: "Agent Profile", summary: "Chooses the profile agents work in, so they never touch your tabs: a profile id or name, new for a new one, or active for the one on screen.",
               keywords: ["agent", "ai", "profile", "mcp", "separate"],
               arguments: [.init("profile", summary: "A profile id or name, new, or active.")], symbol: "sparkles", availableToAgents: false),
+        // Agents: shared sign-ins
+        .init(.agentsShareSignIn, title: "Share Sign-In with Agents",
+              summary: "Copies a site's sign-in (its cookies, subdomains too) from one of your profiles into the agent profile, so agents can use it. Default: the current site, from the active profile.",
+              keywords: ["agent", "ai", "share", "login", "sign in", "cookies", "session"],
+              arguments: [.init("site", required: false, summary: "A site like github.com. Default: the current page's site."),
+                          .init("profile", required: false, summary: "The profile id or name to copy from. Default: the active profile.")],
+              symbol: "person.badge.key", availableToAgents: false),
+        .init(.agentsUnshareSignIn, title: "Stop Sharing Sign-In with Agents",
+              summary: "Stops sharing a site's sign-in and deletes its cookies from the agent profile. Default: the current site.",
+              keywords: ["agent", "ai", "unshare", "login", "sign out", "cookies", "remove"],
+              arguments: [.init("site", required: false, summary: "A site like github.com. Default: the current page's site.")],
+              symbol: "person.badge.minus", availableToAgents: false),
+        .init(.agentsSharedSignIns, title: "List Shared Sign-Ins",
+              summary: "Lists the sites whose sign-ins agents may use, with the profile each comes from. Never includes cookie values.",
+              symbol: "person.2.badge.key", showsInCommandBar: false),
+        .init(.agentsSyncSignIns, title: "Sync Agent Sign-Ins",
+              summary: "Copies the shared sites' sign-ins into the agent profile again, so agents see the same sign-ins as you. Answers with counts only.",
+              keywords: ["agent", "ai", "update", "login", "cookies"], symbol: "arrow.triangle.2.circlepath"),
         // App
         .init(.appWhatsNew, title: "What's New", summary: "Shows what this version of Koru brings, and returns it as text.",
               keywords: ["release notes", "changelog", "version", "update"], symbol: "sparkles.rectangle.stack"),

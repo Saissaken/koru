@@ -136,6 +136,17 @@ Every feature is also a set of [commands](COMMANDS.md).
   gives agents a profile of their own: their tabs, cookies and sign-ins stay there, and yours
   stay out of reach. It keeps a ✦ in the profile switcher; **Follow** switches to it. Default:
   the active profile.
+- **Shared sign-ins.** Nothing is shared by default. Settings › Agents › **Sign-ins agents can
+  use** (or ⌘T **Share Sign-In with Agents** on the site, `agents.shareSignIn`) picks sites whose
+  cookies are copied from one of your profiles into the agents' profile, so agents are signed in
+  there and see nothing else. A site covers its subdomains (`github.com` covers `api.github.com`),
+  but not its parent domain: when a sign-in lives on the parent (Google's on `google.com`), share
+  that. The copy is refreshed when agents start working, when their profile changes and with
+  **Sync Now** (`agents.syncSignIns`); signing out in your profile signs them out at the next sync.
+  **Stop Sharing** (`agents.unshareSignIn`) deletes those cookies from the agents' profile. Only
+  you can share or stop sharing; no command returns cookie values. Only cookies are copied: local
+  storage and IndexedDB aren't, so a few sites that keep their sign-in there won't carry over.
+  The list lives in `SharedSignIns.json`; deleting a profile drops the sites shared from it.
 - Agents can find, click, type into and scroll page elements, and take screenshots, in their
   background tabs, without taking focus or moving your view.
 - Agents never see what a password field holds. A few sites that reject synthetic clicks may not
