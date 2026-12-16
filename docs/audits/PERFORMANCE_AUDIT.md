@@ -38,6 +38,7 @@ Status: **Fixed** (merged), **In PR** (open, named), **Planned** (next PRs), **O
 | P20 | Separate glass shapes with no `GlassEffectContainer`; behind-window material under an opaque page | GPU, energy | Low-med | Open |
 | P21 | Spinners animate in hidden tab rows; window-wide `mouseMoved` monitor | Energy | Low | Open |
 | P22 | Release binary not stripped (`xcodebuild build`, no post-processing) | Size | Low-med | Open |
+| P25 | Sleeping a tab lost its `sessionStorage` (Microsoft 365 signs out) and typed, unsent text | Hibernation | High (correctness) | In PR (hibernation keeps sign-ins) |
 
 ## Findings
 

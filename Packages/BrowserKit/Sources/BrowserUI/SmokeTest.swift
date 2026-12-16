@@ -789,12 +789,29 @@ enum SmokeTest {
 
         // Wake every tab first, so there is something to put to sleep.
         for tab in model.tabs.tabs { _ = model.page(for: tab.id) }
+        // The example tab keeps a sign-in in sessionStorage; the other one gets typed text later.
+        guard let other = model.tabs.tabs.first(where: { $0.id != example.id })?.id else { return try expect(false, "a second tab") }
+        model.select(other)
+        let examplePage = model.page(for: example.id)
+        try await waitUntil("the example page is ready") { !examplePage.state.isLoading }
+        _ = await examplePage.pageValue("sessionStorage.setItem('koru.signin', 'kept'); return true")
         let awake = model.awakePageCount
         await model.hibernateIdleTabs(now: Date().addingTimeInterval(24 * 3600))
         let after = model.awakePageCount
         try expect(after < awake && after >= 1, "idle tabs go to sleep, the visible one stays awake (\(awake) → \(after))")
-        model.selectAdjacent(1)
-        try await waitUntil("a sleeping tab wakes up when opened") { model.state(of: model.tabs.selectedID!)?.isLoading == false && model.state(of: model.tabs.selectedID!)?.url != nil }
+        try expect(!model.session.isAwake(example.id), "the example tab sleeps")
+        model.select(example.id)
+        try await waitUntil("a sleeping tab wakes up when opened") { model.state(of: example.id)?.isLoading == false && model.state(of: example.id)?.url != nil }
+        let kept = await model.page(for: example.id).pageValue("return sessionStorage.getItem('koru.signin')")
+        try expect(kept == "kept", "a woken tab keeps the sign-in it held in sessionStorage (\(kept ?? "nil"))")
+
+        // Typed, unsent text keeps a tab awake.
+        let otherPage = model.page(for: other)
+        try await waitUntil("the other tab is ready") { !otherPage.state.isLoading }
+        _ = await otherPage.pageValue("const f = document.createElement('textarea'); document.body.appendChild(f); f.value = 'draft'; return true")
+        await model.hibernateIdleTabs(now: Date().addingTimeInterval(24 * 3600))
+        try expect(model.session.isAwake(other), "a tab with typed, unsent text stays awake")
+        model.select(other)
 
         model.toggleFavoriteForSelectedTab()
         model.select(example.id)

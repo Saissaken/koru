@@ -488,7 +488,19 @@ public final class PageController: NSObject {
     /// Whether the page is doing something you'd notice if it went to sleep.
     public func isBusy() async -> Bool {
         if webView.cameraCaptureState == .active || webView.microphoneCaptureState == .active { return true }
-        return await webView.requestMediaPlaybackState() == .playing
+        if await webView.requestMediaPlaybackState() == .playing { return true }
+        return await hasUnsavedInput()
+    }
+
+    /// A field holds text you typed and haven't sent; sleeping would lose it.
+    public func hasUnsavedInput() async -> Bool {
+        let value = await pageValue(HibernationGuards.unsavedInputScript, in: .defaultClient)
+        return value == "1" || value == "true"
+    }
+
+    /// The main frame's `sessionStorage`, to give back when the tab wakes.
+    public func sessionStorageSnapshot() async -> SessionStorageSnapshot? {
+        await pageValue(SessionStorageSnapshot.readScript, in: .defaultClient).flatMap(SessionStorageSnapshot.parse)
     }
 
     /// Finds the largest declared icon, in an isolated world so the page can't interfere.

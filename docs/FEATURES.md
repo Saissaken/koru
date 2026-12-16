@@ -116,6 +116,11 @@ Koru runs on macOS 15.4 or later. Stable builds run on Apple silicon and Intel M
 - Tabs unused for 15 minutes (Settings › Performance, `settings.hibernation`) release their
   web view and reload when you come back. Tabs playing media or using the camera, microphone or
   screen are kept awake. Sleeping tabs look dimmed in the sidebar.
+- A tab with text you typed and haven't sent (a form field, a reply box) stays awake.
+- Sites that keep your sign-in in the tab itself (`sessionStorage`, like Microsoft 365) stay
+  signed in after a nap: the storage is kept in memory while the tab sleeps, never on disk, and
+  put back when the same site loads in that tab again (within 15 seconds of waking, only into
+  an empty storage). Closing the tab forgets it.
 - At most 30 tabs a profile stay awake: past that, the least recently used go to sleep first. When
   macOS reports low memory, tabs unused for a minute sleep right away; when it's critical, every
   tab not on screen does (still sparing ones playing media). Turning hibernation off turns all of

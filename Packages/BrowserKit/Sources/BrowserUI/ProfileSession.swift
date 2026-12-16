@@ -24,6 +24,8 @@ public final class ProfileSession {
     public private(set) var history: BrowsingHistory
 
     @ObservationIgnored private var pages: [Tab.ID: PageController] = [:]
+    /// Sleeping tabs' `sessionStorage`, in memory only, put back when they wake.
+    @ObservationIgnored private var sessionStorageSnapshots: [Tab.ID: SessionStorageSnapshot] = [:]
     @ObservationIgnored private var recentlyClosed: [ClosedTab] = []
     @ObservationIgnored let dataStore: WKWebsiteDataStore
     /// Shared by every page of the profile, so features apply to all of them.
@@ -114,6 +116,10 @@ public final class ProfileSession {
         let page = PageController(configuration: WebEngine.makeConfiguration(dataStore: dataStore, userContentController: userContentController, forAgents: forAgents))
         adopt(page, for: id)
         let url = tabs.tab(id)?.url
+        if let snapshot = sessionStorageSnapshots.removeValue(forKey: id) {
+            let expiry = Date().addingTimeInterval(SessionStorageSnapshot.restoreWindow)
+            userContentController.addUserScript(WKUserScript(source: snapshot.restoreScript(expiresAt: expiry), injectionTime: .atDocumentStart, forMainFrameOnly: true, in: .defaultClient))
+        }
         if let saved = tabHistories.state(for: id) {
             page.restore(saved, fallback: url)
         } else if let url {
@@ -259,6 +265,7 @@ public final class ProfileSession {
         guard let closed = tabs.closeRemembering(id) else { return false }
         library.unbind(id)
         discardPage(id)
+        sessionStorageSnapshots[id] = nil
         recentlyClosed.append(closed)
         if recentlyClosed.count > 25 { recentlyClosed.removeFirst() }
         scheduleSave()
@@ -334,7 +341,14 @@ public final class ProfileSession {
             let sleepers = Hibernation.tabsToHibernate(in: tabs, awake: Set(pages.keys), protected: busy, after: minutes, keepSelected: keepSelected, pressure: pressure, now: now)
             let unasked = sleepers.filter { !asked.contains($0) }
             if unasked.isEmpty {
-                for id in sleepers { discardPage(id) }
+                for id in sleepers {
+                    // Sign-ins some sites keep in the tab itself come back when it wakes.
+                    let snapshot = await pages[id]?.sessionStorageSnapshot()
+                    // The tab may have come on screen while its storage was read.
+                    if keepSelected && tabs.visibleIDs.contains(id) { continue }
+                    if let snapshot { sessionStorageSnapshots[id] = snapshot }
+                    discardPage(id)
+                }
                 return
             }
             for id in unasked {
@@ -451,7 +465,10 @@ public final class ProfileSession {
     /// Scripts features installed, not counting Koru's own notifications and console scripts or the one agents' page tools use.
     var installedScriptCount: Int {
         let own: Set<String> = [NotificationBridge.userScript.source, ConsoleBridge.userScript.source]
-        return userContentController.userScripts.filter { !own.contains($0.source) && !PageController.isAgentScript($0) && !PageController.isPageSignalScript($0) }.count
+        return userContentController.userScripts.filter {
+            !own.contains($0.source) && !PageController.isAgentScript($0) && !PageController.isPageSignalScript($0)
+                && !$0.source.contains(SessionStorageSnapshot.restoreMarker)
+        }.count
     }
 
     /// Releases every page. Used before the profile's data is deleted.
