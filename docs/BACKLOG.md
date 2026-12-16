@@ -176,7 +176,7 @@ together.
 19. **Containers.** A tab can have its own sign-ins inside a profile, so two accounts on the same
     site live side by side without a second profile (`tabs.openInContainer`, `containers.list`).
 20. **Select several tabs.** ⌘-click and ⇧-click in the sidebar, then close, move to a folder or
-    move to another profile together (`tabs.select`, `tabs.closeSelected`, `tabs.moveSelected`).
+    move to another profile together (`tabs.select`, `tabs.closeSelected`, `tabs.moveSelected`). Done.
 21. **Hide an element.** Pick a banner, popup or box on a page and it stays hidden on that site;
     undo from the lock (`page.hideElement`, `site.hiddenElements`, `site.unhideAll`).
 22. **JavaScript per site.** Turn JavaScript off for one site from the lock or ⌘T

@@ -1,0 +1,1 @@
+- New: Select several tabs. ⌘-click or ⇧-click them in the sidebar, then close them or move them to a folder or another profile together.

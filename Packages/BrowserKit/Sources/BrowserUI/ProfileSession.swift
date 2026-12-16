@@ -18,6 +18,8 @@ public final class ProfileSession {
         didSet { onPagesChange?() }
     }
     public private(set) var pageStates: [Tab.ID: PageState] = [:]
+    /// Sidebar tabs picked with ⌘-click or ⇧-click, to close or move together. Empty most of the time.
+    public internal(set) var tabSelection = TabSelection()
     public private(set) var library: ProfileLibrary {
         didSet { if library != oldValue, !isEphemeral { try? libraryStore.save(library) } }
     }
