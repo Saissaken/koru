@@ -26,22 +26,22 @@ import Testing
 
     @Test func renameMovesTabsAndNestedFolders() {
         var list = TabList(tabs: [Tab(folder: "Work"), Tab(folder: "Work / Docs"), Tab(folder: "Workshop")])
-        #expect(list.renameFolder("Work", to: "Job"))
+        #expect(list.renameFolder("Work", to: "Job") == true)
         #expect(list.tabs.map(\.folder) == ["Job", "Job / Docs", "Workshop"])
-        #expect(!list.renameFolder("Job", to: "Workshop"))
-        #expect(!list.renameFolder("Job", to: "  "))
-        #expect(!list.renameFolder("Nope", to: "Other"))
+        #expect(list.renameFolder("Job", to: "Workshop") == false)
+        #expect(list.renameFolder("Job", to: "  ") == false)
+        #expect(list.renameFolder("Nope", to: "Other") == false)
     }
 
     @Test func deleteKeepsTabsOneLevelUp() {
         var list = TabList(tabs: [Tab(folder: "Work"), Tab(folder: "Work / Docs"), Tab(folder: "Work / Docs / Old"), Tab()])
-        #expect(list.deleteFolder("Work / Docs"))
+        #expect(list.deleteFolder("Work / Docs") == true)
         #expect(list.tabs.map(\.folder) == ["Work", "Work", "Work / Old", nil])
-        #expect(list.deleteFolder("Work"))
+        #expect(list.deleteFolder("Work") == true)
         #expect(list.tabs.map(\.folder) == [nil, nil, "Old", nil])
         #expect(list.allFolders.map(\.name) == ["Old"])
         #expect(list.tabs.count == 4)
-        #expect(!list.deleteFolder("Work"))
+        #expect(list.deleteFolder("Work") == false)
     }
 
     @Test func collapseToggles() {
@@ -136,7 +136,7 @@ import Testing
 
     @Test func renameRefusesANameANestedFolderWouldTake() {
         var list = TabList(tabs: [Tab(folder: "A"), Tab(folder: "A / X"), Tab(folder: "B / X")])
-        #expect(!list.renameFolder("A", to: "B"))
+        #expect(list.renameFolder("A", to: "B") == false)
         #expect(list.tabs.map(\.folder) == ["A", "A / X", "B / X"])
     }
 
