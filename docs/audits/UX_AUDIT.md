@@ -25,7 +25,7 @@ Screenshots of every main screen, in Light and Dark, come from CI: see
 | UX-07 | **The command bar is wider than the smallest window** (620 pt fixed, window minimum 520). | `CommandBarView.swift:67` | `maxWidth: 620` with 24 pt side margins. | PR (this) |
 | UX-08 | **The app can't be translated yet.** No String Catalog in the repo, no `defaultLocalization`, `String(localized:)` looks in a bundle with no catalog; command titles are runtime keys Xcode never extracts. | `BrowserKit/Package.swift`, `MainMenu.swift`, `CommandBarView.swift`, `BuiltInCommands.swift` | Catalog per UI target with `bundle: .module`; a test that every command title and summary has a key. | Open |
 | UX-09 | **No Find on Page for people** (⌘F, ⌘G). The only `page.find` is for agents and has the same title. | `BuiltInCommands.swift` | Find bar on `WKWebView.find`. | Elsewhere (#36) |
-| UX-10 | **Error pages are dead ends.** One button, Try Again, which can never fix a certificate error. No Go Back, Show Certificate, Clear Site Data or "search for this". | `WebEngine/ErrorPage.swift` | A secondary action per failure, each a command. | Open |
+| UX-10 | **Error pages are dead ends.** One button, Try Again, which can never fix a certificate error. No Go Back, Show Certificate, Clear Site Data or "search for this". | `BrowserCore/ErrorPage.swift`, `WebEngine/PageController.swift` | A secondary action per failure, each a command. | Open |
 
 ## P1: a power user notices in the first day
 

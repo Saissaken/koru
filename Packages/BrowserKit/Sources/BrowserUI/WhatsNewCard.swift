@@ -18,11 +18,15 @@ struct WhatsNewCard: View {
                     .font(.system(size: 12, weight: .semibold))
                 Spacer()
                 Button { model.dismissWhatsNew() } label: {
-                    Image(systemName: "xmark").font(.system(size: 10, weight: .bold))
+                    Image(systemName: "xmark")
+                        .font(.system(size: 10, weight: .bold))
+                        .frame(width: 24, height: 24)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .foregroundStyle(.secondary)
                 .help("Close")
+                .accessibilityLabel("Close What's New")
             }
             ForEach(Array(items.enumerated()), id: \.offset) { _, item in
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
