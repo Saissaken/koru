@@ -142,15 +142,15 @@ enum SmokeTest {
         // Over the socket, as the koru helper does.
         let client = model.allowAgent(named: "Smoke")
         server.start()
-        try await Task.sleep(for: .milliseconds(300))
+        try await waitUntil("the agent server listens on 127.0.0.1", timeout: .seconds(5)) { server.isReady }
         let refused = try await SocketClient.exchange([#"{"token":"wrong"}"#])
-        try expect(refused.first?.contains(#""ok":false"#) == true, "a wrong token is refused")
+        try expect(refused.first?.contains(#""ok":false"#) == true, "a wrong token is refused (\(refused))")
         let lines = try await SocketClient.exchange([
             #"{"token":"\#(client.token)"}"#,
             #"{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18"}}"#,
             #"{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"tabs_list","arguments":{}}}"#,
         ])
-        try expect(lines.count == 3 && lines[0].contains(#""ok":true"#), "the right token is accepted")
+        try expect(lines.count == 3 && lines[0].contains(#""ok":true"#), "the right token is accepted (\(lines.prefix(1)))")
         try expect(lines[2].contains("example.org") && lines[2].contains(#"\"isAgentTab\" : true"#), "MCP tools/call works over the socket")
         model.revokeAgent(client.id)
         server.stop()

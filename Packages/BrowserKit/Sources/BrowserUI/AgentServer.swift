@@ -21,6 +21,8 @@ final class AgentServer {
     }
 
     var isListening: Bool { listener != nil }
+    /// True once the socket is bound and accepting connections.
+    private(set) var isReady = false
 
     /// Starts or stops listening to match whether any app is allowed.
     func update() {
@@ -38,7 +40,13 @@ final class AgentServer {
                 Task { @MainActor in self?.accept(connection) }
             }
             listener.stateUpdateHandler = { [weak self] state in
-                if case .failed = state { Task { @MainActor in self?.stop() } }
+                Task { @MainActor in
+                    switch state {
+                    case .ready: self?.isReady = true
+                    case .failed: self?.stop()
+                    default: break
+                    }
+                }
             }
             listener.start(queue: queue)
             self.listener = listener
@@ -50,6 +58,7 @@ final class AgentServer {
     func stop() {
         listener?.cancel()
         listener = nil
+        isReady = false
         for connection in connections.values { connection.close() }
         connections.removeAll()
     }
@@ -127,8 +136,8 @@ final class AgentServer {
     }
 
     private func refuse(_ connection: AgentConnection, _ message: String) {
-        connection.send(reply(AgentBridge.Reply(ok: false, error: message)))
-        connection.close()
+        // Close only once the answer is out; cancelling right away would drop it.
+        connection.send(reply(AgentBridge.Reply(ok: false, error: message)), thenClose: true)
     }
 
     private func reply(_ value: AgentBridge.Reply) -> Data {
@@ -182,10 +191,13 @@ final class AgentConnection {
         if buffer.count > AgentBridge.maxLineLength { close() }
     }
 
-    func send(_ data: Data) {
+    func send(_ data: Data, thenClose: Bool = false) {
         var line = data
         line.append(UInt8(ascii: "\n"))
-        connection.send(content: line, completion: .contentProcessed { _ in })
+        connection.send(content: line, completion: .contentProcessed { [weak self] _ in
+            guard thenClose else { return }
+            Task { @MainActor in self?.close() }
+        })
     }
 
     func close() {
