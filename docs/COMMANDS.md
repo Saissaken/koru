@@ -276,6 +276,10 @@ koru shortcuts.reset                                                 # every com
 | `page.zoomIn` | | Zoom in |
 | `page.zoomOut` | | Zoom out |
 | `page.actualSize` | | Resets zoom |
+| `page.history` | `id?` | A tab's earlier and later pages as JSON, nearest first, with their offsets |
+| `page.goToHistory` | `offset` | Jumps several pages back (negative) or forward; hold or right-click Back and Forward for the list |
+| `media.playPause` | | Pauses or resumes the tab that played sound last, like the media keys (you only) |
+| `media.showPlaying` | | Switches to the tab that played sound last (you only) |
 | `favorites.toggle` | | Adds or removes the current site |
 | `favorites.list` | | Favorites as JSON (agents) |
 | `favorites.open` | `id` | Opens a favorite |
@@ -307,6 +311,7 @@ koru shortcuts.reset                                                 # every com
 | `settings.confirmQuit` | `enabled?` | Whether ⌘Q asks before quitting; toggles without `enabled` |
 | `settings.swipeNavigation` | `enabled?` | Whether a two-finger swipe goes back and forward; toggles without `enabled` |
 | `settings.httpsUpgrade` | `enabled?` | Tries `http://` addresses over HTTPS first, falling back to HTTP (you only) |
+| `onboarding.show` | | Shows the welcome tour again (people only) |
 | `features.list` | | Optional features and their state (agents) |
 | `features.toggle` | `feature`, `enabled?` | Turns a feature on or off |
 | `updates.check` | | Checks for updates |

@@ -24,9 +24,12 @@ struct FavoritesGrid: View {
                         model.moveFavorite(id, to: index)
                     }
                     .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(FavoritesDrop.space)) } action: { drop?.tiles[favorite.id] = $0 }
+                    .transition(.tile)
                 }
             }
             .coordinateSpace(.named("favorites"))
+            .motion(Motion.standard, value: order)
+            .glassContainer(spacing: 6)
         }
     }
 }

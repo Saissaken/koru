@@ -1,0 +1,76 @@
+import BrowserCore
+import Foundation
+import WebEngine
+
+/// Sound, and Back and Forward history.
+///
+/// Media keys and Control Center's Now Playing are WebKit's own: it hands them to the media that
+/// started playing last, in any tab. Koru keeps the same tab in `mediaFocus`, so ⌘T "Play or Pause
+/// Media" and "Go to Tab Playing Sound" act on the tab you hear, not the one in front.
+extension BrowserModel {
+    func watchMedia(of session: ProfileSession) {
+        session.onSoundChange = { [weak self] tab, playing in
+            guard let self, !agent.tabs.contains(tab) else { return }
+            mediaFocus.update(tab, isPlaying: playing)
+        }
+    }
+
+    /// The tab media controls act on, while it's still open and awake.
+    private func mediaTarget() -> (session: ProfileSession, tab: Tab.ID, page: PageController)? {
+        let sessions = liveSessions
+        mediaFocus.keep(only: Set(sessions.flatMap { $0.tabs.tabs.map(\.id) }))
+        guard let tab = mediaFocus.target else { return nil }
+        for session in sessions {
+            if let page = session.awakePage(tab) { return (session, tab, page) }
+        }
+        mediaFocus.forget(tab)
+        return nil
+    }
+
+    func runMedia(_ invocation: CommandInvocation) async throws -> CommandResult {
+        guard let target = mediaTarget() else { throw CommandError.unavailable("No tab has played sound yet.") }
+        switch invocation.id {
+        case .mediaPlayPause:
+            let playing = await target.page.playOrPauseMedia()
+            return CommandResult(playing ? String(localized: "Playing.") : String(localized: "Paused."))
+        case .mediaShowPlaying:
+            if target.session !== privateSession, target.session.profileID != profiles.activeID { switchProfile(to: target.session.profileID) }
+            select(target.tab)
+            return CommandResult()
+        default:
+            throw CommandError.unavailable("\(invocation.id) isn't a media command.")
+        }
+    }
+
+    // MARK: Back and forward history
+
+    /// The selected tab's earlier and later pages, for the menu on Back and Forward.
+    public var selectedHistory: (back: [BackForwardItem], forward: [BackForwardItem]) {
+        selectedPage?.historyEntries ?? ([], [])
+    }
+
+    /// ⌘T entries for `page.goToHistory`: every earlier and later page of the current tab.
+    var historyChoices: [CommandChoice] {
+        let (back, forward) = selectedHistory
+        return (back + forward).map { entry in
+            let title = entry.offset < 0 ? String(localized: "Back to \(entry.title)") : String(localized: "Forward to \(entry.title)")
+            return CommandChoice(.integer(entry.offset), title: title, keywords: [entry.url.host() ?? ""])
+        }
+    }
+
+    func runHistory(_ invocation: CommandInvocation, on page: PageController) throws -> CommandResult {
+        if invocation.id == .pageHistory {
+            let (back, forward) = page.historyEntries
+            return try .json(TabHistoryInfo(back: back, forward: forward))
+        }
+        let offset = invocation.integer("offset") ?? 0
+        guard page.go(by: offset) else { throw CommandError.invalidValue("offset", String(offset)) }
+        return CommandResult()
+    }
+}
+
+/// `page.history`'s answer.
+struct TabHistoryInfo: Encodable {
+    var back: [BackForwardItem]
+    var forward: [BackForwardItem]
+}
