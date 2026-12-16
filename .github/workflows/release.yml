@@ -166,6 +166,9 @@ jobs:
     needs: build
     if: ${{ !inputs.promote }}
     uses: ./.github/workflows/sign.yml
+    # A called workflow gets no secrets unless the caller passes them; sign.yml reads only the
+    # signing key, from its `release` environment.
+    secrets: inherit
     with:
       artifact: koru-${{ github.run_number }}
 
@@ -328,6 +331,9 @@ jobs:
     needs: promote-build
     if: ${{ inputs.promote }}
     uses: ./.github/workflows/sign.yml
+    # A called workflow gets no secrets unless the caller passes them; sign.yml reads only the
+    # signing key, from its `release` environment.
+    secrets: inherit
     with:
       artifact: koru-${{ inputs.promote }}-stable
 
