@@ -175,6 +175,8 @@ background too.
 | `settings.open` | `pane?` | Opens Settings, optionally at `general`, `appearance`, `profiles`, `performance`, `features`, `agents` or `updates` |
 | `settings.searchEngine` | `engine` | `google` or `duckduckgo` |
 | `settings.hibernation` | `minutes` | Minutes before tabs sleep: 0, 5, 15, 30, 60 |
+| `settings.confirmQuit` | `enabled?` | Whether ⌘Q asks before quitting; toggles without `enabled` |
+| `settings.swipeNavigation` | `enabled?` | Whether a two-finger swipe goes back and forward; toggles without `enabled` |
 | `features.list` | | Optional features and their state (agents) |
 | `features.toggle` | `feature`, `enabled?` | Turns a feature on or off |
 | `updates.check` | | Checks for updates |
