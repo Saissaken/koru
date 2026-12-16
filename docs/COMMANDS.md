@@ -108,6 +108,19 @@ app as `KORU_TOKEN`. Revoke one in Settings › Agents, or all with `agents.disc
 - Events are synthetic (`isTrusted` is false), so a few sites ignore them. Main frame only for now:
   no iframes or shadow DOM.
 
+### Acting on pages
+
+- `page.find` lists the elements an agent can act on, each with a short-lived `ref` like `e12`.
+  Without `text` or `selector` it lists the clickable and editable elements on screen.
+- Refs live in Koru's own isolated script world: the page can't read or fake them. They are
+  lost when the tab navigates; run `page.find` again.
+- `page.click`, `page.type` and `page.scroll` take a `ref`, a CSS `selector` or text. They work in
+  background tabs and never move your selection or take focus. A password field's value is never read.
+- `page.screenshot` returns a JPEG up to 1280 points wide: an image over MCP, a file in the current
+  folder from `koru`.
+- Events are synthetic (`isTrusted` is false), so a few sites ignore them. Main frame only for now:
+  no iframes or shadow DOM.
+
 ## Command line
 
 `koru` lives at `Koru.app/Contents/Helpers/koru`. Its source is
