@@ -11,10 +11,12 @@ struct AgentStatusBar: View {
 
     var body: some View {
         let date = max(now, model.agent.lastCommandAt ?? now)
+        let shown = model.agent.isPaused || model.agent.isWorking(now: date) || model.agent.isFollowing
         ZStack {
             Color.clear.frame(width: 0, height: 0)
             line(model.agent, now: date)
         }
+        .motion(Motion.standard, value: shown)
         .task(id: model.agent.lastCommandAt) {
             now = Date()
             guard let last = model.agent.lastCommandAt else { return }
@@ -42,7 +44,7 @@ struct AgentStatusBar: View {
                 } else {
                     Button(agent.isFollowing ? String(localized: "Unfollow") : String(localized: "Follow")) { model.toggleFollowAgent() }
                         .help("Show what the agent does, live. With several agents, the one that acted last")
-                    Button("Stop") { model.stopAgents() }
+                    Button("Pause") { model.stopAgents() }
                         .help("Pause the agent until you resume it")
                 }
             }
@@ -50,8 +52,9 @@ struct AgentStatusBar: View {
             .font(.system(size: 12))
             .padding(.horizontal, 8)
             .frame(height: 28)
-            .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(.primary.opacity(0.06)))
-            .transition(.opacity)
+            // The same surface as Restart to Update, which can sit right below it.
+            .controlGlass(in: RoundedRectangle(cornerRadius: CornerRadius.row, style: .continuous), fallback: .primary.opacity(0.06))
+            .transition(.card(from: .bottom))
         }
     }
 
