@@ -53,6 +53,8 @@ Every feature is also a set of [commands](COMMANDS.md).
 - In the sidebar, the address pill, favorite tiles, the active profile and Restart to Update sit
   on interactive glass; the open favorite is tinted with the accent color. What's New is a glass
   card.
+- The app icon is an Icon Composer file (`App/AppIcon.icon`): a fern frond unfolding, which
+  macOS renders in Liquid Glass with dark, clear and tinted versions. See [BRAND.md](BRAND.md).
 
 ## Command bar
 
@@ -172,6 +174,8 @@ Every feature is also a set of [commands](COMMANDS.md).
 - Claude, Claude Code and Codex connect from Settings › Agents or ⌘T **Connect …**, and then
   can run every command an agent may run: open, read and close tabs, go back, list favorites…
 - Agents work in their own background tabs, marked ✦. Your tab never changes under you.
+  Those tabs, and the popups they open, run at full speed while off screen; your own background
+  tabs stay throttled by WebKit to save battery.
 - **Follow** shows what the agent does, live. **Stop** pauses it until you resume.
 - **Agent profile.** Settings › Agents › **Agents work in** (or ⌘T **New Profile for Agents**)
   gives agents a profile of their own: their tabs, cookies and sign-ins stay there, and yours
@@ -294,3 +298,12 @@ Every feature is also a set of [commands](COMMANDS.md).
 
 - App Sandbox and hardened runtime. No telemetry, no account, no server of our own.
 - Pages can't open windows without a click; non-web content isn't displayed.
+
+## Crash reports
+
+- macOS delivers crash and hang diagnostics through MetricKit, usually the day after. Koru keeps
+  the last 20 in its own container, with versions, the kind of failure and the call stack only:
+  no addresses, titles, page content, file paths or profile names.
+- ⌘T **Show Crash Reports** (`diagnostics.list`) lists them. **Report a Crash**
+  (`diagnostics.share`) opens a new GitHub issue filled in with one report, for you to read and
+  submit; nothing is sent by itself. **Delete Crash Reports** (`diagnostics.clear`).
