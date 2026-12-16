@@ -11,6 +11,8 @@ extension CommandID {
     public static let tabsNext: CommandID = "tabs.next"
     public static let tabsPrevious: CommandID = "tabs.previous"
     public static let tabsCopyLink: CommandID = "tabs.copyLink"
+    public static let tabsEditAddress: CommandID = "tabs.editAddress"
+    public static let tabsSelectPosition: CommandID = "tabs.selectPosition"
     // Page
     public static let pageReload: CommandID = "page.reload"
     public static let pageBack: CommandID = "page.back"
@@ -39,6 +41,7 @@ extension CommandID {
     public static let profilesNew: CommandID = "profiles.new"
     public static let profilesExport: CommandID = "profiles.export"
     public static let profilesImport: CommandID = "profiles.import"
+    public static let profilesSwitchPosition: CommandID = "profiles.switchPosition"
     // Sites that always open in a profile
     public static let sitesSetProfile: CommandID = "sites.setProfile"
     public static let sitesClearProfile: CommandID = "sites.clearProfile"
@@ -87,6 +90,12 @@ extension CommandID {
     public static let downloadsReveal: CommandID = "downloads.reveal"
     public static let downloadsCancel: CommandID = "downloads.cancel"
     public static let downloadsClear: CommandID = "downloads.clear"
+    // Keyboard shortcuts
+    public static let shortcutsShow: CommandID = "shortcuts.show"
+    public static let shortcutsList: CommandID = "shortcuts.list"
+    public static let shortcutsSet: CommandID = "shortcuts.set"
+    public static let shortcutsRemove: CommandID = "shortcuts.remove"
+    public static let shortcutsReset: CommandID = "shortcuts.reset"
     // Help
     public static let commandsList: CommandID = "commands.list"
 }
@@ -113,6 +122,11 @@ extension CommandCatalog {
         .init(.tabsNext, title: "Next Tab", summary: "Switches to the tab below.", symbol: "chevron.down", availableToAgents: false),
         .init(.tabsPrevious, title: "Previous Tab", summary: "Switches to the tab above.", symbol: "chevron.up", availableToAgents: false),
         .init(.tabsCopyLink, title: "Copy Link", summary: "Copies the current page's address.", keywords: ["url", "share"], symbol: "link"),
+        .init(.tabsEditAddress, title: "Edit Address", summary: "Opens the command bar with the current tab's address, to change it.",
+              keywords: ["location", "url", "address bar"], symbol: "character.cursor.ibeam", availableToAgents: false),
+        .init(.tabsSelectPosition, title: "Switch to Tab by Position", summary: "Switches to the tab at a position in the sidebar, from 1; 9 is the last tab.",
+              arguments: [.init("position", .integer, summary: "1 to 9. 9 is the last tab.")], symbol: "number",
+              showsInCommandBar: false, availableToAgents: false),
         // Page
         .init(.pageReload, title: "Reload Page", summary: "Reloads the current page.", keywords: ["refresh"], symbol: "arrow.clockwise"),
         .init(.pageBack, title: "Back", summary: "Goes back in the current tab.", symbol: "chevron.left"),
@@ -161,6 +175,9 @@ extension CommandCatalog {
               keywords: ["backup", "save"], symbol: "square.and.arrow.up", availableToAgents: false),
         .init(.profilesImport, title: "Import Profile…", summary: "Adds a profile from a backup file.", keywords: ["backup", "restore"],
               symbol: "square.and.arrow.down", availableToAgents: false),
+        .init(.profilesSwitchPosition, title: "Switch to Profile by Position", summary: "Switches to the profile at a position in the list, from 1.",
+              arguments: [.init("position", .integer, summary: "1 to 9.")], symbol: "number",
+              showsInCommandBar: false, availableToAgents: false),
         // Sites that always open in a profile
         .init(.sitesSetProfile, title: "Always Open Site in Profile",
               summary: "Makes a site, and its subdomains, always open in a profile, from links, typed addresses and other apps. Default: the current site.",
@@ -177,7 +194,7 @@ extension CommandCatalog {
               symbol: "list.bullet.indent", showsInCommandBar: false),
         // Settings
         .init(.settingsOpen, title: "Settings", summary: "Opens Settings, optionally at one pane.", keywords: ["preferences", "options"],
-              arguments: [.init("pane", required: false, summary: "general, appearance, profiles, performance, features, agents or updates.")],
+              arguments: [.init("pane", required: false, summary: "general, appearance, shortcuts, profiles, performance, features, agents or updates.")],
               symbol: "gearshape", availableToAgents: false),
         .init(.settingsSearchEngine, title: "Search With", summary: "Chooses the search engine.", keywords: ["search engine", "google", "duckduckgo"],
               arguments: [.init("engine", summary: "google or duckduckgo.")], symbol: "magnifyingglass", availableToAgents: false),
@@ -293,6 +310,27 @@ extension CommandCatalog {
               arguments: [.init("id", summary: "The download id from downloads.list.")], symbol: "xmark.circle"),
         .init(.downloadsClear, title: "Clear Downloads", summary: "Removes finished, failed and cancelled downloads from the list. Files stay.",
               keywords: ["downloads", "remove", "empty"], symbol: "trash"),
+        // Keyboard shortcuts
+        .init(.shortcutsShow, title: "Keyboard Shortcuts", summary: "Opens Settings at Keyboard Shortcuts, where every command's keys can be changed.",
+              keywords: ["hotkeys", "keys", "keyboard", "bindings", "customize"], symbol: "keyboard", availableToAgents: false),
+        .init(.shortcutsList, title: "List Shortcuts", summary: "Lists every keyboard shortcut: the command it runs, its arguments, its keys and whether the user changed them.",
+              symbol: "keyboard", showsInCommandBar: false),
+        .init(.shortcutsSet, title: "Add Shortcut", summary: "Adds a key to a command, like cmd+shift+k. Fails if another command uses it, unless takeOver is true.",
+              arguments: [.init("command", summary: "The command id, like tabs.new."),
+                          .init("key", summary: "The key, like cmd+shift+k, ctrl+tab or f5. Modifiers: cmd, ctrl, opt, shift."),
+                          .init("arguments", required: false, summary: #"The command's arguments as a JSON object, like {"profile":"Work"}. Default: none."#),
+                          .init("takeOver", .boolean, required: false, summary: "Move the key here if another command uses it. Default false.")],
+              symbol: "keyboard.badge.ellipsis", showsInCommandBar: false),
+        .init(.shortcutsRemove, title: "Remove Shortcut", summary: "Removes a key from a command, or all its keys.",
+              arguments: [.init("command", summary: "The command id, like tabs.new."),
+                          .init("key", required: false, summary: "The key to remove. Default: all of the command's keys."),
+                          .init("arguments", required: false, summary: "The command's arguments as a JSON object. Default: none.")],
+              symbol: "keyboard.badge.ellipsis", showsInCommandBar: false),
+        .init(.shortcutsReset, title: "Reset Keyboard Shortcuts", summary: "Gives one command, or every command, Koru's default keys again.",
+              keywords: ["hotkeys", "keys", "defaults", "restore"],
+              arguments: [.init("command", required: false, summary: "The command id. Default: every command."),
+                          .init("arguments", required: false, summary: "The command's arguments as a JSON object. Default: none.")],
+              symbol: "arrow.counterclockwise"),
         // Help
         .init(.commandsList,
  title: "List Commands", summary: "Lists every command with its arguments.", symbol: "command",
