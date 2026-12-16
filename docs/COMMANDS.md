@@ -346,6 +346,7 @@ the docs test read both.
 | `settings.confirmQuit` | `enabled?` | Whether ⌘Q asks before quitting; toggles without `enabled` |
 | `settings.swipeNavigation` | `enabled?` | Whether a two-finger swipe goes back and forward; toggles without `enabled` |
 | `settings.httpsUpgrade` | `enabled?` | Tries `http://` addresses over HTTPS first, asking before HTTP (you only) |
+| `settings.handoff` | `enabled?` | Whether the current tab shows up on your iPhone and iPad; never for private windows; toggles without `enabled` (you only) |
 | `onboarding.show` | | Shows the welcome tour again (people only) |
 | `features.list` | | Optional features and their state (agents) |
 | `features.toggle` | `feature`, `enabled?` | Turns a feature on or off |

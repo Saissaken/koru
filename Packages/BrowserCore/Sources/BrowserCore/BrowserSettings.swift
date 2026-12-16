@@ -43,6 +43,8 @@ public struct BrowserSettings: Codable, Sendable, Equatable {
     public var asksWhereToSave: Bool = false
     /// `http://` addresses are tried over HTTPS first. See `HTTPSUpgrade`.
     public var upgradesToHTTPS: Bool = true
+    /// Handoff: the current tab shows up on the user's iPhone and iPad. Never for private windows.
+    public var handsOffPages: Bool = true
     /// The welcome tour has been seen or skipped. A clean install starts without it.
     public var hasCompletedOnboarding: Bool = false
 
@@ -77,6 +79,7 @@ public struct BrowserSettings: Codable, Sendable, Equatable {
         downloadLocation = (try? c.decodeIfPresent(DownloadLocation.self, forKey: .downloadLocation)) ?? d.downloadLocation
         asksWhereToSave = (try? c.decodeIfPresent(Bool.self, forKey: .asksWhereToSave)) ?? d.asksWhereToSave
         upgradesToHTTPS = (try? c.decodeIfPresent(Bool.self, forKey: .upgradesToHTTPS)) ?? d.upgradesToHTTPS
+        handsOffPages = (try? c.decodeIfPresent(Bool.self, forKey: .handsOffPages)) ?? d.handsOffPages
         // Settings saved before the tour existed belong to someone who already uses Koru: no tour.
         hasCompletedOnboarding = (try? c.decodeIfPresent(Bool.self, forKey: .hasCompletedOnboarding)) ?? true
     }

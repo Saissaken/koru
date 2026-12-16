@@ -50,7 +50,7 @@ Common in Safari, Chrome or Arc. Doable today, but not needed for a first releas
 | Per-site settings | Partial | Own store; apply at navigation | Permissions, pop-ups, autoplay and zoom are per site. |
 | Reader mode | Missing | Bundle Mozilla Readability (Apache 2.0) in its own content world | In backlog "Later". |
 | Share menu | Missing | `NSSharingServicePicker` | Share current page by Mail, Messages, AirDrop. |
-| Handoff | Missing | `NSUserActivity` with `webpageURL` | Lets an iPhone or iPad pick up the same page. |
+| Handoff | Done | `NSUserActivity` with `webpageURL` | Lets an iPhone or iPad pick up the same page. |
 | Translate page | Missing | Translation framework (`TranslationSession`, macOS 15); walk text nodes from a content-world script | Safari does it natively. On-device, private. |
 | Autoplay policy | Has | Private per-load `_autoplayPolicy` on `WKWebpagePreferences` | Sound waits for a click by default; Allow or Block per site (`permissions.set autoplay`). |
 | Clipboard permission | Partial | WebKit asks with its own paste callout | Nothing to build now; check it works in sandbox. |

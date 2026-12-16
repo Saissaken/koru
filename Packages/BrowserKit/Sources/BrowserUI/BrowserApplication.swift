@@ -13,6 +13,7 @@ public final class BrowserApplication: NSObject, NSApplicationDelegate {
     private var agentServer: AgentServer?
     private var remoteAgentServer: RemoteAgentServer?
     private var crashReporter: CrashReporter?
+    private var handoff: HandoffPublisher?
     private var lastChannel: UpdateChannel?
     /// Links handed over while Koru starts: AppKit delivers them before `applicationDidFinishLaunching`.
     private var launchURLs: [URL] = []
@@ -56,6 +57,7 @@ public final class BrowserApplication: NSObject, NSApplicationDelegate {
         self.crashReporter = crashReporter
         model.loadReleaseNotes(Self.bundledReleaseNotes, version: Self.version, channel: Self.channel)
         showMainWindow()
+        handoff = HandoffPublisher(model: model)
         for url in launchURLs { model.openInNewTab(url) }
         launchURLs = []
         NSApp.activate()
