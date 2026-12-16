@@ -7,6 +7,10 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 41
+
+- New: Crash reports stay on your Mac. ⌘T Report a Crash opens one as a GitHub issue for you to read and send.
+
 ## 39
 
 - Improved: Agents' background tabs load and respond faster.

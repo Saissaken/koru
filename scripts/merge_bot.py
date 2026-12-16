@@ -26,6 +26,9 @@ DRY = os.environ.get("DRY_RUN") == "1"
 MAC_PATHS = ("App/", "Packages/", "project.yml", "scripts/", ".github/workflows/ci.yml")
 MAC_CHECK = "Build app (macOS)"
 OK = {"success", "skipped", "neutral"}
+# Workflows that check main. Merges made with the Actions token don't start them, so the bot
+# starts them after each batch; while one is red, nothing else merges.
+MAIN_CHECKS = ("release.yml", "ci.yml", "security.yml")
 
 
 def api(path, method="GET", **fields):
@@ -48,10 +51,14 @@ def checks(sha):
 
 
 def main_is_red():
-    """The latest finished release build of main failed."""
-    runs = api("actions/workflows/release.yml/runs?branch=main&status=completed&per_page=5")["workflow_runs"]
-    builds = [r for r in runs if r["conclusion"] in ("success", "failure")]
-    return bool(builds) and builds[0]["conclusion"] == "failure"
+    """The latest finished run on main failed, for any of the workflows that check main."""
+    for workflow in MAIN_CHECKS:
+        runs = api(f"actions/workflows/{workflow}/runs?branch=main&status=completed&per_page=5")["workflow_runs"]
+        finished = [r for r in runs if r["conclusion"] in ("success", "failure")]
+        if finished and finished[0]["conclusion"] == "failure":
+            print(f"Main is red: {workflow} failed ({finished[0]['html_url']}).")
+            return True
+    return False
 
 
 def changes_mac(number):
@@ -77,13 +84,17 @@ def state(pr):
 
 def main():
     if main_is_red():
-        print("Main's latest release build failed: not merging until it's fixed.")
-        return
+        print("Not merging until main is green again. Fix-it PRs labeled `fix-main` still merge.")
+        main_red = True
+    else:
+        main_red = False
     merged = 0
     prs = api("pulls?state=open&sort=created&direction=asc&per_page=100")
     for pr in prs:
         number, ref = pr["number"], pr["head"]["ref"]
         labels = {label["name"] for label in pr["labels"]}
+        if main_red and "fix-main" not in labels:
+            continue
         if pr["draft"] or "hold" in labels or pr["head"]["repo"]["full_name"] != REPO or pr["user"]["login"].endswith("[bot]"):
             continue
         current = state(pr)
@@ -100,7 +111,8 @@ def main():
                 print(f"Couldn't merge #{number}: {error.stderr.strip()}")
     if merged:
         # One release for everything merged in this run.
-        act("Start the release", "actions/workflows/release.yml/dispatches", "POST", ref="main")
+        for workflow in MAIN_CHECKS:
+            act(f"Start {workflow} on main", f"actions/workflows/{workflow}/dispatches", "POST", ref="main")
     else:
         print("Nothing to merge.")
 

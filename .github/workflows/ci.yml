@@ -166,7 +166,12 @@ jobs:
             -BenchmarkBaseline64 "$(base64 < benchmarks/app-macos.json | tr -d '\n')" | tee benchmark.log
           DIR=$(sed -n 's/^BENCHMARK FILES: //p' benchmark.log | tail -1)
           cp "$DIR/report.json" app-report.json && cp "$DIR/summary.md" app-summary.md
-          grep -q "^BENCHMARK OK" benchmark.log
+          # On PRs the macOS runners are shared and vary 2-3x, so a slow flow is a warning there.
+          # The weekly scheduled run fails on it.
+          if ! grep -q "^BENCHMARK OK" benchmark.log; then
+            if [[ "${{ github.event_name }}" == "schedule" ]]; then exit 1; fi
+            echo "::warning::App benchmarks are slower than the baseline (see the summary). Not failing on a PR runner."
+          fi
       - name: Benchmark summary
         if: always()
         run: cat app-summary.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
