@@ -18,11 +18,87 @@ import Testing
     @Test func forgetsClosedTabs() {
         var activity = AgentActivity()
         let a = UUID(), b = UUID()
+        activity.record("Claude")
         activity.adopt(a)
         activity.adopt(b)
         #expect(activity.focus == b)
         activity.keep(only: [a])
         #expect(activity.tabs == [a] && activity.focus == nil)
+    }
+
+    @Test func eachConnectionHasItsOwnTab() {
+        var activity = AgentActivity()
+        let now = Date(timeIntervalSince1970: 1000)
+        let first = AgentID("Claude Code", connection: UUID()), second = AgentID("Claude Code", connection: UUID())
+        let a = UUID(), b = UUID()
+        activity.record(first, now: now)
+        activity.adopt(a, by: first)
+        activity.record(second, now: now.addingTimeInterval(1))
+        activity.adopt(b, by: second)
+        // The second agent's tabs_open doesn't move the first agent.
+        #expect(activity.focus(for: first) == a)
+        #expect(activity.focus(for: second) == b)
+        #expect(activity.focus == b) // Follow shows the agent that acted last.
+        #expect(activity.tabs == [a, b] && activity.focusedTabs == [a, b])
+
+        let working = activity.activeAgents(now: now.addingTimeInterval(2))
+        #expect(working.map(\.tab) == [b, a])
+        #expect(activity.activeAgents(now: now.addingTimeInterval(AgentActivity.workingWindow + 2)).isEmpty)
+        activity.isPaused = true
+        #expect(activity.activeAgents(now: now.addingTimeInterval(2)).isEmpty)
+    }
+
+    @Test func pagesOpenedFromAnAgentsTabAreItsOwn() {
+        var activity = AgentActivity()
+        let first = AgentID("Codex", connection: UUID()), second = AgentID("Claude", connection: UUID())
+        let a = UUID(), b = UUID(), popup = UUID()
+        activity.record(first)
+        activity.adopt(a, by: first)
+        activity.record(second)
+        activity.adopt(b, by: second)
+        activity.adopt(popup, openedFrom: a)
+        #expect(activity.focus(for: first) == popup)
+        #expect(activity.focus(for: second) == b)
+    }
+
+    @Test func aClosedConnectionIsForgotten() {
+        var activity = AgentActivity()
+        let now = Date(timeIntervalSince1970: 1000)
+        let first = AgentID("Codex", connection: UUID()), second = AgentID("Claude", connection: UUID())
+        let a = UUID(), b = UUID()
+        activity.record(first, now: now)
+        activity.adopt(a, by: first)
+        activity.record(second, now: now.addingTimeInterval(1))
+        activity.adopt(b, by: second)
+        activity.forget(second)
+        #expect(activity.focus(for: second) == nil)
+        #expect(activity.latest == first && activity.focus == a)
+        #expect(activity.tabs == [a, b]) // Its tabs stay, with their badge.
+        #expect(activity.activeAgents(now: now.addingTimeInterval(2)).map(\.client) == ["Codex"])
+    }
+
+    @Test func aNewConnectionPicksUpWhereItsAppLeftOff() {
+        // Each `koru` command is a connection of its own.
+        var activity = AgentActivity()
+        let first = AgentID("Terminal", connection: UUID())
+        let tab = UUID()
+        activity.record(first)
+        activity.adopt(tab, by: first)
+        activity.forget(first)
+        let next = AgentID("Terminal", connection: UUID())
+        activity.record(next)
+        #expect(activity.focus(for: next) == tab)
+        // Another app doesn't get it.
+        let other = AgentID("Codex", connection: UUID())
+        activity.record(other)
+        #expect(activity.focus(for: other) == nil)
+    }
+
+    @Test func sourceNamesTheAgent() {
+        let connection = UUID()
+        #expect(CommandSource.agent("Codex", connection: connection).agentID == AgentID("Codex", connection: connection))
+        #expect(CommandSource.agent("Codex").agentID == AgentID("Codex"))
+        #expect(CommandSource.user.agentID == nil)
     }
 }
 
