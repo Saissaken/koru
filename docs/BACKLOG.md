@@ -184,7 +184,7 @@ together.
 23. **Handoff.** The current tab shows up on your iPhone and iPad to open there, never from a
     private window (`settings.handoff`). Done.
 24. **Folders inside folders.** Nest folders at any depth in the sidebar, by dragging
-    (`folders.moveToFolder`).
+    (`folders.moveToFolder`). Done, with dropping a tab on a folder's header.
 25. **Watch a page.** "Tell me when the price drops": Koru checks a page in the background and
     sends a notification when a plain-language condition is met; rules for prices, stock and text,
     Apple's on-device model for the rest (`watch.add`, `watch.list`, `watch.remove`, `watch.check`).

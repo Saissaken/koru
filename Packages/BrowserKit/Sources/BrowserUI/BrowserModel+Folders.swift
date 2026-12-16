@@ -8,8 +8,12 @@ extension BrowserModel {
         switch invocation.id {
         case .foldersCreate:
             let tab = try invocation.string("id").map(tabID)
+            let parent = try invocation.string("in").map { _ in try folderName(invocation, "in") }
+            let base = TabFolder.name(invocation.string("name")) ?? TabFolder.defaultName
             let name = session.editFolders { list in
-                let name = list.createFolder(named: invocation.string("name"))
+                // Inside a folder: open it and the folders it's in, so the new one shows.
+                for level in parent.map({ TabFolder.ancestors(of: $0) + [$0] }) ?? [] { list.setFolder(level, collapsed: false) }
+                let name = list.createFolder(named: parent.map { $0 + TabFolder.separator + base } ?? base)
                 if let tab { list.moveTab(tab, toFolder: name) }
                 return name
             }
@@ -35,6 +39,14 @@ extension BrowserModel {
             let name = try folderName(invocation)
             let collapsed = session.editFolders { $0.setFolder(name, collapsed: invocation.boolean("collapsed")) }
             return CommandResult(collapsed == true ? String(localized: "Folder collapsed.") : String(localized: "Folder expanded."))
+        case .foldersMoveToFolder:
+            let name = try folderName(invocation)
+            let target = TabFolder.name(invocation.string("folder"))
+            guard let moved = session.editFolders({ $0.moveFolder(name, into: target) }) else {
+                throw CommandError.unavailable("A folder can't go inside itself, or that folder already has one called \"\(TabFolder.leaf(of: name))\".")
+            }
+            if renamingFolder == name { renamingFolder = nil }
+            return CommandResult(moved)
         case .tabsMoveToFolder:
             let id = try invocation.string("id").map(tabID) ?? requireSelected()
             session.editFolders { $0.moveTab(id, toFolder: invocation.string("folder")) }
@@ -53,8 +65,8 @@ extension BrowserModel {
         renamingFolder = name
     }
 
-    private func folderName(_ invocation: CommandInvocation) throws -> String {
-        let raw = invocation.string("name") ?? ""
+    private func folderName(_ invocation: CommandInvocation, _ argument: String = "name") throws -> String {
+        let raw = invocation.string(argument) ?? ""
         guard tabs.folder(named: raw) != nil else { throw CommandError.invalidValue("folder name", raw) }
         return raw
     }
