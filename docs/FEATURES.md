@@ -140,9 +140,48 @@ Every feature is also a set of [commands](COMMANDS.md).
   profile and switch to it. Searches, popups such as sign-in windows and agents' tabs stay where
   they are. Rules live in `SiteProfileRules.json`; deleting a profile drops its rules.
 
+## Import from Arc, Chrome and Safari
+
+- A card at the bottom of the sidebar offers it until you import or close it; ⌘T "Import from
+  Arc", "Import from Chrome", "Import from Safari" and the `import.*` commands do the same.
+- **Arc:** each space becomes a profile (or, with `spacesAs=folders`, one profile per Arc
+  profile with a folder per space). Pinned tabs keep their nested folders, which show as headers
+  in the tab list; open tabs come after them. Favorites (Arc's top grid) go to every profile made
+  from that Arc profile. History, bookmarks and sign-ins come from the Arc profile the space uses.
+- **Chrome:** each Chrome profile becomes a Koru profile with its history, bookmarks and
+  sign-ins. **Safari:** one profile with history, bookmarks, Reading List and sign-ins; Koru
+  needs Full Disk Access (it opens that page of System Settings when it's missing).
+- Sign-ins: Chrome and Arc encrypt cookies with a key in the login Keychain ("Arc Safe Storage").
+  macOS asks once whether Koru may read it; the key is used in memory for that import only. Cookies
+  go straight into the new profile's WebKit data store; results show counts, never values.
+- Only you can import: agents can't run `import.*` (they would trigger the Keychain prompt and
+  read every sign-in). Imported cookies are kept like the ones you make in Koru, in the
+  profile's WebKit data store, no longer under the other browser's Keychain key.
+- Koru reads those folders through a read-only sandbox exception limited to them
+  (`security/entitlements.txt`).
+- Bookmarks are searchable from ⌘T like history (`ProfileLibrary.bookmarks`, up to 20,000).
+  The other browser's files are copied before reading and never changed.
+- When Koru still has its one empty profile, the first imported profile takes its place.
+- Names already taken get the browser's name: "Work (Arc)".
+
 ## Dark pages
 
 - Optional feature, on by default (Settings › Features, `features.toggle`).
+- **Automatically darken light pages** (Settings › Features, under Dark pages; `darkPages.auto`, on
+  by default): while the Mac is in Dark Mode, a page whose background is light is drawn dark.
+  Pages that are already dark, or that switch to dark on their own, stay as they are. The page's
+  background is checked when it loads (five points of the screen, by luminance) and again after it
+  finishes, for pages drawn by scripts.
+- **Dark Mode for This Site** (⇧⌘D, View menu, ⌘T, `darkPages.toggleForSite`): switches the site you're
+  on to the opposite of what it shows now, and remembers it: always dark, or never darkened, whatever
+  the automatic setting and the Mac's appearance say. It covers subdomains; the most specific
+  site wins. The open page changes right away, with no reload, and so do other open tabs of the site.
+  `darkPages.resetSite` hands the site back to the automatic setting. The key can be changed in Settings › Keyboard Shortcuts; ⌥⌘D isn't the default because
+  macOS keeps it for showing and hiding the Dock.
+- Sites found light are remembered for 7 days, so the next visit is dark before the page paints,
+  without a white flash. The choices live in `Features/dark-pages/Settings.json`, what was found in
+  `Detected.json` (the last 1,000 sites).
+- `darkPages.status` tells agents whether the page is dark and why.
 - Runs Dark Reader (MIT, bundled with its license) in its own script world, so pages can't see it.
 
 ## Ad blocker
@@ -265,6 +304,21 @@ Every feature is also a set of [commands](COMMANDS.md).
 - Settings › Updates chooses **Stable** or **Nightly**.
 - Without an Apple Developer ID the app is signed ad-hoc; the release re-signs Sparkle the same
   way and launches the published zip before publishing it.
+
+## Feedback
+
+- ⌘T "Send Feedback" (also Help › Send Feedback…) opens a small sheet: pick **Bug**, **Idea** or
+  **Other**, write a title and what happened, and optionally attach a screenshot of the page in
+  front, previewed first.
+- "Continue on GitHub" opens the GitHub page already filled in, in a new tab, and you post it
+  there. A bug becomes an issue from the bug form; an idea goes to Discussions › Ideas, where
+  others can vote; anything else to Discussions › General.
+- Koru adds only its version and channel and the macOS version. Never the page's address, the
+  profile or anything about you. There's no server and nothing is sent until you post it.
+- An address can't carry a picture, so the screenshot goes on the clipboard and the form asks
+  you to paste it with ⌘V. Very long text is cut to fit an address.
+- `app.feedback` with `text` skips the sheet. Agents get the filled-in address as JSON and
+  nothing opens on screen.
 
 ## Site information (the lock)
 

@@ -43,11 +43,32 @@ public protocol BrowserFeature: AnyObject {
     /// The Settings pane this feature fills, if any, and what it shows there.
     var settingsPane: SettingsPane? { get }
     func settingsView() -> AnyView
+
+    /// On/off choices shown under the feature in Settings › Features. Each one runs a command.
+    var settingsToggles: [FeatureToggle] { get }
+}
+
+/// One choice of a feature in Settings. Changing it runs `command` with `enabled`, so it's a command like any other.
+public struct FeatureToggle: Identifiable {
+    public let command: CommandID
+    public let title: String
+    public let summary: String
+    public let isOn: @MainActor () -> Bool
+
+    public var id: CommandID { command }
+
+    public init(_ command: CommandID, title: String, summary: String, isOn: @escaping @MainActor () -> Bool) {
+        self.command = command
+        self.title = title
+        self.summary = summary
+        self.isOn = isOn
+    }
 }
 
 extension BrowserFeature {
     public func attach(to host: any FeatureHost) {}
     public var commandIDs: Set<CommandID> { [] }
+    public var settingsToggles: [FeatureToggle] { [] }
     public func run(_ invocation: CommandInvocation) async throws -> CommandResult {
         throw CommandError.unknownCommand(invocation.id)
     }
@@ -106,4 +127,10 @@ public protocol FeatureHost: AnyObject {
     func load(_ url: URL, inTab id: UUID)
     /// The tab's web view, waking the tab if it sleeps.
     func wake(_ id: UUID) -> WKWebView?
+    /// Runs a script (a function body) in the main frame of the page the user is looking at, in the
+    /// given world, and returns its result as text. nil without a page or when the script fails.
+    func runInCurrentPage(_ script: String, in world: WKContentWorld) async -> String?
+    /// Runs a script in the main frame of every page that's loaded, in every profile. For choices
+    /// that should reach open pages without a reload.
+    func runInEveryPage(_ script: String, in world: WKContentWorld)
 }

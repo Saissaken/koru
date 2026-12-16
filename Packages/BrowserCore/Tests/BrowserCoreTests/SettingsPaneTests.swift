@@ -21,7 +21,7 @@ import Testing
     }
 
     @Test func usesLocalizedTitles() {
-        #expect(SettingsPane.matching("ajustes", titles: [.general: "Ajustes"]) == [.general])
+        #expect(SettingsPane.matching("options", titles: [.general: "Options"]) == [.general])
     }
 
     @Test func settingsOpenTakesAPane() throws {

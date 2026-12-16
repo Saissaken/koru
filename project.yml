@@ -98,6 +98,14 @@ targets:
         com.apple.security.device.audio-input: true
         com.apple.security.personal-information.location: true
         com.apple.security.print: true
+        # Import from Arc, Chrome and Safari: read-only, only their data folders. Safari's are also
+        # behind Full Disk Access, which the person grants in System Settings.
+        com.apple.security.temporary-exception.files.home-relative-path.read-only:
+          - /Library/Application Support/Arc/
+          - /Library/Application Support/Google/Chrome/
+          - /Library/Safari/
+          - /Library/Containers/com.apple.Safari/Data/Library/Cookies/
+          - /Library/Cookies/
         # Sparkle's installer runs as an XPC service outside the sandbox.
         com.apple.security.temporary-exception.mach-lookup.global-name:
           - $(PRODUCT_BUNDLE_IDENTIFIER)-spks

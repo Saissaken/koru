@@ -260,6 +260,8 @@ public final class ProfileSession {
     }
 
     var awakeCount: Int { pages.count }
+    /// Pages that are loaded, not asleep.
+    var awakePages: [PageController] { Array(pages.values) }
     func isAwake(_ id: Tab.ID) -> Bool { pages[id] != nil }
 
     // MARK: Permissions

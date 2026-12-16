@@ -59,6 +59,7 @@ public final class BrowserApplication: NSObject, NSApplicationDelegate {
         if SmokeTest.isRequested { SmokeTest.run(model: model, agentServer: agentServer); return }
         #endif
         startUpdater(model: model)
+        model.offerImport()
         agentServer.update()
         observeAgentAccess(model: model)
     }
