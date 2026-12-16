@@ -135,7 +135,8 @@ enum Walkthrough {
             try await model.run(CommandInvocation(.privateOpen))
             try await pause(1.5)
             try await typeInCommandBar(model, "duckduckgo.com")
-            try await waitForLoad(model)
+            // The private window's page draws a moment after it loads.
+            try await pause(2.5)
             hero(.window)
             try await pause(3)
             try await model.run(CommandInvocation(.privateClose))
@@ -154,11 +155,13 @@ enum Walkthrough {
             let agent = CommandSource.agent("Walkthrough")
             try await model.run(CommandInvocation(.tabsOpen, ["text": .string("https://en.wikipedia.org/wiki/Special:Search"), "newTab": .boolean(true)]), from: agent)
             try await model.run(CommandInvocation(.agentsFollow))
-            try await pause(2.5)
+            try await waitForLoad(model)
+            try await pause(1.5)
             hero(.page)
             try await model.run(CommandInvocation(.pageType, ["text": .string("Koru"), "selector": .string("input[name=search]")]), from: agent)
             try await pause(1.5)
-            try await model.run(CommandInvocation(.pagePress, ["key": .string("Enter")]), from: agent)
+            // By selector: the field's ref goes stale once the page's suggestions redraw it.
+            try await model.run(CommandInvocation(.pagePress, ["key": .string("Enter"), "selector": .string("input[name=search]")]), from: agent)
             try await pause(3)
             let text = try await model.run(CommandInvocation(.pageRead), from: agent).text
             try SmokeTest.expect(text.contains("Koru"), "the agent searched and read the page")
@@ -186,9 +189,18 @@ enum Walkthrough {
             closeSettings()
         },
         Scene(title: "What's new", detail: "Every update tells you what changed") { model in
-            try await model.run(CommandInvocation(.appWhatsNew))
+            // As the first launch after an update: confetti, then the newest build's notes.
+            let notes = BrowserApplication.bundledReleaseNotes
+            if let newest = notes.releases.first?.title {
+                try model.lastLaunchStore.save(["version": ""])
+                try model.seenNotesStore.save([])
+                model.loadReleaseNotes(notes, version: newest, channel: "stable")
+            } else {
+                try await model.run(CommandInvocation(.appWhatsNew))
+            }
+            try SmokeTest.expect(!model.whatsNew.isEmpty, "What's New shows the newest build's lines")
             try await pause(0.5)
-            hero(.window)
+            hero(.sidebarFoot)
             try await pause(3.5)
             model.dismissWhatsNew()
             try await pause(1)
@@ -200,6 +212,8 @@ enum Walkthrough {
     /// Where on the window a scene's feature shows, for the promo cut to zoom in on.
     enum Focus: String {
         case window, page, commandBar, sidebar, address
+        /// The bottom of the sidebar, where What's New and downloads sit.
+        case sidebarFoot
     }
 
     static func hero(_ focus: Focus) {

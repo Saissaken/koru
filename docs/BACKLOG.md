@@ -51,7 +51,7 @@ From [ARCHITECTURE_REVIEW.md](ARCHITECTURE_REVIEW.md) (plans in its section 4) a
 - **Small fixes that touch no busy files:** AR-07, AR-14, AR-15, AR-16, AR-20, AR-23, AR-24,
   AR-26, duplications D1-D5 and D13.
 - **Security:** commit `Package.resolved` to pin Sparkle ([SECURITY_CHECKS.md](SECURITY_CHECKS.md)).
-  Fuzz tests for every parser of untrusted input are done (`Tests/BrowserCoreTests/Fuzz`).
+  Next in `IconDecoder`: screenshots' PDF.
 - **Privacy, from [audits/PRIVACY_AUDIT.md](audits/PRIVACY_AUDIT.md):** a smoke check that
   tracking prevention is on (PA-10); say in Settings › Agents that Cloudflare sees remote-agent
   traffic (PA-06). New features it suggests wait for a yes, in the audit's Proposals section.
@@ -135,8 +135,6 @@ together.
   `dev.responsive`), disable caches while the inspector is open, network log for agents.
 - **Crash reports in Settings › Privacy.** The list and Share button for what ⌘T already does
   (`diagnostics.*`, [SECURITY.md](../SECURITY.md#crash-reports)).
-- **Check the built app's entitlements in CI** against `security/entitlements.txt`
-  ([SECURITY.md](../SECURITY.md#sandbox-and-hardened-runtime)).
 - **Site permissions, the rest:** screen sharing, pop-ups and autoplay per site, in the same
   `permissions.set` command and Settings › Websites.
 - **Web compatibility fixes, from [audits/COMPAT_AUDIT.md](audits/COMPAT_AUDIT.md):** a
@@ -178,9 +176,7 @@ together.
     MCP (`agents.askAboutPage`). No API key, no AI inside Koru.
 11. **Picture in Picture on demand.** A shortcut and ⌘T command pop the playing video out
     (`media.pictureInPicture`). Never automatic.
-12. **Tab keys.** ⌘1–⌘8 go to that tab, ⌘9 to the last one; ⌃Tab and ⌃⇧Tab, or ⌥⌘↓ and ⌥⌘↑,
-    go to the next and previous tab. All of them configurable. No separate all-tabs view: ⌘T
-    already finds open tabs.
+12. **Tab keys.** Done: ⌘1–⌘9, ⌥⌘↓ / ⌥⌘↑ and ⌃Tab by recent use (see Done).
 16. **Live folders.** A sidebar folder that fills itself from GitHub (your pull requests, review
     requests, issues) or an RSS/Atom feed; new items get a dot. Checks every 30 minutes
     (`folders.createLive`, `folders.refresh`).

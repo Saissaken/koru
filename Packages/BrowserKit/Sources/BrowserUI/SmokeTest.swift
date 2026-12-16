@@ -35,6 +35,7 @@ enum SmokeTest {
                 try await checkPrivate(model: model)
                 try await checkHTTPSUpgrade(model: model)
                 try await checkDeveloper(model: model)
+                try await checkHostilePage(model: model)
                 try await checkSiteSecurity(model: model)
                 try await checkWebCompatibility(model: model)
                 try await checkWebPlatform(model: model)
@@ -70,6 +71,11 @@ enum SmokeTest {
         try await waitUntil("a link with tracking parameters loads without them") { model.selectedPage?.webView.url?.absoluteString == "https://example.com/" }
         let gpc = try await model.selectedPage?.webView.evaluateJavaScript("navigator.globalPrivacyControl === true") as? Bool
         try expect(gpc == WebEngine.sendsGlobalPrivacyControl, "Global Privacy Control matches what this macOS supports (\(WebEngine.sendsGlobalPrivacyControl))")
+        if let preferences = model.selectedPage?.webView.configuration.preferences {
+            let near60 = WebEngine.rendersNear60FPS(preferences)
+            say("  · pages draw near 60 fps: \(near60.map { String($0) } ?? "not in this WebKit")")
+            try expect(near60 != false, "pages draw near 60 fps on 120 Hz displays")
+        }
         if let privacyTab = model.tabs.selectedID {
             try await model.run(CommandInvocation(.tabsClose, ["id": .string(privacyTab.uuidString)]))
         }
@@ -159,6 +165,7 @@ enum SmokeTest {
         try await checkProfiles(model: model)
         try await checkReorder(model: model)
         try await checkSiteRules(model: model)
+        try await checkFreezeWatchdog(model: model)
     }
 
     /// No title bar: the window buttons sit in the sidebar's top row on either side, only that row
@@ -696,6 +703,24 @@ enum SmokeTest {
         try await model.run(CommandInvocation(.shortcutsReset))
         try expect(model.shortcuts.changed.isEmpty, "shortcuts.reset brings every default back")
         try expect(menuItem(CommandInvocation(.pageReload))?.keyEquivalent == "r", "and the menu shows ⌘R again")
+        try await checkTabKeys(model: model)
+    }
+
+    /// ⌘1 goes to the first tab in the sidebar; ⌃Tab, tapped, goes back to the tab before and again returns.
+    private static func checkTabKeys(model: BrowserModel) async throws {
+        guard let original = model.tabs.selectedID, let first = model.listedTabs.first?.id,
+              let invocation = model.shortcuts.invocation(for: KeyChord(parsing: "cmd+1")!)
+        else { return try expect(false, "⌘1 runs a command and the sidebar lists a tab") }
+        try await model.run(invocation)
+        try expect(model.tabs.selectedID == first, "⌘1 switches to the first tab in the sidebar")
+        if model.tabs.tabs.count >= 2 {
+            let recent = CommandInvocation(.tabsRecentNext)
+            try await model.run(recent)
+            try expect(model.tabs.selectedID != first, "⌃Tab switches to the tab used before")
+            try await model.run(recent)
+            try expect(model.tabs.selectedID == first, "⌃Tab again comes back")
+        }
+        model.select(original)
     }
 
     /// Release notes ship in the app and show once per new line, never on a first launch.
@@ -863,12 +888,29 @@ enum SmokeTest {
 
         // Wake every tab first, so there is something to put to sleep.
         for tab in model.tabs.tabs { _ = model.page(for: tab.id) }
+        // The example tab keeps a sign-in in sessionStorage; the other one gets typed text later.
+        guard let other = model.tabs.tabs.first(where: { $0.id != example.id })?.id else { return try expect(false, "a second tab") }
+        model.select(other)
+        let examplePage = model.page(for: example.id)
+        try await waitUntil("the example page is ready") { !examplePage.state.isLoading }
+        _ = await examplePage.pageValue("sessionStorage.setItem('koru.signin', 'kept'); return true")
         let awake = model.awakePageCount
         await model.hibernateIdleTabs(now: Date().addingTimeInterval(24 * 3600))
         let after = model.awakePageCount
         try expect(after < awake && after >= 1, "idle tabs go to sleep, the visible one stays awake (\(awake) → \(after))")
-        model.selectAdjacent(1)
-        try await waitUntil("a sleeping tab wakes up when opened") { model.state(of: model.tabs.selectedID!)?.isLoading == false && model.state(of: model.tabs.selectedID!)?.url != nil }
+        try expect(!model.session.isAwake(example.id), "the example tab sleeps")
+        model.select(example.id)
+        try await waitUntil("a sleeping tab wakes up when opened") { model.state(of: example.id)?.isLoading == false && model.state(of: example.id)?.url != nil }
+        let kept = await model.page(for: example.id).pageValue("return sessionStorage.getItem('koru.signin')")
+        try expect(kept == "kept", "a woken tab keeps the sign-in it held in sessionStorage (\(kept ?? "nil"))")
+
+        // Typed, unsent text keeps a tab awake.
+        let otherPage = model.page(for: other)
+        try await waitUntil("the other tab is ready") { !otherPage.state.isLoading }
+        _ = await otherPage.pageValue("const f = document.createElement('textarea'); document.body.appendChild(f); f.value = 'draft'; return true")
+        await model.hibernateIdleTabs(now: Date().addingTimeInterval(24 * 3600))
+        try expect(model.session.isAwake(other), "a tab with typed, unsent text stays awake")
+        model.select(other)
 
         model.toggleFavoriteForSelectedTab()
         model.select(example.id)

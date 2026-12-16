@@ -1,0 +1,9 @@
+## Site icons
+
+- Each site's icon is fetched like a private page (no cookies, no shared cache) and cached on disk;
+  icons seen only in a private window stay in memory.
+- Icons are decoded by `IconDecoder`, an XPC service inside the app with its own sandbox and no
+  network or file access. The app gets back at most 64×64 pixels and never decodes the file
+  itself: if the service fails or takes more than 5 seconds, the site keeps the globe.
+- The disk cache keeps those pixels, not the site's file; icons cached by an older Koru are
+  fetched again once.

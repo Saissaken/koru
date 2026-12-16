@@ -80,6 +80,12 @@ would load; that needs write access to the app, which an attacker with user righ
 The release workflow checks that every Mach-O is ad hoc with no Team ID, and that
 `disable-library-validation` is present, before publishing.
 
+Each release's `Koru.zip` also gets `Koru.zip.sigstore.json`: the publish and promote jobs in
+`release.yml` sign it with keyless Sigstore (`actions/attest-build-provenance`, an OIDC token of
+that job, no stored key) after checking it is the zip sign.yml signed. It proves which workflow
+and commit built a download, independent of Sparkle; it doesn't replace the update key. Verify:
+`gh attestation verify Koru.zip -R saissaken/koru` (more in [SECURITY.md](../SECURITY.md)).
+
 ## Profile isolation
 
 Each profile gets `WKWebsiteDataStore(forIdentifier: profileID)` (`ProfileSession.init`):

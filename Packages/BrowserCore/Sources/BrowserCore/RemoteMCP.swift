@@ -100,7 +100,10 @@ public enum HTTPParser {
             return data.count > maxHeaderSize ? .invalid(HTTPResponse(status: 431)) : .incomplete
         }
         guard headEnd.lowerBound - data.startIndex <= maxHeaderSize else { return .invalid(HTTPResponse(status: 431)) }
-        guard let head = String(data: data[data.startIndex..<headEnd.lowerBound], encoding: .utf8) else {
+        let headBytes = data[data.startIndex..<headEnd.lowerBound]
+        // A lone CR or LF ends a line for some HTTP readers and not for others, which is how a
+        // request gets read two ways; NUL has no place in a head either.
+        guard !hasBareLineBreakOrNUL(headBytes), let head = String(data: headBytes, encoding: .utf8) else {
             return .invalid(HTTPResponse(status: 400))
         }
         var lines = head.components(separatedBy: "\r\n")
@@ -116,7 +119,7 @@ public enum HTTPParser {
         for line in lines {
             guard let colon = line.firstIndex(of: ":") else { return .invalid(HTTPResponse(status: 400)) }
             let name = line[..<colon].lowercased()
-            guard !name.isEmpty, !name.contains(where: \.isWhitespace) else { return .invalid(HTTPResponse(status: 400)) }
+            guard !name.isEmpty, name.unicodeScalars.allSatisfy(isTokenCharacter) else { return .invalid(HTTPResponse(status: 400)) }
             let value = line[line.index(after: colon)...].trimmingCharacters(in: .whitespaces)
             headers[name] = headers[name].map { $0 + ", " + value } ?? value
         }
@@ -154,6 +157,30 @@ public enum HTTPParser {
         return .request(request, length: end - data.startIndex)
     }
 
+    /// Most chunks one body may have. Each read of the connection decodes the body again from its
+    /// start, so a body of one-byte chunks would otherwise cost time growing with its square.
+    public static let maxChunks = 1024
+
+    /// Whether a CR comes without its LF, an LF without its CR, or a NUL.
+    static func hasBareLineBreakOrNUL(_ bytes: Data) -> Bool {
+        var previous: UInt8 = 0
+        for byte in bytes {
+            if byte == 0 { return true }
+            if byte == UInt8(ascii: "\n"), previous != UInt8(ascii: "\r") { return true }
+            if previous == UInt8(ascii: "\r"), byte != UInt8(ascii: "\n") { return true }
+            previous = byte
+        }
+        return previous == UInt8(ascii: "\r")
+    }
+
+    /// A character allowed in a header name (RFC 9110's `tchar`).
+    static func isTokenCharacter(_ scalar: Unicode.Scalar) -> Bool {
+        guard scalar.isASCII else { return false }
+        let value = scalar.value
+        let isAlphanumeric = (48...57).contains(value) || (65...90).contains(value) || (97...122).contains(value)
+        return isAlphanumeric || "!#$%&'*+-.^_`|~".unicodeScalars.contains(scalar)
+    }
+
     private enum Chunked {
         case incomplete
         case invalid(HTTPResponse)
@@ -164,7 +191,10 @@ public enum HTTPParser {
         let crlf = Data("\r\n".utf8)
         var body = Data()
         var i = start
+        var chunks = 0
         while true {
+            chunks += 1
+            guard chunks <= maxChunks + 1 else { return .invalid(HTTPResponse(status: 413)) }
             guard let lineEnd = data.range(of: crlf, in: i..<data.endIndex) else {
                 return data.endIndex - i > 1024 ? .invalid(HTTPResponse(status: 400)) : .incomplete
             }

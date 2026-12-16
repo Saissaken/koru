@@ -28,7 +28,8 @@ INTRO, OUTRO = 4.2, 5.0
 RADIUS = 22
 # Where each hero focus sits on the window (center x, center y, as fractions) and how far to zoom.
 FOCUS = {"window": (0.5, 0.5, 1.04), "page": (0.58, 0.45, 1.18), "commandBar": (0.56, 0.24, 1.55),
-         "sidebar": (0.2, 0.3, 1.6), "address": (0.24, 0.24, 1.5)}
+         "sidebar": (0.2, 0.3, 1.6), "address": (0.24, 0.24, 1.5),
+         "sidebarFoot": (0.22, 0.74, 1.5)}
 
 
 def run(*args):

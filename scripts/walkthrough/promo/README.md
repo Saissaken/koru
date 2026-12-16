@@ -11,7 +11,8 @@ curl -LO https://github.com/Saissaken/koru/releases/download/v$BUILD/Koru-$BUILD
 python3 scripts/walkthrough/promo/promo.py Koru-$BUILD-walkthrough-clean.mp4 Koru-$BUILD-walkthrough-chapters.json $BUILD koru-$BUILD.mp4
 ```
 
-Needs ffmpeg, node with Playwright, numpy and Pillow; about 7 minutes on 4 cores.
+Needs ffmpeg, node with Playwright (`npm ci` in this folder installs the locked version), numpy and Pillow;
+about 7 minutes on 4 cores.
 
 - Each shot starts just before its scene's hero mark (`WALKTHROUGH-HERO`, the moment the app
   shows the feature) and eases in toward where it is on the window. Typing on screen

@@ -142,6 +142,7 @@
       }
     },
     "%@ (%@)" : {
+      "comment" : "A tooltip followed by its keyboard shortcut",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -519,6 +520,16 @@
     "%@ needs more details. Try saying which one." : {
 
     },
+    "%@ of %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ of %2$@"
+          }
+        }
+      }
+    },
     "%@ reopens closed tabs" : {
 
     },
@@ -538,6 +549,19 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "%1$@ · %2$@ Reopens"
+          }
+        }
+      }
+    },
+    "%@ · agents work here" : {
+      "comment" : "Tooltip of the profile agents use"
+    },
+    "%@ — %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ — %2$@"
           }
         }
       }
@@ -8313,6 +8337,9 @@
         }
       }
     },
+    "Close Tab (%@)" : {
+
+    },
     "Close Window" : {
       "localizations" : {
         "de" : {
@@ -12979,6 +13006,9 @@
           }
         }
       }
+    },
+    "Hide Downloads" : {
+      "comment" : "A command's name in menus and the command bar."
     },
     "Hide Others" : {
       "localizations" : {
@@ -18263,6 +18293,9 @@
         }
       }
     },
+    "New Tab (%@)" : {
+
+    },
     "New profile for agents" : {
       "localizations" : {
         "de" : {
@@ -18406,6 +18439,9 @@
           }
         }
       }
+    },
+    "Next Tab Used" : {
+      "comment" : "A command's name in menus and the command bar."
     },
     "Nightly" : {
       "localizations" : {
@@ -21312,6 +21348,9 @@
         }
       }
     },
+    "Previous Tab Used" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
     "Print…" : {
       "comment" : "A command's name in menus and the command bar.",
       "localizations" : {
@@ -21522,6 +21561,9 @@
           }
         }
       }
+    },
+    "Private: nothing is saved, and it's gone when you close it" : {
+
     },
     "Private: nothing is saved, and it's gone when you close it (⇧⌘N)" : {
       "localizations" : {
@@ -22325,6 +22367,9 @@
     "Reading the page…" : {
 
     },
+    "Recent Tabs" : {
+
+    },
     "Redo" : {
       "localizations" : {
         "de" : {
@@ -22830,6 +22875,9 @@
     "Remove Extension" : {
       "comment" : "A command's name in menus and the command bar."
     },
+    "Remove Favorite" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
     "Remove Rule" : {
       "localizations" : {
         "de" : {
@@ -23181,6 +23229,9 @@
           }
         }
       }
+    },
+    "Reopen Closed Tab (%@)" : {
+
     },
     "Report a Crash" : {
       "comment" : "A command's name in menus and the command bar.",
@@ -28012,6 +28063,9 @@
       }
     },
     "Stop Answering" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Stop Loading" : {
       "comment" : "A command's name in menus and the command bar."
     },
     "Stop Sharing" : {

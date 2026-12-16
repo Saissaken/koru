@@ -49,7 +49,7 @@ jobs:
             RANGE="origin/main..HEAD"
           fi
           echo "Scanning $RANGE"
-          docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.24.2 \
+          docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.24.2@sha256:b5918eb91b8d2473cec722f066abb4352e4ffdc4ec9f4283ec143aba9ec9ebc4 \
             git /repo --config /repo/.gitleaks.toml --redact --verbose --no-banner --log-opts="$RANGE"
 
   privacy:
@@ -64,6 +64,12 @@ jobs:
         run: python3 -I scripts/privacy-check.py
       - name: Everything in English (no Spanish in code, docs or test data)
         run: python3 -I scripts/english-check.py
+      # The merge bot and the release run these scripts on main: a name defined twice (a merge
+      # that kept both copies) or a name that doesn't exist breaks them only when they run.
+      - name: Repository scripts have no undefined or redefined names (pyflakes)
+        run: |
+          python3 -m pip install --quiet --no-deps --require-hashes -r .github/requirements/pyflakes.txt
+          python3 -m pyflakes $(git ls-files 'scripts/*.py' 'scripts/**/*.py')
 
   bundled:
     name: Bundled code rebuilds from its source

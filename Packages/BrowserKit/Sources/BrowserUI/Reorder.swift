@@ -36,7 +36,7 @@ final class ReorderState<ID: Hashable> {
         if target != current, !paused {
             current = target
             Haptics.tap(.alignment)
-            withAnimation(Self.motion(.snappy(duration: 0.22))) { move(id, target) }
+            withAnimation(Self.motion(Motion.quick)) { move(id, target) }
         }
         let place = slots[current]
         offset = CGSize(width: pointer.x - place.midX, height: pointer.y - place.midY)
