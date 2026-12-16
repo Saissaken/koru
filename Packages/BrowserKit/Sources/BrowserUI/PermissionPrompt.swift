@@ -37,7 +37,8 @@ enum PermissionPrompt {
             alert.icon = image
         }
         alert.addButton(withTitle: String(localized: "Allow"))
-        alert.addButton(withTitle: String(localized: "Don't Allow"))
+        // Esc answers Don't Allow, as in Safari.
+        alert.addButton(withTitle: String(localized: "Don't Allow")).keyEquivalent = "\u{1b}"
         alert.showsSuppressionButton = true
         alert.suppressionButton?.title = String(localized: "Remember for this website")
         alert.suppressionButton?.state = .on

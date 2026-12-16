@@ -56,6 +56,10 @@ From [ARCHITECTURE_REVIEW.md](ARCHITECTURE_REVIEW.md) (plans in its section 4) a
   MotionMark 1.3, memory with 40 tabs and energy impact, weekly in CI ([BENCHMARKS.md](BENCHMARKS.md)).
   Tier 1 (13 browsers) runs now. Next: launch time, tier 2 Mac browsers, tier 3 AI browsers,
   battery by hand on a real Mac laptop.
+- **Scorecard** ([SCORECARD.md](SCORECARD.md)): 41 measured objectives in 9 areas, run every
+  Monday. Started: website on four screens, OpenSSF Scorecard, delivery and community numbers.
+  Next: Search Console clicks, `robots.txt` at the site's root, a weekly session that works the
+  Chase next list once the first version's features are in.
 
 ## Now
 
@@ -210,6 +214,9 @@ together.
 
 ## Done
 
+- On-device AI with Apple Intelligence: Summarize, Translate and Ask About This Page in a glowing
+  Liquid Glass card, streaming, long pages by parts, follow-ups, for agents too (`ai.summarize`,
+  `ai.translate`, `ai.ask`, `ai.stop`, `ai.copy`, `ai.close`, `ai.status`).
 - Undo instead of "Are you sure?": clearing downloads happens at once with a 5-second Undo toast
   and ⌘Z (`toast.undo`). Closing several tabs, Clean Up and deleting folders use the same toast
   when they land.

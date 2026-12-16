@@ -45,7 +45,7 @@ struct WebsitesSettingsSection: View {
             Section {
                 SitePermissionsList(model: model, host: site)
             } header: {
-                Text("Current Website: \(site)")
+                Text("Current website: \(site)")
             }
         }
         let sites = model.sitePermissions.siteNames.filter { $0 != model.currentPermissionSite }
@@ -75,7 +75,7 @@ struct WebsitesSettingsSection: View {
                 }
             }
         } header: {
-            Text("Other Websites")
+            Text("Other websites")
         } footer: {
             Text("Choices belong to the active profile. A site in a background tab, like an agent's, is never asked: it's refused unless you allowed it here.")
                 .font(.footnote)
