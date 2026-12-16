@@ -27,7 +27,9 @@
   // A heartbeat, so a run that stalls says where.
   setInterval(() => {
     const visible = document.visibilityState;
-    const text = (document.body && document.body.innerText || "").replace(/\s+/g, " ").trim().slice(0, 120);
+    const button = document.getElementById("start-button");
+    const text = (button ? `start ${button.disabled ? "disabled" : "enabled"}; ` : "") +
+      (document.body && document.body.innerText || "").replace(/\s+/g, " ").trim().slice(0, 120);
     fetch("/__koru-bench/result", { method: "POST", body: JSON.stringify({ suite,
       progress: `${Math.round((Date.now() - started) / 1000)} s, ${location.hash || "no hash"}, ${visible}, "${text}"` }) }).catch(() => {});
   }, 30000);
@@ -73,11 +75,13 @@
       });
     },
 
-    // MotionMark 1.3 measures the frame rate first, then enables Start. We press it in code.
+    // MotionMark 1.3 measures the frame rate first, then enables Start. We press it in code,
+    // after a minute even if the button stays disabled (it waits for landscape orientation).
     motionmark() {
       every(500, () => {
         const button = document.getElementById("start-button");
-        if (!window.benchmarkController || !button || button.disabled) return false;
+        const waited = Date.now() - started > 60000;
+        if (!window.benchmarkController || (!waited && (!button || button.disabled))) return false;
         window.benchmarkController.startBenchmark();
         every(2000, () => {
           const results = window.benchmarkRunnerClient && window.benchmarkRunnerClient.results;

@@ -132,6 +132,12 @@ class Server:
             def log_message(self, *args):
                 pass
 
+            def handle(self):
+                try:
+                    super().handle()
+                except (BrokenPipeError, ConnectionResetError):
+                    pass   # the browser closed the page mid-download; nothing to do
+
             def suite(self):
                 name = self.path.lstrip("/").split("/", 1)[0]
                 return name if name in SUITES else None
