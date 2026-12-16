@@ -50,7 +50,7 @@ extension BrowserModel {
         if let window = page.webView.window ?? NSApp.keyWindow {
             panel?.beginSheet(for: window, modalDelegate: nil, didEnd: nil, contextInfo: nil, trust: trust, showGroup: true)
         } else {
-            _ = panel?.runModal(forTrust: trust, showGroup: true)
+            _ = panel?.runModal(for: trust, showGroup: true)
         }
     }
 
