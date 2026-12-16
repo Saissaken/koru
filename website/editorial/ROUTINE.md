@@ -8,6 +8,8 @@ person. Keep it cheap: a few searches, one post, one pull request.
 - An open pull request with the `journal` label that is failing or conflicting: fix it (merge
   main, fix the check) and stop there for the day if that took the run.
 - Today's row in [CALENDAR.md](CALENDAR.md) is already `published`: stop.
+- No row for today (the calendar starts later): write only a news post if a story passes the
+  bar in step 2, and add its row; otherwise stop.
 
 ## 2. Read the news (10 minutes, not more)
 
