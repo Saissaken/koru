@@ -93,9 +93,10 @@ public struct SitePermissionStore: Codable, Equatable, Sendable {
         }
         let typed = key(text)
         guard !typed.isEmpty else { return nil }
-        return SitePermission.allCases.first { key($0.rawValue) == typed }
-            ?? ["screen": .screenSharing, "screenshare": .screenSharing, "sound": .autoplay][typed]
+        return SitePermission.allCases.first { key($0.rawValue) == typed } ?? permissionAliases[typed]
     }
+
+    private static let permissionAliases: [String: SitePermission] = ["screen": .screenSharing, "screenshare": .screenSharing, "sound": .autoplay]
 
     /// Reads what a person typed: a host, an address, or the current site's name.
     public static func normalize(_ text: String) -> String? {
