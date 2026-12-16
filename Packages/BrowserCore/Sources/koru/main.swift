@@ -181,7 +181,16 @@ func run(_ args: [String]) -> Never {
     var isError = false
     if case .bool(true)? = response["result"]?["isError"] { isError = true }
     if case .array(let content)? = response["result"]?["content"] {
-        for item in content { if let text = item["text"]?.stringValue { print(text) } }
+        for item in content {
+            if let text = item["text"]?.stringValue { print(text) }
+            if item["type"]?.stringValue == "image", let base64 = item["data"]?.stringValue, let data = Data(base64Encoded: base64) {
+                let mimeType = item["mimeType"]?.stringValue ?? "image/png"
+                let name = CommandLineInput.imageFileName(for: invocation.id, image: CommandImage(data: data, mimeType: mimeType))
+                let url = URL(fileURLWithPath: FileManager.default.currentDirectoryPath).appendingPathComponent(name)
+                do { try data.write(to: url) } catch { fail("koru: can't save \(name): \(error)") }
+                print("Saved \(url.path)")
+            }
+        }
     }
     exit(isError ? 1 : 0)
 }

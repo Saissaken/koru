@@ -4,11 +4,11 @@ import Foundation
 /// Sites that always open in one profile: from links, typed addresses and other apps.
 extension BrowserModel {
     /// Lets a profile's pages send clicked links to the profile a rule names.
-    /// Agents' tabs never switch the user's profile.
+    /// Agents' tabs, and the agents' own profile, never switch the user's profile.
     func connectRouting(_ session: ProfileSession) {
         let profileID = session.profileID
         session.routeLink = { [weak self] url, tab in
-            guard let self, !agent.tabs.contains(tab) else { return false }
+            guard let self, !agent.tabs.contains(tab), profiles.agentProfileID != profileID else { return false }
             return openInRuleProfile(url, from: profileID)
         }
     }
@@ -40,9 +40,7 @@ extension BrowserModel {
     }
 
     func findProfile(_ key: String) throws -> Profile {
-        guard let profile = profiles.profiles.first(where: {
-            $0.id.uuidString == key || $0.name.localizedCaseInsensitiveCompare(key) == .orderedSame
-        }) else { throw CommandError.invalidValue("profile", key) }
+        guard let profile = profiles.find(key) else { throw CommandError.invalidValue("profile", key) }
         return profile
     }
 

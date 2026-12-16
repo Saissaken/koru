@@ -250,6 +250,15 @@ public enum CommandLineInput {
         return CommandInvocation(id, arguments)
     }
 
+    /// Where `koru page.screenshot` saves the picture: `koru-page.screenshot-20261216-041500.jpg`.
+    public static func imageFileName(for id: CommandID, image: CommandImage, at date: Date = Date()) -> String {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = TimeZone(identifier: "UTC")
+        formatter.dateFormat = "yyyyMMdd-HHmmss"
+        return "koru-\(id.rawValue)-\(formatter.string(from: date)).\(image.fileExtension)"
+    }
+
     static func value(_ raw: String, kind: CommandArgument.Kind?) -> CommandValue {
         switch kind {
         case .string: return .string(raw)

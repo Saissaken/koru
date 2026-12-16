@@ -33,6 +33,9 @@ public final class BrowserModel {
         didSet { if agentAccess != oldValue { try? agentAccessStore.save(agentAccess) } }
     }
     @ObservationIgnored private let agentAccessStore: JSONFileStore<AgentAccess>
+    /// The version of a downloaded update waiting for a restart; nil when there is none.
+    public internal(set) var updateReady: String?
+    @ObservationIgnored var restartToUpdate: (@MainActor () -> Void)?
     /// "What's new" lines on screen, after an update or from ⌘T. Empty when hidden.
     public internal(set) var whatsNew: [ReleaseNotes.Item] = []
     /// The release page for this build, linked from "What's new".
@@ -45,13 +48,22 @@ public final class BrowserModel {
     }
     @ObservationIgnored private let siteRulesStore: JSONFileStore<SiteProfileRules>
 
+    /// Every download, newest first, for the panel and `downloads.list`.
+    public internal(set) var downloads = DownloadList()
+    /// The downloads panel is on screen.
+    public internal(set) var isShowingDownloads = false
+    @ObservationIgnored let downloadManager: DownloadManager
+    @ObservationIgnored let downloadsStore: JSONFileStore<DownloadList>
+    @ObservationIgnored var savedDownloadsKey: [String] = []
+
     @ObservationIgnored private var sessions: [Profile.ID: ProfileSession] = [:]
     @ObservationIgnored let directory: URL
     @ObservationIgnored private let profilesStore: JSONFileStore<ProfileList>
     @ObservationIgnored private let settingsStore: JSONFileStore<BrowserSettings>
     @ObservationIgnored private var hibernationTask: Task<Void, Never>?
 
-    public init(storageDirectory: URL, features: [any BrowserFeature] = []) {
+    /// - Parameter downloadsFolder: where downloads go. Default: the user's Downloads folder.
+    public init(storageDirectory: URL, features: [any BrowserFeature] = [], downloadsFolder: URL? = nil) {
         self.features = features
         directory = storageDirectory
         profilesStore = JSONFileStore(url: storageDirectory.appendingPathComponent("Profiles.json"))
@@ -60,6 +72,10 @@ public final class BrowserModel {
         agentAccessStore = JSONFileStore(url: storageDirectory.appendingPathComponent("Agents.json"))
         agentAccess = agentAccessStore.load() ?? AgentAccess()
         seenNotesStore = JSONFileStore(url: storageDirectory.appendingPathComponent("SeenReleaseNotes.json"))
+        downloadsStore = JSONFileStore(url: storageDirectory.appendingPathComponent("Downloads.json"))
+        let pastDownloads = (downloadsStore.load() ?? DownloadList()).afterRelaunch()
+        downloads = pastDownloads
+        downloadManager = DownloadManager(list: pastDownloads, folder: downloadsFolder)
         siteRulesStore = JSONFileStore(url: storageDirectory.appendingPathComponent("SiteProfileRules.json"))
         siteRules = siteRulesStore.load() ?? SiteProfileRules()
         let loaded = profilesStore.load()
@@ -69,6 +85,7 @@ public final class BrowserModel {
             Self.migrateSingleSession(in: storageDirectory, to: profileDirectory(profiles.activeID))
         }
         startHibernation()
+        downloadManager.onChange = { [weak self] list in self?.downloadsDidChange(list) }
         for feature in features { feature.attach(to: self) }
     }
 
@@ -108,8 +125,9 @@ public final class BrowserModel {
     public func hibernateIdleTabs(now: Date = Date()) async {
         let minutes = settings.hibernateAfterMinutes
         let active = profiles.activeID
+        let agents = profiles.agentWorkspaceID
         for (id, session) in sessions {
-            let agentTab = id == active ? agent.focus.map { Set([$0]) } ?? [] : []
+            let agentTab = id == agents ? agent.focus.map { Set([$0]) } ?? [] : []
             await session.hibernateIdleTabs(after: minutes, keepSelected: id == active, protecting: agentTab, now: now)
         }
     }
@@ -135,10 +153,18 @@ public final class BrowserModel {
 
     var session: ProfileSession { session(for: profiles.activeID) }
 
-    private func session(for id: Profile.ID) -> ProfileSession {
+    /// Where agents' commands run: the agent profile from Settings › Agents, or the active one.
+    var agentSession: ProfileSession { session(for: profiles.agentWorkspaceID) }
+
+    func session(for id: Profile.ID) -> ProfileSession {
         if let session = sessions[id] { return session }
         let session = ProfileSession(profileID: id, directory: profileDirectory(id))
         sessions[id] = session
+        session.selectsOpenedPage = { [weak self, weak session] newTab, opener in
+            guard let self, let session else { return true }
+            return pageOpened(newTab, from: opener, in: session)
+        }
+        watchDownloads(of: session)
         connectRouting(session)
         let enabled = enabledFeatures
         Task { await session.install(enabled) }
@@ -172,6 +198,27 @@ public final class BrowserModel {
         profiles.update(id, change)
     }
 
+    /// The profile agents work in, or nil when they use the active one.
+    public var agentProfile: Profile? { profiles.agentProfileID.flatMap(profiles.profile) }
+
+    /// Chooses where agents work. `.new` adds an empty profile for them without switching to it.
+    @discardableResult
+    public func setAgentProfile(_ choice: AgentProfileChoice) -> Profile? {
+        switch choice {
+        case .active:
+            profiles.setAgentProfile(nil)
+        case .new:
+            let profile = Profile(name: profiles.suggestedAgentProfileName(base: String(localized: "Agents")), symbol: Profile.agentSymbol)
+            profiles.add(profile, activate: false)
+            profiles.setAgentProfile(profile.id)
+        case .profile(let id):
+            profiles.setAgentProfile(id)
+        }
+        // The agent's tab was in the old profile; it starts fresh in the new one.
+        agent.keep(only: Set(agentSession.tabs.tabs.map(\.id)))
+        return agentProfile
+    }
+
     /// Deletes a profile with its tabs, cookies and website data. The last profile can't be deleted.
     public func deleteProfile(_ id: Profile.ID) async {
         guard profiles.profiles.count > 1 else { return }
@@ -200,6 +247,11 @@ public final class BrowserModel {
         let (profile, tabs, library) = backup.importable(existingNames: Set(profiles.profiles.map(\.name)))
         let session = ProfileSession(profileID: profile.id, directory: profileDirectory(profile.id), tabs: tabs, library: library)
         sessions[profile.id] = session
+        session.selectsOpenedPage = { [weak self, weak session] newTab, opener in
+            guard let self, let session else { return true }
+            return pageOpened(newTab, from: opener, in: session)
+        }
+        watchDownloads(of: session)
         connectRouting(session)
         let enabled = enabledFeatures
         Task { await session.install(enabled) }
@@ -301,7 +353,8 @@ public final class BrowserModel {
     public func dismissCommandBar() { commandBar = nil }
 
     public func suggestions(for text: String) -> [CommandSuggestion] {
-        CommandBarSearch.suggestions(for: text, tabs: tabs.tabs, excluding: tabs.selectedID, commands: commandEntries)
+        CommandBarSearch.suggestions(for: text, tabs: tabs.tabs, excluding: tabs.selectedID, commands: commandEntries,
+                                      history: session.history)
     }
 
     public func perform(_ suggestion: CommandSuggestion) {
@@ -310,7 +363,7 @@ public final class BrowserModel {
         switch suggestion {
         case .switchToTab(let id, _, _):
             select(id)
-        case .open(let url):
+        case .open(let url), .history(let url, _):
             if openInRuleProfile(url) { return }
             session.open(url, inNewTab: newTab)
         case .search(let query):

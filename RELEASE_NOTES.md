@@ -6,12 +6,24 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
-- New: Sites that always open in a profile. On the site, ⌘T "Always Open Site in Profile", or Settings › Profiles.
+- New: Downloads. Files go to your Downloads folder; ⌥⌘L or ⌘T "Downloads" shows them.
+- Improved: No title bar. The window buttons share the sidebar's top row with back, forward, reload and a sidebar button, on either side.
+- Improved: New Tab sits above the tab list, always in reach.
+- Fixed: Dragging in the sidebar no longer moves the whole window.
+- New: With the sidebar hidden (⌘S), push the pointer to the edge and it slides in over the page.
+- New: ⌘Q asks before quitting. Turn it off in Settings › General.
+- New: Settings › General can turn off swiping between pages.
+- Improved: What's New now appears at the bottom of the sidebar and stays until you close it.
+- Improved: Updates download quietly. "Restart to Update" appears in the sidebar; Koru never restarts on its own.
+- Fixed: ⌘T puts the cursor in the search field right away.
+- New: History. ⌘T finds pages you visited; ⌘T "Clear History" forgets them.
 - New: Ad blocker, on by default. If a site breaks, ⌘T "Block or Allow Ads on This Site".
 - Improved: Settings look like System Settings, with a sidebar and search, and fit on any screen.
 - Fixed: Koru 0.1.0 could fail to open on some Macs.
 - New: Release notes. After an update Koru shows what changed; ⌘T "What's New" shows it again.
 - New: Split view. Two tabs side by side: ⌘\ or ⌘T "Split View"; drag the gap to resize.
+- New: Agents can find, click, type, scroll and take screenshots on pages, in their own background tabs, without taking your focus.
+- New: Agent profile. Give agents a profile of their own in Settings › Agents, so they never touch your tabs or sign-ins.
 
 ## 0.1.0
 
