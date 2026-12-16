@@ -1,6 +1,7 @@
 import AppKit
 import BrowserCore
 import FeatureKit
+import WebEngine
 import Foundation
 
 /// Runs a command that needs something outside the model, like a window or the updater.
