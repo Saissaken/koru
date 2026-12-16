@@ -87,6 +87,8 @@ struct SidebarView: View {
         let listed = model.listedTabs
         let order = listed.map(\.id)
         let closeKeys = model.shortcutSymbols(for: .tabsClose)
+        let favoriteSites = model.favoriteSites
+        let agentTabs = model.agent.tabs
         return VStack(spacing: 2) {
             ForEach(Array(listed.enumerated()), id: \.element.id) { index, tab in
                 // Tabs brought over from Arc keep their folders: a header above each group.
@@ -97,8 +99,8 @@ struct SidebarView: View {
                     tab: tab,
                     state: model.state(of: tab.id),
                     isSelected: tab.id == model.tabs.selectedID,
-                    isFavorite: model.isFavorite(tab.id),
-                    isAgentTab: model.agent.tabs.contains(tab.id),
+                    isFavorite: favoriteSites.contains(tab.url),
+                    isAgentTab: agentTabs.contains(tab.id),
                     selection: selection,
                     isPrivate: model.isPrivate,
                     closeKeys: closeKeys,

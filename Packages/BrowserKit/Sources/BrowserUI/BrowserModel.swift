@@ -438,6 +438,8 @@ public final class BrowserModel {
 
     public var favorites: [Favorite] { session.library.favorites }
     public func isFavorite(_ id: Tab.ID) -> Bool { session.library.isFavorite(tabs.tab(id)?.url) }
+    /// For many tabs at once, like the sidebar's rows.
+    public var favoriteSites: FavoriteSites { session.library.favoriteSites }
     public func addFavorite(_ id: Tab.ID) { session.addFavorite(id) }
     public func removeFavorite(_ id: Favorite.ID) { session.removeFavorite(id) }
     public func moveFavorite(_ id: Favorite.ID, to index: Int) { session.moveFavorite(id, to: index) }

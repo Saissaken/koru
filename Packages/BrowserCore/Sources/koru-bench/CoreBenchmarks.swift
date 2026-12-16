@@ -119,6 +119,10 @@ enum CoreBenchmarks {
         let ids = list.tabs.map(\.id)
         let awake = Set(ids)
         let later = Date(timeIntervalSince1970: 1_800_100_000)
+        var library = ProfileLibrary()
+        for host in hosts.prefix(ProfileLibrary.maxFavorites) {
+            if let url = URL(string: "https://\(host)/") { library.addFavorite(url: url, title: host) }
+        }
         return [
             CoreBenchmark(name: "core.tabs.openClose.500", iterations: 20) {
                 var fresh = TabList()
@@ -129,6 +133,11 @@ enum CoreBenchmarks {
             CoreBenchmark(name: "core.tabs.switch.500tabs", iterations: 20) {
                 var copy = list
                 for id in ids.prefix(100) { copy.select(id, at: later) }
+            },
+            CoreBenchmark(name: "core.sidebar.favoriteMarks.500tabs", iterations: 50) {
+                // What every sidebar render asks of each row: is this tab one of the favorites?
+                let sites = library.favoriteSites
+                _ = list.tabs.reduce(0) { $0 + (sites.contains($1.url) ? 1 : 0) }
             },
             CoreBenchmark(name: "core.hibernation.pick.500tabs", iterations: 50) {
                 _ = Hibernation.tabsToHibernate(in: list, awake: awake, after: 15, now: later)

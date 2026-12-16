@@ -1,0 +1,1 @@
+- Improved: The sidebar redraws faster with hundreds of tabs.
