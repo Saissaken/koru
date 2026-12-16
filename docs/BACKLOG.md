@@ -180,7 +180,7 @@ together.
 21. **Hide an element.** Pick a banner, popup or box on a page and it stays hidden on that site;
     undo from the lock (`page.hideElement`, `site.hiddenElements`, `site.unhideAll`).
 22. **JavaScript per site.** Turn JavaScript off for one site from the lock or ⌘T
-    (`site.javascript`). In review.
+    (`site.javascript`). Done.
 23. **Handoff.** The current tab shows up on your iPhone and iPad to open there (`NSUserActivity`).
 24. **Folders inside folders.** Nest folders at any depth in the sidebar, by dragging
     (`folders.moveToFolder`).
