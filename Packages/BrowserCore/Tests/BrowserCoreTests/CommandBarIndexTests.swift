@@ -16,7 +16,7 @@ import Testing
     var history: BrowsingHistory {
         var history = BrowsingHistory()
         for i in 0..<30 {
-            let url = URL(string: i.isMultiple(of: 3) ? "https://github.com/path/\(i)" : "https://docs.swift.org/página/\(i)")!
+            let url = URL(string: i.isMultiple(of: 3) ? "https://github.com/path/\(i)" : "https://docs.swift.org/página/\(i)")! // english-check: ignore (non-ASCII path)
             history.record(url, title: i.isMultiple(of: 2) ? "Swift Concurrency \(i)" : "Pull requests · Koru", at: Self.start.addingTimeInterval(Double(i * 60)))
         }
         return history
@@ -76,7 +76,7 @@ import Testing
         #expect(!index.isCurrent(tabs: tabs, excluding: tabs[1].id, history: history))
 
         var renamed = tabs
-        renamed[3].title = "Señal Nueva"
+        renamed[3].title = "Señal Nueva" // english-check: ignore (diacritics fold to "senal")
         #expect(!index.isCurrent(tabs: renamed, excluding: tabs[0].id, history: history))
         let updated = index.updating(tabs: renamed, excluding: tabs[0].id, history: history)
         #expect(updated.isCurrent(tabs: renamed, excluding: tabs[0].id, history: history))
