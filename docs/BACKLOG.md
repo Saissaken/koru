@@ -105,6 +105,7 @@ together.
 - Chrome extensions (`WKWebExtensionController`).
 - Apple Passwords and passkeys. Needs an Apple Developer account and Apple's browser
   entitlement; blocked until then.
+- Cookie banners: a count per page in the sidebar or the address field.
 - Reader mode. (Cookie banner rejection: PR 23. Per-site settings: PR 28 and 29.)
 - Ad blocker: count of blocked requests per page (needs a WebKit callback, or a script that counts).
 - ⌘T **Copy Screenshot of Page** for users, built on `page.screenshot`.
@@ -145,6 +146,7 @@ together.
   (`agents.shareSignIn`, `agents.unshareSignIn`, `agents.sharedSignIns`, `agents.syncSignIns`).
 - Page tools in iframes (cross-origin too) and open shadow DOM, with real mouse and text input
   where WebKit takes it (`trusted`).
+- Cookie banners rejected with DuckDuckGo Autoconsent (`cookieBanners.toggleForSite`, `cookieBanners.status`).
 
 ## Not planned
 
