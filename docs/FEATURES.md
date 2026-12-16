@@ -3,6 +3,8 @@
 What Koru does today and how each part works. Planned work is in [BACKLOG.md](BACKLOG.md).
 Every feature is also a set of [commands](COMMANDS.md).
 
+Koru runs on Apple silicon Macs with macOS 15.4 or later.
+
 ## Window and sidebar
 
 - The page fills the window as a rounded card. No toolbar and no title bar strip, in a window or

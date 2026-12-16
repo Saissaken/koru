@@ -30,7 +30,7 @@ Koru then updates itself. Every build has one number (Koru 21, Koru 22…). Pick
 
 ## Build
 
-Requires macOS 15.4+, Xcode 16.3+ and [XcodeGen](https://github.com/yonaskolb/XcodeGen).
+Runs on Apple silicon Macs. Building requires macOS 15.4+, Xcode 16.3+ and [XcodeGen](https://github.com/yonaskolb/XcodeGen).
 
 ```sh
 brew install xcodegen

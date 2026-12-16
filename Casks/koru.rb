@@ -11,6 +11,7 @@ cask "koru" do
   # (Stable or Nightly). brew upgrade leaves it alone.
   auto_updates true
 
+  depends_on arch: :arm64
   depends_on macos: :sequoia
 
   app "Koru.app"

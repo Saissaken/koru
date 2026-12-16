@@ -13,6 +13,8 @@ settings:
     KORU_CHANNEL: dev
     ENABLE_USER_SCRIPT_SANDBOXING: YES
     DEAD_CODE_STRIPPING: YES
+    # Apple silicon only: one architecture builds each nightly in about half the time.
+    ARCHS: arm64
 packages:
   BrowserKit:
     path: Packages/BrowserKit

@@ -13,6 +13,7 @@ row to "History" with the before and after numbers.
 | Date | Change | Mac PR job p50 | Mac wait p50 | Release build p50 | Release wait p50 | Linux core tests p50 |
 |---|---|---:|---:|---:|---:|---:|
 | 2026-12-16 | Baseline (before any speed work) | 315s | 249s | 180s | 510s | 67s |
+| 2026-12-16 | PR 86: arm64 only, no dSYM, Linux without container, Mac doesn't wait for Linux | pending | pending | pending | pending | pending |
 
 ## Where the time goes (baseline)
 
