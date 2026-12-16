@@ -45,7 +45,8 @@ import Testing
 
     @Test func siteRulesCoverSubdomains() {
         var rules = UserAgentRules()
-        #expect(rules.set(.chrome, for: "https://www.Example.com/path") == "example.com")
+        let stored = rules.set(.chrome, for: "https://www.Example.com/path")
+        #expect(stored == "example.com")
         #expect(rules.identity(for: URL(string: "https://example.com")) == .chrome)
         #expect(rules.identity(for: URL(string: "https://mail.example.com/inbox")) == .chrome)
         #expect(rules.identity(for: URL(string: "https://notexample.com")) == .safari)
@@ -63,7 +64,8 @@ import Testing
         #expect(rules.identity(for: URL(string: "https://other.org")) == .firefox)
         rules.set(nil, for: "example.com")
         #expect(rules.identity(for: URL(string: "https://www.example.com")) == .firefox)
-        #expect(rules.set(.chrome, for: "mailto:x") == nil)
+        let notASite = rules.set(.chrome, for: "mailto:x")
+        #expect(notASite == nil)
     }
 
     @Test func settingsKeepRulesAndDecodeOldFiles() throws {
@@ -125,11 +127,12 @@ import Testing
     @Test func crashPolicyStopsALoop() {
         var policy = CrashPolicy(window: 60, maxReloads: 2)
         let t0 = Date(timeIntervalSince1970: 0)
-        #expect(policy.shouldReload(after: t0))
-        #expect(policy.shouldReload(after: t0.addingTimeInterval(5)))
-        #expect(!policy.shouldReload(after: t0.addingTimeInterval(10)))
+        let first = policy.shouldReload(after: t0)
+        let second = policy.shouldReload(after: t0.addingTimeInterval(5))
+        let third = policy.shouldReload(after: t0.addingTimeInterval(10))
         // Long after, a single crash reloads again.
-        #expect(policy.shouldReload(after: t0.addingTimeInterval(200)))
+        let later = policy.shouldReload(after: t0.addingTimeInterval(200))
+        #expect(first && second && !third && later)
         policy.reset()
         #expect(policy.crashes.isEmpty)
     }
