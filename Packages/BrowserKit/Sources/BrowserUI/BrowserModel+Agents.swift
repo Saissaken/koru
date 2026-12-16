@@ -107,7 +107,7 @@ extension BrowserModel {
         select(id)
     }
 
-    private func requireAgentFocus() throws -> Tab.ID {
+    func requireAgentFocus() throws -> Tab.ID {
         guard let focus = agent.focus, agentSession.tabs.tab(focus) != nil else {
             throw CommandError.unavailable("No agent tab yet. Open one with tabs_open, or pick one with tabs_select.")
         }

@@ -28,6 +28,7 @@ enum SmokeTest {
                 try await checkPageTools(model: model)
                 try await checkSiteSecurity(model: model)
                 try await checkWebCompatibility(model: model)
+                try await checkAssistant(model: model)
                 say("SMOKE OK")
                 exit(0)
             } catch {
@@ -973,7 +974,7 @@ enum SmokeTest {
         model.close(id)
     }
 
-    private static func expect(_ condition: Bool, _ what: String) throws {
+    static func expect(_ condition: Bool, _ what: String) throws {
 
         say(condition ? "  ✓ \(what)" : "  ✗ \(what)")
         if !condition { throw Failure(description: what) }

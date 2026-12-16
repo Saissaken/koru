@@ -28,6 +28,13 @@ public protocol BrowserFeature: AnyObject {
 
     /// Runs one of `commandIDs`. Called even when the feature is off, so status commands can say so.
     func run(_ invocation: CommandInvocation) async throws -> CommandResult
+
+    /// Runs one of `commandIDs` for someone: the user, or an agent working in its own tabs.
+    /// By default the same as `run(_:)`.
+    func run(_ invocation: CommandInvocation, from source: CommandSource) async throws -> CommandResult
+
+    /// Whether ⌘T offers one of `commandIDs` right now. For example, not while the Mac can't run it.
+    func showsInCommandBar(_ id: CommandID) -> Bool
 }
 
 extension BrowserFeature {
@@ -36,6 +43,10 @@ extension BrowserFeature {
     public func run(_ invocation: CommandInvocation) async throws -> CommandResult {
         throw CommandError.unknownCommand(invocation.id)
     }
+    public func run(_ invocation: CommandInvocation, from source: CommandSource) async throws -> CommandResult {
+        try await run(invocation)
+    }
+    public func showsInCommandBar(_ id: CommandID) -> Bool { true }
 }
 
 /// The few things a feature may ask of the browser. Never the UI or its state.
@@ -51,4 +62,37 @@ public protocol FeatureHost: AnyObject {
     func reinstallFeatures()
     /// A folder of the feature's own, created if needed.
     func storageDirectory(featureID: String) -> URL
+
+    /// The readable text of a tab: the user's current tab, or for an agent its own tab.
+    /// `tabID` picks another tab of the same profile.
+    func pageContent(for source: CommandSource, tabID: String?) async throws -> PageContent
+    /// Shows a card over the page of `card.tabID` (the current tab when nil). One card at a time:
+    /// a new one replaces the one shown.
+    func present(_ card: FeatureCard)
+    /// Takes the card away, with its animation.
+    func dismiss(_ card: FeatureCard)
+    /// A short confirmation over the page, like "Copied".
+    func showConfirmation(_ text: String, symbol: String)
+}
+
+/// A tab's text, for features that read pages.
+public struct PageContent: Sendable, Equatable {
+    public var tabID: UUID
+    public var title: String
+    public var url: URL?
+    /// The page's main text: its article or main element when it has one, else the whole body.
+    public var text: String
+    /// The text the user selected, if any.
+    public var selection: String
+    /// The page's declared language, like `en` or `pt-BR`, when it has one.
+    public var language: String?
+
+    public init(tabID: UUID, title: String, url: URL?, text: String, selection: String = "", language: String? = nil) {
+        self.tabID = tabID
+        self.title = title
+        self.url = url
+        self.text = text
+        self.selection = selection
+        self.language = language
+    }
 }

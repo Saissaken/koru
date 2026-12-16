@@ -32,6 +32,9 @@ final class BrowserLayoutView: NSView {
     private let downloadsPanel: NSHostingView<DownloadsPanel>
     /// A short confirmation over the page, like "Copied". Never takes clicks.
     private let toast: PassThroughHostingView<ToastView>
+    /// A feature's card over the page, like an on-device AI answer. Only the card takes clicks.
+    private let featureCardHost: FeatureCardHostingView
+    private var cardHideTask: Task<Void, Never>?
     private var layoutConstraints: [NSLayoutConstraint] = []
 
     init(model: BrowserModel, chrome: WindowChrome) {
@@ -41,7 +44,12 @@ final class BrowserLayoutView: NSView {
         commandBar = NSHostingView(rootView: CommandBarOverlay(model: model))
         downloadsPanel = NSHostingView(rootView: DownloadsPanel(model: model))
         toast = PassThroughHostingView(rootView: ToastView(model: model))
+        let cardHost = FeatureCardHostingView(rootView: FeatureCardOverlay(model: model, onFrame: { _ in }))
+        featureCardHost = cardHost
         super.init(frame: .zero)
+        cardHost.rootView = FeatureCardOverlay(model: model) { [weak cardHost] frame in cardHost?.cardFrame = frame }
+        cardHost.sizingOptions = []
+        cardHost.isHidden = true
 
         background.material = .sidebar
         background.blendingMode = .behindWindow
@@ -64,7 +72,7 @@ final class BrowserLayoutView: NSView {
         peekBackground.alphaValue = 0
 
         // The sidebar is above the page so it can float over it when it peeks.
-        for view in [background, card, peekBackground, sidebar, downloadsPanel, toast, commandBar] as [NSView] {
+        for view in [background, card, featureCardHost, peekBackground, sidebar, downloadsPanel, toast, commandBar] as [NSView] {
             view.translatesAutoresizingMaskIntoConstraints = false
             addSubview(view)
         }
@@ -89,6 +97,11 @@ final class BrowserLayoutView: NSView {
             // Downloads in the top corner, where Safari puts them.
             downloadsPanel.trailingAnchor.constraint(equalTo: card.trailingAnchor, constant: -14),
             downloadsPanel.topAnchor.constraint(equalTo: card.topAnchor, constant: 14),
+            // A strip down the page's side, as wide as the card and its glow. Hidden without a card.
+            featureCardHost.widthAnchor.constraint(equalToConstant: FeatureCardView.width + 48),
+            featureCardHost.trailingAnchor.constraint(equalTo: card.trailingAnchor),
+            featureCardHost.topAnchor.constraint(equalTo: card.topAnchor),
+            featureCardHost.bottomAnchor.constraint(equalTo: card.bottomAnchor),
             toast.centerXAnchor.constraint(equalTo: card.centerXAnchor),
             toast.topAnchor.constraint(equalTo: card.topAnchor, constant: 14),
         ])
@@ -106,6 +119,8 @@ final class BrowserLayoutView: NSView {
             applySwipe(model.settings.swipesBetweenPages)
             showCommandBar(model.commandBar != nil)
             downloadsPanel.isHidden = !model.isShowingDownloads
+            showFeatureCard(model.featureCard != nil)
+            focusCardIfComposing(model.featureCard?.phase == .composing)
         } onChange: {
             Task { @MainActor [weak self] in self?.track() }
         }
@@ -230,6 +245,26 @@ final class BrowserLayoutView: NSView {
               let index = card.card(at: event.locationInWindow), index != card.focusedCard,
               let id = shownTabs[index] else { return }
         model.select(id)
+    }
+
+    /// Shown with a card, hidden a moment after it goes, once its closing animation has played.
+    private func showFeatureCard(_ shown: Bool) {
+        cardHideTask?.cancel()
+        if shown {
+            featureCardHost.isHidden = false
+        } else if !featureCardHost.isHidden {
+            cardHideTask = Task { @MainActor [weak self] in
+                try? await Task.sleep(for: .milliseconds(600))
+                guard let self, !Task.isCancelled, self.model.featureCard == nil else { return }
+                self.featureCardHost.isHidden = true
+            }
+        }
+    }
+
+    /// A card waiting for a question takes the keyboard from the page, so typing goes to its field.
+    private func focusCardIfComposing(_ composing: Bool) {
+        guard composing, model.commandBar == nil else { return }
+        window?.makeFirstResponder(featureCardHost)
     }
 
     /// Hidden when closed so it never takes clicks meant for the page.

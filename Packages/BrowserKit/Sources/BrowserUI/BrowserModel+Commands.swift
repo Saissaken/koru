@@ -29,7 +29,7 @@ extension BrowserModel {
             if starting { await syncSignIns() }
             if let result = try await runForAgent(invocation) { return result }
         }
-        if let feature = features.first(where: { $0.commandIDs.contains(descriptor.id) }) { return try await feature.run(invocation) }
+        if let feature = features.first(where: { $0.commandIDs.contains(descriptor.id) }) { return try await feature.run(invocation, from: source) }
         if let handler = commandHandlers[descriptor.id] { return try await handler(invocation) }
         return try await runBuiltIn(invocation, from: source)
     }
@@ -259,7 +259,9 @@ extension BrowserModel {
 
     /// What the command bar can run right now, with choices like the other profiles.
     var commandEntries: [CommandEntry] {
-        commands.entries { [self] descriptor in commandChoices(for: descriptor) }
+        commands.entries { [self] descriptor in commandChoices(for: descriptor) }.filter { entry in
+            features.first { $0.commandIDs.contains(entry.invocation.id) }?.showsInCommandBar(entry.invocation.id) ?? true
+        }
     }
 
     /// The choices ⌘T offers for a command's one required argument, like the other profiles.

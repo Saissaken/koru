@@ -151,6 +151,9 @@ together.
 
 ## Done
 
+- On-device AI with Apple Intelligence: Summarize, Translate and Ask About This Page in a glowing
+  Liquid Glass card, streaming, long pages by parts, follow-ups, for agents too (`ai.summarize`,
+  `ai.translate`, `ai.ask`, `ai.stop`, `ai.copy`, `ai.close`, `ai.status`).
 - Keyboard shortcuts for every command: Settings › Keyboard Shortcuts, `shortcuts.list`,
   `shortcuts.set`, `shortcuts.remove`, `shortcuts.reset`, `shortcuts.show`.
 - ⇧⌘C copies the page address with a "Link Copied" confirmation (`tabs.copyLink`).

@@ -28,6 +28,7 @@ See also: [research/BROWSERS.md](research/BROWSERS.md) (how Arc, Dia, Zen and Sa
 | Window background behind the sidebar | `NSVisualEffectView`, `.sidebar`, behind window |
 | Page | a card with `PageArea.cornerRadius`, inset `BrowserLayoutView.cardInset` |
 | Command bar, What's New, popovers | `floatingGlass(in:)` |
+| Feature cards (on-device AI answers) | `floatingGlass(in:)`; while working, `IntelligenceGlow` on the edge (Apple Intelligence's colors, turning) |
 | Sidebar controls: address pill, favorite tiles, active profile, Restart to Update | `controlGlass(in:tint:fallback:)`, interactive |
 | Settings | system `NavigationSplitView` and grouped `Form`, nothing custom |
 
@@ -53,6 +54,10 @@ See also: [research/BROWSERS.md](research/BROWSERS.md) (how Arc, Dia, Zen and Sa
   (`.alignment`) and when crossing sections (`.levelChange`), through `sensoryFeedback` or
   `NSHapticFeedbackManager`.
 - No sounds.
+- Text that streams in (AI answers) fades in word by word, rising out of a slight blur, with
+  `StreamingText`; never pops. Cards grow out of their corner (`cardBloom`) and their height
+  follows the text smoothly. Anything that loops (the glow, the "Reading…" shimmer) runs on a
+  `TimelineView` that pauses when it isn't needed and stands still with Reduce Motion.
 
 ## Words
 

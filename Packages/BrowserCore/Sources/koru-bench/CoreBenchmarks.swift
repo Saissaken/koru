@@ -15,7 +15,7 @@ struct CoreBenchmark {
 /// Names start with `core.` and match the flow names in docs/PERFORMANCE.md.
 enum CoreBenchmarks {
     static var all: [CoreBenchmark] {
-        commandBar + tabs + session + adBlock + commands
+        commandBar + tabs + session + adBlock + commands + assistant
     }
 
     // MARK: Fixtures
@@ -162,4 +162,22 @@ enum CoreBenchmarks {
             CoreBenchmark(name: "core.mcp.toolsList.100", iterations: 50) { _ = server.receive(listTools) },
         ]
     }
+
+    // MARK: On-device AI: preparing a long page before the model reads it.
+
+    /// About 100,000 characters in 400 paragraphs, the size of a long article.
+    static let longPage: String = (0..<400).map { i in
+        "Paragraph \(i) of a long article about \(hosts[i % hosts.count]). " +
+            String(repeating: "It explains how the browser keeps pages fast, private and easy to read. ", count: 3)
+    }.joined(separator: "\n\n")
+
+    static var assistant: [CoreBenchmark] {
+        [
+            CoreBenchmark(name: "core.assistant.prepare.longPage", iterations: 10) {
+                _ = PageChunker.chunks(of: longPage, maxTokens: AssistantLimits.summaryChunkTokens)
+                _ = PassageRanker.relevant(longPage, to: "How does the browser keep pages private?")
+            },
+        ]
+    }
 }
+

@@ -55,6 +55,8 @@ public final class BrowserModel {
     /// A short confirmation over the page, like "Link Copied". Nil when none is showing.
     public internal(set) var toast: Toast?
     @ObservationIgnored var toastTask: Task<Void, Never>?
+    /// A feature's card over the page, like an on-device AI answer. Nil when none is showing.
+    public internal(set) var featureCard: FeatureCard?
     /// Keyboard shortcuts: Koru's defaults with the user's changes.
     public internal(set) var shortcuts: Shortcuts {
         didSet {
@@ -351,7 +353,11 @@ public final class BrowserModel {
 
     public func selectAdjacent(_ offset: Int) { session.tabs.selectAdjacent(offset: offset) }
     public func select(position: Int) { session.tabs.select(position: position) }
-    public func close(_ id: Tab.ID) { session.close(id) }
+    public func close(_ id: Tab.ID) {
+        // A card about this tab has nothing left to show: stop its work too.
+        if let card = featureCard, card.tabID == id { card.onClose?() }
+        session.close(id)
+    }
     public func closeSelected() { if let id = tabs.selectedID { close(id) } }
     public func reopenClosedTab() { session.reopenClosedTab() }
 
@@ -410,8 +416,14 @@ public final class BrowserModel {
     public func dismissCommandBar() { commandBar = nil }
 
     public func suggestions(for text: String) -> [CommandSuggestion] {
-        CommandBarSearch.suggestions(for: text, tabs: tabs.tabs, excluding: tabs.selectedID, commands: commandEntries,
-                                      history: session.history)
+        let entries = commandEntries
+        var results = CommandBarSearch.suggestions(for: text, tabs: tabs.tabs, excluding: tabs.selectedID, commands: entries,
+                                                   history: session.history)
+        // Typed a question: offer to ask the page, right after the best match.
+        if entries.contains(where: { $0.invocation.id == .aiAsk }), let ask = AssistantQuestion.suggestion(for: text, in: commands) {
+            results.insert(.command(ask), at: min(1, results.count))
+        }
+        return results
     }
 
     public func perform(_ suggestion: CommandSuggestion) {
