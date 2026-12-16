@@ -514,7 +514,7 @@ enum SmokeTest {
         try expect(page.contains("Example Domain"), "page.read returns the agent tab's text")
         try expect(page.contains("\"untrusted\" : true"), "page.read marks the text as the website's")
         let outline = try await model.run(CommandInvocation(.pageSnapshot), from: agent).text
-        try expect(outline.contains("heading") && outline.contains("[ref=e"), "page.snapshot outlines the page with refs")
+        try expect(outline.contains("heading") && outline.contains("[ref=e"), "page.snapshot outlines the page with refs: \(outline.prefix(600))")
 
         try await model.run(CommandInvocation(.agentsFollow))
         try expect(model.tabs.selectedID == agentTab, "Follow shows the agent's tab")
