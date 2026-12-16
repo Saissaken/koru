@@ -61,14 +61,14 @@ extension BrowserFeature {
 /// A tab as features see it. Only a tab that's awake has a web view.
 @MainActor
 public struct FeaturePage {
-    public var id: Tab.ID
+    public var id: UUID
     public var url: URL?
     public var title: String
     public var isSelected: Bool
     public var isLoading: Bool
     public var webView: WKWebView?
 
-    public init(id: Tab.ID, url: URL?, title: String, isSelected: Bool, isLoading: Bool, webView: WKWebView?) {
+    public init(id: UUID, url: URL?, title: String, isSelected: Bool, isLoading: Bool, webView: WKWebView?) {
         self.id = id
         self.url = url
         self.title = title
@@ -100,10 +100,10 @@ public protocol FeatureHost: AnyObject {
     @discardableResult
     func openTab(_ url: URL, in profileID: Profile.ID, selected: Bool) -> FeaturePage?
     /// Shows a tab, switching to its profile if needed.
-    func selectTab(_ id: Tab.ID)
-    func closeTab(_ id: Tab.ID)
+    func selectTab(_ id: UUID)
+    func closeTab(_ id: UUID)
     /// Loads an address in a tab, waking it if it sleeps.
-    func load(_ url: URL, inTab id: Tab.ID)
+    func load(_ url: URL, inTab id: UUID)
     /// The tab's web view, waking the tab if it sleeps.
-    func wake(_ id: Tab.ID) -> WKWebView?
+    func wake(_ id: UUID) -> WKWebView?
 }

@@ -14,9 +14,9 @@ final class ExtensionProfile: NSObject {
     private(set) var contexts: [String: WKWebExtensionContext] = [:]
     /// Why an extension didn't load, by id, for Settings and extensions.list.
     private(set) var loadErrors: [String: String] = [:]
-    private var tabs: [Tab.ID: ExtensionTab] = [:]
-    private var selected: Tab.ID?
-    private var told: [Tab.ID: Told] = [:]
+    private var tabs: [UUID: ExtensionTab] = [:]
+    private var selected: UUID?
+    private var told: [UUID: Told] = [:]
     private(set) lazy var window = ExtensionWindow(profile: self)
     private var windowOpened = false
 
