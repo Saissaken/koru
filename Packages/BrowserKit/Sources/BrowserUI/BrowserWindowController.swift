@@ -8,7 +8,7 @@ import SwiftUI
 @MainActor
 public final class BrowserWindowController: NSWindowController, NSWindowDelegate {
     public let model: BrowserModel
-    private let layout: BrowserLayoutView
+    let layout: BrowserLayoutView
     let chrome = WindowChrome()
     /// Where AppKit puts each window button, before we move them into a right-hand sidebar.
     private var defaultButtonX: [CGFloat] = []
@@ -60,7 +60,7 @@ public final class BrowserWindowController: NSWindowController, NSWindowDelegate
               let chord = KeyChord(event: event), let invocation = model.shortcuts.invocation(for: chord)
         else { return false }
         if invocation.id == .tabsClose, model.tabs.isEmpty {
-            window.performClose(nil)
+            closeTab(nil)  // An empty window closes; an empty private window leaves private browsing.
         } else {
             model.perform(invocation)
         }
@@ -129,7 +129,13 @@ public final class BrowserWindowController: NSWindowController, NSWindowDelegate
 
     @objc public func newTab(_ sender: Any?) { run(.tabsNew) }
     @objc public func closeTab(_ sender: Any?) {
-        if model.tabs.isEmpty { window?.performClose(sender) } else { run(.tabsClose) }
+        if !model.tabs.isEmpty {
+            run(.tabsClose)
+        } else if model.isPrivate {
+            run(.privateClose)  // ⌘W on an empty private window leaves private browsing.
+        } else {
+            window?.performClose(sender)
+        }
     }
     @objc public func reopenClosedTab(_ sender: Any?) { run(.tabsReopen) }
     @objc public func focusAddressBar(_ sender: Any?) { run(.tabsEditAddress) }
@@ -159,6 +165,7 @@ public final class BrowserWindowController: NSWindowController, NSWindowDelegate
     }
     @objc public func exportProfile(_ sender: Any?) { run(.profilesExport) }
     @objc public func importProfile(_ sender: Any?) { run(.profilesImport) }
+    @objc public func newPrivateWindow(_ sender: Any?) { run(.privateOpen) }
     @objc public func sendFeedback(_ sender: Any?) { run(.appFeedback) }
     @objc public func showReleaseNotes(_ sender: Any?) { run(.appWhatsNew) }
 
@@ -170,6 +177,7 @@ public final class BrowserWindowController: NSWindowController, NSWindowDelegate
         model.handle(.profilesImport) { [weak self] _ in
             try await self?.importProfileFromFile() ?? CommandResult()
         }
+        registerPageCommands()
         model.handle(.appFeedback) { [weak self] invocation in
             guard let self else { return CommandResult() }
             if let feedback = try model.feedback(from: invocation) {
@@ -221,6 +229,7 @@ public final class BrowserWindowController: NSWindowController, NSWindowDelegate
     }
 
     public func windowWillClose(_ notification: Notification) {
+        model.closePrivate()
         model.saveNow()
     }
 }

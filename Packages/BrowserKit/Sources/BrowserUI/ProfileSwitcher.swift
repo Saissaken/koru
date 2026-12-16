@@ -2,11 +2,22 @@ import BrowserCore
 import SwiftUI
 
 /// Profile icons at the foot of the sidebar. Click to switch, ⌃1…⌃9 from the keyboard.
+/// While browsing privately, a "Private" badge takes their place.
 struct ProfileSwitcher: View {
     let model: BrowserModel
+    /// The private profile shows only while the pointer is over the switcher, so it stays out of the way.
+    @State private var hovering = false
     @State private var reorder = ReorderState<Profile.ID>()
 
     var body: some View {
+        if model.isPrivate {
+            PrivateBadge(model: model)
+        } else {
+            profiles
+        }
+    }
+
+    @ViewBuilder private var profiles: some View {
         let order = model.profiles.profiles.map(\.id)
         HStack(spacing: 4) {
             HStack(spacing: 4) {
@@ -23,10 +34,49 @@ struct ProfileSwitcher: View {
                 }
             }
             .coordinateSpace(.named("profiles"))
+            if hovering {
+                ProfileButton(symbol: "eye.slash", help: String(localized: "Private: nothing is saved, and it's gone when you close it (⇧⌘N)")) {
+                    model.perform(CommandInvocation(.privateOpen))
+                }
+                .transition(.opacity.combined(with: .scale(scale: 0.8)))
+            }
             Spacer(minLength: 0)
             ProfileButton(symbol: "plus", help: String(localized: "New Profile")) { model.addProfile() }
         }
         .frame(height: 30)
+        .contentShape(Rectangle())
+        .onHover { inside in withAnimation(.easeOut(duration: 0.15)) { hovering = inside } }
+    }
+}
+
+/// Says the window is private, with a button to leave it (`private.close`).
+private struct PrivateBadge: View {
+    let model: BrowserModel
+    @State private var hovering = false
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Image(systemName: "eye.slash")
+            Text("Private")
+            Spacer(minLength: 0)
+            Button { model.perform(CommandInvocation(.privateClose)) } label: {
+                Text("Close")
+                    .padding(.horizontal, 6)
+                    .frame(height: 20)
+                    .background(RoundedRectangle(cornerRadius: 5, style: .continuous).fill(.primary.opacity(hovering ? 0.1 : 0)))
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(.secondary)
+            .onHover { hovering = $0 }
+            .help(String(localized: "Close the private window. Its tabs, cookies and site data are discarded."))
+        }
+        .font(.system(size: 12, weight: .semibold))
+        .foregroundStyle(Color.indigo)
+        .padding(.leading, 8)
+        .padding(.trailing, 3)
+        .frame(height: 30)
+        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Color.indigo.opacity(0.14)))
     }
 }
 
