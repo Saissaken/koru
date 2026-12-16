@@ -44,7 +44,7 @@ together.
 
 ## Next
 
-- **Gaps before 1.0**, from [FEATURE_GAPS.md](FEATURE_GAPS.md): private window, error pages and certificate errors, HTTPS upgrade, view source and
+- **Gaps before 1.0**, from [FEATURE_GAPS.md](FEATURE_GAPS.md): error pages and certificate errors, HTTPS upgrade, view source and
   Inspect Element commands, Make Default Browser, crash banner. Checklist: [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md).
 - **Site permissions, the rest:** screen sharing, pop-ups and autoplay per site, in the same
   `permissions.set` command and Settings › Websites.
@@ -72,6 +72,8 @@ together.
 
 - Find in page (⌘F, ⌘G, ⌘⇧G) with the system find bar, print (⌘P) and Save as PDF:
   `page.findText`, `page.findNext`, `page.findPrevious`, `page.print`, `page.savePDF`.
+- Private browsing (⌘⇧N): an in-memory session with its own data store, no history or saved
+  tabs, notifications refused, invisible to agents (`private.open`, `private.close`).
 - Site permissions: native prompts, remembered per site and profile, Settings › Websites,
   `permissions.list`, `permissions.set`, `permissions.reset`; web notifications while the tab is open.
 

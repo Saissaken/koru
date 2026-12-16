@@ -23,6 +23,7 @@ enum SmokeTest {
                 try checkWhatsNew(model: model)
                 try await checkPageTools(model: model)
                 try await checkFindAndPDF(model: model)
+                try await checkPrivate(model: model)
                 say("SMOKE OK")
                 exit(0)
             } catch {
@@ -499,6 +500,78 @@ enum SmokeTest {
 
         await model.deleteProfile(imported.id)
         try expect(model.profiles.profile(imported.id) == nil && model.profiles.profiles.count == 2, "deleting a profile removes it")
+    }
+
+    /// Private browsing: no history, nothing on disk, notifications refused, invisible to agents,
+    /// and leaving it discards its tabs and cookies.
+    private static func checkPrivate(model: BrowserModel) async throws {
+        let agent = CommandSource.agent("Smoke")
+        let profileTabs = model.tabs.tabs.map(\.id)
+        do {
+            try await model.run(CommandInvocation(.privateOpen), from: agent)
+            try expect(false, "agents can't open a private window")
+        } catch is CommandError {
+            try expect(!model.isPrivate, "agents can't open a private window")
+        }
+
+        try await model.run(CommandInvocation(.privateOpen))
+        try expect(model.isPrivate && model.tabs.isEmpty && model.commandBar != nil, "private.open shows an empty private window with the command bar")
+        try perform(model, "example.net", expecting: "open")
+        try await waitUntil("example.net loads privately") { model.tabs.selected?.displayTitle == "Example Domain" }
+        guard let privateTab = model.tabs.selectedID else { return try expect(false, "a private tab is open") }
+        let page = model.page(for: privateTab)
+        try await waitUntil("the private page finishes loading") { !page.state.isLoading }
+        let cookie = await page.pageValue("document.cookie = 'koru=private; max-age=3600'; return document.cookie")
+        try expect(cookie?.contains("koru=private") == true, "a private page can set a cookie (\(cookie ?? "nil"))")
+        let notification = await page.pageValue("return Notification.permission")
+        try expect(notification == "denied", "private pages can't show notifications (\(notification ?? "nil"))")
+
+        let ownHistory = try await model.run(CommandInvocation(.historySearch, ["query": .string("example.net")])).text
+        try expect(!ownHistory.contains("example.net"), "a private window keeps no history")
+        let agentHistory = try await model.run(CommandInvocation(.historySearch, ["query": .string("example.net")]), from: agent).text
+        try expect(!agentHistory.contains("example.net"), "private pages never reach the profile's history")
+        let listed = try await model.run(CommandInvocation(.tabsList), from: agent).text
+        try expect(!listed.contains(privateTab.uuidString) && !listed.contains("example.net"), "agents can't list private tabs")
+        do {
+            try await model.run(CommandInvocation(.pageRead, ["id": .string(privateTab.uuidString)]), from: agent)
+            try expect(false, "agents can't read a private tab")
+        } catch is CommandError {
+            try expect(true, "agents can't read a private tab")
+        }
+        do {
+            try await model.run(CommandInvocation(.favoritesToggle))
+            try expect(false, "favorites can't be added from a private window")
+        } catch is CommandError {
+            try expect(model.favorites.isEmpty, "favorites can't be added from a private window")
+        }
+
+        model.saveNow()
+        let files = FileManager.default.enumerator(at: model.directory, includingPropertiesForKeys: nil)?.allObjects as? [URL] ?? []
+        let leaks = files.filter { $0.pathExtension == "json" && !$0.path.contains("/Features/") }
+            .filter { (try? String(contentsOf: $0, encoding: .utf8))?.contains("example.net") == true }
+        try expect(leaks.isEmpty, "nothing private is written to disk (\(leaks.map(\.lastPathComponent)))")
+
+        try await model.run(CommandInvocation(.privateClose))
+        try expect(!model.isPrivate && model.tabs.tabs.map(\.id) == profileTabs, "private.close goes back to the profile's tabs")
+        let after = try await model.run(CommandInvocation(.historySearch, ["query": .string("example.net")])).text
+        try expect(!after.contains("example.net"), "the profile's history has no private page")
+        do {
+            try await model.run(CommandInvocation(.privateClose))
+            try expect(false, "private.close needs a private window")
+        } catch is CommandError {
+            try expect(true, "private.close needs a private window")
+        }
+
+        try await model.run(CommandInvocation(.privateOpen))
+        try expect(model.isPrivate && model.tabs.isEmpty, "a new private window starts with no tabs")
+        try perform(model, "example.net", expecting: "open")
+        guard let fresh = model.tabs.selectedID else { return try expect(false, "a fresh private tab is open") }
+        let freshPage = model.page(for: fresh)
+        try await waitUntil("example.net loads again") { freshPage.state.title == "Example Domain" && !freshPage.state.isLoading }
+        let gone = await freshPage.pageValue("return document.cookie")
+        try expect(gone?.contains("koru=private") == false, "leaving discarded the private cookies (\(gone ?? "nil"))")
+        model.closePrivate()
+        try expect(!model.isPrivate && model.tabs.tabs.map(\.id) == profileTabs, "the profile's tabs are untouched")
     }
 
     /// Types into the command bar and presses Enter on the first suggestion, as a person would.

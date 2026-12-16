@@ -25,6 +25,8 @@ extension BrowserModel {
             guard !agent.isPaused else { throw CommandError.unavailable("The user paused agents. Wait until they resume, then try again.") }
             agent.record(client)
             if let result = try await runForAgent(invocation) { return result }
+        } else if !PrivateBrowsing.allows(descriptor.id, isPrivate: isPrivate) {
+            throw CommandError.unavailable(descriptor.id == .privateClose ? PrivateBrowsing.notOpen : PrivateBrowsing.refusal)
         }
         if let feature = features.first(where: { $0.commandIDs.contains(descriptor.id) }) { return try await feature.run(invocation) }
         if let handler = commandHandlers[descriptor.id] { return try await handler(invocation) }
@@ -177,6 +179,9 @@ extension BrowserModel {
         // App
         case .appWhatsNew:
             return showWhatsNew()
+        // Private browsing
+        case .privateOpen, .privateClose:
+            return try runPrivateCommand(invocation)
         // Help
         case .commandsList:
             return try .json(commands.descriptors.map(CommandInfo.init))
@@ -190,7 +195,8 @@ extension BrowserModel {
 
     /// What the command bar can run right now, with choices like the other profiles.
     var commandEntries: [CommandEntry] {
-        commands.entries { [self] descriptor in
+        let privateNow = isPrivate
+        return commands.entries { [self] descriptor in
             switch descriptor.id {
             case .profilesSwitch:
                 profiles.profiles.filter { $0.id != profiles.activeID }
@@ -225,7 +231,7 @@ extension BrowserModel {
             default:
                 []
             }
-        }
+        }.filter { PrivateBrowsing.offers($0.invocation.id, isPrivate: privateNow) }
     }
 
     // MARK: Helpers

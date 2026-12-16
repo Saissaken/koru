@@ -61,6 +61,12 @@ extension BrowserModel {
             throw CommandError.unavailable("Favorites are the user's choice.")
         case .appWhatsNew:
             return showWhatsNew(onScreen: false)
+        // While the user browses privately, agents still read the profile behind it, never the private session.
+        case .historySearch where isPrivate:
+            let limit = min(max(invocation.integer("limit") ?? 20, 1), 100)
+            return try .json(profileSession.history.search(invocation.string("query") ?? "", limit: limit))
+        case .permissionsList where isPrivate:
+            return try .json(profileSession.permissions.infos)
         default:
             return nil
         }
@@ -91,6 +97,8 @@ extension BrowserModel {
 
     /// Shows the agent's tab, switching to the agent profile if it isn't on screen. Only for Follow.
     func showAgentTab(_ id: Tab.ID) {
+        // Following never pulls the user out of a private window, nor shows an agent tab in it.
+        guard !isPrivate else { return }
         if profiles.agentsWorkApart { switchProfile(to: profiles.agentWorkspaceID) }
         select(id)
     }

@@ -25,7 +25,7 @@ People expect these from any browser. They have public APIs and no Apple account
 | Web Inspector / Inspect Element | Partial | `isInspectable = true` (macOS 13.3) | Set, so Safari's Develop menu can attach. No in-app menu item or command. |
 | View source | Missing | Load `view-source:` is not supported; fetch HTML and show it in a read-only tab | Low effort. |
 | Default browser | Partial | `NSWorkspace.setDefaultApplication(at:toOpenURLsWithScheme:)` (macOS 12) | Info.plist declares http/https, so System Settings can pick Koru. No in-app "Make Default" command. |
-| Private window | Missing | `WKWebsiteDataStore.nonPersistent()` | No history, no tab saving, own window style. |
+| Private window | Has | `WKWebsiteDataStore.nonPersistent()` | ⌘⇧N turns the window private: no history, no saved tabs or permissions, notifications refused, invisible to agents. Tinted sidebar and a Private badge. `private.open`, `private.close`. |
 | Certificate errors | Missing | `didReceive challenge`, `didFailProvisionalNavigation` with `NSURLErrorServerCertificate*` | Show a clear error page; allow "visit anyway" per site and session. |
 | Error pages (offline, DNS) | Missing | `didFailProvisionalNavigation` + `loadHTMLString` | Today a failed load leaves the old page or a blank card. |
 | HTTPS upgrade | Missing | Rewrite `http://` in `decidePolicyFor`, fall back on failure; or `WKWebpagePreferences` upgrade options where the SDK has them | Safari and Chrome upgrade by default. |
@@ -35,7 +35,7 @@ People expect these from any browser. They have public APIs and no Apple account
 | Picture in Picture | Partial | WebKit's built-in PiP button in `<video>` controls | Works where the site shows native controls. No command to pop out the playing video. |
 | Session restore | Has | Own store | Tabs and split are saved per profile. Back/forward lists are not: add `interactionState` (macOS 12). |
 | Context menu basics | Partial | Default WKWebView menu; `willOpenMenu(_:with:)` on a subclass to edit it | Open in new tab, copy link work. Add "Open in Profile…", "Share". |
-| Keyboard shortcut parity | Partial | Main menu | Missing vs Safari: ⌘F, ⌘G, ⌘P, ⌘Y (history), ⌘⌥I (inspector), ⌘⇧N (private), ⌘. (stop). |
+| Keyboard shortcut parity | Partial | Main menu | Missing vs Safari: ⌘F, ⌘G, ⌘P, ⌘Y (history), ⌘⌥I (inspector), ⌘. (stop). |
 | Accessibility / VoiceOver | Partial | WKWebView is accessible; sidebar and command bar need labels, focus order, rotor | Needs an audit with VoiceOver and Full Keyboard Access. |
 | Spell check menu | Partial | WebKit checks as you type; add Edit › Spelling and Grammar items (`NSTextChecking` selectors) | Corrections and "Learn Spelling" need the menu items. |
 
@@ -90,7 +90,7 @@ Common in Safari, Chrome or Arc. Doable today, but not needed for a first releas
 
 1. Find in page, downloads, history, print and error pages are the gaps a new user hits on day
    one. Two are already in PRs.
-2. Private window and certificate errors (permission prompts are done) are trust items: cheap to build
+2. Certificate errors (permission prompts and the private window are done) are trust items: cheap to build
    and expected by people who care about privacy, which is Koru's audience.
 3. Notifications and geolocation (macOS 27) are done; they unblock web apps such as Gmail,
    Slack and maps.

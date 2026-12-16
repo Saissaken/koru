@@ -81,6 +81,9 @@ extension CommandID {
     public static let pageFindPrevious: CommandID = "page.findPrevious"
     public static let pagePrint: CommandID = "page.print"
     public static let pageSavePDF: CommandID = "page.savePDF"
+    // Private browsing
+    public static let privateOpen: CommandID = "private.open"
+    public static let privateClose: CommandID = "private.close"
 }
 
 extension CommandCatalog {
@@ -270,5 +273,10 @@ extension CommandCatalog {
               arguments: [.init("path", required: false, summary: "A file name or path inside Downloads; .pdf is added if missing."),
                           .init("id", required: false, summary: "The tab id. Default: the current tab (an agent's own tab).")],
               symbol: "doc.richtext"),
+        // Private browsing
+        .init(.privateOpen, title: "New Private Window", summary: "Turns the window private: tabs, history and site data stay in memory and are discarded when you leave. Agents can't see it.",
+              keywords: ["private", "incognito", "privacy", "secret"], symbol: "eye.slash", availableToAgents: false),
+        .init(.privateClose, title: "Close Private Window", summary: "Leaves private browsing and discards its tabs, cookies and site data.",
+              keywords: ["private", "incognito", "leave", "exit"], symbol: "eye", availableToAgents: false),
     ]
 }

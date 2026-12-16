@@ -11,10 +11,13 @@ import WebKit
 @Observable
 public final class ProfileSession {
     public let profileID: Profile.ID
+    /// A private session: nothing is read from or written to disk, site data lives in a
+    /// non-persistent store, no history is kept and notifications are refused.
+    public let isEphemeral: Bool
     public var tabs: TabList
     public private(set) var pageStates: [Tab.ID: PageState] = [:]
     public private(set) var library: ProfileLibrary {
-        didSet { if library != oldValue { try? libraryStore.save(library) } }
+        didSet { if library != oldValue, !isEphemeral { try? libraryStore.save(library) } }
     }
 
     /// Pages visited in this profile, kept only on this Mac.
@@ -31,7 +34,7 @@ public final class ProfileSession {
     @ObservationIgnored private var saveTask: Task<Void, Never>?
     /// What each site of this profile may use. Profiles keep their own, like their sign-ins.
     public private(set) var permissions: SitePermissionStore {
-        didSet { if permissions != oldValue { try? permissionsStore.save(permissions) } }
+        didSet { if permissions != oldValue, !isEphemeral { try? permissionsStore.save(permissions) } }
     }
     @ObservationIgnored private let permissionsStore: JSONFileStore<SitePermissionStore>
     /// Choices made in a prompt without "Remember", kept until the app quits so a page can't ask again and again.
@@ -43,19 +46,28 @@ public final class ProfileSession {
     /// The model keeps agents' popups in the background.
     @ObservationIgnored var selectsOpenedPage: ((_ newTab: Tab.ID, _ opener: Tab.ID) -> Bool)?
 
-    init(profileID: Profile.ID, directory: URL, tabs initial: TabList? = nil, library initialLibrary: ProfileLibrary? = nil) {
+    init(profileID: Profile.ID, directory: URL, tabs initial: TabList? = nil, library initialLibrary: ProfileLibrary? = nil, isEphemeral: Bool = false) {
         self.profileID = profileID
+        self.isEphemeral = isEphemeral
         sessionStore = JSONFileStore(url: directory.appendingPathComponent("Session.json"))
         libraryStore = JSONFileStore(url: directory.appendingPathComponent("Library.json"))
         historyStore = JSONFileStore(url: directory.appendingPathComponent("History.json"))
-        history = historyStore.load() ?? BrowsingHistory()
-        dataStore = WKWebsiteDataStore(forIdentifier: profileID)
-        tabs = initial ?? sessionStore.load() ?? TabList()
-        library = initialLibrary ?? libraryStore.load() ?? ProfileLibrary()
         permissionsStore = JSONFileStore(url: directory.appendingPathComponent("Permissions.json"))
-        permissions = permissionsStore.load() ?? SitePermissionStore()
-        if initial != nil { scheduleSave() }
-        if let initialLibrary { try? libraryStore.save(initialLibrary) }
+        if isEphemeral {
+            history = BrowsingHistory()
+            dataStore = WKWebsiteDataStore.nonPersistent()
+            tabs = initial ?? TabList()
+            library = initialLibrary ?? ProfileLibrary()
+            permissions = SitePermissionStore()
+        } else {
+            history = historyStore.load() ?? BrowsingHistory()
+            dataStore = WKWebsiteDataStore(forIdentifier: profileID)
+            tabs = initial ?? sessionStore.load() ?? TabList()
+            library = initialLibrary ?? libraryStore.load() ?? ProfileLibrary()
+            permissions = permissionsStore.load() ?? SitePermissionStore()
+            if initial != nil { scheduleSave() }
+            if let initialLibrary { try? libraryStore.save(initialLibrary) }
+        }
         connectNotifications()
     }
 
@@ -90,7 +102,7 @@ public final class ProfileSession {
     }
 
     private func pageDidChange(_ id: Tab.ID, _ state: PageState) {
-        if let icon = state.iconURL, icon != pageStates[id]?.iconURL {
+        if !isEphemeral, let icon = state.iconURL, icon != pageStates[id]?.iconURL {
             FaviconStore.shared.update(icon, for: state.url)
         }
         pageStates[id] = state
@@ -98,7 +110,7 @@ public final class ProfileSession {
             if let url = state.url { tab.url = url }
             if !state.title.isEmpty { tab.title = state.title }
         }
-        if let url = state.url, !state.isLoading || !state.title.isEmpty {
+        if !isEphemeral, let url = state.url, !state.isLoading || !state.title.isEmpty {
             history.record(url, title: state.title)
             scheduleHistorySave()
         }
@@ -110,6 +122,7 @@ public final class ProfileSession {
     func clearHistory() {
         history.clear()
         historySaveTask?.cancel()
+        guard !isEphemeral else { return }
         try? historyStore.save(history)
     }
 
@@ -165,7 +178,7 @@ public final class ProfileSession {
     // MARK: Favorites
 
     func addFavorite(_ id: Tab.ID) {
-        guard let tab = tabs.tab(id), let url = tab.url else { return }
+        guard !isEphemeral, let tab = tabs.tab(id), let url = tab.url else { return }
         library.addFavorite(url: url, title: tab.displayTitle)
     }
 
@@ -216,7 +229,7 @@ public final class ProfileSession {
                 page.stopCapture(permission)
             }
         }
-        if permission == .notifications, decision == .allow { WebNotificationCenter.shared.requestAuthorization() }
+        if permission == .notifications, decision == .allow, !isEphemeral { WebNotificationCenter.shared.requestAuthorization() }
     }
 
     func resetPermissions(for site: String) {
@@ -231,6 +244,8 @@ public final class ProfileSession {
 
     /// Answers a page's request: from what's remembered, or by asking the person.
     func decide(_ request: PermissionRequest, in webView: WKWebView) async -> Bool {
+        // Private: notifications would outlive the session in Notification Center.
+        if isEphemeral, request.permissions.contains(.notifications) { return false }
         var effective = SitePermissionStore()
         for permission in request.permissions {
             effective.set(permission, decision(permission, for: request.site), for: request.site)
@@ -264,13 +279,16 @@ public final class ProfileSession {
 
     private func connectNotifications() {
         notifications.installHandler(in: userContentController)
-        notifications.permission = { [weak self] site in self?.decision(.notifications, for: site) ?? .deny }
+        notifications.permission = { [weak self] site in
+            guard let self, !isEphemeral else { return .deny }
+            return decision(.notifications, for: site)
+        }
         notifications.request = { [weak self] request, webView in
             guard let self else { return false }
             return await decide(request, in: webView)
         }
         notifications.show = { [weak self] notification, webView in
-            guard let self, let tab = tabID(of: webView) else { return }
+            guard let self, !isEphemeral, let tab = tabID(of: webView) else { return }
             WebNotificationCenter.shared.post(notification, profile: profileID, tab: tab)
         }
         notifications.close = { id in WebNotificationCenter.shared.remove(id) }
@@ -308,6 +326,7 @@ public final class ProfileSession {
 
     func saveNow() {
         saveTask?.cancel()
+        guard !isEphemeral else { return }
         try? sessionStore.save(tabs)
         if historySaveTask != nil {
             historySaveTask?.cancel()

@@ -2,10 +2,19 @@ import BrowserCore
 import SwiftUI
 
 /// Profile icons at the foot of the sidebar. Click to switch, ⌃1…⌃9 from the keyboard.
+/// While browsing privately, a "Private" badge takes their place.
 struct ProfileSwitcher: View {
     let model: BrowserModel
 
     var body: some View {
+        if model.isPrivate {
+            PrivateBadge(model: model)
+        } else {
+            profiles
+        }
+    }
+
+    private var profiles: some View {
         HStack(spacing: 4) {
             ForEach(Array(model.profiles.profiles.enumerated()), id: \.element.id) { index, profile in
                 ProfileButton(
@@ -19,6 +28,37 @@ struct ProfileSwitcher: View {
             ProfileButton(symbol: "plus", help: String(localized: "New Profile")) { model.addProfile() }
         }
         .frame(height: 30)
+    }
+}
+
+/// Says the window is private, with a button to leave it (`private.close`).
+private struct PrivateBadge: View {
+    let model: BrowserModel
+    @State private var hovering = false
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Image(systemName: "eye.slash")
+            Text("Private")
+            Spacer(minLength: 0)
+            Button { model.perform(CommandInvocation(.privateClose)) } label: {
+                Text("Close")
+                    .padding(.horizontal, 6)
+                    .frame(height: 20)
+                    .background(RoundedRectangle(cornerRadius: 5, style: .continuous).fill(.primary.opacity(hovering ? 0.1 : 0)))
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(.secondary)
+            .onHover { hovering = $0 }
+            .help(String(localized: "Close the private window. Its tabs, cookies and site data are discarded."))
+        }
+        .font(.system(size: 12, weight: .semibold))
+        .foregroundStyle(Color.indigo)
+        .padding(.leading, 8)
+        .padding(.trailing, 3)
+        .frame(height: 30)
+        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Color.indigo.opacity(0.14)))
     }
 }
 

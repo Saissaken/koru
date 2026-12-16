@@ -96,6 +96,7 @@ app as `KORU_TOKEN`. Revoke one in Settings › Agents, or all with `agents.disc
   **Agents Work in …** (`agents.profile`). There they have their own tabs, cookies and sign-ins,
   and never see or touch yours. The profile keeps a ✦ in the profile switcher, and **Follow**
   switches to it.
+- Agents never see a private window (⌘⇧N): their commands keep working in the profiles behind it.
 
 ### Acting on pages
 
@@ -205,3 +206,5 @@ background too.
 | `page.findPrevious` | | Previous match of the find bar (⌘⇧G) |
 | `page.print` | | Prints the current page (⌘P, you only) |
 | `page.savePDF` | `path?`, `id?` | Saves the page as a PDF; without a path, a save panel. Agents write inside Downloads only |
+| `private.open` | | ⌘⇧N: the window turns private; nothing is saved and agents can't see it (you only) |
+| `private.close` | | Leaves private browsing and discards its tabs, cookies and site data (you only) |
