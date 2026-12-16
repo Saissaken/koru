@@ -29,6 +29,7 @@ extension CommandID {
     public static let foldersRename: CommandID = "folders.rename"
     public static let foldersDelete: CommandID = "folders.delete"
     public static let foldersToggle: CommandID = "folders.toggle"
+    public static let foldersMoveToFolder: CommandID = "folders.moveToFolder"
     public static let tabsMoveToFolder: CommandID = "tabs.moveToFolder"
     // Several tabs at once
     public static let tabsCloseSelected: CommandID = "tabs.closeSelected"
@@ -149,6 +150,9 @@ extension CommandID {
     public static let agentsUnshareSignIn: CommandID = "agents.unshareSignIn"
     public static let agentsSharedSignIns: CommandID = "agents.sharedSignIns"
     public static let agentsSyncSignIns: CommandID = "agents.syncSignIns"
+    // Agents: shared tabs
+    public static let agentsShareTab: CommandID = "agents.shareTab"
+    public static let agentsUnshareTab: CommandID = "agents.unshareTab"
     // App
     public static let appWhatsNew: CommandID = "app.whatsNew"
     public static let appReleaseNotes: CommandID = "app.releaseNotes"
@@ -220,6 +224,10 @@ extension CommandID {
     // WebRTC IP protection
     public static let webRTCAllowForSite: CommandID = "webRTC.allowForSite"
     public static let webRTCStatus: CommandID = "webRTC.status"
+    // Hide an element
+    public static let pageHideElement: CommandID = "page.hideElement"
+    public static let siteHiddenElements: CommandID = "site.hiddenElements"
+    public static let siteUnhideAll: CommandID = "site.unhideAll"
     // Cookie banners
     public static let cookieBannersToggleForSite: CommandID = "cookieBanners.toggleForSite"
     public static let cookieBannersStatus: CommandID = "cookieBanners.status"
@@ -347,7 +355,8 @@ extension CommandCatalog {
         .init(.foldersCreate, title: "New Folder", summary: "Adds a folder to the sidebar. With a tab id, puts that tab in it.",
               keywords: ["folder", "group", "organize"],
               arguments: [.init("name", required: false, summary: "The folder's name. Default: \"New Folder\"."),
-                          .init("id", required: false, summary: "A tab to put in the new folder.")],
+                          .init("id", required: false, summary: "A tab to put in the new folder."),
+                          .init("in", required: false, summary: "A folder to make it inside. Default: the top level.")],
               symbol: "folder.badge.plus", availableToAgents: false),
         .init(.foldersRename, title: "Rename Folder",
               summary: "Renames a sidebar folder. Without a new name, edits it in the sidebar.", keywords: ["folder", "name"],
@@ -362,6 +371,12 @@ extension CommandCatalog {
               arguments: [.init("name", summary: "The folder's name."),
                           .init("collapsed", .boolean, required: false, summary: "true collapses, false expands. Default: the opposite of now.")],
               symbol: "chevron.down", showsInCommandBar: false, availableToAgents: false),
+        .init(.foldersMoveToFolder, title: "Move Folder to Folder",
+              summary: "Moves a sidebar folder, with its tabs and folders, into another folder, made if it doesn't exist. Without one, to the top level. In the sidebar, drag its header onto another.",
+              keywords: ["folder", "nest", "subfolder", "inside", "organize"],
+              arguments: [.init("name", summary: "The folder's name."),
+                          .init("folder", required: false, summary: "The folder to put it in. Default: the top level.")],
+              symbol: "folder", showsInCommandBar: false, availableToAgents: false),
         .init(.tabsMoveToFolder, title: "Move Tab to Folder",
               summary: "Files a tab in a sidebar folder, made if it doesn't exist. Without a folder, takes it out. In the sidebar, drag it.",
               keywords: ["folder", "group", "organize", "file"],
@@ -721,6 +736,17 @@ extension CommandCatalog {
         .init(.agentsSyncSignIns, title: "Sync Agent Sign-Ins",
               summary: "Copies the shared sites' sign-ins into the agent profile again, so agents see the same sign-ins as you. Answers with counts only.",
               keywords: ["agent", "ai", "update", "login", "cookies"], symbol: "arrow.triangle.2.circlepath"),
+        // Agents: shared tabs
+        .init(.agentsShareTab, title: "Share Tab with Agents",
+              summary: "Lets agents read, click and type in one of your tabs. Agents only use the tabs they opened and the ones you share. Default: the current tab.",
+              keywords: ["agent", "ai", "share", "tab", "claude", "allow"],
+              arguments: [.init("id", required: false, summary: "The tab id. Default: the current tab.")],
+              symbol: "rectangle.badge.person.crop", availableToAgents: false),
+        .init(.agentsUnshareTab, title: "Stop Sharing Tab with Agents",
+              summary: "Takes a tab back from agents, also one an agent opened. Default: the current tab.",
+              keywords: ["agent", "ai", "unshare", "tab", "revoke"],
+              arguments: [.init("id", required: false, summary: "The tab id. Default: the current tab.")],
+              symbol: "rectangle.badge.minus", availableToAgents: false),
         // App
         .init(.appWhatsNew, title: "What's New", summary: "Shows what this version of Koru brings, and returns it as text.",
               keywords: ["release notes", "changelog", "version", "update"], symbol: "sparkles.rectangle.stack"),
@@ -938,6 +964,22 @@ extension CommandCatalog {
         .init(.webRTCStatus, title: "WebRTC Protection Status",
               summary: "Whether WebRTC IP protection is on, on the current site and overall, with the allowed sites.",
               keywords: ["webrtc", "ip", "vpn"], symbol: "network.badge.shield.half.filled", showsInCommandBar: false),
+        // Hide an element
+        .init(.pageHideElement, title: "Hide an Element…",
+              summary: "Hides a banner, popup or box on the current site, from now on. Without a selector, lets you click it on the page: ↑ picks the box around it, Esc cancels.",
+              keywords: ["hide", "remove", "element", "banner", "popup", "pop-up", "overlay", "annoyance", "zap", "block", "box", "newsletter"],
+              arguments: [.init("selector", required: false, summary: "A CSS selector to hide. Default: click the element on the page.")],
+              symbol: "eye.slash", availableToAgents: false),
+        .init(.siteHiddenElements, title: "Hidden Elements on This Site",
+              summary: "The CSS selectors hidden on a site with Hide an Element, oldest first. Default: the current site.",
+              keywords: ["hide", "hidden", "elements"],
+              arguments: [.init("site", required: false, summary: "A site like example.com. Default: the current page's site.")],
+              symbol: "eye.slash", showsInCommandBar: false),
+        .init(.siteUnhideAll, title: "Show Hidden Elements",
+              summary: "Shows everything hidden on a site with Hide an Element again. Default: the current site.",
+              keywords: ["unhide", "show", "hidden", "elements", "undo", "restore", "reset"],
+              arguments: [.init("site", required: false, summary: "A site like example.com. Default: the current page's site.")],
+              symbol: "eye", availableToAgents: false),
         // Cookie banners
         .init(.cookieBannersToggleForSite, title: "Reject or Allow Cookie Banners on This Site",
               summary: "Turns cookie banner rejection off or on for a site. Default: the current site, the opposite of now.",

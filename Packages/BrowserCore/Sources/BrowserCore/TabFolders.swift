@@ -22,12 +22,59 @@ public struct TabFolder: Codable, Sendable, Hashable {
         let trimmed = raw?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         return trimmed.isEmpty ? nil : trimmed
     }
+
+    /// The folder a nested one is in: "Work" for "Work / Docs"; nil at the top level.
+    public static func parent(of name: String) -> String? {
+        guard let range = name.range(of: separator, options: .backwards) else { return nil }
+        return String(name[..<range.lowerBound])
+    }
+
+    /// The last level of a folder's name, shown on its header: "Docs" for "Work / Docs".
+    public static func leaf(of name: String) -> String {
+        guard let range = name.range(of: separator, options: .backwards) else { return name }
+        return String(name[range.upperBound...])
+    }
+
+    /// The top-level folder it's in, or itself: "Work" for "Work / Docs / Old".
+    public static func root(of name: String) -> String {
+        guard let range = name.range(of: separator) else { return name }
+        return String(name[..<range.lowerBound])
+    }
+
+    /// The folders around it, outermost first: "A", "A / B" for "A / B / C".
+    public static func ancestors(of name: String) -> [String] {
+        var result: [String] = []
+        var rest = name
+        while let parent = parent(of: rest) {
+            result.insert(parent, at: 0)
+            rest = parent
+        }
+        return result
+    }
+
+    /// Whether `name` is `folder` or somewhere inside it.
+    public static func isInside(_ name: String, _ folder: String) -> Bool {
+        name == folder || name.hasPrefix(folder + separator)
+    }
+
+    /// The folder right inside `folder` on the way to `name`, which is deeper inside it:
+    /// "A / B" from "A" toward "A / B / C".
+    static func child(of folder: String, toward name: String) -> String {
+        let rest = name.dropFirst(folder.count + separator.count)
+        let head = rest.range(of: separator).map { rest[..<$0.lowerBound] } ?? rest
+        return folder + separator + head
+    }
 }
 
 /// A folder's header in the sidebar, with how many tabs it holds.
 public struct SidebarFolderHeader: Sendable, Equatable {
     public var folder: TabFolder
+    /// Its tabs and the tabs of the folders inside it.
     public var tabCount: Int
+    /// 0 at the top level, 1 inside one folder, and so on.
+    public var depth = 0
+    /// The name shown: the last level of a nested folder's name.
+    public var title: String { TabFolder.leaf(of: folder.name) }
 }
 
 /// A tab row of the sidebar, with the folder headers drawn right above it. Dragging the row
@@ -35,6 +82,8 @@ public struct SidebarFolderHeader: Sendable, Equatable {
 public struct SidebarItem: Sendable, Equatable, Identifiable {
     public var headers: [SidebarFolderHeader]
     public var tab: Tab
+    /// How far the row is indented: 0 at the top level, 1 in a top-level folder, and so on.
+    public var depth = 0
     public var id: Tab.ID { tab.id }
 }
 
@@ -48,12 +97,15 @@ public struct SidebarLayout: Sendable, Equatable {
 
 extension TabList {
     /// Every folder, in the sidebar's order: the saved ones, then any a tab names that isn't saved.
+    /// The folders a nested one is in are listed too, before it.
     public var allFolders: [TabFolder] {
-        var result = folders
-        var known = Set(folders.map(\.name))
-        for name in tabs.compactMap(\.folder) where !known.contains(name) {
-            known.insert(name)
-            result.append(TabFolder(name: name))
+        let saved = Dictionary(folders.map { ($0.name, $0) }, uniquingKeysWith: { first, _ in first })
+        var result: [TabFolder] = []
+        var known = Set<String>()
+        for name in folders.map(\.name) + tabs.compactMap(\.folder) where !known.contains(name) {
+            for level in TabFolder.ancestors(of: name) + [name] where known.insert(level).inserted {
+                result.append(saved[level] ?? TabFolder(name: level))
+            }
         }
         return result
     }
@@ -104,7 +156,7 @@ extension TabList {
     @discardableResult
     public mutating func deleteFolder(_ name: String) -> Bool {
         guard folder(named: name) != nil else { return false }
-        let parent = Self.parent(of: name)
+        let parent = TabFolder.parent(of: name)
         let replace: (String) -> String? = { folder in
             guard folder != name else { return parent }
             guard folder.hasPrefix(name + TabFolder.separator) else { return folder }
@@ -149,11 +201,11 @@ extension TabList {
         let name = TabFolder.name(raw)
         guard current.folder != name else { return }
         if let name, folder(named: name) == nil { folders = allFolders + [TabFolder(name: name)] }
-        let old = current.folder
-        // A folder's tabs stay together: after its last tab, or the old folder's.
-        let anchor = name ?? old
-        let others = tabs.filter { $0.id != id && $0.folder == anchor }
+        // A folder's tabs, with the folders inside it, stay together: after its last tab, or
+        // after the last one of the top-level folder it came out of.
         update(id) { $0.folder = name }
+        guard let anchor = name ?? current.folder.map(TabFolder.root(of:)) else { return }
+        let others = tabs.filter { $0.id != id && $0.folder.map { TabFolder.isInside($0, anchor) } == true }
         // Right after `last` once the tab is taken out of the list.
         guard let last = others.last, let at = tabs.map(\.id).filter({ $0 != id }).firstIndex(of: last.id) else { return }
         move(id, to: at + 1)
@@ -167,12 +219,18 @@ extension TabList {
         let items = Self.items(of: layout, without: id)
         let current = tab(id)?.folder
         if let current, items.indices.contains(index), items[index].headers.last?.folder.name == current,
-           folder(named: current)?.isCollapsed != true {
+           !isHidden(current) {
             return current
         }
         guard index > 0, items.indices.contains(index - 1), let above = items[index - 1].tab.folder,
-              folder(named: above)?.isCollapsed != true else { return nil }
+              !isHidden(above) else { return nil }
         return above
+    }
+
+    /// Whether a folder's rows are hidden: it, or a folder it's in, is collapsed.
+    func isHidden(_ name: String) -> Bool {
+        let collapsed = Set(allFolders.filter(\.isCollapsed).map(\.name))
+        return (TabFolder.ancestors(of: name) + [name]).contains { collapsed.contains($0) }
     }
 
     /// The place in `tabs` (every tab) that puts a dragged tab at `index` of the sidebar's rows
@@ -186,7 +244,7 @@ extension TabList {
         guard place < items.endIndex else { return all.endIndex }
         let item = items[place]
         let firstOfFolder = item.headers.first.flatMap { header in
-            tabs.first { $0.id != id && $0.folder == header.folder.name }?.id
+            tabs.first { $0.id != id && $0.folder.map { TabFolder.isInside($0, header.folder.name) } == true }?.id
         }
         let target = firstOfFolder.flatMap(all.firstIndex(of:)) ?? all.firstIndex(of: item.tab.id) ?? all.endIndex
         return min(target, all.firstIndex(of: item.tab.id) ?? all.endIndex)
@@ -201,42 +259,20 @@ extension TabList {
                 carried = item.headers
                 continue
             }
-            result.append(SidebarItem(headers: carried + item.headers, tab: item.tab))
+            result.append(SidebarItem(headers: carried + item.headers, tab: item.tab, depth: item.depth))
             carried = []
         }
         return result
     }
 
     /// The sidebar for `listed` tabs: tabs at the top level where they are, each folder's header
-    /// with all of its tabs where its first tab is, and empty folders at the end. A collapsed
-    /// folder shows only its header, and the selected tab if it's inside.
+    /// with all of its tabs where its first tab is, and empty folders at the end. Inside a folder,
+    /// its own tabs and the folders inside it go the same way, one level in. A collapsed folder
+    /// shows only its header, and the selected tab if it's inside.
     public func sidebarLayout(for listed: [Tab]) -> SidebarLayout {
-        let all = allFolders
-        let byName = Dictionary(all.map { ($0.name, $0) }, uniquingKeysWith: { first, _ in first })
-        var grouped: [String: [Tab]] = [:]
-        for tab in listed { if let folder = tab.folder { grouped[folder, default: []].append(tab) } }
-        var items: [SidebarItem] = []
-        var pending: [SidebarFolderHeader] = []
-        var shown = Set<String>()
-        for tab in listed {
-            guard let name = tab.folder else {
-                items.append(SidebarItem(headers: pending, tab: tab))
-                pending = []
-                continue
-            }
-            guard shown.insert(name).inserted else { continue }
-            let folder = byName[name] ?? TabFolder(name: name)
-            let members = grouped[name] ?? []
-            pending.append(SidebarFolderHeader(folder: folder, tabCount: members.count))
-            for member in members where !folder.isCollapsed || member.id == selectedID {
-                items.append(SidebarItem(headers: pending, tab: member))
-                pending = []
-            }
-        }
-        for folder in all where !shown.contains(folder.name) {
-            pending.append(SidebarFolderHeader(folder: folder, tabCount: 0))
-        }
-        return SidebarLayout(items: items, trailing: pending)
+        var builder = SidebarLayoutBuilder(folders: allFolders, selectedID: selectedID)
+        builder.build(listed)
+        return SidebarLayout(items: builder.items, trailing: builder.pending)
     }
 
     /// `folder` with `name` at its start replaced by `newName`; nil when it isn't `name` or inside it.
@@ -246,8 +282,68 @@ extension TabList {
         return newName + folder.dropFirst(name.count)
     }
 
-    static func parent(of name: String) -> String? {
-        guard let range = name.range(of: TabFolder.separator, options: .backwards) else { return nil }
-        return String(name[..<range.lowerBound])
+}
+
+/// Lays out the sidebar's rows, folder by folder (`TabList.sidebarLayout(for:)`).
+private struct SidebarLayoutBuilder {
+    let byName: [String: TabFolder]
+    /// The folders right inside each one, in order; top-level ones under "".
+    let children: [String: [String]]
+    let selectedID: Tab.ID?
+    var items: [SidebarItem] = []
+    /// Headers waiting for the next row; those left at the end are the trailing ones.
+    var pending: [SidebarFolderHeader] = []
+    var shown = Set<String>()
+
+    init(folders: [TabFolder], selectedID: Tab.ID?) {
+        byName = Dictionary(folders.map { ($0.name, $0) }, uniquingKeysWith: { first, _ in first })
+        var children: [String: [String]] = [:]
+        for folder in folders { children[TabFolder.parent(of: folder.name) ?? "", default: []].append(folder.name) }
+        self.children = children
+        self.selectedID = selectedID
+    }
+
+    mutating func build(_ listed: [Tab]) {
+        var byRoot: [String: [Tab]] = [:]
+        for tab in listed { if let folder = tab.folder { byRoot[TabFolder.root(of: folder), default: []].append(tab) } }
+        for tab in listed {
+            guard let folder = tab.folder else {
+                row(tab, depth: 0)
+                continue
+            }
+            let root = TabFolder.root(of: folder)
+            if !shown.contains(root) { add(root, depth: 0, tabs: byRoot[root] ?? []) }
+        }
+        for name in children[""] ?? [] where !shown.contains(name) { add(name, depth: 0, tabs: []) }
+    }
+
+    /// A folder's header, then `tabs` (every listed tab inside it, deeper ones too) in their order.
+    private mutating func add(_ name: String, depth: Int, tabs: [Tab]) {
+        shown.insert(name)
+        let folder = byName[name] ?? TabFolder(name: name)
+        pending.append(SidebarFolderHeader(folder: folder, tabCount: tabs.count, depth: depth))
+        if folder.isCollapsed {
+            if let selected = tabs.first(where: { $0.id == selectedID }) { row(selected, depth: depth + 1) }
+            return
+        }
+        var byChild: [String: [Tab]] = [:]
+        for tab in tabs {
+            guard let inner = tab.folder, inner != name else { continue }
+            byChild[TabFolder.child(of: name, toward: inner), default: []].append(tab)
+        }
+        for tab in tabs {
+            guard let inner = tab.folder, inner != name else {
+                row(tab, depth: depth + 1)
+                continue
+            }
+            let child = TabFolder.child(of: name, toward: inner)
+            if !shown.contains(child) { add(child, depth: depth + 1, tabs: byChild[child] ?? []) }
+        }
+        for child in children[name] ?? [] where !shown.contains(child) { add(child, depth: depth + 1, tabs: []) }
+    }
+
+    private mutating func row(_ tab: Tab, depth: Int) {
+        items.append(SidebarItem(headers: pending, tab: tab, depth: depth))
+        pending = []
     }
 }

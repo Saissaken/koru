@@ -7,6 +7,19 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 159
+_2026-12-16_
+
+## 158
+_2026-12-16_
+
+- New: Hide an element. View › Hide an Element…, click a banner or box and it stays hidden on that site. Undo from the lock.
+
+## 157
+_2026-12-16_
+
+- New: Handoff. The tab you're looking at shows up on your iPhone and iPad to open there, never from a private window.
+
 ## 156
 _2026-12-16_
 

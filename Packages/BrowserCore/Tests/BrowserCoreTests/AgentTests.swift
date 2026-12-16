@@ -26,6 +26,28 @@ import Testing
         #expect(activity.tabs == [a] && activity.focus == nil)
     }
 
+    @Test func agentsUseOnlyTheirTabsAndSharedOnes() {
+        var activity = AgentActivity()
+        let own = UUID(), shared = UUID(), users = UUID()
+        activity.record("Claude")
+        activity.adopt(own)
+        activity.share(shared)
+        #expect(activity.mayUse(own) && activity.mayUse(shared))
+        #expect(!activity.mayUse(users), "the user's other tabs stay out of reach")
+        activity.unshare(own)
+        activity.unshare(shared)
+        #expect(!activity.mayUse(own) && !activity.mayUse(shared) && activity.focus == nil)
+        activity.share(users)
+        activity.keep(only: [])
+        #expect(activity.sharedTabs.isEmpty, "a closed tab is no longer shared")
+    }
+
+    @Test func onlyTheUserSharesTabs() {
+        let catalog = CommandCatalog()
+        #expect(catalog.descriptor(.agentsShareTab)?.availableToAgents == false)
+        #expect(catalog.descriptor(.agentsUnshareTab)?.availableToAgents == false)
+    }
+
     @Test func eachConnectionHasItsOwnTab() {
         var activity = AgentActivity()
         let now = Date(timeIntervalSince1970: 1000)

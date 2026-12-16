@@ -153,6 +153,10 @@ forgotten and every request gets 404, even if `cloudflared` still runs (Control-
   (`agents.shareSignIn`). Only you can share or stop sharing; agents can only list the sites
   (`agents.sharedSignIns`) and refresh the copy (`agents.syncSignIns`). No command returns a
   cookie's value.
+- Agents only see and use the tabs they opened and the tabs you share with them: ⌘T **Share Tab
+  with Agents** (`agents.shareTab`), and **Stop Sharing Tab with Agents** to take one back.
+  `tabs.list` lists only those; any other tab id is refused. A page that hides instructions for
+  an agent can't send it to your mail or bank tab.
 
 ### Reading pages
 
@@ -378,6 +382,8 @@ the docs test read both.
 | `agents.unshareSignIn` | `site?` | Stops sharing a site's sign-in and deletes its cookies from the agent profile (you only) |
 | `agents.sharedSignIns` | | Shared sites and the profile each comes from as JSON, never cookie values (agents) |
 | `agents.syncSignIns` | | Copies the shared sign-ins into the agent profile again; answers with counts |
+| `agents.shareTab` | `id?` | Lets agents read, click and type in one of your tabs; default the current tab (you only) |
+| `agents.unshareTab` | `id?` | Takes a tab back from agents, also one they opened; default the current tab (you only) |
 | `app.whatsNew` | | Shows this version's release notes |
 | `app.releaseNotes` | | Shows every build's release notes, newest first |
 | `app.makeDefaultBrowser` | | Asks macOS to open web links in Koru (you only) |
@@ -445,6 +451,7 @@ the docs test read both.
 | `page.findPrevious` | | Previous match of the find bar (⌘⇧G) |
 | `page.print` | | Prints the current page (⌘P, you only) |
 | `page.share` | | The share menu for the page's address: Mail, Messages, AirDrop, Notes… (File › Share…, you only) |
+| `page.hideElement` | `selector?` | Hides a banner, popup or box on the current site from now on; without a selector you click it on the page, ↑ picks the box around it, Esc cancels (View › Hide an Element…, you only) |
 | `page.savePDF` | `path?`, `id?` | Saves the page as a PDF; without a path, a save panel. Agents write inside Downloads only, and never replace a file |
 | `private.open` | | ⌘⇧N: the window turns private; nothing is saved and agents can't see it (you only) |
 | `private.close` | | Leaves private browsing and discards its tabs, cookies and site data (you only) |
