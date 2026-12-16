@@ -8521,6 +8521,9 @@
         }
       }
     },
+    "Closed" : {
+
+    },
     "Closed %lld Tabs" : {
 
     },
@@ -8528,6 +8531,9 @@
 
     },
     "Closed 1 Tab" : {
+
+    },
+    "Closed · %@" : {
 
     },
     "Command Bar" : {
@@ -22486,6 +22492,9 @@
     "Recent Tabs" : {
 
     },
+    "Recently Closed Tabs" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
     "Redo" : {
       "localizations" : {
         "de" : {
@@ -23274,6 +23283,9 @@
           }
         }
       }
+    },
+    "Reopen" : {
+
     },
     "Reopen Closed Tab" : {
       "comment" : "A command's name in menus and the command bar.",
@@ -25148,6 +25160,9 @@
         }
       }
     },
+    "Search recently closed tabs" : {
+
+    },
     "Search the web" : {
 
     },
@@ -25848,7 +25863,7 @@
       }
     },
     "Share…" : {
-
+      "comment" : "A command's name in menus and the command bar."
     },
     "Short summary, like “Videos stutter on YouTube”" : {
       "localizations" : {
