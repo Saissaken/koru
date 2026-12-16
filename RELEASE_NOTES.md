@@ -7,6 +7,16 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 77
+_2026-12-16_
+
+- New: Hold or right-click Back and Forward to jump to any earlier or later page of the tab. ⌘T "Back to…" does the same.
+- New: Point at a link and its address shows at the bottom of the page, after a moment and without flicker.
+- New: ⌘T "Play or Pause Media" and "Go to Tab Playing Sound" act on the tab you hear, not the one in front, like the media keys.
+- Improved: The welcome screen says what Koru is: a quiet browser for Mac.
+- Improved: Saving open tabs no longer pauses the browser with many tabs open: each tab's back and forward history is saved on its own, in the background.
+- New: Stable releases come with a video tour of the app on their release page.
+
 ## 75
 _2026-12-16_
 
