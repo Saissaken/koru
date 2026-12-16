@@ -217,6 +217,8 @@ Every feature is also a set of [commands](COMMANDS.md).
   "reject" path when the banner has one and hides the banner when it doesn't. Also inside frames.
 - Runs in its own script world. Some consent tools can only be answered through their own page
   API; for those Autoconsent asks Koru to run one of its fixed snippets in the page.
+- Koru keeps the rules and gives each frame only the ones for its address, so a page never parses
+  the rules of every site.
 - ⌘T **Reject or Allow Cookie Banners on This Site** (`cookieBanners.toggleForSite`) leaves a site
   and its subdomains alone, for every profile, and reloads the page. `cookieBanners.status` lists
   what was rejected since launch.

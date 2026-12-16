@@ -1,13 +1,13 @@
 // Koru's entry for DuckDuckGo Autoconsent (MPL-2.0). Bundled by scripts/update-autoconsent.sh
 // into Packages/BrowserKit/Sources/CookieBanners/Resources/autoconsent.js.
 //
-// Runs in Koru's own script world, isolated from the page. Rules come bundled; the few rules
+// Runs in Koru's own script world, isolated from the page. Koru keeps the rules
+// (autoconsent-rules.json) and sends each frame only those for its address, filtered in Swift
+// (BrowserCore's CookieBannerRules), so no frame parses the rules of every site. The few rules
 // that must call a page's own consent API ("eval" snippets from Autoconsent's fixed list) are
 // sent to Koru, which runs them in the page. Results are reported for `cookieBanners.status`.
 import AutoConsent from '../lib/web';
-import { filterCompactRules, type IndexedCMPRuleset } from '../lib/encoding';
 import type { ContentScriptMessage } from '../lib/messages';
-import compactRules from '../rules/compact-rules.json';
 
 declare const koruCookieBanners: { skippedSites: string[] } | undefined;
 declare const webkit: { messageHandlers: Record<string, { postMessage(message: unknown): Promise<unknown> }> };
@@ -51,25 +51,29 @@ declare const webkit: { messageHandlers: Record<string, { postMessage(message: u
             .catch(() => {});
     };
 
-    // Built first and initialized after, as Autoconsent's own standalone build does: initializing
-    // from the constructor can reach its DOM helpers before they exist (WebKit, document start).
-    // Without a config the constructor sends "init", which is ignored above.
+    // Built first and initialized once the rules arrive, as Autoconsent's own standalone build
+    // does: initializing from the constructor can reach its DOM helpers before they exist (WebKit,
+    // document start). Without a config the constructor sends "init", which is ignored above.
     consent = new AutoConsent(send);
-    consent.initialize(
-        {
-            enabled: true,
-            autoAction: 'optOut',
-            enablePrehide: true,
-            enableCosmeticRules: true,
-            enableGeneratedRules: true,
-            isMainWorld: false,
-            logs: { lifecycle: false, rulesteps: false, detectionsteps: false, evals: false, errors: false, messages: false, waits: false },
-        },
-        {
-            autoconsent: [],
-            compact: filterCompactRules(compactRules as IndexedCMPRuleset, { url: location.href, mainFrame }),
-        },
-    );
+    handler
+        .postMessage({ type: 'rules', url: location.href, mainFrame })
+        .then((rules) => {
+            consent?.initialize(
+                {
+                    enabled: true,
+                    autoAction: 'optOut',
+                    enablePrehide: true,
+                    enableCosmeticRules: true,
+                    enableGeneratedRules: true,
+                    isMainWorld: false,
+                    logs: { lifecycle: false, rulesteps: false, detectionsteps: false, evals: false, errors: false, messages: false, waits: false },
+                },
+                { autoconsent: [], compact: JSON.parse(rules as string) },
+            );
+        })
+        .catch((error) => {
+            (globalThis as { koruCookieBannersError?: string }).koruCookieBannersError = String(error);
+        });
     // Visible only in Koru's script world; the smoke test reads its state.
     (globalThis as { koruAutoconsent?: AutoConsent }).koruAutoconsent = consent;
 })();
