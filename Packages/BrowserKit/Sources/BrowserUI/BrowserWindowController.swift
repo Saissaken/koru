@@ -206,7 +206,7 @@ public final class BrowserWindowController: NSWindowController, NSWindowDelegate
         case .name(let name): menuItem.title = name
         case nil: break
         }
-        if invocation.id == .profilesSwitchPosition { menuItem.state = state.isChecked ? .on : .off }
+        if [.profilesSwitchPosition, .devDisableCaches, .devResponsive].contains(invocation.id) { menuItem.state = state.isChecked ? .on : .off }
         return state.isEnabled
     }
 
@@ -221,7 +221,9 @@ public final class BrowserWindowController: NSWindowController, NSWindowDelegate
             tabCount: model.tabs.tabs.count,
             profileNames: profiles.profiles.map(\.name),
             activeProfileIndex: profiles.profiles.firstIndex { $0.id == profiles.activeID },
-            isSidebarVisible: model.settings.isSidebarVisible
+            isSidebarVisible: model.settings.isSidebarVisible,
+            areCachesDisabled: model.areCachesDisabled,
+            isResponsive: model.tabs.selectedID.map { model.responsiveViewports[$0] != nil } ?? false
         )
     }
 

@@ -84,7 +84,7 @@ public struct MCPServer: Sendable {
     /// Tools that only look, so clients may run them without asking.
     static let readOnlyTools: Set<CommandID> = [
         .pageRead, .pageSnapshot, .pageFind, .pageScreenshot, .pageWait, .agentsStatus, .tabsList,
-        .aiSummarize, .aiTranslate, .aiAsk, .aiStatus,
+        .aiSummarize, .aiTranslate, .aiAsk, .aiStatus, .pageNetwork,
     ]
     /// Tools whose change can't be taken back.
     static let destructiveTools: Set<CommandID> = [.tabsClose, .downloadsCancel, .downloadsClear, .shortcutsSet, .shortcutsRemove, .shortcutsReset]

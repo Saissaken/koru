@@ -70,6 +70,9 @@ extension BrowserModel {
         case .pageConsole:
             let id = try invocation.string("id").map { try tabID($0, in: session) } ?? requireAgentFocus(agentID)
             return try readConsole(invocation, in: id, of: session)
+        case .pageNetwork:
+            let id = try invocation.string("id").map { try tabID($0, in: session) } ?? requireAgentFocus(agentID)
+            return try await readNetwork(invocation, in: id, of: session)
         case .pageSavePDF:
             let id = try invocation.string("id").map { try tabID($0, in: session) } ?? requireAgentFocus(agentID)
             return try await savePDF(of: id, of: session, to: invocation.string("path"), byAgent: true)

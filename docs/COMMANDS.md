@@ -376,6 +376,9 @@ the docs test read both.
 | `page.console` | `id?`, `level?`, `limit?`, `clear?` | A tab's latest console lines and uncaught errors as JSON (agents: their own tab) |
 | `dev.showConsole` | | Opens the Web Inspector at its console (⌥⌘C, you only) |
 | `dev.emptyCaches` | | Removes the profile's cached pages and files; cookies stay (⌥⌘E, you only) |
+| `dev.disableCaches` | `on?` | Every page loads fresh, without caches, until you quit; again turns caches back on (you only) |
+| `dev.responsive` | `device?`, `width?`, `height?` | The page at an iPhone or iPad size, centered; iPhones get mobile pages; again goes back (⌥⌘R, you only) |
+| `page.network` | `id?`, `type?`, `contains?`, `since?`, `failed?`, `limit?` | A tab's requests with timing, size, cache and status as JSON (agents: their own tab) |
 | `app.feedback` | `kind?`, `text?`, `title?` | Without text, shows the feedback form; with text, opens GitHub filled in: `bug` an issue, `idea` or `other` a discussion. Agents get the address as JSON |
 | `adblock.toggleForSite` | `site?`, `enabled?` | Blocks or allows ads on a site; default the current one |
 | `adblock.status` | | Lists, rule count, current site, `blockedOnPage` (an estimate) and allowed sites (agents) |

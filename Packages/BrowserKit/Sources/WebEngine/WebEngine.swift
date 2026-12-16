@@ -23,6 +23,12 @@ public enum WebEngine {
     /// Sites whose HTTPS failed: they load over HTTP until Koru quits. Private windows keep their own.
     static var httpFallbackHosts: Set<String> = []
     static var privateHTTPFallbackHosts: Set<String> = []
+    /// Develop › Disable Caches (`dev.disableCaches`): every page loads fresh, until Koru quits.
+    public static var cachesDisabled = false
+    /// What Empty Caches and Disable Caches remove. Cookies and site data stay.
+    public static let cacheTypes: Set<String> = [
+        WKWebsiteDataTypeDiskCache, WKWebsiteDataTypeMemoryCache, WKWebsiteDataTypeFetchCache, WKWebsiteDataTypeOfflineWebApplicationCache,
+    ]
 
     /// Forgets which sites a private window found without HTTPS. Called when it closes.
     public static func forgetPrivateHTTPFallbacks() { privateHTTPFallbackHosts = [] }

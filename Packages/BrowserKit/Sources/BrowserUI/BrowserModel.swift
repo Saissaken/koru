@@ -56,6 +56,10 @@ public final class BrowserModel {
     public internal(set) var whatsNew: [ReleaseNotes.Item] = []
     /// The site information popover by the lock, open from a click or ⌘T "Site Information".
     public var isSiteInfoShown = false
+    /// Tabs in responsive design mode (`dev.responsive`) and their size, until Koru quits.
+    public internal(set) var responsiveViewports: [Tab.ID: ResponsiveViewport] = [:]
+    /// Develop › Disable Caches is on, for its checkmark.
+    public internal(set) var areCachesDisabled = false
     /// The release page for this build, linked from "What's new".
     @ObservationIgnored public internal(set) var releaseURL: URL?
     @ObservationIgnored var currentNotes: [ReleaseNotes.Item] = []

@@ -2,7 +2,7 @@ import BrowserCore
 import Foundation
 import WebKit
 
-/// Developer tools: the console for agents, and caches.
+/// Developer tools: the console and network log for agents, caches, and responsive design mode.
 extension BrowserModel {
     struct ConsoleReport: Encodable {
         var tab: UUID
@@ -29,8 +29,52 @@ extension BrowserModel {
 
     /// Removes the active profile's caches; cookies and site data stay.
     func emptyCaches() async -> CommandResult {
-        let types: Set<String> = [WKWebsiteDataTypeDiskCache, WKWebsiteDataTypeMemoryCache, WKWebsiteDataTypeFetchCache, WKWebsiteDataTypeOfflineWebApplicationCache]
-        await session.dataStore.removeData(ofTypes: types, modifiedSince: .distantPast)
+        await session.dataStore.removeData(ofTypes: WebEngine.cacheTypes, modifiedSince: .distantPast)
         return CommandResult("Caches are empty.")
+    }
+
+    /// Develop › Disable Caches: every page loads fresh until Koru quits. Turning it on empties
+    /// the caches and reloads the page in front from the network.
+    func disableCaches(_ invocation: CommandInvocation) async -> CommandResult {
+        let disabled = invocation.boolean("on") ?? !WebEngine.cachesDisabled
+        WebEngine.cachesDisabled = disabled
+        areCachesDisabled = disabled
+        guard disabled else { return CommandResult("Caches are on again.") }
+        await session.dataStore.removeData(ofTypes: WebEngine.cacheTypes, modifiedSince: .distantPast)
+        if let id = tabs.selectedID, let page = session.awakePage(id) { page.webView.reloadFromOrigin() }
+        return CommandResult("Caches are off until you quit Koru. Pages load fresh.")
+    }
+
+    /// Responsive design mode: the selected tab at a device's size, centered in its card.
+    func setResponsive(_ invocation: CommandInvocation) throws -> CommandResult {
+        let id = try requireSelected()
+        let choice: ResponsiveViewport.Choice
+        do {
+            choice = try ResponsiveViewport.choice(device: invocation.string("device"), width: invocation.integer("width"),
+                                                   height: invocation.integer("height"), current: responsiveViewports[id])
+        } catch let error as ResponsiveViewport.ParseError {
+            throw CommandError.unavailable(error.description)
+        }
+        let page = self.page(for: id)
+        switch choice {
+        case .off:
+            responsiveViewports[id] = nil
+            page.userAgentOverride = nil
+            return CommandResult("Back to the window's size.")
+        case .set(let viewport):
+            responsiveViewports[id] = viewport
+            page.userAgentOverride = viewport.asksForMobilePages ? ResponsiveViewport.iPhoneUserAgent(safariVersion: WebEngine.safariVersion) : nil
+            return CommandResult("\(viewport.label). Press ⌥⌘R to go back.")
+        }
+    }
+
+    func readNetwork(_ invocation: CommandInvocation, in id: Tab.ID, of session: ProfileSession) async throws -> CommandResult {
+        // A sleeping tab loaded nothing since it went to sleep; it isn't woken just to say so.
+        let entries = await session.awakePage(id)?.networkEntries() ?? []
+        let since = invocation.integer("since").map { Double($0) }
+        let report = NetworkReport.make(from: entries, type: invocation.string("type"), contains: invocation.string("contains"),
+                                        since: since, failedOnly: invocation.boolean("failed") ?? false,
+                                        limit: invocation.integer("limit") ?? NetworkReport.defaultLimit)
+        return try .json(report)
     }
 }

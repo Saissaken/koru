@@ -297,6 +297,12 @@ extension BrowserModel {
             try requirePage().showConsole()
         case .devEmptyCaches:
             return await emptyCaches()
+        case .devDisableCaches:
+            return await disableCaches(invocation)
+        case .devResponsive:
+            return try setResponsive(invocation)
+        case .pageNetwork:
+            return try await readNetwork(invocation, in: try invocation.string("id").map(tabID) ?? requireSelected(), of: session)
         case .pageConsole:
             return try readConsole(invocation, in: try invocation.string("id").map(tabID) ?? requireSelected(), of: session)
         // Private browsing

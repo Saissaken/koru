@@ -588,6 +588,12 @@ changes never edit the same lines. Edit a section here only to change that featu
   `dev.emptyCaches`), Reload Page.
 - Agents read a tab's console with `page.console`: the latest 300 lines and uncaught errors per tab,
   in memory only, filtered by level. Pages that log more than 100 lines a second are cut short.
+- Develop › Responsive Design Mode (⌥⌘R, `dev.responsive`) shows the tab at an iPhone size, centered;
+  `device` picks iPhone SE, iPhone Pro Max, iPad or iPad landscape, or `width` and `height`. iPhones also
+  get mobile pages (iPhone Safari's user agent). Develop › Disable Caches (`dev.disableCaches`): every
+  page loads fresh until you quit (the Web Inspector's Network tab has its own switch while it's open).
+- Agents read what a tab loaded with `page.network`: address, type, timing, size, cache and status,
+  from the page's resource timing (other sites hide sizes without `Timing-Allow-Origin`).
 
 ## Web compatibility
 

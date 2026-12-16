@@ -86,6 +86,14 @@ public final class PageController: NSObject {
     /// Whether the page makes sound, and the frame that played last, so Play can resume it there.
     var playingSound = false { didSet { if playingSound != oldValue { refreshState() } } }
     var soundFrame: WKFrameInfo?
+    /// A user agent that wins over the site's, while responsive design mode shows an iPhone. nil: the usual one.
+    public var userAgentOverride: String? {
+        didSet {
+            guard userAgentOverride != oldValue else { return }
+            webView.customUserAgent = userAgentOverride ?? WebEngine.customUserAgent(for: webView.url)
+            if webView.url != nil { webView.reload() }
+        }
+    }
 
     public init(configuration: WKWebViewConfiguration) {
         webView = WKWebView(frame: .zero, configuration: configuration)
@@ -717,7 +725,7 @@ extension PageController: WKNavigationDelegate {
         }
         // Present as the browser chosen for this site. The user agent is part of the request,
         // so a fresh load restarts with the new one; moves in history keep their place.
-        let agent = WebEngine.customUserAgent(for: url)
+        let agent = userAgentOverride ?? WebEngine.customUserAgent(for: url)
         if (webView.customUserAgent ?? "") != (agent ?? "") {
             webView.customUserAgent = agent
             let request = navigationAction.request
@@ -728,7 +736,11 @@ extension PageController: WKNavigationDelegate {
             }
         }
         // A jump to a #section of the same page never commits, so it isn't waited for.
-        if !Self.sameDocument(url, committedURL) { loadIsPending = true }
+        if !Self.sameDocument(url, committedURL) {
+            loadIsPending = true
+            // Develop › Disable Caches: nothing cached is left for the new page to reuse.
+            if WebEngine.cachesDisabled { await webView.configuration.websiteDataStore.removeData(ofTypes: WebEngine.cacheTypes, modifiedSince: .distantPast) }
+        }
         return .allow
     }
 

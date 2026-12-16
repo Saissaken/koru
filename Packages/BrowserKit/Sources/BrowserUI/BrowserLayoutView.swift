@@ -38,6 +38,9 @@ final class BrowserLayoutView: NSView {
     private let linkPreviews = [LinkPreviewLabel(), LinkPreviewLabel()]
     /// Each web view's top constraint, which the find bar moves down.
     private var webViewTops: [NSLayoutConstraint?] = [nil, nil]
+    /// Each web view's sides and bottom: pinned to its card, or a device's size in responsive design mode.
+    private var webViewFits: [[NSLayoutConstraint]] = [[], []]
+    private var shownViewports: [ResponsiveViewport?] = [nil, nil]
     /// ⌘F: the system find bar for the focused page.
     let findBar = FindBar()
     private var clickMonitor: Any?
@@ -118,6 +121,7 @@ final class BrowserLayoutView: NSView {
             addSubview(view)
         }
         embed(emptyState, in: card.cards[0])
+        fill(emptyState, in: card.cards[0])
         for (preview, container) in zip(linkPreviews, card.cards) { preview.place(in: container) }
 
         NSLayoutConstraint.activate([
@@ -266,9 +270,17 @@ final class BrowserLayoutView: NSView {
         let pages = ids.map { id in id.map { model.page(for: $0) } }
         let webViews = pages.map { $0?.webView as NSView? }
         for (index, webView) in webViews.enumerated() where webView !== hostedWebViews[index] {
+            // The size constraints of responsive design mode belong to the web view: they go too.
+            NSLayoutConstraint.deactivate(webViewFits[index])
+            hostedWebViews[index]?.layer?.borderWidth = 0
             if let old = hostedWebViews[index], old.superview === card.cards[index] { old.removeFromSuperview() }
             webViewTops[index] = webView.map { embed($0, in: card.cards[index]) }
             hostedWebViews[index] = webView
+            shownViewports[index] = nil
+            webViewFits[index] = webView.map { fill($0, in: card.cards[index]) } ?? []
+        }
+        for index in ids.indices {
+            fit(index, to: ids[index].flatMap { model.responsiveViewports[$0] })
         }
         showLinkPreviews(for: pages)
         let selectionChanged = shownTabs[card.focusedCard] != tabs.selectedID
@@ -449,19 +461,53 @@ final class BrowserLayoutView: NSView {
         }
     }
 
-    /// Fills the container with the view. Answers the top constraint.
+    /// Adds the view to the container, pinned to its top; `fill` or `fit` place the rest. Answers the top constraint.
     @discardableResult
     private func embed(_ view: NSView, in container: NSView) -> NSLayoutConstraint {
         view.translatesAutoresizingMaskIntoConstraints = false
         container.addSubview(view, positioned: .below, relativeTo: nil)
         let top = view.topAnchor.constraint(equalTo: container.topAnchor)
-        NSLayoutConstraint.activate([
+        top.isActive = true
+        return top
+    }
+
+    /// The web view fills its card, except for the top the find bar moves.
+    @discardableResult
+    private func fill(_ view: NSView, in container: NSView) -> [NSLayoutConstraint] {
+        let constraints = [
             view.leadingAnchor.constraint(equalTo: container.leadingAnchor),
             view.trailingAnchor.constraint(equalTo: container.trailingAnchor),
-            top,
             view.bottomAnchor.constraint(equalTo: container.bottomAnchor),
-        ])
-        return top
+        ]
+        NSLayoutConstraint.activate(constraints)
+        return constraints
+    }
+
+    /// Responsive design mode: the web view at the device's size, centered at the top of its card,
+    /// never bigger than the card (the page scrolls inside). nil fills the card again.
+    private func fit(_ index: Int, to viewport: ResponsiveViewport?) {
+        guard viewport != shownViewports[index], let view = hostedWebViews[index] else { return }
+        let container = card.cards[index]
+        NSLayoutConstraint.deactivate(webViewFits[index])
+        shownViewports[index] = viewport
+        view.wantsLayer = true
+        view.layer?.borderWidth = viewport == nil ? 0 : 1
+        view.layer?.borderColor = NSColor.separatorColor.cgColor
+        guard let viewport else {
+            webViewFits[index] = fill(view, in: container)
+            return
+        }
+        let width = view.widthAnchor.constraint(equalToConstant: CGFloat(viewport.width))
+        let height = view.heightAnchor.constraint(equalToConstant: CGFloat(viewport.height))
+        width.priority = .defaultHigh
+        height.priority = .defaultHigh
+        webViewFits[index] = [
+            width, height,
+            view.centerXAnchor.constraint(equalTo: container.centerXAnchor),
+            view.widthAnchor.constraint(lessThanOrEqualTo: container.widthAnchor),
+            view.bottomAnchor.constraint(lessThanOrEqualTo: container.bottomAnchor),
+        ]
+        NSLayoutConstraint.activate(webViewFits[index])
     }
 
 }
