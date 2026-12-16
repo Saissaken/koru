@@ -62,6 +62,7 @@ public enum WebEngine {
             configuration.preferences.setValue(true, forKey: "developerExtrasEnabled")
         }
         enableGlobalPrivacyControl(configuration.defaultWebpagePreferences)
+        preferRenderingNear60FPS(configuration.preferences)
         if forAgents { configuration.preferences.inactiveSchedulingPolicy = WKPreferences.InactiveSchedulingPolicy.none }
         return configuration
     }
@@ -73,6 +74,37 @@ public enum WebEngine {
         guard preferences.responds(to: NSSelectorFromString("setGlobalPrivacyControlEnabled:")) else { return }
         preferences.setValue(true, forKey: "globalPrivacyControlEnabled")
     }
+
+    /// WebKit's feature that draws pages (layout, paint, requestAnimationFrame) about 60 times a
+    /// second even on 120 Hz displays. Scrolling stays at 120 Hz in the app's process; a heavy
+    /// page does half the main-thread work and uses less battery. Safari has it on; it's private
+    /// in WKWebView, so it's set by name and skipped when this WebKit doesn't have it.
+    static let renderingNear60FPSKey = "PreferPageRenderingUpdatesNear60FPSEnabled"
+
+    static func preferRenderingNear60FPS(_ preferences: WKPreferences) {
+        guard let feature = renderingNear60FPSFeature else { return }
+        let selector = NSSelectorFromString("_setEnabled:forFeature:")
+        guard preferences.responds(to: selector) else { return }
+        typealias SetEnabled = @convention(c) (AnyObject, Selector, Bool, AnyObject) -> Void
+        unsafeBitCast(preferences.method(for: selector), to: SetEnabled.self)(preferences, selector, true, feature)
+    }
+
+    /// Whether pages of this configuration draw near 60 fps: nil when this WebKit has no such feature.
+    /// For the smoke test.
+    public static func rendersNear60FPS(_ preferences: WKPreferences) -> Bool? {
+        guard let feature = renderingNear60FPSFeature else { return nil }
+        let selector = NSSelectorFromString("_isEnabledForFeature:")
+        guard preferences.responds(to: selector) else { return nil }
+        typealias IsEnabled = @convention(c) (AnyObject, Selector, AnyObject) -> Bool
+        return unsafeBitCast(preferences.method(for: selector), to: IsEnabled.self)(preferences, selector, feature)
+    }
+
+    private static let renderingNear60FPSFeature: AnyObject? = {
+        let type: AnyObject = WKPreferences.self
+        let selector = NSSelectorFromString("_features")
+        guard type.responds(to: selector), let features = type.perform(selector)?.takeUnretainedValue() as? [NSObject] else { return nil }
+        return features.first { ($0.value(forKey: "key") as? String) == renderingNear60FPSKey }
+    }()
 
     /// Whether this macOS sends Global Privacy Control, for Settings and the smoke test.
     public static var sendsGlobalPrivacyControl: Bool {

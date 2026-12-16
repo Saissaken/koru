@@ -49,7 +49,7 @@ jobs:
             RANGE="origin/main..HEAD"
           fi
           echo "Scanning $RANGE"
-          docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.24.2 \
+          docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.24.2@sha256:b5918eb91b8d2473cec722f066abb4352e4ffdc4ec9f4283ec143aba9ec9ebc4 \
             git /repo --config /repo/.gitleaks.toml --redact --verbose --no-banner --log-opts="$RANGE"
 
   privacy:

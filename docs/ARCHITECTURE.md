@@ -36,6 +36,7 @@ Dependency rule: each layer only knows the layers below it. **The core never imp
 | Package | Contents | Imports |
 |---|---|---|
 | `BrowserCore` | `Tab`, `TabList`, `AddressInput`, `SearchEngine`, `BrowserSettings`, `JSONFileStore`; `Profile`, `Favorite`, `Hibernation`, `CommandCatalog` (every command); later `Space`, `EventBus` | Foundation only |
+| `IconDecoding` | the protocol of the `IconDecoder` XPC service, which decodes site icons in its own sandbox (no network, no files) | BrowserCore, CoreGraphics |
 | `WebEngine` | `PageController` (wraps one `WKWebView`), one `WKWebsiteDataStore` per profile, script and content-rule injection, snapshots for hibernation | BrowserCore, WebKit |
 | `BrowserUI` | window, sidebar, address field, command bar, favorites grid, Settings | BrowserCore, WebEngine, AppKit, SwiftUI |
 | `FeatureKit` | the `BrowserFeature` protocol and the extension points (added with the first feature) | BrowserCore, WebEngine |
@@ -81,7 +82,8 @@ public protocol BrowserFeature: AnyObject {
 | `pageContent(for:tabID:)` | a tab's main text, selection and language (the agent's tab for agents) |
 | `present(_:)`, `dismiss(_:)` | a `FeatureCard` over the page: the feature fills it in, BrowserUI draws and animates it |
 
-Today the protocol has `install(in:)` for scripts and content rules, `attach(to:)` for a small
+Today the protocol has `install(in:)` for scripts and content rules (synchronous: a profile's controller
+is emptied and filled in one step, so no page is made while it's half filled), `attach(to:)` for a small
 `FeatureHost` (current address, reload, reinstall, a storage folder, running a script in the current
 page or in every loaded page, in the feature's world, a badge by the address), `commandIDs` plus `run(_:)` for the feature's
 commands, which are still declared in `BuiltInCommands.swift`, and `settingsToggles` for on/off

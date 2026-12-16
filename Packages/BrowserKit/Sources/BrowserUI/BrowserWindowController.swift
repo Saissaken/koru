@@ -54,10 +54,32 @@ public final class BrowserWindowController: NSWindowController, NSWindowDelegate
     /// Runs the command a key press is bound to, before the page or a field sees the key.
     /// Menus show the same keys; this also covers commands without a menu item and extra keys.
     private func listenForShortcuts() {
-        keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
-            let handled = MainActor.assumeIsolated { self?.runShortcut(for: event) ?? false }
+        keyMonitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .flagsChanged]) { [weak self] event in
+            let handled = MainActor.assumeIsolated { self?.handleKeyEvent(event) ?? false }
             return handled ? nil : event
         }
+    }
+
+    private func handleKeyEvent(_ event: NSEvent) -> Bool {
+        if event.type == .flagsChanged {
+            endRecentSwitchIfReleased(event.modifierFlags)
+            return false
+        }
+        if recentSwitchModifiers != nil, event.keyCode == 53 {
+            recentSwitchModifiers = nil
+            model.endRecentSwitch(commit: false)
+            return true
+        }
+        return runShortcut(for: event)
+    }
+
+    /// The modifiers of the ⌃Tab press that started a switch; letting go of them switches tabs.
+    private var recentSwitchModifiers: NSEvent.ModifierFlags?
+
+    private func endRecentSwitchIfReleased(_ flags: NSEvent.ModifierFlags) {
+        guard let held = recentSwitchModifiers, !flags.contains(held) else { return }
+        recentSwitchModifiers = nil
+        model.endRecentSwitch()
     }
 
     private func runShortcut(for event: NSEvent) -> Bool {
@@ -65,6 +87,14 @@ public final class BrowserWindowController: NSWindowController, NSWindowDelegate
         guard let window, event.window === window, window.attachedSheet == nil, model.onboarding == nil,
               let chord = KeyChord(event: event), let invocation = model.shortcuts.invocation(for: chord)
         else { return false }
+        if invocation.id == .tabsRecentNext || invocation.id == .tabsRecentPrevious {
+            // Like ⌘Tab: while the modifiers stay down, more presses walk the list.
+            let held = event.modifierFlags.intersection([.control, .option, .command])
+            if !held.isEmpty {
+                recentSwitchModifiers = held
+                model.beginRecentSwitch()
+            }
+        }
         if invocation.id == .tabsClose, model.tabs.isEmpty {
             closeTab(nil)  // An empty window closes; an empty private window leaves private browsing.
         } else {
@@ -127,6 +157,11 @@ public final class BrowserWindowController: NSWindowController, NSWindowDelegate
     public func windowDidEnterFullScreen(_ notification: Notification) { updateWindowButtons() }
     public func windowDidExitFullScreen(_ notification: Notification) { updateWindowButtons() }
     public func windowDidBecomeKey(_ notification: Notification) { updateWindowButtons() }
+    public func windowDidResignKey(_ notification: Notification) {
+        guard recentSwitchModifiers != nil else { return }
+        recentSwitchModifiers = nil
+        model.endRecentSwitch()
+    }
 
     // MARK: Actions (reached through the responder chain from the main menu)
     // Each one runs a command, so menus, the command bar and agents share one path.
@@ -156,6 +191,8 @@ public final class BrowserWindowController: NSWindowController, NSWindowDelegate
     @objc public func toggleDarkModeForSite(_ sender: Any?) { run(.darkPagesToggleForSite) }
     @objc public func selectNextTab(_ sender: Any?) { run(.tabsNext) }
     @objc public func selectPreviousTab(_ sender: Any?) { run(.tabsPrevious) }
+    @objc public func selectRecentTab(_ sender: Any?) { run(.tabsRecentNext) }
+    @objc public func selectRecentTabReversed(_ sender: Any?) { run(.tabsRecentPrevious) }
     @objc public func selectTabByPosition(_ sender: NSMenuItem) {
         model.perform(CommandInvocation(.tabsSelectPosition, ["position": .integer(sender.tag + 1)]))
     }

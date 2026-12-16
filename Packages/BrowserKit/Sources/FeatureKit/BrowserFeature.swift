@@ -19,7 +19,8 @@ public protocol BrowserFeature: AnyObject {
 
     /// Adds the feature's scripts, content rules and script message handlers. Called for every profile when
     /// the feature is on, after the controller was emptied, so it must add everything it needs each time.
-    func install(in controller: WKUserContentController) async
+    /// Synchronous, so no page is ever made while a profile's controller is half filled.
+    func install(in controller: WKUserContentController)
 
     /// Called once at launch with what the browser lends features. Keep it weakly.
     func attach(to host: any FeatureHost)

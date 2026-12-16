@@ -33,7 +33,7 @@ struct HistoryButton: View {
         Image(systemName: direction == .back ? "chevron.left" : "chevron.right")
             .font(.system(size: 13, weight: .medium))
             .frame(width: 26, height: 24)
-            .background(RoundedRectangle(cornerRadius: 6).fill(.primary.opacity(hovering && enabled ? 0.08 : 0)))
+            .background(RoundedRectangle(cornerRadius: CornerRadius.row, style: .continuous).fill(.primary.opacity(hovering && enabled ? 0.08 : 0)))
             .contentShape(Rectangle())
             .foregroundStyle(.secondary)
             .opacity(enabled ? 1 : 0.35)

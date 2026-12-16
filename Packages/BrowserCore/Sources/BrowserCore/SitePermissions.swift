@@ -55,6 +55,18 @@ public struct SitePermissionStore: Codable, Equatable, Sendable {
         return host
     }
 
+    /// The site a page asking for a permission speaks for, or nil when it may not ask at all.
+    /// Only HTTPS pages (and plain HTTP on this Mac, for developers) ask: the stored choice has no
+    /// scheme, so a grant for https://bank.com would otherwise also reach http://bank.com, whose
+    /// content anyone on the café Wi-Fi can rewrite.
+    public static func requestingSite(host: String?, port: Int?, scheme: String) -> String? {
+        switch scheme.lowercased() {
+        case "https": return site(host: host, port: port, scheme: "https")
+        case "http" where SiteAddress.isLocalHost(host): return site(host: host, port: port, scheme: "http")
+        default: return nil
+        }
+    }
+
     /// Reads what a person typed: a host, an address, or the current site's name.
     public static func normalize(_ text: String) -> String? {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)

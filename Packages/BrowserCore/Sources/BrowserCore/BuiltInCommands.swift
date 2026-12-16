@@ -14,10 +14,17 @@ extension CommandID {
     public static let tabsEditAddress: CommandID = "tabs.editAddress"
     public static let tabsSelectPosition: CommandID = "tabs.selectPosition"
     public static let tabsMove: CommandID = "tabs.move"
+    public static let tabsDuplicate: CommandID = "tabs.duplicate"
+    public static let tabsCloseOthers: CommandID = "tabs.closeOthers"
+    public static let tabsCloseBelow: CommandID = "tabs.closeBelow"
+    // Tab keys
+    public static let tabsRecentNext: CommandID = "tabs.recentNext"
+    public static let tabsRecentPrevious: CommandID = "tabs.recentPrevious"
     // Page
     public static let pageReload: CommandID = "page.reload"
     public static let pageBack: CommandID = "page.back"
     public static let pageForward: CommandID = "page.forward"
+    public static let pageStop: CommandID = "page.stop"
     public static let pageZoomIn: CommandID = "page.zoomIn"
     public static let pageZoomOut: CommandID = "page.zoomOut"
     public static let pageActualSize: CommandID = "page.actualSize"
@@ -39,6 +46,7 @@ extension CommandID {
     public static let favoritesList: CommandID = "favorites.list"
     public static let favoritesOpen: CommandID = "favorites.open"
     public static let favoritesMove: CommandID = "favorites.move"
+    public static let favoritesRemove: CommandID = "favorites.remove"
     // History
     public static let historySearch: CommandID = "history.search"
     public static let historyClear: CommandID = "history.clear"
@@ -133,6 +141,7 @@ extension CommandID {
     public static let userAgentSetForSite: CommandID = "userAgent.setForSite"
     // Downloads
     public static let downloadsShow: CommandID = "downloads.show"
+    public static let downloadsHide: CommandID = "downloads.hide"
     public static let downloadsList: CommandID = "downloads.list"
     public static let downloadsStart: CommandID = "downloads.start"
     public static let downloadsOpen: CommandID = "downloads.open"
@@ -228,7 +237,8 @@ extension CommandCatalog {
               symbol: "arrow.uturn.backward"),
         .init(.tabsNext, title: "Next Tab", summary: "Switches to the tab below.", symbol: "chevron.down", availableToAgents: false),
         .init(.tabsPrevious, title: "Previous Tab", summary: "Switches to the tab above.", symbol: "chevron.up", availableToAgents: false),
-        .init(.tabsCopyLink, title: "Copy Link", summary: "Copies the current page's address.", keywords: ["url", "share"], symbol: "link"),
+        .init(.tabsCopyLink, title: "Copy Link", summary: "Copies a tab's address: the tab id, or the current tab.", keywords: ["url", "share"],
+              arguments: [.init("id", required: false, summary: "The tab id. Default: the current tab.")], symbol: "link"),
         .init(.tabsEditAddress, title: "Edit Address", summary: "Opens the command bar with the current tab's address, to change it.",
               keywords: ["location", "url", "address bar"], symbol: "character.cursor.ibeam", availableToAgents: false),
         .init(.tabsSelectPosition, title: "Switch to Tab by Position", summary: "Switches to the tab at a position in the sidebar, from 1; 9 is the last tab.",
@@ -238,10 +248,28 @@ extension CommandCatalog {
               keywords: ["reorder", "drag", "order"],
               arguments: [.init("id", summary: "The tab id."), .init("index", .integer, summary: "The new position, from 0.")],
               symbol: "arrow.up.arrow.down", showsInCommandBar: false),
+        .init(.tabsDuplicate, title: "Duplicate Tab", summary: "Opens the same page in a new tab right below it: the tab id, or the current tab.",
+              keywords: ["copy", "clone", "again"], arguments: [.init("id", required: false, summary: "The tab id. Default: the current tab.")],
+              symbol: "plus.square.on.square"),
+        .init(.tabsCloseOthers, title: "Close Other Tabs", summary: "Closes every tab in the sidebar's list but this one. Favorites stay; ⌘Z brings the tabs back.",
+              keywords: ["close all", "only this tab", "clean up"], arguments: [.init("id", required: false, summary: "The tab to keep. Default: the current tab.")],
+              symbol: "xmark.square", availableToAgents: false, isDestructive: true),
+        .init(.tabsCloseBelow, title: "Close Tabs Below", summary: "Closes the tabs below this one in the sidebar's list. ⌘Z brings them back.",
+              keywords: ["close all below", "clean up"], arguments: [.init("id", required: false, summary: "The tab id. Default: the current tab.")],
+              symbol: "arrow.down.to.line", availableToAgents: false, isDestructive: true),
+        // Tab keys
+        .init(.tabsRecentNext, title: "Previous Tab Used",
+              summary: "Switches to the tab used before this one. Hold ⌃ and press Tab again to go further back; let go to switch.",
+              keywords: ["recent", "last tab", "mru"], symbol: "clock.arrow.circlepath", availableToAgents: false),
+        .init(.tabsRecentPrevious, title: "Next Tab Used",
+              summary: "Walks the recently used tabs the other way, from the one used longest ago.",
+              keywords: ["recent", "mru"], symbol: "clock.arrow.circlepath", availableToAgents: false),
         // Page
         .init(.pageReload, title: "Reload Page", summary: "Reloads the current page.", keywords: ["refresh"], symbol: "arrow.clockwise"),
         .init(.pageBack, title: "Back", summary: "Goes back in the current tab.", symbol: "chevron.left"),
         .init(.pageForward, title: "Forward", summary: "Goes forward in the current tab.", symbol: "chevron.right"),
+        .init(.pageStop, title: "Stop Loading", summary: "Stops loading the current page.", keywords: ["cancel", "halt"],
+              symbol: "xmark", availableToAgents: false),
         .init(.pageZoomIn, title: "Zoom In", summary: "Makes the page bigger.", keywords: ["bigger", "larger"], symbol: "plus.magnifyingglass"),
         .init(.pageZoomOut, title: "Zoom Out", summary: "Makes the page smaller.", keywords: ["smaller"], symbol: "minus.magnifyingglass"),
         .init(.pageActualSize, title: "Actual Size", summary: "Resets the page zoom.", keywords: ["zoom", "reset"], symbol: "1.magnifyingglass"),
@@ -298,8 +326,8 @@ extension CommandCatalog {
               keywords: ["music", "sound", "audio", "video", "now playing", "speaker", "noise"],
               symbol: "speaker.wave.2", availableToAgents: false),
         // Favorites
-        .init(.favoritesToggle, title: "Add or Remove Favorite", summary: "Adds the current site to favorites, or removes it.",
-              keywords: ["bookmark", "pin", "star"], symbol: "star"),
+        .init(.favoritesToggle, title: "Add or Remove Favorite", summary: "Adds a tab's site to favorites, or removes it: the tab id, or the current tab.",
+              keywords: ["bookmark", "pin", "star"], arguments: [.init("id", required: false, summary: "The tab id. Default: the current tab.")], symbol: "star"),
         .init(.favoritesList, title: "List Favorites", summary: "Lists the favorites of the active profile.", symbol: "star", showsInCommandBar: false),
         .init(.favoritesOpen, title: "Open Favorite", summary: "Opens a favorite by id, or switches to its tab.",
               keywords: ["bookmark"], arguments: [.init("id", summary: "The favorite id.")], symbol: "star.fill"),
@@ -307,6 +335,9 @@ extension CommandCatalog {
               keywords: ["reorder", "drag", "order"],
               arguments: [.init("id", summary: "The favorite id."), .init("index", .integer, summary: "The new position, from 0.")],
               symbol: "arrow.left.arrow.right", showsInCommandBar: false),
+        .init(.favoritesRemove, title: "Remove Favorite", summary: "Removes a favorite by id; its tab goes back to the tab list.",
+              keywords: ["bookmark", "unpin", "delete"], arguments: [.init("id", summary: "The favorite id.")],
+              symbol: "star.slash", availableToAgents: false),
         // History
         .init(.historySearch, title: "Search History", summary: "Pages visited in the active profile, best matches first, as JSON. Empty text gives the most recent.",
               keywords: ["visited", "recent"],
@@ -375,7 +406,7 @@ extension CommandCatalog {
               symbol: "list.bullet.indent", showsInCommandBar: false),
         // Settings
         .init(.settingsOpen, title: "Settings", summary: "Opens Settings, optionally at one pane.", keywords: ["preferences", "options"],
-              arguments: [.init("pane", required: false, summary: "general, appearance, shortcuts, profiles, websites, performance, features, extensions, agents or updates.")],
+              arguments: [.init("pane", required: false, summary: "general, appearance, shortcuts, profiles, websites, privacy, performance, features, extensions, agents or updates.")],
               symbol: "gearshape", availableToAgents: false),
         .init(.settingsSearchEngine, title: "Search With", summary: "Chooses the search engine.", keywords: ["search engine", "google", "duckduckgo"],
               arguments: [.init("engine", summary: "google or duckduckgo.")], symbol: "magnifyingglass", availableToAgents: false),
@@ -609,6 +640,8 @@ extension CommandCatalog {
         // Downloads
         .init(.downloadsShow, title: "Downloads", summary: "Shows or hides the downloads panel.", keywords: ["files", "saved", "progress"],
               symbol: "arrow.down.circle", availableToAgents: false),
+        .init(.downloadsHide, title: "Hide Downloads", summary: "Closes the downloads panel. Its close button and Esc run this.",
+              keywords: ["close", "dismiss"], symbol: "xmark", showsInCommandBar: false, availableToAgents: false),
         .init(.downloadsList, title: "List Downloads", summary: "Lists downloads, newest first, with ids, files, progress and state.",
               symbol: "list.bullet", showsInCommandBar: false),
         .init(.downloadsStart, title: "Download", summary: "Downloads an address to the Downloads folder. In the command bar: the current page.",

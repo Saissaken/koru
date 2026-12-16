@@ -40,6 +40,8 @@ public final class BrowserModel {
     /// Every command the app can run. The command bar, the menus and agents all go through it.
     @ObservationIgnored public private(set) var commands = CommandCatalog()
     @ObservationIgnored var commandHandlers: [CommandID: CommandHandler] = [:]
+    /// The last command that started, for freeze reports (see `MainThreadWatchdog`).
+    @ObservationIgnored var lastCommand: CommandID?
     /// What agents are doing, for the indicator and the Follow and Stop buttons.
     public internal(set) var agent = AgentActivity()
     /// Apps allowed to control Koru over MCP.
@@ -87,6 +89,13 @@ public final class BrowserModel {
     public internal(set) var featureCard: FeatureCard?
     /// What the toast's Undo button puts back. Nil when the toast has no Undo.
     @ObservationIgnored var toastUndo: UndoOnce?
+    /// ⌃Tab while ⌃ is held: the recent tabs and the one picked. Nil when no switch is going on.
+    public internal(set) var recentSwitch: RecentTabSwitch?
+    /// The recent-tabs list is on screen; it shows only if ⌃ stays down a moment, so a quick tap doesn't flash it.
+    public internal(set) var isRecentSwitchShown = false
+    /// The window holds ⌃ after a recent-tab key, so presses walk the list until it's let go.
+    @ObservationIgnored var holdsRecentSwitch = false
+    @ObservationIgnored var recentSwitchTask: Task<Void, Never>?
     /// Keyboard shortcuts: Koru's defaults with the user's changes.
     public internal(set) var shortcuts: Shortcuts {
         didSet {
@@ -108,6 +117,10 @@ public final class BrowserModel {
     public internal(set) var importOffer: [ImportSourceInfo] = []
     /// An import is running; the card shows progress.
     public internal(set) var isImporting = false
+
+    /// Crash and hang reports kept on this Mac, newest first, for Settings › Privacy.
+    /// `CrashReporter` keeps it current.
+    public internal(set) var crashReports: [CrashReport] = []
 
     /// Every download, newest first, for the panel and `downloads.list`.
     public internal(set) var downloads = DownloadList()
@@ -212,7 +225,7 @@ public final class BrowserModel {
         }
         if kept != pageBadges { pageBadges = kept }
         for session in Array(sessions.values) + (privateSession.map { [$0] } ?? []) {
-            Task { await session.install(enabled) }
+            session.install(enabled)
         }
     }
 
@@ -290,7 +303,7 @@ public final class BrowserModel {
         session.semantic.start()
         watchMedia(of: session)
         let enabled = enabledFeatures
-        Task { await session.install(enabled) }
+        session.install(enabled)
         return session
     }
 
@@ -403,7 +416,7 @@ public final class BrowserModel {
         connectFeatures(session)
         watchMedia(of: session)
         let enabled = enabledFeatures
-        Task { await session.install(enabled) }
+        session.install(enabled)
         commandBar = nil
         profiles.add(profile)
         return profile
@@ -436,7 +449,11 @@ public final class BrowserModel {
 
     /// ⌘D: adds the current site to favorites, or removes it if it's there.
     public func toggleFavoriteForSelectedTab() {
-        guard let id = tabs.selectedID else { return }
+        if let id = tabs.selectedID { toggleFavorite(id) }
+    }
+
+    /// Adds the tab's site to favorites, or removes it if it's there.
+    public func toggleFavorite(_ id: Tab.ID) {
         if let favorite = favorites.first(where: { $0.matches(tabs.tab(id)?.url) }) {
             removeFavorite(favorite.id)
         } else {
@@ -483,6 +500,8 @@ public final class BrowserModel {
     }
     public func closeSelected() { if let id = tabs.selectedID { close(id) } }
     public func reopenClosedTab() { session.reopenClosedTab() }
+    /// Whether `tabs.reopen` has a tab to bring back. Read it with `tabs`, which changes with it.
+    public var canReopenClosedTab: Bool { session.canReopenClosedTab }
 
     // MARK: Split view
 

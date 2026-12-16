@@ -35,8 +35,11 @@ extension BrowserModel {
             let id = try tabID(invocation.string("id"), in: session)
             session.moveTab(id, to: try index(invocation, count: session.tabs.tabs.count))
             return try .json(tabInfos(of: session))
-        case .tabsCopyLink:
-            guard let url = session.tabs.tab(try requireAgentFocus(agentID))?.url else { throw CommandError.unavailable("The tab has no address yet.") }
+        case .tabsCopyLink, .tabsDuplicate:
+            let id = try invocation.string("id").map { try tabID($0, in: session) } ?? requireAgentFocus(agentID)
+            guard let url = session.tabs.tab(id)?.url else { throw CommandError.unavailable("The tab has no address yet.") }
+            // An agent's copy opens in the background, like its other tabs.
+            if invocation.id == .tabsDuplicate { return try agentOpen(url.absoluteString, inNewTab: true, as: agentID) }
             return CommandResult(url.absoluteString)
         case .pageReload: try agentPage(agentID).reload()
         case .pageBack: try agentPage(agentID).goBack()
@@ -114,11 +117,7 @@ extension BrowserModel {
 
     /// A key runs its command as the user, so agents can't give keys to commands only the user may run.
     private func refuseUserOnlyKeys(_ invocation: CommandInvocation) throws {
-        guard let id = invocation.string("command") else { return }
-        let target = try CommandInvocation(CommandID(rawValue: id), argumentsJSON: invocation.string("arguments"))
-        guard commands.agentMayChangeKeys(of: target) else {
-            throw CommandError.unavailable("Only the user can change the keys of \(id).")
-        }
+        if let refusal = commands.agentShortcutRefusal(invocation) { throw CommandError.unavailable(refusal) }
     }
 
     private func agentOpen(_ text: String, inNewTab: Bool, as agentID: AgentID) throws -> CommandResult {
