@@ -26,7 +26,8 @@ let package = Package(
         .target(name: "BrowserUI", dependencies: ["BrowserCore", "WebEngine", "FeatureKit", .product(name: "Sparkle", package: "Sparkle")]),
 
         // Features: each one only knows FeatureKit.
-        .target(name: "DarkPages", dependencies: ["FeatureKit"], resources: [.copy("Resources/darkreader.js"), .copy("Resources/LICENSE-darkreader.txt")]),
+        .target(name: "DarkPages", dependencies: ["FeatureKit", "BrowserCore"],
+                resources: [.copy("Resources/darkreader.js"), .copy("Resources/darkpages.js"), .copy("Resources/LICENSE-darkreader.txt")]),
         .target(name: "AdBlock", dependencies: ["FeatureKit", "BrowserCore"]),
     ]
 )

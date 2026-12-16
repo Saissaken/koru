@@ -446,6 +446,16 @@ extension BrowserModel: FeatureHost {
 
     public func reinstallFeatures() { applyFeatures() }
 
+    public func runInCurrentPage(_ script: String, in world: WKContentWorld) async -> String? {
+        await selectedPage?.pageValue(script, in: world)
+    }
+
+    public func runInEveryPage(_ script: String, in world: WKContentWorld) {
+        for page in sessions.values.flatMap(\.awakePages) {
+            Task { _ = await page.pageValue(script, in: world) }
+        }
+    }
+
     public func storageDirectory(featureID: String) -> URL {
         let url = directory.appendingPathComponent("Features", isDirectory: true).appendingPathComponent(featureID, isDirectory: true)
         try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
