@@ -273,6 +273,7 @@ public final class BrowserWindowController: NSWindowController, NSWindowDelegate
             try await self?.importProfileFromFile() ?? CommandResult()
         }
         registerPageCommands()
+        registerSpellingCommands()
         model.handle(.appFeedback) { [weak self] invocation in
             guard let self else { return CommandResult() }
             if let feedback = try model.feedback(from: invocation) {

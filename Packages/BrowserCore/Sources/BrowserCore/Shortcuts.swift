@@ -213,6 +213,8 @@ public struct Shortcuts: Hashable, Codable, Sendable {
             .init(.pageFindText, [:], "cmd+f"),
             .init(.pageFindNext, [:], "cmd+g"),
             .init(.pageFindPrevious, [:], "shift+cmd+g"),
+            .init(.spellingShowPanel, [:], "shift+cmd+;"),
+            .init(.spellingCheckNow, [:], "cmd+;"),
             .init(.pageInspect, [:], "opt+cmd+i"),
             .init(.devShowConsole, [:], "opt+cmd+c"),
             .init(.devEmptyCaches, [:], "opt+cmd+e"),

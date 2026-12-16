@@ -617,6 +617,9 @@ final class BrowserLayoutView: NSView {
         confetti.burst()
     }
 
+    /// Whether a view is part of the command bar, such as its search field while you type.
+    func isInCommandBar(_ view: NSView) -> Bool { view.isDescendant(of: commandBar) }
+
     /// Hidden when closed so it never takes clicks meant for the page.
     /// The overlay stays on screen a moment after closing, so the bar can animate away.
     private func showCommandBar(_ open: Bool) {
