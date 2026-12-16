@@ -132,6 +132,12 @@ extension BrowserModel {
             let minutes = invocation.integer("minutes") ?? -1
             guard Hibernation.choices.contains(minutes) else { throw CommandError.invalidValue("number of minutes", String(minutes)) }
             settings.hibernateAfterMinutes = minutes
+        case .settingsConfirmQuit:
+            settings.confirmsQuit = invocation.boolean("enabled") ?? !settings.confirmsQuit
+            return CommandResult(settings.confirmsQuit ? "⌘Q asks before quitting." : "⌘Q quits right away.")
+        case .settingsSwipeNavigation:
+            settings.swipesBetweenPages = invocation.boolean("enabled") ?? !settings.swipesBetweenPages
+            return CommandResult(settings.swipesBetweenPages ? "Swipe goes back and forward." : "Swipe is off.")
         case .featuresList:
             return try .json(features.map { FeatureInfo(id: $0.id, name: $0.displayName, summary: $0.summary, isEnabled: isEnabled($0)) })
         case .featuresToggle:

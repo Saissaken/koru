@@ -27,13 +27,14 @@ adds, because everything must work from the command bar and for agents
 - Sites that always open in a given profile.
 - Cookie banner rejection, reader mode, per-site settings.
 - Ad blocker: count of blocked requests per page (needs a WebKit callback, or a script that counts).
-- Show the sidebar by pushing the pointer to the edge.
 - Downloads panel.
 - Trusted (native) input events for page tools, for sites that check `isTrusted`.
 - ⌘T **Copy Screenshot of Page** for users, built on `page.screenshot`.
 
 ## Done
 
+- Window without a title bar: window buttons in the sidebar's top row on either side, New Tab
+  above the tab list, ⌘Q asks first (`settings.confirmQuit`), swipe setting (`settings.swipeNavigation`), hidden sidebar shows when the pointer reaches the edge.
 - Every action is a command, in ⌘T ([COMMANDS.md](COMMANDS.md)).
 - MCP server, `koru` command line, Connect Claude / Claude Code / Codex, background agent
   tabs with Follow and Stop, `page.read`.

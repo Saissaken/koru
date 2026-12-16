@@ -6,6 +6,12 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+- Improved: No title bar. The window buttons share the sidebar's top row with back, forward, reload and a sidebar button, on either side.
+- Improved: New Tab sits above the tab list, always in reach.
+- Fixed: Dragging in the sidebar no longer moves the whole window.
+- New: With the sidebar hidden (⌘S), push the pointer to the edge and it slides in over the page.
+- New: ⌘Q asks before quitting. Turn it off in Settings › General.
+- New: Settings › General can turn off swiping between pages.
 - New: Ad blocker, on by default. If a site breaks, ⌘T "Block or Allow Ads on This Site".
 - Improved: Settings look like System Settings, with a sidebar and search, and fit on any screen.
 - Fixed: Koru 0.1.0 could fail to open on some Macs.

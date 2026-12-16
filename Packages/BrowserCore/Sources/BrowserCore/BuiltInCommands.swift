@@ -40,6 +40,8 @@ extension CommandID {
     public static let settingsOpen: CommandID = "settings.open"
     public static let settingsSearchEngine: CommandID = "settings.searchEngine"
     public static let settingsHibernation: CommandID = "settings.hibernation"
+    public static let settingsConfirmQuit: CommandID = "settings.confirmQuit"
+    public static let settingsSwipeNavigation: CommandID = "settings.swipeNavigation"
     public static let featuresList: CommandID = "features.list"
     public static let featuresToggle: CommandID = "features.toggle"
     // Updates
@@ -139,6 +141,14 @@ extension CommandCatalog {
         .init(.settingsHibernation, title: "Sleep Tabs After", summary: "Minutes before an unused tab sleeps; 0 means never.",
               keywords: ["hibernate", "memory", "performance"],
               arguments: [.init("minutes", .integer, summary: "0, 5, 15, 30 or 60.")], symbol: "moon.zzz", availableToAgents: false),
+        .init(.settingsConfirmQuit, title: "Ask Before Quitting", summary: "Whether ⌘Q asks before quitting.",
+              keywords: ["quit", "confirm", "warn", "close", "command q"],
+              arguments: [.init("enabled", .boolean, required: false, summary: "On or off. Default: the opposite of now.")],
+              symbol: "power", availableToAgents: false),
+        .init(.settingsSwipeNavigation, title: "Swipe Between Pages", summary: "Whether a two-finger swipe goes back and forward.",
+              keywords: ["swipe", "gesture", "trackpad", "back", "forward"],
+              arguments: [.init("enabled", .boolean, required: false, summary: "On or off. Default: the opposite of now.")],
+              symbol: "hand.draw", availableToAgents: false),
         .init(.featuresList, title: "List Features", summary: "Lists optional features and whether each is on.",
               symbol: "puzzlepiece", showsInCommandBar: false),
         .init(.featuresToggle, title: "Turn Feature On or Off", summary: "Turns an optional feature on or off.", keywords: ["feature", "enable", "disable"],

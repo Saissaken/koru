@@ -3,6 +3,7 @@ import BrowserCore
 import Observation
 import SwiftUI
 import WebEngine
+import WebKit
 
 /// Lays out sidebar and page. Pure AppKit so the web view is hosted directly, without SwiftUI in between.
 @MainActor
@@ -13,7 +14,11 @@ final class BrowserLayoutView: NSView {
     var onChromeChange: (() -> Void)?
 
     private let model: BrowserModel
+    private let chrome: WindowChrome
     private let background = NSVisualEffectView()
+    /// Behind the sidebar while it floats over the page.
+    private let peekBackground = NSVisualEffectView()
+    private var moveMonitor: Any?
     private let sidebar: NSHostingView<SidebarView>
     /// The page, or two pages in a split view.
     private let card = PageArea()
@@ -27,9 +32,10 @@ final class BrowserLayoutView: NSView {
     private let whatsNew: NSHostingView<WhatsNewCard>
     private var layoutConstraints: [NSLayoutConstraint] = []
 
-    init(model: BrowserModel) {
+    init(model: BrowserModel, chrome: WindowChrome) {
         self.model = model
-        sidebar = NSHostingView(rootView: SidebarView(model: model))
+        self.chrome = chrome
+        sidebar = NSHostingView(rootView: SidebarView(model: model, chrome: chrome))
         commandBar = NSHostingView(rootView: CommandBarOverlay(model: model))
         whatsNew = NSHostingView(rootView: WhatsNewCard(model: model))
         super.init(frame: .zero)
@@ -41,8 +47,21 @@ final class BrowserLayoutView: NSView {
         card.onResize = { [weak model] fraction in model?.resizeSplit(to: fraction) }
 
         sidebar.sizingOptions = []
+        // The sidebar starts at the very top, its first row beside the window buttons, not below a title bar.
+        sidebar.safeAreaRegions = []
         commandBar.sizingOptions = []
-        for view in [background, sidebar, card, whatsNew, commandBar] as [NSView] {
+        peekBackground.material = .sidebar
+        peekBackground.blendingMode = .withinWindow
+        peekBackground.state = .followsWindowActiveState
+        peekBackground.wantsLayer = true
+        peekBackground.layer?.cornerRadius = 10
+        peekBackground.layer?.masksToBounds = true
+        peekBackground.layer?.borderWidth = 0.5
+        peekBackground.layer?.borderColor = NSColor.separatorColor.cgColor
+        peekBackground.alphaValue = 0
+
+        // The sidebar is above the page so it can float over it when it peeks.
+        for view in [background, card, peekBackground, sidebar, whatsNew, commandBar] as [NSView] {
             view.translatesAutoresizingMaskIntoConstraints = false
             addSubview(view)
         }
@@ -56,6 +75,10 @@ final class BrowserLayoutView: NSView {
             sidebar.topAnchor.constraint(equalTo: topAnchor),
             sidebar.bottomAnchor.constraint(equalTo: bottomAnchor),
             sidebar.widthAnchor.constraint(equalToConstant: Self.sidebarWidth),
+            peekBackground.leadingAnchor.constraint(equalTo: sidebar.leadingAnchor, constant: 4),
+            peekBackground.trailingAnchor.constraint(equalTo: sidebar.trailingAnchor, constant: -4),
+            peekBackground.topAnchor.constraint(equalTo: sidebar.topAnchor, constant: 4),
+            peekBackground.bottomAnchor.constraint(equalTo: sidebar.bottomAnchor, constant: -4),
             commandBar.leadingAnchor.constraint(equalTo: leadingAnchor),
             commandBar.trailingAnchor.constraint(equalTo: trailingAnchor),
             commandBar.topAnchor.constraint(equalTo: topAnchor),
@@ -75,6 +98,7 @@ final class BrowserLayoutView: NSView {
         withObservationTracking {
             applyLayout(settings: model.settings)
             showPages(model.tabs)
+            applySwipe(model.settings.swipesBetweenPages)
             showCommandBar(model.commandBar != nil)
             whatsNew.isHidden = model.whatsNew.isEmpty
         } onChange: {
@@ -85,10 +109,13 @@ final class BrowserLayoutView: NSView {
     private func applyLayout(settings: BrowserSettings) {
         NSLayoutConstraint.deactivate(layoutConstraints)
         let visible = settings.isSidebarVisible
+        if visible, chrome.isSidebarPeeking { chrome.isSidebarPeeking = false }
+        let peeking = chrome.isSidebarPeeking
+        let shown = visible || peeking
         let inset = visible ? Self.cardInset : 0
         let leading = settings.sidebarPosition == .leading
-        // Window buttons sit at the top left: a right-hand sidebar needs a strip above the page for them.
-        let top = visible ? (leading ? inset : 30) : 0
+        // The window buttons move into the sidebar on either side, so no strip above the page.
+        let top = inset
 
         var constraints = [
             card.topAnchor.constraint(equalTo: topAnchor, constant: top),
@@ -96,14 +123,14 @@ final class BrowserLayoutView: NSView {
         ]
         if leading {
             constraints += [
-                sidebar.leadingAnchor.constraint(equalTo: leadingAnchor, constant: visible ? 0 : -Self.sidebarWidth),
-                card.leadingAnchor.constraint(equalTo: sidebar.trailingAnchor),
+                sidebar.leadingAnchor.constraint(equalTo: leadingAnchor, constant: shown ? 0 : -Self.sidebarWidth),
+                card.leadingAnchor.constraint(equalTo: leadingAnchor, constant: visible ? Self.sidebarWidth : 0),
                 card.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -inset),
             ]
         } else {
             constraints += [
-                sidebar.trailingAnchor.constraint(equalTo: trailingAnchor, constant: visible ? 0 : Self.sidebarWidth),
-                card.trailingAnchor.constraint(equalTo: sidebar.leadingAnchor),
+                sidebar.trailingAnchor.constraint(equalTo: trailingAnchor, constant: shown ? 0 : Self.sidebarWidth),
+                card.trailingAnchor.constraint(equalTo: trailingAnchor, constant: visible ? -Self.sidebarWidth : 0),
                 card.leadingAnchor.constraint(equalTo: leadingAnchor, constant: inset),
             ]
         }
@@ -115,7 +142,10 @@ final class BrowserLayoutView: NSView {
                 context.duration = 0.18
                 context.allowsImplicitAnimation = true
                 layoutSubtreeIfNeeded()
+                peekBackground.animator().alphaValue = peeking ? 1 : 0
             }
+        } else {
+            peekBackground.alphaValue = peeking ? 1 : 0
         }
         card.roundsSingleCard = visible
         onChromeChange?()
@@ -143,6 +173,16 @@ final class BrowserLayoutView: NSView {
 
     private var focusedWebView: NSView? { hostedWebViews[card.focusedCard] }
 
+    /// The two-finger swipe back and forward, on the pages on screen (and set again whenever they change).
+    private func applySwipe(_ enabled: Bool) {
+        for webView in hostedWebViews.compactMap({ $0 as? WKWebView }) where webView.allowsBackForwardNavigationGestures != enabled {
+            webView.allowsBackForwardNavigationGestures = enabled
+        }
+    }
+
+    /// Whether swipes are on for the page in front. For the smoke test.
+    var swipesOnFocusedPage: Bool? { (focusedWebView as? WKWebView)?.allowsBackForwardNavigationGestures }
+
     /// A click on the other side of a split selects its tab. The click still reaches the page.
     override func viewWillMove(toWindow newWindow: NSWindow?) {
         super.viewWillMove(toWindow: newWindow)
@@ -153,6 +193,31 @@ final class BrowserLayoutView: NSView {
             MainActor.assumeIsolated { self?.selectCard(under: event) }
             return event
         }
+        if let moveMonitor { NSEvent.removeMonitor(moveMonitor) }
+        newWindow?.acceptsMouseMovedEvents = true
+        moveMonitor = NSEvent.addLocalMonitorForEvents(matching: .mouseMoved) { [weak self] event in
+            MainActor.assumeIsolated { self?.peekIfAtEdge(event) }
+            return event
+        }
+    }
+
+    /// With the sidebar hidden, pushing the pointer to its edge shows it over the page, like Arc.
+    /// It goes away once the pointer moves well past it.
+    private func peekIfAtEdge(_ event: NSEvent) {
+        guard event.window === window, !model.settings.isSidebarVisible, model.commandBar == nil else { return }
+        let x = convert(event.locationInWindow, from: nil).x
+        let fromEdge = model.settings.sidebarPosition == .leading ? x : bounds.width - x
+        if !chrome.isSidebarPeeking, fromEdge <= 4 {
+            setSidebarPeeking(true)
+        } else if chrome.isSidebarPeeking, fromEdge > Self.sidebarWidth + 24 {
+            setSidebarPeeking(false)
+        }
+    }
+
+    func setSidebarPeeking(_ peeking: Bool) {
+        guard chrome.isSidebarPeeking != peeking, !model.settings.isSidebarVisible || !peeking else { return }
+        chrome.isSidebarPeeking = peeking
+        applyLayout(settings: model.settings)
     }
 
     private func selectCard(under event: NSEvent) {
