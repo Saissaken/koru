@@ -1745,6 +1745,9 @@
     "Add Extension" : {
 
     },
+    "Add Search Shortcut" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
     "Add Shortcut" : {
       "comment" : "A command's name in menus and the command bar.",
       "localizations" : {
@@ -11360,6 +11363,9 @@
         }
       }
     },
+    "Edit %@" : {
+
+    },
     "Edit Address" : {
       "comment" : "A command's name in menus and the command bar.",
       "localizations" : {
@@ -15060,6 +15066,9 @@
         }
       }
     },
+    "Keyword" : {
+
+    },
     "Kind" : {
       "localizations" : {
         "de" : {
@@ -16695,6 +16704,9 @@
           }
         }
       }
+    },
+    "List Search Shortcuts" : {
+      "comment" : "A command's name in menus and the command bar."
     },
     "List Shared Sign-Ins" : {
       "comment" : "A command's name in menus and the command bar.",
@@ -23205,6 +23217,19 @@
         }
       }
     },
+    "Remove Search Shortcut" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Remove Search Shortcut %@ (%@)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Remove Search Shortcut %1$@ (%2$@)"
+          }
+        }
+      }
+    },
     "Remove Shortcut" : {
       "comment" : "A command's name in menus and the command bar.",
       "localizations" : {
@@ -23412,6 +23437,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "从个人收藏中移除"
+          }
+        }
+      }
+    },
+    "Removed the search shortcut %@ for %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Removed the search shortcut %1$@ for %2$@."
           }
         }
       }
@@ -25146,6 +25181,9 @@
         }
       }
     },
+    "Search address" : {
+
+    },
     "Search archived tabs" : {
 
     },
@@ -25308,6 +25346,9 @@
       }
     },
     "Search recently closed tabs" : {
+
+    },
+    "Search shortcuts" : {
 
     },
     "Search the web" : {
@@ -32560,6 +32601,19 @@
         }
       }
     },
+    "Type \"%@ \" and a search in ⌘T to search %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Type \"%1$@ \" and a search in ⌘T to search %2$@."
+          }
+        }
+      }
+    },
+    "Type a keyword, a space and a search in ⌘T: “yt cats” searches YouTube. In the address, %s is where the search goes. A keyword you already have changes that shortcut." : {
+
+    },
     "Type on Page" : {
       "comment" : "A command's name in menus and the command bar.",
       "localizations" : {
@@ -35304,6 +35358,9 @@
         }
       }
     },
+    "YouTube" : {
+
+    },
     "Your Mac isn't connected to the internet. Koru will try again when it's back online." : {
       "localizations" : {
         "de" : {
@@ -35888,6 +35945,9 @@
         }
       }
     },
+    "https://www.youtube.com/results?search_query=%s" : {
+
+    },
     "macOS doesn't let Koru show notifications." : {
       "localizations" : {
         "de" : {
@@ -35957,6 +36017,9 @@
           }
         }
       }
+    },
+    "yt" : {
+
     },
     "“%@”" : {
 
