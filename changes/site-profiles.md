@@ -1,1 +1,0 @@
-- New: Sites that always open in a profile. On the site, ⌘T "Always Open Site in Profile", or Settings › Profiles.
