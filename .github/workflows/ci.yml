@@ -71,7 +71,11 @@ jobs:
             -skipPackagePluginValidation \
             COMPILER_INDEX_STORE_ENABLE=NO \
             | tee build.log | grep -E "error:|warning:|BUILD (SUCCEEDED|FAILED)" || true
-          grep -q "BUILD SUCCEEDED" build.log
+          if ! grep -q "BUILD SUCCEEDED" build.log; then
+            # Package and project problems don't always say "error:"; show the end of the log.
+            grep -v -E "^\s*(cd |export |/Applications/Xcode|builtin-|CompileSwift|SwiftDriver|Ld |CodeSign|ProcessInfoPlistFile|CopySwiftLibs)" build.log | tail -60
+            exit 1
+          fi
       - name: Smoke test (runs the real app)
         timeout-minutes: 3
         run: build/Build/Products/Debug/Koru.app/Contents/MacOS/Koru -SmokeTest YES
