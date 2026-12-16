@@ -47,6 +47,8 @@ targets:
       - package: BrowserKit
         product: AdBlock
       - package: BrowserKit
+        product: Reader
+      - package: BrowserKit
         product: CookieBanners
       - package: BrowserKit
         product: PageAssistant
@@ -101,6 +103,8 @@ targets:
         com.apple.security.network.server: true
         com.apple.security.files.user-selected.read-write: true
         com.apple.security.files.downloads.read-write: true
+        # The download folder chosen in Settings stays allowed across launches (security-scoped bookmark).
+        com.apple.security.files.bookmarks.app-scope: true
         com.apple.security.device.camera: true
         com.apple.security.device.audio-input: true
         com.apple.security.personal-information.location: true

@@ -141,3 +141,77 @@ import Testing
         #expect(DownloadNaming.unique("backup.tar.gz") { taken.contains($0) } == "backup 2.tar.gz")
     }
 }
+
+@Suite struct DownloadResumeTests {
+    @Test func onlyEndedDownloadsThatDidNotFinishResume() {
+        var list = DownloadList()
+        let done = Download(fileName: "done.pdf")
+        let failed = Download(fileName: "failed.zip")
+        let stopped = Download(fileName: "stopped.zip")
+        let running = Download(fileName: "running.zip")
+        for item in [done, failed, stopped, running] { list.add(item) }
+        list.finish(done.id)
+        list.fail(failed.id, reason: "Network")
+        list.cancel(stopped.id)
+        #expect(list.item(done.id)?.canResume == false)
+        #expect(list.item(failed.id)?.canResume == true)
+        #expect(list.item(stopped.id)?.canResume == true)
+        #expect(list.item(running.id)?.canResume == false)
+
+        // Restarting a finished one changes nothing.
+        list.restart(done.id, keepingBytes: false)
+        #expect(list.item(done.id)?.state == .finished)
+    }
+
+    @Test func resumeKeepsBytesRestartStartsOver() {
+        var list = DownloadList()
+        let a = Download(fileName: "a.zip")
+        let b = Download(fileName: "b.zip")
+        list.add(a)
+        list.add(b)
+        list.progress(a.id, received: 40, total: 100)
+        list.progress(b.id, received: 40, total: 100)
+        list.fail(a.id, reason: "Network")
+        list.cancel(b.id)
+
+        list.restart(a.id, keepingBytes: true)
+        let resumed = list.item(a.id)
+        #expect(resumed?.state == .downloading)
+        #expect(resumed?.error == nil && resumed?.finishedAt == nil)
+        #expect(resumed?.receivedBytes == 40 && resumed?.totalBytes == 100)
+
+        list.restart(b.id, keepingBytes: false)
+        let restarted = list.item(b.id)
+        #expect(restarted?.state == .downloading)
+        #expect(restarted?.receivedBytes == 0 && restarted?.totalBytes == nil)
+        #expect(list.active.count == 2)
+    }
+}
+
+@Suite struct DownloadLocationTests {
+    @Test func folderPaths() {
+        let home = "/Users/someone"
+        #expect(DownloadLocation.folderPath(from: "~", home: home) == home)
+        #expect(DownloadLocation.folderPath(from: " ~/Desktop/ ", home: home) == "/Users/someone/Desktop")
+        #expect(DownloadLocation.folderPath(from: "/Volumes/Disk/a/../Files", home: home) == "/Volumes/Disk/Files")
+        #expect(DownloadLocation.folderPath(from: "file:///Users/someone/My%20Files", home: home) == "/Users/someone/My Files")
+        #expect(DownloadLocation.folderPath(from: "Desktop", home: home) == nil)
+        #expect(DownloadLocation.folderPath(from: "", home: home) == nil)
+        #expect(DownloadLocation.folderPath(from: "https://example.com/", home: home) == nil)
+    }
+
+    @Test func settingsKeepTheFolderAndTheQuestion() throws {
+        var settings = BrowserSettings()
+        #expect(settings.downloadLocation == nil)
+        #expect(!settings.asksWhereToSave)
+        settings.downloadLocation = DownloadLocation(path: "/Users/someone/Desktop", bookmark: Data([1, 2, 3]))
+        settings.asksWhereToSave = true
+        let decoded = try JSONDecoder().decode(BrowserSettings.self, from: JSONEncoder().encode(settings))
+        #expect(decoded.downloadLocation == settings.downloadLocation)
+        #expect(decoded.downloadLocation?.name == "Desktop")
+        #expect(decoded.asksWhereToSave)
+
+        let old = try JSONDecoder().decode(BrowserSettings.self, from: Data(#"{"confirmsQuit":false}"#.utf8))
+        #expect(old.downloadLocation == nil && !old.asksWhereToSave)
+    }
+}
