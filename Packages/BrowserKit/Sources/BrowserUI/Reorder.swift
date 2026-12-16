@@ -17,7 +17,9 @@ final class ReorderState<ID: Hashable> {
     @ObservationIgnored private var start = 0
     @ObservationIgnored private var current = 0
 
-    func changed(_ id: ID, translation: CGSize, order: [ID], move: (ID, Int) -> Void) {
+    /// `paused`: the pointer is over a drop target outside the group (a tab over the favorites),
+    /// so the item follows it without taking a new place here.
+    func changed(_ id: ID, translation: CGSize, order: [ID], paused: Bool = false, move: (ID, Int) -> Void) {
         if dragging != id {
             let measured = order.compactMap { frames[$0] }
             guard measured.count == order.count, let index = order.firstIndex(of: id) else { return }
@@ -31,7 +33,7 @@ final class ReorderState<ID: Hashable> {
         let origin = slots[start]
         let pointer = CGPoint(x: origin.midX + translation.width, y: origin.midY + translation.height)
         let target = slots.indices.min { distance(slots[$0], pointer) < distance(slots[$1], pointer) } ?? current
-        if target != current {
+        if target != current, !paused {
             current = target
             Haptics.tap(.alignment)
             withAnimation(Self.motion(.snappy(duration: 0.22))) { move(id, target) }
@@ -72,8 +74,27 @@ extension View {
     func reorderable<ID: Hashable>(
         _ id: ID, in order: [ID], state: ReorderState<ID>, space: String, move: @escaping (ID, Int) -> Void
     ) -> some View {
-        modifier(Reorderable(id: id, order: order, state: state, space: space, move: move))
+        modifier(Reorderable(id: id, order: order, state: state, space: space, outside: nil, move: move))
     }
+
+    /// The same, and the item can also be dropped on a target outside the group, like a tab on the
+    /// favorites. `outside.over` gets the pointer in `outside.space` and says whether it's over the
+    /// target; `outside.drop` runs on release over it.
+    func reorderable<ID: Hashable>(
+        _ id: ID, in order: [ID], state: ReorderState<ID>, space: String, outside: OutsideDrop<ID>,
+        move: @escaping (ID, Int) -> Void
+    ) -> some View {
+        modifier(Reorderable(id: id, order: order, state: state, space: space, outside: outside, move: move))
+    }
+}
+
+/// A place outside a reorderable group that its items can be dropped on.
+struct OutsideDrop<ID: Hashable> {
+    /// The coordinate space `over` gets the pointer in.
+    let space: String
+    let over: (ID, CGPoint) -> Bool
+    /// Returns whether the drop was taken.
+    let drop: (ID) -> Bool
 }
 
 private struct Reorderable<ID: Hashable>: ViewModifier {
@@ -81,6 +102,7 @@ private struct Reorderable<ID: Hashable>: ViewModifier {
     let order: [ID]
     let state: ReorderState<ID>
     let space: String
+    let outside: OutsideDrop<ID>?
     let move: (ID, Int) -> Void
 
     func body(content: Content) -> some View {
@@ -96,9 +118,16 @@ private struct Reorderable<ID: Hashable>: ViewModifier {
             // The lifted item follows the pointer exactly; only the others slide.
             .transaction { if lifted { $0.animation = nil } }
             .highPriorityGesture(
-                DragGesture(minimumDistance: 4, coordinateSpace: .named(space))
-                    .onChanged { value in state.changed(id, translation: value.translation, order: order, move: move) }
-                    .onEnded { _ in state.ended() }
+                // The translation is the same in any space; the location is for the outside target.
+                DragGesture(minimumDistance: 4, coordinateSpace: .named(outside?.space ?? space))
+                    .onChanged { value in
+                        let paused = outside?.over(id, value.location) ?? false
+                        state.changed(id, translation: value.translation, order: order, paused: paused, move: move)
+                    }
+                    .onEnded { _ in
+                        _ = outside?.drop(id)
+                        state.ended()
+                    }
             )
             .accessibilityAction(named: Text("Move Up")) { if index > 0 { move(id, index - 1) } }
             .accessibilityAction(named: Text("Move Down")) { if index < order.count - 1 { move(id, index + 1) } }

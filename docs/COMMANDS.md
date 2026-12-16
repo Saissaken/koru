@@ -296,6 +296,8 @@ koru shortcuts.reset                                                 # every com
 | `profiles.import` | | Adds a profile from a backup |
 | `profiles.switchPosition` | `position` | Switches to profile 1–9 (⌃1–⌃9) |
 | `profiles.move` | `profile`, `index` | Moves a profile to a position; ⌃1…⌃9 follow; in the sidebar, drag it |
+| `profiles.next` | | Switches to the next profile (⌥⌘→, or swipe left with two fingers on the sidebar) |
+| `profiles.previous` | | Switches to the previous profile (⌥⌘←, or swipe right with two fingers on the sidebar) |
 | `sites.setProfile` | `profile`, `site?` | A site (and its subdomains) always opens in a profile; default the current site |
 | `sites.clearProfile` | `site?` | Removes a site's profile rule; default the current site |
 | `sites.list` | | Site → profile rules as JSON (agents) |

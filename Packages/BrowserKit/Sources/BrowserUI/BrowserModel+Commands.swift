@@ -161,6 +161,11 @@ extension BrowserModel {
             let position = try position(invocation)
             guard profiles.profiles.indices.contains(position) else { throw CommandError.unavailable("There is no profile \(position + 1).") }
             switchProfile(position: position)
+        case .profilesNext, .profilesPrevious:
+            let step = invocation.id == .profilesNext ? 1 : -1
+            guard switchProfile(step: step) else {
+                throw CommandError.unavailable(step > 0 ? "This is the last profile." : "This is the first profile.")
+            }
         // Sites that always open in a profile
         case .sitesSetProfile, .sitesClearProfile, .sitesList:
             return try runSiteRuleCommand(invocation)

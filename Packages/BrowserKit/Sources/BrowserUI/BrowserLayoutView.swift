@@ -33,6 +33,11 @@ final class BrowserLayoutView: NSView {
     /// ⌘F: the system find bar for the focused page.
     let findBar = FindBar()
     private var clickMonitor: Any?
+    /// Two fingers sideways over the sidebar switch profiles.
+    private let profileSwipe: ProfileSwipe
+    private var scrollMonitor: Any?
+    /// The scroll gesture in progress started over the sidebar.
+    private var scrollingSidebar = false
     private let downloadsPanel: NSHostingView<DownloadsPanel>
     /// A short confirmation over the page, like "Copied". Never takes clicks.
     private let toast: PassThroughHostingView<ToastView>
@@ -41,7 +46,9 @@ final class BrowserLayoutView: NSView {
     init(model: BrowserModel, chrome: WindowChrome) {
         self.model = model
         self.chrome = chrome
-        sidebar = NSHostingView(rootView: SidebarView(model: model, chrome: chrome))
+        let swipe = ProfileSwipe()
+        profileSwipe = swipe
+        sidebar = NSHostingView(rootView: SidebarView(model: model, chrome: chrome, swipe: swipe))
         commandBar = NSHostingView(rootView: CommandBarOverlay(model: model))
         downloadsPanel = NSHostingView(rootView: DownloadsPanel(model: model))
         toast = PassThroughHostingView(rootView: ToastView(model: model))
@@ -198,10 +205,16 @@ final class BrowserLayoutView: NSView {
         super.viewWillMove(toWindow: newWindow)
         if let clickMonitor { NSEvent.removeMonitor(clickMonitor) }
         clickMonitor = nil
+        if let scrollMonitor { NSEvent.removeMonitor(scrollMonitor) }
+        scrollMonitor = nil
         guard newWindow != nil else { return }
         clickMonitor = NSEvent.addLocalMonitorForEvents(matching: .leftMouseDown) { [weak self] event in
             MainActor.assumeIsolated { self?.selectCard(under: event) }
             return event
+        }
+        scrollMonitor = NSEvent.addLocalMonitorForEvents(matching: .scrollWheel) { [weak self] event in
+            let swallowed = MainActor.assumeIsolated { self?.swipeSidebar(event) ?? false }
+            return swallowed ? nil : event
         }
         if let moveMonitor { NSEvent.removeMonitor(moveMonitor) }
         newWindow?.acceptsMouseMovedEvents = true
@@ -209,6 +222,17 @@ final class BrowserLayoutView: NSView {
             MainActor.assumeIsolated { self?.peekIfAtEdge(event) }
             return event
         }
+    }
+
+    /// Sends trackpad scrolls that start over the sidebar to the profile swipe. The whole gesture,
+    /// momentum included, goes there, even if the pointer drifts onto the page.
+    private func swipeSidebar(_ event: NSEvent) -> Bool {
+        guard event.window === window else { return false }
+        if event.phase == .began {
+            let point = sidebar.convert(event.locationInWindow, from: nil)
+            scrollingSidebar = !sidebar.isHidden && sidebar.bounds.contains(point) && model.commandBar == nil
+        }
+        return scrollingSidebar && profileSwipe.handle(event, model: model)
     }
 
     /// With the sidebar hidden, pushing the pointer to its edge shows it over the page, like Arc.
