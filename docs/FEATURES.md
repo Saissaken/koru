@@ -463,7 +463,7 @@ changes never edit the same lines. Edit a section here only to change that featu
 - ⌘P (File › Print…, `page.print`) opens the print panel as a sheet on the window. Its PDF menu
   saves paged PDFs. People only: agents can't open panels.
 - A page's own Print button (`window.print()`) opens the same panel. Pages that aren't on
-  screen can't open it.
+  screen can't open it, and a page can't bring Koru in front of another app to print.
 - File › Save as PDF… (`page.savePDF`) saves the whole page as one PDF, through a save panel that
   starts in Downloads, or straight to `path`. Agents may save too, but only inside the Downloads
   folder (a file name, or a path inside it; by default the page's title; a name already taken gets a number):
@@ -505,7 +505,7 @@ changes never edit the same lines. Edit a section here only to change that featu
 - Sites ask before using the camera, microphone or location (location on macOS 27 and later) or
   showing notifications. Koru shows a sheet on the page: **Allow** or **Don't Allow**, with
   **Remember for this website** on by default. A choice that isn't remembered lasts until Koru quits.
-- Esc answers **Don't Allow**, as in Safari.
+  Return answers **Don't Allow**: a page can ask while you're typing in it, so allowing takes a click.
 - Choices belong to the profile. Settings › Websites lists the current site and every site with
   a choice, each with Ask, Allow or Block. ⌘T **Allow Camera on example.com** (`permissions.set`)
   and **Reset Permissions for This Site** (`permissions.reset`) do the same.
@@ -525,6 +525,9 @@ changes never edit the same lines. Edit a section here only to change that featu
 - They work while the site's tab is open, even in the background. Push messages with the tab closed
   need service worker push, which WebKit doesn't offer to other apps. See [FEATURE_GAPS.md](FEATURE_GAPS.md).
 - The first site you allow makes macOS ask once whether Koru may show notifications.
+- Only secure pages (HTTPS, or HTTP on this Mac) can ask or notify, checked in Koru itself, so an HTTP
+  page that someone on the network rewrote can't. Titles and bodies lose invisible and direction
+  characters, and a site can only replace or withdraw its own notifications.
 
 ## Watched pages
 
@@ -582,7 +585,9 @@ changes never edit the same lines. Edit a section here only to change that featu
 - Develop menu: user agent for this site (`userAgent.setForSite`), Empty Caches (⌥⌘E,
   `dev.emptyCaches`), Reload Page.
 - Agents read a tab's console with `page.console`: the latest 300 lines and uncaught errors per tab,
-  in memory only, filtered by level. Pages that log more than 100 lines a second are cut short.
+  in memory only, filtered by level. Pages that log more than 100 lines a second are cut short,
+  also when they write to Koru's console bridge themselves, and each line keeps at most 2,000
+  characters (500 for its script name).
 
 ## Web compatibility
 
@@ -645,6 +650,8 @@ changes never edit the same lines. Edit a section here only to change that featu
 
 - App Sandbox and hardened runtime. No telemetry, no account, no server of our own.
 - Pages can't open windows without a click; non-web content isn't displayed.
+- The helpers Koru adds to pages (console capture for agents, web notifications) use names that
+  change every launch, so a site can't look for them to tell that you use Koru.
 - What Koru promises, and how to check it: [PRIVACY.md](PRIVACY.md); the full review:
   [audits/PRIVACY_AUDIT.md](audits/PRIVACY_AUDIT.md).
 - Tracking parameters come off every address before it loads: ad click ids (`fbclid`, `gclid`,
@@ -669,3 +676,5 @@ changes never edit the same lines. Edit a section here only to change that featu
 - ⌘T **Show Crash Reports** (`diagnostics.list`) lists them. **Report a Crash**
   (`diagnostics.share`) opens a new GitHub issue filled in with one report, for you to read and
   submit; nothing is sent by itself. **Delete Crash Reports** (`diagnostics.clear`).
+- Settings › Privacy lists the same reports, newest first: open one to read its full text, Share
+  runs `diagnostics.share` for it, and Delete All runs `diagnostics.clear`.

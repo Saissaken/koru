@@ -1,1 +1,0 @@
-- Fixed: Tabs that wake up from sleep stay signed in on sites like Microsoft 365, and a tab with text you haven't sent never goes to sleep.

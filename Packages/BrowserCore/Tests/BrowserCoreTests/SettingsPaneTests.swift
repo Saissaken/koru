@@ -13,6 +13,7 @@ import Testing
         #expect(SettingsPane.matching("Nightly") == [.updates])
         #expect(SettingsPane.matching("claude") == [.agents])
         #expect(SettingsPane.matching("duckduckgo") == [.general])
+        #expect(SettingsPane.matching("crash") == [.privacy])
     }
 
     @Test func everyWordMustMatch() {

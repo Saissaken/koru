@@ -56,7 +56,7 @@ public final class DarkPagesFeature: BrowserFeature {
         }
     }
 
-    public func install(in controller: WKUserContentController) async {
+    public func install(in controller: WKUserContentController) {
         installedScript = needsScript
         guard installedScript, let scriptSource else { return }
         controller.removeScriptMessageHandler(forName: Self.messageName, contentWorld: Self.world)
