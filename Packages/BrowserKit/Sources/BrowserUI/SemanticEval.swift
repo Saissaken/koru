@@ -65,12 +65,46 @@ enum SemanticEval {
     static let unrelated = [
         "quantum entanglement explained", "medieval castle architecture", "volcano eruption in Iceland",
         "knitting a scarf pattern", "submarine sonar history",
+        "cryptocurrency mining rigs", "ancient egyptian pyramids", "birdwatching binoculars guide",
+        "origami crane instructions", "tennis serve technique",
     ]
 
     struct Result {
         var recallMisses = 0
         var shownMisses = 0
         var falseRelated = 0
+    }
+
+    /// One way of ranking, tried on the same vectors.
+    struct Variant {
+        var name: String
+        var centered: Bool
+        var tuning: SemanticRanking.Tuning
+    }
+
+    /// What ships (`hybrid`), what it improves on, and nearby settings, so the defaults are chosen
+    /// from numbers. Only `hybrid` is recorded as metrics; the rest are printed.
+    static var variants: [Variant] {
+        let standard = SemanticRanking.Tuning.standard
+        var list = [
+            Variant(name: "hybrid", centered: true, tuning: standard),
+            Variant(name: "raw", centered: false, tuning: .init(lexicalWeight: 0, minScore: 2.2, maxScoreGap: 0.6)),
+            Variant(name: "centered", centered: true, tuning: .init(lexicalWeight: 0, minScore: 2.2, maxScoreGap: 1.0)),
+        ]
+        for weight: Float in [2, 3, 4, 6] {
+            for minScore: Float in [2.0, 2.4, 2.8, 3.2, 3.6] {
+                list.append(Variant(name: "w\(weight) min\(minScore)", centered: true,
+                                    tuning: .init(lexicalWeight: weight, minScore: minScore, maxScoreGap: standard.maxScoreGap)))
+            }
+        }
+        return list
+    }
+
+    /// The eval's pages and queries read by one model.
+    struct Embedded {
+        var index: SemanticIndex
+        var queries: [(text: String, page: Int, vector: [Float]?)]
+        var unrelated: [(text: String, vector: [Float])]
     }
 
     static func url(_ page: Int) -> URL { URL(string: "https://eval.koru.test/\(page)")! }
@@ -81,11 +115,15 @@ enum SemanticEval {
         if let contextual = ContextualEmbedder() { embedders.append(("contextual", contextual)) }
         if let english = SentenceEmbedder(language: .english) { embedders.append(("sentence", english)) }
         for (name, embedder) in embedders {
-            guard let result = evaluate(embedder) else { continue }
-            SmokeTest.say("  semantic \(name) (\(embedder.modelID), \(embedder.dimension)d): \(queries.count - result.recallMisses)/\(queries.count) in top 3, \(queries.count - result.shownMisses) shown, \(result.falseRelated)/\(unrelated.count) unrelated shown")
-            recorder.record("app.semantic.recallMiss.\(name)", [Double(result.recallMisses)], unit: .count)
-            recorder.record("app.semantic.shownMiss.\(name)", [Double(result.shownMisses)], unit: .count)
-            recorder.record("app.semantic.falseRelated.\(name)", [Double(result.falseRelated)], unit: .count)
+            guard let embedded = embed(with: embedder) else { continue }
+            for variant in variants {
+                let result = evaluate(embedded, variant, verbose: variant.name == "hybrid")
+                SmokeTest.say("  semantic \(name) \(variant.name): \(queries.count - result.recallMisses)/\(queries.count) in top 3, \(queries.count - result.shownMisses) shown, \(result.falseRelated)/\(unrelated.count) unrelated shown")
+                guard variant.name == "hybrid" else { continue }
+                recorder.record("app.semantic.recallMiss.\(name)", [Double(result.recallMisses)], unit: .count)
+                recorder.record("app.semantic.shownMiss.\(name)", [Double(result.shownMisses)], unit: .count)
+                recorder.record("app.semantic.falseRelated.\(name)", [Double(result.falseRelated)], unit: .count)
+            }
         }
         var times: [Double] = []
         for (text, _) in queries {
@@ -97,35 +135,52 @@ enum SemanticEval {
         recorder.record("app.semantic.embedQuery", Array(times.dropFirst()))
     }
 
-    /// Recall, what ⌘T would show, and false alarms, for one model.
-    static func evaluate(_ embedder: any SemanticEmbedder) -> Result? {
+    static func embed(with embedder: any SemanticEmbedder) -> Embedded? {
         var index = SemanticIndex(modelID: embedder.modelID, dimension: embedder.dimension)
         for (i, page) in pages.enumerated() {
             let text = SemanticText.compose(title: page.title, body: page.text)
             guard let vector = embedder.embed(text) else { return nil }
-            index.upsert(url(i), title: page.title, vector: vector, contentHash: SemanticText.hash(text))
+            index.upsert(url(i), title: page.title, vector: vector, contentHash: SemanticText.hash(text), text: text)
+        }
+        return Embedded(index: index,
+                        queries: queries.map { ($0.text, $0.page, embedder.embed($0.text)) },
+                        unrelated: unrelated.compactMap { text in embedder.embed(text).map { (text, $0) } })
+    }
+
+    /// Recall, what ⌘T would show, and false alarms, for one way of ranking.
+    static func evaluate(_ embedded: Embedded, _ variant: Variant, verbose: Bool) -> Result {
+        let index = embedded.index
+        func hits(_ vector: [Float], _ text: String) -> [SemanticHit] {
+            index.search(vector, text: text, limit: 10, centered: variant.centered, lexicalWeight: variant.tuning.lexicalWeight)
         }
         var result = Result()
-        for (text, page) in queries {
-            guard let vector = embedder.embed(text) else {
+        for query in embedded.queries {
+            guard let vector = query.vector else {
                 result.recallMisses += 1
                 result.shownMisses += 1
                 continue
             }
-            let hits = index.search(vector, limit: 10)
-            if !hits.prefix(3).contains(where: { $0.url == url(page) }) { result.recallMisses += 1 }
-            let shown = SemanticRanking.related(hits, indexSize: index.count, tabs: [])
-            if !shown.contains(where: { $0.pageURL == url(page) }) {
-                result.shownMisses += 1
-                let best = hits.first.map { "\($0.title) \(String(format: "%.2f", $0.similarity)) z\(String(format: "%.1f", $0.zScore))" } ?? "-"
-                SmokeTest.say("    missed \"\(text)\": best was \(best)")
+            let found = hits(vector, query.text)
+            if !found.prefix(3).contains(where: { $0.url == url(query.page) }) { result.recallMisses += 1 }
+            let shown = SemanticRanking.related(found, indexSize: index.count, tabs: [], tuning: variant.tuning)
+            guard !shown.contains(where: { $0.pageURL == url(query.page) }) else { continue }
+            result.shownMisses += 1
+            if verbose {
+                let rank = found.firstIndex { $0.url == url(query.page) }.map { "rank \($0 + 1) \(describe(found[$0]))" } ?? "not in top 10"
+                SmokeTest.say("    missed \"\(query.text)\": \(rank); best was \(found.first.map(describe) ?? "-")")
             }
         }
-        for text in unrelated {
-            guard let vector = embedder.embed(text) else { continue }
-            if !SemanticRanking.related(index.search(vector, limit: 10), indexSize: index.count, tabs: []).isEmpty { result.falseRelated += 1 }
+        for query in embedded.unrelated {
+            let found = hits(query.vector, query.text)
+            guard !SemanticRanking.related(found, indexSize: index.count, tabs: [], tuning: variant.tuning).isEmpty else { continue }
+            result.falseRelated += 1
+            if verbose { SmokeTest.say("    unrelated \"\(query.text)\" showed \(found.first.map(describe) ?? "-")") }
         }
         return result
+    }
+
+    private static func describe(_ hit: SemanticHit) -> String {
+        "\(hit.title) sim \(String(format: "%.2f", hit.similarity)) z \(String(format: "%.1f", hit.zScore)) words \(String(format: "%.2f", hit.lexical)) score \(String(format: "%.1f", hit.score))"
     }
 
     /// CI Macs may not have the contextual model's files yet: ask for them and wait a little.

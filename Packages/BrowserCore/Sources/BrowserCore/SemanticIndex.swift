@@ -22,12 +22,18 @@ public struct SemanticHit: Equatable, Sendable {
     /// How far above the other pages this one is, in standard deviations. Models differ in how
     /// close unrelated texts score, so the command bar trusts this more than `similarity`.
     public var zScore: Float
+    /// How much of the query's words (weighted by how rare they are) the page has, from 0 to 1.
+    public var lexical: Float
+    /// What hits are ranked by: `zScore` plus the weighted `lexical` part.
+    public var score: Float
 
-    public init(url: URL, title: String, similarity: Float, zScore: Float) {
+    public init(url: URL, title: String, similarity: Float, zScore: Float, lexical: Float = 0, score: Float? = nil) {
         self.url = url
         self.title = title
         self.similarity = similarity
         self.zScore = zScore
+        self.lexical = lexical
+        self.score = score ?? zScore
     }
 }
 
@@ -41,6 +47,9 @@ public struct SemanticIndex: Equatable, Sendable {
         public var contentHash: UInt64
         public var indexedAt: Date
         public var scale: Float
+        /// Word stems of the title and of the rest of the text (`SemanticTerms`), for the words part of a search.
+        public var titleTerms: Set<String> = []
+        public var terms: Set<String> = []
     }
 
     public private(set) var modelID: String
@@ -74,10 +83,13 @@ public struct SemanticIndex: Equatable, Sendable {
     }
 
     /// Adds or replaces a page. Vectors of the wrong size are ignored.
-    public mutating func upsert(_ url: URL, title: String, vector: [Float], contentHash: UInt64, at date: Date = Date()) {
+    /// - Parameter text: what was embedded; its words are kept as stems for the words part of a search.
+    public mutating func upsert(_ url: URL, title: String, vector: [Float], contentHash: UInt64, text: String = "", at date: Date = Date()) {
         guard vector.count == dimension, dimension > 0, let packed = Self.quantize(vector) else { return }
         let (quantized, scale) = packed
-        let entry = Entry(url: url, title: title, contentHash: contentHash, indexedAt: date, scale: scale)
+        let titleTerms = SemanticTerms.stems(title)
+        let entry = Entry(url: url, title: title, contentHash: contentHash, indexedAt: date, scale: scale,
+                          titleTerms: titleTerms, terms: SemanticTerms.stems(text).subtracting(titleTerms))
         if let position = positions[url] {
             entries[position] = entry
             vectors.replaceSubrange(position * dimension..<(position + 1) * dimension, with: quantized)
@@ -92,6 +104,7 @@ public struct SemanticIndex: Equatable, Sendable {
     public mutating func updateTitle(_ url: URL, to title: String) {
         guard let position = positions[url], !title.isEmpty else { return }
         entries[position].title = title
+        entries[position].titleTerms = SemanticTerms.stems(title)
     }
 
     public mutating func remove(_ url: URL) {
@@ -114,31 +127,101 @@ public struct SemanticIndex: Equatable, Sendable {
         self = SemanticIndex(modelID: modelID, dimension: dimension)
     }
 
-    /// The closest pages to a query vector, best first.
-    public func search(_ query: [Float], limit: Int = 10, minSimilarity: Float = -1) -> [SemanticHit] {
-        guard query.count == dimension, !entries.isEmpty, limit > 0, let packed = Self.quantize(query) else { return [] }
-        let (q, qScale) = packed
+    /// The closest pages to a query, best first.
+    ///
+    /// Meaning: cosine similarity to the query vector. With enough pages (`SemanticRanking.minPagesForSpread`)
+    /// the vectors are first centered on their mean: averaged token vectors all point roughly the same
+    /// way, and taking that shared part out is what makes related pages stand out from the rest.
+    /// Words: the query's word stems that a page has, weighted by how rare they are, added with
+    /// `lexicalWeight` so an exact word helps without drowning the meaning.
+    public func search(
+        _ query: [Float], text: String = "", limit: Int = 10, minSimilarity: Float = -1,
+        centered: Bool = true, lexicalWeight: Float = SemanticRanking.Tuning.standard.lexicalWeight
+    ) -> [SemanticHit] {
+        guard query.count == dimension, !entries.isEmpty, limit > 0 else { return [] }
+        let isLarge = entries.count >= SemanticRanking.minPagesForSpread
+        guard let similarities = similarities(to: query, centered: centered && isLarge) else { return [] }
+        let lexical = lexicalWeight > 0 ? lexicalScores(text) : nil
+        let (mean, deviation) = Self.meanAndDeviation(similarities)
+        var hits: [SemanticHit] = []
+        hits.reserveCapacity(entries.count)
+        for (i, entry) in entries.enumerated() where similarities[i] >= minSimilarity || (lexical?[i] ?? 0) > 0 {
+            let z = deviation > 0.0001 ? (similarities[i] - mean) / deviation : 0
+            let words = lexical?[i] ?? 0
+            // A small index has no useful spread: rank by similarity, words added gently.
+            let score = isLarge ? z + lexicalWeight * words : similarities[i] + 0.25 * lexicalWeight * words
+            hits.append(SemanticHit(url: entry.url, title: entry.title, similarity: similarities[i], zScore: z, lexical: words, score: score))
+        }
+        hits.sort { $0.score > $1.score }
+        return Array(hits.prefix(limit))
+    }
+
+    /// Cosine similarity of every page to the query, centered on the pages' mean vector or not.
+    private func similarities(to query: [Float], centered: Bool) -> [Float]? {
+        let norm = query.reduce(0) { $0 + $1 * $1 }.squareRoot()
+        guard norm > 0, norm.isFinite else { return nil }
+        let center = centered ? meanVector() : nil
+        var q = query.map { $0 / norm }
+        if let center { for j in 0..<dimension { q[j] -= center[j] } }
+        let qNorm = q.reduce(0) { $0 + $1 * $1 }.squareRoot()
+        guard qNorm > 0.000_1 else { return centered ? similarities(to: query, centered: false) : nil }
+        let qDotCenter = center.map { c in zip(q, c).reduce(0) { $0 + $1.0 * $1.1 } } ?? 0
+        let centerNorm2 = center.map { c in c.reduce(0) { $0 + $1 * $1 } } ?? 0
         var scores = [Float](repeating: 0, count: entries.count)
+        let zero = [Float](repeating: 0, count: dimension)
         q.withUnsafeBufferPointer { qp in
-            vectors.withUnsafeBufferPointer { vp in
-                for i in 0..<entries.count {
-                    var dot: Int32 = 0
-                    let base = i * dimension
-                    for j in 0..<dimension { dot &+= Int32(qp[j]) &* Int32(vp[base + j]) }
-                    scores[i] = Float(dot) * qScale * entries[i].scale
+            (center ?? zero).withUnsafeBufferPointer { cp in
+                vectors.withUnsafeBufferPointer { vp in
+                    for i in 0..<entries.count {
+                        var qv: Float = 0, cv: Float = 0, vv: Float = 0
+                        let base = i * dimension
+                        for j in 0..<dimension {
+                            let v = Float(vp[base + j])
+                            qv += qp[j] * v
+                            cv += cp[j] * v
+                            vv += v * v
+                        }
+                        let s = entries[i].scale
+                        // |v - c|² = |v|² - 2 v·c + |c|²; q is already centered.
+                        let length = (vv * s * s - 2 * cv * s + centerNorm2).squareRoot()
+                        scores[i] = length > 0.000_1 ? (qv * s - qDotCenter) / (qNorm * length) : 0
+                    }
                 }
             }
         }
-        let (mean, deviation) = Self.meanAndDeviation(scores)
-        let best = scores.indices
-            .filter { scores[$0] >= minSimilarity }
-            .sorted { scores[$0] > scores[$1] }
-            .prefix(limit)
-            .map { (index: $0, score: scores[$0]) }
-        return best.map { item in
-            let entry = entries[item.index]
-            let z = deviation > 0.0001 ? (item.score - mean) / deviation : 0
-            return SemanticHit(url: entry.url, title: entry.title, similarity: item.score, zScore: z)
+        return scores
+    }
+
+    /// The average of every page's vector.
+    private func meanVector() -> [Float] {
+        var sum = [Float](repeating: 0, count: dimension)
+        for (i, entry) in entries.enumerated() {
+            let base = i * dimension
+            for j in 0..<dimension { sum[j] += Float(vectors[base + j]) * entry.scale }
+        }
+        let count = Float(entries.count)
+        return sum.map { $0 / count }
+    }
+
+    /// For each page, the share of the query's stems it has, weighted by how rare each stem is
+    /// across pages (IDF). Stems in the title count fully, elsewhere 0.7. Nil without query words.
+    func lexicalScores(_ text: String) -> [Float]? {
+        let stems = SemanticTerms.stems(text)
+        guard !stems.isEmpty else { return nil }
+        let n = Float(entries.count)
+        var weights: [String: Float] = [:]
+        for stem in stems {
+            let df = Float(entries.reduce(0) { $0 + ($1.titleTerms.contains(stem) || $1.terms.contains(stem) ? 1 : 0) })
+            weights[stem] = log(1 + (n - df + 0.5) / (df + 0.5))
+        }
+        let total = weights.values.reduce(0, +)
+        guard total > 0 else { return nil }
+        return entries.map { entry in
+            var matched: Float = 0
+            for (stem, weight) in weights {
+                if entry.titleTerms.contains(stem) { matched += weight } else if entry.terms.contains(stem) { matched += 0.7 * weight }
+            }
+            return matched / total
         }
     }
 
@@ -175,7 +258,7 @@ public struct SemanticIndex: Equatable, Sendable {
 extension SemanticIndex {
     /// `KSI` and a format number, then the model, then each page.
     static let magic: [UInt8] = Array("KSI".utf8)
-    static let formatVersion: UInt8 = 1
+    static let formatVersion: UInt8 = 2
 
     public func encoded() -> Data {
         var w = BinaryWriter()
@@ -190,6 +273,8 @@ extension SemanticIndex {
             w.uint64(entry.contentHash)
             w.uint64(entry.indexedAt.timeIntervalSinceReferenceDate.bitPattern)
             w.uint32(entry.scale.bitPattern)
+            w.string(entry.titleTerms.sorted().joined(separator: " "))
+            w.string(entry.terms.sorted().joined(separator: " "))
             w.bytes(vectors[i * dimension..<(i + 1) * dimension].map { UInt8(bitPattern: $0) })
         }
         return w.data
@@ -206,15 +291,23 @@ extension SemanticIndex {
         entries.reserveCapacity(min(count, 100_000))
         for _ in 0..<count {
             guard let address = r.string(), let url = URL(string: address), let title = r.string(),
-                  let hash = r.uint64(), let date = r.uint64(), let scale = r.uint32(), let vector = r.bytes(dimension)
+                  let hash = r.uint64(), let date = r.uint64(), let scale = r.uint32(),
+                  let titleTerms = r.string(), let terms = r.string(), let vector = r.bytes(dimension)
             else { return nil }
             guard positions[url] == nil else { continue }
             positions[url] = entries.count
             entries.append(Entry(url: url, title: title, contentHash: hash,
-                                 indexedAt: Date(timeIntervalSinceReferenceDate: Double(bitPattern: date)), scale: Float(bitPattern: scale)))
+                                 indexedAt: Date(timeIntervalSinceReferenceDate: Double(bitPattern: date)), scale: Float(bitPattern: scale),
+                                 titleTerms: Self.terms(titleTerms), terms: Self.terms(terms)))
             vectors.append(contentsOf: vector.map { Int8(bitPattern: $0) })
         }
         guard r.isAtEnd else { return nil }
+    }
+}
+
+extension SemanticIndex {
+    static func terms(_ joined: String) -> Set<String> {
+        Set(joined.split(separator: " ").map(String.init))
     }
 }
 

@@ -142,3 +142,34 @@ public struct SemanticQueue: Equatable, Sendable {
         return found
     }
 }
+
+/// Word stems for the words part of a search by meaning: folded (no case or accents), common
+/// words left out, cut to their first five letters, so "guitar" and "guitars" (and often the same
+/// word in another language) meet.
+public enum SemanticTerms {
+    public static let stemLength = 5
+    /// More than this many stems a page adds little and costs space.
+    public static let maxTerms = 200
+
+    /// English and Spanish words too common to say anything about a page.
+    static let stopWords: Set<String> = [
+        "the", "and", "for", "with", "that", "this", "from", "your", "you", "are", "was", "how", "what", "why",
+        "when", "where", "which", "who", "can", "has", "have", "not", "but", "all", "any", "about", "into", "out",
+        "our", "its", "their", "they", "them", "will", "just", "more", "most", "best", "my", "get", "one",
+        "los", "las", "del", "con", "para", "por", "una", "uno", "que", "como", "cual", "sus", "mas",  // english-check: ignore
+        "este", "esta", "esto", "todo", "todos", "pero", "sin", "sobre", "entre", "tus", "nos", "les",  // english-check: ignore
+    ]
+
+    public static func stems(_ text: String) -> Set<String> {
+        guard !text.isEmpty else { return [] }
+        let folded = text.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
+        var stems = Set<String>()
+        for word in folded.split(whereSeparator: { !$0.isLetter && !$0.isNumber }) where word.count >= 3 {
+            let word = String(word)
+            guard !stopWords.contains(word) else { continue }
+            stems.insert(String(word.prefix(stemLength)))
+            if stems.count == maxTerms { break }
+        }
+        return stems
+    }
+}

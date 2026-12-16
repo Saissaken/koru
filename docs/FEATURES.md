@@ -77,6 +77,10 @@ Every feature is also a set of [commands](COMMANDS.md).
 - The fingerprints come from Apple's on-device language models (Natural Language: the contextual
   model for Latin-script languages, or the sentence model while macOS fetches it). Nothing leaves
   the Mac. The model loads when ⌘T opens and is let go after a few idle minutes.
+- Ranking mixes meaning and words: vectors are compared after taking out what all pages share
+  (centered cosine), and the query's rare words that a page has (title first) add to its score.
+  First measurement of plain averaged vectors found 14 of 25 test pages; the mix is measured
+  against it on every macOS benchmark run.
 - Indexing runs in the background only while the Mac is plugged in, or idle for a minute on battery
   without Low Power Mode, and never while it runs hot. Typing in ⌘T never waits for it.
 - Settings › General › Search by meaning (on by default), or `search.meaning`. Turning it off

@@ -29,7 +29,7 @@ are slower and use Debug builds.
 | Tab bookkeeping | `core.tabs.openClose.500`, `core.addressInput.resolve.1000` | core | 5 ms | Scales with open tabs |
 | Ad blocker lists | `core.adblock.convert.20k`, `core.adblock.encode.20k` | core | 250 ms, 100 ms (off the main thread) | Runs after each filter list update |
 | ⌘T by meaning | `core.semantic.search.5000`, `core.semantic.blend`, `app.semantic.embedQuery` | core, app | 5 ms search off the main thread; 30 ms to read a query | Related pages must arrive within a beat of typing |
-| Search by meaning quality | `app.semantic.recallMiss.<model>`, `app.semantic.shownMiss.<model>`, `app.semantic.falseRelated.<model>` (counts) | app | 0 misses of 25, 0 false of 5 | Fixed English and Spanish pages and queries (`SemanticEval.swift`); picks the model and thresholds from data |
+| Search by meaning quality | `app.semantic.recallMiss.<model>`, `app.semantic.shownMiss.<model>`, `app.semantic.falseRelated.<model>` (counts) | app | 0 misses of 25, 0 false of 10 | Fixed English and Spanish pages and queries (`SemanticEval.swift`); also prints raw, centered and other weightings, so the model and thresholds are picked from data |
 | Commands, MCP | `core.commands.validate.10000`, `core.commands.entries.100`, `core.mcp.toolsList.100` | core | 1 ms | Every ⌘T line, agent call and CLI call |
 
 Quality metrics (search by meaning) count misses, in the `count` unit: a change of one is noise.

@@ -130,7 +130,7 @@ struct FakeEmbedder: SemanticEmbedder {
         let index = index(pages)
         let hits = index.search(embedder.embed("film review")!, limit: 3)
         #expect(hits.first?.url == url("movies"))
-        #expect((hits.first?.zScore ?? 0) > SemanticRanking.minZScore)
+        #expect((hits.first?.zScore ?? 0) > SemanticRanking.Tuning.standard.minScore)
     }
 }
 
@@ -277,5 +277,86 @@ struct FakeEmbedder: SemanticEmbedder {
 
     @Test func countUnitHasANoiseFloor() {
         #expect(PerformanceUnit.count.noiseFloor == 1)
+    }
+}
+
+@Suite struct SemanticHybridTests {
+    let embedder = FakeEmbedder()
+
+    func url(_ i: Int) -> URL { URL(string: "https://hybrid.example/\(i)")! }
+
+    @Test func stemsFoldCutAndSkipCommonWords() {
+        #expect(SemanticTerms.stems("The Guitar chords for Beginners") == ["guita", "chord", "begin"])
+        #expect(SemanticTerms.stems("Révolution") == SemanticTerms.stems("revolution"))
+        #expect(SemanticTerms.stems("a to of").isEmpty)
+        #expect(SemanticTerms.stems("") == [])
+    }
+
+    @Test func termsSurviveTheFileAndTitleChanges() throws {
+        var index = SemanticIndex(modelID: embedder.modelID, dimension: embedder.dimension)
+        index.upsert(url(0), title: "Guitar chords", vector: embedder.embed("guitar chords")!, contentHash: 1, text: "Guitar chords. Strum songs")
+        let entry = try #require(index.entry(for: url(0)))
+        #expect(entry.titleTerms == ["guita", "chord"])
+        #expect(entry.terms == ["strum", "songs"])
+        let decoded = try #require(SemanticIndex(decoding: index.encoded()))
+        #expect(decoded == index)
+        index.updateTitle(url(0), to: "Piano lessons")
+        #expect(index.entry(for: url(0))?.titleTerms == ["piano", "lesso"])
+    }
+
+    @Test func rareWordsWeighMoreAndTitleWordsMost() throws {
+        var index = SemanticIndex(modelID: embedder.modelID, dimension: embedder.dimension)
+        let texts = ["guitar lessons online", "piano lessons online", "lessons about chess", "violin lessons"]
+        for (i, text) in texts.enumerated() {
+            index.upsert(url(i), title: text, vector: embedder.embed(text)!, contentHash: UInt64(i), text: text)
+        }
+        index.upsert(url(9), title: "Music shop", vector: embedder.embed("music shop")!, contentHash: 9, text: "Music shop. Guitar strings")
+        let scores = try #require(index.lexicalScores("guitar lessons"))
+        #expect(scores[0] > scores[1])
+        #expect(scores[0] > scores[4])
+        #expect(scores[4] > 0)
+        #expect(index.lexicalScores("the of") == nil)
+    }
+
+    @Test func wordsLiftAPageTheVectorsMiss() {
+        func basis(_ i: Int) -> [Float] { (0..<64).map { $0 == i ? 1 : 0 } }
+        var index = SemanticIndex(modelID: "basis", dimension: 64)
+        // Every vector points its own way, so meaning alone finds nothing that stands out.
+        for i in 0..<40 {
+            index.upsert(url(i), title: "Page \(i)", vector: basis(i), contentHash: UInt64(i), text: "Lorem ipsum page")
+        }
+        index.upsert(url(99), title: "Zanzibar spice tours", vector: basis(62), contentHash: 99, text: "Zanzibar spice tours")
+        let query = "zanzibar spice"
+        let withWords = index.search(basis(63), text: query, limit: 3)
+        #expect(withWords.first?.url == url(99))
+        #expect(withWords.first.map { $0.lexical > 0.9 } == true)
+        #expect(SemanticRanking.related(withWords, indexSize: index.count, tabs: []).count == 1)
+        let meaningOnly = index.search(basis(63), text: query, limit: 3, lexicalWeight: 0)
+        #expect(SemanticRanking.related(meaningOnly, indexSize: index.count, tabs: []).isEmpty)
+    }
+
+    @Test func centeringKeepsTheBestPageAndSpreadsScores() {
+        var index = SemanticIndex(modelID: "shared", dimension: 4)
+        // Every page shares a big common direction, like averaged token vectors do.
+        for i in 0..<40 {
+            let wobble = Float(i % 5) * 0.01
+            index.upsert(url(i), title: "page \(i)", vector: [10, 1 + wobble, 1 - wobble, 1], contentHash: UInt64(i))
+        }
+        index.upsert(url(99), title: "target", vector: [10, 1, 1, 3], contentHash: 99)
+        let query: [Float] = [10, 1, 1, 3]
+        let raw = index.search(query, limit: 41, centered: false, lexicalWeight: 0)
+        let centered = index.search(query, limit: 41, lexicalWeight: 0)
+        #expect(centered.first?.url == url(99))
+        let rawGap = raw[0].similarity - raw[1].similarity
+        let centeredGap = centered[0].similarity - centered[1].similarity
+        #expect(centeredGap > rawGap * 5)
+    }
+
+    @Test func fewPagesShowOnMostOfTheWords() {
+        let page = URL(string: "https://e.com/p")!
+        let hit = SemanticHit(url: page, title: "p", similarity: 0.1, zScore: 0, lexical: 0.8, score: 0.3)
+        #expect(SemanticRanking.related([hit], indexSize: 3, tabs: []).count == 1)
+        let weak = SemanticHit(url: page, title: "p", similarity: 0.1, zScore: 0, lexical: 0.3, score: 0.2)
+        #expect(SemanticRanking.related([weak], indexSize: 3, tabs: []).isEmpty)
     }
 }

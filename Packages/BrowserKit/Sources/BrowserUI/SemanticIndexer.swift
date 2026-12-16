@@ -57,7 +57,7 @@ final class SemanticIndexer {
         await load()
         guard !index.isEmpty, let query = await SemanticEngine.shared.embed(text), query.modelID == index.modelID else { return ([], 0) }
         let snapshot = index
-        let hits = await Task.detached(priority: .userInitiated) { snapshot.search(query.vector, limit: limit) }.value
+        let hits = await Task.detached(priority: .userInitiated) { snapshot.search(query.vector, text: text, limit: limit) }.value
         return (hits, snapshot.count)
     }
 
@@ -108,7 +108,7 @@ final class SemanticIndexer {
         }
         guard let result = await SemanticEngine.shared.embed(text) else { return }
         index.adopt(modelID: result.modelID, dimension: result.vector.count)
-        index.upsert(page.url, title: page.title, vector: result.vector, contentHash: hash)
+        index.upsert(page.url, title: page.title, vector: result.vector, contentHash: hash, text: text)
         scheduleSave()
     }
 

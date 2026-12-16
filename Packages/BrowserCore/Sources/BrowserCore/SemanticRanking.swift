@@ -6,13 +6,32 @@ public enum SemanticRanking {
     public static let maxRelated = 3
     /// Below this cosine similarity a page isn't related, whatever its rank.
     public static let minSimilarity: Float = 0.3
-    /// With enough pages, a related one must also stand out from the rest by this many standard
-    /// deviations. Models differ in how close unrelated texts score; standing out is what counts.
-    public static let minZScore: Float = 2.2
     /// Fewer pages than this give no useful spread, so only `minSimilarity` applies.
     public static let minPagesForSpread = 30
     /// Hits this close to the best one are kept; further ones are noise next to a clear winner.
     public static let maxGapToBest: Float = 0.12
+
+    /// How meaning and words are weighed, and how sure a hit must be to show. The defaults come
+    /// from the macOS benchmark's English and Spanish eval (`SemanticEval`), which tries others.
+    public struct Tuning: Equatable, Sendable {
+        /// How much a full match of the query's words adds to a page's `zScore`.
+        public var lexicalWeight: Float
+        /// With enough pages: the score (`zScore` plus words) a page needs to show.
+        public var minScore: Float
+        /// With enough pages: hits this far below the best one's score are left out.
+        public var maxScoreGap: Float
+        /// With few pages: a share of the query's words that shows a page whatever its similarity.
+        public var minLexical: Float
+
+        public init(lexicalWeight: Float = 3, minScore: Float = 2.4, maxScoreGap: Float = 1.5, minLexical: Float = 0.6) {
+            self.lexicalWeight = lexicalWeight
+            self.minScore = minScore
+            self.maxScoreGap = maxScoreGap
+            self.minLexical = minLexical
+        }
+
+        public static let standard = Tuning()
+    }
 
     /// Whether the text is worth a search by meaning: two words, or one of four letters or more.
     /// Addresses aren't.
@@ -26,14 +45,11 @@ public enum SemanticRanking {
     /// The hits good enough to show, as command bar lines. An open page becomes its tab.
     /// - Parameter indexSize: how many pages were searched, to know whether `zScore` means anything.
     public static func related(
-        _ hits: [SemanticHit], indexSize: Int, tabs: [Tab], excluding current: Tab.ID? = nil
+        _ hits: [SemanticHit], indexSize: Int, tabs: [Tab], excluding current: Tab.ID? = nil, tuning: Tuning = .standard
     ) -> [CommandSuggestion] {
-        let usesSpread = indexSize >= minPagesForSpread
-        let good = hits.filter { $0.similarity >= minSimilarity && (!usesSpread || $0.zScore >= minZScore) }
-        guard let best = good.map(\.similarity).max() else { return [] }
         var seen = Set<URL>()
         var lines: [CommandSuggestion] = []
-        for hit in good.sorted(by: { $0.similarity > $1.similarity }) where best - hit.similarity <= maxGapToBest {
+        for hit in shown(hits, indexSize: indexSize, tuning: tuning) {
             guard seen.insert(hit.url).inserted else { continue }
             let tab = tabs.first { $0.url == hit.url }
             if let tab, tab.id == current { continue }
@@ -41,6 +57,20 @@ public enum SemanticRanking {
             if lines.count == maxRelated { break }
         }
         return lines
+    }
+
+    /// The hits sure enough to show, best first.
+    static func shown(_ hits: [SemanticHit], indexSize: Int, tuning: Tuning) -> [SemanticHit] {
+        if indexSize >= minPagesForSpread {
+            let good = hits.filter { $0.score >= tuning.minScore }.sorted { $0.score > $1.score }
+            guard let best = good.first?.score else { return [] }
+            return good.filter { best - $0.score <= tuning.maxScoreGap }
+        }
+        // Few pages: similarity alone, or most of the query's words.
+        let good = hits.filter { $0.similarity >= minSimilarity || $0.lexical >= tuning.minLexical }
+            .sorted { $0.similarity + $0.lexical > $1.similarity + $1.lexical }
+        guard let best = good.map(\.similarity).max() else { return [] }
+        return good.filter { best - $0.similarity <= maxGapToBest || $0.lexical >= tuning.minLexical }
     }
 
     /// The command bar's lines: those found by words, then related pages not already among them.
