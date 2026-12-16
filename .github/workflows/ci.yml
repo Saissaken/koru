@@ -305,6 +305,17 @@ jobs:
           shoot rtl -AppleLanguages '(en)' -NSForceRightToLeftWritingDirection YES -AppleTextDirection YES
           shoot long -AppleLanguages '(en)' -NSDoubleLocalizedStrings YES
           ls -R ux-screenshots | head -80
+          # Light ones in the log too, small, for reviewers who can't download artifacts.
+          for f in ux-screenshots/{de,rtl,long}/*light*.png; do
+            [ -f "$f" ] || continue
+            name="$(basename "$(dirname "$f")")-$(basename "${f%.png}")"
+            sips -Z 800 -s format jpeg -s formatOptions 60 "$f" --out "$RUNNER_TEMP/$name.jpg" >/dev/null
+            echo "::group::$name.jpg base64"
+            echo "BEGIN-SCREENSHOT $name"
+            base64 -i "$RUNNER_TEMP/$name.jpg" | fold -w 2000
+            echo "END-SCREENSHOT"
+            echo "::endgroup::"
+          done
       - uses: actions/upload-artifact@v7
         if: always()
         with:
