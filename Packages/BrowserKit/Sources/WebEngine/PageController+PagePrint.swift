@@ -9,14 +9,14 @@ import WebKit
 extension PageController {
     @objc(_webView:printFrame:pdfFirstPageSize:completionHandler:)
     public func webView(_ webView: WKWebView, printFrame frame: AnyObject?, pdfFirstPageSize size: CGSize, completionHandler: @escaping @MainActor @Sendable () -> Void) {
-        // A tab nobody sees (an agent's) can't open a panel; a page can't stack print panels.
-        guard let window = webView.window, window.isVisible, window.attachedSheet == nil else {
+        // A tab nobody sees (an agent's) can't open a panel; a page can't stack print panels; and
+        // a page (or an ad frame, with a timer) can't bring Koru in front of the app you're using.
+        guard NSApp.isActive, let window = webView.window, window.isVisible, window.attachedSheet == nil else {
             completionHandler()
             return
         }
         let operation = printOperation()
         let finished = PrintFinished(completionHandler)
-        NSApp.activate()
         operation.runModal(for: window, delegate: finished,
                            didRun: #selector(PrintFinished.printOperationDidRun(_:success:contextInfo:)), contextInfo: nil)
     }

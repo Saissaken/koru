@@ -106,7 +106,7 @@ public final class ProfileSession {
         console.installHandler(in: userContentController)
         console.onEntry = { [weak self] entry, webView in
             guard let self, let tab = tabID(of: webView) else { return }
-            consoleLogs[tab, default: ConsoleLog()].append(entry)
+            consoleLogs[tab, default: ConsoleLog()].record(entry)
         }
         PageController.installAgentTools(in: userContentController)
         semantic.history = { [weak self] in self?.history ?? BrowsingHistory() }
@@ -464,7 +464,7 @@ public final class ProfileSession {
             guard let self, !isEphemeral, let tab = tabID(of: webView) else { return }
             WebNotificationCenter.shared.post(notification, profile: profileID, tab: tab)
         }
-        notifications.close = { id in WebNotificationCenter.shared.remove(id) }
+        notifications.close = { site, id in WebNotificationCenter.shared.remove(id, site: site) }
     }
 
     // MARK: Features

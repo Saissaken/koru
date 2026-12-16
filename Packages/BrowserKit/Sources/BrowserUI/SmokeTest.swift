@@ -35,6 +35,7 @@ enum SmokeTest {
                 try await checkPrivate(model: model)
                 try await checkHTTPSUpgrade(model: model)
                 try await checkDeveloper(model: model)
+                try await checkHostilePage(model: model)
                 try await checkSiteSecurity(model: model)
                 try await checkWebCompatibility(model: model)
                 try await checkWebPlatform(model: model)
