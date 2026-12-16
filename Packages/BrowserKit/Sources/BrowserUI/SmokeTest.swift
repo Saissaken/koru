@@ -11,7 +11,7 @@ import WebKit
 @MainActor
 enum SmokeTest {
     /// Benchmarks use the same throwaway storage, so they start from a first launch too.
-    static var isRequested: Bool { UserDefaults.standard.bool(forKey: "SmokeTest") || PerformanceRun.isRequested }
+    static var isRequested: Bool { UserDefaults.standard.bool(forKey: "SmokeTest") || PerformanceRun.isRequested || UXScreenshots.isRequested }
 
     static func storageDirectory() -> URL {
         FileManager.default.temporaryDirectory.appendingPathComponent("SmokeTest-\(UUID().uuidString)", isDirectory: true)
@@ -25,6 +25,8 @@ enum SmokeTest {
                 try await checkAgents(model: model, server: agentServer)
                 try await checkAgentProfile(model: model)
                 try checkWhatsNew(model: model)
+                try await checkOnboarding(model: model)
+                try await checkReleaseNotesLook(model: model)
                 try await checkPageTools(model: model)
                 try await checkFindAndPDF(model: model)
                 try await checkPrivate(model: model)
@@ -32,6 +34,7 @@ enum SmokeTest {
                 try await checkDeveloper(model: model)
                 try await checkSiteSecurity(model: model)
                 try await checkWebCompatibility(model: model)
+                try await checkWebPlatform(model: model)
                 say("SMOKE OK")
                 exit(0)
             } catch {
@@ -336,9 +339,15 @@ enum SmokeTest {
         try perform(model, "downloads", expecting: "command")
         try await waitUntil("⌘T Downloads shows the panel") { model.isShowingDownloads }
         try expect(model.suggestions(for: "open download").contains { $0.id.hasPrefix("command:downloads.open") }, "⌘T can open a download")
+        let before = model.downloads.items.map(\.id)
         try expect(model.suggestions(for: "watch this page").contains { $0.id.hasPrefix("command:watch.add") }, "⌘T can watch a page")
         try await model.run(CommandInvocation(.downloadsClear))
         try expect(model.downloads.items.isEmpty && FileManager.default.fileExists(atPath: page.path), "downloads.clear empties the list and keeps the files")
+        try expect(model.toast?.actionTitle != nil, "clearing downloads shows Undo")
+        try await model.run(CommandInvocation(.toastUndo))
+        try expect(model.downloads.items.map(\.id) == before && model.toast == nil, "Undo puts the downloads back in order")
+        try await model.run(CommandInvocation(.downloadsClear))
+        try expect(model.downloads.items.isEmpty, "downloads.clear clears again after Undo")
         model.showDownloads(false)
     }
 
@@ -660,6 +669,17 @@ enum SmokeTest {
         try expect(major >= 26, "built with the macOS 26 SDK or later (found \(sdk.isEmpty ? "none" : sdk))")
     }
 
+    /// The welcome tour: a command opens it, Continue walks it, the last page closes it for good.
+    private static func checkOnboarding(model: BrowserModel) async throws {
+        try expect(model.onboarding == nil, "test runs start without the welcome tour")
+        try await model.run(CommandInvocation(.onboardingShow))
+        try expect(model.onboarding == .welcome && model.commandBar == nil, "Welcome to Koru opens the tour on its first page")
+        for _ in model.onboardingSteps.dropLast() { model.moveOnboarding(by: 1) }
+        try expect(model.onboarding == .ready, "Continue walks every page")
+        model.moveOnboarding(by: 1)
+        try expect(model.onboarding == nil && model.settings.hasCompletedOnboarding, "Start Browsing closes the tour for good")
+    }
+
     private static func checkWhatsNew(model: BrowserModel) throws {
         let bundled = BrowserApplication.bundledReleaseNotes
         try expect(bundled.sections.first?.isUnreleased == true, "RELEASE_NOTES.md is in the app")
@@ -673,6 +693,7 @@ enum SmokeTest {
         try expect(model.whatsNew.map(\.text) == ["Something brand new."], "after an update, only the new lines show")
         model.loadReleaseNotes(next, version: BrowserApplication.version, channel: "nightly")
         try expect(model.whatsNew.isEmpty, "the same build doesn't show them twice")
+        try expect(model.celebrations == 0, "no confetti on a first launch or on a relaunch")
     }
 
     /// Agents find, type, click, scroll and take screenshots in a background tab, and the user's tab never changes.

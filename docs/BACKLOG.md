@@ -9,10 +9,16 @@ adds, because everything must work from the command bar and for agents
 From [ARCHITECTURE_REVIEW.md](ARCHITECTURE_REVIEW.md) (plans in its section 4) and
 [PERFORMANCE.md](PERFORMANCE.md). Big refactors wait until few PRs are open.
 
+- **Performance audit** ([audits/PERFORMANCE_AUDIT.md](audits/PERFORMANCE_AUDIT.md), 22 findings ranked
+  by impact). Round 1 (in progress): page-load ticks no longer rewrite tabs and history, memory
+  pressure and a 30-awake-tab cap, quieter timers. Next: session save off main (P3), sidebar with
+  500 tabs (P6), agents' tabs throttled again (P7), Dark Reader only in dark mode (P9).
+
 - **Opening a page in a new tab got 2× slower** (`app.commandBar.openURL.toLoaded` 311 → 767 ms
-  on CI) while main gained cookie-banner rejection, site rules and more scripts per page; loads in
-  an existing tab rose less (+47%). Find which per-page setup costs it and bring it back under 350 ms.
-  The baseline was raised to 620 ms meanwhile so other PRs aren't blocked.
+  on CI). Started: a new tab's page now starts loading at once instead of when the window next
+  lays it out, and `app.tab.new.toLoaded.featuresOff` / `.without.<feature>` / `.sidebarHidden`
+  show what features and the sidebar add. Cookie banners were nearly all of it; each frame now gets
+  only its own rules, filtered in Swift. Next: check the CI numbers, lower the baseline toward 350 ms.
 - **Measure web content memory** (WebKit's processes) so hibernation's real saving shows; the app
   process alone goes from 152 to 144 MB when 19 of 20 tabs sleep. Then make hibernation off-main
   (about 300 ms for 20 tabs today).
@@ -28,6 +34,9 @@ From [ARCHITECTURE_REVIEW.md](ARCHITECTURE_REVIEW.md) (plans in its section 4) a
   sidebar row.
 - **Split BrowserModel (AR-09)**, then **FeatureKit extension points and ad-block rules out of
   core (AR-10, AR-11)**, then **more than one window (AR-08)**.
+- **UX audit ([audits/UX_AUDIT.md](audits/UX_AUDIT.md)).** 40 findings ranked P0–P2. Next:
+  Import and default browser inside the welcome tour once #55 and #36 land (UX-01), error page actions (UX-10), recently closed kept across
+  launches (UX-11), Help menu and fuller menus (UX-17), fuzzy ⌘T ranking (UX-18).
 - **Localization pipeline (AR-04).** String Catalog, `defaultLocalization`, `bundle: .module`.
 - **Small fixes that touch no busy files:** AR-07, AR-14, AR-15, AR-16, AR-20, AR-23, AR-24,
   AR-26, duplications D1-D5 and D13.
@@ -82,9 +91,14 @@ together.
 | 28 | What a complete browser needs before a public 1.0, as a checklist in `docs/RELEASE_CHECKLIST.md` | Production readiness | Done |
 | 29 | Security page in the docs: WebKit's per-site processes and sandbox, Koru's entitlements, what's next | Production readiness | In review (PR 28) |
 | 30 | Answer in the docs which browser Koru says it is, and why | Web compatibility | Done |
+| 31 | Confetti the first time Koru opens after an update; What's New redesigned (lines by kind, full width, build and date) and a Release Notes view with every build | Updates | In review |
 
 ## Next
 
+- **Arc gesture parity, the rest** (bugs, from comparing with Arc): drag a tab onto a profile
+  icon to move it there (`tabs.moveToProfile`); drag a favorite down into the list to remove it;
+  ⌘-click Back or Forward opens it in a new tab and ⌘-click Reload duplicates; middle-click a tab
+  closes it; tabs animate when they close; hovering a favorite shows its title sooner.
 - **Gaps before 1.0**, from [FEATURE_GAPS.md](FEATURE_GAPS.md): certificate error "visit anyway", crash banner polish. Checklist: [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md).
 - **Developer tools, the rest:** responsive design mode (page at iPhone and iPad sizes,
   `dev.responsive`), disable caches while the inspector is open, network log for agents.
@@ -94,6 +108,10 @@ together.
   ([SECURITY.md](../SECURITY.md#sandbox-and-hardened-runtime)).
 - **Site permissions, the rest:** screen sharing, pop-ups and autoplay per site, in the same
   `permissions.set` command and Settings › Websites.
+- **Web compatibility fixes, from [audits/COMPAT_AUDIT.md](audits/COMPAT_AUDIT.md):** a
+  "Pop-up blocked" notice with Open; client
+  certificates; open-panel `accept` filters; a weekly report-only sweep of about 30 public sites on
+  the CI Mac. Passkeys wait for the Developer ID.
 
 1. **Basics every browser has**, from the 1.0 audit (FEATURE_GAPS.md):
    - HTTPS by default: warn before falling back to HTTP (the upgrade itself is done).
@@ -155,6 +173,15 @@ together.
     Apple's on-device model for the rest (`watch.add`, `watch.list`, `watch.remove`, `watch.check`).
     In review. Next: show the watched pages in Settings, and keep checking while Koru is closed.
 
+- **Quiet polish** (accepted one by one; [FEATURES.md](FEATURES.md) when each ships):
+  - Undo instead of "Are you sure?": closing several tabs, Clean Up, clearing downloads or
+    deleting a folder happens at once, with an Undo toast for 5 seconds.
+  - A background tab's `alert()` or `confirm()` waits until you go back to it, with a dot on the tab.
+  - Closing a tab with unsent text: Undo brings it back with the text, if WebKit allows it reliably.
+  - Media keys and Now Playing control the tab that played last, not the front one.
+  - Press and hold (or right-click) Back or Forward to list that tab's history.
+  - Hovering a link shows its address at the bottom of the page, after a short delay, without flicker.
+
 - **Brand, the rest:** website and Homebrew page with the icon and "Unfold the web.", onboarding
   in the brand colours, a dark-appearance tweak to the icon once it's checked on a real Mac.
 
@@ -174,6 +201,9 @@ together.
 
 ## Done
 
+- Undo instead of "Are you sure?": clearing downloads happens at once with a 5-second Undo toast
+  and ⌘Z (`toast.undo`). Closing several tabs, Clean Up and deleting folders use the same toast
+  when they land.
 - Develop menu: Show JavaScript Console (`dev.showConsole`), Empty Caches (`dev.emptyCaches`), user
   agent for this site; `page.console` for agents.
 
@@ -186,11 +216,13 @@ together.
   `page.findText`, `page.findNext`, `page.findPrevious`, `page.print`, `page.savePDF`.
 - Private browsing (⌘⇧N): an in-memory session with its own data store, no history or saved
   tabs, notifications refused, invisible to agents (`private.open`, `private.close`).
+- Quality-of-life touches: links from a page open below it in order, closing returns to the opener, ⌘⇧T and ⌘Z reopen a tab in place, pasted addresses unwrapped, ⌘T keeps a dismissed draft for a minute, Dock download progress and Finder's "Where from".
 - Dark pages: automatic darkening of light pages only (a setting), ⇧⌘D per site, remembered (`darkPages.toggleForSite`, `darkPages.resetSite`, `darkPages.auto`, `darkPages.status`).
 - Keyboard shortcuts for every command: Settings › Keyboard Shortcuts, `shortcuts.list`,
   `shortcuts.set`, `shortcuts.remove`, `shortcuts.reset`, `shortcuts.show`.
 - ⇧⌘C copies the page address with a "Link Copied" confirmation (`tabs.copyLink`).
 - Drag to reorder tabs, favorites and profiles, with trackpad feedback; favorites own their tab (`tabs.move`, `favorites.move`, `profiles.move`).
+- Arc gestures: swipe sideways on the sidebar to switch profile, following the fingers (`profiles.next`, `profiles.previous`, ⌥⌘→ ⌥⌘←); drag a tab up into the favorites.
 - Site permissions: native prompts, remembered per site and profile, Settings › Websites,
   `permissions.list`, `permissions.set`, `permissions.reset`; web notifications while the tab is open.
 - Liquid Glass: built with the macOS 26 SDK, glass command bar, Settings back and forward.
@@ -226,6 +258,8 @@ together.
 - Website and docs at saissaken.github.io/koru (`website/`, Astro and Starlight): landing page,
   download and Homebrew, docs generated from FEATURES.md, COMMANDS.md and the command registry,
   release notes, benchmarks, FAQ and the Journal (RSS, social images, JSON-LD, llms.txt).
+- Found and recommended: an SEO check on every page in CI, structured data and social images on
+  every page, IndexNow after each deploy, and a weekly AI visibility benchmark ([GROWTH.md](GROWTH.md)).
 - Agents read pages cheaply and safely: `page.snapshot` outline with refs, `page.read` in slices
   (`maxChars`, `offset`), hidden text left out, page content marked untrusted, MCP tool hints.
 

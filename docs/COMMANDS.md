@@ -296,6 +296,8 @@ koru shortcuts.reset                                                 # every com
 | `profiles.import` | | Adds a profile from a backup |
 | `profiles.switchPosition` | `position` | Switches to profile 1–9 (⌃1–⌃9) |
 | `profiles.move` | `profile`, `index` | Moves a profile to a position; ⌃1…⌃9 follow; in the sidebar, drag it |
+| `profiles.next` | | Switches to the next profile (⌥⌘→, or swipe left with two fingers on the sidebar) |
+| `profiles.previous` | | Switches to the previous profile (⌥⌘←, or swipe right with two fingers on the sidebar) |
 | `sites.setProfile` | `profile`, `site?` | A site (and its subdomains) always opens in a profile; default the current site |
 | `sites.clearProfile` | `site?` | Removes a site's profile rule; default the current site |
 | `sites.list` | | Site → profile rules as JSON (agents) |
@@ -305,6 +307,7 @@ koru shortcuts.reset                                                 # every com
 | `settings.confirmQuit` | `enabled?` | Whether ⌘Q asks before quitting; toggles without `enabled` |
 | `settings.swipeNavigation` | `enabled?` | Whether a two-finger swipe goes back and forward; toggles without `enabled` |
 | `settings.httpsUpgrade` | `enabled?` | Tries `http://` addresses over HTTPS first, falling back to HTTP (you only) |
+| `onboarding.show` | | Shows the welcome tour again (people only) |
 | `features.list` | | Optional features and their state (agents) |
 | `features.toggle` | `feature`, `enabled?` | Turns a feature on or off |
 | `updates.check` | | Checks for updates |
@@ -336,6 +339,7 @@ koru shortcuts.reset                                                 # every com
 | `agents.sharedSignIns` | | Shared sites and the profile each comes from as JSON, never cookie values (agents) |
 | `agents.syncSignIns` | | Copies the shared sign-ins into the agent profile again; answers with counts |
 | `app.whatsNew` | | Shows this version's release notes |
+| `app.releaseNotes` | | Shows every build's release notes, newest first |
 | `app.makeDefaultBrowser` | | Asks macOS to open web links in Koru (you only) |
 | `page.inspect` | | Opens the Web Inspector for the current page (⌥⌘I, you only) |
 | `page.console` | `id?`, `level?`, `limit?`, `clear?` | A tab's latest console lines and uncaught errors as JSON (agents: their own tab) |
@@ -360,7 +364,8 @@ koru shortcuts.reset                                                 # every com
 | `downloads.open` | `id` | Opens a finished download |
 | `downloads.reveal` | `id` | Shows a download in Finder |
 | `downloads.cancel` | `id` | Stops a download in progress |
-| `downloads.clear` | | Removes ended downloads from the list; files stay |
+| `downloads.clear` | | Removes ended downloads from the list; files stay. Undo for 5 seconds |
+| `toast.undo` | | Puts back what was just cleared or closed, while the Undo toast shows (⌘Z works longer) |
 | `watch.add` | `condition?`, `url?`, `everyMinutes?` | Checks a page in the background and notifies you when the condition is met ("price below 80", "back in stock") or, without one, when it changes; in ⌘T, "Watch This Page for Changes" or type "watch price drops" |
 | `watch.list` | | Watched pages with their condition, last and next check, and whether it was met (agents) |
 | `watch.remove` | `id` | Stops watching a page; ⌘T lists "Stop Watching …" for each |

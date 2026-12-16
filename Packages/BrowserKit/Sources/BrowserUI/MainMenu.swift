@@ -147,6 +147,8 @@ enum MainMenu {
             command("Export Profile…", #selector(BrowserWindowController.exportProfile(_:)), .profilesExport),
             command("Import Profile…", #selector(BrowserWindowController.importProfile(_:)), .profilesImport),
             .separator(),
+            command("Next Profile", #selector(BrowserWindowController.nextProfile(_:)), .profilesNext),
+            command("Previous Profile", #selector(BrowserWindowController.previousProfile(_:)), .profilesPrevious),
         ]
         for position in 0..<9 {
             let menuItem = command("Profile \(position + 1)", #selector(BrowserWindowController.switchProfileByPosition(_:)), .profilesSwitchPosition,

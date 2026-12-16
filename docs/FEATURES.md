@@ -3,6 +3,8 @@
 What Koru does today and how each part works. Planned work is in [BACKLOG.md](BACKLOG.md).
 Every feature is also a set of [commands](COMMANDS.md).
 
+Koru runs on macOS 15.4 or later. Stable builds run on Apple silicon and Intel Macs; nightly builds on Apple silicon only, so they ship faster.
+
 ## Window and sidebar
 
 - The page fills the window as a rounded card. No toolbar and no title bar strip, in a window or
@@ -29,6 +31,23 @@ Every feature is also a set of [commands](COMMANDS.md).
 - About Koru shows the build number once, with the copyright and license.
 - The Dock icon's menu has New Tab and each profile by name (the active one checked); picking one
   runs the same command as the menu bar.
+- Two fingers sideways on the sidebar switch to the next or previous profile, like Arc's spaces.
+  The favorites and tabs follow the fingers with the other profile sliding in beside them; letting
+  go past about a quarter of the width, or with a flick, switches, and less springs back. The
+  trackpad taps once when letting go would switch. At the first or last profile it stretches and
+  springs back. Vertical scrolling never switches. ⌥⌘→ and ⌥⌘← do the same
+  (`profiles.next`, `profiles.previous`). With Reduce Motion it switches without sliding.
+
+## Welcome tour
+
+- A clean install opens a short tour over the window, on glass with a slow wash of Koru's
+  greens: the mark unfolds and "Unfold the web." appears; when Arc, Chrome or Safari is on the
+  Mac, one click brings its tabs, spaces, history and sign-ins over; a small ⌘T types examples by itself;
+  pick the sidebar's side (it moves behind the card at once); switch the ad blocker, cookie
+  banners and dark pages; what agents can do; pick a search engine, make Koru the default browser, and Start Browsing, which
+  opens ⌘T. Return goes on, Escape skips, pages slide the way you're going.
+- Seen or skipped, it never shows again by itself. `onboarding.show` ("Welcome to Koru" in ⌘T)
+  opens it again. People who used Koru before the tour existed don't get it after updating.
 
 ## Settings
 
@@ -64,6 +83,21 @@ Every feature is also a set of [commands](COMMANDS.md).
 - In the sidebar, the address pill, favorite tiles, the active profile and Restart to Update sit
   on interactive glass; the open favorite is tinted with the accent color. What's New is a glass
   card.
+- Downloads, the command bar, toasts and What's New are glass cards; nearby glass (favorite tiles,
+  the controls at the foot of the sidebar) is grouped in a `GlassEffectContainer`.
+- Motion comes from one place (`BrowserUI/Motion.swift`): short springs (0.2–0.3 s, little
+  bounce). New tabs grow in, closed ones fade out and the rest slide up; the selection glides
+  between tabs, ⌘T results and profiles; ⌘T rises into place and sinks away; cards and bars slide
+  in at the foot of the sidebar; toasts drop in from the top. With Reduce Motion on, everything
+  fades in place and the sidebar appears without sliding.
+- A 2 pt accent line runs along the top of the page while it loads, with or without the sidebar.
+- With no tabs, the page card says "No Open Tabs" with the key for ⌘T and a New Tab button.
+- Accessibility: every icon button has a name; tab rows read their state (loading, asleep, opened
+  by an agent) and have Close Tab and Favorite actions; ⌘T results are buttons and the selected one
+  is read as the arrows move; the hidden sidebar is out of VoiceOver's and Tab's reach; selected
+  rows get an edge with Increase Contrast. Tooltips show the person's own shortcuts.
+- `-UXScreenshots YES` (debug builds) saves every main screen in Light and Dark; CI uploads them as
+  `ux-screenshots`. Findings and their status: [audits/UX_AUDIT.md](audits/UX_AUDIT.md).
 - The app icon is an Icon Composer file (`App/AppIcon.icon`): a fern frond unfolding, which
   macOS renders in Liquid Glass with dark, clear and tinted versions. See [BRAND.md](BRAND.md).
 
@@ -78,6 +112,11 @@ Every feature is also a set of [commands](COMMANDS.md).
   short sentence (like "History cleared."); lists and data stay quiet.
 - A command that can't run, from ⌘T, a menu, a shortcut or a button, says why in a toast with a
   warning sign instead of beeping. Agents, MCP and the `koru` CLI still get the error as before.
+- Close ⌘T by mistake (Esc or a click outside) and open it again within a minute: what you typed
+  is back, selected, so typing replaces it.
+- An address pasted from an email or a document opens even with quotes or angle brackets around
+  it, or wrapped over several lines. A search for "an exact phrase" keeps its quotes.
+- No autocorrect in the field.
 
 ## History
 
@@ -92,9 +131,18 @@ Every feature is also a set of [commands](COMMANDS.md).
 - Tabs unused for 15 minutes (Settings › Performance, `settings.hibernation`) release their
   web view and reload when you come back. Tabs playing media or using the camera, microphone or
   screen are kept awake. Sleeping tabs look dimmed in the sidebar.
+- At most 30 tabs a profile stay awake: past that, the least recently used go to sleep first. When
+  macOS reports low memory, tabs unused for a minute sleep right away; when it's critical, every
+  tab not on screen does (still sparing ones playing media). Turning hibernation off turns all of
+  this off.
 - ⌘W closes, ⌘⇧T reopens, ⌃Tab and ⌘1–⌘9 switch.
 - Each tab keeps its back and forward history across restarts, naps and ⌘⇧T, in the
   profile's `TabHistory.json` (WebKit's own saved state, at most 512 KB a tab).
+- Links opened from a page (⌘-click or a new window) go right below it, in the order you
+  opened them. Close one you went to straight away and you're back on the page that opened it;
+  after using another tab, closing picks the tab you used last.
+- ⌘⇧T puts the tab back where it was in the list. ⌘Z does it too (Edit › Undo Close Tab) when
+  nothing typed in the page is waiting to be undone, like Safari. Agents' closes aren't undoable.
 
 ## Split view
 
@@ -119,11 +167,17 @@ Every feature is also a set of [commands](COMMANDS.md).
   progress. From ⌘T: "Open Download", "Show Download in Finder", "Cancel Download", "Clear
   Downloads", and "Download This Page" (`downloads.start`).
 - The list (up to 50) is kept between launches. Downloads running when Koru quit show as
-  interrupted. Clearing the list never deletes files.
+  interrupted. Clearing the list never deletes files, and it doesn't ask: a toast says how many
+  were cleared, with Undo for 5 seconds. ⌘Z (Edit › Undo Clear Downloads) works after it fades,
+  and ⌘T "Undo" (`toast.undo`) while it shows. Undo puts them back in their places, below
+  downloads that started since.
 - Agents can start, list and cancel downloads (`downloads.start` uses the profile's sign-ins).
   Their downloads don't open the panel. Opening or revealing files is user-only.
 - Only the page itself can download: a hidden frame can't drop files on you. macOS quarantines
   downloaded files, so Gatekeeper checks apps before they first open.
+- Like Safari: Finder shows where a finished file came from (Get Info › Where from; the web
+  address without any user name or password; never for private browsing), the Dock's Downloads stack bounces, and the Koru
+  icon in the Dock shows a progress bar while files download.
 
 ## Favorites
 
@@ -132,6 +186,10 @@ Every feature is also a set of [commands](COMMANDS.md).
 - A favorite owns its tab, like a pinned tab: the tab lives in the tile and not in the tab list,
   so it never shows twice. Adding a favorite from a tab moves that tab into the tile; an open tab
   on the same site is taken over on the first click. Removing the favorite puts the tab back in the list.
+- Drag a tab up out of the list to make it a favorite: the favorites light up, the tab turns into a
+  tile under the pointer and a caret shows where it will land. With no favorites yet, the New Tab
+  row becomes the target. Pages already in favorites, new tabs without a page and a full grid
+  (12) aren't taken.
 
 ## Reordering
 
@@ -153,7 +211,8 @@ Every feature is also a set of [commands](COMMANDS.md).
   Settings › Profiles. A rule covers subdomains; the most specific one wins. Clicked links,
   typed addresses and links from other apps (Koru as default browser) open in a new tab of that
   profile and switch to it. Searches, popups such as sign-in windows and agents' tabs stay where
-  they are. Rules live in `SiteProfileRules.json`; deleting a profile drops its rules.
+  they are. A popup that closes itself, like a sign-in window when it's done, closes only
+  its tab and returns to the page that opened it. Rules live in `SiteProfileRules.json`; deleting a profile drops its rules.
 
 ## Import from Arc, Chrome and Safari
 
@@ -208,6 +267,10 @@ Every feature is also a set of [commands](COMMANDS.md).
   the app's folder and downloaded again when older than 4 days. Compiled rules are reused at launch.
 - ⌘T **Block or Allow Ads on This Site** (`adblock.toggleForSite`) turns blocking off for a site
   and its subdomains, for every profile, and reloads the page. `adblock.status` reports the state.
+- Hiding rules for every site are kept only when they name a class or an id (`##.ad`, `##div#banner`).
+  Others (`##a[href*="ads."]`, `##div > span`) would be tested against every element of every page on
+  each change, which made DOM-heavy pages about 30% slower; they still apply on the sites a list
+  names. Network blocking, which stops most ads, is unchanged.
 - Filters WebKit can't express (scriptlets, extended CSS, regex filters) are skipped. If WebKit
   refuses a rule, the part of the list holding it is dropped and the rest still blocks.
 
@@ -219,6 +282,8 @@ Every feature is also a set of [commands](COMMANDS.md).
   "reject" path when the banner has one and hides the banner when it doesn't. Also inside frames.
 - Runs in its own script world. Some consent tools can only be answered through their own page
   API; for those Autoconsent asks Koru to run one of its fixed snippets in the page.
+- Koru keeps the rules and gives each frame only the ones for its address, so a page never parses
+  the rules of every site.
 - ⌘T **Reject or Allow Cookie Banners on This Site** (`cookieBanners.toggleForSite`) leaves a site
   and its subdomains alone, for every profile, and reloads the page. `cookieBanners.status` lists
   what was rejected since launch.
@@ -278,10 +343,17 @@ Every feature is also a set of [commands](COMMANDS.md).
   EdDSA signature.
 - A downloaded update installs when you quit. Koru never restarts on its own and shows no
   dialog: a quiet "Restart to Update" line appears above the profiles (⌘T "Restart to Update").
-- After an update, a small "What's New in Koru" card at the bottom of the sidebar shows the
-  new lines from `RELEASE_NOTES.md` until you close it, with a link to the release. The
-  sidebar is where Koru tells you things; nothing covers the page. ⌘T "What's New" shows it again.
-  The same lines are the body of each GitHub release.
+- The first time Koru opens after an update, confetti bursts from the bottom corners of the
+  window and falls away in a few seconds. Never on a first install or a relaunch of the same
+  build, never in the way of a click, and not at all with Reduce Motion on.
+- After an update, a "What's New" glass card at the bottom of the sidebar shows the new lines
+  from `RELEASE_NOTES.md` until you close it: the build and its date, then the lines grouped
+  under New, Improved and Fixed, each in full width. The sidebar is where Koru tells you
+  things; nothing covers the page. ⌘T "What's New" shows it again.
+- "All Release Notes" on the card, or ⌘T "Release Notes", opens every build's notes in a
+  glass panel, newest first, with a link to GitHub. Esc or a click outside closes it.
+  The same lines are the body of each GitHub release; each build's section carries the day it
+  shipped (`_2026-12-16_` under the heading).
 - One number per build, and it is the version: Koru 21, Koru 22… Nightly gets every build;
   Stable gets the builds we promote after testing them, the very same files.
 - Settings › Updates chooses **Stable** or **Nightly**.
@@ -298,6 +370,8 @@ Every feature is also a set of [commands](COMMANDS.md).
   shows no bar. Next and previous are for the find bar only.
 - ⌘P (File › Print…, `page.print`) opens the print panel as a sheet on the window. Its PDF menu
   saves paged PDFs. People only: agents can't open panels.
+- A page's own Print button (`window.print()`) opens the same panel. Pages that aren't on
+  screen can't open it.
 - File › Save as PDF… (`page.savePDF`) saves the whole page as one PDF, through a save panel that
   starts in Downloads, or straight to `path`. Agents may save too, but only inside the Downloads
   folder (a file name, or a path inside it; by default the page's title, never replacing a file):
@@ -346,7 +420,10 @@ Every feature is also a set of [commands](COMMANDS.md).
 - A page that isn't on screen, like an agent's background tab, is never asked: it's refused
   unless you allowed the site. Agents can list permissions but not change them.
 - Blocking the camera or microphone stops it at once on that site's open tabs.
-- Screen sharing still uses WebKit's own prompt.
+- Screen sharing (`getDisplayMedia`) shows macOS's own picker, where you choose a screen or a
+  window, or cancel. It isn't remembered, like in Safari. Tabs nobody sees (agents) can't share.
+- Sites that ask for a password before the page (HTTP sign-in: routers, NAS, intranets) get a
+  sheet with user name and password, kept until Koru quits. It warns when the connection isn't secure.
 
 ## Web notifications
 

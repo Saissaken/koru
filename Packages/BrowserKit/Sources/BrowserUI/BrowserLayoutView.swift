@@ -22,8 +22,12 @@ final class BrowserLayoutView: NSView {
     private let sidebar: NSHostingView<SidebarView>
     /// The page, or two pages in a split view.
     private let card = PageArea()
-    private let emptyState = NSHostingView(rootView: EmptyPageView())
+    private let emptyState: NSHostingView<EmptyPageView>
+    /// A thin line on the page's top edge while it loads, shown with or without the sidebar.
+    private let loadingBar: PassThroughHostingView<LoadingBar>
     private let commandBar: NSHostingView<CommandBarOverlay>
+    /// The welcome tour, over everything else while it's open.
+    private let onboarding: NSHostingView<OnboardingOverlay>
     /// The web view shown in each card, left to right.
     private var hostedWebViews: [NSView?] = [nil, nil]
     /// The tab shown in each card, so a click on a card can select it.
@@ -33,18 +37,35 @@ final class BrowserLayoutView: NSView {
     /// ⌘F: the system find bar for the focused page.
     let findBar = FindBar()
     private var clickMonitor: Any?
+    /// Two fingers sideways over the sidebar switch profiles.
+    private let profileSwipe: ProfileSwipe
+    private var scrollMonitor: Any?
+    /// The scroll gesture in progress started over the sidebar.
+    private var scrollingSidebar = false
     private let downloadsPanel: NSHostingView<DownloadsPanel>
+    private let releaseNotesPanel: NSHostingView<ReleaseNotesOverlay>
+    /// Over everything, never taking a click.
+    private let confetti = ConfettiView()
+    private var shownCelebrations = 0
     /// A short confirmation over the page, like "Copied". Never takes clicks.
-    private let toast: PassThroughHostingView<ToastView>
+    private let toast: ToastHostingView
     private var layoutConstraints: [NSLayoutConstraint] = []
+    private var commandBarOpen = false
+    private var onboardingOpen = false
 
     init(model: BrowserModel, chrome: WindowChrome) {
         self.model = model
         self.chrome = chrome
-        sidebar = NSHostingView(rootView: SidebarView(model: model, chrome: chrome))
+        let swipe = ProfileSwipe()
+        profileSwipe = swipe
+        sidebar = NSHostingView(rootView: SidebarView(model: model, chrome: chrome, swipe: swipe))
         commandBar = NSHostingView(rootView: CommandBarOverlay(model: model))
+        onboarding = NSHostingView(rootView: OnboardingOverlay(model: model))
         downloadsPanel = NSHostingView(rootView: DownloadsPanel(model: model))
-        toast = PassThroughHostingView(rootView: ToastView(model: model))
+        releaseNotesPanel = NSHostingView(rootView: ReleaseNotesOverlay(model: model))
+        toast = ToastHostingView(rootView: ToastView(model: model))
+        emptyState = NSHostingView(rootView: EmptyPageView(model: model))
+        loadingBar = PassThroughHostingView(rootView: LoadingBar(model: model))
         super.init(frame: .zero)
 
         background.material = .sidebar
@@ -57,18 +78,25 @@ final class BrowserLayoutView: NSView {
         // The sidebar starts at the very top, its first row beside the window buttons, not below a title bar.
         sidebar.safeAreaRegions = []
         commandBar.sizingOptions = []
+        commandBar.isHidden = true
+        onboarding.sizingOptions = []
+        onboarding.safeAreaRegions = []
+        onboarding.isHidden = true
+        releaseNotesPanel.sizingOptions = []
+        releaseNotesPanel.isHidden = true
         peekBackground.material = .sidebar
         peekBackground.blendingMode = .withinWindow
         peekBackground.state = .followsWindowActiveState
         peekBackground.wantsLayer = true
-        peekBackground.layer?.cornerRadius = 10
+        peekBackground.layer?.cornerRadius = CornerRadius.card
+        peekBackground.layer?.cornerCurve = .continuous
         peekBackground.layer?.masksToBounds = true
         peekBackground.layer?.borderWidth = 0.5
-        peekBackground.layer?.borderColor = NSColor.separatorColor.cgColor
         peekBackground.alphaValue = 0
+        updateColors()
 
         // The sidebar is above the page so it can float over it when it peeks.
-        for view in [background, card, peekBackground, sidebar, downloadsPanel, toast, commandBar] as [NSView] {
+        for view in [background, card, loadingBar, peekBackground, sidebar, downloadsPanel, toast, releaseNotesPanel, commandBar, confetti, onboarding] as [NSView] {
             view.translatesAutoresizingMaskIntoConstraints = false
             addSubview(view)
         }
@@ -90,9 +118,25 @@ final class BrowserLayoutView: NSView {
             commandBar.trailingAnchor.constraint(equalTo: trailingAnchor),
             commandBar.topAnchor.constraint(equalTo: topAnchor),
             commandBar.bottomAnchor.constraint(equalTo: bottomAnchor),
+            onboarding.leadingAnchor.constraint(equalTo: leadingAnchor),
+            onboarding.trailingAnchor.constraint(equalTo: trailingAnchor),
+            onboarding.topAnchor.constraint(equalTo: topAnchor),
+            onboarding.bottomAnchor.constraint(equalTo: bottomAnchor),
+            releaseNotesPanel.leadingAnchor.constraint(equalTo: leadingAnchor),
+            releaseNotesPanel.trailingAnchor.constraint(equalTo: trailingAnchor),
+            releaseNotesPanel.topAnchor.constraint(equalTo: topAnchor),
+            releaseNotesPanel.bottomAnchor.constraint(equalTo: bottomAnchor),
+            confetti.leadingAnchor.constraint(equalTo: leadingAnchor),
+            confetti.trailingAnchor.constraint(equalTo: trailingAnchor),
+            confetti.topAnchor.constraint(equalTo: topAnchor),
+            confetti.bottomAnchor.constraint(equalTo: bottomAnchor),
             // Downloads in the top corner, where Safari puts them.
             downloadsPanel.trailingAnchor.constraint(equalTo: card.trailingAnchor, constant: -14),
             downloadsPanel.topAnchor.constraint(equalTo: card.topAnchor, constant: 14),
+            loadingBar.leadingAnchor.constraint(equalTo: card.leadingAnchor),
+            loadingBar.trailingAnchor.constraint(equalTo: card.trailingAnchor),
+            loadingBar.topAnchor.constraint(equalTo: card.topAnchor),
+            loadingBar.heightAnchor.constraint(equalToConstant: LoadingBar.height),
             toast.centerXAnchor.constraint(equalTo: card.centerXAnchor),
             toast.topAnchor.constraint(equalTo: card.topAnchor, constant: 14),
         ])
@@ -102,6 +146,18 @@ final class BrowserLayoutView: NSView {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
 
+    override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
+        updateColors()
+    }
+
+    /// Layer colors are fixed when set: read them again in Light, Dark and Increase Contrast.
+    private func updateColors() {
+        effectiveAppearance.performAsCurrentDrawingAppearance {
+            peekBackground.layer?.borderColor = NSColor.separatorColor.cgColor
+        }
+    }
+
     /// Re-runs `apply` every time a model property it reads changes.
     private func track() {
         withObservationTracking {
@@ -109,7 +165,10 @@ final class BrowserLayoutView: NSView {
             showPages(model.tabs)
             applySwipe(model.settings.swipesBetweenPages)
             showCommandBar(model.commandBar != nil)
+            showOnboarding(model.onboarding != nil)
             downloadsPanel.isHidden = !model.isShowingDownloads
+            showReleaseNotes(model.isReleaseNotesShown)
+            celebrate(model.celebrations)
         } onChange: {
             Task { @MainActor [weak self] in self?.track() }
         }
@@ -146,15 +205,25 @@ final class BrowserLayoutView: NSView {
         layoutConstraints = constraints
         NSLayoutConstraint.activate(constraints)
 
+        // Off screen, the sidebar is hidden too, so VoiceOver and the Tab key don't land in it.
+        if shown { sidebar.isHidden = false }
         if window != nil {
             NSAnimationContext.runAnimationGroup { context in
-                context.duration = 0.18
+                // Reduce Motion: the sidebar appears in place, the peek background still fades.
+                context.duration = Motion.appKitDuration
+                context.timingFunction = CAMediaTimingFunction(controlPoints: 0.2, 0.9, 0.25, 1)
                 context.allowsImplicitAnimation = true
                 layoutSubtreeIfNeeded()
                 peekBackground.animator().alphaValue = peeking ? 1 : 0
+            } completionHandler: { [weak self] in
+                MainActor.assumeIsolated {
+                    guard let self, !(self.model.settings.isSidebarVisible || self.chrome.isSidebarPeeking) else { return }
+                    self.sidebar.isHidden = true
+                }
             }
         } else {
             peekBackground.alphaValue = peeking ? 1 : 0
+            sidebar.isHidden = !shown
         }
         card.roundsSingleCard = visible
         onChromeChange?()
@@ -198,10 +267,16 @@ final class BrowserLayoutView: NSView {
         super.viewWillMove(toWindow: newWindow)
         if let clickMonitor { NSEvent.removeMonitor(clickMonitor) }
         clickMonitor = nil
+        if let scrollMonitor { NSEvent.removeMonitor(scrollMonitor) }
+        scrollMonitor = nil
         guard newWindow != nil else { return }
         clickMonitor = NSEvent.addLocalMonitorForEvents(matching: .leftMouseDown) { [weak self] event in
             MainActor.assumeIsolated { self?.selectCard(under: event) }
             return event
+        }
+        scrollMonitor = NSEvent.addLocalMonitorForEvents(matching: .scrollWheel) { [weak self] event in
+            let swallowed = MainActor.assumeIsolated { self?.swipeSidebar(event) ?? false }
+            return swallowed ? nil : event
         }
         if let moveMonitor { NSEvent.removeMonitor(moveMonitor) }
         newWindow?.acceptsMouseMovedEvents = true
@@ -209,6 +284,17 @@ final class BrowserLayoutView: NSView {
             MainActor.assumeIsolated { self?.peekIfAtEdge(event) }
             return event
         }
+    }
+
+    /// Sends trackpad scrolls that start over the sidebar to the profile swipe. The whole gesture,
+    /// momentum included, goes there, even if the pointer drifts onto the page.
+    private func swipeSidebar(_ event: NSEvent) -> Bool {
+        guard event.window === window else { return false }
+        if event.phase == .began {
+            let point = sidebar.convert(event.locationInWindow, from: nil)
+            scrollingSidebar = !sidebar.isHidden && sidebar.bounds.contains(point) && model.commandBar == nil
+        }
+        return scrollingSidebar && profileSwipe.handle(event, model: model)
     }
 
     /// With the sidebar hidden, pushing the pointer to its edge shows it over the page, like Arc.
@@ -237,15 +323,55 @@ final class BrowserLayoutView: NSView {
         model.select(id)
     }
 
-    /// Hidden when closed so it never takes clicks meant for the page.
-    private func showCommandBar(_ open: Bool) {
-        guard commandBar.isHidden == open else { return }
-        commandBar.isHidden = !open
+    private func showReleaseNotes(_ open: Bool) {
+        guard releaseNotesPanel.isHidden == open else { return }
+        releaseNotesPanel.isHidden = !open
         if open {
-            // Take the keyboard from the page, so the search field can have it as soon as it appears.
-            window?.makeFirstResponder(commandBar)
+            // So Esc reaches the panel's close button, not the page.
+            window?.makeFirstResponder(releaseNotesPanel)
         } else if let webView = focusedWebView {
             window?.makeFirstResponder(webView)
+        }
+    }
+
+    private func celebrate(_ count: Int) {
+        guard count > shownCelebrations else { return }
+        shownCelebrations = count
+        confetti.burst()
+    }
+
+    /// Hidden when closed so it never takes clicks meant for the page.
+    /// The overlay stays on screen a moment after closing, so the bar can animate away.
+    private func showCommandBar(_ open: Bool) {
+        guard commandBarOpen != open else { return }
+        commandBarOpen = open
+        if open {
+            commandBar.isHidden = false
+            // Take the keyboard from the page, so the search field can have it as soon as it appears.
+            window?.makeFirstResponder(commandBar)
+        } else {
+            if let webView = focusedWebView { window?.makeFirstResponder(webView) }
+            Task { @MainActor [weak self] in
+                try? await Task.sleep(for: .milliseconds(Motion.reducesMotion ? 150 : 300))
+                guard let self, !self.commandBarOpen else { return }
+                self.commandBar.isHidden = true
+            }
+        }
+    }
+
+    /// Like the command bar: on screen at once, hidden only after it has faded away.
+    private func showOnboarding(_ open: Bool) {
+        guard onboardingOpen != open else { return }
+        onboardingOpen = open
+        if open {
+            onboarding.isHidden = false
+            window?.makeFirstResponder(onboarding)
+        } else {
+            Task { @MainActor [weak self] in
+                try? await Task.sleep(for: .milliseconds(Motion.reducesMotion ? 150 : 350))
+                guard let self, !self.onboardingOpen else { return }
+                self.onboarding.isHidden = true
+            }
         }
     }
 
@@ -266,8 +392,30 @@ final class BrowserLayoutView: NSView {
 
 }
 
-private struct EmptyPageView: View {
+/// The page card with no tab in it: what to do next, quietly.
+struct EmptyPageView: View {
+    let model: BrowserModel
+
     var body: some View {
-        Color(nsColor: .windowBackgroundColor)
+        ZStack {
+            Color(nsColor: .windowBackgroundColor)
+            // The command bar opens over this on its own; say nothing twice.
+            if model.commandBar == nil {
+                ContentUnavailableView {
+                    Label("No Open Tabs", systemImage: "square.on.square.dashed")
+                } description: {
+                    if let keys = model.shortcutSymbols(for: .tabsNew) {
+                        Text("Press \(keys) to open a page, search, or run any command.")
+                    } else {
+                        Text("Open a page, search, or run any command from the command bar.")
+                    }
+                } actions: {
+                    Button("New Tab") { model.perform(CommandInvocation(.tabsNew)) }
+                        .buttonStyle(.borderedProminent)
+                }
+                .transition(.opacity)
+            }
+        }
+        .motion(Motion.standard, value: model.commandBar == nil)
     }
 }

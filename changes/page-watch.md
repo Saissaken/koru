@@ -1,1 +1,0 @@
-- New: Watch a page. In ⌘T, type "watch price below 80" or "watch back in stock", and Koru tells you with a notification when it happens.

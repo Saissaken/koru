@@ -48,6 +48,8 @@ public final class PageController: NSObject {
     private var pendingUpgrade: (original: URL, secure: URL)?
     /// The page started a download (a link with `download`, an attachment, a file it can't show).
     public var onDownload: ((WKDownload) -> Void)?
+    /// The page closed itself (`window.close()` in a popup). The owner closes its tab.
+    public var onClose: (() -> Void)?
     /// Asked before a clicked link opens. Returning true means the browser opened it somewhere
     /// else, like another profile, and this page cancels it.
     public var opensLinkElsewhere: ((URL) -> Bool)?
@@ -571,6 +573,10 @@ extension PageController: WKNavigationDelegate {
         return navigationResponse.isForMainFrame && onDownload != nil ? .download : .cancel
     }
 
+    public func webView(_ webView: WKWebView, respondTo challenge: URLAuthenticationChallenge) async -> (URLSession.AuthChallengeDisposition, URLCredential?) {
+        await answer(challenge)
+    }
+
     public func webView(_ webView: WKWebView, navigationAction: WKNavigationAction, didBecome download: WKDownload) {
         onDownload?(download)
     }
@@ -644,8 +650,10 @@ extension PageController: WKUIDelegate {
         return page.webView
     }
 
+    /// The page closed itself with `window.close()`, which WebKit allows only for windows a script
+    /// opened, like a sign-in popup when it's done. Only its tab closes, never the window.
     public func webViewDidClose(_ webView: WKWebView) {
-        webView.window?.performClose(nil)
+        onClose?()
     }
 
     public func webView(_ webView: WKWebView, runJavaScriptAlertPanelWithMessage message: String, initiatedByFrame frame: WKFrameInfo) async {
