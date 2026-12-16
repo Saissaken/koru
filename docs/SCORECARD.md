@@ -87,11 +87,11 @@ it moved the number. That session starts once the first version's features are i
 
 ## First run
 
-2026-12-16, on a local build of the website and the GitHub API (the live site's first weekly run
-replaces it): **83 of 100**, with 30 of 41 metrics measured. Website and docs 99, privacy 100,
-accessibility 94, delivery 85, code quality 85, app performance 76, search and answer engines
-75, community 33. Biggest gaps: no `robots.txt` at the site's root, launch time and opening a
-page on the CI Mac, no stars or outside contributors yet.
+2026-12-16, the live site and main: **73.8 of 100**, with 33 of 41 metrics measured. Website and
+docs 98.9, privacy 100, delivery 89.1, code quality 89.3, app performance 75.9, search and
+answer engines 75, security 65 (OpenSSF Scorecard 4.8 of 10), community 34.5, accessibility and
+UX 36.7 (95 serious WCAG problems found by axe; app UI scorecard 6.5 of 10). The weekly
+results are on the `metrics` branch.
 
 ## Changes
 
