@@ -19,6 +19,7 @@ enum SmokeTest {
             do {
                 try await check(model: model)
                 try await checkAgents(model: model, server: agentServer)
+                try await checkAgentProfile(model: model)
                 try checkWhatsNew(model: model)
                 try await checkPageTools(model: model)
                 say("SMOKE OK")
@@ -247,6 +248,41 @@ enum SmokeTest {
 
         try await model.run(CommandInvocation(.tabsClose, ["id": .string(agentTab.uuidString)]), from: agent)
         try expect(model.tabs.tabs.count == count, "the agent closes its tab")
+    }
+
+    /// With a profile of their own, agents never see or touch the user's tabs; Follow goes there.
+    private static func checkAgentProfile(model: BrowserModel) async throws {
+        let agent = CommandSource.agent("Smoke")
+        let userProfile = model.activeProfile.id
+        let userTabs = model.tabs.tabs.map(\.id)
+        let userSelected = model.tabs.selectedID
+
+        try await model.run(CommandInvocation(.agentsProfile, ["profile": .string("new")]))
+        guard let agentProfile = model.agentProfile else { return try expect(false, "agents.profile new makes an agent profile") }
+        try expect(model.activeProfile.id == userProfile && agentProfile.id != userProfile, "a new agent profile doesn't switch yours")
+
+        try await model.run(CommandInvocation(.tabsOpen, ["text": .string("example.org"), "newTab": .boolean(true)]), from: agent)
+        try expect(model.tabs.tabs.map(\.id) == userTabs && model.tabs.selectedID == userSelected, "an agent in its own profile leaves your tabs alone")
+        let listed = try await model.run(CommandInvocation(.tabsList), from: agent).text
+        try expect(listed.contains("example.org") && !userTabs.contains { listed.contains($0.uuidString) }, "agents list only their profile's tabs")
+        let page = try await model.run(CommandInvocation(.pageRead), from: agent).text
+        try expect(page.contains("Example Domain"), "page.read works in the agent profile")
+
+        do {
+            try await model.run(CommandInvocation(.agentsProfile, ["profile": .string("active")]), from: agent)
+            try expect(false, "agents can't change their profile")
+        } catch is CommandError {
+            try expect(true, "agents can't change their profile")
+        }
+
+        try await model.run(CommandInvocation(.agentsFollow))
+        try expect(model.activeProfile.id == agentProfile.id && model.tabs.selectedID == model.agent.focus, "Follow shows the agent profile")
+        try await model.run(CommandInvocation(.agentsFollow))
+        model.switchProfile(to: userProfile)
+
+        try await model.run(CommandInvocation(.agentsProfile, ["profile": .string("active")]))
+        try expect(model.agentProfile == nil && model.agent.focus == nil, "agents go back to the active profile")
+        await model.deleteProfile(agentProfile.id)
     }
 
     /// Release notes ship in the app and show once per new line, never on a first launch.

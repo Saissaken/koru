@@ -90,6 +90,10 @@ Every feature is also a set of [commands](COMMANDS.md).
   can run every command an agent may run: open, read and close tabs, go back, list favorites…
 - Agents work in their own background tabs, marked ✦. Your tab never changes under you.
 - **Follow** shows what the agent does, live. **Stop** pauses it until you resume.
+- **Agent profile.** Settings › Agents › **Agents work in** (or ⌘T **New Profile for Agents**)
+  gives agents a profile of their own: their tabs, cookies and sign-ins stay there, and yours
+  stay out of reach. It keeps a ✦ in the profile switcher; **Follow** switches to it. Default:
+  the active profile.
 - Agents can find, click, type into and scroll page elements, and take screenshots, in their
   background tabs, without taking focus or moving your view.
 - Agents never see what a password field holds. A few sites that reject synthetic clicks may not

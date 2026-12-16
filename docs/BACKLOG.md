@@ -42,13 +42,12 @@ together.
 | 29 | Security page in the docs: WebKit's per-site processes and sandbox, Koru's entitlements, what's next | Production readiness | Planned |
 | 30 | Answer in the docs which browser Koru says it is, and why | Web compatibility | Planned |
 
-Also now: **Agent profile.** A profile agents use by default, with its own tabs, so they never
-touch yours; optionally sharing sign-ins.
-
 ## Next
 
-1. **ChatGPT.** Needs a remote MCP endpoint; maybe through a tunnel the user turns on.
-2. **Page tools in iframes and shadow DOM.** `page.find`, `page.click`, `page.type` and
+1. **Agent profile sign-ins.** Copy chosen sites' sign-ins from your profile into the agent
+   profile, so agents can use them without seeing the rest.
+2. **ChatGPT.** Needs a remote MCP endpoint; maybe through a tunnel the user turns on.
+3. **Page tools in iframes and shadow DOM.** `page.find`, `page.click`, `page.type` and
    `page.scroll` reach only the main frame today.
 
 ## Later
@@ -78,6 +77,7 @@ touch yours; optionally sharing sign-ins.
 - Command bar puts the cursor in the search field when it opens.
 - Page tools for agents: `page.find`, `page.click`, `page.type`, `page.scroll`,
   `page.screenshot`.
+- Agent profile: agents work in a profile of their own, apart from yours (`agents.profile`).
 
 ## Not planned
 
