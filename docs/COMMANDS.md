@@ -211,4 +211,7 @@ background too.
 | `downloads.reveal` | `id` | Shows a download in Finder |
 | `downloads.cancel` | `id` | Stops a download in progress |
 | `downloads.clear` | | Removes ended downloads from the list; files stay |
+| `downloads.resume` | `id` | Starts a failed or cancelled download again, from where it stopped when possible |
+| `settings.downloadFolder` | `path?` | The folder downloads go to; without `path`, a folder panel. A typed path must be one Koru may write to |
+| `settings.askWhereToSave` | `enabled?` | Whether each download asks where to save; toggles without `enabled` |
 | `commands.list` | | Every command with its argument schema (agents) |

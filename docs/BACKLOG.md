@@ -62,7 +62,6 @@ together.
 - Ad blocker: count of blocked requests per page (needs a WebKit callback, or a script that counts).
 - Trusted (native) input events for page tools, for sites that check `isTrusted`.
 - ⌘T **Copy Screenshot of Page** for users, built on `page.screenshot`.
-- Downloads: resume a failed download, ask where to save, a setting for the folder.
 
 ## Done
 
@@ -86,6 +85,8 @@ together.
 - Downloads to the Downloads folder with a small panel (`downloads.show`, `downloads.list`,
   `downloads.start`, `downloads.open`, `downloads.reveal`, `downloads.cancel`, `downloads.clear`).
 - Sites that always open in a profile (`sites.setProfile`, `sites.clearProfile`, `sites.list`).
+- Downloads: resume (`downloads.resume`), a download folder (`settings.downloadFolder`) and
+  "Ask where to save each file" (`settings.askWhereToSave`).
 
 ## Not planned
 
