@@ -7,6 +7,13 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 134
+_2026-12-16_
+
+- New: Drag the sidebar's edge to make it wider or narrower. Double-click the edge to reset it.
+- New: Drop links, text or files on the sidebar to open them in new tabs.
+- New: ⌥-click a tab to open it in split view beside the current one.
+
 ## 133
 _2026-12-16_
 
