@@ -49,22 +49,4 @@ const brew = BREW.join('\n');
       } catch { /* Clipboard blocked: the text is still there to select. */ }
     });
   }
-
-  // The page was built with the latest build at that time. Ask GitHub for a newer one.
-  (async () => {
-    try {
-      const res = await fetch('https://api.github.com/repos/Saissaken/koru/releases?per_page=5', {
-        headers: { Accept: 'application/vnd.github+json' },
-      });
-      if (!res.ok) return;
-      const release = (await res.json()).find((r: any) => !r.draft && /^v\d+$/.test(r.tag_name));
-      if (!release) return;
-      const build = release.tag_name.slice(1);
-      const asset = release.assets?.find((a: any) => a.name === 'Koru.zip');
-      for (const el of document.querySelectorAll('[data-release-label]')) {
-        el.textContent = el.textContent!.replace(/\d+/, build);
-      }
-      if (asset) for (const a of document.querySelectorAll<HTMLAnchorElement>('[data-release-download]')) a.href = asset.browser_download_url;
-    } catch { /* Offline: keep what the page was built with. */ }
-  })();
 </script>
