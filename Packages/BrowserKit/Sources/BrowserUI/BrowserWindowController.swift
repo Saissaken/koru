@@ -1,4 +1,5 @@
 import AppKit
+import UniformTypeIdentifiers
 import BrowserCore
 import SwiftUI
 
@@ -66,6 +67,43 @@ public final class BrowserWindowController: NSWindowController, NSWindowDelegate
     @objc public func selectNextTab(_ sender: Any?) { model.selectAdjacent(1) }
     @objc public func selectPreviousTab(_ sender: Any?) { model.selectAdjacent(-1) }
     @objc public func selectTabByPosition(_ sender: NSMenuItem) { model.select(position: sender.tag) }
+
+    @objc public func newProfile(_ sender: Any?) { model.addProfile() }
+    @objc public func switchProfileByPosition(_ sender: NSMenuItem) { model.switchProfile(position: sender.tag) }
+
+    @objc public func exportProfile(_ sender: Any?) {
+        guard let window, let backup = model.exportBackup(of: model.activeProfile.id) else { return }
+        let panel = NSSavePanel()
+        panel.allowedContentTypes = [.json]
+        panel.nameFieldStringValue = "\(backup.profile.name) backup.json"
+        panel.message = String(localized: "Tabs and profile settings. Sign-ins and cookies stay on this Mac.")
+        Task {
+            guard await panel.beginSheetModal(for: window) == .OK, let url = panel.url else { return }
+            do {
+                try backup.encoded().write(to: url, options: .atomic)
+            } catch {
+                _ = await NSAlert(error: error).beginSheetModal(for: window)
+            }
+        }
+    }
+
+    @objc public func importProfile(_ sender: Any?) {
+        guard let window else { return }
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.json]
+        panel.allowsMultipleSelection = false
+        Task {
+            guard await panel.beginSheetModal(for: window) == .OK, let url = panel.url else { return }
+            do {
+                try model.importBackup(Data(contentsOf: url))
+            } catch {
+                let alert = NSAlert()
+                alert.messageText = String(localized: "This file isn't a profile backup")
+                alert.informativeText = String(localized: "Choose a file made with Export Profile.")
+                _ = await alert.beginSheetModal(for: window)
+            }
+        }
+    }
 
     public func windowWillClose(_ notification: Notification) {
         model.saveNow()

@@ -57,6 +57,27 @@ enum SmokeTest {
         try expect(model.tabs.selected?.url?.host?.contains("google") == true, "closing returns to the previous tab")
         model.reopenClosedTab()
         try expect(model.tabs.tabs.count == 2, "⌘⇧T reopens the tab")
+
+        try await checkProfiles(model: model)
+    }
+
+    private static func checkProfiles(model: BrowserModel) async throws {
+        let personal = model.activeProfile.id
+        model.addProfile()
+        let work = model.activeProfile.id
+        try expect(work != personal && model.tabs.isEmpty && model.commandBar != nil, "a new profile starts empty with the command bar")
+        try perform(model, "example.com", expecting: "open")
+        try await waitUntil("the new profile loads its own page") { model.tabs.selected?.displayTitle == "Example Domain" }
+
+        model.switchProfile(position: 0)
+        try expect(model.activeProfile.id == personal && model.tabs.tabs.count == 2, "⌃1 goes back to the first profile and its tabs")
+
+        guard let backup = model.exportBackup(of: work) else { return try expect(false, "export a profile") }
+        let imported = try model.importBackup(backup.encoded())
+        try expect(model.activeProfile.id == imported.id && model.tabs.tabs.count == 1, "importing a backup adds a profile with its tabs")
+
+        await model.deleteProfile(imported.id)
+        try expect(model.profiles.profile(imported.id) == nil && model.profiles.profiles.count == 2, "deleting a profile removes it")
     }
 
     /// Types into the command bar and presses Enter on the first suggestion, as a person would.

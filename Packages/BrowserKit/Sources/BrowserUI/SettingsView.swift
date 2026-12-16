@@ -17,6 +17,18 @@ struct SettingsView: View {
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
+            Section {
+                ForEach(model.profiles.profiles) { profile in
+                    ProfileSettingsRow(model: model, profile: profile)
+                }
+                Button("New Profile") { model.addProfile() }
+            } header: {
+                Text("Profiles")
+            } footer: {
+                Text("Each profile has its own sign-ins, cookies and tabs. Switch with ⌃1, ⌃2…")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
             Section("Search") {
                 Picker("Search engine", selection: $model.settings.searchEngine) {
                     ForEach(SearchEngine.builtIn) { engine in
@@ -37,6 +49,50 @@ struct SettingsView: View {
         .formStyle(.grouped)
         .frame(width: 460)
         .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+private struct ProfileSettingsRow: View {
+    let model: BrowserModel
+    let profile: Profile
+    @State private var name = ""
+    @State private var confirmingDelete = false
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Menu {
+                ForEach(Profile.symbols, id: \.self) { symbol in
+                    Button { model.updateProfile(profile.id) { $0.symbol = symbol } } label: { Image(systemName: symbol) }
+                }
+            } label: {
+                Image(systemName: profile.symbol)
+            }
+            .menuStyle(.borderlessButton)
+            .fixedSize()
+            TextField("Name", text: $name)
+                .textFieldStyle(.plain)
+                .onSubmit { commitName() }
+            Button(role: .destructive) { confirmingDelete = true } label: {
+                Image(systemName: "trash")
+            }
+            .buttonStyle(.borderless)
+            .disabled(model.profiles.profiles.count < 2)
+            .help("Delete Profile")
+        }
+        .onAppear { name = profile.name }
+        .onDisappear { commitName() }
+        .confirmationDialog("Delete \(profile.name)?", isPresented: $confirmingDelete) {
+            Button("Delete Profile", role: .destructive) {
+                Task { await model.deleteProfile(profile.id) }
+            }
+        } message: {
+            Text("Its tabs, sign-ins, cookies and website data are removed from this Mac.")
+        }
+    }
+
+    private func commitName() {
+        let trimmed = name.trimmingCharacters(in: .whitespaces)
+        if trimmed != profile.name { model.updateProfile(profile.id) { $0.name = trimmed } }
     }
 }
 
