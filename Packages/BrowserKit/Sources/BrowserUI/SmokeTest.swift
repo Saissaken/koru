@@ -449,6 +449,10 @@ enum SmokeTest {
         let page = model.page(for: tab)
         try await waitUntil("http://example.com loads") { page.state.title == "Example Domain" && !page.state.isLoading }
         try expect(page.state.url?.scheme == "https", "http://example.com is upgraded to HTTPS (\(page.state.url?.absoluteString ?? "nil"))")
+        // A page's own link stays the page's request: Koru doesn't re-issue it as its own.
+        _ = await page.pageValue("location.href = 'http://example.com/?from=page'; return 'ok'")
+        try await waitUntil("the page's http link loads") { page.state.url?.query == "from=page" && !page.state.isLoading }
+        try expect(page.state.url?.scheme == "http", "a link a page follows isn't re-issued over HTTPS (\(page.state.url?.absoluteString ?? "nil"))")
         try await model.run(CommandInvocation(.settingsHTTPSUpgrade, ["enabled": .boolean(false)]))
         try expect(!model.settings.upgradesToHTTPS, "settings.httpsUpgrade turns it off")
         try await model.run(CommandInvocation(.settingsHTTPSUpgrade))

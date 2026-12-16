@@ -82,10 +82,27 @@ public final class PageController: NSObject {
 
     public func load(_ url: URL) {
         certificateFailure = nil
+        pendingUpgrade = nil
         if url.isFileURL {
             webView.loadFileURL(url, allowingReadAccessTo: url.deletingLastPathComponent())
+        } else if WebEngine.upgradesToHTTPS, let secure = HTTPSUpgrade.upgraded(url, skipping: fallbackHosts) {
+            // HTTPS first, only for loads Koru starts; handleLoadFailure falls back to HTTP.
+            pendingUpgrade = (original: url, secure: secure)
+            webView.load(URLRequest(url: secure))
         } else {
             webView.load(URLRequest(url: url))
+        }
+    }
+
+    /// Sites found without HTTPS, kept apart for private windows so they leave nothing behind.
+    private var fallbackHosts: Set<String> {
+        get { webView.configuration.websiteDataStore.isPersistent ? WebEngine.httpFallbackHosts : WebEngine.privateHTTPFallbackHosts }
+        set {
+            if webView.configuration.websiteDataStore.isPersistent {
+                WebEngine.httpFallbackHosts = newValue
+            } else {
+                WebEngine.privateHTTPFallbackHosts = newValue
+            }
         }
     }
 
@@ -137,9 +154,10 @@ public final class PageController: NSObject {
         if let upgrade = pendingUpgrade {
             pendingUpgrade = nil
             let failing = (error.userInfo[NSURLErrorFailingURLErrorKey] as? URL)?.host?.lowercased()
-            if error.code != NSURLErrorCancelled, failing == nil || failing == upgrade.secure.host?.lowercased(),
+            if error.domain == NSURLErrorDomain, HTTPSUpgrade.fallsBack(afterErrorCode: error.code),
+               failing == nil || failing == upgrade.secure.host?.lowercased(),
                let host = upgrade.original.host?.lowercased() {
-                WebEngine.httpFallbackHosts.insert(host)
+                fallbackHosts.insert(host)
                 webView.load(URLRequest(url: upgrade.original))
                 return
             }
@@ -526,15 +544,11 @@ extension PageController: WKNavigationDelegate {
             if navigationAction.navigationType == .linkActivated { NSWorkspace.shared.open(url) }
             return .cancel
         }
-        // HTTPS first: try the secure address; handleLoadFailure falls back to HTTP if it fails.
-        if WebEngine.upgradesToHTTPS, (navigationAction.request.httpMethod ?? "GET") == "GET",
-           navigationAction.navigationType != .backForward,
-           let secure = HTTPSUpgrade.upgraded(url, skipping: WebEngine.httpFallbackHosts) {
-            var request = navigationAction.request
-            request.url = secure
-            pendingUpgrade = (original: url, secure: secure)
-            webView.load(request)
-            return .cancel
+        // The upgraded address redirected back to HTTP: the site has no working HTTPS, so stop trying it.
+        if let upgrade = pendingUpgrade, url.scheme?.lowercased() == "http",
+           let host = url.host?.lowercased(), host == upgrade.original.host?.lowercased() {
+            fallbackHosts.insert(host)
+            pendingUpgrade = nil
         }
         // Present as the browser chosen for this site. The user agent is part of the request,
         // so a fresh load restarts with the new one; moves in history keep their place.

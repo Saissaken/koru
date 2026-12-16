@@ -20,8 +20,12 @@ public enum WebEngine {
     public static var userAgentRules = UserAgentRules()
     /// Try `http://` addresses over HTTPS first. Mirrors the setting.
     public static var upgradesToHTTPS = true
-    /// Sites whose HTTPS failed: they load over HTTP until Koru quits.
+    /// Sites whose HTTPS failed: they load over HTTP until Koru quits. Private windows keep their own.
     static var httpFallbackHosts: Set<String> = []
+    static var privateHTTPFallbackHosts: Set<String> = []
+
+    /// Forgets which sites a private window found without HTTPS. Called when it closes.
+    public static func forgetPrivateHTTPFallbacks() { privateHTTPFallbackHosts = [] }
 
     /// The user agent for a page address. nil means WebKit's own, which is Safari's.
     public static func customUserAgent(for url: URL?) -> String? {

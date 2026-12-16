@@ -3,6 +3,15 @@ import Testing
 @testable import BrowserCore
 
 @Suite struct HTTPSUpgradeTests {
+    @Test func fallsBackOnlyWhenNoSecureConnectionIsPossible() {
+        #expect(HTTPSUpgrade.fallsBack(afterErrorCode: -1004)) // cannot connect
+        #expect(HTTPSUpgrade.fallsBack(afterErrorCode: -1200)) // TLS failed
+        #expect(!HTTPSUpgrade.fallsBack(afterErrorCode: -1202)) // untrusted certificate
+        #expect(!HTTPSUpgrade.fallsBack(afterErrorCode: -1201)) // expired certificate
+        #expect(!HTTPSUpgrade.fallsBack(afterErrorCode: -999)) // cancelled
+        #expect(!HTTPSUpgrade.fallsBack(afterErrorCode: -1003)) // no such host: HTTP fails too
+    }
+
     @Test func upgradesPlainHTTP() {
         #expect(HTTPSUpgrade.upgraded(URL(string: "http://example.com/a?b=1#c")!)?.absoluteString == "https://example.com/a?b=1#c")
         #expect(HTTPSUpgrade.upgraded(URL(string: "http://example.com:80/")!)?.absoluteString == "https://example.com/")

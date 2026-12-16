@@ -136,8 +136,8 @@ public final class ProfileSession {
     }
 
     private func pageDidChange(_ id: Tab.ID, _ state: PageState) {
-        if !isEphemeral, let icon = state.iconURL, icon != pageStates[id]?.iconURL {
-            FaviconStore.shared.update(icon, for: state.url)
+        if let icon = state.iconURL, icon != pageStates[id]?.iconURL {
+            FaviconStore.shared.update(icon, for: state.url, keepsOnDisk: !isEphemeral)
         }
         pageStates[id] = state
         tabs.update(id) { tab in

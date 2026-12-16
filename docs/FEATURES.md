@@ -285,7 +285,9 @@ Every feature is also a set of [commands](COMMANDS.md).
   Window**, `private.open`), and the window turns private. The sidebar is tinted and a **Private** badge takes the place of the profile icons.
 - A private window has its own in-memory website data store (`WKWebsiteDataStore.nonPersistent()`):
   cookies, sign-ins and site data from your profiles aren't there, and its own never reach them.
-- Nothing is written to disk: no Session.json, no history, no Permissions.json, no site icons. Permission
+- Nothing is written to disk: no Session.json, no history, no Permissions.json, no site icons (they
+  are fetched without cookies or cache and kept in memory). Downloads work and save to your
+  Downloads folder, but they are never written to the downloads list on disk. Permission
   choices last until you leave. Sites can't show notifications. Favorites, profile switching and the
   ad blocker's per-site switch are refused, since they would write the private site into a profile.
 - Agents never see it: `tabs.list`, `page.read` and the rest keep working in the profiles behind it,
@@ -329,8 +331,13 @@ Every feature is also a set of [commands](COMMANDS.md).
 
 ## HTTPS first
 
-- An `http://` address or link is tried over HTTPS first, as Safari and Chrome do. If HTTPS fails,
-  the page loads over HTTP and that site stays on HTTP until Koru quits.
+- An `http://` address Koru loads (typed, from ⌘T, a restored tab, an agent's `tabs.open`) is tried
+  over HTTPS first, as Safari and Chrome do. If no secure connection can be made (nothing answers,
+  or nothing speaks TLS), the page loads over HTTP and that site stays on HTTP until Koru quits. An
+  HTTPS address that redirects back to HTTP counts the same. A certificate error is shown, never
+  silently downgraded. Private windows keep their own list and forget it when they close.
+- Links and redirects a page starts are left as the page sent them: Koru re-issuing them would make
+  them the browser's own requests, with SameSite=Strict cookies.
 - Local names and addresses (localhost, `.local`, `192.168…`, single-word names) and ports other
   than 80 load as they are. Going back and forward doesn't upgrade.
 - On by default: Settings › General or `settings.httpsUpgrade`.

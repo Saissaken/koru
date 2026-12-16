@@ -80,6 +80,8 @@ public final class BrowserModel {
     @ObservationIgnored let downloadManager: DownloadManager
     @ObservationIgnored let downloadsStore: JSONFileStore<DownloadList>
     @ObservationIgnored var savedDownloadsKey: [String] = []
+    /// Downloads started in a private window: listed until Koru quits, never written to Downloads.json.
+    @ObservationIgnored var privateDownloads: Set<Download.ID> = []
 
     @ObservationIgnored private var sessions: [Profile.ID: ProfileSession] = [:]
     /// The private session the window shows instead of the active profile, while browsing privately.

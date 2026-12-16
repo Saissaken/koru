@@ -26,6 +26,7 @@ struct SidebarView: View {
                             isSelected: tab.id == model.tabs.selectedID,
                             isFavorite: model.isFavorite(tab.id),
                             isAgentTab: model.agent.tabs.contains(tab.id),
+                            isPrivate: model.isPrivate,
                             select: { model.select(tab.id) },
                             close: { model.close(tab.id) },
                             toggleFavorite: {

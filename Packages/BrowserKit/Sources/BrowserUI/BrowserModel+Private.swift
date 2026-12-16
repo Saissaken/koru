@@ -1,5 +1,6 @@
 import BrowserCore
 import Foundation
+import WebEngine
 import WebKit
 
 /// Private browsing (⌘⇧N): the window shows a session that is never written to disk instead of
@@ -17,6 +18,7 @@ extension BrowserModel {
             let session = ProfileSession(profileID: UUID(), directory: FileManager.default.temporaryDirectory, isEphemeral: true)
             let enabled = enabledFeatures
             Task { await session.install(enabled) }
+            watchDownloads(of: session)
             privateSession = session
         }
         openCommandBar(.newTab)
@@ -30,6 +32,7 @@ extension BrowserModel {
         session.discardAllPages()
         // The store is in memory and goes away with its last page; clear it anyway, in case WebKit keeps it a while.
         session.dataStore.removeData(ofTypes: WKWebsiteDataStore.allWebsiteDataTypes(), modifiedSince: .distantPast) {}
+        WebEngine.forgetPrivateHTTPFallbacks()
         privateSession = nil
         if tabs.isEmpty { openCommandBar(.newTab) }
         return true
