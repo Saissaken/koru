@@ -115,12 +115,8 @@ extension BrowserModel {
             let id = try tabID(invocation.string("id"))
             moveTab(id, to: try index(invocation, count: tabs.tabs.count))
             return try .json(tabInfos(of: session))
-        case .tabsCopyLink:
-            guard let url = tabs.selected?.url else { throw CommandError.unavailable("No page is open.") }
-            NSPasteboard.general.clearContents()
-            NSPasteboard.general.setString(url.absoluteString, forType: .string)
-            if !source.isAgent { showToast(String(localized: "Link Copied"), symbol: "link") }
-            return CommandResult(url.absoluteString)
+        case .tabsCopyLink, .tabsDuplicate, .tabsCloseOthers, .tabsCloseBelow, .favoritesToggle:
+            return try runTabMenu(invocation, from: source)
         // Page
         case .pageReload: try requirePage().reload()
         case .pageBack: try requirePage().goBack()
@@ -138,9 +134,6 @@ extension BrowserModel {
             return try await runMedia(invocation)
         // Favorites
         case .favoritesRemove: return try removeFavorite(invocation)
-        case .favoritesToggle:
-            _ = try requireSelected()
-            toggleFavoriteForSelectedTab()
         case .favoritesList:
             return try .json(favorites)
         case .favoritesOpen:

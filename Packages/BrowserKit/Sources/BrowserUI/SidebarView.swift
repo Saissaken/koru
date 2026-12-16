@@ -104,14 +104,10 @@ struct SidebarView: View {
                     closeKeys: closeKeys,
                     select: { run(.tabsSelect, ["id": .string(tab.id.uuidString)]) },
                     close: { run(.tabsClose, ["id": .string(tab.id.uuidString)]) },
-                    toggleFavorite: {
-                        if let favorite = model.favorites.first(where: { $0.matches(tab.url) }) {
-                            run(.favoritesRemove, ["id": .string(favorite.id.uuidString)])
-                        } else {
-                            // favorites.toggle works on the current tab only; this is any row's tab.
-                            model.addFavorite(tab.id)
-                        }
-                    }
+                    toggleFavorite: { run(.favoritesToggle, ["id": .string(tab.id.uuidString)]) },
+                    command: { run($0, ["id": .string(tab.id.uuidString)]) },
+                    hasOtherTabs: listed.count > 1,
+                    hasTabsBelow: index < listed.count - 1
                 )
                 .id(tab.id)
                 // Over the favorites, the row fades: the tile under the pointer is the tab now.
