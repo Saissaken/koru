@@ -80,6 +80,10 @@ Every feature is also a set of [commands](COMMANDS.md).
 - ⌘W closes, ⌘⇧T reopens, ⌃Tab and ⌘1–⌘9 switch.
 - Each tab keeps its back and forward history across restarts, naps and ⌘⇧T, in the
   profile's `TabHistory.json` (WebKit's own saved state, at most 512 KB a tab).
+- A tab that isn't on screen can't interrupt you: its `alert()` or `confirm()` waits, with a dot
+  on the tab (or its favorite tile), and shows when you go back to it. The page waits too, as it
+  would for any dialog, and stays awake. Closing the tab drops the dialog (`confirm()` gets
+  Cancel).
 
 ## Split view
 

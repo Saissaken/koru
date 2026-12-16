@@ -23,6 +23,9 @@ struct TabRow: View {
                 // Sleeping tabs (no live page) are a little quieter.
                 .opacity(state == nil && !isSelected ? 0.65 : 1)
             Spacer(minLength: 0)
+            if state?.hasWaitingDialog == true && !hovering {
+                WaitingDialogDot()
+            }
             if isAgentTab && !hovering {
                 Image(systemName: "sparkles")
                     .font(.system(size: 10))
@@ -74,5 +77,17 @@ struct TabRow: View {
         } else {
             FaviconView(url: tab.url, size: 16)
         }
+    }
+}
+
+/// The page of a tab off screen has a message for you. It shows when you open the tab.
+struct WaitingDialogDot: View {
+    var body: some View {
+        Circle()
+            .fill(Color.accentColor)
+            .frame(width: 7, height: 7)
+            .help("This page has a message for you")
+            .accessibilityLabel("Has a message")
+            .transition(.scale.combined(with: .opacity))
     }
 }

@@ -366,6 +366,7 @@ public final class ProfileSession {
     private func discardPage(_ id: Tab.ID) {
         if let page = pages.removeValue(forKey: id) {
             if let saved = page.sessionState { tabHistories[id] = saved }
+            page.dismissWaitingDialogs()
             page.stopLoading()
             page.webView.removeFromSuperview()
         }

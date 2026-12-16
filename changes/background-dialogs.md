@@ -1,0 +1,1 @@
+- Improved: A tab in the background no longer pops up its alerts over what you're doing. A dot marks it, and the message shows when you go back to it.

@@ -28,6 +28,7 @@ enum SmokeTest {
                 try await checkPageTools(model: model)
                 try await checkSiteSecurity(model: model)
                 try await checkWebCompatibility(model: model)
+                try await checkBackgroundDialogs(model: model)
                 say("SMOKE OK")
                 exit(0)
             } catch {
@@ -398,7 +399,7 @@ enum SmokeTest {
     }
 
     /// Runs JavaScript and describes the result, for checks and failure messages.
-    private static func evaluate(_ source: String, in webView: WKWebView, world: WKContentWorld) async -> String {
+    static func evaluate(_ source: String, in webView: WKWebView, world: WKContentWorld) async -> String {
         await withCheckedContinuation { (continuation: CheckedContinuation<String, Never>) in
             webView.evaluateJavaScript(source, in: nil, in: world) { result in
                 switch result {
@@ -1032,13 +1033,13 @@ enum SmokeTest {
         model.close(id)
     }
 
-    private static func expect(_ condition: Bool, _ what: String) throws {
+    static func expect(_ condition: Bool, _ what: String) throws {
 
         say(condition ? "  ✓ \(what)" : "  ✗ \(what)")
         if !condition { throw Failure(description: what) }
     }
 
-    private static func waitUntil(_ what: String, timeout: Duration = .seconds(30), _ condition: () -> Bool) async throws {
+    static func waitUntil(_ what: String, timeout: Duration = .seconds(30), _ condition: () -> Bool) async throws {
         let deadline = ContinuousClock.now + timeout
         while !condition() {
             if ContinuousClock.now > deadline { try expect(false, what) }

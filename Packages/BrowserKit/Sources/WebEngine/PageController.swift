@@ -25,6 +25,9 @@ public struct PageState: Equatable, Sendable {
     }
     /// Set while Koru shows its own error page instead of the page: `PageFailure.identifier`.
     public var failure: String?
+    /// The page opened an `alert()` or `confirm()` while its tab was off screen. It waits, with a
+    /// dot on the tab, until you go back to the tab.
+    public var hasWaitingDialog = false
 }
 
 /// Owns one WKWebView: one tab. Knows nothing about tabs or windows.
@@ -61,13 +64,17 @@ public final class PageController: NSObject {
     private var errorNavigation: WKNavigation?
     private var mainFrameStatus: Int?
     private var crashes = CrashPolicy()
+    /// Dialogs held until the page is on screen. Each is told whether it may still show.
+    private var waitingDialogs: [CheckedContinuation<Bool, Never>] = []
     /// The page's frames that agents' tools can reach, numbered from 1 as they appear (0 is the page itself).
     var agentFrames: [AgentFrame] = []
     var nextAgentFrame = 1
 
     public init(configuration: WKWebViewConfiguration) {
-        webView = WKWebView(frame: .zero, configuration: configuration)
+        let view = PageWebView(frame: .zero, configuration: configuration)
+        webView = view
         super.init()
+        view.onWindowChange = { [weak self] in self?.showWaitingDialogs() }
         webView.navigationDelegate = self
         webView.uiDelegate = self
         webView.allowsBackForwardNavigationGestures = true
@@ -416,7 +423,8 @@ public final class PageController: NSObject {
             hasOnlySecureContent: webView.hasOnlySecureContent,
             certificateProblem: certificateFailure?.problem,
             certificateProblemURL: certificateFailure?.url,
-            failure: failure?.kind.identifier
+            failure: failure?.kind.identifier,
+            hasWaitingDialog: !waitingDialogs.isEmpty
         )
         guard next != state else { return }
         state = next
@@ -425,6 +433,7 @@ public final class PageController: NSObject {
 
     /// Whether the page is doing something you'd notice if it went to sleep.
     public func isBusy() async -> Bool {
+        if !waitingDialogs.isEmpty { return true }
         if webView.cameraCaptureState == .active || webView.microphoneCaptureState == .active { return true }
         return await webView.requestMediaPlaybackState() == .playing
     }
@@ -598,6 +607,7 @@ extension PageController: WKUIDelegate {
     }
 
     public func webView(_ webView: WKWebView, runJavaScriptAlertPanelWithMessage message: String, initiatedByFrame frame: WKFrameInfo) async {
+        guard await waitUntilOnScreen() else { return }
         let alert = NSAlert()
         alert.messageText = frame.securityOrigin.host
         alert.informativeText = message
@@ -605,6 +615,7 @@ extension PageController: WKUIDelegate {
     }
 
     public func webView(_ webView: WKWebView, runJavaScriptConfirmPanelWithMessage message: String, initiatedByFrame frame: WKFrameInfo) async -> Bool {
+        guard await waitUntilOnScreen() else { return false }
         let alert = NSAlert()
         alert.messageText = frame.securityOrigin.host
         alert.informativeText = message
@@ -675,11 +686,51 @@ extension PageController: WKUIDelegate {
         return await onPermissionRequest(request)
     }
 
+    // MARK: Dialogs of tabs off screen
+
+    /// A page off screen doesn't get to interrupt you: its dialog waits until its tab is shown,
+    /// and the page waits with it, as it would for any dialog. False if the page went away first.
+    private func waitUntilOnScreen() async -> Bool {
+        guard webView.window == nil else { return true }
+        let shows = await withCheckedContinuation { continuation in
+            waitingDialogs.append(continuation)
+            refreshState()
+        }
+        return shows && webView.window != nil
+    }
+
+    private func showWaitingDialogs() {
+        guard webView.window != nil, !waitingDialogs.isEmpty else { return }
+        finishWaitingDialogs(showing: true)
+    }
+
+    /// Answers dialogs still waiting as if dismissed (`confirm()` gets false), for a page that closes or sleeps.
+    public func dismissWaitingDialogs() {
+        finishWaitingDialogs(showing: false)
+    }
+
+    private func finishWaitingDialogs(showing: Bool) {
+        let waiting = waitingDialogs
+        waitingDialogs = []
+        refreshState()
+        for dialog in waiting { dialog.resume(returning: showing) }
+    }
+
     private func present(_ alert: NSAlert, in webView: WKWebView) async -> NSApplication.ModalResponse {
         if let window = webView.window {
             return await alert.beginSheetModal(for: window)
         }
         return alert.runModal()
+    }
+}
+
+/// Tells its page when it goes on or off screen.
+private final class PageWebView: WKWebView {
+    var onWindowChange: (() -> Void)?
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        onWindowChange?()
     }
 }
 

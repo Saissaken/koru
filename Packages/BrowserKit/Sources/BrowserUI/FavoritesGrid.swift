@@ -15,6 +15,7 @@ struct FavoritesGrid: View {
                     FavoriteTile(
                         favorite: favorite,
                         isCurrent: model.isShowing(favorite),
+                        hasWaitingDialog: favorite.tabID.flatMap(model.state(of:))?.hasWaitingDialog == true,
                         open: { model.openFavorite(favorite) },
                         remove: { model.removeFavorite(favorite.id) }
                     )
@@ -31,6 +32,7 @@ struct FavoritesGrid: View {
 private struct FavoriteTile: View {
     let favorite: Favorite
     let isCurrent: Bool
+    let hasWaitingDialog: Bool
     let open: () -> Void
     let remove: () -> Void
     @State private var hovering = false
@@ -46,6 +48,9 @@ private struct FavoriteTile: View {
                 tint: isCurrent ? .accentColor.opacity(0.35) : nil,
                 fallback: isCurrent ? AnyShapeStyle(.background.opacity(0.85)) : AnyShapeStyle(.primary.opacity(hovering ? 0.1 : 0.06))
             )
+            .overlay(alignment: .topTrailing) {
+                if hasWaitingDialog { WaitingDialogDot().padding(5) }
+            }
             .contentShape(Rectangle())
             .onTapGesture(perform: open)
             .help(favorite.title)
@@ -55,6 +60,7 @@ private struct FavoriteTile: View {
             }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(favorite.title)
+            .accessibilityValue(hasWaitingDialog ? Text("Has a message") : Text(verbatim: ""))
             .accessibilityAddTraits(isCurrent ? [.isButton, .isSelected] : .isButton)
             .accessibilityAction(.default, open)
     }
