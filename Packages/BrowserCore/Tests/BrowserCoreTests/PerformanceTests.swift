@@ -1,0 +1,69 @@
+import Foundation
+import Testing
+@testable import BrowserCore
+
+@Suite struct PerformanceTests {
+    func report(_ metrics: (String, Double, PerformanceUnit)...) -> PerformanceReport {
+        PerformanceReport(suite: "test", metrics: metrics.map { PerformanceMetric(name: $0.0, unit: $0.2, values: [$0.1]) })
+    }
+
+    @Test func statisticsFromSamples() {
+        let metric = PerformanceMetric(name: "m", values: [5, 1, 4, 2, 3])
+        #expect(metric.median == 3)
+        #expect(metric.min == 1)
+        #expect(abs(metric.p95 - 4.8) < 0.0001)
+        #expect(metric.samples == 5)
+        #expect(PerformanceMetric(name: "one", values: [7]).p95 == 7)
+        #expect(PerformanceMetric(name: "even", values: [1, 2, 3, 4]).median == 2.5)
+    }
+
+    @Test func slowerThanToleranceFails() {
+        let baseline = PerformanceBaseline(metrics: ["a": .init(median: 10), "b": .init(median: 10, tolerance: 3)])
+        let comparison = PerformanceComparison(report: report(("a", 16, .milliseconds), ("b", 25, .milliseconds)), baseline: baseline)
+        #expect(comparison.rows.map(\.status) == [.regressed, .ok])
+        #expect(!comparison.passed)
+        #expect(comparison.regressions.map(\.metric.name) == ["a"])
+    }
+
+    @Test func noiseBelowTheFloorNeverFails() {
+        // 3x slower, but only 0.2 ms: timer noise, not a regression.
+        let baseline = PerformanceBaseline(metrics: ["tiny": .init(median: 0.1), "mem": .init(median: 100, unit: .megabytes)])
+        let comparison = PerformanceComparison(report: report(("tiny", 0.3, .milliseconds), ("mem", 106, .megabytes)), baseline: baseline, tolerance: 1.05)
+        #expect(comparison.passed)
+    }
+
+    @Test func fasterIsReportedAndNewOrMissingFlowsDontFail() {
+        let baseline = PerformanceBaseline(metrics: ["fast": .init(median: 100), "gone": .init(median: 1)])
+        let comparison = PerformanceComparison(report: report(("fast", 20, .milliseconds), ("fresh", 5, .milliseconds)), baseline: baseline)
+        #expect(comparison.rows.map(\.status) == [.improved, .new])
+        #expect(comparison.missing == ["gone"])
+        #expect(comparison.passed)
+        let table = comparison.markdown(title: "Core")
+        #expect(table.contains("| `fast` | 20.0 ms |"))
+        #expect(table.contains("update baseline"))
+        #expect(table.contains("`gone`"))
+    }
+
+    @Test func unitMismatchCountsAsNew() {
+        let baseline = PerformanceBaseline(metrics: ["x": .init(median: 1, unit: .megabytes)])
+        #expect(PerformanceComparison(report: report(("x", 50, .milliseconds)), baseline: baseline).rows.first?.status == .new)
+    }
+
+    @Test func baselineRoundTripsAndKeepsTolerances() throws {
+        let previous = PerformanceBaseline(metrics: ["a": .init(median: 1, tolerance: 2.5)])
+        let next = report(("a", 4, .milliseconds), ("b", 2, .megabytes)).baseline(keeping: previous)
+        #expect(next.metrics["a"] == PerformanceBaseline.Budget(median: 4, tolerance: 2.5))
+        #expect(next.metrics["b"] == PerformanceBaseline.Budget(median: 2, unit: .megabytes))
+        #expect(try PerformanceBaseline.decode(next.encoded()) == next)
+        let decoded = try JSONDecoder().decode(PerformanceReport.self, from: report(("a", 1, .milliseconds)).encoded())
+        #expect(decoded.metrics.first?.name == "a")
+    }
+
+    @Test func stopwatchTimesEveryIteration() {
+        var calls = 0
+        let values = Stopwatch.milliseconds(iterations: 4, warmup: 1) { calls += 1 }
+        #expect(values.count == 4 && calls == 5)
+        #expect(values.allSatisfy { $0 >= 0 })
+        #expect(Duration.milliseconds(1500).milliseconds == 1500)
+    }
+}

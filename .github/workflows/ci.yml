@@ -25,6 +25,52 @@ jobs:
         working-directory: Packages/BrowserCore
         run: swift build --product koru && swift test --parallel
 
+  bench:
+    name: Core benchmarks (Linux)
+    runs-on: ubuntu-latest
+    container: swift:6.1
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build koru-bench (release)
+        working-directory: Packages/BrowserCore
+        run: swift build -c release --product koru-bench
+      - name: Run and compare with benchmarks/core-linux.json
+        working-directory: Packages/BrowserCore
+        run: |
+          BENCH=$(swift build -c release --show-bin-path)/koru-bench
+          "$BENCH" run --output "$GITHUB_WORKSPACE/core-report.json"
+          "$BENCH" compare "$GITHUB_WORKSPACE/core-report.json" "$GITHUB_WORKSPACE/benchmarks/core-linux.json" \
+            --summary "$GITHUB_WORKSPACE/core-summary.md"
+      - name: Summary
+        if: always()
+        run: cat core-summary.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: performance-core
+          path: core-report.json
+          if-no-files-found: ignore
+
+  lint:
+    name: Lint (SwiftLint)
+    runs-on: ubuntu-latest
+    container: ghcr.io/realm/swiftlint:latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Lint with the rules in .swiftlint.yml
+        run: swiftlint version && swiftlint lint --reporter github-actions-logging
+
+  duplication:
+    name: Duplicated code (jscpd)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fail above the limit in .jscpd.json
+        run: npx --yes jscpd@4.3.0 --config .jscpd.json Packages App
+
   changes:
     name: Detect Mac changes
     runs-on: ubuntu-latest
@@ -79,6 +125,22 @@ jobs:
       - name: Smoke test (runs the real app)
         timeout-minutes: 3
         run: build/Build/Products/Debug/Koru.app/Contents/MacOS/Koru -SmokeTest YES
+      - name: Benchmarks (runs the real app, compares with benchmarks/app-macos.json)
+        timeout-minutes: 5
+        run: |
+          build/Build/Products/Debug/Koru.app/Contents/MacOS/Koru -Benchmark YES \
+            -BenchmarkOutput "$PWD/app-report.json" \
+            -BenchmarkBaseline "$PWD/benchmarks/app-macos.json" \
+            -BenchmarkSummary "$PWD/app-summary.md"
+      - name: Benchmark summary
+        if: always()
+        run: cat app-summary.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: performance-app
+          path: app-report.json
+          if-no-files-found: ignore
       - name: Ad-hoc signing and launch (same steps as the release)
         run: |
           scripts/sign-adhoc.sh build/Build/Products/Debug/Koru.app
