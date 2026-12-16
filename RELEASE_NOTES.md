@@ -7,6 +7,11 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 143
+_2026-12-16_
+
+- Improved: When a site has no secure connection, Koru now asks before opening it over HTTP instead of switching silently.
+
 ## 142
 _2026-12-16_
 

@@ -1,1 +1,0 @@
-- Improved: When a site has no secure connection, Koru now asks before opening it over HTTP instead of switching silently.
