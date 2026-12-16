@@ -14,8 +14,6 @@ settings:
 packages:
   BrowserKit:
     path: Packages/BrowserKit
-  BrowserCore:
-    path: Packages/BrowserCore
 targets:
   Koru:
     type: application
@@ -96,8 +94,8 @@ targets:
     sources:
       - path: Packages/BrowserCore/Sources/koru
     dependencies:
-      - package: BrowserCore
-        product: BrowserCore
+      - package: BrowserKit
+        product: CommandLineSupport
     settings:
       base:
         PRODUCT_NAME: koru

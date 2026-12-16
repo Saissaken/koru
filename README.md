@@ -16,9 +16,11 @@ A fast, light, minimal browser for Mac. Native Swift on the WebKit that ships wi
 
 ```sh
 brew tap saissaken/koru https://github.com/Saissaken/koru
-brew install --cask koru          # stable
-brew install --cask koru@nightly  # every change on main
+brew install --cask koru
 ```
+
+Koru then updates itself. Pick **Stable** (tested releases) or **Nightly** (every change on main) in Settings › Updates, or with ⌘T "Update Channel".
+
 
 ## Build
 
