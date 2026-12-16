@@ -13,6 +13,10 @@ public enum UpdateChannel: String, Codable, Sendable, CaseIterable {
 public struct BrowserSettings: Codable, Sendable, Equatable {
     public var sidebarPosition: SidebarPosition = .leading
     public var isSidebarVisible: Bool = true
+    /// The sidebar's width in points; drag its edge to change it. Always within `sidebarWidths`.
+    public var sidebarWidth: Double = BrowserSettings.defaultSidebarWidth {
+        didSet { sidebarWidth = Self.clampedSidebarWidth(sidebarWidth) }
+    }
     public var searchEngine: SearchEngine = .google
     public var updateChannel: UpdateChannel = .stable
     /// Minutes before an unused tab goes to sleep. 0 means never.
@@ -38,6 +42,15 @@ public struct BrowserSettings: Codable, Sendable, Equatable {
     /// The welcome tour has been seen or skipped. A clean install starts without it.
     public var hasCompletedOnboarding: Bool = false
 
+    public static let defaultSidebarWidth = 240.0
+    public static let sidebarWidths = 200.0...420.0
+
+    /// A width the sidebar can take: inside `sidebarWidths`, in whole points.
+    public static func clampedSidebarWidth(_ width: Double) -> Double {
+        guard width.isFinite else { return defaultSidebarWidth }
+        return min(max(width, sidebarWidths.lowerBound), sidebarWidths.upperBound).rounded()
+    }
+
     public init() {}
 
     public init(from decoder: Decoder) throws {
@@ -45,6 +58,7 @@ public struct BrowserSettings: Codable, Sendable, Equatable {
         let d = BrowserSettings()
         sidebarPosition = (try? c.decodeIfPresent(SidebarPosition.self, forKey: .sidebarPosition)) ?? d.sidebarPosition
         isSidebarVisible = (try? c.decodeIfPresent(Bool.self, forKey: .isSidebarVisible)) ?? d.isSidebarVisible
+        sidebarWidth = Self.clampedSidebarWidth((try? c.decodeIfPresent(Double.self, forKey: .sidebarWidth)) ?? d.sidebarWidth)
         searchEngine = (try? c.decodeIfPresent(SearchEngine.self, forKey: .searchEngine)) ?? d.searchEngine
         updateChannel = (try? c.decodeIfPresent(UpdateChannel.self, forKey: .updateChannel)) ?? d.updateChannel
         hibernateAfterMinutes = (try? c.decodeIfPresent(Int.self, forKey: .hibernateAfterMinutes)) ?? d.hibernateAfterMinutes
