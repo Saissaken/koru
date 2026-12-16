@@ -134,6 +134,8 @@ extension BrowserModel {
             }
         case .profilesSetColor:
             ProfileColor.allCases.map { CommandChoice(.string($0.rawValue), title: String(localized: "Profile Color: \($0.displayName)")) }
+        case .settingsArchiveAfter:
+            ArchiveAfter.allCases.map { CommandChoice(.string($0.rawValue), title: $0.choiceTitle) }
         case .updatesChannel:
             UpdateChannel.allCases.map { CommandChoice(.string($0.rawValue), title: $0 == .nightly ? String(localized: "Nightly Builds") : String(localized: "Stable Releases")) }
         case .sitesSetProfile, .permissionsSet, .agentsProfile, .downloadsStart, .downloadsOpen, .downloadsReveal, .downloadsCancel:

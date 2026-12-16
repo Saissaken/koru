@@ -263,6 +263,19 @@ private struct SettingsPaneView: View {
             } footer: {
                 Footer("A sleeping tab frees its memory and reloads when you open it. Tabs playing sound or using the camera stay awake.")
             }
+            Section {
+                Picker("Archive unused tabs", selection: Binding(
+                    get: { model.settings.archiveAfter },
+                    set: { model.perform(CommandInvocation(.settingsArchiveAfter, ["after": .string($0.rawValue)])) }
+                )) {
+                    Text("Never").tag(ArchiveAfter.never)
+                    Text("After 12 hours").tag(ArchiveAfter.twelveHours)
+                    Text("After a day").tag(ArchiveAfter.day)
+                    Text("After a week").tag(ArchiveAfter.week)
+                }
+            } footer: {
+                Footer("An archived tab closes and waits at the bottom of the sidebar for 30 days. ⌘T still finds it. Favorites and tabs playing sound are never archived.")
+            }
         case .features:
             Section {
                 if model.features.isEmpty {
