@@ -5,6 +5,7 @@ import Extensions
 import FeatureKit
 import Reader
 import PageAssistant
+import WebRTCProtection
 
 /// Every optional feature in the app. Remove a line (and its target) to drop a feature.
 @MainActor
@@ -15,4 +16,5 @@ let features: [any BrowserFeature] = [
     ReaderFeature(),
     CookieBannersFeature(),
     PageAssistantFeature(),
+    WebRTCProtectionFeature(),
 ]

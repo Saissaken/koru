@@ -27,7 +27,7 @@ contact the Chrome Web Store). Their parts are reviewed below as "arrives with #
 | PA-09 | Low | Tracking prevention (ITP) is on only because Info.plist lacks `NSCrossWebsiteTrackingUsageDescription`; on macOS adding that key turns it off for the whole app. Nothing checked it. | Fixed in this PR (privacy check fails on it) |
 | PA-10 | Low | Nothing checks at runtime that tracking prevention and third-party cookie blocking are really on. | Backlog: smoke test reads `_resourceLoadStatisticsEnabled` |
 | PA-11 | Low | Default search engine is Google. Brave, DuckDuckGo and Firefox's private mode default to a private engine. | Proposal P-2 |
-| PA-12 | Low | WebRTC follows WebKit: no local IP until a site gets camera or microphone, but the public IP is visible to any page through STUN, as in every browser. No option to turn WebRTC off or force relay. | Proposal P-3 |
+| PA-12 | Low | WebRTC follows WebKit: no local IP until a site gets camera or microphone, but the public IP is visible to any page through STUN, as in every browser. Since WebRTC IP protection, every connection is relay-only unless you allow the site. | Fixed: WebRTC IP protection |
 | PA-13 | Low | DNS goes through the system resolver. Koru has no DNS-over-HTTPS of its own; WebKit has no API for it. | Documented; proposal P-4 |
 | PA-14 | Info | Update checks go to `raw.githubusercontent.com` every hour with the app's version in the user agent. GitHub sees your IP and Koru version 24 times a day. No system profile is sent (`SUEnableSystemProfiling` is unset). | Documented |
 | PA-15 | Info | Profile data (history, tabs, permissions, downloads list) is plain JSON inside the app's sandbox container. It relies on FileVault, like Safari's own files. | Documented |
@@ -72,7 +72,7 @@ the system, the same for every app.
 | Fingerprinting | WebKit defaults only | Koru presents itself as this Mac's Safari, so it blends with Safari users. No canvas or audio noise yet (PA-05) | Advanced protection | Randomization |
 | Bounce tracking | WebKit's tracking prevention | Classifies and deletes bounce trackers' data | Same | Debouncing |
 | HTTPS | Known sites upgraded; HTTPS first with #36 | `upgradeKnownHostsToHTTPS` default, then #36 | HTTPS first | HTTPS by default |
-| WebRTC local IP | Hidden until camera or microphone are allowed | WebKit ICE candidate filtering | Same | Option to restrict |
+| WebRTC local IP | Hidden until camera or microphone are allowed | WebKit ICE candidate filtering; connections relay-only (WebRTC IP protection) | Same | Option to restrict |
 | DNS | System resolver | No API in WebKit | System | DoH option |
 
 ## 4. What stays on disk, and where
@@ -129,7 +129,7 @@ data store when the proxy changes. A system VPN, which tunnels everything, is th
 2. A cross-site cookie test page (for example `https://www.cookiestatus.com`) shows third-party cookies blocked.
 3. A link with `?utm_source=x&fbclid=y` lands without them.
 4. On macOS 27, `navigator.globalPrivacyControl` is `true` and a header echo shows `Sec-GPC: 1`.
-5. `https://browserleaks.com/webrtc` shows no local address before camera access.
+5. `https://browserleaks.com/webrtc` shows no local and no public address, also after camera access.
 6. Little Snitch or `nettop` over a day of idle use shows only the hosts in section 2.
 
 ## 7. How this audit is kept current

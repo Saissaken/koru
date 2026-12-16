@@ -8,11 +8,7 @@ import Foundation
 public enum CookieBannerScript {
     /// `var koruCookieBanners = {"skippedSites":[...]};`. The script does nothing on those sites and their subdomains.
     public static func settings(skipping sites: AdBlockSites) -> String {
-        struct Settings: Encodable { var skippedSites: [String] }
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
-        let json = (try? encoder.encode(Settings(skippedSites: sites.allowed))).map { String(decoding: $0, as: UTF8.self) } ?? #"{"skippedSites":[]}"#
-        return "var koruCookieBanners = \(json);\n"
+        sites.scriptVariable("koruCookieBanners", key: "skippedSites")
     }
 }
 

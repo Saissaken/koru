@@ -145,7 +145,7 @@ together.
    - Recently closed tabs as a list in ⌘T, not only ⌘⇧T (`tabs.recentlyClosed`). Done.
    - Rename a tab (`tabs.rename`). Done.
    - Block autoplay with sound, with an exception per site (`site.autoplay`).
-   - WebRTC IP protection, so a VPN doesn't leak your address; "Allow for This Site".
+   - WebRTC IP protection, so a VPN doesn't leak your address; "Allow for This Site" (`webRTC.allowForSite`). Done.
    - No "Visit Anyway" on certificate errors for sites on the HSTS preload list. Done.
    - Help › Send Feedback: bugs to GitHub Issues, ideas to Discussions (`app.feedback`). Done.
 2. **Archive.** Tabs unused for 12 hours, a day or a week (Settings) close by themselves and go

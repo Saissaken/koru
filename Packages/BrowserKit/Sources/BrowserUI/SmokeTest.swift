@@ -160,6 +160,7 @@ enum SmokeTest {
         try await checkExtensions(model: model)
         try await checkDownloads(model: model)
         try await checkCookieBanners(model: model)
+        try await checkWebRTCProtection(model: model)
         try await checkCommands(model: model)
         try await checkShortcuts(model: model)
         try await checkPermissions(model: model)

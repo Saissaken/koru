@@ -55,6 +55,8 @@ targets:
         product: CookieBanners
       - package: BrowserKit
         product: PageAssistant
+      - package: BrowserKit
+        product: WebRTCProtection
       # The command line and MCP bridge, at Koru.app/Contents/Helpers/koru.
       - target: KoruCLI
         embed: true
