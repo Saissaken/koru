@@ -5,7 +5,7 @@ import Testing
 @Suite struct AddressInputTests {
     @Test(arguments: [
         ("apple.com", "https://apple.com"),
-        ("github.com/Saissaken/mac-browser", "https://github.com/Saissaken/mac-browser"),
+        ("github.com/Saissaken/koru", "https://github.com/Saissaken/koru"),
         ("https://example.com/a?b=c", "https://example.com/a?b=c"),
         ("HTTP://Example.com", "HTTP://Example.com"),
         ("localhost:3000", "http://localhost:3000"),
