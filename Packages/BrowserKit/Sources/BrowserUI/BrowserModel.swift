@@ -105,6 +105,10 @@ public final class BrowserModel {
     /// An import is running; the card shows progress.
     public internal(set) var isImporting = false
 
+    /// Crash and hang reports kept on this Mac, newest first, for Settings › Privacy.
+    /// `CrashReporter` keeps it current.
+    public internal(set) var crashReports: [CrashReport] = []
+
     /// Every download, newest first, for the panel and `downloads.list`.
     public internal(set) var downloads = DownloadList()
     /// The downloads panel is on screen.

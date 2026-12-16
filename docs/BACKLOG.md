@@ -133,8 +133,6 @@ together.
 - **Gaps before 1.0**, from [FEATURE_GAPS.md](FEATURE_GAPS.md): certificate error "visit anyway", crash banner polish. Checklist: [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md).
 - **Developer tools, the rest:** responsive design mode (page at iPhone and iPad sizes,
   `dev.responsive`), disable caches while the inspector is open, network log for agents.
-- **Crash reports in Settings › Privacy.** The list and Share button for what ⌘T already does
-  (`diagnostics.*`, [SECURITY.md](../SECURITY.md#crash-reports)).
 - **Check the built app's entitlements in CI** against `security/entitlements.txt`
   ([SECURITY.md](../SECURITY.md#sandbox-and-hardened-runtime)).
 - **Site permissions, the rest:** screen sharing, pop-ups and autoplay per site, in the same

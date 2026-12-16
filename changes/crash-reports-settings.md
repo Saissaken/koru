@@ -1,0 +1,1 @@
+- New: Settings › Privacy lists your crash reports, with Share and Delete All.

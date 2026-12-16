@@ -351,7 +351,7 @@ extension CommandCatalog {
               symbol: "list.bullet.indent", showsInCommandBar: false),
         // Settings
         .init(.settingsOpen, title: "Settings", summary: "Opens Settings, optionally at one pane.", keywords: ["preferences", "options"],
-              arguments: [.init("pane", required: false, summary: "general, appearance, shortcuts, profiles, websites, performance, features, extensions, agents or updates.")],
+              arguments: [.init("pane", required: false, summary: "general, appearance, shortcuts, profiles, websites, privacy, performance, features, extensions, agents or updates.")],
               symbol: "gearshape", availableToAgents: false),
         .init(.settingsSearchEngine, title: "Search With", summary: "Chooses the search engine.", keywords: ["search engine", "google", "duckduckgo"],
               arguments: [.init("engine", summary: "google or duckduckgo.")], symbol: "magnifyingglass", availableToAgents: false),
