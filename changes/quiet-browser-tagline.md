@@ -1,1 +1,0 @@
-- Improved: The welcome screen says what Koru is: a quiet browser for Mac.

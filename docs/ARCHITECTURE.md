@@ -78,6 +78,8 @@ public protocol BrowserFeature: AnyObject {
 | `events` | observe `tabOpened`, `tabClosed`, `navigationFinished`, `profileChanged`, ... |
 | `sidebar.sections` | add a section to the sidebar |
 | `storage` | the feature's own data, in a folder per feature and profile |
+| `pageContent(for:tabID:)` | a tab's main text, selection and language (the agent's tab for agents) |
+| `present(_:)`, `dismiss(_:)` | a `FeatureCard` over the page: the feature fills it in, BrowserUI draws and animates it |
 
 Today the protocol has `install(in:)` for scripts and content rules, `attach(to:)` for a small
 `FeatureHost` (current address, reload, reinstall, a storage folder, running a script in the current
@@ -102,6 +104,7 @@ Features are registered in a single file, `App/Features.swift`. Removing a featu
 | Reader mode | `commands` + `page.userScripts` (Readability) |
 | Per-site controls | `commands` + `storage` + `page.navigationPolicy` |
 | Mini player, Now Playing | `events` + `sidebar.sections` |
+| On-device AI (built: `PageAssistant`) | `pageContent` + `present`; Apple's Foundation Models, weakly linked, behind `#available(macOS 26, *)`; `OnDeviceModel` in FeatureKit says whether it can run |
 
 If a new feature fits no extension point, first add a small, generic point to `FeatureKit`, then the feature.
 
@@ -134,6 +137,7 @@ If a new feature fits no extension point, first add a small, generic point to `F
 - Web content already runs in WebKit's separate, sandboxed processes. Engine fixes ship with macOS.
 - Each feature's scripts run in their own `WKContentWorld`, isolated from the page.
 - The MCP server is off until an app is connected, listens on 127.0.0.1 only and needs a per-app token. Agents work in background tabs, in the active profile or in a profile of their own (Settings › Agents), and can be stopped at any time. They can't read passwords. Details in [COMMANDS.md](COMMANDS.md#security).
+- On-device AI uses Apple's local model only: page text never leaves the Mac for it.
 - Nothing leaves the Mac except the pages you open, search suggestions (can be turned off), update checks, filter lists when enabled, and ChatGPT's tunnel while it's connected ([COMMANDS.md](COMMANDS.md#chatgpt)).
 
 ## Known risks

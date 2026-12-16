@@ -12,7 +12,9 @@ extension BrowserModel {
     /// The command bar's results with the "Ask Koru" row, when the text reads like a request.
     func addingAsk(to suggestions: [CommandSuggestion], for text: String) -> [CommandSuggestion] {
         // Cheap checks first: this runs on every key.
-        guard canAsk, CommandIntent.placement(for: text) != nil else { return suggestions }
+        guard canAsk, let placement = CommandIntent.placement(for: text) else { return suggestions }
+        // A question is for the page ("Ask About This Page"), unless it starts like an order.
+        if placement != .top, AssistantQuestion.looksLikeQuestion(text) { return suggestions }
         return CommandIntent.insertingAsk(text, into: suggestions, commandTitles: commands.descriptors.map(\.title))
     }
 

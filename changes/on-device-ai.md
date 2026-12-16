@@ -1,0 +1,2 @@
+- New: Summarize, translate and ask about any page with Apple Intelligence, on your Mac. Nothing is sent anywhere. Try ⌘T › Summarize Page.
+- New: Type a question in ⌘T, like "what does it cost?", to ask the page.

@@ -77,6 +77,8 @@ public final class BrowserModel {
     /// A short confirmation over the page, like "Link Copied". Nil when none is showing.
     public internal(set) var toast: Toast?
     @ObservationIgnored var toastTask: Task<Void, Never>?
+    /// A feature's card over the page, like an on-device AI answer. Nil when none is showing.
+    public internal(set) var featureCard: FeatureCard?
     /// What the toast's Undo button puts back. Nil when the toast has no Undo.
     @ObservationIgnored var toastUndo: UndoOnce?
     /// Keyboard shortcuts: Koru's defaults with the user's changes.
@@ -445,6 +447,8 @@ public final class BrowserModel {
     /// Closes a tab. A person's close can be undone with ⌘Z (Edit › Undo Close Tab), like Safari;
     /// typing in a page after it comes first, as the undo stack is the window's.
     public func close(_ id: Tab.ID, undoable: Bool = true) {
+        // A card about this tab has nothing left to show: stop its work too.
+        if let card = featureCard, card.tabID == id { card.onClose?() }
         guard session.close(id), undoable, let undoManager else { return }
         undoManager.registerUndo(withTarget: session) { target in
             MainActor.assumeIsolated { target.reopenClosedTab(id) }
@@ -537,11 +541,16 @@ public final class BrowserModel {
             return CommandBarSearch.suggestions(for: text, tabs: tabList.tabs, excluding: tabList.selectedID)
         }
         // Without the bar open (agents, the smoke test) there's no typing to reuse the folded text for.
-        guard commandBar != nil else {
-            return CommandBarSearch.suggestions(for: text, tabs: tabList.tabs, excluding: tabList.selectedID, commands: commandEntries,
-                                                history: session.history)
+        var results = commandBar == nil
+            ? CommandBarSearch.suggestions(for: text, tabs: tabList.tabs, excluding: tabList.selectedID, commands: commandEntries,
+                                           history: session.history)
+            : CommandBarSearch.suggestions(for: text, in: currentCommandBarIndex())
+        // Typed a question: offer to ask the page, right after the best match.
+        if AssistantQuestion.looksLikeQuestion(text), commandEntries.contains(where: { $0.invocation.id == .aiAsk }),
+           let ask = AssistantQuestion.suggestion(for: text, in: commands) {
+            results.insert(.command(ask), at: min(1, results.count))
         }
-        return CommandBarSearch.suggestions(for: text, in: currentCommandBarIndex())
+        return results
     }
 
     /// Folds tab, history and command text once per open of the bar. Tabs or history that change
@@ -582,7 +591,7 @@ public final class BrowserModel {
         case .search(let query):
             if let url = settings.searchEngine.url(for: query) { session.open(url, inNewTab: newTab) }
         case .command(let entry):
-            perform(entry.invocation)
+            perform(entry.invocation, showsResult: true)
         case .ask:
             break
         }
