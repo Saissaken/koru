@@ -231,6 +231,16 @@
         }
       }
     },
+    "%@ at %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ at %2$@."
+          }
+        }
+      }
+    },
     "%@ blocked" : {
       "localizations" : {
         "de" : {
@@ -17776,6 +17786,15 @@
         }
       }
     },
+    "Mute Tab" : {
+
+    },
+    "Mute or Unmute Tab" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Muted" : {
+
+    },
     "Name" : {
       "localizations" : {
         "de" : {
@@ -20832,6 +20851,9 @@
     },
     "Play or Pause Media" : {
       "comment" : "A command's name in menus and the command bar."
+    },
+    "Playing sound" : {
+
     },
     "Playing." : {
 
@@ -29520,6 +29542,12 @@
         }
       }
     },
+    "Tab muted." : {
+
+    },
+    "Tab unmuted." : {
+
+    },
     "Tabs" : {
       "localizations" : {
         "de" : {
@@ -32531,6 +32559,9 @@
         }
       }
     },
+    "Unmute Tab" : {
+
+    },
     "Update" : {
 
     },
@@ -35310,6 +35341,19 @@
         }
       }
     },
+    "Zoom %@ to %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Zoom %1$@ to %2$@"
+          }
+        }
+      }
+    },
+    "Zoom %@." : {
+
+    },
     "Zoom In" : {
       "comment" : "A command's name in menus and the command bar.",
       "localizations" : {
@@ -35451,6 +35495,9 @@
           }
         }
       }
+    },
+    "Zoom for This Site" : {
+      "comment" : "A command's name in menus and the command bar."
     },
     "and %lld more" : {
 
