@@ -53,6 +53,9 @@ public struct CommandDescriptor: Hashable, Codable, Sendable, Identifiable {
     /// Offered to agents over MCP. Off for commands that would take over the user's screen or
     /// change who controls the browser, like switching profile or resuming a paused agent.
     public var availableToAgents: Bool
+    /// Undoing it is hard or impossible, like closing tabs or clearing history. When a person
+    /// asks for it in their own words in ⌘T, Koru shows what will happen and waits for Return.
+    public var isDestructive: Bool
 
     public init(
         _ id: CommandID,
@@ -62,7 +65,8 @@ public struct CommandDescriptor: Hashable, Codable, Sendable, Identifiable {
         arguments: [CommandArgument] = [],
         symbol: String = "command",
         showsInCommandBar: Bool = true,
-        availableToAgents: Bool = true
+        availableToAgents: Bool = true,
+        isDestructive: Bool = false
     ) {
         self.id = id
         self.title = title
@@ -72,6 +76,25 @@ public struct CommandDescriptor: Hashable, Codable, Sendable, Identifiable {
         self.symbol = symbol
         self.showsInCommandBar = showsInCommandBar
         self.availableToAgents = availableToAgents
+        self.isDestructive = isDestructive
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case id, title, summary, keywords, arguments, symbol, showsInCommandBar, availableToAgents, isDestructive
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(CommandID.self, forKey: .id)
+        title = try c.decode(String.self, forKey: .title)
+        summary = try c.decode(String.self, forKey: .summary)
+        keywords = try c.decodeIfPresent([String].self, forKey: .keywords) ?? []
+        arguments = try c.decodeIfPresent([CommandArgument].self, forKey: .arguments) ?? []
+        symbol = try c.decodeIfPresent(String.self, forKey: .symbol) ?? "command"
+        showsInCommandBar = try c.decodeIfPresent(Bool.self, forKey: .showsInCommandBar) ?? true
+        availableToAgents = try c.decodeIfPresent(Bool.self, forKey: .availableToAgents) ?? true
+        // Older files have no such key: nothing was marked then.
+        isDestructive = try c.decodeIfPresent(Bool.self, forKey: .isDestructive) ?? false
     }
 
     /// The one argument the command bar can fill from a list, like the profile to switch to.
@@ -127,6 +150,11 @@ public struct CommandInvocation: Hashable, Codable, Sendable {
     public init(_ id: CommandID, _ arguments: [String: CommandValue] = [:]) {
         self.id = id
         self.arguments = arguments
+    }
+
+    /// The command and its arguments in a stable order, like `tabs.close id=…`.
+    public var key: String {
+        ([id.rawValue] + arguments.keys.sorted().map { "\($0)=\(arguments[$0]!)" }).joined(separator: " ")
     }
 
     public func string(_ name: String) -> String? {
@@ -218,10 +246,7 @@ public struct CommandEntry: Hashable, Sendable, Identifiable {
     public var choiceTitle: String?
     public var keywords: [String]
 
-    public var id: String {
-        ([invocation.id.rawValue] + invocation.arguments.keys.sorted().map { "\($0)=\(invocation.arguments[$0]!)" })
-            .joined(separator: " ")
-    }
+    public var id: String { invocation.key }
 }
 
 /// All commands the app knows. Pure data, so it's tested on Linux.

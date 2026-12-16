@@ -8,12 +8,15 @@ import Foundation
 public enum PerformanceUnit: String, Codable, Sendable {
     case milliseconds = "ms"
     case megabytes = "MB"
+    /// Mistakes in a fixed set, like requests the on-device model planned wrong.
+    case count
 
     /// Differences smaller than this are noise, whatever the ratio.
     public var noiseFloor: Double {
         switch self {
         case .milliseconds: 0.5
         case .megabytes: 8
+        case .count: 0.5
         }
     }
 }

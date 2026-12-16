@@ -8,6 +8,8 @@ public enum CommandSuggestion: Equatable, Sendable, Identifiable {
     case command(CommandEntry)
     /// A page from history that isn't open in a tab.
     case history(URL, title: String)
+    /// Do what the sentence asks, with the on-device model (CommandIntent).
+    case ask(String)
 
     public var id: String {
         switch self {
@@ -16,6 +18,7 @@ public enum CommandSuggestion: Equatable, Sendable, Identifiable {
         case .switchToTab(let id, _, _): "tab:\(id.uuidString)"
         case .command(let entry): "command:\(entry.id)"
         case .history(let url, _): "history:\(url.absoluteString)"
+        case .ask(let text): "ask:\(text)"
         }
     }
 }

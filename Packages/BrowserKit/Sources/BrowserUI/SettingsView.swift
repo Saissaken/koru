@@ -1,4 +1,5 @@
 import BrowserCore
+import FeatureKit
 import SwiftUI
 
 /// Which pane Settings shows and what its search field holds. Kept by the window so
@@ -160,6 +161,7 @@ private struct SettingsPaneView: View {
             } footer: {
                 Footer("Used when what you type in the command bar isn't an address.")
             }
+            NaturalLanguageSection(model: model)
             BrowserIdentitySection(model: model)
 
             Section {
@@ -483,6 +485,28 @@ private struct RemoteAccessRow: View {
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
+        }
+    }
+}
+
+/// Natural-language commands in ⌘T, off and explained where Apple's model isn't available.
+private struct NaturalLanguageSection: View {
+    @Bindable var model: BrowserModel
+
+    var body: some View {
+        let reason = OnDeviceModel.unavailableReason
+        Section {
+            Toggle(isOn: $model.settings.naturalLanguageCommands) {
+                Label {
+                    Text("Natural-language commands")
+                } icon: {
+                    SparkleIcon(isAnimating: false)
+                }
+            }
+            .disabled(reason != nil)
+        } footer: {
+            Footer(reason.map { LocalizedStringKey($0) }
+                   ?? "Type what you want in ⌘T, like “close all YouTube tabs”. Apple Intelligence works it out on this Mac; nothing is sent anywhere.")
         }
     }
 }

@@ -1,6 +1,7 @@
 #if DEBUG
 import AppKit
 import BrowserCore
+import FeatureKit
 import Foundation
 import Network
 import WebEngine
@@ -182,6 +183,17 @@ enum SmokeTest {
         try await model.run(CommandInvocation(.settingsSwipeNavigation))
         try await waitUntil("swipe on again") { controller.swipesOnFocusedPage == true }
         try expect(model.suggestions(for: "swipe").contains { $0.id.hasPrefix("command:settings.swipeNavigation") }, "⌘T finds the swipe setting")
+
+        // Natural-language commands: a setting, and a clear refusal where Apple's model isn't there (CI).
+        try await model.run(CommandInvocation(.settingsNaturalLanguage, ["enabled": .boolean(false)]))
+        try expect(!model.settings.naturalLanguageCommands, "settings.naturalLanguageCommands turns it off")
+        try expect(!model.suggestions(for: "close all youtube tabs").contains(where: \.isAsk), "no Ask row while it's off")
+        try await model.run(CommandInvocation(.settingsNaturalLanguage))
+        try expect(model.settings.naturalLanguageCommands, "and toggles it back on")
+        if !OnDeviceModel.isAvailable {
+            let refused = (try? await model.run(CommandInvocation(.commandBarAsk, ["text": .string("close this tab")]))) == nil
+            try expect(refused && !model.assistant.isActive, "commandBar.ask refuses without Apple Intelligence and leaves the bar alone")
+        }
     }
 
     private static func checkFeatures(model: BrowserModel) async throws {
