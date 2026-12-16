@@ -1,1 +1,0 @@
-- New: Koru is measured every week against Safari, Chrome, Zen and Dia (speed, memory, energy). Results on the benchmarks page.
