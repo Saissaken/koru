@@ -36,8 +36,16 @@ on:
 permissions:
   contents: read
 
+# One deploy at a time. GitHub keeps only the newest waiting run in a group and cancels the one
+# before it, so a run that will skip itself (a release that didn't succeed) gets a group of its
+# own: otherwise it cancels the real deploy waiting behind the current one and nothing ships.
 concurrency:
-  group: pages-${{ github.event_name == 'pull_request' && github.ref || 'deploy' }}
+  group: >-
+    pages-${{
+      github.event_name == 'pull_request' && github.ref ||
+      (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion != 'success') && format('skip-{0}', github.run_id) ||
+      'deploy'
+    }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
