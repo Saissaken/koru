@@ -22,7 +22,10 @@ public final class BrowserModel {
     /// Every optional feature the app was built with, on or off.
     @ObservationIgnored public let features: [any BrowserFeature]
     /// The command bar, when it's open.
-    public private(set) var commandBar: CommandBarState?
+    public internal(set) var commandBar: CommandBarState?
+    /// Every command the app can run. The command bar, the menus and agents all go through it.
+    @ObservationIgnored public private(set) var commands = CommandCatalog()
+    @ObservationIgnored var commandHandlers: [CommandID: CommandHandler] = [:]
 
     @ObservationIgnored private var sessions: [Profile.ID: ProfileSession] = [:]
     @ObservationIgnored private let directory: URL
@@ -238,7 +241,7 @@ public final class BrowserModel {
     public func dismissCommandBar() { commandBar = nil }
 
     public func suggestions(for text: String) -> [CommandSuggestion] {
-        CommandBarSearch.suggestions(for: text, tabs: tabs.tabs, excluding: tabs.selectedID)
+        CommandBarSearch.suggestions(for: text, tabs: tabs.tabs, excluding: tabs.selectedID, commands: commandEntries)
     }
 
     public func perform(_ suggestion: CommandSuggestion) {
@@ -251,6 +254,8 @@ public final class BrowserModel {
             session.open(url, inNewTab: newTab)
         case .search(let query):
             if let url = settings.searchEngine.url(for: query) { session.open(url, inNewTab: newTab) }
+        case .command(let entry):
+            perform(entry.invocation)
         }
     }
 

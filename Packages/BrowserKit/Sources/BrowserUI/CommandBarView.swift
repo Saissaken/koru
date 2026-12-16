@@ -125,6 +125,7 @@ private struct SuggestionRow: View {
         case .open: "globe"
         case .search: "magnifyingglass"
         case .switchToTab: "square.on.square"
+        case .command(let entry): entry.descriptor.symbol
         }
     }
 
@@ -133,12 +134,16 @@ private struct SuggestionRow: View {
         case .open(let url): url.absoluteString
         case .search(let query): query
         case .switchToTab(_, let title, let url): title.isEmpty ? (url?.absoluteString ?? "") : title
+        case .command(let entry): entry.choiceTitle ?? String(localized: String.LocalizationValue(entry.descriptor.title))
         }
     }
 
     private var subtitle: String? {
-        guard case .switchToTab(_, _, let url) = suggestion else { return nil }
-        return url?.host
+        switch suggestion {
+        case .switchToTab(_, _, let url): url?.host
+        case .command(let entry) where entry.choiceTitle != nil: String(localized: String.LocalizationValue(entry.descriptor.title))
+        default: nil
+        }
     }
 
     private var hint: String {
@@ -146,6 +151,7 @@ private struct SuggestionRow: View {
         case .open: String(localized: "Open")
         case .search: String(localized: "Search \(searchEngine)")
         case .switchToTab: String(localized: "Switch to Tab")
+        case .command: String(localized: "Run")
         }
     }
 }

@@ -5,12 +5,14 @@ public enum CommandSuggestion: Equatable, Sendable, Identifiable {
     case open(URL)
     case search(String)
     case switchToTab(Tab.ID, title: String, url: URL?)
+    case command(CommandEntry)
 
     public var id: String {
         switch self {
         case .open(let url): "open:\(url.absoluteString)"
         case .search(let query): "search:\(query)"
         case .switchToTab(let id, _, _): "tab:\(id.uuidString)"
+        case .command(let entry): "command:\(entry.id)"
         }
     }
 }
@@ -18,9 +20,13 @@ public enum CommandSuggestion: Equatable, Sendable, Identifiable {
 /// Ranks suggestions for the command bar. Pure, so it's tested on Linux.
 public enum CommandBarSearch {
     public static let maxTabResults = 6
+    public static let maxCommandResults = 4
 
     /// - Parameter excluding: the tab the bar was opened from, which you don't need to switch to.
-    public static func suggestions(for raw: String, tabs: [Tab], excluding current: Tab.ID? = nil) -> [CommandSuggestion] {
+    /// - Parameter commands: what the bar can run, from `CommandCatalog.entries`. Shown only when typed for.
+    public static func suggestions(
+        for raw: String, tabs: [Tab], excluding current: Tab.ID? = nil, commands: [CommandEntry] = []
+    ) -> [CommandSuggestion] {
         let text = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         let candidates = tabs.filter { $0.id != current }
 
@@ -43,13 +49,36 @@ public enum CommandBarSearch {
             .compactMap { tab in score(tab, query: text).map { (tab: tab, score: $0) } }
             .sorted { $0.score != $1.score ? $0.score > $1.score : $0.tab.lastActiveAt > $1.tab.lastActiveAt }
             .prefix(maxTabResults)
-        let tabMatches = scored.map { switchTo($0.tab) }
+        let tabMatches = scored.map { (suggestion: switchTo($0.tab), score: $0.score) }
 
-        // A strong tab match (host or title starts with the text) beats the generic action, like Arc.
-        if let best = scored.first, best.score >= 100 {
-            return [tabMatches[0]] + results + tabMatches.dropFirst()
-        }
-        return results + tabMatches
+        let commandMatches = commands
+            .compactMap { entry in score(entry, query: text).map { (suggestion: CommandSuggestion.command(entry), score: $0) } }
+            .sorted { $0.score > $1.score }
+            .prefix(maxCommandResults)
+
+        // Strong matches (the text starts a host, a title or a command) beat the generic open or search, like Arc.
+        // Among them a tab wins a tie, then the command.
+        let strong = (Array(tabMatches.prefix(1)) + commandMatches).filter { $0.score >= 100 }
+            .sorted { $0.score > $1.score }
+            .map(\.suggestion)
+        let rest = (tabMatches.map(\.suggestion) + commandMatches.map(\.suggestion)).filter { !strong.contains($0) }
+        return strong + results + rest
+    }
+
+    /// Higher is better; nil means no match. Short text only matches the start of a word.
+    static func score(_ entry: CommandEntry, query: String) -> Int? {
+        let q = normalize(query)
+        guard !q.isEmpty else { return nil }
+        let title = normalize(entry.choiceTitle.map { "\(entry.descriptor.title) \($0)" } ?? entry.descriptor.title)
+        let choice = normalize(entry.choiceTitle ?? "")
+        let words = title.split(whereSeparator: { !$0.isLetter && !$0.isNumber })
+        let keywords = entry.keywords.map(normalize)
+
+        if title.hasPrefix(q) || (!choice.isEmpty && choice.hasPrefix(q)) { return 105 }
+        if q.count >= 2, words.contains(where: { $0.hasPrefix(q) }) { return 85 }
+        if q.count >= 2, keywords.contains(where: { $0.hasPrefix(q) }) { return 75 }
+        if q.count >= 3, title.contains(q) { return 50 }
+        return nil
     }
 
     /// Higher is better; nil means no match.

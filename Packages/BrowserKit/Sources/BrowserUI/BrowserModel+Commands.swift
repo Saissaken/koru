@@ -1,0 +1,240 @@
+import AppKit
+import BrowserCore
+import FeatureKit
+import Foundation
+
+/// Runs a command that needs something outside the model, like a window or the updater.
+public typealias CommandHandler = @MainActor (CommandInvocation) async throws -> CommandResult
+
+/// Every command runs here, whoever asks: the command bar, the menus, an agent over MCP.
+extension BrowserModel {
+    /// Lets the app and windows take the commands the model can't run alone.
+    public func handle(_ id: CommandID, with handler: @escaping CommandHandler) {
+        commandHandlers[id] = handler
+    }
+
+    @discardableResult
+    public func run(_ invocation: CommandInvocation) async throws -> CommandResult {
+        let descriptor = try commands.validate(invocation)
+        if let handler = commandHandlers[descriptor.id] { return try await handler(invocation) }
+        return try await runBuiltIn(invocation)
+    }
+
+    /// Runs a command from the command bar or a menu, where errors have nowhere to go but a beep.
+    public func perform(_ invocation: CommandInvocation) {
+        Task {
+            do { try await run(invocation) } catch { NSSound.beep() }
+        }
+    }
+
+    private func runBuiltIn(_ invocation: CommandInvocation) async throws -> CommandResult {
+        switch invocation.id {
+        // Tabs
+        case .tabsNew:
+            if let text = invocation.string("text"), !text.isEmpty {
+                try openText(text, inNewTab: true)
+            } else {
+                newTab()
+            }
+        case .tabsOpen:
+            try openText(invocation.string("text") ?? "", inNewTab: invocation.boolean("newTab") ?? false)
+        case .tabsList:
+            return try .json(tabInfos)
+        case .tabsSelect:
+            select(try tabID(invocation.string("id")))
+        case .tabsClose:
+            close(try invocation.string("id").map(tabID) ?? requireSelected())
+        case .tabsReopen:
+            reopenClosedTab()
+        case .tabsNext:
+            selectAdjacent(1)
+        case .tabsPrevious:
+            selectAdjacent(-1)
+        case .tabsCopyLink:
+            guard let url = tabs.selected?.url else { throw CommandError.unavailable("No page is open.") }
+            NSPasteboard.general.clearContents()
+            NSPasteboard.general.setString(url.absoluteString, forType: .string)
+            return CommandResult(url.absoluteString)
+        // Page
+        case .pageReload: try requirePage().reload()
+        case .pageBack: try requirePage().goBack()
+        case .pageForward: try requirePage().goForward()
+        case .pageZoomIn: try requirePage().zoom(by: 0.1)
+        case .pageZoomOut: try requirePage().zoom(by: -0.1)
+        case .pageActualSize: try requirePage().resetZoom()
+        // Favorites
+        case .favoritesToggle:
+            _ = try requireSelected()
+            toggleFavoriteForSelectedTab()
+        case .favoritesList:
+            return try .json(favorites)
+        case .favoritesOpen:
+            let id = invocation.string("id")
+            guard let favorite = favorites.first(where: { $0.id.uuidString == id }) else {
+                throw CommandError.invalidValue("favorite id", id ?? "")
+            }
+            openFavorite(favorite)
+        // Window
+        case .sidebarToggle:
+            settings.isSidebarVisible.toggle()
+        case .sidebarSwitchSide:
+            settings.sidebarPosition = settings.sidebarPosition == .leading ? .trailing : .leading
+        // Profiles
+        case .profilesList:
+            return try .json(profiles.profiles.map { ProfileInfo(profile: $0, isActive: $0.id == profiles.activeID) })
+        case .profilesSwitch:
+            let key = invocation.string("profile") ?? ""
+            guard let profile = profiles.profiles.first(where: {
+                $0.id.uuidString == key || $0.name.localizedCaseInsensitiveCompare(key) == .orderedSame
+            }) else { throw CommandError.invalidValue("profile", key) }
+            switchProfile(to: profile.id)
+        case .profilesNew:
+            addProfile()
+            if let name = invocation.string("name"), !name.isEmpty {
+                updateProfile(profiles.activeID) { $0.name = name }
+            }
+            return try .json(ProfileInfo(profile: activeProfile, isActive: true))
+        // Settings
+        case .settingsSearchEngine:
+            let key = invocation.string("engine") ?? ""
+            guard let engine = SearchEngine.builtIn.first(where: { $0.id.caseInsensitiveCompare(key) == .orderedSame }) else {
+                throw CommandError.invalidValue("search engine", key)
+            }
+            settings.searchEngine = engine
+        case .settingsHibernation:
+            let minutes = invocation.integer("minutes") ?? -1
+            guard Hibernation.choices.contains(minutes) else { throw CommandError.invalidValue("number of minutes", String(minutes)) }
+            settings.hibernateAfterMinutes = minutes
+        case .featuresList:
+            return try .json(features.map { FeatureInfo(id: $0.id, name: $0.displayName, summary: $0.summary, isEnabled: isEnabled($0)) })
+        case .featuresToggle:
+            let key = invocation.string("feature") ?? ""
+            guard let feature = features.first(where: { $0.id == key }) else { throw CommandError.invalidValue("feature", key) }
+            setEnabled(feature, invocation.boolean("enabled") ?? !isEnabled(feature))
+        case .updatesChannel:
+            let key = invocation.string("channel") ?? ""
+            guard let channel = UpdateChannel(rawValue: key.lowercased()) else { throw CommandError.invalidValue("channel", key) }
+            settings.updateChannel = channel
+        // Help
+        case .commandsList:
+            return try .json(commands.descriptors.map(CommandInfo.init))
+        default:
+            throw CommandError.unavailable("\(invocation.id) isn't available here.")
+        }
+        return CommandResult()
+    }
+
+    // MARK: Command bar
+
+    /// What the command bar can run right now, with choices like the other profiles.
+    var commandEntries: [CommandEntry] {
+        commands.entries { [self] descriptor in
+            switch descriptor.id {
+            case .profilesSwitch:
+                profiles.profiles.filter { $0.id != profiles.activeID }
+                    .map { CommandChoice(.string($0.id.uuidString), title: $0.name) }
+            case .favoritesOpen:
+                favorites.map { CommandChoice(.string($0.id.uuidString), title: $0.title, keywords: [$0.url.host ?? ""]) }
+            case .featuresToggle:
+                features.map { feature in
+                    let on = isEnabled(feature)
+                    let title = on
+                        ? String(localized: "Turn Off \(feature.displayName)")
+                        : String(localized: "Turn On \(feature.displayName)")
+                    return CommandChoice(.string(feature.id), title: title)
+                }
+            case .settingsSearchEngine:
+                SearchEngine.builtIn.filter { $0 != settings.searchEngine }
+                    .map { CommandChoice(.string($0.id), title: $0.name) }
+            case .settingsHibernation:
+                Hibernation.choices.filter { $0 != settings.hibernateAfterMinutes }.map { minutes in
+                    CommandChoice(.integer(minutes), title: minutes == 0 ? String(localized: "Never") : String(localized: "\(minutes) Minutes"))
+                }
+            case .updatesChannel:
+                UpdateChannel.allCases.filter { $0 != settings.updateChannel }.map { channel in
+                    CommandChoice(.string(channel.rawValue), title: channel == .nightly ? String(localized: "Nightly") : String(localized: "Stable"))
+                }
+            default:
+                []
+            }
+        }
+    }
+
+    // MARK: Helpers
+
+    private func openText(_ text: String, inNewTab: Bool) throws {
+        guard let url = AddressInput.url(for: text, searchEngine: settings.searchEngine) else {
+            throw CommandError.invalidValue("address or search", text)
+        }
+        commandBar = nil
+        if inNewTab { openInNewTab(url) } else { go(to: text) }
+    }
+
+    private func tabID(_ raw: String?) throws -> Tab.ID {
+        guard let raw, let id = UUID(uuidString: raw), tabs.tab(id) != nil else {
+            throw CommandError.invalidValue("tab id", raw ?? "")
+        }
+        return id
+    }
+
+    private func requireSelected() throws -> Tab.ID {
+        guard let id = tabs.selectedID else { throw CommandError.unavailable("No tab is open.") }
+        return id
+    }
+
+    private func requirePage() throws -> PageController {
+        guard let page = selectedPage else { throw CommandError.unavailable("No page is open.") }
+        return page
+    }
+
+    private var tabInfos: [TabInfo] {
+        tabs.tabs.map { tab in
+            TabInfo(
+                id: tab.id, title: tab.displayTitle, url: tab.url,
+                isSelected: tab.id == tabs.selectedID, isAsleep: !session.isAwake(tab.id), lastActiveAt: tab.lastActiveAt
+            )
+        }
+    }
+}
+
+// MARK: - What data commands return
+
+struct TabInfo: Encodable {
+    var id: UUID
+    var title: String
+    var url: URL?
+    var isSelected: Bool
+    var isAsleep: Bool
+    var lastActiveAt: Date
+}
+
+struct ProfileInfo: Encodable {
+    var id: UUID
+    var name: String
+    var isActive: Bool
+    init(profile: Profile, isActive: Bool) {
+        id = profile.id
+        name = profile.name
+        self.isActive = isActive
+    }
+}
+
+struct FeatureInfo: Encodable {
+    var id: String
+    var name: String
+    var summary: String
+    var isEnabled: Bool
+}
+
+struct CommandInfo: Encodable {
+    var id: String
+    var title: String
+    var summary: String
+    var arguments: ArgumentSchema
+    init(_ descriptor: CommandDescriptor) {
+        id = descriptor.id.rawValue
+        title = descriptor.title
+        summary = descriptor.summary
+        arguments = ArgumentSchema(descriptor)
+    }
+}

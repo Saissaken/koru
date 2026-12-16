@@ -135,6 +135,7 @@ public final class ProfileSession {
     }
 
     var awakeCount: Int { pages.count }
+    func isAwake(_ id: Tab.ID) -> Bool { pages[id] != nil }
 
     // MARK: Features
 

@@ -9,6 +9,8 @@ Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) first.
 - Swift 6 language mode, strict concurrency. UI and WebKit code is `@MainActor`.
 - UI strings in English through `String(localized:)` / `LocalizedStringKey`; translations come from a String Catalog.
 - No new third-party dependency without a reason written in the PR.
+- **Everything is a command.** Every action is declared once in `BrowserCore` (`BuiltInCommands.swift`) and runs through `BrowserModel.run(_:)`. The command bar, menus, MCP and the `koru` CLI all use it. Nothing may be reachable only by clicking. See [docs/COMMANDS.md](docs/COMMANDS.md).
+- **Docs stay current in the same PR.** New or changed command: its row in `docs/COMMANDS.md` (a test checks). New or changed behavior: `docs/FEATURES.md`. Started, finished or new work: `docs/BACKLOG.md`.
 - Features live in `Packages/BrowserKit/Sources/<Name>`, conform to `FeatureKit.BrowserFeature`, and are listed in `App/Features.swift`. Bundled third-party code keeps its license file next to it.
 
 ## Checks
