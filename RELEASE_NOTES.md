@@ -7,6 +7,13 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 97
+_2026-12-16_
+
+- Improved: The weekly benchmarks add nine small Mac browsers, among them Nook, Zigzag, Crest and Ardia.
+- New: Chrome extensions. Install them from the Chrome Web Store, a folder, a .zip or a .crx, and use them from ⌘T. Settings › Extensions lists them.
+- Improved: Popular extensions (uBlock Origin Lite, 1Password, Bitwarden, Dark Reader, Grammarly and more) are checked on every build. docs/EXTENSIONS.md lists them.
+
 ## 96
 _2026-12-16_
 
