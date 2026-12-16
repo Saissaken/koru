@@ -1,1 +1,0 @@
-- New: WebRTC can't show your IP address, even with a VPN. If a call on a site doesn't connect, use Allow WebRTC on This Site.

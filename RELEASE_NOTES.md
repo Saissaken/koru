@@ -7,6 +7,11 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 144
+_2026-12-16_
+
+- New: WebRTC can't show your IP address, even with a VPN. If a call on a site doesn't connect, use Allow WebRTC on This Site.
+
 ## 143
 _2026-12-16_
 
