@@ -133,7 +133,8 @@ If a new feature fits no extension point, first add a small, generic point to `F
 - `Packages/BrowserCore`: `swift test`, on Linux or Mac.
 - Pull requests: Linux core tests, plus a macOS build and a smoke test that drives the running app (`-SmokeTest YES`, Debug only) when Mac code changes.
 - Every merge to `main` publishes the `nightly` release. A `v*` tag publishes a stable release.
-- Homebrew casks live in `Casks/`. Auto-update (Sparkle, with stable and nightly channels) is next.
+- Homebrew casks live in `Casks/`.
+- Auto-update: Sparkle checks hourly and installs silently. One appcast (asset of the `updates` release) holds stable items and a single nightly item tagged with the `nightly` channel; Settings picks the channel. Updates are EdDSA-signed in CI with the `SPARKLE_ED_PRIVATE_KEY` secret.
 
 ## Repository layout
 
