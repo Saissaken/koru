@@ -26,6 +26,9 @@ extension CommandID {
     public static let foldersDelete: CommandID = "folders.delete"
     public static let foldersToggle: CommandID = "folders.toggle"
     public static let tabsMoveToFolder: CommandID = "tabs.moveToFolder"
+    // Several tabs at once
+    public static let tabsCloseSelected: CommandID = "tabs.closeSelected"
+    public static let tabsMoveSelected: CommandID = "tabs.moveSelected"
     // Archive
     public static let tabsArchive: CommandID = "tabs.archive"
     public static let tabsRestoreArchived: CommandID = "tabs.restoreArchived"
@@ -267,8 +270,12 @@ extension CommandCatalog {
               symbol: "globe", showsInCommandBar: false),
         .init(.tabsList, title: "List Tabs", summary: "Lists the tabs of the active profile with their ids, titles and addresses.",
               symbol: "list.bullet", showsInCommandBar: false),
-        .init(.tabsSelect, title: "Switch to Tab", summary: "Switches to a tab by its id from tabs.list.",
-              arguments: [.init("id", summary: "The tab id.")], symbol: "square.on.square", showsInCommandBar: false),
+        .init(.tabsSelect, title: "Switch to Tab",
+              summary: "Switches to a tab by its id from tabs.list. With add or range, picks several tabs instead: ⌘-click and ⇧-click in the sidebar.",
+              arguments: [.init("id", summary: "The tab id."),
+                          .init("add", .boolean, required: false, summary: "true adds the tab to the picked tabs, or takes it out (⌘-click)."),
+                          .init("range", .boolean, required: false, summary: "true picks every tab from the one picked last to this one (⇧-click).")],
+              symbol: "square.on.square", showsInCommandBar: false),
         .init(.tabsClose, title: "Close Tab", summary: "Closes a tab by id, or the current tab.",
               arguments: [.init("id", required: false, summary: "The tab id. Default: the current tab.")], symbol: "xmark", isDestructive: true),
         .init(.tabsReopen, title: "Reopen Closed Tab", summary: "Reopens a closed tab by its id from tabs.recentlyClosed, or the one closed most recently.",
@@ -342,6 +349,17 @@ extension CommandCatalog {
               keywords: ["folder", "group", "organize", "file"],
               arguments: [.init("id", required: false, summary: "The tab id. Default: the current tab."),
                           .init("folder", required: false, summary: "The folder's name. Default: out of its folder.")],
+              symbol: "folder", showsInCommandBar: false, availableToAgents: false),
+        // Several tabs at once
+        .init(.tabsCloseSelected, title: "Close Selected Tabs",
+              summary: "Closes the tabs picked with ⌘-click or ⇧-click in the sidebar; ⌘Z brings them back.",
+              keywords: ["close", "several", "multiple", "selected", "picked"], symbol: "xmark.square", showsInCommandBar: false,
+              availableToAgents: false, isDestructive: true),
+        .init(.tabsMoveSelected, title: "Move Selected Tabs",
+              summary: "Moves the tabs picked in the sidebar to a folder, made if it doesn't exist, or to another profile, where they open again.",
+              keywords: ["move", "several", "multiple", "selected", "folder", "profile"],
+              arguments: [.init("folder", required: false, summary: "The folder's name; empty: out of folders."),
+                          .init("profile", required: false, summary: "Another profile, by id or name.")],
               symbol: "folder", showsInCommandBar: false, availableToAgents: false),
         // Tab keys
         .init(.tabsRecentNext, title: "Previous Tab Used",

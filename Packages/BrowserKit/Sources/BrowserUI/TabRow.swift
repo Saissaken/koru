@@ -29,6 +29,8 @@ struct TabRow: View {
     var folders: [String] = []
     /// Files the tab in a folder; nil takes it out. A new name makes the folder.
     var moveToFolder: (String?) -> Void = { _ in }
+    /// Picked with ⌘-click or ⇧-click, with the other picked tabs.
+    var picked = PickedTabs()
     @State private var hovering = false
 
     var body: some View {
@@ -65,7 +67,17 @@ struct TabRow: View {
         .contentShape(Rectangle())
         .onTapGesture {
             // ⌥-click shows this tab beside the current one, like Arc, or adds it to the split on screen.
-            if NSEvent.modifierFlags.contains(.option), !isSelected { command(.splitAdd) } else { select() }
+            // ⌘-click and ⇧-click pick several tabs, as in Finder.
+            let flags = NSEvent.modifierFlags
+            if flags.contains(.shift) {
+                picked.pick(.range)
+            } else if flags.contains(.command) {
+                picked.pick(.add)
+            } else if flags.contains(.option), !isSelected {
+                command(.splitAdd)
+            } else {
+                select()
+            }
         }
         // A middle click closes the tab, as in Safari.
         .background { MiddleClickMonitor(action: close) }
@@ -74,7 +86,10 @@ struct TabRow: View {
         // Full Keyboard Access: Tab reaches the row, Return or Space picks it, Delete closes it.
         // While the name is edited, these keys belong to the field.
         .activatesFromKeyboard(keysEnabled: !isRenaming, activate: select, delete: close)
-        .contextMenu { menu }
+        .contextMenu {
+            // A picked row's menu acts on every picked tab.
+            if picked.isPicked, picked.count > 1 { PickedTabsMenu(picked: picked, folders: folders) } else { menu }
+        }
         // While renaming, VoiceOver reaches the name field inside the row.
         .accessibilityElement(children: isRenaming ? .contain : .ignore)
         .accessibilityLabel(title)
@@ -83,6 +98,7 @@ struct TabRow: View {
         .accessibilityAction(.default, select)
         .accessibilityAction(named: Text("Close Tab"), close)
         .accessibilityAction(named: Text("Rename Tab")) { command(.tabsRename) }
+        .accessibilityAction(named: picked.isPicked ? Text("Remove from Selection") : Text("Add to Selection")) { picked.pick(.add) }
         .accessibilityAction(named: isMuted ? Text("Unmute Tab") : Text("Mute Tab")) { command(.tabsMute) }
         // The same items the context menu offers, and only when it offers them.
         .accessibilityActions { conditionalActions }
@@ -165,10 +181,17 @@ struct TabRow: View {
 
     /// The selected tab's fill moves between rows instead of jumping, like a segmented control.
     @ViewBuilder private var highlight: some View {
-        if isSelected, let selection {
-            RowHighlight(isSelected: true).matchedGeometryEffect(id: "selectedTab", in: selection)
-        } else {
-            RowHighlight(isSelected: isSelected, hovering: hovering)
+        ZStack {
+            if isSelected, let selection {
+                RowHighlight(isSelected: true).matchedGeometryEffect(id: "selectedTab", in: selection)
+            } else {
+                RowHighlight(isSelected: isSelected, hovering: hovering)
+            }
+            if picked.isPicked {
+                RoundedRectangle(cornerRadius: CornerRadius.row, style: .continuous)
+                    .fill(Color.accentColor.opacity(0.22))
+                    .transition(.opacity)
+            }
         }
     }
 
@@ -178,6 +201,7 @@ struct TabRow: View {
         if state?.isLoading == true { parts.append(String(localized: "Loading")) }
         if state == nil { parts.append(String(localized: "Asleep")) }
         if isAgentTab { parts.append(String(localized: "Opened by an agent")) }
+        if picked.isPicked { parts.append(String(localized: "In the selection")) }
         if isMuted {
             parts.append(String(localized: "Muted"))
         } else if state?.isPlayingSound == true {

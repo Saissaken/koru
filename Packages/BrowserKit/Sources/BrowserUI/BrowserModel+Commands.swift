@@ -97,8 +97,8 @@ extension BrowserModel {
             try openText(invocation.string("text") ?? "", inNewTab: invocation.boolean("newTab") ?? false)
         case .tabsList:
             return try .json(tabInfos(of: session))
-        case .tabsSelect:
-            select(try tabID(invocation.string("id")))
+        case .tabsSelect, .tabsCloseSelected, .tabsMoveSelected:
+            return try runTabSelection(invocation)
         case .tabsClose:
             close(try invocation.string("id").map(tabID) ?? requireSelected(), undoable: !source.isAgent)
         case .tabsReopen:

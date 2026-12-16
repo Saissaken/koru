@@ -490,6 +490,8 @@ public final class BrowserModel {
 
     public func select(_ id: Tab.ID) {
         if renamingTabID != id { renamingTabID = nil }
+        // A plain click ends picking several tabs, as in Finder.
+        if !session.tabSelection.isEmpty { session.tabSelection.clear() }
         session.tabs.select(id)
         session.scheduleSave()
     }
