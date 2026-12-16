@@ -187,6 +187,9 @@ together.
 - Page tools in iframes (cross-origin too) and open shadow DOM, with real mouse and text input
   where WebKit takes it (`trusted`).
 - Cookie banners rejected with DuckDuckGo Autoconsent (`cookieBanners.toggleForSite`, `cookieBanners.status`).
+- Website and docs at saissaken.github.io/koru (`website/`, Astro and Starlight): landing page,
+  download and Homebrew, docs generated from FEATURES.md, COMMANDS.md and the command registry,
+  release notes, benchmarks, FAQ and the Journal (RSS, social images, JSON-LD, llms.txt).
 
 ## Not planned
 
