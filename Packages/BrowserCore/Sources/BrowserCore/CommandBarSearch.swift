@@ -6,6 +6,8 @@ public enum CommandSuggestion: Equatable, Sendable, Identifiable {
     case search(String)
     case switchToTab(Tab.ID, title: String, url: URL?)
     case command(CommandEntry)
+    /// A page from history that isn't open in a tab.
+    case history(URL, title: String)
 
     public var id: String {
         switch self {
@@ -13,6 +15,7 @@ public enum CommandSuggestion: Equatable, Sendable, Identifiable {
         case .search(let query): "search:\(query)"
         case .switchToTab(let id, _, _): "tab:\(id.uuidString)"
         case .command(let entry): "command:\(entry.id)"
+        case .history(let url, _): "history:\(url.absoluteString)"
         }
     }
 }
@@ -21,11 +24,13 @@ public enum CommandSuggestion: Equatable, Sendable, Identifiable {
 public enum CommandBarSearch {
     public static let maxTabResults = 6
     public static let maxCommandResults = 4
+    public static let maxHistoryResults = 4
 
     /// - Parameter excluding: the tab the bar was opened from, which you don't need to switch to.
     /// - Parameter commands: what the bar can run, from `CommandCatalog.entries`. Shown only when typed for.
     public static func suggestions(
-        for raw: String, tabs: [Tab], excluding current: Tab.ID? = nil, commands: [CommandEntry] = []
+        for raw: String, tabs: [Tab], excluding current: Tab.ID? = nil, commands: [CommandEntry] = [],
+        history: BrowsingHistory = BrowsingHistory()
     ) -> [CommandSuggestion] {
         let text = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         let candidates = tabs.filter { $0.id != current }
@@ -56,12 +61,21 @@ public enum CommandBarSearch {
             .sorted { $0.score > $1.score }
             .prefix(maxCommandResults)
 
+        // History, leaving out pages already open in a tab.
+        let open = Set(tabs.compactMap(\.url))
+        let historyMatches = history.search(text, limit: maxHistoryResults, excluding: open).map { entry in
+            (suggestion: CommandSuggestion.history(entry.url, title: entry.title),
+             score: score(title: entry.title, url: entry.url, query: text) ?? 0)
+        }
+
         // Strong matches (the text starts a host, a title or a command) beat the generic open or search, like Arc.
-        // Among them a tab wins a tie, then the command.
-        let strong = (Array(tabMatches.prefix(1)) + commandMatches).filter { $0.score >= 100 }
-            .sorted { $0.score > $1.score }
-            .map(\.suggestion)
-        let rest = (tabMatches.map(\.suggestion) + commandMatches.map(\.suggestion)).filter { !strong.contains($0) }
+        // Among them a tab wins a tie, then a command, then history.
+        let strong = (Array(tabMatches.prefix(1)) + commandMatches + Array(historyMatches.prefix(1))).filter { $0.score >= 100 }
+            .enumerated()
+            .sorted { $0.element.score != $1.element.score ? $0.element.score > $1.element.score : $0.offset < $1.offset }
+            .map(\.element.suggestion)
+        let rest = (tabMatches.map(\.suggestion) + commandMatches.map(\.suggestion) + historyMatches.map(\.suggestion))
+            .filter { !strong.contains($0) }
         return strong + results + rest
     }
 
@@ -83,11 +97,16 @@ public enum CommandBarSearch {
 
     /// Higher is better; nil means no match.
     static func score(_ tab: Tab, query: String) -> Int? {
+        score(title: tab.displayTitle, url: tab.url, query: query)
+    }
+
+    /// How well a page (a tab or a history entry) matches typed text. Higher is better; nil means no match.
+    static func score(title rawTitle: String, url: URL?, query: String) -> Int? {
         let q = normalize(query)
         guard !q.isEmpty else { return nil }
-        let title = normalize(tab.displayTitle)
-        let host = normalize(tab.url?.host ?? "").replacingOccurrences(of: "www.", with: "")
-        let address = normalize(tab.url?.absoluteString ?? "")
+        let title = normalize(rawTitle)
+        let host = normalize(url?.host ?? "").replacingOccurrences(of: "www.", with: "")
+        let address = normalize(url?.absoluteString ?? "")
 
         if host.hasPrefix(q) { return 120 }
         if title.hasPrefix(q) { return 110 }
