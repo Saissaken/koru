@@ -321,8 +321,6 @@ the docs test read both.
 | `page.actualSize` | | Resets zoom |
 | `page.history` | `id?` | A tab's earlier and later pages as JSON, nearest first, with their offsets |
 | `page.goToHistory` | `offset` | Jumps several pages back (negative) or forward; hold or right-click Back and Forward for the list |
-| `media.playPause` | | Pauses or resumes the tab that played sound last, like the media keys (you only) |
-| `media.showPlaying` | | Switches to the tab that played sound last (you only) |
 | `favorites.toggle` | `id?` | Adds or removes a tab's site, the current one by default |
 | `favorites.list` | | Favorites as JSON (agents) |
 | `favorites.open` | `id` | Opens a favorite |

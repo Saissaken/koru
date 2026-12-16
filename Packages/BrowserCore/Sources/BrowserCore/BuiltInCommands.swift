@@ -48,6 +48,7 @@ extension CommandID {
     // Media
     public static let mediaPlayPause: CommandID = "media.playPause"
     public static let mediaShowPlaying: CommandID = "media.showPlaying"
+    public static let mediaPictureInPicture: CommandID = "media.pictureInPicture"
     // Favorites
     public static let favoritesToggle: CommandID = "favorites.toggle"
     public static let favoritesList: CommandID = "favorites.list"
@@ -373,6 +374,10 @@ extension CommandCatalog {
               summary: "Switches to the tab that played sound last, in any profile.",
               keywords: ["music", "sound", "audio", "video", "now playing", "speaker", "noise"],
               symbol: "speaker.wave.2", availableToAgents: false),
+        .init(.mediaPictureInPicture, title: "Picture in Picture",
+              summary: "Pops the current tab's video out into a floating window that stays on top, or puts it back. With no video in front, the tab that played sound last.",
+              keywords: ["pip", "video", "float", "floating", "pop out", "mini player", "window", "watch"],
+              symbol: "pip", availableToAgents: false),
         // Favorites
         .init(.favoritesToggle, title: "Add or Remove Favorite", summary: "Adds a tab's site to favorites, or removes it: the tab id, or the current tab.",
               keywords: ["bookmark", "pin", "star"], arguments: [.init("id", required: false, summary: "The tab id. Default: the current tab.")], symbol: "star"),

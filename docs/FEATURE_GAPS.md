@@ -32,7 +32,7 @@ People expect these from any browser. They have public APIs and no Apple account
 | Fraudulent site warning | Has | `isFraudulentWebsiteWarningEnabled` | Uses Apple's Safe Browsing proxy, same as Safari. |
 | Web page crash recovery | Has | `webViewWebContentProcessDidTerminate` | Reloads; stops after 3 crashes in 10 minutes and says so. |
 | Fullscreen video | Has | `isElementFullscreenEnabled` | Check the window without title bar (PR #26) still enters fullscreen cleanly. |
-| Picture in Picture | Partial | WebKit's built-in PiP button in `<video>` controls | Works where the site shows native controls. No command to pop out the playing video. |
+| Picture in Picture | Has | WebKit's PiP button, plus `media.pictureInPicture` (⌃⌘P) via `requestPictureInPicture` | Works without native controls and in embedded frames. Never automatic. |
 | Session restore | Has | Own store | Tabs and split are saved per profile. Back/forward lists are not: add `interactionState` (macOS 12). |
 | Context menu basics | Partial | Default WKWebView menu; `willOpenMenu(_:with:)` on a subclass to edit it | Open in new tab, copy link work. Add "Open in Profile…", "Share". |
 | Keyboard shortcut parity | Partial | Main menu | Missing vs Safari: ⌘F, ⌘G, ⌘P, ⌘Y (history), ⌘⌥I (inspector), ⌘. (stop). |

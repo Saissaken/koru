@@ -198,6 +198,7 @@ public struct Shortcuts: Hashable, Codable, Sendable {
             .init(.splitFocusOther, [:], "ctrl+cmd+\\"),
             .init(.pageReload, [:], "cmd+r"),
             .init(.readerToggle, [:], "shift+cmd+r"),
+            .init(.mediaPictureInPicture, [:], "ctrl+cmd+p"),
             .init(.screenshotCapture, [:], "shift+cmd+2"),
             .init(.pageBack, [:], "cmd+["),
             .init(.pageForward, [:], "cmd+]"),

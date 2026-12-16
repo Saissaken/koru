@@ -225,11 +225,6 @@ changes never edit the same lines. Edit a section here only to change that featu
   lingers 0.2 s between links, so it never flickers; it moves to the other corner when the pointer
   is over it and never takes clicks. The site part is shown as is, never decoded, so a link
   can't pass for another site; `javascript:` links show nothing. Timing: `LinkPreview`.
-- Media keys and Control Center's Now Playing control the media that played last, in any tab
-  (WebKit's own Now Playing, which Koru leaves in charge). Koru follows the same tab
-  (`MediaFocus`): ⌘T "Play or Pause Media" (`media.playPause`) pauses or resumes it and
-  "Go to Tab Playing Sound" (`media.showPlaying`) switches to it, in any profile. Muted videos
-  don't count; agents' tabs never take over.
 
 ## Split view
 
