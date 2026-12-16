@@ -510,23 +510,6 @@ changes never edit the same lines. Edit a section here only to change that featu
 - The popover lists its sections plainly, separated by lines, and shows the site's permissions
   (Ask, Allow or Block), like Settings › Websites. Clearing data says what it cleared.
 
-## Site permissions
-
-- Sites ask before using the camera, microphone or location (location on macOS 27 and later) or
-  showing notifications. Koru shows a sheet on the page: **Allow** or **Don't Allow**, with
-  **Remember for this website** on by default. A choice that isn't remembered lasts until Koru quits.
-  Return answers **Don't Allow**: a page can ask while you're typing in it, so allowing takes a click.
-- Choices belong to the profile. Settings › Websites lists the current site and every site with
-  a choice, each with Ask, Allow or Block. ⌘T **Allow Camera on example.com** (`permissions.set`)
-  and **Reset Permissions for This Site** (`permissions.reset`) do the same.
-- A page that isn't on screen, like an agent's background tab, is never asked: it's refused
-  unless you allowed the site. Agents can list permissions but not change them.
-- Blocking the camera or microphone stops it at once on that site's open tabs.
-- Screen sharing (`getDisplayMedia`) shows macOS's own picker, where you choose a screen or a
-  window, or cancel. It isn't remembered, like in Safari. Tabs nobody sees (agents) can't share.
-- Sites that ask for a password before the page (HTTP sign-in: routers, NAS, intranets) get a
-  sheet with user name and password, kept until Koru quits. It warns when the connection isn't secure.
-
 ## Web notifications
 
 - Pages get the standard `Notification` API. An allowed site's notifications show in macOS, with the
@@ -639,19 +622,6 @@ changes never edit the same lines. Edit a section here only to change that featu
 - The card belongs to its tab: switching tabs hides it, coming back shows it, closing the tab
   stops it. It runs only when asked; at rest it costs nothing.
 - Off in Settings › Features (`features.toggle feature=page-assistant`).
-## HTTPS first
-
-- An `http://` address Koru loads (typed, from ⌘T, a restored tab, an agent's `tabs.open`) is tried
-  over HTTPS first, as Safari and Chrome do. If no secure connection can be made (nothing answers,
-  or nothing speaks TLS), the page loads over HTTP and that site stays on HTTP until Koru quits. An
-  HTTPS address that redirects back to HTTP counts the same. A certificate error is shown, never
-  silently downgraded. Private windows keep their own list and forget it when they close.
-- Links and redirects a page starts are left as the page sent them: Koru re-issuing them would make
-  them the browser's own requests, with SameSite=Strict cookies.
-- Local names and addresses (localhost, `.local`, `192.168…`, single-word names) and ports other
-  than 80 load as they are. Going back and forward doesn't upgrade.
-- On by default: Settings › General or `settings.httpsUpgrade`.
-
 ## Privacy and security
 
 - How the app is protected, and what's missing: [SECURITY.md](SECURITY.md).

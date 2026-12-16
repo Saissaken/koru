@@ -113,8 +113,7 @@ together.
 
 - **Security audit, what is still open** ([audits/SECURITY_AUDIT.md](audits/SECURITY_AUDIT.md)):
   agents limited to their own tabs, page text marked as untrusted for agents, the Sparkle key
-  in a protected environment, a versioned cask with a checksum, HTTPS-first without silent
-  fallback, private favicons in memory, extension permissions asked at run time.
+  in a protected environment, a versioned cask with a checksum, private favicons in memory, extension permissions asked at run time.
 
 - **Search by meaning in ⌘T** (approved 2026-12-16, in progress). ⌘T finds pages by what they're
   about, not only their words, from fingerprints made on the Mac by Apple's language models
@@ -130,21 +129,19 @@ together.
   ⌘-click Back or Forward opens it in a new tab and ⌘-click Reload duplicates; middle-click a tab
   closes it; tabs animate when they close; hovering a favorite shows its title sooner.
 - **Gaps before 1.0**, from [FEATURE_GAPS.md](FEATURE_GAPS.md): crash banner polish. Checklist: [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md).
-- **Site permissions, the rest:** screen sharing, pop-ups and autoplay per site, in the same
-  `permissions.set` command and Settings › Websites.
 - **Web compatibility fixes, from [audits/COMPAT_AUDIT.md](audits/COMPAT_AUDIT.md):** a
   "Pop-up blocked" notice with Open; client
   certificates; open-panel `accept` filters; a weekly report-only sweep of about 30 public sites on
   the CI Mac. Passkeys wait for the Developer ID.
 
 1. **Basics every browser has**, from the 1.0 audit (FEATURE_GAPS.md):
-   - HTTPS by default: warn before falling back to HTTP (the upgrade itself is done).
+   - HTTPS by default: warn before falling back to HTTP (`site.continueOverHTTP`). Done.
    - Certificate error page with "Visit Anyway" for this site and session (`site.visitAnyway`). Done.
    - Spelling and Grammar items in the Edit menu (`spelling.*`). Done.
    - VoiceOver and Full Keyboard Access audit of the sidebar and the command bar.
    - Recently closed tabs as a list in ⌘T, not only ⌘⇧T (`tabs.recentlyClosed`). Done.
    - Rename a tab (`tabs.rename`). Done.
-   - Block autoplay with sound, with an exception per site (`site.autoplay`).
+   - Block autoplay with sound, with an exception per site (`permissions.set autoplay`). Done.
    - WebRTC IP protection, so a VPN doesn't leak your address; "Allow for This Site" (`webRTC.allowForSite`). Done.
    - No "Visit Anyway" on certificate errors for sites on the HSTS preload list. Done.
    - Help › Send Feedback: bugs to GitHub Issues, ideas to Discussions (`app.feedback`). Done.

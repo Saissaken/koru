@@ -7,6 +7,16 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 142
+_2026-12-16_
+
+- New: Choose per site whether it may share your screen, open pop-ups and play sound by itself, in Settings › Websites or ⌘T. Sound no longer starts by itself unless you allow it.
+
+## 141
+_2026-12-16_
+
+- New: Edit › Spelling and Grammar checks and corrects what you type, like in other Mac apps.
+
 ## 140
 _2026-12-16_
 

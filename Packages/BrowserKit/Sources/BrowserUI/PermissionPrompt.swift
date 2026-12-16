@@ -57,7 +57,8 @@ enum PermissionPrompt {
         case .microphone: return String(localized: "Allow “\(site)” to use your microphone?")
         case .location: return String(localized: "Allow “\(site)” to use your current location?")
         case .notifications: return String(localized: "Allow “\(site)” to send you notifications?")
-        case nil: return String(localized: "Allow “\(site)”?")
+        // Never prompted by Koru: screen sharing shows the macOS picker; pop-ups and autoplay follow the site's rule.
+        case .screenSharing, .popups, .autoplay, nil: return String(localized: "Allow “\(site)”?")
         }
     }
 }

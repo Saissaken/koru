@@ -51,6 +51,9 @@ public final class PageController: NSObject {
     /// The page asked for the camera, the microphone or your location. Answers whether to allow it.
     /// Without a handler everything is refused.
     public var onPermissionRequest: ((PermissionRequest) async -> Bool)?
+    /// The site's choice for what Koru never prompts for: screen sharing, pop-ups, autoplay.
+    /// Without a handler every site follows the default.
+    public var siteDecision: ((SitePermission, _ site: String) -> PermissionDecision)?
     /// An http:// load sent over HTTPS, until the answer arrives; see `HTTPSUpgrade`.
     private var pendingUpgrade: (original: URL, secure: URL)?
     /// The page started a download (a link with `download`, an attachment, a file it can't show).
@@ -160,6 +163,17 @@ public final class PageController: NSObject {
         }
     }
 
+    /// `site.continueOverHTTP`: the site has no HTTPS, so its HTTP address loads, and stays HTTP
+    /// for this site until Koru quits. Only from the page that said so.
+    public func continueOverHTTP() throws {
+        guard let failure, failure.kind == .httpsUnavailable, let url = failure.url,
+              url.scheme?.lowercased() == "http", let host = url.host?.lowercased(), !host.isEmpty else {
+            throw CommandError.unavailable("This page isn't asking to continue over HTTP.")
+        }
+        fallbackHosts.insert(host)
+        load(url)
+    }
+
     /// Reloads the page. On an error page, tries the address that failed.
     public func reload() {
         if let failure, let url = failure.url {
@@ -222,10 +236,9 @@ public final class PageController: NSObject {
             let failing = (error.userInfo[NSURLErrorFailingURLErrorKey] as? URL)?.host?.lowercased()
             if error.domain == NSURLErrorDomain, HTTPSUpgrade.fallsBack(afterErrorCode: error.code),
                failing == nil || failing == upgrade.secure.host?.lowercased(),
-               let host = upgrade.original.host?.lowercased() {
-                fallbackHosts.insert(host)
-                koruLoad = upgrade.original
-                webView.load(URLRequest(url: upgrade.original))
+               upgrade.original.host?.isEmpty == false {
+                // No secure connection: ask before loading it over HTTP (`continueOverHTTP`).
+                showError(.httpsUnavailable, for: upgrade.original)
                 return
             }
         }
@@ -278,6 +291,10 @@ public final class PageController: NSObject {
             return ErrorPageText(title: String(localized: "This Connection Isn't Private"),
                                  message: String(localized: "The site's certificate isn't valid, so someone could read or change what you send. Koru stopped loading it."),
                                  retry: retry)
+        case .httpsUnavailable:
+            return ErrorPageText(title: String(localized: "This Site Doesn't Offer a Secure Connection"),
+                                 message: String(localized: "Koru tried HTTPS first, but the site doesn't support it. Over HTTP, anyone on your network could read or change what you see and send."),
+                                 retry: retry)
         case .badAddress:
             return ErrorPageText(title: String(localized: "Koru Can't Open This Address"),
                                  message: String(localized: "The address isn't valid, or it points to something Koru can't show."),
@@ -321,7 +338,7 @@ public final class PageController: NSObject {
         switch permission {
         case .camera: webView.setCameraCaptureState(.none, completionHandler: nil)
         case .microphone: webView.setMicrophoneCaptureState(.none, completionHandler: nil)
-        case .location, .notifications: break
+        case .location, .notifications, .screenSharing, .popups, .autoplay: break
         }
     }
 
@@ -737,7 +754,20 @@ public final class PageController: NSObject {
 private let webSchemes: Set<String> = ["http", "https", "file", "about", "blob", "data", "javascript"]
 
 extension PageController: WKNavigationDelegate {
-    public func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction) async -> WKNavigationActionPolicy {
+    /// Every load passes here. The page that loads gets its site's pop-up and autoplay rules.
+    public func webView(
+        _ webView: WKWebView,
+        decidePolicyFor navigationAction: WKNavigationAction,
+        preferences: WKWebpagePreferences
+    ) async -> (WKNavigationActionPolicy, WKWebpagePreferences) {
+        let policy = await navigationPolicy(for: navigationAction, in: webView)
+        if policy == .allow, navigationAction.targetFrame?.isMainFrame ?? true {
+            applySitePolicies(to: preferences, for: navigationAction.request.url)
+        }
+        return (policy, preferences)
+    }
+
+    private func navigationPolicy(for navigationAction: WKNavigationAction, in webView: WKWebView) async -> WKNavigationActionPolicy {
         // A new page clears the warning, but not a page shown in place of the refused one.
         if navigationAction.targetFrame?.isMainFrame == true, navigationAction.request.url != certificateFailure?.url {
             certificateFailure = nil
@@ -762,11 +792,13 @@ extension PageController: WKNavigationDelegate {
             if navigationAction.navigationType == .linkActivated { askToOpenApp(url) }
             return .cancel
         }
-        // The upgraded address redirected back to HTTP: the site has no working HTTPS, so stop trying it.
+        // The upgraded address redirected back to HTTP: the site has no working HTTPS. Ask first,
+        // as when it can't connect; Continue keeps the site on HTTP (`continueOverHTTP`).
         if let upgrade = pendingUpgrade, url.scheme?.lowercased() == "http",
            let host = url.host?.lowercased(), host == upgrade.original.host?.lowercased() {
-            fallbackHosts.insert(host)
             pendingUpgrade = nil
+            Task { @MainActor [weak self] in self?.showError(.httpsUnavailable, for: url) }
+            return .cancel
         }
         // Loading again as Koru only for Koru's own loads and same-site moves (NavigationReissue).
         let mayReissue = NavigationReissue.allowed(to: url, from: committedURL, startedByKoru: url == koruLoad)
@@ -938,7 +970,7 @@ extension PageController: WKUIDelegate {
            let url = navigationAction.request.url, opensLinkElsewhere?(url) == true {
             return nil
         }
-        guard let onOpenNewPage else { return nil }
+        guard let onOpenNewPage, mayOpenWindow(for: navigationAction) else { return nil }
         // A popup of an agent's page would inherit running at full speed while hidden, for life.
         if configuration.preferences.inactiveSchedulingPolicy == .none,
            let preferences = configuration.preferences.copy() as? WKPreferences {

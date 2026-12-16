@@ -1,3 +1,4 @@
+import BrowserCore
 import WebKit
 
 /// Screen sharing (`getDisplayMedia`) for calls in Meet, Zoom, Teams and Discord.
@@ -7,6 +8,7 @@ import WebKit
 /// anything, unless the app also answers this delegate method (WebKit bug 271688). It has no
 /// public name yet, so it is declared by its selector, like the location prompt. The answer only
 /// lets macOS show its own picker: the person still chooses a screen or a window, or cancels.
+/// A site set to Block in Settings › Websites (`permissions.set screen-sharing`) is refused.
 extension PageController {
     /// `WKDisplayCapturePermissionDecision`: 0 deny, 1 show the screen picker.
     private enum DisplayCaptureDecision: Int {
@@ -22,8 +24,11 @@ extension PageController {
         withSystemAudio: Bool,
         decisionHandler: @escaping @MainActor @Sendable (Int) -> Void
     ) {
-        // A tab nobody sees (an agent's) never shares the screen.
-        let decision: DisplayCaptureDecision = webView.window?.isVisible == true ? .screenPrompt : .deny
+        // A tab nobody sees (an agent's) never shares the screen, nor does a site you blocked.
+        let site = SitePermissionStore.requestingSite(host: origin.host, port: origin.port, scheme: origin.protocol)
+        let choice = site.map { siteDecision?(.screenSharing, $0) ?? .ask } ?? .deny
+        let shows = SitePolicy.mayShareScreen(choice, isVisible: webView.window?.isVisible == true)
+        let decision: DisplayCaptureDecision = shows ? .screenPrompt : .deny
         decisionHandler(decision.rawValue)
     }
 }

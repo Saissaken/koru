@@ -13,6 +13,9 @@ public enum PageFailure: Equatable, Sendable {
     case insecureConnection
     case badAddress
     case tooManyRedirects
+    /// An `http://` address Koru tried over HTTPS first (`HTTPSUpgrade`) and the site has no secure
+    /// connection. Koru asks before loading it over HTTP, where anyone on the network can read it.
+    case httpsUnavailable
     /// The server answered with an error and nothing to show.
     case httpStatus(Int)
     /// The page's web process crashed more than once in a short time.
@@ -62,6 +65,7 @@ public enum PageFailure: Equatable, Sendable {
         case .insecureConnection: "insecureConnection"
         case .badAddress: "badAddress"
         case .tooManyRedirects: "tooManyRedirects"
+        case .httpsUnavailable: "httpsUnavailable"
         case .httpStatus(let status): "http\(status)"
         case .crashed: "crashed"
         case .other(let code): "error\(code)"
@@ -88,7 +92,8 @@ public enum PageFailure: Equatable, Sendable {
     /// The ways out its error page offers besides Try Again. Go Back whenever there is a page
     /// before, except after a crash, where Back would only find the same page; a search for an
     /// address that wasn't found; the certificate a site sent, when it sent one, and Visit Anyway
-    /// when `canVisitAnyway` (see `CertificateExceptions.offersVisitAnyway`), always last.
+    /// when `canVisitAnyway` (see `CertificateExceptions.offersVisitAnyway`), always last; Continue
+    /// over HTTP for a site without HTTPS.
     public func actions(for url: URL?, canGoBack: Bool, hasCertificate: Bool, canVisitAnyway: Bool = false) -> [ErrorPageAction] {
         var actions: [ErrorPageAction] = []
         if canGoBack, self != .crashed { actions.append(.goBack) }
@@ -98,6 +103,8 @@ public enum PageFailure: Equatable, Sendable {
         case .insecureConnection:
             if hasCertificate { actions.append(.showCertificate) }
             if hasCertificate, canVisitAnyway { actions.append(.visitAnyway) }
+        case .httpsUnavailable:
+            if url?.scheme?.lowercased() == "http", url?.host?.isEmpty == false { actions.append(.continueOverHTTP) }
         default:
             break
         }
@@ -116,6 +123,8 @@ public enum ErrorPageAction: Equatable, Sendable {
     case search(String)
     /// Opens the site despite its certificate, for this session (`site.visitAnyway`).
     case visitAnyway
+    /// Loads a site that has no HTTPS over HTTP, for this site until Koru quits (`site.continueOverHTTP`).
+    case continueOverHTTP
 
     /// The name the page's button carries. The page never says what to search for: Koru keeps that.
     public var identifier: String {
@@ -124,6 +133,7 @@ public enum ErrorPageAction: Equatable, Sendable {
         case .showCertificate: "certificate"
         case .search: "search"
         case .visitAnyway: "visitAnyway"
+        case .continueOverHTTP: "continueOverHTTP"
         }
     }
 
@@ -138,6 +148,8 @@ public enum ErrorPageAction: Equatable, Sendable {
             searchEngine.url(for: query).map { CommandInvocation(.tabsOpen, ["text": .string($0.absoluteString)]) }
         case .visitAnyway:
             CommandInvocation(.siteVisitAnyway)
+        case .continueOverHTTP:
+            CommandInvocation(.siteContinueOverHTTP)
         }
     }
 }

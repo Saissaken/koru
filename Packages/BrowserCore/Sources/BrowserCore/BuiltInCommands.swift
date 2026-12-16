@@ -185,6 +185,7 @@ extension CommandID {
     public static let siteInfo: CommandID = "site.info"
     public static let siteCertificate: CommandID = "site.certificate"
     public static let siteVisitAnyway: CommandID = "site.visitAnyway"
+    public static let siteContinueOverHTTP: CommandID = "site.continueOverHTTP"
     public static let siteClearData: CommandID = "site.clearData"
     public static let siteZoom: CommandID = "site.zoom"
     // WebRTC IP protection
@@ -647,12 +648,12 @@ extension CommandCatalog {
               summary: "Whether the current page is drawn dark and why, the automatic setting and every site with a choice, as JSON.",
               keywords: ["dark"], symbol: "moon.circle", showsInCommandBar: false),
         // Site permissions
-        .init(.permissionsList, title: "List Site Permissions", summary: "Lists the sites of the active profile with what each may use: camera, microphone, location, notifications.",
+        .init(.permissionsList, title: "List Site Permissions", summary: "Lists the sites of the active profile with what each may use: camera, microphone, location, notifications, screen sharing, pop-ups, autoplay.",
               keywords: ["permissions", "camera", "microphone"], symbol: "hand.raised", showsInCommandBar: false),
-        .init(.permissionsSet, title: "Site Permission", summary: "Allows or blocks the camera, microphone, location or notifications for a site. Default: the current site, allowed becomes blocked and anything else allowed.",
-              keywords: ["permissions", "allow", "block", "camera", "microphone", "location", "notifications", "privacy"],
-              arguments: [.init("permission", summary: "camera, microphone, location or notifications."),
-                          .init("decision", required: false, summary: "allow, deny or ask. Default: the opposite of now."),
+        .init(.permissionsSet, title: "Site Permission", summary: "Allows or blocks the camera, microphone, location, notifications, screen sharing, pop-ups or autoplay for a site. Default: the current site, allowed becomes blocked and anything else allowed.",
+              keywords: ["permissions", "allow", "block", "camera", "microphone", "location", "notifications", "screen sharing", "pop-ups", "autoplay", "privacy"],
+              arguments: [.init("permission", summary: "camera, microphone, location, notifications, screen-sharing, popups or autoplay."),
+                          .init("decision", required: false, summary: "allow, deny or ask (for pop-ups and autoplay: the default rule). Default: the opposite of now."),
                           .init("site", required: false, summary: "A site like example.com. Default: the current page's site.")],
               symbol: "hand.raised", availableToAgents: false),
         .init(.permissionsReset, title: "Reset Permissions for This Site", summary: "Forgets every permission choice for a site, so it asks again. Default: the current site.",
@@ -767,6 +768,10 @@ extension CommandCatalog {
               summary: "Opens the current site although its certificate isn't valid, for this certificate and until Koru quits. Never for sites that must use HTTPS (HSTS).",
               keywords: ["certificate", "ssl", "tls", "proceed", "unsafe", "self-signed", "expired", "continue"],
               symbol: "exclamationmark.shield", availableToAgents: false),
+        .init(.siteContinueOverHTTP, title: "Continue to HTTP Site",
+              summary: "Opens the current site over HTTP after Koru found it has no secure connection. Anyone on the network can read and change it. For this site until Koru quits.",
+              keywords: ["http", "https", "not secure", "insecure", "unencrypted", "proceed", "continue", "downgrade"],
+              symbol: "lock.open", availableToAgents: false),
         .init(.siteClearData, title: "Clear Site Data", summary: "Deletes the current site's cookies and stored data in this profile, then reloads it. Signs you out of the site.",
               keywords: ["cookies", "delete", "storage", "sign out", "reset", "forget"], symbol: "trash", availableToAgents: false, isDestructive: true),
         .init(.siteZoom, title: "Zoom for This Site", summary: "Sets how big the current site's pages show, in percent, in every tab and next time. 100 forgets it. Zoom In and Zoom Out remember it too.",
