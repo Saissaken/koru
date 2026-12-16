@@ -86,6 +86,7 @@ together.
 - Downloads to the Downloads folder with a small panel (`downloads.show`, `downloads.list`,
   `downloads.start`, `downloads.open`, `downloads.reveal`, `downloads.cancel`, `downloads.clear`).
 - Sites that always open in a profile (`sites.setProfile`, `sites.clearProfile`, `sites.list`).
+- Website on GitHub Pages (`site/`, built with the release notes by `scripts/build-site.sh`).
 
 ## Not planned
 

@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Koru — a fast, minimal, private browser for Mac</title>
+  <meta name="description" content="Koru is a fast, minimal, private browser for Mac. Native Swift on WebKit, open source. Every action is a command, so agents can use it too.">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#f5f5f7" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0b0b0c" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <header class="hero">
+      <img class="icon" src="icon.svg" alt="" width="96" height="96">
+      <h1>Koru</h1>
+      <p class="pitch">A fast, minimal, private browser for Mac.</p>
+      <p class="sub">Native Swift on the WebKit that ships with macOS. Open source. Every action is a command, so you and your agents can do everything from the keyboard or over MCP.</p>
+
+      <div class="install">
+        <pre id="install"><code>brew tap saissaken/koru https://github.com/Saissaken/koru
+brew install --cask koru</code></pre>
+        <button type="button" id="copy" aria-label="Copy the install command">Copy</button>
+      </div>
+
+      <nav class="links">
+        <a class="button primary" href="https://github.com/Saissaken/koru/releases/latest">Latest release</a>
+        <a class="button" href="https://github.com/Saissaken/koru">Source on GitHub</a>
+      </nav>
+      <p class="note">Requires macOS 15.4 or later. Koru then updates itself.</p>
+    </header>
+
+    <section class="highlights" aria-label="Highlights">
+      <div>
+        <h2>The page is the app</h2>
+        <p>Tabs live in a sidebar you can hide. No toolbar, no title bar, no buttons everywhere.</p>
+      </div>
+      <div>
+        <h2>Private</h2>
+        <p>No account, no telemetry. An ad blocker is on by default, and profiles keep sign-ins apart.</p>
+      </div>
+      <div>
+        <h2>Everything is a command</h2>
+        <p>Press ⌘T and type: “sidebar”, “split view”, “downloads”. Menus, the command bar and the <code>koru</code> command line all run the same commands.</p>
+      </div>
+      <div>
+        <h2>Made for agents</h2>
+        <p>Connect Claude, Claude Code or Codex over MCP. They work in their own background tabs, and you can follow or stop them.</p>
+      </div>
+    </section>
+
+    <section class="notes" aria-labelledby="notes-title">
+      <h2 id="notes-title">Release notes</h2>
+      <!-- RELEASE_NOTES -->
+    </section>
+  </main>
+
+  <footer>
+    <a href="https://github.com/Saissaken/koru">GitHub</a>
+    <span aria-hidden="true">·</span>
+    <a href="https://github.com/Saissaken/koru/blob/main/LICENSE">Apache-2.0</a>
+  </footer>
+
+  <script>
+    document.getElementById("copy").addEventListener("click", async (event) => {
+      const button = event.currentTarget;
+      const text = document.getElementById("install").innerText.trim();
+      try {
+        await navigator.clipboard.writeText(text);
+        button.textContent = "Copied";
+      } catch {
+        const range = document.createRange();
+        range.selectNodeContents(document.getElementById("install"));
+        getSelection().removeAllRanges();
+        getSelection().addRange(range);
+        button.textContent = "Press ⌘C";
+      }
+      setTimeout(() => { button.textContent = "Copy"; }, 2000);
+    });
+  </script>
+</body>
+</html>

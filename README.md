@@ -2,6 +2,8 @@
 
 A fast, light, minimal browser for Mac. Native Swift on the WebKit that ships with macOS.
 
+Website: https://saissaken.github.io/koru/
+
 > Early work in progress.
 
 ## Principles
