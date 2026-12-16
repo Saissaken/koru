@@ -10,6 +10,3 @@ build/
 xcuserdata/
 *.xcuserstate
 .DS_Store
-
-# Website, built by scripts/build-site.sh
-_site/

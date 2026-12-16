@@ -4,9 +4,9 @@
 
 **Unfold the web.** A fast, light, minimal browser for Mac. Native Swift on the WebKit that ships with macOS.
 
-Website: https://saissaken.github.io/koru/
-
 > Early work in progress.
+
+**Website and docs:** [saissaken.github.io/koru](https://saissaken.github.io/koru/) · [Download](https://saissaken.github.io/koru/#download) · [Journal](https://saissaken.github.io/koru/journal/)
 
 ## Principles
 

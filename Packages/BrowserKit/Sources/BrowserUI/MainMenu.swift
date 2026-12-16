@@ -11,6 +11,7 @@ enum MainMenu {
         main.addItem(submenu(appName, [
             item("About \(appName)", #selector(NSApplication.orderFrontStandardAboutPanel(_:))),
             command("Check for Updates…", #selector(BrowserApplication.checkForUpdates(_:)), .updatesCheck),
+            command("Make Koru the Default Browser", #selector(BrowserWindowController.makeDefaultBrowser(_:)), .appMakeDefaultBrowser),
             .separator(),
             command("Settings…", #selector(BrowserApplication.showSettings(_:)), .settingsOpen),
             .separator(),
@@ -24,9 +25,13 @@ enum MainMenu {
         ]))
         main.addItem(submenu("File", [
             command("New Tab", #selector(BrowserWindowController.newTab(_:)), .tabsNew),
+            command("New Private Window", #selector(BrowserWindowController.newPrivateWindow(_:)), .privateOpen),
             command("Open Location…", #selector(BrowserWindowController.focusAddressBar(_:)), .tabsEditAddress),
             command("Reopen Closed Tab", #selector(BrowserWindowController.reopenClosedTab(_:)), .tabsReopen),
             command("Add to Favorites", #selector(BrowserWindowController.toggleFavorite(_:)), .favoritesToggle),
+            .separator(),
+            command("Save as PDF…", #selector(BrowserWindowController.savePageAsPDF(_:)), .pageSavePDF),
+            command("Print…", #selector(BrowserWindowController.printPage(_:)), .pagePrint),
             .separator(),
             command("Close Tab", #selector(BrowserWindowController.closeTab(_:)), .tabsClose),
             item("Close Window", #selector(NSWindow.performClose(_:)), "w", [.command, .shift]),
@@ -39,6 +44,12 @@ enum MainMenu {
             item("Copy", #selector(NSText.copy(_:)), "c"),
             item("Paste", #selector(NSText.paste(_:)), "v"),
             item("Select All", #selector(NSText.selectAll(_:)), "a"),
+            .separator(),
+            submenu("Find", [
+                command("Find…", #selector(BrowserWindowController.findInPage(_:)), .pageFindText),
+                command("Find Next", #selector(BrowserWindowController.findNextInPage(_:)), .pageFindNext),
+                command("Find Previous", #selector(BrowserWindowController.findPreviousInPage(_:)), .pageFindPrevious),
+            ]),
         ]))
         main.addItem(submenu("View", [
             command("Toggle Sidebar", #selector(BrowserWindowController.toggleBrowserSidebar(_:)), .sidebarToggle),
@@ -60,12 +71,15 @@ enum MainMenu {
             command("Zoom Out", #selector(BrowserWindowController.zoomOutPage(_:)), .pageZoomOut),
             command("Actual Size", #selector(BrowserWindowController.actualSizePage(_:)), .pageActualSize),
             .separator(),
+            command("Dark Mode for This Site", #selector(BrowserWindowController.toggleDarkModeForSite(_:)), .darkPagesToggleForSite),
+            .separator(),
             item("Enter Full Screen", #selector(NSWindow.toggleFullScreen(_:)), "f", [.command, .control]),
         ]))
         main.addItem(submenu("History", [
             command("Back", #selector(BrowserWindowController.goBackPage(_:)), .pageBack),
             command("Forward", #selector(BrowserWindowController.goForwardPage(_:)), .pageForward),
         ]))
+        main.addItem(developMenu())
         main.addItem(tabsMenu())
         main.addItem(profilesMenu())
         let window = submenu("Window", [
@@ -74,7 +88,35 @@ enum MainMenu {
         ])
         NSApp.windowsMenu = window.submenu
         main.addItem(window)
+        let help = submenu("Help", [
+            command("Send Feedback…", #selector(BrowserWindowController.sendFeedback(_:)), .appFeedback),
+            command("What's New", #selector(BrowserWindowController.showReleaseNotes(_:)), .appWhatsNew),
+        ])
+        NSApp.helpMenu = help.submenu
+        main.addItem(help)
         return main
+    }
+
+    /// Like Safari's Develop menu. The Web Inspector is WebKit's own, the same as Safari's.
+    private static func developMenu() -> NSMenuItem {
+        var identities: [NSMenuItem] = BrowserIdentity.allCases.map { identity in
+            let menuItem = item(identity.displayName, #selector(BrowserWindowController.presentAsBrowser(_:)))
+            menuItem.representedObject = identity.rawValue
+            return menuItem
+        }
+        identities.append(.separator())
+        let reset = item("Default", #selector(BrowserWindowController.presentAsBrowser(_:)))
+        reset.representedObject = "default"
+        identities.append(reset)
+        return submenu("Develop", [
+            command("Inspect Element", #selector(BrowserWindowController.inspectPage(_:)), .pageInspect),
+            command("Show JavaScript Console", #selector(BrowserWindowController.showJavaScriptConsole(_:)), .devShowConsole),
+            .separator(),
+            submenu("User Agent for This Site", identities),
+            command("Empty Caches", #selector(BrowserWindowController.emptyCaches(_:)), .devEmptyCaches),
+            // No key here: View > Reload Page shows ⌘R.
+            item("Reload Page", #selector(BrowserWindowController.reloadPage(_:))),
+        ])
     }
 
     private static func tabsMenu() -> NSMenuItem {

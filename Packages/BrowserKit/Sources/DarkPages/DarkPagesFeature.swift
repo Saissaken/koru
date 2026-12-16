@@ -1,32 +1,255 @@
+import AppKit
+import BrowserCore
 import FeatureKit
 import WebKit
 
-/// Light websites drawn dark when the Mac is in Dark Mode, with Dark Reader's engine (MIT).
-/// Runs in its own content world, so pages can't see or tamper with it.
+/// Light websites drawn dark with Dark Reader's engine (MIT).
+/// - Automatic (a setting, on by default): while the Mac is in Dark Mode, a page whose background
+///   is light is darkened; pages that are already dark are left alone.
+/// - Per site (⇧⌘D, `darkPages.toggleForSite`): always dark, or never, remembered for the future.
+/// Runs in its own content world, so pages can't see or tamper with it. `darkpages.js` decides.
 @MainActor
 public final class DarkPagesFeature: BrowserFeature {
     public let id = "dark-pages"
     public let displayName = String(localized: "Dark pages")
-    public let summary = String(localized: "Shows light websites in dark colors while your Mac is in Dark Mode.")
+    public let summary = String(localized: "Shows light websites in dark colors. ⇧⌘D chooses for the site you're on.")
     public let isEnabledByDefault = true
+    public let commandIDs: Set<CommandID> = [.darkPagesToggleForSite, .darkPagesResetSite, .darkPagesAuto, .darkPagesStatus]
 
-    private lazy var engine: String? = Bundle.module.url(forResource: "darkreader", withExtension: "js")
-        .flatMap { try? String(contentsOf: $0, encoding: .utf8) }
+    static let world = WKContentWorld.world(name: "koru.dark-pages")
+    static let messageName = "koruDarkPages"
+    /// New light sites reinstall the scripts at most this often, so the next visit is dark from the start.
+    static let reinstallDelay: Duration = .seconds(30)
+
+    private weak var host: (any FeatureHost)?
+    private var settings = DarkPagesSettings()
+    private var detections = DarkPagesDetections()
+    private lazy var listener = DetectionListener(feature: self)
+    private var pendingReinstall: Task<Void, Never>?
+    private var pendingSave: Task<Void, Never>?
+
+    private lazy var source: String? = {
+        guard let engine = Self.resource("darkreader"), let decider = Self.resource("darkpages") else { return nil }
+        return engine + "\n;\n" + decider
+    }()
 
     public init() {}
 
+    public func attach(to host: any FeatureHost) {
+        self.host = host
+        if let data = try? Data(contentsOf: settingsURL), let stored = try? JSONDecoder().decode(DarkPagesSettings.self, from: data) {
+            settings = stored
+        }
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        if let data = try? Data(contentsOf: detectionsURL), let stored = try? decoder.decode(DarkPagesDetections.self, from: data) {
+            detections = stored
+        }
+    }
+
     public func install(in controller: WKUserContentController) async {
-        guard let engine else { return }
-        let start = """
-        ;DarkReader.setFetchMethod(window.fetch);
-        DarkReader.auto({ brightness: 100, contrast: 95, sepia: 0 });
-        """
+        guard let scriptSource else { return }
+        controller.removeScriptMessageHandler(forName: Self.messageName, contentWorld: Self.world)
+        controller.add(listener, contentWorld: Self.world, name: Self.messageName)
         let script = WKUserScript(
-            source: engine + start,
+            source: scriptSource,
             injectionTime: .atDocumentStart,
             forMainFrameOnly: true,
-            in: WKContentWorld.world(name: "koru.dark-pages")
+            in: Self.world
         )
         controller.addUserScript(script)
+    }
+
+    public var settingsToggles: [FeatureToggle] {
+        [FeatureToggle(.darkPagesAuto, title: String(localized: "Automatically darken light pages"),
+                       summary: String(localized: "While your Mac is in Dark Mode. Pages that are already dark stay as they are."),
+                       isOn: { [weak self] in self?.settings.autoDarken ?? true })]
+    }
+
+    /// Dark Reader and the decider, with today's choices.
+    private var scriptSource: String? { source.map { "const KORU_DARK_CONFIG = \(config.json);\n" + $0 } }
+
+    private var config: DarkPagesPageConfig { DarkPagesPageConfig(settings: settings, detections: detections) }
+    private var isOn: Bool { host?.isEnabled(featureID: id) ?? false }
+
+    // MARK: Commands
+
+    public func run(_ invocation: CommandInvocation) async throws -> CommandResult {
+        switch invocation.id {
+        case .darkPagesStatus:
+            let report = await status()
+            return try .json(report)
+        case .darkPagesAuto:
+            settings.autoDarken = invocation.boolean("enabled") ?? !settings.autoDarken
+            saveSettings()
+            await pushToPages()
+            return CommandResult(settings.autoDarken
+                ? "Light pages are darkened while your Mac is in Dark Mode."
+                : "Pages are only darkened on sites you chose.")
+        case .darkPagesToggleForSite:
+            let site = try targetSite(from: invocation)
+            guard isOn else { throw CommandError.unavailable("Dark pages is off. Turn it on in Settings › Features.") }
+            let dark: Bool
+            if let enabled = invocation.boolean("enabled") {
+                dark = enabled
+            } else {
+                dark = !(await isDarkNow(site))
+            }
+            settings.setMode(dark ? .dark : .light, for: site)
+            saveSettings()
+            await pushToPages()
+            return CommandResult(dark ? "\(site) is dark from now on." : "\(site) keeps its own colors from now on.")
+        case .darkPagesResetSite:
+            let site = try targetSite(from: invocation)
+            settings.setMode(nil, for: site)
+            saveSettings()
+            await pushToPages()
+            return CommandResult("\(site) follows the automatic setting again.")
+        default:
+            throw CommandError.unknownCommand(invocation.id)
+        }
+    }
+
+    private func targetSite(from invocation: CommandInvocation) throws -> String {
+        if let typed = invocation.string("site") {
+            guard let site = DarkPagesSettings.normalize(typed) else { throw CommandError.invalidValue("site", typed) }
+            return site
+        }
+        guard let url = host?.currentURL, let site = DarkPagesSettings.site(for: url) else {
+            throw CommandError.unavailable("No website is open.")
+        }
+        return site
+    }
+
+    /// What the page shows now when it's the one on screen, otherwise what it would show.
+    private func isDarkNow(_ site: String) async -> Bool {
+        if let state = await pageState(), state.site == site || state.site.hasSuffix("." + site) { return state.isDark }
+        return settings.isDark(host: site, macIsDark: Self.macIsDark, pageIsLight: detections.isLight(host: site))
+    }
+
+    private struct PageState: Decodable {
+        var site: String
+        var isDark: Bool
+        var pageIsLight: Bool?
+    }
+
+    private func pageState() async -> PageState? {
+        guard isOn, let text = await host?.runInCurrentPage("return window.__koruDarkPages ? window.__koruDarkPages.state() : null", in: Self.world) else {
+            return nil
+        }
+        return try? JSONDecoder().decode(PageState.self, from: Data(text.utf8))
+    }
+
+    private struct Status: Encodable {
+        var isEnabled: Bool
+        var autoDarken: Bool
+        var macIsDark: Bool
+        var site: String?
+        /// "dark", "light" or nil when the automatic setting decides.
+        var siteChoice: DarkPagesSiteMode?
+        var isDarkOnPage: Bool?
+        var pageIsLight: Bool?
+        var sites: [String: DarkPagesSiteMode]
+    }
+
+    private func status() async -> Status {
+        let site = host?.currentURL.flatMap(DarkPagesSettings.site(for:))
+        let page = await pageState()
+        return Status(
+            isEnabled: isOn,
+            autoDarken: settings.autoDarken,
+            macIsDark: Self.macIsDark,
+            site: site,
+            siteChoice: site.flatMap { settings.mode(forHost: $0) },
+            isDarkOnPage: isOn ? page?.isDark : false,
+            pageIsLight: page?.pageIsLight ?? site.flatMap { detections.isLight(host: $0) },
+            sites: settings.sites
+        )
+    }
+
+    // MARK: Reaching pages
+
+    /// New choices reach open pages now, and pages loaded later through a fresh script.
+    /// The page on screen is updated before this returns, so the command's answer matches what you see.
+    private func pushToPages() async {
+        guard isOn else { return }
+        host?.reinstallFeatures()
+        let script = "if (!window.__koruDarkPages) return 'missing'; window.__koruDarkPages.update(\(config.json)); return 'ok'"
+        // A page loaded before the script was installed (at launch, or with the feature off) gets it now.
+        if await host?.runInCurrentPage(script, in: Self.world) == "missing", let source = scriptSource {
+            _ = await host?.runInCurrentPage(source, in: Self.world)
+        }
+        host?.runInEveryPage(script, in: Self.world)
+    }
+
+    fileprivate func pageReported(site: String, isLight: Bool) {
+        let wasFresh = config.light
+        detections.record(host: site, isLight: isLight)
+        saveDetectionsSoon()
+        // Reinstalling sends every feature's scripts and rules to every page again: only when it matters.
+        guard config.light != wasFresh, settings.autoDarken, Self.macIsDark, pendingReinstall == nil else { return }
+        pendingReinstall = Task { [weak self] in
+            try? await Task.sleep(for: Self.reinstallDelay)
+            guard let self else { return }
+            pendingReinstall = nil
+            if isOn { host?.reinstallFeatures() }
+        }
+    }
+
+    static var macIsDark: Bool {
+        NSApplication.shared.effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+    }
+
+    // MARK: Storage
+
+    private static func resource(_ name: String) -> String? {
+        Bundle.module.url(forResource: name, withExtension: "js").flatMap { try? String(contentsOf: $0, encoding: .utf8) }
+    }
+
+    private var directory: URL {
+        host?.storageDirectory(featureID: id) ?? FileManager.default.temporaryDirectory.appendingPathComponent("koru-dark-pages", isDirectory: true)
+    }
+
+    private var settingsURL: URL { directory.appendingPathComponent("Settings.json") }
+    private var detectionsURL: URL { directory.appendingPathComponent("Detected.json") }
+
+    private func saveSettings() { save(settings, to: settingsURL) }
+
+    private func saveDetectionsSoon() {
+        guard pendingSave == nil else { return }
+        pendingSave = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(2))
+            guard let self else { return }
+            pendingSave = nil
+            save(detections, to: detectionsURL)
+        }
+    }
+
+    private func save(_ value: some Encodable, to url: URL) {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        encoder.dateEncodingStrategy = .iso8601
+        try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try? encoder.encode(value).write(to: url, options: .atomic)
+    }
+}
+
+/// Hears pages say whether they're light. One per feature, shared by every profile's controller.
+@MainActor
+private final class DetectionListener: NSObject, WKScriptMessageHandler {
+    weak var feature: DarkPagesFeature?
+
+    init(feature: DarkPagesFeature) {
+        self.feature = feature
+    }
+
+    func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard message.frameInfo.isMainFrame,
+              let body = message.body as? [String: Any],
+              let site = body["site"] as? String, let isLight = body["light"] as? Bool else { return }
+        // A page may only speak for its own site.
+        let origin = message.frameInfo.securityOrigin.host
+        guard !origin.isEmpty, DarkPagesSettings.normalize(origin) == DarkPagesSettings.normalize(site) else { return }
+        feature?.pageReported(site: site, isLight: isLight)
     }
 }

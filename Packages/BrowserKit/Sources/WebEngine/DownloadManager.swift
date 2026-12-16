@@ -39,9 +39,10 @@ public final class DownloadManager: NSObject {
         super.init()
     }
 
-    /// Takes over a download WebKit started from a page. `attended` is false for agents: no save panel then.
-    public func adopt(_ download: WKDownload, attended: Bool = true) {
-        let item = Download(fileName: "Download", sourceURL: download.originalRequest?.url)
+    /// Takes over a download WebKit started from a page. `id` lets the caller know it before the list
+    /// changes. `attended` is false for agents: no save panel then.
+    public func adopt(_ download: WKDownload, id: Download.ID = UUID(), attended: Bool = true) {
+        let item = Download(id: id, fileName: "Download", sourceURL: download.originalRequest?.url)
         list.add(item)
         if !attended { unattended.insert(item.id) }
         track(download, as: item.id)
@@ -63,14 +64,14 @@ public final class DownloadManager: NSObject {
 
     /// Downloads an address directly, in the given profile's data store so its sign-ins apply.
     @discardableResult
-    public func start(_ url: URL, using webView: WKWebView, attended: Bool = true) async -> Download.ID? {
+    public func start(_ url: URL, using webView: WKWebView, id: Download.ID = UUID(), attended: Bool = true) async -> Download.ID? {
         // The delegate must be set inside the completion handler: WebKit asks it for a destination right
         // after, and a cached response comes back before an `await` would resume.
         await withCheckedContinuation { (continuation: CheckedContinuation<Download.ID?, Never>) in
             webView.startDownload(using: URLRequest(url: url)) { [weak self] download in
                 MainActor.assumeIsolated {
                     guard let self else { return continuation.resume(returning: nil) }
-                    self.adopt(download, attended: attended)
+                    self.adopt(download, id: id, attended: attended)
                     continuation.resume(returning: self.running[ObjectIdentifier(download)]?.id)
                 }
             }

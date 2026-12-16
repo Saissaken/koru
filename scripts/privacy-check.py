@@ -6,6 +6,7 @@
 3. No plain http:// address except to this Mac or the local network.
 4. No analytics, crash-reporting or ad SDKs.
 5. App Transport Security stays on, and every device permission says why it's needed.
+6. WebKit's tracking prevention stays on and updates send no system profile.
 
 Run from the repository root: python3 scripts/privacy-check.py
 """
@@ -73,6 +74,12 @@ for entitlement, key in [
 ]:
     if entitlement in requested and key not in project:
         errors.append(f"project.yml asks for {entitlement} without {key}.")
+
+# 6. Tracking prevention and update privacy (docs/audits/PRIVACY_AUDIT.md, PA-09 and PA-14)
+if "NSCrossWebsiteTrackingUsageDescription" in project:
+    errors.append("project.yml has NSCrossWebsiteTrackingUsageDescription: on macOS it turns off WebKit's tracking prevention for the whole app.")
+if re.search(r"SUEnableSystemProfiling:\s*true", project):
+    errors.append("project.yml turns on SUEnableSystemProfiling: update checks would send a profile of this Mac.")
 
 # 2 and 3. Hosts
 allowed_hosts = listed("security/allowed-hosts.txt")

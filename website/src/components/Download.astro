@@ -1,0 +1,70 @@
+---
+import { BREW, REPO, type Release } from '../lib/release';
+
+interface Props { latest: Release }
+const { latest } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const brew = BREW.join('\n');
+---
+
+<section id="download" class="section download">
+  <div class="download-card glass reveal">
+    <img class="download-icon" src={`${base}/favicon.svg`} alt="" width="96" height="96" />
+    <p class="eyebrow">Download</p>
+    <h2>Get Koru <span data-release-label>{latest.build}</span>.</h2>
+    <p class="sub">Free for macOS 15.4 Sequoia or later. Koru updates itself.</p>
+
+    <div class="download-grid">
+      <div class="option">
+        <h3>Direct download</h3>
+        <a class="button primary wide" href={latest.download} data-release-download>Download Koru.zip</a>
+        <p class="hint">Unzip and drag Koru to Applications. <a href={`${base}/docs/install/`}>First launch help</a></p>
+      </div>
+      <div class="option">
+        <h3>Homebrew</h3>
+        <div class="code-copy">
+          <pre><code>{brew}</code></pre>
+          <button type="button" class="copy" data-copy={BREW.join(' && ')} aria-label="Copy the Homebrew commands">Copy</button>
+        </div>
+        <p class="hint">One cask, <code>koru</code>. Koru updates itself, so <code>brew upgrade</code> leaves it alone.</p>
+      </div>
+    </div>
+
+    <p class="channels">
+      <strong>Two channels.</strong> Nightly gets every build as soon as it's made. Stable gets the builds we've tested.
+      Pick one in Settings › Updates. <a href={`https://github.com/${REPO}/releases`} data-release-page>All releases on GitHub →</a>
+    </p>
+  </div>
+</section>
+
+<script>
+  // Copy buttons.
+  for (const button of document.querySelectorAll<HTMLButtonElement>('[data-copy]')) {
+    button.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(button.dataset.copy ?? '');
+        button.textContent = 'Copied';
+        button.classList.add('done');
+        setTimeout(() => { button.textContent = 'Copy'; button.classList.remove('done'); }, 1600);
+      } catch { /* Clipboard blocked: the text is still there to select. */ }
+    });
+  }
+
+  // The page was built with the latest build at that time. Ask GitHub for a newer one.
+  (async () => {
+    try {
+      const res = await fetch('https://api.github.com/repos/Saissaken/koru/releases?per_page=5', {
+        headers: { Accept: 'application/vnd.github+json' },
+      });
+      if (!res.ok) return;
+      const release = (await res.json()).find((r: any) => !r.draft && /^v\d+$/.test(r.tag_name));
+      if (!release) return;
+      const build = release.tag_name.slice(1);
+      const asset = release.assets?.find((a: any) => a.name === 'Koru.zip');
+      for (const el of document.querySelectorAll('[data-release-label]')) {
+        el.textContent = el.textContent!.replace(/\d+/, build);
+      }
+      if (asset) for (const a of document.querySelectorAll<HTMLAnchorElement>('[data-release-download]')) a.href = asset.browser_download_url;
+    } catch { /* Offline: keep what the page was built with. */ }
+  })();
+</script>

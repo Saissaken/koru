@@ -28,6 +28,8 @@ extension BrowserModel {
             // Agents start a task with the sign-ins the user shares with them, fresh.
             if starting { await syncSignIns() }
             if let result = try await runForAgent(invocation) { return result }
+        } else if !PrivateBrowsing.allows(descriptor.id, isPrivate: isPrivate) {
+            throw CommandError.unavailable(descriptor.id == .privateClose ? PrivateBrowsing.notOpen : PrivateBrowsing.refusal)
         }
         if let feature = features.first(where: { $0.commandIDs.contains(descriptor.id) }) { return try await feature.run(invocation) }
         if let handler = commandHandlers[descriptor.id] { return try await handler(invocation) }
@@ -110,7 +112,10 @@ extension BrowserModel {
             return try .json(session.history.search(invocation.string("query") ?? "", limit: limit))
         case .historyClear:
             session.clearHistory()
+            FaviconStore.shared.clear()
             return CommandResult(String(localized: "History cleared."))
+        case .privacyClearWebsiteData:
+            return try await clearWebsiteData(site: invocation.string("site"))
         // Window
         case .sidebarToggle:
             settings.isSidebarVisible.toggle()
@@ -176,6 +181,9 @@ extension BrowserModel {
         case .settingsSwipeNavigation:
             settings.swipesBetweenPages = invocation.boolean("enabled") ?? !settings.swipesBetweenPages
             return CommandResult(settings.swipesBetweenPages ? "Swipe goes back and forward." : "Swipe is off.")
+        case .settingsHTTPSUpgrade:
+            settings.upgradesToHTTPS = invocation.boolean("enabled") ?? !settings.upgradesToHTTPS
+            return CommandResult(settings.upgradesToHTTPS ? "http:// addresses try HTTPS first." : "http:// addresses load as they are.")
         case .featuresList:
             return try .json(features.map { FeatureInfo(id: $0.id, name: $0.displayName, summary: $0.summary, isEnabled: isEnabled($0)) })
         case .featuresToggle:
@@ -228,6 +236,20 @@ extension BrowserModel {
         // App
         case .appWhatsNew:
             return showWhatsNew()
+        // Mac integration and developer tools
+        case .appMakeDefaultBrowser:
+            return try await makeDefaultBrowser()
+        case .pageInspect:
+            try requirePage().showInspector()
+        case .devShowConsole:
+            try requirePage().showConsole()
+        case .devEmptyCaches:
+            return await emptyCaches()
+        case .pageConsole:
+            return try readConsole(invocation, in: try invocation.string("id").map(tabID) ?? requireSelected(), of: session)
+        // Private browsing
+        case .privateOpen, .privateClose:
+            return try runPrivateCommand(invocation)
         // Web compatibility
         case .userAgentStatus, .userAgentSet, .userAgentSetForSite:
             return try await runUserAgent(invocation)
@@ -251,6 +273,9 @@ extension BrowserModel {
             try showCertificate()
         case .siteClearData:
             return CommandResult(try await clearSiteData())
+        // Import from other browsers
+        case .importSources, .importArc, .importChrome, .importSafari:
+            return try await runImportCommand(invocation, from: source)
         // Help
         case .commandsList:
             return try .json(commands.descriptors.map(CommandInfo.init))
@@ -264,7 +289,9 @@ extension BrowserModel {
 
     /// What the command bar can run right now, with choices like the other profiles.
     var commandEntries: [CommandEntry] {
-        commands.entries { [self] descriptor in commandChoices(for: descriptor) }
+        let privateNow = isPrivate
+        return commands.entries { [self] descriptor in commandChoices(for: descriptor) }
+            .filter { PrivateBrowsing.offers($0.invocation.id, isPrivate: privateNow) }
     }
 
     /// The choices ⌘T offers for a command's one required argument, like the other profiles.

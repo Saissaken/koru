@@ -1,16 +1,31 @@
 name: Pages
 
-# The website at https://saissaken.github.io/koru/: site/ plus the release notes.
-# The release workflow commits the notes for each build with [skip ci], which skips push
-# triggers (and pushes made with GITHUB_TOKEN start no workflows anyway), so the site is
-# also rebuilt each time a release run finishes.
+# The website and docs at https://saissaken.github.io/koru/, built from website/ (Astro and
+# Starlight; see website/README.md). The docs, command reference, release notes and benchmarks
+# are generated from the repo on every build, so the site follows main by itself.
+#
+# Pull requests that touch the site or the docs it reads only build it, as a check.
+# The release workflow commits each build's notes with [skip ci], which starts no workflow, so
+# the site is also rebuilt when a release run finishes.
 on:
   push:
     branches: [main]
     paths:
-      - 'site/**'
+      - 'website/**'
+      - 'docs/**'
       - 'RELEASE_NOTES.md'
-      - 'scripts/build-site.sh'
+      - 'benchmarks/**'
+      - 'Packages/BrowserCore/Sources/BrowserCore/BuiltInCommands.swift'
+      - 'Packages/BrowserCore/Sources/BrowserCore/Shortcuts.swift'
+      - '.github/workflows/pages.yml'
+  pull_request:
+    paths:
+      - 'website/**'
+      - 'docs/**'
+      - 'RELEASE_NOTES.md'
+      - 'benchmarks/**'
+      - 'Packages/BrowserCore/Sources/BrowserCore/BuiltInCommands.swift'
+      - 'Packages/BrowserCore/Sources/BrowserCore/Shortcuts.swift'
       - '.github/workflows/pages.yml'
   workflow_run:
     workflows: [Release]
@@ -20,29 +35,51 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
-  group: pages
-  cancel-in-progress: false
+  group: pages-${{ github.event_name == 'pull_request' && github.ref || 'deploy' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  deploy:
+  build:
+    name: Build website
     if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # After a release, main has the commit with its notes.
+          ref: ${{ github.event_name == 'workflow_run' && 'main' || '' }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: website/package-lock.json
+      - name: Install
+        working-directory: website
+        run: npm ci --no-audit --no-fund
+      - name: Build
+        working-directory: website
+        env:
+          GITHUB_TOKEN: ${{ github.token }}  # Reads the latest release without the anonymous rate limit.
+        run: npm run build
+      - uses: actions/upload-pages-artifact@v3
+        if: ${{ github.event_name != 'pull_request' }}
+        with:
+          path: website/dist
+
+  deploy:
+    name: Deploy
+    needs: build
+    if: ${{ github.event_name != 'pull_request' }}
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: main  # After a release, the commit with its notes.
-      - uses: actions/configure-pages@v6
-      - name: Build
-        run: scripts/build-site.sh _site
-      - uses: actions/upload-pages-artifact@v5
-        with:
-          path: _site
       - id: deployment
-        uses: actions/deploy-pages@v5
+        uses: actions/deploy-pages@v4

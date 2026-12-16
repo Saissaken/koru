@@ -29,6 +29,8 @@ public struct BrowserSettings: Codable, Sendable, Equatable {
     public var downloadLocation: DownloadLocation?
     /// Each download asks where to save its file, starting in the download folder.
     public var asksWhereToSave: Bool = false
+    /// `http://` addresses are tried over HTTPS first. See `HTTPSUpgrade`.
+    public var upgradesToHTTPS: Bool = true
 
     public init() {}
 
@@ -46,5 +48,6 @@ public struct BrowserSettings: Codable, Sendable, Equatable {
         swipesBetweenPages = (try? c.decodeIfPresent(Bool.self, forKey: .swipesBetweenPages)) ?? d.swipesBetweenPages
         downloadLocation = (try? c.decodeIfPresent(DownloadLocation.self, forKey: .downloadLocation)) ?? d.downloadLocation
         asksWhereToSave = (try? c.decodeIfPresent(Bool.self, forKey: .asksWhereToSave)) ?? d.asksWhereToSave
+        upgradesToHTTPS = (try? c.decodeIfPresent(Bool.self, forKey: .upgradesToHTTPS)) ?? d.upgradesToHTTPS
     }
 }

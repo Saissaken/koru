@@ -27,6 +27,7 @@ are slower and use Debug builds.
 | Session save and restore | `core.session.save.500tabs`, `core.session.load.500tabs` | core | 5 ms | Saved after every change, read at launch |
 | Tab bookkeeping | `core.tabs.openClose.500`, `core.addressInput.resolve.1000` | core | 5 ms | Scales with open tabs |
 | Ad blocker lists | `core.adblock.convert.20k`, `core.adblock.encode.20k` | core | 250 ms, 100 ms (off the main thread) | Runs after each filter list update |
+| Work inside pages | `app.page.dom`, `app.page.script`, `app.page.frames20.toLoaded`, each also `.featuresOff` and `.without.<feature>` | app | Same with features on as off | Speedometer and JetStream run inside pages; on the same WebKit as Safari any gap is Koru's |
 | Commands, MCP | `core.commands.validate.10000`, `core.commands.entries.100`, `core.mcp.toolsList.100` | core | 1 ms | Every ⌘T line, agent call and CLI call |
 
 Memory is the app process's physical footprint, the number Activity Monitor shows, read after a
@@ -108,10 +109,12 @@ wake a tab 460 ms, 47 MB a second after launch. Runners differ by up to 2× (`ap
 - **New tab with a page** went from about 310 to 770 ms on CI as main gained per-page features
   (cookie banners, site rules). Baseline raised to 620 ms on 2026-12-16 so other PRs can merge;
   the fix is in the backlog.
-- **Typing in ⌘T** costs about 9 ms a keystroke with 500 tabs (`core.commandBar.keystroke.500tabs.100commands`
-  is 229 ms for 25 keystrokes on Linux CI). Every keystroke re-folds every tab's title, host and
-  address and every command title. Fix: cache the normalized strings per tab and per command entry,
-  and stop scoring once the top results can't change. Budget: 4 ms.
+- **Typing in ⌘T** cost about 9 ms a keystroke with 500 tabs, because every keystroke re-folded
+  (case and diacritics) every tab's title, host and address and every command title. Since
+  2026-12-16 the bar folds that text once, on the first typed key after it opens
+  (`CommandBarIndex`), and folds again only when tabs or history change while it's open. Linux CI
+  went from 335.6 ms to 45.5 ms for 25 keystrokes, index build included (about 1.8 ms a keystroke).
+  Next, if needed: stop scoring once the top results can't change. Budget: 4 ms.
 - **Hibernation frees little in the app process**: 152 MB with 20 loaded tabs, 144 MB after 19
   hibernate (`app.memory.20tabs.hibernated`, 3 runs between 141 and 208 MB). Most of a tab's memory
   is in WebKit's content processes, which aren't counted yet, so the real saving is unknown.
