@@ -62,8 +62,8 @@ public final class CommandAssistant {
         let work = Task { [weak self] () async throws -> CommandPlan in
             guard let self else { throw CancellationError() }
             let draft = try await self.draft(request, context: context)
-            return try CommandPlan.make(from: draft, request: request, catalog: context.catalog,
-                                        offered: Set(context.candidates.map(\.id)), tabs: context.tabs,
+            return try CommandPlan.make(from: draft, request: request,
+                                        menu: .init(catalog: context.catalog, offered: Set(context.candidates.map(\.id))), tabs: context.tabs,
                                         current: context.current, choices: context.choices)
         }
         task = work
@@ -113,7 +113,7 @@ public final class CommandAssistant {
         case CommandIntentError.nothingToDo:
             String(localized: "Koru can't do that yet. Press Esc to search for it instead.")
         case CommandIntentError.noMatchingTabs(let words):
-            words.isEmpty ? String(localized: "No tab is open.") : String(localized: "No open tab matches “\(words)”.")
+            if words.isEmpty { String(localized: "No tab is open.") } else { String(localized: "No open tab matches “\(words)”.") }
         case CommandIntentError.incomplete(let title):
             String(localized: "\(String(localized: String.LocalizationValue(title))) needs more details. Try saying which one.")
         case is CancellationError:

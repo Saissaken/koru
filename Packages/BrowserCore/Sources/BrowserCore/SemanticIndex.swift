@@ -188,7 +188,7 @@ extension SemanticIndex {
             w.string(entry.url.absoluteString)
             w.string(entry.title)
             w.uint64(entry.contentHash)
-            w.uint64(entry.indexedAt.timeIntervalSince1970.bitPattern)
+            w.uint64(entry.indexedAt.timeIntervalSinceReferenceDate.bitPattern)
             w.uint32(entry.scale.bitPattern)
             w.bytes(vectors[i * dimension..<(i + 1) * dimension].map { UInt8(bitPattern: $0) })
         }
@@ -211,7 +211,7 @@ extension SemanticIndex {
             guard positions[url] == nil else { continue }
             positions[url] = entries.count
             entries.append(Entry(url: url, title: title, contentHash: hash,
-                                 indexedAt: Date(timeIntervalSince1970: Double(bitPattern: date)), scale: Float(bitPattern: scale)))
+                                 indexedAt: Date(timeIntervalSinceReferenceDate: Double(bitPattern: date)), scale: Float(bitPattern: scale)))
             vectors.append(contentsOf: vector.map { Int8(bitPattern: $0) })
         }
         guard r.isAtEnd else { return nil }

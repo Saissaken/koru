@@ -102,24 +102,34 @@ public struct CommandPlan: Equatable, Sendable {
         steps.allSatisfy({ $0.invocation.id == .tabsClose }) && !steps.isEmpty ? steps.count : nil
     }
 
+    /// The commands a request may use: the catalog, and the ones the model was shown (it may pick no other).
+    public struct Menu: Sendable {
+        public var catalog: CommandCatalog
+        public var offered: Set<CommandID>
+        public init(catalog: CommandCatalog, offered: Set<CommandID>) {
+            self.catalog = catalog
+            self.offered = offered
+        }
+    }
+
     /// Turns the model's answer into commands Koru can run, or says why it can't.
     /// - Parameters:
-    ///   - offered: the commands the model was shown; it may pick no other.
+    ///   - menu: the catalog and the commands the model was shown.
     ///   - tabs: the open tabs of the profile, for steps that act on tabs.
     ///   - choices: the command bar's choices, so "Work" becomes the Work profile's id.
     public static func make(
-        from draft: CommandPlanDraft, request: String, catalog: CommandCatalog, offered: Set<CommandID>,
+        from draft: CommandPlanDraft, request: String, menu: Menu,
         tabs: [Tab], current: Tab.ID?, choices: (CommandDescriptor) -> [CommandChoice] = { _ in [] }
     ) throws -> CommandPlan {
         var steps: [Step] = []
         for draftStep in draft.steps {
             let id = CommandID(rawValue: draftStep.command.trimmingCharacters(in: .whitespaces))
-            guard offered.contains(id), let descriptor = catalog.descriptor(id), CommandIntent.isOffered(descriptor) else { continue }
+            guard menu.offered.contains(id), let descriptor = menu.catalog.descriptor(id), CommandIntent.isOffered(descriptor) else { continue }
             let arguments = values(draftStep.arguments, for: descriptor, choices: choices(descriptor))
             for target in try targets(of: draftStep, descriptor: descriptor, tabs: tabs, current: current) {
                 var invocation = CommandInvocation(id, arguments)
                 if let tab = target { invocation.arguments["id"] = .string(tab.id.uuidString) }
-                do { _ = try catalog.validate(invocation) } catch { throw CommandIntentError.incomplete(descriptor.title) }
+                do { _ = try menu.catalog.validate(invocation) } catch { throw CommandIntentError.incomplete(descriptor.title) }
                 let step = Step(invocation: invocation, descriptor: descriptor, tab: target ?? current.flatMap { currentID in tabs.first { $0.id == currentID } })
                 if !steps.contains(where: { $0.invocation == step.invocation }) { steps.append(step) }
             }

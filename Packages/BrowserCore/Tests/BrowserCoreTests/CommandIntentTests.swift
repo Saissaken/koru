@@ -84,7 +84,7 @@ import Testing
 
     @Test func closeEveryYouTubeTab() throws {
         let draft = CommandPlanDraft(steps: [.init(command: "tabs.close", tabs: "youtube")], summary: "Close 2 YouTube tabs")
-        let plan = try CommandPlan.make(from: draft, request: "close all youtube tabs", catalog: catalog, offered: offered, tabs: tabs, current: news.id)
+        let plan = try CommandPlan.make(from: draft, request: "close all youtube tabs", menu: .init(catalog: catalog, offered: offered), tabs: tabs, current: news.id)
         #expect(plan.steps.map(\.invocation) == [youtube1, youtube2].map { CommandInvocation(.tabsClose, ["id": .string($0.id.uuidString)]) })
         #expect(plan.steps.map(\.tab) == [youtube1, youtube2])
         #expect(plan.needsPreview)
@@ -94,7 +94,7 @@ import Testing
 
     @Test func emptyTabWordsMeanTheCurrentTab() throws {
         let draft = CommandPlanDraft(steps: [.init(command: "tabs.close", tabs: "esta pestaña")])
-        let plan = try CommandPlan.make(from: draft, request: "cerrá esta pestaña", catalog: catalog, offered: offered, tabs: tabs, current: docs.id)
+        let plan = try CommandPlan.make(from: draft, request: "cerrá esta pestaña", menu: .init(catalog: catalog, offered: offered), tabs: tabs, current: docs.id)
         #expect(plan.steps.map(\.invocation) == [CommandInvocation(.tabsClose)])
         #expect(plan.steps.first?.tab == docs)
         #expect(plan.needsPreview, "closing is destructive")
@@ -102,28 +102,28 @@ import Testing
 
     @Test func switchingPicksTheTabUsedLast() throws {
         let draft = CommandPlanDraft(steps: [.init(command: "tabs.select", tabs: "youtube")])
-        let plan = try CommandPlan.make(from: draft, request: "go to youtube", catalog: catalog, offered: offered, tabs: tabs, current: news.id)
+        let plan = try CommandPlan.make(from: draft, request: "go to youtube", menu: .init(catalog: catalog, offered: offered), tabs: tabs, current: news.id)
         #expect(plan.steps.map(\.invocation) == [CommandInvocation(.tabsSelect, ["id": .string(youtube2.id.uuidString)])])
         #expect(!plan.needsPreview, "one safe step runs right away")
     }
 
     @Test func allMeansEveryTab() throws {
         let draft = CommandPlanDraft(steps: [.init(command: "tabs.close", tabs: "all tabs")])
-        let plan = try CommandPlan.make(from: draft, request: "cerrá todas las tabs", catalog: catalog, offered: offered, tabs: tabs, current: nil)
+        let plan = try CommandPlan.make(from: draft, request: "cerrá todas las tabs", menu: .init(catalog: catalog, offered: offered), tabs: tabs, current: nil)
         #expect(plan.closedTabCount == 4)
     }
 
     @Test func noMatchingTabSaysSo() {
         let draft = CommandPlanDraft(steps: [.init(command: "tabs.close", tabs: "netflix")])
         #expect(throws: CommandIntentError.noMatchingTabs("netflix")) {
-            try CommandPlan.make(from: draft, request: "close netflix", catalog: catalog, offered: offered, tabs: tabs, current: nil)
+            try CommandPlan.make(from: draft, request: "close netflix", menu: .init(catalog: catalog, offered: offered), tabs: tabs, current: nil)
         }
     }
 
     @Test func noneAndUnofferedCommandsAreDropped() {
         let draft = CommandPlanDraft(steps: [.init(command: "none"), .init(command: "page.click"), .init(command: "made.up")])
         #expect(throws: CommandIntentError.nothingToDo) {
-            try CommandPlan.make(from: draft, request: "book a flight", catalog: catalog, offered: offered, tabs: tabs, current: nil)
+            try CommandPlan.make(from: draft, request: "book a flight", menu: .init(catalog: catalog, offered: offered), tabs: tabs, current: nil)
         }
     }
 
@@ -132,7 +132,7 @@ import Testing
             .init(command: "settings.hibernation", arguments: [.init(name: "minutes", value: "30"), .init(name: "bogus", value: "1")]),
             .init(command: "settings.searchEngine", arguments: [.init(name: "engine", value: "duckduckgo")]),
         ])
-        let plan = try CommandPlan.make(from: draft, request: "x", catalog: catalog, offered: offered, tabs: tabs, current: nil) { descriptor in
+        let plan = try CommandPlan.make(from: draft, request: "x", menu: .init(catalog: catalog, offered: offered), tabs: tabs, current: nil) { descriptor in
             descriptor.id == .settingsSearchEngine ? [CommandChoice(.string("ddg"), title: "DuckDuckGo")] : []
         }
         #expect(plan.steps.map(\.invocation) == [
@@ -146,13 +146,13 @@ import Testing
     @Test func missingRequiredArgumentIsIncomplete() {
         let draft = CommandPlanDraft(steps: [.init(command: "settings.hibernation")])
         #expect(throws: CommandIntentError.incomplete("Sleep Tabs After")) {
-            try CommandPlan.make(from: draft, request: "x", catalog: catalog, offered: offered, tabs: tabs, current: nil)
+            try CommandPlan.make(from: draft, request: "x", menu: .init(catalog: catalog, offered: offered), tabs: tabs, current: nil)
         }
     }
 
     @Test func modelCannotNameTabIDsItself() throws {
         let draft = CommandPlanDraft(steps: [.init(command: "tabs.close", tabs: "economia", arguments: [.init(name: "id", value: youtube1.id.uuidString)])])
-        let plan = try CommandPlan.make(from: draft, request: "x", catalog: catalog, offered: offered, tabs: tabs, current: nil)
+        let plan = try CommandPlan.make(from: draft, request: "x", menu: .init(catalog: catalog, offered: offered), tabs: tabs, current: nil)
         #expect(plan.steps.map(\.tab) == [news])
     }
 

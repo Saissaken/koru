@@ -223,7 +223,7 @@ private struct SuggestionRow: View {
         case .search: String(localized: "Search \(searchEngine)")
         case .switchToTab: String(localized: "Switch to Tab")
         case .history: String(localized: "Open")
-        case .related(_, _, let tab): tab == nil ? String(localized: "Open") : String(localized: "Switch to Tab")
+        case .related(_, _, let tab): if tab == nil { String(localized: "Open") } else { String(localized: "Switch to Tab") }
         case .ask: String(localized: "Ask")
         case .command: String(localized: "Run")
         }
