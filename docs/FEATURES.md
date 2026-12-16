@@ -76,7 +76,8 @@ changes never edit the same lines. Edit a section here only to change that featu
   mode and ⇧⌘2 for a screenshot.
 - Menus show each command's first key, and ⌘T shows it beside each command.
 - Agents and scripts: `shortcuts.list`, `shortcuts.set`, `shortcuts.remove`, `shortcuts.reset`.
-  A key runs its command as you, so agents can only change keys of commands they may run themselves
+  A key runs its command as you, so agents can only change keys of commands they may run themselves,
+  without arguments, never take a key another command uses and never reset them all
   ([COMMANDS.md](COMMANDS.md#keyboard-shortcuts)). Saved in `Shortcuts.json`, only what changed.
 
 ## Look
@@ -470,7 +471,7 @@ changes never edit the same lines. Edit a section here only to change that featu
   screen can't open it.
 - File › Save as PDF… (`page.savePDF`) saves the whole page as one PDF, through a save panel that
   starts in Downloads, or straight to `path`. Agents may save too, but only inside the Downloads
-  folder (a file name, or a path inside it; by default the page's title, never replacing a file):
+  folder (a file name, or a path inside it; by default the page's title; a name already taken gets a number):
   a path from an agent could otherwise overwrite any file Koru can reach.
 ## Feedback
 
