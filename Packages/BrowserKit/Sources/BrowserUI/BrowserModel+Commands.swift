@@ -137,9 +137,7 @@ extension BrowserModel {
         case .mediaPlayPause, .mediaShowPlaying:
             return try await runMedia(invocation)
         // Favorites
-        case .favoritesRemove:
-            removeFavorite(try requireFavorite(invocation.string("id")).id)
-            return try .json(favorites)
+        case .favoritesRemove: return try removeFavorite(invocation)
         case .favoritesToggle:
             _ = try requireSelected()
             toggleFavoriteForSelectedTab()
@@ -466,12 +464,14 @@ extension BrowserModel {
         return id
     }
 
-    /// The active profile's favorite with this id, from an `id` argument.
-    private func requireFavorite(_ id: String?) throws -> Favorite {
+    /// `favorites.remove`: the active profile's favorite with the `id` argument; answers the favorites left.
+    private func removeFavorite(_ invocation: CommandInvocation) throws -> CommandResult {
+        let id = invocation.string("id")
         guard let favorite = favorites.first(where: { $0.id.uuidString == id }) else {
             throw CommandError.invalidValue("favorite id", id ?? "")
         }
-        return favorite
+        removeFavorite(favorite.id)
+        return try .json(favorites)
     }
 
     private func requirePage() throws -> PageController {
