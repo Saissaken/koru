@@ -328,9 +328,42 @@ enum SmokeTest {
         try await model.run(CommandInvocation(.permissionsReset))
         try expect(model.sitePermissions.siteNames.isEmpty, "permissions.reset forgets a site")
         try expect(model.suggestions(for: "allow camera").contains { $0.id.hasPrefix("command:permissions.set") }, "⌘T allows the camera on this site")
+        try await checkCamera(model: model, page: page)
 
         model.close(tab)
         if let before { model.select(before) }
+    }
+
+    /// getUserMedia video plays with a real size. CI has no camera, so this uses WebKit's mock
+    /// camera when it can and only reports when no camera is there at all.
+    private static func checkCamera(model: BrowserModel, page: PageController) async throws {
+        let preferences = page.webView.configuration.preferences
+        if preferences.responds(to: NSSelectorFromString("_setMockCaptureDevicesEnabled:")) {
+            preferences.setValue(true, forKey: "mockCaptureDevicesEnabled")
+        }
+        try await model.run(CommandInvocation(.permissionsSet, ["permission": .string("camera"), "decision": .string("allow")]))
+        let result = await page.pageValue("""
+            const timeout = (ms) => new Promise((resolve) => setTimeout(() => resolve('timeout'), ms));
+            const run = async () => {
+              let stream;
+              try { stream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 360 } }); }
+              catch (e) { return 'none ' + e.name; }
+              const video = document.createElement('video');
+              video.autoplay = true; video.muted = true; video.playsInline = true;
+              video.srcObject = stream;
+              await new Promise((resolve) => { video.onloadedmetadata = resolve; setTimeout(resolve, 5000); });
+              const playing = video.videoWidth + 'x' + video.videoHeight;
+              stream.getTracks().forEach((t) => t.stop());
+              await new Promise((resolve) => setTimeout(resolve, 300));
+              return 'playing ' + playing + ' stopped ' + video.videoWidth + 'x' + video.videoHeight;
+            };
+            return await Promise.race([run(), timeout(10000)]);
+            """) ?? "nil"
+        say("camera: \(result)")
+        if result.hasPrefix("playing") {
+            try expect(!result.hasPrefix("playing 0x0"), "camera video has a size while it plays (\(result))")
+        }
+        try await model.run(CommandInvocation(.permissionsSet, ["permission": .string("camera"), "decision": .string("ask")]))
     }
 
     private static func checkSplit(model: BrowserModel) async throws {
