@@ -111,6 +111,18 @@ New features this audit suggests. None is in the backlog until the owner says ye
 | P-3 | Turn off WebRTC per site, so a VPN can't leak your address | PA-12 | Small, injected script |
 | P-4 | A proxy per profile (SOCKS or HTTP), for example work traffic through the office | PA-13 | Medium, macOS 14+ API |
 
+P-4 is not a privacy tool with today's public API (checked 2026-12-16, security finding ZZ-3).
+`WKWebsiteDataStore.proxyConfigurations` covers TCP only: QUIC (HTTP/3 and WebTransport) goes
+straight to the site, and no proxy is ever offered to it (Apple DevForums thread 850031, FB24760235;
+mysk.blog 2026-08-04). An HTTP/3 connection or alt-svc entry learned before a network or VPN change
+can also outlive it, and a changed proxy doesn't move live connections. The fixes are all out of
+reach: the alt-svc cache is only removable as `_WKWebsiteDataTypeAlternativeServices` (SPI; the
+public `WKWebsiteDataType…` constants have no such type), HTTP/3 can only be turned off through
+private WebKit preferences (`assumesHTTP3Capable` exists for `URLSession` requests, not for
+WKWebView), and Koru uses no SPI. So if P-4 is built, it must say plainly that it routes web pages
+but not HTTP/3 or WebTransport, refuse to be described as hiding your address, and swap to a new
+data store when the proxy changes. A system VPN, which tunnels everything, is the private option.
+
 ## 6. Things to verify on a Mac
 
 1. `_resourceLoadStatisticsEnabled` is true for each profile's data store (PA-10).
