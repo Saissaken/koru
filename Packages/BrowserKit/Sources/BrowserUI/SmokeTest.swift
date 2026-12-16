@@ -615,21 +615,7 @@ enum SmokeTest {
         let page = try await model.run(CommandInvocation(.pageRead), from: agent).text
         try expect(page.contains("Example Domain"), "page.read returns the agent tab's text")
         try expect(page.contains("\"untrusted\" : true"), "page.read marks the text as the website's")
-        if let userTab {
-            let listed = try await model.run(CommandInvocation(.tabsList), from: agent).text
-            try expect(!listed.contains(userTab.uuidString), "agents don't list the user's tabs")
-            do {
-                try await model.run(CommandInvocation(.pageRead, ["id": .string(userTab.uuidString)]), from: agent)
-                try expect(false, "agents can't read a tab the user didn't share")
-            } catch is CommandError {
-                try expect(true, "agents can't read a tab the user didn't share")
-            }
-            try await model.run(CommandInvocation(.agentsShareTab, ["id": .string(userTab.uuidString)]))
-            _ = try await model.run(CommandInvocation(.pageRead, ["id": .string(userTab.uuidString)]), from: agent)
-            try expect(true, "agents can read a tab the user shared")
-            try await model.run(CommandInvocation(.agentsUnshareTab, ["id": .string(userTab.uuidString)]))
-            try expect(!model.agent.mayUse(userTab), "agents.unshareTab takes it back")
-        }
+        if let userTab { try await checkSharedTabs(model: model, agent: agent, userTab: userTab) }
 
         try await model.run(CommandInvocation(.agentsFollow))
         try expect(model.tabs.selectedID == agentTab, "Follow shows the agent's tab")
