@@ -80,7 +80,7 @@ jobs:
     # Only when Swift code, or a file the Swift tests read, changed (scheduled runs always).
     if: always() && (github.event_name == 'schedule' || needs.changes.outputs.swift == 'true')
     runs-on: ubuntu-latest
-    container: ghcr.io/realm/swiftlint:0.65.1
+    container: ghcr.io/realm/swiftlint:0.65.1@sha256:f47e083201e47a136cda5ae847595bfe00226c444ca226fa74fa5dc648a9b057
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -319,11 +319,21 @@ jobs:
           name: ux-screenshots
           path: ux-screenshots
           if-no-files-found: ignore
+      # Runs before the launch check: on CI the bundle had lost Contents/XPCServices after it.
+      - name: Icon decoder is inside the app, sandboxed with no network and no files
+        run: |
+          XPC=build/Build/Products/Debug/Koru.app/Contents/XPCServices/IconDecoder.xpc
+          codesign -d --entitlements "$PWD/xpc-entitlements.plist" --xml "$XPC"
+          plutil -p xpc-entitlements.plist
+          test "$(/usr/libexec/PlistBuddy -c 'Print :com.apple.security.app-sandbox' xpc-entitlements.plist)" = true
+          if grep -E "security\.(network|files|temporary-exception|device|personal-information|cs\.)" xpc-entitlements.plist; then exit 1; fi
       - name: Ad-hoc signing and launch (same steps as the release)
         run: |
           scripts/sign-adhoc.sh build/Build/Products/Debug/Koru.app
           codesign -dv build/Build/Products/Debug/Koru.app/Contents/Frameworks/Sparkle.framework 2>&1 | grep -E "Signature|TeamIdentifier"
           scripts/launch-check.sh build/Build/Products/Debug/Koru.app
+      - name: The signed app carries only the entitlements in security/entitlements.txt
+        run: python3 -I scripts/built_entitlements.py build/Build/Products/Debug/Koru.app
       - name: Command line helper is inside the app
         run: |
           KORU=build/Build/Products/Debug/Koru.app/Contents/Helpers/koru

@@ -251,13 +251,16 @@ changes are saved on top in `Shortcuts.json` and can be reset one by one or all 
 Settings › Keyboard Shortcuts lists every command; the same changes work over MCP and the CLI:
 
 ```sh
-koru shortcuts.set command=tabs.copyLink key=cmd+shift+c
-koru shortcuts.set command=profiles.switch key=ctrl+opt+w 'arguments={"profile":"Work"}'
-koru shortcuts.set command=tabs.copyLink key=cmd+t takeOver=true   # moves ⌘T off New Tab
+koru shortcuts.set command=tabs.copyLink key=cmd+opt+c
 koru shortcuts.remove command=page.reload key=cmd+r
 koru shortcuts.reset command=page.reload
-koru shortcuts.reset                                                 # every command
 ```
+
+- A key runs its command as the user, so agents (and the `koru` CLI, which connects as one) change
+  keys only for commands they may run themselves, without `arguments`, only on free keys (no
+  `takeOver`), and can't reset every key at once (`CommandCatalog.agentShortcutRefusal`). Keys
+  with arguments, like `profiles.switch` for one profile, and taking a key from another command
+  are done in Settings › Keyboard Shortcuts.
 
 - Keys are written `ctrl+opt+shift+cmd+k`; named keys are `tab`, `return`, `space`, `escape`,
   `delete`, `forwardDelete`, arrows (`left`…), `home`, `end`, `pageUp`, `pageDown` and `f1`–`f20`.
@@ -291,16 +294,22 @@ the docs test read both.
 | `tabs.select` | `id` | Switches to a tab (agents) |
 | `tabs.close` | `id?` | Closes a tab, the current one by default |
 | `tabs.reopen` | | Reopens the last closed tab |
-| `tabs.next` | | Next tab |
-| `tabs.previous` | | Previous tab |
-| `tabs.copyLink` | | Copies the current address (⇧⌘C), with a "Link Copied" confirmation |
+| `tabs.next` | | Next tab in the sidebar (⌥⌘↓, ⇧⌘]) |
+| `tabs.previous` | | Previous tab in the sidebar (⌥⌘↑, ⇧⌘[) |
+| `tabs.copyLink` | `id?` | Copies a tab's address, the current one by default (⇧⌘C), with a "Link Copied" confirmation |
 | `tabs.editAddress` | | Opens the command bar on the current address (⌘L) |
-| `tabs.selectPosition` | `position` | Switches to tab 1–9; 9 is the last (⌘1–⌘9) |
+| `tabs.selectPosition` | `position` | Switches to tab 1–9 in the sidebar; 9 is the last (⌘1–⌘9) |
 | `tabs.move` | `id`, `index` | Moves a tab to a position in `tabs.list`; in the sidebar, drag it |
 | `tabs.mute` | `id?`, `muted?` | Mutes or unmutes a tab, default the current one, toggled; or click its speaker (you only) |
+| `tabs.duplicate` | `id?` | Opens the same page in a new tab right below (agents: in the background) |
+| `tabs.closeOthers` | `id?` | Closes the sidebar's other tabs; favorites stay, ⌘Z brings them back (you only) |
+| `tabs.closeBelow` | `id?` | Closes the tabs below in the sidebar; ⌘Z brings them back (you only) |
+| `tabs.recentNext` | | Previous Tab Used (⌃Tab): holding ⌃, each Tab goes further back; letting go switches |
+| `tabs.recentPrevious` | | Next Tab Used (⌃⇧Tab): the same list the other way, from the tab used longest ago |
 | `page.reload` | | Reloads the page |
 | `page.back` | | Back |
 | `page.forward` | | Forward |
+| `page.stop` | | Stops loading the page; the sidebar's Stop button (you only) |
 | `page.zoomIn` | | Zoom in |
 | `page.zoomOut` | | Zoom out |
 | `page.actualSize` | | Resets zoom |
@@ -308,10 +317,11 @@ the docs test read both.
 | `page.goToHistory` | `offset` | Jumps several pages back (negative) or forward; hold or right-click Back and Forward for the list |
 | `media.playPause` | | Pauses or resumes the tab that played sound last, like the media keys (you only) |
 | `media.showPlaying` | | Switches to the tab that played sound last (you only) |
-| `favorites.toggle` | | Adds or removes the current site |
+| `favorites.toggle` | `id?` | Adds or removes a tab's site, the current one by default |
 | `favorites.list` | | Favorites as JSON (agents) |
 | `favorites.open` | `id` | Opens a favorite |
 | `favorites.move` | `id`, `index` | Moves a favorite to a position; in the sidebar, drag it |
+| `favorites.remove` | `id` | Removes a favorite; its tab goes back to the list. In the sidebar, its context menu (you only) |
 | `history.search` | `query?`, `limit?` | Visited pages as JSON, best matches first (agents) |
 | `history.clear` | | Forgets every visited page of the profile (you only) |
 | `privacy.clearWebsiteData` | `site?` | Clears cookies, storage and cache of the profile, or of one site (you only) |
@@ -333,7 +343,7 @@ the docs test read both.
 | `sites.setProfile` | `profile`, `site?` | A site (and its subdomains) always opens in a profile; default the current site |
 | `sites.clearProfile` | `site?` | Removes a site's profile rule; default the current site |
 | `sites.list` | | Site → profile rules as JSON (agents) |
-| `settings.open` | `pane?` | Opens Settings, optionally at `general`, `appearance`, `profiles`, `websites`, `performance`, `features`, `extensions`, `agents` or `updates` |
+| `settings.open` | `pane?` | Opens Settings, optionally at `general`, `appearance`, `profiles`, `websites`, `privacy`, `performance`, `features`, `extensions`, `agents` or `updates` |
 | `settings.searchEngine` | `engine` | `google` or `duckduckgo` |
 | `settings.hibernation` | `minutes` | Minutes before tabs sleep: 0, 5, 15, 30, 60 |
 | `settings.confirmQuit` | `enabled?` | Whether ⌘Q asks before quitting; toggles without `enabled` |
@@ -391,6 +401,7 @@ the docs test read both.
 | `userAgent.set` | `identity` | Presents as `safari`, `chrome`, `firefox` or `edge` on every site |
 | `userAgent.setForSite` | `identity`, `site?` | Presents as a browser on one site; `default` removes the choice |
 | `downloads.show` | | Shows or hides the downloads panel (⌥⌘L) |
+| `downloads.hide` | | Closes the downloads panel (its close button, Esc) |
 | `downloads.list` | | Downloads with ids, files, progress and state (agents) |
 | `downloads.start` | `url` | Downloads an address to the Downloads folder; in ⌘T, the current page |
 | `downloads.open` | `id` | Opens a finished download |
@@ -410,9 +421,9 @@ the docs test read both.
 | `watch.check` | | Checks every watched page now and answers what it found |
 | `shortcuts.show` | | Opens Settings › Keyboard Shortcuts |
 | `shortcuts.list` | | Every shortcut: command, arguments, keys, changed or default (agents) |
-| `shortcuts.set` | `command`, `key`, `arguments?`, `takeOver?` | Adds a key to a command; `takeOver` moves it from another command |
+| `shortcuts.set` | `command`, `key`, `arguments?`, `takeOver?` | Adds a key to a command; `takeOver` moves it from another command. Agents: no `arguments`, no `takeOver` |
 | `shortcuts.remove` | `command`, `key?`, `arguments?` | Removes one key, or all of a command's keys |
-| `shortcuts.reset` | `command?`, `arguments?` | Default keys again for one command, or for all |
+| `shortcuts.reset` | `command?`, `arguments?` | Default keys again for one command, or for all (all: the user only) |
 | `site.info` | `id?` | Connection security, certificate and cookie count of a tab's site; shows the site popover |
 | `site.certificate` | | Shows the current site's certificate in the system viewer |
 | `site.clearData` | | Deletes the current site's cookies and data in this profile, then reloads |
@@ -439,6 +450,6 @@ the docs test read both.
 | `page.findNext` | | Next match of the find bar (⌘G) |
 | `page.findPrevious` | | Previous match of the find bar (⌘⇧G) |
 | `page.print` | | Prints the current page (⌘P, you only) |
-| `page.savePDF` | `path?`, `id?` | Saves the page as a PDF; without a path, a save panel. Agents write inside Downloads only |
+| `page.savePDF` | `path?`, `id?` | Saves the page as a PDF; without a path, a save panel. Agents write inside Downloads only, and never replace a file |
 | `private.open` | | ⌘⇧N: the window turns private; nothing is saved and agents can't see it (you only) |
 | `private.close` | | Leaves private browsing and discards its tabs, cookies and site data (you only) |

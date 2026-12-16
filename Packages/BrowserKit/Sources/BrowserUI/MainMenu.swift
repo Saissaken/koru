@@ -131,6 +131,8 @@ enum MainMenu {
         var items: [NSMenuItem] = [
             command("Next Tab", #selector(BrowserWindowController.selectNextTab(_:)), .tabsNext),
             command("Previous Tab", #selector(BrowserWindowController.selectPreviousTab(_:)), .tabsPrevious),
+            command("Previous Tab Used", #selector(BrowserWindowController.selectRecentTab(_:)), .tabsRecentNext),
+            command("Next Tab Used", #selector(BrowserWindowController.selectRecentTabReversed(_:)), .tabsRecentPrevious),
             .separator(),
             command("Copy Link", #selector(BrowserWindowController.copyLink(_:)), .tabsCopyLink),
             .separator(),

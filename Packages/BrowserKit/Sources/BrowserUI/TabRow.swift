@@ -12,12 +12,17 @@ struct TabRow: View {
     /// Shared by the rows so the selection slides from the old tab to the new one.
     var selection: Namespace.ID?
     var isPrivate = false
+    /// ⌘W, or the person's own keys, for the close button's tooltip.
+    var closeKeys: String?
     let select: () -> Void
     let close: () -> Void
     let toggleFavorite: () -> Void
-    /// The speaker's action: mutes or unmutes the tab (`tabs.mute`).
-    var toggleMute: () -> Void = {}
+    /// Runs a command on this row's tab, for the context menu.
+    let command: (CommandID) -> Void
+    var hasOtherTabs = true
+    var hasTabsBelow = true
     @State private var hovering = false
+    @FocusState private var focused: Bool
 
     var body: some View {
         HStack(spacing: 8) {
@@ -38,17 +43,8 @@ struct TabRow: View {
                     .transition(.opacity)
             }
             if hovering || isSelected {
-                Button(action: close) {
-                    Image(systemName: "xmark")
-                        .font(.system(size: 10, weight: .bold))
-                        .frame(width: 20, height: 20)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .foregroundStyle(.secondary)
-                .help("Close Tab")
-                .accessibilityLabel("Close Tab")
-                .transition(.opacity.combined(with: .scale(scale: 0.6)))
+                CloseTabButton(keys: closeKeys, action: close)
+                    .transition(.opacity.combined(with: .scale(scale: 0.6)))
             }
         }
         .font(.system(size: 13))
@@ -57,28 +53,27 @@ struct TabRow: View {
         .background { highlight }
         .contentShape(Rectangle())
         .onTapGesture(perform: select)
+        // A middle click closes the tab, as in Safari.
+        .background { MiddleClickMonitor(action: close) }
         .onHover { hovering = $0 }
         .motion(Motion.quick, value: hovering)
-        .contextMenu {
-            Button("Copy Link") {
-                guard let url = tab.url else { return }
-                NSPasteboard.general.clearContents()
-                NSPasteboard.general.setString(url.absoluteString, forType: .string)
-            }
-            .disabled(tab.url == nil)
-            Button(isFavorite ? LocalizedStringKey("Remove from Favorites") : LocalizedStringKey("Add to Favorites"), action: toggleFavorite)
-                .disabled(tab.url == nil)
-            Button(isMuted ? LocalizedStringKey("Unmute Tab") : LocalizedStringKey("Mute Tab"), action: toggleMute)
-            Divider()
-            Button("Close Tab", action: close)
-        }
+        // Full Keyboard Access: Tab reaches the row, Return or Space picks it, Delete closes it.
+        // `.activate` keeps clicks from focusing it, so mouse users see nothing new.
+        .focusable(interactions: .activate)
+        .focused($focused)
+        .focusEffectDisabled()
+        .overlay { if focused { RowFocusRing() } }
+        .onKeyPress(.return) { select(); return .handled }
+        .onKeyPress(.space) { select(); return .handled }
+        .onKeyPress(.delete) { close(); return .handled }
+        .contextMenu { menu }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(title)
         .accessibilityValue(accessibilityState)
         .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
         .accessibilityAction(.default, select)
         .accessibilityAction(named: Text("Close Tab"), close)
-        .accessibilityAction(named: isMuted ? Text("Unmute Tab") : Text("Mute Tab"), toggleMute)
+        .accessibilityAction(named: isMuted ? Text("Unmute Tab") : Text("Mute Tab")) { command(.tabsMute) }
         .accessibilityAction(named: isFavorite ? Text("Remove from Favorites") : Text("Add to Favorites"), toggleFavorite)
     }
 
@@ -86,7 +81,7 @@ struct TabRow: View {
 
     /// Shows the tab plays sound, or was muted; a click mutes or unmutes it.
     private var speaker: some View {
-        Button(action: toggleMute) {
+        Button { command(.tabsMute) } label: {
             Image(systemName: isMuted ? "speaker.slash.fill" : "speaker.wave.2.fill")
                 .font(.system(size: 11))
                 .frame(width: 20, height: 20)
@@ -97,6 +92,29 @@ struct TabRow: View {
         .help(isMuted ? "Unmute Tab" : "Mute Tab")
         .accessibilityLabel(isMuted ? "Unmute Tab" : "Mute Tab")
         .transition(.opacity)
+    }
+
+    /// Like Safari and Arc: every item runs a command on this tab.
+    @ViewBuilder private var menu: some View {
+        Button("Copy Link") { command(.tabsCopyLink) }
+            .disabled(tab.url == nil)
+        Button("Duplicate Tab") { command(.tabsDuplicate) }
+            .disabled(tab.url == nil)
+        Divider()
+        // Split view shows the current tab beside this one.
+        Button("Open in Split View") { command(.splitOpen) }
+            .disabled(isSelected)
+        if !isPrivate {
+            Button(isFavorite ? LocalizedStringKey("Remove from Favorites") : LocalizedStringKey("Add to Favorites"), action: toggleFavorite)
+                .disabled(tab.url == nil)
+        }
+        Button(isMuted ? LocalizedStringKey("Unmute Tab") : LocalizedStringKey("Mute Tab")) { command(.tabsMute) }
+        Divider()
+        Button("Close Tab", action: close)
+        Button("Close Other Tabs") { command(.tabsCloseOthers) }
+            .disabled(!hasOtherTabs)
+        Button("Close Tabs Below") { command(.tabsCloseBelow) }
+            .disabled(!hasTabsBelow)
     }
 
     private var title: String { tab.displayTitle.isEmpty ? String(localized: "New Tab") : tab.displayTitle }
@@ -129,6 +147,63 @@ struct TabRow: View {
             ProgressView().controlSize(.mini).transition(.opacity)
         } else {
             FaviconView(url: tab.url, size: 16, keepsOnDisk: !isPrivate).transition(.opacity)
+        }
+    }
+}
+
+/// The ✕ on a row: a round fill under the pointer and while pressed, and the keys in its tooltip.
+private struct CloseTabButton: View {
+    let keys: String?
+    let action: () -> Void
+    @State private var hovering = false
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: "xmark")
+                .font(.system(size: 10, weight: .bold))
+                .frame(width: 20, height: 20)
+        }
+        .buttonStyle(SidebarButtonStyle(shape: Circle(), hovering: hovering))
+        .foregroundStyle(.secondary)
+        .help(keys.map { Text("Close Tab (\($0))") } ?? Text("Close Tab"))
+        .accessibilityLabel("Close Tab")
+        .onHover { hovering = $0 }
+        .motion(Motion.quick, value: hovering)
+    }
+}
+
+/// Runs `action` on a middle click inside the view. It watches the window's events instead of
+/// sitting over the row, so hover, clicks and drags still reach the row.
+struct MiddleClickMonitor: NSViewRepresentable {
+    let action: () -> Void
+
+    func makeNSView(context: Context) -> MonitorView { MonitorView() }
+
+    func updateNSView(_ view: MonitorView, context: Context) { view.action = action }
+
+    final class MonitorView: NSView {
+        var action: (() -> Void)?
+        private var monitor: Any?
+
+        override func hitTest(_ point: NSPoint) -> NSView? { nil }
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            if let monitor { NSEvent.removeMonitor(monitor) }
+            monitor = nil
+            guard window != nil else { return }
+            monitor = NSEvent.addLocalMonitorForEvents(matching: .otherMouseUp) { [weak self] event in
+                let handled = MainActor.assumeIsolated { self?.handle(event) ?? false }
+                return handled ? nil : event
+            }
+        }
+
+        private func handle(_ event: NSEvent) -> Bool {
+            // Button 2 is the middle one. Rows scrolled out of sight don't count.
+            guard event.buttonNumber == 2, event.window === window, !isHiddenOrHasHiddenAncestor,
+                  visibleRect.contains(convert(event.locationInWindow, from: nil)) else { return false }
+            action?()
+            return true
         }
     }
 }

@@ -4,8 +4,25 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 /// A small card in the page's top corner with recent downloads. Every button runs a `downloads.*` command.
-/// It hides by itself a few seconds after the last download ends, unless the pointer is on it.
+/// It drops in from the top like the other cards, and hides by itself a few seconds after the last
+/// download ends, unless the pointer is on it.
 struct DownloadsPanel: View {
+    let model: BrowserModel
+
+    var body: some View {
+        ZStack {
+            if model.isShowingDownloads {
+                DownloadsCard(model: model)
+                    .transition(.card(from: .top))
+            }
+        }
+        // Room for the card's shadow while it moves.
+        .padding(4)
+        .motion(Motion.standard, value: model.isShowingDownloads)
+    }
+}
+
+private struct DownloadsCard: View {
     let model: BrowserModel
     @State private var hovering = false
 
@@ -18,12 +35,11 @@ struct DownloadsPanel: View {
                 Spacer()
                 if model.downloads.items.contains(where: { !$0.isActive }) {
                     Button("Clear") { model.perform(CommandInvocation(.downloadsClear)) }
-                        .buttonStyle(.plain)
-                        .font(.system(size: 11))
-                        .foregroundStyle(.secondary)
+                        .buttonStyle(.borderless)
+                        .controlSize(.small)
                         .help("Remove ended downloads from the list. Files stay.")
                 }
-                Button { model.showDownloads(false) } label: {
+                Button { hide() } label: {
                     Image(systemName: "xmark")
                         .font(.system(size: 10, weight: .bold))
                         .frame(width: 24, height: 24)
@@ -48,6 +64,8 @@ struct DownloadsPanel: View {
         .floatingGlass(in: RoundedRectangle(cornerRadius: CornerRadius.card, style: .continuous))
         .motion(Motion.standard, value: items.map(\.id))
         .onHover { hovering = $0 }
+        // Esc while the panel has the keyboard (after a click in it, or with Full Keyboard Access).
+        .onExitCommand { hide() }
         .task(id: model.downloads.active.isEmpty) {
             guard model.downloads.active.isEmpty else { return }
             while !Task.isCancelled {
@@ -56,6 +74,8 @@ struct DownloadsPanel: View {
             }
         }
     }
+
+    private func hide() { model.perform(CommandInvocation(.downloadsHide)) }
 }
 
 private struct DownloadRow: View {
@@ -81,7 +101,7 @@ private struct DownloadRow: View {
                         ProgressView().progressViewStyle(.linear).controlSize(.small)
                     }
                 }
-                Text(item.statusText)
+                Text(status)
                     .font(.system(size: 10))
                     .foregroundStyle(item.state == .failed ? AnyShapeStyle(.red) : AnyShapeStyle(.secondary))
             }
@@ -103,6 +123,13 @@ private struct DownloadRow: View {
         .onTapGesture { if item.state == .finished { run(.downloadsOpen) } }
         .accessibilityElement(children: .contain)
         .accessibilityAction(named: Text("Open")) { if item.state == .finished { run(.downloadsOpen) } }
+    }
+
+    /// "12 MB of 40 MB" while the size is known, otherwise the list's own status ("3.2 MB", "Done").
+    private var status: String {
+        guard item.isActive, let total = item.totalBytes, total > 0 else { return item.statusText }
+        let received = item.receivedBytes.formatted(.byteCount(style: .file))
+        return String(localized: "\(received) of \(total.formatted(.byteCount(style: .file)))")
     }
 
     private var icon: NSImage {

@@ -16,15 +16,18 @@ concurrency:
   group: merge-bot
   cancel-in-progress: false
 
+# Read-only by default; the merge job asks for what it writes.
 permissions:
-  contents: write       # merges pull requests through the API
-  pull-requests: write  # comments on pull requests it holds back
-  actions: write        # starts CI and the release on main after a batch
-  checks: read          # reads each pull request's checks
+  contents: read
 
 jobs:
   merge:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write       # merges pull requests through the API
+      pull-requests: write  # comments on pull requests it holds back
+      actions: write        # starts CI and the release on main after a batch
+      checks: read          # reads each pull request's checks
     # Building the core in Swift for a batch takes a few minutes.
     timeout-minutes: 25
     steps:

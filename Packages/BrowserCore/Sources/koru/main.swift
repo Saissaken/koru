@@ -182,12 +182,12 @@ func run(_ args: [String]) -> Never {
     let response = Bridge.authenticated().request("tools/call", .object([
         "name": .string(MCPServer.toolName(invocation.id)), "arguments": .object(params),
     ]))
-    if let error = response["error"]?["message"]?.stringValue { fail("koru: \(error)") }
+    if let error = response["error"]?["message"]?.stringValue { fail("koru: \(CommandLineInput.terminalSafe(error))") }
     var isError = false
     if case .bool(true)? = response["result"]?["isError"] { isError = true }
     if case .array(let content)? = response["result"]?["content"] {
         for item in content {
-            if let text = item["text"]?.stringValue { print(text) }
+            if let text = item["text"]?.stringValue { print(CommandLineInput.terminalSafe(text)) }
             if item["type"]?.stringValue == "image", let base64 = item["data"]?.stringValue, let data = Data(base64Encoded: base64) {
                 let mimeType = item["mimeType"]?.stringValue ?? "image/png"
                 let name = CommandLineInput.imageFileName(for: invocation.id, image: CommandImage(data: data, mimeType: mimeType))

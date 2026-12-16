@@ -17,9 +17,7 @@ on:
       - '.github/workflows/scorecard.yml'
 
 permissions:
-  contents: write  # Pushes results to the metrics branch.
-  actions: read
-  security-events: read
+  contents: read
 
 concurrency:
   group: scorecard-${{ github.ref }}
@@ -29,6 +27,10 @@ jobs:
   measure:
     name: Measure
     runs-on: ubuntu-latest
+    permissions:
+      contents: write  # Pushes results to the metrics branch.
+      actions: read
+      security-events: read
     timeout-minutes: 60
     env:
       SITE: https://saissaken.github.io/koru/

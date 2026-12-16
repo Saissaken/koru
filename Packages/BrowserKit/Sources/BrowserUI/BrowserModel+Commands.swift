@@ -28,6 +28,7 @@ extension BrowserModel {
     @discardableResult
     public func run(_ invocation: CommandInvocation, from source: CommandSource = .user) async throws -> CommandResult {
         let descriptor = try commands.validate(invocation)
+        lastCommand = descriptor.id
         defer { pruneAgentTabs() }
         if let agentID = source.agentID {
             guard descriptor.availableToAgents else { throw CommandError.unavailable("Only the user can run \(descriptor.id).") }
@@ -99,29 +100,30 @@ extension BrowserModel {
         case .tabsReopen:
             reopenClosedTab()
         case .tabsNext:
-            selectAdjacent(1)
+            selectListedTab(offset: 1)
         case .tabsPrevious:
-            selectAdjacent(-1)
+            selectListedTab(offset: -1)
+        case .tabsRecentNext:
+            try switchToRecentTab(step: 1)
+        case .tabsRecentPrevious:
+            try switchToRecentTab(step: -1)
         case .tabsEditAddress:
             openCommandBar(.currentTab)
         case .tabsSelectPosition:
-            select(position: try position(invocation))
+            selectListedTab(position: try position(invocation))
         case .tabsMove:
             let id = try tabID(invocation.string("id"))
             moveTab(id, to: try index(invocation, count: tabs.tabs.count))
             return try .json(tabInfos(of: session))
-        case .tabsCopyLink:
-            guard let url = tabs.selected?.url else { throw CommandError.unavailable("No page is open.") }
-            NSPasteboard.general.clearContents()
-            NSPasteboard.general.setString(url.absoluteString, forType: .string)
-            if !source.isAgent { showToast(String(localized: "Link Copied"), symbol: "link") }
-            return CommandResult(url.absoluteString)
+        case .tabsCopyLink, .tabsDuplicate, .tabsCloseOthers, .tabsCloseBelow, .favoritesToggle:
+            return try runTabMenu(invocation, from: source)
         // Page
         case .pageReload: try requirePage().reload()
         case .pageBack: try requirePage().goBack()
         case .pageForward: try requirePage().goForward()
         case .pageZoomIn, .pageZoomOut, .pageActualSize, .siteZoom, .tabsMute:
             return try runSoundAndZoom(invocation)
+        case .pageStop: try requirePage().stopLoading()
         case .pageHistory:
             let page = try invocation.string("id").map { session.page(for: try tabID($0)) } ?? requirePage()
             return try runHistory(invocation, on: page)
@@ -130,9 +132,7 @@ extension BrowserModel {
         case .mediaPlayPause, .mediaShowPlaying:
             return try await runMedia(invocation)
         // Favorites
-        case .favoritesToggle:
-            _ = try requireSelected()
-            toggleFavoriteForSelectedTab()
+        case .favoritesRemove: return try removeFavorite(invocation)
         case .favoritesList:
             return try .json(favorites)
         case .favoritesOpen:
@@ -305,7 +305,7 @@ extension BrowserModel {
         case .userAgentStatus, .userAgentSet, .userAgentSetForSite:
             return try await runUserAgent(invocation)
         // Downloads
-        case .downloadsShow, .downloadsList, .downloadsStart, .downloadsOpen, .downloadsReveal, .downloadsCancel, .downloadsClear,
+        case .downloadsShow, .downloadsHide, .downloadsList, .downloadsStart, .downloadsOpen, .downloadsReveal, .downloadsCancel, .downloadsClear,
              .downloadsResume, .settingsDownloadFolder, .settingsAskWhereToSave:
             return try await runDownloads(invocation)
         // Screenshots
@@ -377,7 +377,7 @@ extension BrowserModel {
             } else {
                 []
             }
-        case .favoritesOpen:
+        case .favoritesOpen, .favoritesRemove:
             favorites.map { CommandChoice(.string($0.id.uuidString), title: $0.title, keywords: [$0.url.host ?? ""]) }
         case .featuresToggle:
             features.map { feature in
@@ -456,6 +456,16 @@ extension BrowserModel {
     func requireSelected() throws -> Tab.ID {
         guard let id = tabs.selectedID else { throw CommandError.unavailable("No tab is open.") }
         return id
+    }
+
+    /// `favorites.remove`: the active profile's favorite with the `id` argument; answers the favorites left.
+    private func removeFavorite(_ invocation: CommandInvocation) throws -> CommandResult {
+        let id = invocation.string("id")
+        guard let favorite = favorites.first(where: { $0.id.uuidString == id }) else {
+            throw CommandError.invalidValue("favorite id", id ?? "")
+        }
+        removeFavorite(favorite.id)
+        return try .json(favorites)
     }
 
     private func requirePage() throws -> PageController {

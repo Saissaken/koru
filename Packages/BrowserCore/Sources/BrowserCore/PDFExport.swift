@@ -22,7 +22,7 @@ public enum PDFExport {
     ///     A relative path is relative to `downloads`; `~` is the home folder. `.pdf` is added if missing.
     ///   - title: The page's title, for the default name.
     ///   - downloads: The Downloads folder.
-    ///   - onlyInDownloads: True for agents: anything outside `downloads` is refused.
+    ///   - onlyInDownloads: True for agents: anything outside `downloads` is refused, and no file is replaced.
     ///   - exists: Whether a file is already there. A default name never replaces a file; it gets a number.
     public static func destination(
         path: String?,
@@ -36,6 +36,11 @@ public enum PDFExport {
         guard !requested.isEmpty else {
             return available(folder.appendingPathComponent(fileName(forTitle: title)), exists: exists)
         }
+        // NUL cuts a path short when it reaches the file system: "a.command\0" would be written
+        // as "a.command", past the .pdf check. No control character belongs in a file name.
+        guard !requested.unicodeScalars.contains(where: CharacterSet.controlCharacters.contains) else {
+            throw CommandError.invalidValue("file name", requested.debugDescription)
+        }
         let expanded = (requested as NSString).expandingTildeInPath
         var url = expanded.hasPrefix("/")
             ? URL(fileURLWithPath: expanded)
@@ -46,7 +51,12 @@ public enum PDFExport {
         if onlyInDownloads, !isInside(url, folder) {
             throw CommandError.unavailable("Agents can only save PDFs in the Downloads folder (\(folder.path)). Give a file name, or a path inside it.")
         }
-        return url
+        // An agent never replaces a file that is already there, like a statement the user saved:
+        // its PDF gets a free name next to it.
+        guard onlyInDownloads else { return url }
+        let free = available(url, exists: exists)
+        guard !exists(free) else { throw CommandError.unavailable("\(url.lastPathComponent) and the names after it are taken. Give another name.") }
+        return free
     }
 
     /// Whether `url` lies below `folder`, comparing whole path components.

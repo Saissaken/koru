@@ -1,7 +1,30 @@
 # Security
 
-Please report vulnerabilities privately through
-[GitHub security advisories](../../security/advisories/new), not in public issues.
+## Report a vulnerability
+
+Please report vulnerabilities privately, never in public issues: on GitHub, open
+[Security › Report a vulnerability](https://github.com/saissaken/koru/security/advisories/new).
+Only the maintainers see the report.
+
+- Say what an attacker can do, on which Koru build (Koru › About Koru), and how to reproduce it.
+- The fix ships in a nightly first, then in the next stable build. Older builds update themselves.
+- Once the fix is out, the advisory is published with credit to you, unless you'd rather not be
+  named. Please keep the details private until then (coordinated disclosure).
+
+## Verify a download
+
+Every release's `Koru.zip` comes with `Koru.zip.sigstore.json`, a keyless Sigstore signature that
+ties the zip to the release workflow and the commit that built it. To check a download:
+
+```sh
+gh attestation verify Koru.zip -R saissaken/koru
+# Or with the signature next to it (pip install sigstore):
+python -m sigstore verify github --bundle Koru.zip.sigstore.json \
+  --repository saissaken/koru --name Release Koru.zip
+```
+
+Updates inside the app are checked separately: Sparkle accepts only builds signed with Koru's own
+update key.
 
 ## Design
 
@@ -49,7 +72,7 @@ Nothing is sent anywhere unless you choose to.
   as a file in its own container, keeping the last 20.
 - What's kept: the app version, macOS version, the exception type and the call stack of our code.
   Page addresses, titles, page content, profile names and file paths are never written.
-- ⌘T Show Crash Reports lists them (Settings › Privacy later). Report a Crash opens a prefilled
+- ⌘T Show Crash Reports and Settings › Privacy list them. Report a Crash opens a prefilled
   GitHub issue with one report, so you see exactly what is sent before you send it. There is no automatic upload and no server
   of our own.
 - Commands: `diagnostics.list`, `diagnostics.share`, `diagnostics.clear`, so agents and the
