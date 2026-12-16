@@ -79,6 +79,7 @@ struct CommandBarView: View {
                     .focused($focused)
                     // Addresses and searches: no autocorrect, as in Safari's address field.
                     .autocorrectionDisabled()
+                    .accessibilityHint(Text("Up and Down Arrow choose a result, Return opens it."))
                     .onSubmit {
                         if model.assistant.isActive { model.confirmAsk() } else { submit() }
                     }
@@ -134,9 +135,15 @@ struct CommandBarView: View {
         .onChange(of: ranked.contains(where: \.isAsk)) { _, hasAsk in if hasAsk { model.assistant.prewarm() } }
         .task(id: text) { await findRelated(for: text) }
         .onChange(of: selection) { _, index in announce(index) }
+        // New text, new first line: say it, as the arrows do, without cutting off the typing echo.
+        .onChange(of: items.first?.id) { _, _ in announce(selection, priority: .medium) }
         .accessibilityElement(children: .contain)
         .accessibilityAddTraits(.isModal)
         .accessibilityLabel("Command Bar")
+        // VoiceOver's Escape closes it too, as Esc does from the keyboard.
+        .accessibilityAction(.escape) {
+            if model.assistant.isActive { model.assistant.cancel() } else { model.dismissCommandBar() }
+        }
     }
 
     private var results: some View {
@@ -225,12 +232,12 @@ struct CommandBarView: View {
     }
 
     /// VoiceOver stays in the field while the arrows move: say which row is now selected.
-    private func announce(_ index: Int) {
+    private func announce(_ index: Int, priority: NSAccessibilityPriorityLevel = .high) {
         guard items.indices.contains(index), NSWorkspace.shared.isVoiceOverEnabled else { return }
         let row = SuggestionRow(suggestion: items[index], searchEngine: model.settings.searchEngine.name, isSelected: true,
                                 shortcut: nil, highlight: highlight)
         NSAccessibility.post(element: NSApp as Any, notification: .announcementRequested,
-                             userInfo: [.announcement: row.spokenText, .priority: NSAccessibilityPriorityLevel.high.rawValue])
+                             userInfo: [.announcement: row.spokenText, .priority: priority.rawValue])
     }
 
     private func move(_ step: Int) {

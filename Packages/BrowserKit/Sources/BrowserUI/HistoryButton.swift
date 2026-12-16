@@ -40,6 +40,8 @@ struct HistoryButton: View {
             .onHover { hovering = $0 }
             .onTapGesture { if enabled { step() } }
             .onLongPressGesture(minimumDuration: 0.4) { if enabled { showMenu() } }
+            // Full Keyboard Access: Return or Space goes one page; the list is in the context menu.
+            .activatesFromKeyboard(activate: step)
             .contextMenu {
                 ForEach(entries, id: \.offset) { entry in
                     Button(entry.title) { go(entry.offset) }
@@ -51,6 +53,8 @@ struct HistoryButton: View {
             .accessibilityAddTraits(.isButton)
             .accessibilityAction { if enabled { step() } }
             .accessibilityAction(named: Text("Show History")) { if enabled { showMenu() } }
+            // Read as dimmed, and out of Tab's way, when there is no page to go to.
+            .disabled(!enabled)
     }
 
     private func step() {
