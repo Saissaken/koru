@@ -74,8 +74,7 @@ extension BrowserModel {
             return try .json(tabInfos(of: session))
         case .tabsCopyLink:
             guard let url = tabs.selected?.url else { throw CommandError.unavailable("No page is open.") }
-            NSPasteboard.general.clearContents()
-            NSPasteboard.general.setString(url.absoluteString, forType: .string)
+            NSPasteboard.general.copyLink(url, title: tabs.selected?.title ?? "")
             if !source.isAgent { showToast(String(localized: "Link Copied"), symbol: "link") }
             return CommandResult(url.absoluteString)
         // Page

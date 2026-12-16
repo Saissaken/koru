@@ -89,6 +89,8 @@ Every feature is also a set of [commands](COMMANDS.md).
 - Links opened from a page (⌘-click or a new window) go right below it, in the order you
   opened them. Close one you went to straight away and you're back on the page that opened it;
   after using another tab, closing picks the tab you used last.
+- ⇧⌘C and Copy Link copy a titled link: Notes, Mail, Notion or Slack paste the page's title as a
+  link; Terminal and plain-text fields get the bare address.
 - ⌘⇧T puts the tab back where it was in the list. ⌘Z does it too (Edit › Undo Close Tab) when
   nothing typed in the page is waiting to be undone, like Safari. Agents' closes aren't undoable.
 
