@@ -69,6 +69,11 @@ jobs:
         # every page; fails on any miss. See website/README.md.
         working-directory: website
         run: node scripts/seo-check.mjs
+      - name: Journal check
+        # Voice rules, sources on comparison and news posts, and the calendar's format
+        # (website/editorial/).
+        working-directory: website
+        run: node scripts/journal-check.mjs
       - uses: actions/upload-pages-artifact@v3
         if: ${{ github.event_name != 'pull_request' }}
         with:

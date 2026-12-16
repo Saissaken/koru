@@ -45,6 +45,11 @@ and `llms.txt`.
   about anyone.
 - When a fact changes (a feature ships, a benchmark lands), update the post and set `updated:`.
 
+Who we write for, how we sound, the calendar and the daily routine that writes a post every
+morning are in [`editorial/`](editorial/). `node scripts/journal-check.mjs` (in CI) fails on
+marketing words, exclamation marks, news or comparison posts with fewer than two sources, and a
+malformed calendar.
+
 ## Search and answer engines
 
 - `npm run build` then `node scripts/seo-check.mjs` checks every page for what search engines
