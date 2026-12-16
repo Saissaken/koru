@@ -27,6 +27,9 @@ permissions:
 jobs:
   core:
     name: Core tests (Linux)
+    needs: changes
+    # Only when Swift code, or a file the Swift tests read, changed (scheduled runs always).
+    if: always() && (github.event_name == 'schedule' || needs.changes.outputs.swift == 'true')
     runs-on: ubuntu-latest
     container: swift:6.1
     timeout-minutes: 15
@@ -38,6 +41,9 @@ jobs:
 
   bench:
     name: Core benchmarks (Linux)
+    needs: changes
+    # Only when Swift code, or a file the Swift tests read, changed (scheduled runs always).
+    if: always() && (github.event_name == 'schedule' || needs.changes.outputs.swift == 'true')
     runs-on: ubuntu-latest
     container: swift:6.1
     timeout-minutes: 15
@@ -65,6 +71,9 @@ jobs:
 
   lint:
     name: Lint (SwiftLint)
+    needs: changes
+    # Only when Swift code, or a file the Swift tests read, changed (scheduled runs always).
+    if: always() && (github.event_name == 'schedule' || needs.changes.outputs.swift == 'true')
     runs-on: ubuntu-latest
     container: ghcr.io/realm/swiftlint:0.65.1
     timeout-minutes: 10
@@ -75,6 +84,9 @@ jobs:
 
   duplication:
     name: Duplicated code (jscpd)
+    needs: changes
+    # Only when Swift code, or a file the Swift tests read, changed (scheduled runs always).
+    if: always() && (github.event_name == 'schedule' || needs.changes.outputs.swift == 'true')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -83,7 +95,7 @@ jobs:
         run: npx --yes jscpd@4.3.0 --config .jscpd.json Packages App
 
   changes:
-    name: Detect Mac changes
+    name: Detect changes
     if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     permissions:
@@ -91,6 +103,7 @@ jobs:
       pull-requests: read
     outputs:
       mac: ${{ steps.filter.outputs.mac }}
+      swift: ${{ steps.filter.outputs.swift }}
     steps:
       - uses: actions/checkout@v4
       - uses: dorny/paths-filter@v4
@@ -98,6 +111,19 @@ jobs:
         with:
           base: main
           filters: |
+            # Swift code and the files its tests and checks read. Workflow, docs and script-only
+            # changes skip the Swift jobs: their own checks run in security.yml.
+            swift:
+              - 'App/**'
+              - 'Packages/**'
+              - 'project.yml'
+              - 'benchmarks/**'
+              - 'changes/**'
+              - 'RELEASE_NOTES.md'
+              - 'docs/COMMANDS.md'
+              - '.swiftlint.yml'
+              - '.jscpd.json'
+              - '.github/workflows/ci.yml'
             mac:
               - 'App/**'
               - 'Packages/**'
