@@ -17,6 +17,7 @@ const speed = [
   { id: 'app.commandBar.open', label: '⌘T opens' },
   { id: 'app.tab.switch', label: 'Switch tab' },
   { id: 'app.memory.launch', label: 'Memory after launch' },
+  { id: 'app.profile.switch', label: 'Switch profile' },
 ].map((s) => ({ ...s, value: fmt(metric(s.id)) }));
 
 const posts = (await getCollection('journal', (p) => !p.data.draft))
@@ -37,6 +38,16 @@ const faq = [
 ];
 
 const agentCount = commands.filter((c) => c.agents).length;
+
+// The hero's command bar types these, one after another. Titles come from the real registry,
+// so a renamed command can't leave the page out of date.
+const title = (id: string) => commands.find((c) => c.id === id)?.title ?? id;
+const demo = [
+  { query: 'split', results: ['split.open', 'split.swap', 'split.close'] },
+  { query: 'dark', results: ['darkPages.toggleForSite', 'darkPages.auto', 'darkPages.status'] },
+  { query: 'import arc', results: ['import.arc', 'import.sources', 'import.chrome'] },
+  { query: 'watch', results: ['watch.add', 'watch.list', 'watch.check'] },
+].map((d) => ({ query: d.query, results: d.results.map(title) }));
 const sample = ['tabs.open', 'split.open', 'profiles.switch', 'page.read', 'adblock.toggleForSite', 'tabs.list']
   .map((id) => commands.find((c) => c.id === id))
   .filter(Boolean);
@@ -59,19 +70,20 @@ const jsonLd = [
 ---
 
 <Site
-  title="Koru — a fast, minimal browser for Mac"
-  description="Koru is a free, open-source browser for Mac, built on WebKit. The page fills the window, every action is a command, and AI agents work beside you."
+  title="Koru: a quiet browser for Mac"
+  description="Koru is a free, open-source browser for Mac on WebKit. The page fills the window, and every action is a command you, a script or an AI agent can run."
   jsonLd={jsonLd}
 >
   <section class="hero">
-    <div class="aurora" aria-hidden="true"><span></span><span></span><span></span></div>
-    <div class="hero-copy reveal">
+    <div class="dawn" aria-hidden="true"></div>
+    <div class="hero-copy">
       <a class="pill" href={`${base}/docs/changelog/`}>
-        <span class="dot"></span> <span data-release-label>Koru {latest.build}</span> is out <span class="arrow">→</span>
+        <span class="dot"></span><span><span data-release-label>Koru {latest.build}</span> is out</span>
       </a>
-      <h1>Unfold the web.</h1>
+      <h1>A quiet browser for&nbsp;Mac.</h1>
       <p class="lede">
-        A fast, minimal browser for Mac. Built on WebKit, made for people{' '}<span class="nowrap">and their agents.</span>
+        Koru is free, open source and built on WebKit. The page fills the window, tabs sit in a sidebar,
+        and every action is a command that you, a script or an AI agent can run.
       </p>
       <div class="cta-row">
         <a class="button primary" href={latest.download} data-release-download>
@@ -80,17 +92,17 @@ const jsonLd = [
         </a>
         <a class="button ghost" href={`${base}/docs/`}>Read the docs</a>
       </div>
-      <p class="meta">Free and open source · macOS 15.4 or later · <span data-release-label>Koru {latest.build}</span></p>
+      <p class="meta">For macOS 15.4 or later. No account needed.</p>
     </div>
 
-    <div class="window-stage reveal" style="--delay: 120ms">
-      <div class="window" role="img" aria-label="Koru's window: tabs in a sidebar, the page filling the rest, and the command bar open.">
-        <aside class="w-sidebar">
+    <div class="window-stage">
+      <div class="window" role="img" aria-label="Koru's window: tabs in a sidebar, the page filling the rest, and the command bar open with a search for split.">
+        <aside class="w-sidebar" aria-hidden="true">
           <div class="w-lights"><i></i><i></i><i></i></div>
           <div class="w-address">koru.app</div>
           <div class="w-favs"><b style="--c:#34C38F"></b><b style="--c:#5B8CFF"></b><b style="--c:#FF7A59"></b><b style="--c:#F4C74F"></b><b style="--c:#B28CFF"></b><b style="--c:#2FD08F"></b></div>
           <ul class="w-tabs">
-            <li class="active"><i style="--c:#34C38F"></i>Unfold the web</li>
+            <li class="active"><i style="--c:#34C38F"></i>A quiet browser</li>
             <li><i style="--c:#5B8CFF"></i>Design review</li>
             <li><i style="--c:#FF7A59"></i>Inbox (3)</li>
             <li class="asleep"><i style="--c:#B28CFF"></i>Flight to Lisbon</li>
@@ -98,7 +110,7 @@ const jsonLd = [
           </ul>
           <div class="w-profile"><span>Personal</span><span class="muted">Work</span><span class="muted">Agents</span></div>
         </aside>
-        <div class="w-page">
+        <div class="w-page" aria-hidden="true">
           <div class="w-page-inner">
             <div class="w-line w-60"></div>
             <div class="w-line w-40"></div>
@@ -106,12 +118,10 @@ const jsonLd = [
             <div class="w-line w-80"></div>
             <div class="w-line w-70"></div>
           </div>
-          <div class="w-bar glass">
-            <div class="w-bar-input">split<span class="caret"></span></div>
+          <div class="w-bar" data-demo={JSON.stringify(demo)}>
+            <div class="w-bar-input"><span class="w-query">{demo[0].query}</span><span class="caret"></span></div>
             <ul>
-              <li class="sel"><span class="sym">◫</span> Split View <kbd>⌘\</kbd></li>
-              <li><span class="sym">↗</span> Design review <span class="muted">Tab</span></li>
-              <li><span class="sym">⌕</span> Search Google for “split” <kbd>↩</kbd></li>
+              {demo[0].results.map((r, i) => <li class={i === 0 ? 'sel' : ''}><span class="w-hit">{r}</span>{i === 0 && <kbd>↩</kbd>}</li>)}
             </ul>
           </div>
         </div>
@@ -119,103 +129,82 @@ const jsonLd = [
     </div>
   </section>
 
-  <section class="pillars" aria-label="What makes Koru different">
-    <div class="pillar reveal"><h2>The page is the app.</h2><p>No toolbar, no title bar. Tabs live in a sidebar you can hide. The page gets the rest.</p></div>
-    <div class="pillar reveal" style="--delay: 80ms"><h2>Made for Mac.</h2><p>Swift and WebKit, with Liquid Glass on macOS 26. Native from the window to the menus.</p></div>
-    <div class="pillar reveal" style="--delay: 160ms"><h2>Yours.</h2><p>No account. No telemetry. Every line of code is open on GitHub.</p></div>
+  <section id="features" class="section">
+    <header class="section-head">
+      <h2>What it does</h2>
+      <p class="sub">The parts you use every day, and where to read more about each one.</p>
+    </header>
+    <dl class="specs">
+      <div class="spec feature">
+        <dt>⌘T runs everything</dt>
+        <dd>Open a site, find a tab, search your history or run any of Koru's {commands.length} commands. Type a few letters and press Return. <a href={`${base}/docs/features/command-bar/`}>The command bar</a></dd>
+      </div>
+      <div class="spec">
+        <dt>The page fills the window</dt>
+        <dd>No toolbar and no title bar. Tabs live in a sidebar you can hide. <a href={`${base}/docs/features/window-and-sidebar/`}>Window and sidebar</a></dd>
+      </div>
+      <div class="spec">
+        <dt>Profiles</dt>
+        <dd>Personal and work, each with its own sign-ins, cookies and history. <a href={`${base}/docs/features/profiles/`}>Profiles</a></dd>
+      </div>
+      <div class="spec">
+        <dt>Split view</dt>
+        <dd>Two tabs side by side with ⌘\. Drag the gap to resize. <a href={`${base}/docs/features/split-view/`}>Split view</a></dd>
+      </div>
+      <div class="spec">
+        <dt>Tabs that sleep</dt>
+        <dd>Tabs you haven't used in a while give back their memory and wake when you return. <a href={`${base}/docs/features/tabs-and-hibernation/`}>Hibernation</a></dd>
+      </div>
+      <div class="spec">
+        <dt>Fewer ads and cookie banners</dt>
+        <dd>A native ad blocker on WebKit's content rules, and cookie banners rejected for you. <a href={`${base}/docs/features/ad-blocker/`}>Ad blocker</a></dd>
+      </div>
+      <div class="spec">
+        <dt>Dark pages</dt>
+        <dd>Turn bright sites dark, everywhere or one site at a time. <a href={`${base}/docs/features/dark-pages/`}>Dark pages</a></dd>
+      </div>
+      <div class="spec">
+        <dt>Made for Mac</dt>
+        <dd>Swift and WebKit, with Liquid Glass on macOS 26. <a href={`${base}/docs/features/look/`}>The look</a></dd>
+      </div>
+    </dl>
   </section>
 
-  <section id="features" class="section">
-    <header class="section-head reveal">
-      <p class="eyebrow">Features</p>
-      <h2>Everything you need. Nothing on screen you don't.</h2>
-    </header>
-    <div class="bento">
-      <article class="card span-2 reveal">
-        <div class="card-copy">
-          <h3>⌘T does everything</h3>
-          <p>Open a site, find a tab, search your history or run any of Koru's {commands.length} commands. Type a few letters and press Return.</p>
-          <a href={`${base}/docs/features/command-bar/`}>The command bar →</a>
-        </div>
-        <div class="keys" aria-hidden="true"><kbd>⌘</kbd><kbd>T</kbd></div>
-      </article>
-      <article class="card reveal" style="--delay: 60ms">
-        <h3>Profiles</h3>
-        <p>Personal and work, each with its own sign-ins, cookies and history. Switch in a keystroke.</p>
-        <a href={`${base}/docs/features/profiles/`}>Profiles →</a>
-      </article>
-      <article class="card reveal">
-        <h3>Split view</h3>
-        <p>Two tabs side by side with ⌘\. Drag the gap to resize, swap the sides, focus either one.</p>
-        <a href={`${base}/docs/features/split-view/`}>Split view →</a>
-      </article>
-      <article class="card reveal" style="--delay: 60ms">
-        <h3>Tabs that sleep</h3>
-        <p>Tabs you haven't used in a while go to sleep and give back their memory. They wake when you return.</p>
-        <a href={`${base}/docs/features/tabs-and-hibernation/`}>Hibernation →</a>
-      </article>
-      <article class="card reveal" style="--delay: 120ms">
-        <h3>Ads and cookie banners, gone</h3>
-        <p>A native ad blocker built on WebKit's content rules, and cookie banners rejected for you.</p>
-        <a href={`${base}/docs/features/ad-blocker/`}>Ad blocker →</a>
-      </article>
-      <article class="card span-2 agents reveal">
-        <div class="card-copy">
-          <h3>Agents work beside you</h3>
-          <p>Koru is an MCP server. Connect Claude, Claude Code, Codex or ChatGPT in one click. They browse in their own profile, in the background, with {agentCount} tools, and never take over your window.</p>
-          <a href={`${base}/docs/commands/agents/`}>Agents and MCP →</a>
-        </div>
-        <pre class="term" aria-label="Example"><code><span class="muted">$</span> koru tabs.open text=koru.app
+  <section class="section agents-section">
+    <div class="split">
+      <header>
+        <h2>Agents get their own room</h2>
+        <p class="sub">Koru is an MCP server. Connect Claude, Claude Code, Codex or ChatGPT from Settings. They browse in their own profile, in the background, with {agentCount} tools, and never take over your window.</p>
+        <p class="sub">The same {commands.length} commands run from the <code>koru</code> command line, so a shell script can drive the browser too.</p>
+        <p><a href={`${base}/docs/commands/agents/`}>Agents and MCP</a> <span class="muted">or</span> <a href={`${base}/docs/commands/reference/`}>all {commands.length} commands</a></p>
+      </header>
+      <pre class="term" aria-label="Example: open a page and read it from the koru command line"><code><span class="muted">$</span> koru tabs.open text=koru.app
 <span class="ok">Opened koru.app</span>
 <span class="muted">$</span> koru page.read
-<span class="muted">{'{'} "title": "Koru", "text": "Unfold…" {'}'}</span></code></pre>
-      </article>
-      <article class="card reveal" style="--delay: 60ms">
-        <h3>Dark pages</h3>
-        <p>Turn bright sites dark, everywhere or one site at a time.</p>
-        <a href={`${base}/docs/features/dark-pages/`}>Dark pages →</a>
-      </article>
+<span class="muted">{'{'} "title": "Koru", "text": "A quiet browser…" {'}'}</span>
+<span class="muted">$</span> koru split.open
+<span class="ok">Split View: koru.app | Design review</span></code></pre>
     </div>
   </section>
 
-  <section class="section commands">
-    <header class="section-head reveal">
-      <p class="eyebrow">Everything is a command</p>
-      <h2>One list. For you, your scripts and your agents.</h2>
-      <p class="sub">Every action in Koru is declared once. The command bar, the menus, keyboard shortcuts, the <code>koru</code> command line and MCP all run the same {commands.length} commands. Nothing is reachable only by clicking.</p>
-    </header>
-    <ul class="cmd-grid reveal">
-      {sample.map((c) => (
-        <li>
-          <code>{c!.id}</code>
-          <strong>{c!.title}</strong>
-          <span>{c!.summary}</span>
-        </li>
-      ))}
-    </ul>
-    <p class="center reveal"><a class="button ghost" href={`${base}/docs/commands/reference/`}>All {commands.length} commands</a></p>
-  </section>
-
   <section class="section speed">
-    <header class="section-head reveal">
-      <p class="eyebrow">Measured, not promised</p>
-      <h2>Fast, and we check it on every change.</h2>
-      <p class="sub">CI runs Koru's benchmarks on every pull request and fails when something gets slower. These are the current baselines on GitHub's Mac runners.</p>
+    <header class="section-head">
+      <h2>Speed, measured on every change</h2>
+      <p class="sub">CI runs these benchmarks on every pull request and fails when one gets slower. Medians on GitHub's Mac runners.</p>
     </header>
-    <dl class="stats reveal">
+    <dl class="stats">
       {speed.map((s) => <div><dt>{s.label}</dt><dd>{s.value}</dd></div>)}
     </dl>
-    <p class="center note reveal">Against Safari, Chrome, Zen and Dia, measured every week: <a href={`${base}/docs/browser-benchmarks/`}>Koru vs other browsers →</a> <a href={`${base}/docs/benchmarks/`}>Koru's own benchmarks →</a></p>
+    <p class="note">How Koru compares with Safari, Chrome, Firefox, Edge, Brave, Arc, Dia, Zen and more, measured every week: <a href={`${base}/docs/browser-benchmarks/`}>Koru vs other browsers</a>. Koru's own numbers: <a href={`${base}/docs/benchmarks/`}>benchmarks</a>.</p>
   </section>
 
   <section class="section privacy">
-    <div class="privacy-card glass reveal">
-      <div>
-        <p class="eyebrow">Privacy</p>
-        <h2>Nothing leaves your Mac that you didn't send.</h2>
-        <p class="sub">Koru has no account and no analytics. It talks only to the sites you visit, your search engine, its update feed and filter lists. CI checks every change for new hosts, trackers and secrets.</p>
-        <a href={`${base}/docs/security/`}>How we keep it that way →</a>
-      </div>
+    <div class="split">
+      <header>
+        <h2>It talks to the sites you visit, and little else</h2>
+        <p class="sub">Koru has no account and no analytics. Besides the sites you open, it reaches your search engine, its update feed and the filter lists. CI checks every change for new hosts, trackers and secrets.</p>
+        <p><a href={`${base}/docs/security/`}>Privacy and security</a></p>
+      </header>
       <ul class="checks">
         <li>No account</li>
         <li>No telemetry</li>
@@ -229,12 +218,11 @@ const jsonLd = [
   <Download latest={latest} />
 
   <section class="section notes">
-    <header class="section-head reveal">
-      <p class="eyebrow">Release notes</p>
-      <h2>New builds, often.</h2>
-      <p class="sub">Every change to Koru ships as a numbered build. Nightly gets each one; Stable gets the ones we've tested.</p>
+    <header class="section-head">
+      <h2>Release notes</h2>
+      <p class="sub">Every change ships as a numbered build. Nightly gets each one; Stable gets the ones we've tested.</p>
     </header>
-    <div class="timeline reveal">
+    <div class="timeline">
       {notes.map((n) => (
         <article>
           <h3>Koru {n.build}</h3>
@@ -245,18 +233,17 @@ const jsonLd = [
         </article>
       ))}
     </div>
-    <p class="center reveal"><a class="button ghost" href={`${base}/docs/changelog/`}>All release notes</a></p>
   </section>
 
   {posts.length > 0 && (
     <section class="section journal">
-      <header class="section-head reveal">
-        <p class="eyebrow">Journal</p>
-        <h2>How we build Koru, and how it compares.</h2>
+      <header class="section-head">
+        <h2>Journal</h2>
+        <p class="sub">How we build Koru, and honest comparisons with other browsers. <a href={`${base}/journal/`}>All posts</a></p>
       </header>
       <div class="posts">
         {posts.map((p) => (
-          <a class="post-card card reveal" href={`${base}/journal/${p.id}/`}>
+          <a class="post-card" href={`${base}/journal/${p.id}/`}>
             <time datetime={p.data.date.toISOString()}>{p.data.date.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' })}</time>
             <h3>{p.data.title}</h3>
             <p>{p.data.description}</p>
@@ -267,11 +254,10 @@ const jsonLd = [
   )}
 
   <section class="section faq" id="faq">
-    <header class="section-head reveal">
-      <p class="eyebrow">FAQ</p>
-      <h2>Questions, answered.</h2>
+    <header class="section-head">
+      <h2>Questions</h2>
     </header>
-    <div class="faq-list reveal">
+    <div class="faq-list">
       {faq.map((f) => (
         <details>
           <summary>{f.q}</summary>
@@ -279,18 +265,34 @@ const jsonLd = [
         </details>
       ))}
     </div>
-    <p class="center reveal"><a href={`${base}/docs/faq/`}>More questions →</a></p>
+    <p class="note"><a href={`${base}/docs/faq/`}>More questions in the docs</a></p>
   </section>
 
   <script>
-    // Fade sections in as they scroll into view. Without JavaScript, everything shows.
-    const items = document.querySelectorAll('.reveal');
-    if (!matchMedia('(prefers-reduced-motion: reduce)').matches && 'IntersectionObserver' in window) {
-      document.documentElement.classList.add('js-reveal');
-      const io = new IntersectionObserver((entries) => {
-        for (const e of entries) if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
-      }, { rootMargin: '0px 0px -8% 0px' });
-      items.forEach((el) => io.observe(el));
+    // The hero's command bar types a few real searches, one after another. It stops when the
+    // window scrolls away, and doesn't run at all with reduced motion.
+    const bar = document.querySelector<HTMLElement>('[data-demo]');
+    if (bar && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const demo: { query: string; results: string[] }[] = JSON.parse(bar.dataset.demo!);
+      const query = bar.querySelector<HTMLElement>('.w-query')!;
+      const hits = [...bar.querySelectorAll<HTMLElement>('.w-hit')];
+      const list = bar.querySelector('ul')!;
+      const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+      let visible = true;
+      new IntersectionObserver(([e]) => { visible = e.isIntersecting; }).observe(bar);
+      (async () => {
+        await wait(2600);
+        for (let i = 1; ; i = (i + 1) % demo.length) {
+          while (!visible || document.hidden) await wait(500);
+          const step = demo[i];
+          for (let n = query.textContent!.length; n > 0; n--) { query.textContent = query.textContent!.slice(0, -1); await wait(28); }
+          list.classList.add('swap');
+          for (const ch of step.query) { query.textContent += ch; await wait(70 + Math.random() * 60); }
+          hits.forEach((h, k) => { h.textContent = step.results[k]; });
+          list.classList.remove('swap');
+          await wait(2600);
+        }
+      })();
     }
   </script>
 </Site>

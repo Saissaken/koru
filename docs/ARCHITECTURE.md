@@ -78,6 +78,8 @@ public protocol BrowserFeature: AnyObject {
 | `events` | observe `tabOpened`, `tabClosed`, `navigationFinished`, `profileChanged`, ... |
 | `sidebar.sections` | add a section to the sidebar |
 | `storage` | the feature's own data, in a folder per feature and profile |
+| `pageContent(for:tabID:)` | a tab's main text, selection and language (the agent's tab for agents) |
+| `present(_:)`, `dismiss(_:)` | a `FeatureCard` over the page: the feature fills it in, BrowserUI draws and animates it |
 
 Today the protocol has `install(in:)` for scripts and content rules, `attach(to:)` for a small
 `FeatureHost` (current address, reload, reinstall, a storage folder, running a script in the current
@@ -102,6 +104,7 @@ Features are registered in a single file, `App/Features.swift`. Removing a featu
 | Reader mode (built) | `commandIDs` + `FeatureHost.evaluateInCurrentPage` runs Readability in its own content world |
 | Per-site controls | `commands` + `storage` + `page.navigationPolicy` |
 | Mini player, Now Playing | `events` + `sidebar.sections` |
+| On-device AI (built: `PageAssistant`) | `pageContent` + `present`; Apple's Foundation Models, weakly linked, behind `#available(macOS 26, *)`; `OnDeviceModel` in FeatureKit says whether it can run |
 
 If a new feature fits no extension point, first add a small, generic point to `FeatureKit`, then the feature.
 
@@ -115,9 +118,11 @@ If a new feature fits no extension point, first add a small, generic point to `F
   Downloads.json            # the downloads panel's list (files live in ~/Downloads)
   Shortcuts.json            # keyboard shortcuts the user changed (the rest are defaults)
   Profiles/<profile-id>/
+    Session.json            # open tabs (compact JSON, written off the main thread)
+    TabHistory/<tab-id>.bin # each tab's back/forward list, WebKit's own bytes
+    History.json            # pages visited (compact JSON, written off the main thread)
     Library.json            # favorites, spaces, pinned tabs
     Permissions.json        # what each site may use (camera, microphone, location, notifications)
-    History.sqlite
     Features/<feature-id>/...
 ```
 
@@ -131,6 +136,7 @@ If a new feature fits no extension point, first add a small, generic point to `F
 - Web content already runs in WebKit's separate, sandboxed processes. Engine fixes ship with macOS.
 - Each feature's scripts run in their own `WKContentWorld`, isolated from the page.
 - The MCP server is off until an app is connected, listens on 127.0.0.1 only and needs a per-app token. Agents work in background tabs, in the active profile or in a profile of their own (Settings › Agents), and can be stopped at any time. They can't read passwords. Details in [COMMANDS.md](COMMANDS.md#security).
+- On-device AI uses Apple's local model only: page text never leaves the Mac for it.
 - Nothing leaves the Mac except the pages you open, search suggestions (can be turned off), update checks, filter lists when enabled, and ChatGPT's tunnel while it's connected ([COMMANDS.md](COMMANDS.md#chatgpt)).
 
 ## Known risks
@@ -147,6 +153,7 @@ If a new feature fits no extension point, first add a small, generic point to `F
 - Versions are build numbers: the Release workflow's run number is both `CFBundleShortVersionString` and `CFBundleVersion`.
 - Every merge to `main` publishes release `vN` ("Koru N") as a prerelease on the nightly channel and moves the `RELEASE_NOTES.md` lines it shipped under `## N` (a bot commit). The latest 10 nightly-only releases are kept.
 - Stable: run the Release workflow with `promote: N`. It marks `vN` as the latest release, writes its notes (everything since the previous stable) rebuilds the same commit for Apple silicon and Intel (nightlies are Apple silicon only, marked `sparkle:hardwareRequirements` arm64 so Intel Macs skip them), replaces the zip, and takes the nightly channel off its appcast item.
+- Before promoting, run the Walkthrough video workflow for `N` (`.github/workflows/walkthrough.yml`). It builds `vN`, records the app touring its main features (`-Walkthrough YES`, `Walkthrough.swift`) and attaches `Koru-N-walkthrough.mp4` (titles and chapters), a clean cut for editing and the chapter times to the release. A failed scene fails the run, so it doubles as the end to end test of the release. New features add a scene there.
 - Merging: the merge bot (`merge-bot.yml`, `scripts/merge_bot.py`) merges green, up-to-date PRs one at a time and starts the release; `stuck-work.yml` reports what isn't moving in a daily issue.
 - Homebrew casks live in `Casks/`.
 - Auto-update: Sparkle checks hourly and installs silently. One appcast (`appcast.xml` on the `appcast` branch, read from raw.githubusercontent.com, so it stays off the releases page) holds the latest builds; those not yet promoted carry the `nightly` channel; Settings picks the channel. Updates are EdDSA-signed in CI with the `SPARKLE_ED_PRIVATE_KEY` secret.

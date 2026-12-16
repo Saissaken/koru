@@ -4,8 +4,9 @@
 //
 //   npm run build && npm run check:layout
 //   SHOTS=shots npm run check:layout   # also saves a screenshot of each page at each size
+//   node scripts/layout-check.mjs --json out.json   # also writes the counts (docs/SCORECARD.md)
 import { chromium } from 'playwright';
-import { readdir, mkdir } from 'node:fs/promises';
+import { readdir, mkdir, writeFile } from 'node:fs/promises';
 import { join, relative } from 'node:path';
 import { serve, DIST, BASE } from './serve.mjs';
 
@@ -80,6 +81,11 @@ for (const vp of VIEWPORTS) {
 
 await browser.close();
 server.close();
+const jsonAt = process.argv.indexOf('--json');
+if (jsonAt > 0) {
+  const screens = list.length * VIEWPORTS.length;
+  await writeFile(process.argv[jsonAt + 1], `${JSON.stringify({ pages: list.length, screens, failing: failures.length, failures }, null, 2)}\n`);
+}
 console.log(`Checked ${list.length} pages at ${VIEWPORTS.map((v) => `${v.name} ${v.width}px`).join(', ')}.`);
 if (failures.length) {
   console.error(`\n${failures.length} layout problem(s):\n- ${failures.join('\n- ')}`);

@@ -1,0 +1,1 @@
+- Improved: The weekly benchmarks now compare Koru with 13 browsers, Firefox, Edge, Brave, Arc, Orion and more.

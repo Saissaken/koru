@@ -47,6 +47,8 @@ targets:
         product: Reader
       - package: BrowserKit
         product: CookieBanners
+      - package: BrowserKit
+        product: PageAssistant
       # The command line and MCP bridge, at Koru.app/Contents/Helpers/koru.
       - target: KoruCLI
         embed: true
@@ -64,6 +66,7 @@ targets:
         # nightly, stable or dev; set by the release workflow.
         KoruChannel: $(KORU_CHANNEL)
         LSApplicationCategoryType: public.app-category.productivity
+        NSHumanReadableCopyright: "© 2026 Koru contributors. Open source under the Apache License 2.0."
         LSMinimumSystemVersion: "15.4"
         NSPrincipalClass: NSApplication
         NSSupportsAutomaticTermination: false

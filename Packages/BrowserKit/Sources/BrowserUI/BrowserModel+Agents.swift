@@ -38,6 +38,11 @@ extension BrowserModel {
         case .pageReload: try agentPage(agentID).reload()
         case .pageBack: try agentPage(agentID).goBack()
         case .pageForward: try agentPage(agentID).goForward()
+        case .pageHistory:
+            let id = try invocation.string("id").map { try tabID($0, in: session) } ?? requireAgentFocus(agentID)
+            return try runHistory(invocation, on: session.page(for: id))
+        case .pageGoToHistory:
+            return try runHistory(invocation, on: agentPage(agentID))
         case .pageZoomIn, .pageZoomOut, .pageActualSize:
             throw CommandError.unavailable("Zoom is the user's choice.")
         case .pageRead, .pageSnapshot:
@@ -135,7 +140,7 @@ extension BrowserModel {
         select(id)
     }
 
-    private func requireAgentFocus(_ agentID: AgentID) throws -> Tab.ID {
+    func requireAgentFocus(_ agentID: AgentID) throws -> Tab.ID {
         guard let focus = agent.focus(for: agentID), agentSession.tabs.tab(focus) != nil else {
             throw CommandError.unavailable("No agent tab yet. Open one with tabs_open, or pick one with tabs_select.")
         }

@@ -13,6 +13,7 @@ let package = Package(
         .library(name: "AdBlock", targets: ["AdBlock"]),
         .library(name: "Reader", targets: ["Reader"]),
         .library(name: "CookieBanners", targets: ["CookieBanners"]),
+        .library(name: "PageAssistant", targets: ["PageAssistant"]),
         // BrowserCore for the koru command line target in the Xcode project.
         .library(name: "CommandLineSupport", targets: ["CommandLineSupport"]),
     ],
@@ -23,7 +24,8 @@ let package = Package(
     ],
     targets: [
         .target(name: "WebEngine", dependencies: ["BrowserCore"]),
-        .target(name: "FeatureKit", dependencies: ["BrowserCore"]),
+        // OnDeviceModel imports Foundation Models (macOS 26): weakly linked so Koru still runs on macOS 15.
+        .target(name: "FeatureKit", dependencies: ["BrowserCore"], linkerSettings: [.unsafeFlags(["-Xlinker", "-weak_framework", "-Xlinker", "FoundationModels"])]),
         .target(name: "CommandLineSupport", dependencies: ["BrowserCore"]),
         // Watched pages ask Foundation Models (macOS 26): weakly linked so Koru still runs on macOS 15.
         .target(name: "BrowserUI", dependencies: ["BrowserCore", "WebEngine", "FeatureKit", .product(name: "Sparkle", package: "Sparkle")],
@@ -35,5 +37,7 @@ let package = Package(
         .target(name: "AdBlock", dependencies: ["FeatureKit", "BrowserCore"]),
         .target(name: "Reader", dependencies: ["FeatureKit", "BrowserCore"], resources: [.copy("Resources/Readability.js"), .copy("Resources/LICENSE-readability.md")]),
         .target(name: "CookieBanners", dependencies: ["FeatureKit", "BrowserCore"], resources: [.copy("Resources/autoconsent.js"), .copy("Resources/autoconsent-rules.json"), .copy("Resources/LICENSE-autoconsent.txt")]),
+        // Apple's on-device model, through FeatureKit's weak link to Foundation Models.
+        .target(name: "PageAssistant", dependencies: ["FeatureKit", "BrowserCore"]),
     ]
 )

@@ -18,7 +18,8 @@ const tags = (html, name) => html.match(new RegExp(`<${name}\\b[^>]*>`, 'gi')) ?
 const meta = (head, key) => tags(head, 'meta').find((t) => attr(t, 'name') === key || attr(t, 'property') === key);
 const decode = (s) => s.replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>');
 
-const pages = files(DIST).filter((f) => f.endsWith('.html'));
+// Search engine ownership files (public/google*.html) aren't pages.
+const pages = files(DIST).filter((f) => f.endsWith('.html') && !/^google[0-9a-f]+\.html$/.test(f.split('/').pop()));
 const sitemap = files(DIST).filter((f) => /sitemap-\d+\.xml$/.test(f))
   .flatMap((f) => [...readFileSync(f, 'utf8').matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]));
 const sitemapSet = new Set(sitemap);
