@@ -30,7 +30,9 @@ extension BrowserModel {
             let id = try invocation.string("id").map { try tabID($0, in: session) } ?? requireAgentFocus(agentID)
             session.close(id)
         case .tabsReopen:
-            session.reopenClosedTab()
+            if let raw = invocation.string("id") { session.reopenClosedTab(try closedTabID(raw, in: session)) } else { session.reopenClosedTab() }
+        case .tabsRecentlyClosed:
+            return try .json(closedTabInfos(of: session))
         case .tabsMove:
             let id = try tabID(invocation.string("id"), in: session)
             session.moveTab(id, to: try index(invocation, count: session.tabs.tabs.count))

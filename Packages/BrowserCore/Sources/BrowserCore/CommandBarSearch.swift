@@ -10,12 +10,14 @@ public enum CommandSuggestion: Equatable, Sendable, Identifiable {
     case history(URL, title: String)
     /// A page found by meaning (`SemanticRanking`), open in a tab or not.
     case related(URL, title: String, tab: Tab.ID?)
+    /// A tab closed recently, brought back where it was (`tabs.reopen` with its id).
+    case reopenTab(Tab.ID, title: String, url: URL?)
 
     /// The page this line opens or shows, if it's a page.
     public var pageURL: URL? {
         switch self {
         case .open(let url), .history(let url, _), .related(let url, _, _): url
-        case .switchToTab(_, _, let url): url
+        case .switchToTab(_, _, let url), .reopenTab(_, _, let url): url
         case .search, .command, .ask: nil
         }
     }
@@ -30,6 +32,7 @@ public enum CommandSuggestion: Equatable, Sendable, Identifiable {
         case .command(let entry): "command:\(entry.id)"
         case .history(let url, _): "history:\(url.absoluteString)"
         case .related(let url, _, _): "related:\(url.absoluteString)"
+        case .reopenTab(let id, _, _): "closed:\(id.uuidString)"
         case .ask(let text): "ask:\(text)"
         }
     }
@@ -44,29 +47,45 @@ public enum CommandBarSearch {
     public static let maxFrequentResults = 3
     /// Visits a page needs before an empty bar offers it.
     public static let minFrequentVisits = 2
+    /// Recently closed tabs: the latest with nothing typed, the best matches while typing.
+    public static let maxClosedResults = 3
 
     /// - Parameter excluding: the tab the bar was opened from, which you don't need to switch to.
     /// - Parameter commands: what the bar can run, from `CommandCatalog.entries`. Shown only when typed for.
     /// While the user types, build a `CommandBarIndex` once and call `suggestions(for:in:)` instead.
     public static func suggestions(
         for raw: String, tabs: [Tab], excluding current: Tab.ID? = nil, commands: [CommandEntry] = [],
-        history: BrowsingHistory = BrowsingHistory()
+        history: BrowsingHistory = BrowsingHistory(), closed: [Tab] = []
     ) -> [CommandSuggestion] {
-        // Nothing typed lists recent tabs and frequent pages: there's no text to fold.
+        // Nothing typed lists recent tabs, recently closed ones and frequent pages: there's no text to fold.
         guard !isBlank(raw) else {
-            let recent = recentTabs(tabs.filter { $0.id != current })
-            guard !history.entries.isEmpty else { return recent }
             let open = Set(tabs.compactMap(\.url))
-            return recent + frequentPages(history.entries.lazy.filter { !open.contains($0.url) })
+            let reopen = latestClosed(closed, open: open)
+            let recent = recentTabs(tabs.filter { $0.id != current }) + reopen
+            guard !history.entries.isEmpty else { return recent }
+            let shown = open.union(reopen.compactMap(\.pageURL))
+            return recent + frequentPages(history.entries.lazy.filter { !shown.contains($0.url) })
         }
-        return suggestions(for: raw, in: CommandBarIndex(tabs: tabs, excluding: current, commands: commands, history: history))
+        return suggestions(for: raw, in: CommandBarIndex(tabs: tabs, excluding: current, commands: commands, history: history), closed: closed)
+    }
+
+    /// The `tabs.recentlyClosed` list: every closed tab, latest first, or those matching the text.
+    public static func closedTabs(matching raw: String, in closed: [Tab]) -> [CommandSuggestion] {
+        let q = normalize(raw.trimmingCharacters(in: .whitespacesAndNewlines))
+        guard !q.isEmpty else { return closed.map(reopen) }
+        return matchingClosed(q, FuzzyQuery(q), in: closed, limit: closed.count).map(\.suggestion)
     }
 
     /// Suggestions from text folded once in `index`, so a keystroke only compares strings.
-    public static func suggestions(for raw: String, in index: CommandBarIndex) -> [CommandSuggestion] {
+    /// - Parameter closed: tabs closed recently, latest first. Few, so they're folded per keystroke.
+    public static func suggestions(for raw: String, in index: CommandBarIndex, closed: [Tab] = []) -> [CommandSuggestion] {
         let text = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        let open = Set(index.tabs.compactMap(\.url))
         guard !text.isEmpty else {
-            return recentTabs(index.candidates.map(\.item)) + frequentPages(index.historyPages.lazy.map(\.item))
+            let reopen = latestClosed(closed, open: open)
+            let shown = Set(reopen.compactMap(\.pageURL))
+            return recentTabs(index.candidates.map(\.item)) + reopen
+                + frequentPages(index.historyPages.lazy.map(\.item).filter { !shown.contains($0.url) })
         }
 
         var results: [CommandSuggestion] = []
@@ -80,16 +99,21 @@ public enum CommandBarSearch {
         let fuzzy = FuzzyQuery(q)
         let tabScored = q.isEmpty ? [] : matchingTabs(q, fuzzy, in: index)
         let commandScored = q.isEmpty ? [] : matchingCommands(q, fuzzy, in: index)
-        let historyMatches = q.isEmpty ? [] : matchingHistory(q, fuzzy, in: index)
+        let closedScored = q.isEmpty ? [] : matchingClosed(q, fuzzy, in: notOpen(closed, open), limit: maxClosedResults)
+        // A page closed a moment ago shows once: as the tab to reopen, not again from history.
+        let reopened = Set(closedScored.compactMap(\.suggestion.pageURL))
+        let historyMatches = (q.isEmpty ? [] : matchingHistory(q, fuzzy, in: index))
+            .filter { $0.suggestion.pageURL.map { !reopened.contains($0) } ?? true }
 
         // Strong matches (the text starts a host, a title or a command, or spells a command's initials) beat the generic open or search, like Arc.
-        // Among them a tab wins a tie, then a command, then history (a stable sort keeps that order).
+        // Among them a tab wins a tie, then a closed tab, a command, then history (a stable sort keeps that order).
         var candidatesForTop: [Scored] = Array(tabScored.prefix(1))
+        candidatesForTop += closedScored.prefix(1)
         candidatesForTop += commandScored
         candidatesForTop += historyMatches.prefix(1)
         let strongScored = candidatesForTop.filter { $0.score >= 100 }
         let strong: [CommandSuggestion] = stableSortedByScore(strongScored).map(\.suggestion)
-        let all: [CommandSuggestion] = (tabScored + commandScored + historyMatches).map(\.suggestion)
+        let all: [CommandSuggestion] = (tabScored + closedScored + commandScored + historyMatches).map(\.suggestion)
         let rest = all.filter { !strong.contains($0) }
         return strong + results + rest
     }
@@ -120,6 +144,29 @@ public enum CommandBarSearch {
         return top.filter { sites.insert($0.url.host ?? $0.url.absoluteString).inserted }
             .prefix(maxFrequentResults)
             .map { CommandSuggestion.history($0.url, title: $0.title) }
+    }
+
+    /// The latest closed tabs whose page isn't open again.
+    private static func latestClosed(_ closed: [Tab], open: Set<URL>) -> [CommandSuggestion] {
+        notOpen(closed, open).prefix(maxClosedResults).map(reopen)
+    }
+
+    /// Closed tabs whose page isn't open again, once per page: the latest close of it.
+    private static func notOpen(_ closed: [Tab], _ open: Set<URL>) -> [Tab] {
+        var seen = open
+        return closed.filter { $0.url.map { seen.insert($0).inserted } ?? true }
+    }
+
+    /// Best first; a tie keeps the latest closed first.
+    private static func matchingClosed(_ q: String, _ fuzzy: FuzzyQuery, in closed: [Tab], limit: Int) -> [Scored] {
+        let scored = closed.compactMap { tab in
+            FoldedText(title: tab.displayTitle, url: tab.url).pageScore(q, fuzzy: fuzzy).map { Scored(suggestion: reopen(tab), score: $0) }
+        }
+        return Array(stableSortedByScore(scored).prefix(limit))
+    }
+
+    private static func reopen(_ tab: Tab) -> CommandSuggestion {
+        .reopenTab(tab.id, title: tab.displayTitle, url: tab.url)
     }
 
     private static func visitedMore(_ a: HistoryEntry, than b: HistoryEntry) -> Bool {
