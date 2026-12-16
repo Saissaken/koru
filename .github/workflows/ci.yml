@@ -37,7 +37,13 @@ jobs:
       - uses: actions/checkout@v4
       - name: Test BrowserCore
         working-directory: Packages/BrowserCore
-        run: swift build --product koru && swift test --parallel
+        run: |
+          swift build --product koru && swift test --parallel --enable-code-coverage
+          cp "$(swift test --show-codecov-path)" "$GITHUB_WORKSPACE/codecov.json"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: coverage-core
+          path: codecov.json
 
   bench:
     name: Core benchmarks (Linux)
@@ -93,6 +99,27 @@ jobs:
       - uses: actions/checkout@v4
       - name: Fail above the limit in .jscpd.json
         run: npx --yes jscpd@4.3.0 --config .jscpd.json Packages App
+
+  architecture:
+    name: Architecture score
+    needs: core
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        with:
+          name: coverage-core
+      - name: Score against benchmarks/architecture.json
+        env:
+          # A pull request is compared with its base; a push or a scheduled run with the commit before.
+          BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || 'HEAD^' }}
+        run: |
+          npx --yes jscpd@4.3.0 --config .jscpd.json --reporters json --output jscpd Packages App > /dev/null || true
+          python3 -I scripts/architecture_score.py --coverage codecov.json --jscpd jscpd/jscpd-report.json \
+            --base "$BASE" --summary "$GITHUB_STEP_SUMMARY"
 
   changes:
     name: Detect changes

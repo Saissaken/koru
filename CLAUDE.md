@@ -43,6 +43,10 @@ Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) first.
 - **Security and privacy.** Secret scan, privacy check (`scripts/privacy-check.py`), dependency review and
   CodeQL run on every change and daily ([docs/SECURITY_CHECKS.md](docs/SECURITY_CHECKS.md)). A new entitlement or
   contacted host needs its line, with a reason, in `security/`.
+- **Architecture score** (`scripts/architecture_score.py`, every PR): no import across the module
+  rules, no TODO without an issue, no new undocumented public type or function, no new file over
+  500 lines, BrowserCore coverage and duplication no worse. Baselines in `benchmarks/architecture.json`
+  only tighten. Run it locally with `python3 -I scripts/architecture_score.py --base origin/main`.
 - **Architecture reviews** every 10 merged PRs or before a stable release:
   [docs/ARCHITECTURE_REVIEW.md](docs/ARCHITECTURE_REVIEW.md).
 - CI builds the app on macOS only when `App/`, `Packages/` or `project.yml` change. Keep macOS runs purposeful: each one takes several minutes.

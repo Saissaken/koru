@@ -13,12 +13,38 @@ comes first. The thread that owns `main` starts it. A review:
 4. Moves the next refactor from section 4 into [BACKLOG.md](BACKLOG.md) when no open PR touches its files.
 5. Records itself in the log below.
 
-Between reviews, CI keeps the floor: lint and duplication fail the build, and benchmarks fail on
-regressions.
+Between reviews, CI keeps the floor: lint and duplication fail the build, benchmarks fail on
+regressions, and the architecture score below fails a pull request that makes any of its checks worse.
 
-| Date | Commit | PRs since last | Notes |
-|---|---|---|---|
-| 2026-12-16 | `fce8132` | first | 26 findings, 16 duplications, CI checks added |
+## Architecture score
+
+`scripts/architecture_score.py` runs in CI ("Architecture score", Linux, after the core tests)
+on every pull request and push, and writes its table to the job summary. Each check is a number:
+
+| Check | What it counts | Gate |
+|---|---|---|
+| `layering` | imports that break the module rules (BrowserCore: Foundation only; features import only BrowserCore and FeatureKit; WebEngine and FeatureKit never BrowserUI) | must be 0 |
+| `todos` | TODO, FIXME, XXX or HACK without an issue (`#123`, a link or `AR-xx`) | must be 0 |
+| `undocumented` | public types and functions in the library modules without a `///` comment | may not grow |
+| `big_files` | Swift files over 500 lines (SwiftLint's `file_length` caps each one) | may not grow |
+| `coverage` | BrowserCore line coverage, from `swift test --enable-code-coverage` | may not drop by more than 0.3 |
+| `duplication` | duplicated Swift lines, % (jscpd) | may not grow by more than 0.05 |
+
+The score, 0 to 100, weighs them into one number to follow over time (layering 20, TODOs 10,
+documented share 20, coverage 25 against a 90% goal, duplication 15 against 3%, big files 10).
+Source checks compare a pull request with its own base branch, so work that merged meanwhile never
+fails it; coverage and duplication compare with `benchmarks/architecture.json`. That file holds
+main's values at the last review; a pull request may only tighten it (the check fails if it
+loosens one). Each review runs `architecture_score.py --coverage … --jscpd … --write-baseline`
+and logs the score here.
+
+Not measured, on purpose: function length and complexity are SwiftLint's (`.swiftlint.yml`,
+strict), and stored properties don't need a `///` when their name and type say what they are.
+
+| Date | Commit | PRs since last | Score | Notes |
+|---|---|---|---|---|
+| 2026-12-16 | `fce8132` | first | – | 26 findings, 16 duplications, CI checks added |
+| 2026-12-16 | `8850760` | 30 | 80.2 (no coverage yet) | Score added: layering 0, TODOs 0, 354 undocumented, 8 files over 500 lines, 0.45% duplicated |
 
 ## Review of 2026-12-16
 
