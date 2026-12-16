@@ -51,6 +51,15 @@ public final class BrowserModel {
     @ObservationIgnored public internal(set) var releaseURL: URL?
     @ObservationIgnored var currentNotes: [ReleaseNotes.Item] = []
     @ObservationIgnored let seenNotesStore: JSONFileStore<[String]>
+    /// Every build's notes, for the Release Notes view.
+    @ObservationIgnored public internal(set) var releaseNotes = ReleaseNotes(markdown: "")
+    /// The version this build is, for the headings of What's New.
+    @ObservationIgnored public internal(set) var version = ""
+    /// The Release Notes view over the window, from What's New or ⌘T "Release Notes".
+    public var isReleaseNotesShown = false
+    /// Goes up by one for each confetti burst; the window throws one when it changes.
+    public internal(set) var celebrations = 0
+    @ObservationIgnored let lastLaunchStore: JSONFileStore<[String: String]>
     /// Sites that always open in a given profile.
     public internal(set) var siteRules: SiteProfileRules {
         didSet { if siteRules != oldValue { try? siteRulesStore.save(siteRules) } }
@@ -116,6 +125,7 @@ public final class BrowserModel {
         agentAccessStore = JSONFileStore(url: storageDirectory.appendingPathComponent("Agents.json"))
         agentAccess = agentAccessStore.load() ?? AgentAccess()
         seenNotesStore = JSONFileStore(url: storageDirectory.appendingPathComponent("SeenReleaseNotes.json"))
+        lastLaunchStore = JSONFileStore(url: storageDirectory.appendingPathComponent("LastLaunchedVersion.json"))
         downloadsStore = JSONFileStore(url: storageDirectory.appendingPathComponent("Downloads.json"))
         let pastDownloads = (downloadsStore.load() ?? DownloadList()).afterRelaunch()
         downloads = pastDownloads
