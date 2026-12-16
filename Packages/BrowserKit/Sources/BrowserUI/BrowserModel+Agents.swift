@@ -40,9 +40,9 @@ extension BrowserModel {
         case .pageForward: try agentPage().goForward()
         case .pageZoomIn, .pageZoomOut, .pageActualSize:
             throw CommandError.unavailable("Zoom is the user's choice.")
-        case .pageRead:
+        case .pageRead, .pageSnapshot:
             let id = try invocation.string("id").map { try tabID($0, in: session) } ?? requireAgentFocus()
-            return try await readPage(id, of: session)
+            return try await readPage(invocation, in: id, of: session)
         case .pageFind, .pageClick, .pageType, .pageScroll, .pageScreenshot:
             let id = try invocation.string("id").map { try tabID($0, in: session) } ?? requireAgentFocus()
             return try await runPageTool(invocation, in: id, of: session)
@@ -116,14 +116,18 @@ extension BrowserModel {
 
     private func agentPage() throws -> PageController { agentSession.page(for: try requireAgentFocus()) }
 
-    func readPage(_ id: Tab.ID, of session: ProfileSession? = nil) async throws -> CommandResult {
+    /// `page.read` or `page.snapshot`: a slice of the page's text or outline, marked as the website's.
+    func readPage(_ invocation: CommandInvocation, in id: Tab.ID, of session: ProfileSession? = nil) async throws -> CommandResult {
+        let kind: PageReadKind = invocation.id == .pageSnapshot ? .snapshot : .text
+        let range = try PageReadRange(invocation)
         let page = (session ?? self.session).page(for: id)
+        // A tab that was never shown has no size, so nothing on it would count as visible.
+        page.ensureViewport(selectedPage?.webView.bounds.size ?? .zero)
         // A page that is still loading has little text yet.
         for _ in 0..<50 where page.state.isLoading || page.state.url == nil { try await Task.sleep(for: .milliseconds(200)) }
+        let content = await page.agentContent(kind)
         let state = page.state
-        return try .json(PageText(
-            id: id, title: state.title, url: state.url, isLoading: state.isLoading, text: await page.visibleText()
-        ))
+        return try .json(PageReading(kind, id: id, title: state.title, url: state.url, isLoading: state.isLoading, content: content, range: range))
     }
 
     var agentStatus: AgentStatus {
@@ -148,14 +152,6 @@ extension BrowserModel {
     /// The user's Stop button.
     public func stopAgents() { perform(CommandInvocation(.agentsStop)) }
     public func resumeAgents() { perform(CommandInvocation(.agentsResume)) }
-}
-
-struct PageText: Encodable {
-    var id: UUID
-    var title: String
-    var url: URL?
-    var isLoading: Bool
-    var text: String
 }
 
 struct AgentStatus: Encodable {

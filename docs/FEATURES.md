@@ -198,6 +198,10 @@ Every feature is also a set of [commands](COMMANDS.md).
 - Clicks and typing are real input where WebKit takes it, so sites that ignore made-up events
   respond. Koru checks each one landed, and falls back to events made in the page otherwise.
 - Agents never see what a password field holds.
+- Agents see a page as a short outline with refs to act on (`page.snapshot`) or its text
+  (`page.read`), a slice at a time, so a long page doesn't fill their context. Text a person
+  can't see, where instructions hidden for agents tend to be, is left out, and what the page
+  says comes marked as the website's, not yours.
 - Local only, one token per app, revocable. Details: [COMMANDS.md › MCP server](COMMANDS.md#mcp-server).
 - **ChatGPT** connects from ⌘T **Connect ChatGPT** through a Cloudflare quick tunnel you start
   in Terminal (`cloudflared`, no account). Koru copies the connector address, with a secret in

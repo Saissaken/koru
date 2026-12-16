@@ -187,6 +187,8 @@ together.
 - Page tools in iframes (cross-origin too) and open shadow DOM, with real mouse and text input
   where WebKit takes it (`trusted`).
 - Cookie banners rejected with DuckDuckGo Autoconsent (`cookieBanners.toggleForSite`, `cookieBanners.status`).
+- Agents read pages cheaply and safely: `page.snapshot` outline with refs, `page.read` in slices
+  (`maxChars`, `offset`), hidden text left out, page content marked untrusted, MCP tool hints.
 
 ## Not planned
 

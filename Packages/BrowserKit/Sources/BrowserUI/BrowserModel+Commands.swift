@@ -187,9 +187,9 @@ extension BrowserModel {
             guard let channel = UpdateChannel(rawValue: key.lowercased()) else { throw CommandError.invalidValue("channel", key) }
             settings.updateChannel = channel
         // Page content
-        case .pageRead:
+        case .pageRead, .pageSnapshot:
             let id = try invocation.string("id").map(tabID) ?? requireSelected()
-            return try await readPage(id)
+            return try await readPage(invocation, in: id)
         case .pageFind, .pageClick, .pageType, .pageScroll, .pageScreenshot:
             return try await runPageTool(invocation, in: try invocation.string("id").map(tabID) ?? requireSelected())
         // Agents

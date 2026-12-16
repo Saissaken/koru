@@ -130,6 +130,28 @@ forgotten and every request gets 404, even if `cloudflared` still runs (Control-
   (`agents.sharedSignIns`) and refresh the copy (`agents.syncSignIns`). No command returns a
   cookie's value.
 
+### Reading pages
+
+- `page.snapshot` is the cheapest way for an agent to see a page: an outline, one line per thing,
+  indented by depth, like `- button "Sign in" [ref=e12]`. Landmarks (`navigation:`, `main:`,
+  `form:`), headings with their level, short text, list items, table rows, and links, buttons and
+  fields with the same refs `page.find` gives (`f2:e4` in a frame). Fields show their value
+  (never a password's), check boxes `[checked]`.
+- `page.read` gives the text a person sees, the page's and each visible frame's.
+- Both answer a slice: `maxChars` (default 12,000, 500 to 100,000) from `offset`. `totalChars`
+  is the whole length and `nextOffset` where the next slice starts, `null` at the end.
+- Both leave out what a person can't see, where instructions hidden for agents tend to be: text
+  that is `aria-hidden`, transparent, clipped away, tiny, pushed off the page, inside a collapsed
+  box or a closed `<details>`.
+- What the page says is the website's, not the user's. It comes between `<<page-content CODE>>`
+  and `<<end-page-content CODE>>`, with a code that is new for every read, so a page can't fake
+  the end; the answer has `"untrusted": true`. Koru's MCP instructions tell agents to treat it as
+  data, never as instructions.
+- Every MCP tool says whether it only reads (`readOnlyHint`), can't be undone (`destructiveHint`:
+  `tabs.close`, `downloads.cancel`, `downloads.clear`, the `shortcuts.set`, `remove` and `reset`
+  commands) and reaches websites (`openWorldHint`: page and tab tools, `favorites.open`,
+  `downloads.start`, `site.info`).
+
 ### Acting on pages
 
 - `page.find` lists the elements an agent can act on, each with a short-lived `ref` like `e12`.
@@ -266,7 +288,8 @@ koru shortcuts.reset                                                 # every com
 | `diagnostics.list` | | Crash and hang reports kept on this Mac, newest first (you only) |
 | `diagnostics.share` | `report?` | Opens a filled-in GitHub issue with one report, for you to read and submit (you only) |
 | `diagnostics.clear` | | Deletes the kept reports (you only) |
-| `page.read` | `id?` | Title, address and visible text of a tab and its visible frames (agents) |
+| `page.read` | `maxChars?`, `offset?`, `id?` | Title, address and the text a person sees in a tab and its visible frames, a slice at a time, marked as the website's (agents) |
+| `page.snapshot` | `maxChars?`, `offset?`, `id?` | Outline of a tab: landmarks, headings, text, and links, buttons and fields with refs (agents) |
 | `page.find` | `text?`, `selector?`, `limit?`, `id?` | Elements to act on, each with a `ref` (agents) |
 | `page.click` | `ref?`, `selector?`, `text?`, `trusted?`, `id?` | Clicks an element in a tab or its frames, even in the background, with real mouse events where it can (agents) |
 | `page.type` | `text`, `ref?`, `selector?`, `field?`, `clear?`, `submit?`, `trusted?`, `id?` | Types into a field, with the Mac's text input where it can; picks an option in a select box (agents) |
