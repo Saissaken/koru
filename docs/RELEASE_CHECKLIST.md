@@ -37,6 +37,16 @@ Check a line in the PR that finishes it.
 
 - [x] Inspect Element (View Source through the inspector)
 
+## Reliability
+
+- [x] Crash reports kept on the Mac (MetricKit diagnostics), shared only when you choose, with
+  addresses and page content removed ([SECURITY.md](../SECURITY.md#crash-reports))
+- [ ] Crash reports in Settings › Privacy (today: ⌘T and `diagnostics.*`)
+- [ ] App Sandbox and Hardened Runtime review: every entitlement and exception justified, the
+  temporary ones gone with Developer ID ([SECURITY.md](../SECURITY.md#sandbox-and-hardened-runtime))
+- [x] Performance benchmarks with regression gates in CI ([PERFORMANCE.md](PERFORMANCE.md))
+- [x] Security and privacy scans on every change and daily ([SECURITY_CHECKS.md](SECURITY_CHECKS.md))
+
 ## Distribution
 
 - [ ] Developer ID signing and notarization (needs a paid Apple Developer account)
