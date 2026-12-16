@@ -92,7 +92,7 @@ import Testing
 
     @Test func displayTitleFallsBackToHost() {
         #expect(Tab(url: URL(string: "https://news.ycombinator.com/item"), title: "  ").displayTitle == "news.ycombinator.com")
-        #expect(Tab(title: "Hola").displayTitle == "Hola")
+        #expect(Tab(title: "Hello").displayTitle == "Hello")
         #expect(Tab().displayTitle.isEmpty)
     }
 }

@@ -65,10 +65,13 @@ enum SmokeTest {
         say("    HTTP page ended at \(model.selectedPage?.webView.url?.absoluteString ?? "nothing")")
         try expect(plain.connection == (scheme == "http" ? .notSecure : .secure), "the lock matches the address's scheme (\(scheme): \(plain.connection))")
 
-        try await model.run(CommandInvocation(.tabsOpen, ["text": .string("https://expired.badssl.com")]))
-        try await waitUntil("an expired certificate is refused") { model.tabs.selectedID.flatMap(model.state(of:))?.certificateProblem != nil }
+        // CI serves a self-signed certificate on this Mac (`-SmokeBadCertificateURL`), so the check
+        // doesn't depend on a site on the internet.
+        let badCertificate = UserDefaults.standard.string(forKey: "SmokeBadCertificateURL") ?? "https://expired.badssl.com"
+        try await model.run(CommandInvocation(.tabsOpen, ["text": .string(badCertificate)]))
+        try await waitUntil("a certificate WebKit doesn't trust is refused") { model.tabs.selectedID.flatMap(model.state(of:))?.certificateProblem != nil }
         let broken = try await info()
-        try expect(broken.connection == .certificateError && broken.certificateProblem != nil, "the address warns about the expired certificate (\(broken.certificateProblem.map { String($0.rawValue) } ?? "none"))")
+        try expect(broken.connection == .certificateError && broken.certificateProblem != nil, "the address warns about the bad certificate (\(broken.certificateProblem.map { String($0.rawValue) } ?? "none"))")
 
         do {
             try await model.run(CommandInvocation(.tabsOpen, ["text": .string("file:///etc/hosts")]), from: .agent("Smoke"))
