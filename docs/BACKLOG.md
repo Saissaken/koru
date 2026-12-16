@@ -175,6 +175,9 @@ together.
 
 ## Done
 
+- Undo instead of "Are you sure?": clearing downloads happens at once with a 5-second Undo toast
+  and ⌘Z (`toast.undo`). Closing several tabs, Clean Up and deleting folders use the same toast
+  when they land.
 - Dark pages: automatic darkening of light pages only (a setting), ⇧⌘D per site, remembered (`darkPages.toggleForSite`, `darkPages.resetSite`, `darkPages.auto`, `darkPages.status`).
 - Keyboard shortcuts for every command: Settings › Keyboard Shortcuts, `shortcuts.list`,
   `shortcuts.set`, `shortcuts.remove`, `shortcuts.reset`, `shortcuts.show`.

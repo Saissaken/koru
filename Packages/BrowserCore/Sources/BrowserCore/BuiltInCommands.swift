@@ -116,6 +116,8 @@ extension CommandID {
     public static let downloadsReveal: CommandID = "downloads.reveal"
     public static let downloadsCancel: CommandID = "downloads.cancel"
     public static let downloadsClear: CommandID = "downloads.clear"
+    // Undo
+    public static let toastUndo: CommandID = "toast.undo"
     // Keyboard shortcuts
     public static let shortcutsShow: CommandID = "shortcuts.show"
     public static let shortcutsList: CommandID = "shortcuts.list"
@@ -439,6 +441,9 @@ extension CommandCatalog {
               arguments: [.init("id", summary: "The download id from downloads.list.")], symbol: "xmark.circle"),
         .init(.downloadsClear, title: "Clear Downloads", summary: "Removes finished, failed and cancelled downloads from the list. Files stay.",
               keywords: ["downloads", "remove", "empty"], symbol: "trash"),
+        // Undo
+        .init(.toastUndo, title: "Undo", summary: "Puts back what was just cleared or closed, while its Undo toast shows. ⌘Z works longer.",
+              keywords: ["undo", "restore", "back", "revert"], symbol: "arrow.uturn.backward", availableToAgents: false),
         // Keyboard shortcuts
         .init(.shortcutsShow, title: "Keyboard Shortcuts", summary: "Opens Settings at Keyboard Shortcuts, where every command's keys can be changed.",
               keywords: ["hotkeys", "keys", "keyboard", "bindings", "customize"], symbol: "keyboard", availableToAgents: false),

@@ -306,7 +306,8 @@ koru shortcuts.reset                                                 # every com
 | `downloads.open` | `id` | Opens a finished download |
 | `downloads.reveal` | `id` | Shows a download in Finder |
 | `downloads.cancel` | `id` | Stops a download in progress |
-| `downloads.clear` | | Removes ended downloads from the list; files stay |
+| `downloads.clear` | | Removes ended downloads from the list; files stay. Undo for 5 seconds |
+| `toast.undo` | | Puts back what was just cleared or closed, while the Undo toast shows (⌘Z works longer) |
 | `shortcuts.show` | | Opens Settings › Keyboard Shortcuts |
 | `shortcuts.list` | | Every shortcut: command, arguments, keys, changed or default (agents) |
 | `shortcuts.set` | `command`, `key`, `arguments?`, `takeOver?` | Adds a key to a command; `takeOver` moves it from another command |

@@ -237,6 +237,9 @@ extension BrowserModel {
         // Downloads
         case .downloadsShow, .downloadsList, .downloadsStart, .downloadsOpen, .downloadsReveal, .downloadsCancel, .downloadsClear:
             return try await runDownloads(invocation)
+        // Undo
+        case .toastUndo:
+            try undoFromToast()
         // Keyboard shortcuts
         case .shortcutsShow:
             return try await run(CommandInvocation(.settingsOpen, ["pane": .string(SettingsPane.shortcuts.rawValue)]))

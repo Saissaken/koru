@@ -31,7 +31,7 @@ final class BrowserLayoutView: NSView {
     private var clickMonitor: Any?
     private let downloadsPanel: NSHostingView<DownloadsPanel>
     /// A short confirmation over the page, like "Copied". Never takes clicks.
-    private let toast: PassThroughHostingView<ToastView>
+    private let toast: ToastHostingView
     private var layoutConstraints: [NSLayoutConstraint] = []
 
     init(model: BrowserModel, chrome: WindowChrome) {
@@ -40,7 +40,7 @@ final class BrowserLayoutView: NSView {
         sidebar = NSHostingView(rootView: SidebarView(model: model, chrome: chrome))
         commandBar = NSHostingView(rootView: CommandBarOverlay(model: model))
         downloadsPanel = NSHostingView(rootView: DownloadsPanel(model: model))
-        toast = PassThroughHostingView(rootView: ToastView(model: model))
+        toast = ToastHostingView(rootView: ToastView(model: model))
         super.init(frame: .zero)
 
         background.material = .sidebar
