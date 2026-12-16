@@ -51,6 +51,8 @@ public final class ProfileSession {
     @ObservationIgnored private var downloader: WKWebView?
     /// Opens a clicked link in another profile when a site rule says so. True if it did.
     @ObservationIgnored var routeLink: ((URL, Tab.ID) -> Bool)?
+    /// Search by meaning for this profile's pages.
+    @ObservationIgnored let semantic: SemanticIndexer
 
     init(profileID: Profile.ID, directory: URL, tabs initial: TabList? = nil, library initialLibrary: ProfileLibrary? = nil) {
         self.profileID = profileID
@@ -60,6 +62,7 @@ public final class ProfileSession {
         libraryStore = JSONFileStore(url: directory.appendingPathComponent("Library.json"))
         historyStore = JSONFileStore(url: directory.appendingPathComponent("History.json"))
         history = historyStore.load() ?? BrowsingHistory()
+        semantic = SemanticIndexer(directory: directory)
         dataStore = WKWebsiteDataStore(forIdentifier: profileID)
         tabs = initial ?? sessionStore.load() ?? TabList()
         library = initialLibrary ?? libraryStore.load() ?? ProfileLibrary()
@@ -70,6 +73,7 @@ public final class ProfileSession {
         if let initialLibrary { try? libraryStore.save(initialLibrary) }
         connectNotifications()
         PageController.installAgentTools(in: userContentController)
+        semantic.history = { [weak self] in self?.history ?? BrowsingHistory() }
     }
 
     // MARK: Pages
@@ -101,6 +105,10 @@ public final class ProfileSession {
         page.onDownload = { [weak self] download in self?.onDownload?(download, id) }
         page.onBackgroundTermination = { [weak self] in self?.discardPage(id) }
         page.opensLinkElsewhere = { [weak self] url in self?.routeLink?(url, id) ?? false }
+        page.onLoadFinished = { [weak self, weak page] in
+            guard let self, let page else { return }
+            semantic.pageLoaded(page)
+        }
         page.onOpenNewPage = { [weak self] newPage, inBackground in
 
             guard let self else { return }
@@ -140,6 +148,7 @@ public final class ProfileSession {
 
     func clearHistory() {
         history.clear()
+        semantic.clear()
         historySaveTask?.cancel()
         try? historyStore.save(history)
     }

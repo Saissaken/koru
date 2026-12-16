@@ -17,6 +17,7 @@ public final class BrowserModel {
             guard settings != oldValue else { return }
             try? settingsStore.save(settings)
             if settings.features != oldValue.features { applyFeatures() }
+            if settings.searchesByMeaning != oldValue.searchesByMeaning { searchByMeaningChanged() }
             WebEngine.userAgentRules = settings.userAgents
         }
     }
@@ -80,7 +81,7 @@ public final class BrowserModel {
     @ObservationIgnored let downloadsStore: JSONFileStore<DownloadList>
     @ObservationIgnored var savedDownloadsKey: [String] = []
 
-    @ObservationIgnored private var sessions: [Profile.ID: ProfileSession] = [:]
+    @ObservationIgnored private(set) var sessions: [Profile.ID: ProfileSession] = [:]
     @ObservationIgnored let directory: URL
     @ObservationIgnored private let profilesStore: JSONFileStore<ProfileList>
     @ObservationIgnored private let settingsStore: JSONFileStore<BrowserSettings>
@@ -200,6 +201,8 @@ public final class BrowserModel {
         }
         watchDownloads(of: session)
         connectRouting(session)
+        session.semantic.isEnabled = { [weak self] in self?.settings.searchesByMeaning ?? false }
+        session.semantic.start()
         let enabled = enabledFeatures
         Task { await session.install(enabled) }
         return session
@@ -405,6 +408,7 @@ public final class BrowserModel {
     public func openCommandBar(_ mode: CommandBarState.Mode) {
         let text = mode == .currentTab ? (tabs.selected?.url?.absoluteString ?? "") : ""
         commandBar = CommandBarState(mode: tabs.isEmpty ? .newTab : mode, initialText: text)
+        prewarmSearchByMeaning()
     }
 
     public func dismissCommandBar() { commandBar = nil }
@@ -423,6 +427,12 @@ public final class BrowserModel {
         case .open(let url), .history(let url, _):
             if openInRuleProfile(url) { return }
             session.open(url, inNewTab: newTab)
+        case .related(let url, _, let tab):
+            if let tab, tabs.tab(tab) != nil {
+                select(tab)
+            } else if !openInRuleProfile(url) {
+                session.open(url, inNewTab: newTab)
+            }
         case .search(let query):
             if let url = settings.searchEngine.url(for: query) { session.open(url, inNewTab: newTab) }
         case .command(let entry):
@@ -433,7 +443,10 @@ public final class BrowserModel {
     // MARK: Persistence
 
     public func saveNow() {
-        for session in sessions.values { session.saveNow() }
+        for session in sessions.values {
+            session.saveNow()
+            session.semantic.saveNow()
+        }
     }
 }
 

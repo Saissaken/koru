@@ -121,6 +121,9 @@ extension CommandID {
     // Cookie banners
     public static let cookieBannersToggleForSite: CommandID = "cookieBanners.toggleForSite"
     public static let cookieBannersStatus: CommandID = "cookieBanners.status"
+    // Search by meaning
+    public static let searchMeaning: CommandID = "search.meaning"
+    public static let searchMeaningStatus: CommandID = "search.meaningStatus"
     // Help
     public static let commandsList: CommandID = "commands.list"
 }
@@ -432,6 +435,15 @@ extension CommandCatalog {
         .init(.cookieBannersStatus, title: "Cookie Banner Status",
               summary: "Whether cookie banners are rejected, on the current site and overall, with recent banners and the skipped sites.",
               keywords: ["cookies", "consent"], symbol: "hand.raised.fill", showsInCommandBar: false),
+        // Search by meaning
+        .init(.searchMeaning, title: "Search by Meaning",
+              summary: "Whether ⌘T also finds pages by what they're about, from an index kept on this Mac. Turning it off deletes the index. Toggles without enabled.",
+              keywords: ["semantic", "meaning", "related", "smart search", "index", "embeddings"],
+              arguments: [.init("enabled", .boolean, required: false, summary: "On or off. Default: the opposite of now.")],
+              symbol: "sparkle.magnifyingglass", availableToAgents: false),
+        .init(.searchMeaningStatus, title: "Search by Meaning Status",
+              summary: "Whether search by meaning is on, the model it uses, how many pages are indexed and waiting, and why indexing waits.",
+              symbol: "sparkle.magnifyingglass", showsInCommandBar: false),
         // Help
         .init(.commandsList,
  title: "List Commands", summary: "Lists every command with its arguments.", symbol: "command",

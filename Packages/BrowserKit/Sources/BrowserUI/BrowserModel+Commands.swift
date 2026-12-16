@@ -246,6 +246,9 @@ extension BrowserModel {
             try showCertificate()
         case .siteClearData:
             return CommandResult(try await clearSiteData())
+        // Search by meaning
+        case .searchMeaning, .searchMeaningStatus:
+            return try await runSemanticCommand(invocation)
         // Help
         case .commandsList:
             return try .json(commands.descriptors.map(CommandInfo.init))

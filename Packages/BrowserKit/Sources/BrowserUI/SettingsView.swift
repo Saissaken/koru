@@ -168,6 +168,12 @@ private struct SettingsPaneView: View {
             } footer: {
                 Footer("Swipe left or right with two fingers on the trackpad to go back or forward.")
             }
+
+            Section {
+                Toggle("Search by meaning", isOn: $model.settings.searchesByMeaning)
+            } footer: {
+                Footer("⌘T also finds pages by what they're about, not just their words. Koru reads the pages you visit and keeps an index on this Mac, built while it's plugged in or idle. Turning it off deletes the index.")
+            }
         case .appearance:
             Section {
                 Picker("Sidebar position", selection: $model.settings.sidebarPosition) {

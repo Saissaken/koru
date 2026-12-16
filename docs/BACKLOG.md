@@ -77,6 +77,11 @@ together.
 
 ## Next
 
+- **Search by meaning in ⌘T** (approved 2026-12-16, in progress). ⌘T finds pages by what they're
+  about, not only their words, from fingerprints made on the Mac by Apple's language models
+  (`search.meaning`, `search.meaningStatus`). Next: tune the thresholds from the `-Benchmark`
+  quality numbers (`app.semantic.*`), then index open tabs that aren't in history, and skip
+  pages from a private window when there is one.
 - **Gaps before 1.0**, from [FEATURE_GAPS.md](FEATURE_GAPS.md): find in page (⌘F), print and save as
   PDF (⌘P), private window, error pages and certificate errors, HTTPS upgrade, view source and
   Inspect Element commands, Make Default Browser, crash banner. Checklist: [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md).

@@ -28,9 +28,12 @@ struct CommandBarView: View {
     let state: CommandBarState
     @State private var text = ""
     @State private var selection = 0
+    /// Pages related by meaning; they arrive a moment after the other lines.
+    @State private var related: [CommandSuggestion] = []
     @FocusState private var focused: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private var suggestions: [CommandSuggestion] { model.suggestions(for: text) }
+    private var suggestions: [CommandSuggestion] { SemanticRanking.merge(model.suggestions(for: text), related: related) }
 
     var body: some View {
         let items = suggestions
@@ -59,6 +62,7 @@ struct CommandBarView: View {
                                       shortcut: model.shortcutSymbols(for: item))
                             .onTapGesture { model.perform(item) }
                             .onHover { if $0 { selection = index } }
+                            .transition(item.isRelated ? relatedTransition : .identity)
                     }
                 }
                 .padding(8)
@@ -78,6 +82,31 @@ struct CommandBarView: View {
             if !state.initialText.isEmpty { NSApp.sendAction(#selector(NSText.selectAll(_:)), to: nil, from: nil) }
         }
         .onChange(of: text) { _, _ in selection = 0 }
+        .task(id: text) { await findRelated(for: text) }
+    }
+
+    /// Asks for pages related by meaning once typing pauses, and slides them in under the rest.
+    /// The keyword lines never wait for it, and the selected line never moves.
+    private func findRelated(for query: String) async {
+        guard SemanticRanking.wantsMeaning(query) else {
+            if !related.isEmpty { related = [] }
+            return
+        }
+        try? await Task.sleep(for: .milliseconds(120))
+        guard !Task.isCancelled else { return }
+        let found = await model.relatedSuggestions(for: query)
+        guard !Task.isCancelled, found != related else { return }
+        withAnimation(reduceMotion ? .easeOut(duration: 0.15) : .spring(response: 0.34, dampingFraction: 0.86)) {
+            related = found
+        }
+        if selection >= suggestions.count { selection = 0 }
+    }
+
+    private var relatedTransition: AnyTransition {
+        reduceMotion
+            ? .opacity
+            : .asymmetric(insertion: .opacity.combined(with: .offset(y: -6)).combined(with: .scale(scale: 0.98, anchor: .top)),
+                          removal: .opacity)
     }
 
     private func move(_ step: Int, in items: [CommandSuggestion]) {
@@ -103,7 +132,7 @@ private struct SuggestionRow: View {
             Image(systemName: symbol)
                 .font(.system(size: 13))
                 .frame(width: 20)
-                .foregroundStyle(isSelected ? .primary : .secondary)
+                .foregroundStyle(suggestion.isRelated ? AnyShapeStyle(Self.relatedGradient) : AnyShapeStyle(isSelected ? HierarchicalShapeStyle.primary : HierarchicalShapeStyle.secondary))
             VStack(alignment: .leading, spacing: 1) {
                 Text(title).lineLimit(1)
                 if let subtitle {
@@ -134,6 +163,7 @@ private struct SuggestionRow: View {
         case .search: "magnifyingglass"
         case .switchToTab: "square.on.square"
         case .history: "clock"
+        case .related: "sparkle"
         case .command(let entry): entry.descriptor.symbol
         }
     }
@@ -143,7 +173,7 @@ private struct SuggestionRow: View {
         case .open(let url): url.absoluteString
         case .search(let query): query
         case .switchToTab(_, let title, let url): title.isEmpty ? (url?.absoluteString ?? "") : title
-        case .history(let url, let title): title.isEmpty ? url.absoluteString : title
+        case .history(let url, let title), .related(let url, let title, _): title.isEmpty ? url.absoluteString : title
         case .command(let entry): entry.choiceTitle ?? String(localized: String.LocalizationValue(entry.descriptor.title))
         }
     }
@@ -152,6 +182,7 @@ private struct SuggestionRow: View {
         switch suggestion {
         case .switchToTab(_, _, let url): url?.host
         case .history(let url, _): url.host
+        case .related(let url, _, _): String(localized: "Related · \(url.host ?? url.absoluteString)")
         case .command(let entry) where entry.choiceTitle != nil: String(localized: String.LocalizationValue(entry.descriptor.title))
         default: nil
         }
@@ -163,7 +194,20 @@ private struct SuggestionRow: View {
         case .search: String(localized: "Search \(searchEngine)")
         case .switchToTab: String(localized: "Switch to Tab")
         case .history: String(localized: "Open")
+        case .related(_, _, let tab): tab == nil ? String(localized: "Open") : String(localized: "Switch to Tab")
         case .command: String(localized: "Run")
         }
+    }
+
+    /// The sparkle of a page found by meaning: a soft blue to purple, like the system's intelligence features.
+    private static var relatedGradient: LinearGradient {
+        LinearGradient(colors: [.blue, .purple], startPoint: .topLeading, endPoint: .bottomTrailing)
+    }
+}
+
+private extension CommandSuggestion {
+    var isRelated: Bool {
+        if case .related = self { return true }
+        return false
     }
 }

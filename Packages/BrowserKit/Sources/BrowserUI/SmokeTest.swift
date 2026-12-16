@@ -182,6 +182,15 @@ enum SmokeTest {
         try await model.run(CommandInvocation(.settingsSwipeNavigation))
         try await waitUntil("swipe on again") { controller.swipesOnFocusedPage == true }
         try expect(model.suggestions(for: "swipe").contains { $0.id.hasPrefix("command:settings.swipeNavigation") }, "⌘T finds the swipe setting")
+
+        try expect(model.settings.searchesByMeaning, "search by meaning is on by default")
+        let status = try await model.run(CommandInvocation(.searchMeaningStatus)).text
+        try expect(status.contains("\"indexedPages\""), "search.meaningStatus answers JSON")
+        try await model.run(CommandInvocation(.searchMeaning, ["enabled": .boolean(false)]))
+        let relatedWhenOff = await model.relatedSuggestions(for: "anything at all")
+        try expect(relatedWhenOff.isEmpty, "search by meaning off finds nothing")
+        try await model.run(CommandInvocation(.searchMeaning))
+        try expect(model.settings.searchesByMeaning, "search.meaning toggles back on")
     }
 
     private static func checkFeatures(model: BrowserModel) async throws {

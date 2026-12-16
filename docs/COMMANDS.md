@@ -48,6 +48,11 @@ A command with one required argument appears once per choice, for example
 **Work — Switch to Profile** or **Turn Off Dark Pages**. The choices come from
 `BrowserModel.commandEntries`.
 
+With **Search by meaning** on (`search.meaning`), pages that match what you typed by meaning,
+not by its words, arrive a moment later under the other lines, marked with a sparkle: at most
+three, only for two words or one of four letters or more, and never a page already listed. An open
+page shows as its tab. See [FEATURES.md](FEATURES.md#search-by-meaning).
+
 ## MCP server
 
 Every command that agents may run is an MCP tool. The tool name is the id with `_` for `.`
@@ -311,4 +316,6 @@ koru shortcuts.reset                                                 # every com
 | `site.clearData` | | Deletes the current site's cookies and data in this profile, then reloads |
 | `cookieBanners.toggleForSite` | `site?`, `enabled?` | Rejects or leaves cookie banners on a site; default the current one |
 | `cookieBanners.status` | | Recent banners, current site and skipped sites (agents) |
+| `search.meaning` | `enabled?` | Whether ⌘T also finds pages by meaning; toggles without `enabled`. Off deletes the index |
+| `search.meaningStatus` | | Search by meaning as JSON: on or off, model, pages indexed and waiting, why indexing waits (agents) |
 | `commands.list` | | Every command with its argument schema (agents) |
