@@ -2,7 +2,8 @@ import Foundation
 import Testing
 @testable import BrowserCore
 
-/// Checked against Autoconsent's own `filterCompactRules` (19.1.0) on the bundled rules.
+/// Checked against Autoconsent's own `filterCompactRules` (19.1.0) on the bundled rules, with the
+/// generic rules' `:has()` prehide selectors removed first, as CookieBannerRules does.
 @Suite struct CookieBannerRulesTests {
     struct Ruleset: Decodable {
         var v: Int
@@ -35,12 +36,12 @@ import Testing
         #expect(news.r.count == 980)
         #expect(news.names.last == "zr.ru")
         #expect(news.s.count == 8234)
-        #expect(news.nonEmptyStrings == 4550)
+        #expect(news.nonEmptyStrings == 4418)
 
         let shop = try ruleset("https://www.zoomalia.fr/", mainFrame: true)
         #expect(shop.names.last == "zoomalia")
         #expect(shop.s.count == 8229)
-        #expect(shop.nonEmptyStrings == 4552)
+        #expect(shop.nonEmptyStrings == 4420)
     }
 
     @Test func aFrameGetsOnlyTheFrameRulesAndTheirStrings() throws {
@@ -50,6 +51,16 @@ import Testing
             #expect(frame.s.count == 4548)
             #expect(frame.nonEmptyStrings == 3)
         }
+    }
+
+    @Test func genericRulesDontPrehideWithHas() throws {
+        let set = try ruleset("https://example.com/", mainFrame: true)
+        let prehide = set.r.flatMap { rule -> [String] in
+            guard case .array(let ids) = rule[5] else { return [] }
+            return ids.compactMap { if case .number(let id) = $0 { set.s[Int(id)] } else { nil } }
+        }
+        #expect(prehide.count == 823)
+        #expect(!prehide.contains { $0.contains(":has(") })
     }
 
     @Test func aFrameIsAFractionOfTheFullRules() throws {

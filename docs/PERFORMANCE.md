@@ -174,6 +174,12 @@ wake a tab 460 ms, 47 MB a second after launch. Runners differ by up to 2× (`ap
   filtered in Swift off the main thread): the generic ones plus its site's for a main frame, the
   handful that run in frames for the rest. Autoconsent also slowed DOM work inside pages
   (`app.page.dom` 175 ms, 148 ms without cookie banners); compare the two after this change.
+  Per-frame rules didn't move the new-tab cost (616 ms, 282 ms without cookie banners on
+  2026-12-16), so parsing wasn't it. Next suspect, fixed 2026-12-22: Autoconsent hides every
+  rule's prehide selectors with one stylesheet until it's done, and 168 of the generic ones are
+  `:has()` selectors, which WebKit re-checks on every DOM change. Generic rules no longer prehide
+  with `:has()` (site rules keep theirs). Compare `app.tab.new.toLoaded` and `app.page.dom` with
+  their `.without.cookie-banners` runs.
   Where the rest goes (`new tab parts`, two full runs 2026-12-22, Debug and Release): Koru's own
   main thread parts are about 10 ms a tab (web view 5-17 ms, page state, configuration and
   features under 1 ms), and the run loop's update, layout, display and commit under 1 ms a tab.

@@ -1,0 +1,1 @@
+- Improved: Pages open and respond faster with cookie banner rejection on.

@@ -8,6 +8,8 @@
   API; for those Autoconsent asks Koru to run one of its fixed snippets in the page.
 - Koru keeps the rules and gives each frame only the ones for its address, so a page never parses
   the rules of every site.
+- Banners found by the generic rules can show for a moment before they're rejected: hiding them
+  in advance with `:has()` selectors made every page slower in WebKit.
 - ⌘T **Reject or Allow Cookie Banners on This Site** (`cookieBanners.toggleForSite`) leaves a site
   and its subdomains alone, for every profile, and reloads the page. `cookieBanners.status` lists
   what was rejected since launch.
