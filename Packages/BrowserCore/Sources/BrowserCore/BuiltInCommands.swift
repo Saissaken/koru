@@ -154,8 +154,8 @@ extension CommandID {
 }
 
 extension CommandCatalog {
-    /// The commands declared in this file. `builtIn` adds the groups in `Commands/`.
-    static let builtInCore: [CommandDescriptor] = [
+    /// The commands the browser ships with. Features add their own on top.
+    public static let builtIn: [CommandDescriptor] = [
         // Tabs
         .init(.tabsNew, title: "New Tab", summary: "Opens a new tab with an address or a search. Without text, opens the command bar.",
               keywords: ["open", "add"], arguments: [.init("text", required: false, summary: "An address or words to search for.")], symbol: "plus"),

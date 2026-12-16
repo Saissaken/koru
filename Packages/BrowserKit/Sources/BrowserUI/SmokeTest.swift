@@ -32,7 +32,6 @@ enum SmokeTest {
                 try await checkDeveloper(model: model)
                 try await checkSiteSecurity(model: model)
                 try await checkWebCompatibility(model: model)
-                try await checkFeatureFiles(model: model)
                 say("SMOKE OK")
                 exit(0)
             } catch {

@@ -375,32 +375,15 @@ const bySection = (name) => commands.sections.filter((s) => commandPageOf(s.slug
   );
 }
 
-// ---- the registry: titles and who can run each command, read from BuiltInCommands.swift
-// and the command groups in Commands/.
-
-const COMMAND_GROUPS = 'Packages/BrowserCore/Sources/BrowserCore/Commands';
-
-function commandGroupSources() {
-  try {
-    return fs.readdirSync(path.join(REPO, COMMAND_GROUPS)).filter((f) => f.endsWith('.swift')).sort()
-      .map((f) => read(`${COMMAND_GROUPS}/${f}`));
-  } catch {
-    return [];
-  }
-}
-
-function commandIDs() {
-  const sources = [read('Packages/BrowserCore/Sources/BrowserCore/BuiltInCommands.swift'), ...commandGroupSources()];
-  return new Map(sources.flatMap((swift) => [...swift.matchAll(/static let (\w+): CommandID = "([^"]+)"/g)].map((m) => [m[1], m[2]])));
-}
+// ---- the registry: titles and who can run each command, read from BuiltInCommands.swift.
 
 function parseRegistry() {
   try {
     const swift = read('Packages/BrowserCore/Sources/BrowserCore/BuiltInCommands.swift');
-    const ids = commandIDs();
-    const start = swift.search(/builtIn(Core)?: \[CommandDescriptor\]/);
+    const ids = new Map([...swift.matchAll(/static let (\w+): CommandID = "([^"]+)"/g)].map((m) => [m[1], m[2]]));
+    const start = swift.indexOf('builtIn: [CommandDescriptor]');
     if (start < 0) return new Map();
-    const list = [swift.slice(start), ...commandGroupSources()].join('\n');
+    const list = swift.slice(start);
     const heads = [...list.matchAll(/\.init\(\.(\w+),/g)];
     const out = new Map();
     heads.forEach((m, i) => {
@@ -423,7 +406,9 @@ function parseRegistry() {
 function parseDefaultShortcuts() {
   try {
     const swift = read('Packages/BrowserCore/Sources/BrowserCore/Shortcuts.swift');
-    const ids = commandIDs();
+    const ids = new Map(
+      [...read('Packages/BrowserCore/Sources/BrowserCore/BuiltInCommands.swift').matchAll(/static let (\w+): CommandID = "([^"]+)"/g)].map((m) => [m[1], m[2]]),
+    );
     const start = swift.indexOf('static let defaults');
     const end = swift.indexOf('}()', start);
     if (start < 0 || end < 0) return [];

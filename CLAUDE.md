@@ -39,12 +39,9 @@ own**, and shared files only get small edits:
 
 - Release notes: `changes/<feature>.md`. Feature docs: `docs/features/<feature>.md`. Command
   rows: `docs/commands/<group>.md`. Never add to `docs/BACKLOG.md`'s Done list.
-- A new command area: its own `Commands/<Group>Commands.swift`, `BrowserModel+<Group>Commands.swift`
-  and `SmokeTest+<Group>.swift`, joined to their lists with one sorted line each
-  ([COMMANDS.md](docs/COMMANDS.md#adding-a-command)). New model code goes in a
-  `BrowserModel+<Feature>.swift` extension, not in `BrowserModel.swift`.
-- `.github/hotspots.txt` lists the files many PRs edit; the "Parallel work" check fails a PR that
-  grows one past its limit. Label `hotspot-ok` only for a change to the process itself, and say
+- `.github/hotspots.txt` lists the docs many PRs edit; the "Parallel work" check fails a PR that
+  grows one past its limit. Code is never split only to avoid conflicts: good structure decides
+  where code goes. Label `hotspot-ok` only for a change to the process itself, and say
   why in the PR.
 - Don't move or reformat code other open PRs edit, unless that is the whole PR and it merges first.
 - One PR per area at a time when you can: before starting, look at the open PRs touching the same

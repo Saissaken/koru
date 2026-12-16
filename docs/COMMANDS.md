@@ -1,8 +1,7 @@
 # Commands: one list for the command bar, agents and scripts
 
 Every action in Koru is a **command**. A command is declared once, in
-`Packages/BrowserCore/Sources/BrowserCore/BuiltInCommands.swift` or a group file in `Commands/`
-(see [Adding a command](#adding-a-command)), and runs in one place,
+`Packages/BrowserCore/Sources/BrowserCore/BuiltInCommands.swift`, and runs in one place,
 `BrowserModel.run(_:)`. Three surfaces show the same list:
 
 | Surface | Who uses it | Status |
@@ -205,32 +204,12 @@ koru shortcuts.reset                                                 # every com
 
 ## Adding a command
 
-**A new area gets its own group**, so parallel changes don't edit the same files:
-
-1. `Packages/BrowserCore/Sources/BrowserCore/Commands/<Group>Commands.swift`: the ids in an
-   `extension CommandID`, and the descriptors in
-   `extension CommandGroup { static let <group> = CommandGroup("<group>", [...]) }`, each one
-   written `.init(.id, title: …)` as in `BuiltInCommands.swift` (the website reads that form).
-   Add `.<group>,` on its own line to `CommandGroup.all` in `Commands/CommandGroups.swift`,
-   sorted by name. `CommandCatalog.builtIn` then includes the group; a test checks that ids are
-   unique and the list is sorted.
-2. `Packages/BrowserKit/Sources/BrowserUI/BrowserModel+<Group>Commands.swift`: a
-   `func register<Group>Commands()` that calls `handle(.id) { [weak self] invocation in ... }` for
-   each command. Add `register<Group>Commands()` on its own line, sorted, to
-   `registerCommandGroups()` in `BrowserModel+CommandGroups.swift`. The commands still run through
-   `run(_:from:)`, so `availableToAgents`, the agent pause and private browsing apply to them
-   (a command that must not run in a private window still goes in `PrivateBrowsing`'s list).
-   A handler doesn't know who asked: if agents must work on their own tab, keep that command off
-   for agents or add its case to `runForAgent`.
-3. Smoke checks, if it touches the page: `SmokeTest+<Group>.swift` with
-   `static func check<Group>(model:)` in an `extension SmokeTest`, called on its own line, sorted,
-   from `checkFeatureFiles` in `SmokeTest+FeatureChecks.swift`.
-4. Its rows in a new `docs/commands/<group>.md` (same columns as the table below; see
-   [commands/README.md](commands/README.md)), and a test in `BrowserCoreTests`.
-
-**A command in an existing area** stays where that area is: edit the group's files, or for the
-older areas `BuiltInCommands.swift` (inside its own group of lines) and `runBuiltIn` in
-`BrowserModel+Commands.swift`. Don't move existing commands; open changes depend on where they are.
+1. Add an id and a descriptor in `BuiltInCommands.swift` (or in the feature, once features
+   contribute commands).
+2. Handle it in `BrowserModel+Commands.swift`, or register a handler where the UI lives.
+3. Add a row below, or for a new area its rows in `docs/commands/<area>.md` (see
+   [commands/README.md](commands/README.md)). Add or extend a test in `CommandTests.swift` and, if it touches the page,
+   a check in `SmokeTest.swift`.
 
 ## All commands
 
