@@ -7,6 +7,13 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 154
+_2026-12-16_
+
+- New: Turn JavaScript off for one site, from the lock, Settings › Websites or ⌘T.
+- New: Split view holds up to four tabs. Drag a tab from the sidebar to the edge of the page to add it.
+- Improved: Resize a split from the keyboard with ⌃⌥⌘← and ⌃⌥⌘→; double-click a divider to even the tabs out.
+
 ## 153
 _2026-12-16_
 
