@@ -104,6 +104,8 @@ private struct SettingsPaneView: View {
             } footer: {
                 Footer("Used when what you type in the command bar isn't an address.")
             }
+            BrowserIdentitySection(model: model)
+
         case .appearance:
             Section {
                 Picker("Sidebar position", selection: $model.settings.sidebarPosition) {

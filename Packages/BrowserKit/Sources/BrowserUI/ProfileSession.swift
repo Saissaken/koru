@@ -23,6 +23,9 @@ public final class ProfileSession {
     /// Shared by every page of the profile, so features apply to all of them.
     @ObservationIgnored let userContentController = WKUserContentController()
     @ObservationIgnored private let sessionStore: JSONFileStore<TabList>
+    /// Back and forward history of each tab, so Back works after a restart or a nap.
+    @ObservationIgnored private var histories: TabHistories
+    @ObservationIgnored private let historyStore: JSONFileStore<TabHistories>
     @ObservationIgnored private let libraryStore: JSONFileStore<ProfileLibrary>
     @ObservationIgnored private var saveTask: Task<Void, Never>?
     /// Asked when a page opens another (target=_blank, window.open): whether to show the new tab.
@@ -32,6 +35,8 @@ public final class ProfileSession {
     init(profileID: Profile.ID, directory: URL, tabs initial: TabList? = nil, library initialLibrary: ProfileLibrary? = nil) {
         self.profileID = profileID
         sessionStore = JSONFileStore(url: directory.appendingPathComponent("Session.json"))
+        historyStore = JSONFileStore(url: directory.appendingPathComponent("TabHistory.json"))
+        histories = initial == nil ? historyStore.load() ?? TabHistories() : TabHistories()
         libraryStore = JSONFileStore(url: directory.appendingPathComponent("Library.json"))
         dataStore = WKWebsiteDataStore(forIdentifier: profileID)
         tabs = initial ?? sessionStore.load() ?? TabList()
@@ -49,7 +54,12 @@ public final class ProfileSession {
         if let page = pages[id] { return page }
         let page = PageController(configuration: WebEngine.makeConfiguration(dataStore: dataStore, userContentController: userContentController))
         adopt(page, for: id)
-        if let url = tabs.tab(id)?.url { page.load(url) }
+        let url = tabs.tab(id)?.url
+        if let history = histories[id] {
+            page.restore(history, fallback: url)
+        } else if let url {
+            page.load(url)
+        }
         return page
     }
 
@@ -173,6 +183,7 @@ public final class ProfileSession {
 
     private func discardPage(_ id: Tab.ID) {
         if let page = pages.removeValue(forKey: id) {
+            if let history = page.sessionState { histories[id] = history }
             page.stopLoading()
             page.webView.removeFromSuperview()
         }
@@ -184,6 +195,11 @@ public final class ProfileSession {
     func saveNow() {
         saveTask?.cancel()
         try? sessionStore.save(tabs)
+        for (id, page) in pages {
+            if let history = page.sessionState { histories[id] = history }
+        }
+        histories.keep(only: Set(tabs.tabs.map(\.id)).union(recentlyClosed.map(\.id)))
+        try? historyStore.save(histories)
     }
 
     func scheduleSave() {

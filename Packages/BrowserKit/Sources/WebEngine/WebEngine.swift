@@ -1,10 +1,34 @@
+import BrowserCore
+import Foundation
 import WebKit
 
 /// Builds web view configurations. One place for engine-wide defaults.
 @MainActor
 public enum WebEngine {
+    /// The Safari of this Mac: read from Safari itself when the sandbox allows, else from the macOS version.
+    /// Sites and DRM players (FairPlay) treat Koru like this Safari, and see it as up to date.
+    public static let safariVersion: String = UserAgent.safariVersion(
+        macOS: ProcessInfo.processInfo.operatingSystemVersion,
+        installed: Bundle(url: URL(fileURLWithPath: "/Applications/Safari.app"))?
+            .object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
+    )
+
     /// Present as Safari so sites (and DRM players) treat us like Safari.
-    public static let applicationNameForUserAgent = "Version/18.4 Safari/605.1.15"
+    public static var applicationNameForUserAgent: String { UserAgent.safariApplicationName(version: safariVersion) }
+
+    /// Which browser to present as, overall and per site. The model keeps it in step with Settings.
+    public static var userAgentRules = UserAgentRules()
+
+    /// The user agent for a page address. nil means WebKit's own, which is Safari's.
+    public static func customUserAgent(for url: URL?) -> String? {
+        let identity = userAgentRules.identity(for: url)
+        return identity == .safari ? nil : UserAgent.string(for: identity, safariVersion: safariVersion)
+    }
+
+    /// The user agent sites see for an address, for Settings and agents.
+    public static func userAgent(for url: URL?) -> String {
+        UserAgent.string(for: userAgentRules.identity(for: url), safariVersion: safariVersion)
+    }
 
     public static func makeConfiguration(dataStore: WKWebsiteDataStore, userContentController: WKUserContentController) -> WKWebViewConfiguration {
         let configuration = WKWebViewConfiguration()

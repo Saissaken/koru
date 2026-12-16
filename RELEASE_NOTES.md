@@ -6,6 +6,10 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+- Improved: Koru presents as the Safari on your Mac, so sites no longer call it outdated.
+- New: Present as Chrome or Firefox, everywhere or on one site, for sites that only accept those: ⌘T "Present as".
+- New: Native error pages when a site can't load, instead of a blank tab. Offline pages retry when you're back online.
+- Fixed: Back and Forward keep working after Koru restarts or a tab sleeps.
 - New: Ad blocker, on by default. If a site breaks, ⌘T "Block or Allow Ads on This Site".
 - Improved: Settings look like System Settings, with a sidebar and search, and fit on any screen.
 - Fixed: Koru 0.1.0 could fail to open on some Macs.

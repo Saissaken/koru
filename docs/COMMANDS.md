@@ -191,4 +191,7 @@ background too.
 | `app.whatsNew` | | Shows this version's release notes |
 | `adblock.toggleForSite` | `site?`, `enabled?` | Blocks or allows ads on a site; default the current one |
 | `adblock.status` | | Lists, rule count, current site and allowed sites (agents) |
+| `userAgent.status` | | Which browser sites see: user agent for the current site, default, per-site choices (agents) |
+| `userAgent.set` | `identity` | Presents as `safari`, `chrome` or `firefox` on every site |
+| `userAgent.setForSite` | `identity`, `site?` | Presents as a browser on one site; `default` removes the choice |
 | `commands.list` | | Every command with its argument schema (agents) |
