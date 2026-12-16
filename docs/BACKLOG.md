@@ -50,8 +50,6 @@ together.
 - **Site permissions, the rest:** screen sharing, pop-ups and autoplay per site, in the same
   `permissions.set` command and Settings › Websites.
 
-1. **Agent profile sign-ins.** Copy chosen sites' sign-ins from your profile into the agent
-   profile, so agents can use them without seeing the rest.
 3. **Page tools in iframes and shadow DOM.** `page.find`, `page.click`, `page.type` and
    `page.scroll` reach only the main frame today.
 4. **Basics every browser has**, from the 1.0 audit (FEATURE_GAPS.md):
@@ -139,6 +137,8 @@ together.
 - Sites that always open in a profile (`sites.setProfile`, `sites.clearProfile`, `sites.list`).
 - ChatGPT: MCP over HTTP through a Cloudflare quick tunnel, with a secret address that turns off
   by itself (`agents.connect client=chatgpt`, `agents.remoteStop`, `agents.remoteStatus`).
+- Agent profile sign-ins: chosen sites' cookies copied from your profile into the agent profile
+  (`agents.shareSignIn`, `agents.unshareSignIn`, `agents.sharedSignIns`, `agents.syncSignIns`).
 
 ## Not planned
 

@@ -124,6 +124,11 @@ forgotten and every request gets 404, even if `cloudflared` still runs (Control-
   **Agents Work in …** (`agents.profile`). There they have their own tabs, cookies and sign-ins,
   and never see or touch yours. The profile keeps a ✦ in the profile switcher, and **Follow**
   switches to it.
+- To let agents use a few of your sign-ins there, share those sites: Settings › Agents ›
+  **Sign-ins agents can use**, or ⌘T **Share Sign-In with Agents** on the site
+  (`agents.shareSignIn`). Only you can share or stop sharing; agents can only list the sites
+  (`agents.sharedSignIns`) and refresh the copy (`agents.syncSignIns`). No command returns a
+  cookie's value.
 
 ### Acting on pages
 
@@ -231,6 +236,10 @@ background too.
 | `agents.profile` | `profile` | Where agents work: a profile id or name, `new` or `active` |
 | `agents.remoteStop` | | Turns off ChatGPT's access; its address stops working at once |
 | `agents.remoteStatus` | | Copies ChatGPT's connector address; whether it's on, the address and when it turns off, as JSON |
+| `agents.shareSignIn` | `site?`, `profile?` | Copies a site's sign-in (cookies, subdomains too) from your profile into the agent profile; default the current site and the active profile (you only) |
+| `agents.unshareSignIn` | `site?` | Stops sharing a site's sign-in and deletes its cookies from the agent profile (you only) |
+| `agents.sharedSignIns` | | Shared sites and the profile each comes from as JSON, never cookie values (agents) |
+| `agents.syncSignIns` | | Copies the shared sign-ins into the agent profile again; answers with counts |
 | `app.whatsNew` | | Shows this version's release notes |
 | `adblock.toggleForSite` | `site?`, `enabled?` | Blocks or allows ads on a site; default the current one |
 | `adblock.status` | | Lists, rule count, current site and allowed sites (agents) |

@@ -224,6 +224,7 @@ private struct SettingsPaneView: View {
             WebsitesSettingsSection(model: model)
         case .agents:
             AgentSettingsSection(model: model)
+            SharedSignInsSection(model: model)
         case .updates:
             Section {
                 Picker("Channel", selection: $model.settings.updateChannel) {
