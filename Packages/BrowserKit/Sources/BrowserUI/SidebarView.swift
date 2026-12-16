@@ -4,6 +4,7 @@ import WebEngine
 
 struct SidebarView: View {
     @Bindable var model: BrowserModel
+    @State private var reorder = ReorderState<Tab.ID>()
     let chrome: WindowChrome
 
     var body: some View {
@@ -14,8 +15,11 @@ struct SidebarView: View {
             // Above the list, so it never scrolls away.
             NewTabRow { model.perform(CommandInvocation(.tabsNew)) }
             ScrollView {
-                LazyVStack(spacing: 2) {
-                    ForEach(model.tabs.tabs) { tab in
+                // A plain VStack: dragging measures every row, which a lazy stack wouldn't lay out.
+                let listed = model.listedTabs
+                let order = listed.map(\.id)
+                VStack(spacing: 2) {
+                    ForEach(listed) { tab in
                         TabRow(
                             tab: tab,
                             state: model.state(of: tab.id),
@@ -32,8 +36,12 @@ struct SidebarView: View {
                                 }
                             }
                         )
+                        .reorderable(tab.id, in: order, state: reorder, space: "tabs") { id, index in
+                            model.moveListedTab(id, to: index)
+                        }
                     }
                 }
+                .coordinateSpace(.named("tabs"))
             }
             .scrollIndicators(.never)
             // Koru talks to you here, at the bottom of the sidebar, never over the page.

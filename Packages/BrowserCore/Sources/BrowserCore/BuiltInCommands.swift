@@ -11,6 +11,7 @@ extension CommandID {
     public static let tabsNext: CommandID = "tabs.next"
     public static let tabsPrevious: CommandID = "tabs.previous"
     public static let tabsCopyLink: CommandID = "tabs.copyLink"
+    public static let tabsMove: CommandID = "tabs.move"
     // Page
     public static let pageReload: CommandID = "page.reload"
     public static let pageBack: CommandID = "page.back"
@@ -22,6 +23,7 @@ extension CommandID {
     public static let favoritesToggle: CommandID = "favorites.toggle"
     public static let favoritesList: CommandID = "favorites.list"
     public static let favoritesOpen: CommandID = "favorites.open"
+    public static let favoritesMove: CommandID = "favorites.move"
     // History
     public static let historySearch: CommandID = "history.search"
     public static let historyClear: CommandID = "history.clear"
@@ -39,6 +41,7 @@ extension CommandID {
     public static let profilesNew: CommandID = "profiles.new"
     public static let profilesExport: CommandID = "profiles.export"
     public static let profilesImport: CommandID = "profiles.import"
+    public static let profilesMove: CommandID = "profiles.move"
     // Sites that always open in a profile
     public static let sitesSetProfile: CommandID = "sites.setProfile"
     public static let sitesClearProfile: CommandID = "sites.clearProfile"
@@ -117,6 +120,10 @@ extension CommandCatalog {
         .init(.tabsNext, title: "Next Tab", summary: "Switches to the tab below.", symbol: "chevron.down", availableToAgents: false),
         .init(.tabsPrevious, title: "Previous Tab", summary: "Switches to the tab above.", symbol: "chevron.up", availableToAgents: false),
         .init(.tabsCopyLink, title: "Copy Link", summary: "Copies the current page's address.", keywords: ["url", "share"], symbol: "link"),
+        .init(.tabsMove, title: "Move Tab", summary: "Moves a tab to a position in tabs.list, counted from 0. In the sidebar, drag it.",
+              keywords: ["reorder", "drag", "order"],
+              arguments: [.init("id", summary: "The tab id."), .init("index", .integer, summary: "The new position, from 0.")],
+              symbol: "arrow.up.arrow.down", showsInCommandBar: false),
         // Page
         .init(.pageReload, title: "Reload Page", summary: "Reloads the current page.", keywords: ["refresh"], symbol: "arrow.clockwise"),
         .init(.pageBack, title: "Back", summary: "Goes back in the current tab.", symbol: "chevron.left"),
@@ -130,6 +137,10 @@ extension CommandCatalog {
         .init(.favoritesList, title: "List Favorites", summary: "Lists the favorites of the active profile.", symbol: "star", showsInCommandBar: false),
         .init(.favoritesOpen, title: "Open Favorite", summary: "Opens a favorite by id, or switches to its tab.",
               keywords: ["bookmark"], arguments: [.init("id", summary: "The favorite id.")], symbol: "star.fill"),
+        .init(.favoritesMove, title: "Move Favorite", summary: "Moves a favorite to a position in favorites.list, counted from 0. In the sidebar, drag it.",
+              keywords: ["reorder", "drag", "order"],
+              arguments: [.init("id", summary: "The favorite id."), .init("index", .integer, summary: "The new position, from 0.")],
+              symbol: "arrow.left.arrow.right", showsInCommandBar: false),
         // History
         .init(.historySearch, title: "Search History", summary: "Pages visited in the active profile, best matches first, as JSON. Empty text gives the most recent.",
               keywords: ["visited", "recent"],
@@ -165,6 +176,10 @@ extension CommandCatalog {
               keywords: ["backup", "save"], symbol: "square.and.arrow.up", availableToAgents: false),
         .init(.profilesImport, title: "Import Profile…", summary: "Adds a profile from a backup file.", keywords: ["backup", "restore"],
               symbol: "square.and.arrow.down", availableToAgents: false),
+        .init(.profilesMove, title: "Move Profile", summary: "Moves a profile, by id or name, to a position counted from 0; ⌃1…⌃9 follow. In the sidebar, drag it.",
+              keywords: ["reorder", "drag", "order"],
+              arguments: [.init("profile", summary: "The profile id or name."), .init("index", .integer, summary: "The new position, from 0.")],
+              symbol: "arrow.left.arrow.right", showsInCommandBar: false),
         // Sites that always open in a profile
         .init(.sitesSetProfile, title: "Always Open Site in Profile",
               summary: "Makes a site, and its subdomains, always open in a profile, from links, typed addresses and other apps. Default: the current site.",
