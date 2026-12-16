@@ -85,12 +85,15 @@ public struct BrowsingHistory: Codable, Equatable, Sendable {
         guard !text.isEmpty else { return Array(candidates.prefix(limit)) }
         return candidates
             .compactMap { entry in CommandBarSearch.score(title: entry.title, url: entry.url, query: text).map { (entry, $0) } }
-            .sorted { a, b in
-                if a.1 != b.1 { return a.1 > b.1 }
-                if a.0.visitCount != b.0.visitCount { return a.0.visitCount > b.0.visitCount }
-                return a.0.lastVisitedAt > b.0.lastVisitedAt
-            }
+            .sorted { a, b in Self.ranks(a.0, a.1, before: b.0, b.1) }
             .prefix(limit)
             .map(\.0)
+    }
+
+    /// The order of `search`: a better match first, then more visits, then the latest visit.
+    static func ranks(_ a: HistoryEntry, _ aScore: Int, before b: HistoryEntry, _ bScore: Int) -> Bool {
+        if aScore != bScore { return aScore > bScore }
+        if a.visitCount != b.visitCount { return a.visitCount > b.visitCount }
+        return a.lastVisitedAt > b.lastVisitedAt
     }
 }

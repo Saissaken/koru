@@ -210,7 +210,7 @@ Every feature is also a set of [commands](COMMANDS.md).
 - **Dark Mode for This Site** (⇧⌘D, View menu, ⌘T, `darkPages.toggleForSite`): switches the site you're
   on to the opposite of what it shows now, and remembers it: always dark, or never darkened, whatever
   the automatic setting and the Mac's appearance say. It covers subdomains; the most specific
-  site wins. The open page changes right away, with no reload, and so do other open tabs of the site.
+  site wins. The open page changes right away, with no reload (a page opened before Dark pages was on gets the script then), and so do other open tabs of the site.
   `darkPages.resetSite` hands the site back to the automatic setting. The key can be changed in Settings › Keyboard Shortcuts; ⌥⌘D isn't the default because
   macOS keeps it for showing and hiding the Dock.
 - Sites found light are remembered for 7 days, so the next visit is dark before the page paints,
@@ -372,6 +372,17 @@ Every feature is also a set of [commands](COMMANDS.md).
 
 - App Sandbox and hardened runtime. No telemetry, no account, no server of our own.
 - Pages can't open windows without a click; non-web content isn't displayed.
+- What Koru promises, and how to check it: [PRIVACY.md](PRIVACY.md); the full review:
+  [audits/PRIVACY_AUDIT.md](audits/PRIVACY_AUDIT.md).
+- Tracking parameters come off every address before it loads: ad click ids (`fbclid`, `gclid`,
+  `msclkid` and others, [LinkTracking.swift](../Packages/BrowserCore/Sources/BrowserCore/LinkTracking.swift))
+  and campaign tags (`utm_*`). Back and forward keep what was there.
+- Global Privacy Control (`Sec-GPC: 1`, `navigator.globalPrivacyControl`) on macOS 27 and later.
+- Site icons load with Safari's user agent, without cookies and without a shared cache. Icons
+  from a private window stay in memory. History › Clear forgets them too.
+- ⌘T **Clear Cookies and Website Data** (`privacy.clearWebsiteData`, optional `site`) signs you
+  out and forgets what sites stored in the active profile; open pages of those sites reload.
+  Also in Settings › Websites › Website Data, with Clear History. Other profiles keep theirs.
 
 ## Crash reports
 

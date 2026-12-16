@@ -70,9 +70,11 @@ enum CoreBenchmarks {
                 _ = CommandBarSearch.suggestions(for: "", tabs: list.tabs, excluding: list.selectedID, commands: catalogEntries)
             },
             CoreBenchmark(name: "core.commandBar.keystroke.500tabs.100commands", iterations: 10) {
-                // One sample is a whole phrase typed a letter at a time; budgets are per phrase.
+                // One sample is a whole phrase typed a letter at a time; budgets are per phrase. Like the app,
+                // the text is folded once when typing starts, then each keystroke reuses it.
+                let index = CommandBarIndex(tabs: list.tabs, excluding: list.selectedID, commands: catalogEntries)
                 for end in phrase.indices {
-                    _ = CommandBarSearch.suggestions(for: String(phrase[...end]), tabs: list.tabs, excluding: list.selectedID, commands: catalogEntries)
+                    _ = CommandBarSearch.suggestions(for: String(phrase[...end]), in: index)
                 }
             },
             CoreBenchmark(name: "core.addressInput.resolve.1000", iterations: 30) {

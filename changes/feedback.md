@@ -1,1 +1,0 @@
-- New: Send Feedback. ⌘T "Send Feedback" or Help › Send Feedback… reports a bug or suggests an idea on GitHub, with a screenshot if you want.

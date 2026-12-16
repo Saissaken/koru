@@ -1,0 +1,1 @@
+- Fixed: ⇧⌘D works on a page that was already open when Koru started or when Dark pages was turned on.
