@@ -132,6 +132,21 @@ together.
 16. **Live folders.** A sidebar folder that fills itself from GitHub (your pull requests, review
     requests, issues) or an RSS/Atom feed; new items get a dot. Checks every 30 minutes
     (`folders.createLive`, `folders.refresh`).
+17. **Favorites go home.** Clicking a favorite whose tab has wandered off takes it back to the
+    page you saved; a command resets it too (`favorites.resetToSaved`).
+18. **Split view, more.** Up to four tabs; drag a tab to the edge of the page to split; drag the
+    divider to resize (`split.add`, `split.resize`).
+19. **Containers.** A tab can have its own sign-ins inside a profile, so two accounts on the same
+    site live side by side without a second profile (`tabs.openInContainer`, `containers.list`).
+20. **Select several tabs.** ⌘-click and ⇧-click in the sidebar, then close, move to a folder or
+    move to another profile together (`tabs.select`, `tabs.closeSelected`, `tabs.moveSelected`).
+21. **Hide an element.** Pick a banner, popup or box on a page and it stays hidden on that site;
+    undo from the lock (`page.hideElement`, `site.hiddenElements`, `site.unhideAll`).
+22. **JavaScript per site.** Turn JavaScript off for one site from the lock or ⌘T
+    (`site.javascript`).
+23. **Handoff.** The current tab shows up on your iPhone and iPad to open there (`NSUserActivity`).
+24. **Folders inside folders.** Nest folders at any depth in the sidebar, by dragging
+    (`folders.moveToFolder`).
 
 - **Brand, the rest:** website and Homebrew page with the icon and "Unfold the web.", onboarding
   in the brand colours, a dark-appearance tweak to the icon once it's checked on a real Mac.
@@ -142,7 +157,8 @@ together.
 
 - Chrome extensions (`WKWebExtensionController`).
 - Apple Passwords and passkeys. Needs an Apple Developer account and Apple's browser
-  entitlement; blocked until then.
+  entitlement; blocked until then. Address and card autofill wait for this too: no password or card store
+  of Koru's own.
 - Cookie banners: a count per page in the sidebar or the address field.
 - Reader mode. (Cookie banner rejection: PR 23. Per-site settings: PR 28 and 29.)
 - Ad blocker: count of blocked requests per page (needs a WebKit callback, or a script that counts).
