@@ -1,1 +1,0 @@
-- Improved: Pages opened in a new tab start loading right away, instead of after the window redraws.

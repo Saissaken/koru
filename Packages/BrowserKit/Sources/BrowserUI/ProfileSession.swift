@@ -133,32 +133,52 @@ public final class ProfileSession {
         page.onDownload = { [weak self] download in self?.onDownload?(download, id) }
         page.onBackgroundTermination = { [weak self] in self?.discardPage(id) }
         page.opensLinkElsewhere = { [weak self] url in self?.routeLink?(url, id) ?? false }
+        page.onClose = { [weak self] in self?.close(id) }
         page.onOpenNewPage = { [weak self] newPage, inBackground in
 
             guard let self else { return }
             let tab = Tab()
             adopt(newPage, for: tab.id)
+            newPage.onClose = { [weak self] in self?.closePopup(tab.id, returningTo: id) }
             let selecting = selectsOpenedPage?(tab.id, id) ?? true
             tabs.open(tab, openedBy: id, selecting: !inBackground && selecting)
             scheduleSave()
         }
     }
 
+    /// A popup closed itself, like a sign-in window when it's done: back to the page that opened it.
+    private func closePopup(_ id: Tab.ID, returningTo opener: Tab.ID) {
+        let wasSelected = tabs.selectedID == id
+        close(id)
+        if wasSelected, tabs.tab(opener) != nil { tabs.select(opener) }
+    }
+
     private func pageDidChange(_ id: Tab.ID, _ state: PageState) {
         if let icon = state.iconURL, icon != pageStates[id]?.iconURL {
             FaviconStore.shared.update(icon, for: state.url, keepsOnDisk: !isEphemeral)
         }
-        pageStates[id] = state
-        onPagesChange?()
-        tabs.update(id) { tab in
-            if let url = state.url { tab.url = url }
-            if !state.title.isEmpty { tab.title = state.title }
+        let previous = pageStates[id]
+        if previous != state { pageStates[id] = state }
+        // Progress ticks arrive dozens of times a load. Write the tab list, history and the
+        // session only when the address or title changed, so a tick doesn't redraw every
+        // sidebar row or save the session again (see docs/audits/PERFORMANCE_AUDIT.md, P2).
+        if let tab = tabs.tab(id) {
+            let url = state.url ?? tab.url
+            let title = state.title.isEmpty ? tab.title : state.title
+            if url != tab.url || title != tab.title {
+                tabs.update(id) { tab in
+                    tab.url = url
+                    tab.title = title
+                }
+                scheduleSave()
+            }
         }
-        if !isEphemeral, let url = state.url, !state.isLoading || !state.title.isEmpty {
+        let navigated = previous?.url != state.url || previous?.title != state.title || previous?.isLoading != state.isLoading
+        if navigated { onPagesChange?() }
+        if navigated, !isEphemeral, let url = state.url, !state.isLoading || !state.title.isEmpty {
             history.record(url, title: state.title)
             scheduleHistorySave()
         }
-        scheduleSave()
     }
 
     /// The hidden web view `downloads.start` uses.
@@ -293,14 +313,24 @@ public final class ProfileSession {
     // MARK: Hibernation
 
     /// Puts idle tabs to sleep. A sleeping tab keeps its place, title and address and reloads when you open it.
-    func hibernateIdleTabs(after minutes: Int, keepSelected: Bool, protecting kept: Set<Tab.ID> = [], now: Date = Date()) async {
+    func hibernateIdleTabs(after minutes: Int, keepSelected: Bool, protecting kept: Set<Tab.ID> = [], pressure: Hibernation.Pressure = .normal, now: Date = Date()) async {
         guard minutes > 0 else { return }
+        // Only the tabs that would sleep are asked whether they play sound: each question is a
+        // round trip to a web content process. A busy one is spared and the next in line asked.
         var busy: Set<Tab.ID> = kept
-        for (id, page) in pages {
-            if await page.isBusy() { busy.insert(id) }
+        var asked: Set<Tab.ID> = []
+        while true {
+            let sleepers = Hibernation.tabsToHibernate(in: tabs, awake: Set(pages.keys), protected: busy, after: minutes, keepSelected: keepSelected, pressure: pressure, now: now)
+            let unasked = sleepers.filter { !asked.contains($0) }
+            if unasked.isEmpty {
+                for id in sleepers { discardPage(id) }
+                return
+            }
+            for id in unasked {
+                asked.insert(id)
+                if let page = pages[id], await page.isBusy() { busy.insert(id) }
+            }
         }
-        let sleepers = Hibernation.tabsToHibernate(in: tabs, awake: Set(pages.keys), protected: busy, after: minutes, keepSelected: keepSelected, now: now)
-        for id in sleepers { discardPage(id) }
     }
 
     var awakeCount: Int { pages.count }

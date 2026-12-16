@@ -5,50 +5,18 @@ import WebEngine
 struct SidebarView: View {
     @Bindable var model: BrowserModel
     @State private var reorder = ReorderState<Tab.ID>()
+    @State private var favoritesDrop = FavoritesDrop()
+    /// Where the favorites are, or the New Tab row when there are none: the drop zone's highlight.
+    @State private var favoritesZone = CGRect.zero
+    @State private var newTabZone = CGRect.zero
     let chrome: WindowChrome
+    let swipe: ProfileSwipe
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             TopRow(model: model, chrome: chrome)
             AddressPill(model: model)
-            FavoritesGrid(model: model)
-            // Above the list, so it never scrolls away.
-            NewTabRow { model.perform(CommandInvocation(.tabsNew)) }
-            ScrollView {
-                // A plain VStack: dragging measures every row, which a lazy stack wouldn't lay out.
-                let listed = model.listedTabs
-                let order = listed.map(\.id)
-                VStack(spacing: 2) {
-                    ForEach(Array(listed.enumerated()), id: \.element.id) { index, tab in
-                        // Tabs brought over from Arc keep their folders: a header above each group.
-                        if let folder = tab.folder, index == 0 || listed[index - 1].folder != folder {
-                            TabFolderHeader(title: folder)
-                        }
-                        TabRow(
-                            tab: tab,
-                            state: model.state(of: tab.id),
-                            isSelected: tab.id == model.tabs.selectedID,
-                            isFavorite: model.isFavorite(tab.id),
-                            isAgentTab: model.agent.tabs.contains(tab.id),
-                            isPrivate: model.isPrivate,
-                            select: { model.select(tab.id) },
-                            close: { model.close(tab.id) },
-                            toggleFavorite: {
-                                if let favorite = model.favorites.first(where: { $0.matches(tab.url) }) {
-                                    model.removeFavorite(favorite.id)
-                                } else {
-                                    model.addFavorite(tab.id)
-                                }
-                            }
-                        )
-                        .reorderable(tab.id, in: order, state: reorder, space: "tabs") { id, index in
-                            model.moveListedTab(id, to: index)
-                        }
-                    }
-                }
-                .coordinateSpace(.named("tabs"))
-            }
-            .scrollIndicators(.never)
+            profileContent
             // Koru talks to you here, at the bottom of the sidebar, never over the page.
             WhatsNewCard(model: model)
             ImportCard(model: model)
@@ -60,11 +28,97 @@ struct SidebarView: View {
         .padding(.bottom, 8)
         .frame(width: BrowserLayoutView.sidebarWidth)
         .frame(maxHeight: .infinity, alignment: .top)
+        .coordinateSpace(.named(FavoritesDrop.space))
+        .overlay {
+            FavoritesDropOverlay(
+                drop: favoritesDrop,
+                favorites: model.favorites,
+                zone: model.favorites.isEmpty ? newTabZone : favoritesZone
+            )
+        }
         // Private browsing tints the sidebar, so it's clear at a glance.
         .background { if model.isPrivate { Color.indigo.opacity(0.1).ignoresSafeArea() } }
         .animation(.spring(duration: 0.35, bounce: 0.15), value: model.whatsNew)
         .animation(.spring(duration: 0.35, bounce: 0.15), value: model.updateReady)
         .animation(.spring(duration: 0.35, bounce: 0.15), value: model.importOffer)
+    }
+
+    /// What belongs to the profile: favorites, New Tab and the tabs. A sideways swipe slides it,
+    /// with the next or previous profile coming in beside it.
+    private var profileContent: some View {
+        ZStack(alignment: .top) {
+            VStack(alignment: .leading, spacing: 10) {
+                FavoritesGrid(model: model, drop: favoritesDrop)
+                    .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(FavoritesDrop.space)) } action: { favoritesZone = $0 }
+                // Above the list, so it never scrolls away.
+                NewTabRow { model.perform(CommandInvocation(.tabsNew)) }
+                    .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(FavoritesDrop.space)) } action: { newTabZone = $0 }
+                tabList
+            }
+            .offset(x: swipe.offset)
+            if let preview = swipe.preview {
+                SidebarPreview(preview: preview)
+                    .offset(x: swipe.offset + CGFloat(preview.side) * BrowserLayoutView.sidebarWidth)
+            }
+        }
+        // Slides stay inside the sidebar; the 8 points of margin keep shadows whole.
+        .mask(Rectangle().padding(.horizontal, -8).padding(.vertical, -40))
+    }
+
+    private var tabList: some View {
+        ScrollView {
+            // A plain VStack: dragging measures every row, which a lazy stack wouldn't lay out.
+            let listed = model.listedTabs
+            let order = listed.map(\.id)
+            VStack(spacing: 2) {
+                ForEach(Array(listed.enumerated()), id: \.element.id) { index, tab in
+                    // Tabs brought over from Arc keep their folders: a header above each group.
+                    if let folder = tab.folder, index == 0 || listed[index - 1].folder != folder {
+                        TabFolderHeader(title: folder)
+                    }
+                    TabRow(
+                        tab: tab,
+                        state: model.state(of: tab.id),
+                        isSelected: tab.id == model.tabs.selectedID,
+                        isFavorite: model.isFavorite(tab.id),
+                        isAgentTab: model.agent.tabs.contains(tab.id),
+                        isPrivate: model.isPrivate,
+                        select: { model.select(tab.id) },
+                        close: { model.close(tab.id) },
+                        toggleFavorite: {
+                            if let favorite = model.favorites.first(where: { $0.matches(tab.url) }) {
+                                model.removeFavorite(favorite.id)
+                            } else {
+                                model.addFavorite(tab.id)
+                            }
+                        }
+                    )
+                    // Over the favorites, the row fades: the tile under the pointer is the tab now.
+                    .opacity(favoritesDrop.hover?.tab.id == tab.id ? 0.3 : 1)
+                    .reorderable(tab.id, in: order, state: reorder, outside: toFavorites) { id, index in
+                        model.moveListedTab(id, to: index)
+                    }
+                }
+            }
+            .coordinateSpace(.named("tabs"))
+        }
+        .scrollIndicators(.never)
+        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(FavoritesDrop.space)).minY } action: { favoritesDrop.listTop = $0 }
+    }
+
+    /// A tab dragged up out of the list lands in the favorites.
+    private var toFavorites: OutsideDrop<Tab.ID> {
+        OutsideDrop(group: "tabs", space: FavoritesDrop.space) { id, point in
+            guard !model.isPrivate, let tab = model.tabs.tab(id) else { return false }
+            return favoritesDrop.track(tab, at: point, favorites: model.favorites)
+        } drop: { id in
+            guard let index = favoritesDrop.finish(id) else { return false }
+            withAnimation(.snappy(duration: 0.24)) {
+                model.addFavorite(id)
+                if let favorite = model.favorite(owning: id) { model.moveFavorite(favorite.id, to: index) }
+            }
+            return true
+        }
     }
 }
 
@@ -120,7 +174,7 @@ private struct IconButton: View {
     }
 }
 
-private struct NewTabRow: View {
+struct NewTabRow: View {
     let action: () -> Void
     @State private var hovering = false
 

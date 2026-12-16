@@ -26,7 +26,7 @@ const jsonLd = [{
       {other.map((p) => (
         <a class="post-card card" href={`${base}/journal/${p.id}/`}>
           <time datetime={p.data.date.toISOString()}>{formatDate(p.data.date)}{p.data.draft && ' · Draft'}</time>
-          <h3>{p.data.title}</h3>
+          <h2>{p.data.title}</h2>
           <p>{p.data.description}</p>
         </a>
       ))}
@@ -39,7 +39,7 @@ const jsonLd = [{
           {compare.map((p) => (
             <a class="post-card card" href={`${base}/journal/${p.id}/`}>
               <time datetime={p.data.date.toISOString()}>{formatDate(p.data.date)}</time>
-              <h3>{p.data.title}</h3>
+              <h2>{p.data.title}</h2>
               <p>{p.data.description}</p>
             </a>
           ))}

@@ -81,9 +81,16 @@ function describe(body) {
   if (!block) return '';
   // The first item, unless it only says the feature is optional ("Optional feature, on by default").
   const items = block.split(/\n(?=\s*(?:[-*]|\d+\.)\s)/).map((i) => i.replace(/^\s*(?:[-*]|\d+\.)\s+/, ''));
-  let text = plain(items.find((i) => !/^Optional feature\b/.test(i)) ?? items[0]);
-  const end = text.search(/[.!?](\s|$)/);
-  if (end > 0) text = text.slice(0, end + 1);
+  // Whole sentences, from the first item on, until there are enough words for a search result
+  // (about 70 characters). Skips an item that only says the feature is optional.
+  const sentences = items
+    .filter((i) => !/^Optional feature\b/.test(i))
+    .flatMap((i) => plain(i).replace(/:$/, '.').split(/(?<=[.!?])\s+(?=[A-Z⌘`])/));
+  let text = '';
+  for (const sentence of sentences.length ? sentences : [plain(items[0])]) {
+    text = `${text} ${/[.!?]$/.test(sentence) ? sentence : `${sentence}.`}`.trim();
+    if (text.length >= 70) break;
+  }
   if (text.length > 160) text = text.slice(0, 157).replace(/\s+\S*$/, '') + '…';
   return text;
 }
@@ -297,10 +304,12 @@ features.sections.forEach((s, i) => {
   page(
     `features/${s.slug}.md`,
     {
-      title: s.title,
+      // "in Koru" keeps titles unique (the docs also have "Keyboard shortcuts" and "Command line"
+      // pages) and matches how people search; the sidebar keeps the short name.
+      title: `${s.title} in Koru`,
       description: describe(s.body),
       editUrl: `${EDIT}/docs/FEATURES.md`,
-      sidebar: { order: i + 1 },
+      sidebar: { order: i + 1, label: s.title },
     },
     'docs/FEATURES.md',
     links(s.body, 'docs/FEATURES.md'),
@@ -546,7 +555,7 @@ function runsFrom(r) {
     'commands/shortcuts.md',
     {
       title: 'Keyboard shortcuts',
-      description: 'Every shortcut runs a command, so any command can have keys: one, several or none.',
+      description: 'Every Koru keyboard shortcut in one table, with the command each one runs. Any command can have keys: one, several or none.',
       editUrl: commandEdit,
     },
     'docs/COMMANDS.md and Shortcuts.swift',
@@ -586,7 +595,7 @@ prune(path.join(OUT, 'commands'));
     path.join(OUT, 'changelog.mdx'),
     frontmatter({
       title: 'Release notes',
-      description: 'What changed in each build of Koru, newest first.',
+      description: 'What changed in each build of Koru, the free open-source browser for Mac, newest first.',
       editUrl: `${EDIT}/RELEASE_NOTES.md`,
       tableOfContents: false,
     }) +
