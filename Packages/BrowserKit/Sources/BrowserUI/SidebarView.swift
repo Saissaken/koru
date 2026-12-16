@@ -53,6 +53,9 @@ struct SidebarView: View {
                 .motion(Motion.standard, value: order)
                 .motion(Motion.quick, value: model.tabs.selectedID)
                 .coordinateSpace(.named("tabs"))
+                // Another profile is another list: swap it whole, without animating every row out
+                // and in (that made ⌃1/⌃2 cost 240 ms instead of 40).
+                .id(model.profiles.activeID)
             }
             .scrollIndicators(.never)
             // Koru talks to you here, at the bottom of the sidebar, never over the page.
