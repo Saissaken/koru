@@ -1,0 +1,1 @@
+- New: Tabs you haven't used for 12 hours move to an Archive at the bottom of the sidebar. ⌘T still finds them; change the time or turn it off in Settings › Performance.

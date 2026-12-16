@@ -105,6 +105,8 @@ extension BrowserModel {
             if let raw = invocation.string("id") { session.reopenClosedTab(try closedTabID(raw, in: session)) } else { reopenClosedTab() }
         case .tabsRecentlyClosed:
             openCommandBar(.recentlyClosed)
+        case .tabsArchive, .tabsRestoreArchived, .settingsArchiveAfter:
+            return try runArchiveCommand(invocation)
         case .tabsNext:
             selectListedTab(offset: 1)
         case .tabsPrevious:
@@ -390,6 +392,8 @@ extension BrowserModel {
             Hibernation.choices.filter { $0 != settings.hibernateAfterMinutes }.map { minutes in
                 CommandChoice(.integer(minutes), title: minutes == 0 ? String(localized: "Never") : String(localized: "\(minutes) Minutes"))
             }
+        case .settingsArchiveAfter:
+            ArchiveAfter.allCases.filter { $0 != settings.archiveAfter }.map { CommandChoice(.string($0.rawValue), title: $0.choiceTitle) }
         case .agentsProfile:
             agentProfileChoices
         case .userAgentSet, .userAgentSetForSite:

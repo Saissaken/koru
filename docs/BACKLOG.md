@@ -147,7 +147,7 @@ together.
    - Help › Send Feedback: bugs to GitHub Issues, ideas to Discussions (`app.feedback`). Done.
 2. **Archive.** Tabs unused for 12 hours, a day or a week (Settings) close by themselves and go
    to an Archive section at the bottom of the sidebar: one click brings a tab back, and ⌘T finds
-   archived tabs too (`tabs.archive`, `tabs.restoreArchived`, `settings.archiveAfter`).
+   archived tabs too (`tabs.archive`, `tabs.restoreArchived`, `settings.archiveAfter`). Done.
 3. **Folders in the sidebar.** Collapsible folders of tabs; drag tabs in and out
    (`folders.create`, `folders.rename`, `folders.delete`, `tabs.moveToFolder`).
 4. **Search shortcuts in ⌘T.** "yt cats" searches YouTube, "gh koru" GitHub. Common ones built

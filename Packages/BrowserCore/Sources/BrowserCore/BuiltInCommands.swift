@@ -20,6 +20,10 @@ extension CommandID {
     public static let tabsCloseOthers: CommandID = "tabs.closeOthers"
     public static let tabsCloseBelow: CommandID = "tabs.closeBelow"
     public static let tabsRename: CommandID = "tabs.rename"
+    // Archive
+    public static let tabsArchive: CommandID = "tabs.archive"
+    public static let tabsRestoreArchived: CommandID = "tabs.restoreArchived"
+    public static let settingsArchiveAfter: CommandID = "settings.archiveAfter"
     // Tab keys
     public static let tabsRecentNext: CommandID = "tabs.recentNext"
     public static let tabsRecentPrevious: CommandID = "tabs.recentPrevious"
@@ -252,6 +256,14 @@ extension CommandCatalog {
               arguments: [.init("id", required: false, summary: "A closed tab's id. Default: the latest.")], symbol: "arrow.uturn.backward"),
         .init(.tabsRecentlyClosed, title: "Recently Closed Tabs", summary: "Lists the tabs closed recently, latest first, to reopen one. Agents get them as JSON.",
               keywords: ["history", "undo", "restore", "closed"], symbol: "clock.arrow.circlepath"),
+        .init(.tabsArchive, title: "Archive Tab", summary: "Closes a tab into the Archive, to bring back from ⌘T or the sidebar. Default: the current tab.",
+              keywords: ["archive", "put away", "later", "close"],
+              arguments: [.init("id", required: false, summary: "The tab id. Default: the current tab.")],
+              symbol: "archivebox", availableToAgents: false),
+        .init(.tabsRestoreArchived, title: "Archived Tabs", summary: "Opens an archived tab again by its id, or lists the Archive in ⌘T to pick one.",
+              keywords: ["archive", "restore", "unarchive", "old tabs", "closed"],
+              arguments: [.init("id", required: false, summary: "An archived tab's id. Default: show the Archive.")],
+              symbol: "archivebox.fill", availableToAgents: false),
         .init(.tabsNext, title: "Next Tab", summary: "Switches to the tab below.", symbol: "chevron.down", availableToAgents: false),
         .init(.tabsPrevious, title: "Previous Tab", summary: "Switches to the tab above.", symbol: "chevron.up", availableToAgents: false),
         .init(.tabsCopyLink, title: "Copy Link", summary: "Copies a tab's address: the tab id, or the current tab.", keywords: ["url", "share"],
@@ -444,6 +456,9 @@ extension CommandCatalog {
         .init(.settingsHibernation, title: "Sleep Tabs After", summary: "Minutes before an unused tab sleeps; 0 means never.",
               keywords: ["hibernate", "memory", "performance"],
               arguments: [.init("minutes", .integer, summary: "0, 5, 15, 30 or 60.")], symbol: "moon.zzz", availableToAgents: false),
+        .init(.settingsArchiveAfter, title: "Archive Tabs After", summary: "How long a tab goes unused before it closes into the Archive.",
+              keywords: ["archive", "auto close", "old tabs", "clean up", "unused"],
+              arguments: [.init("after", summary: "never, 12h, 1d or 1w.")], symbol: "archivebox", availableToAgents: false),
         .init(.settingsConfirmQuit, title: "Ask Before Quitting", summary: "Whether ⌘Q asks before quitting.",
               keywords: ["quit", "confirm", "warn", "close", "command q"],
               arguments: [.init("enabled", .boolean, required: false, summary: "On or off. Default: the opposite of now.")],
