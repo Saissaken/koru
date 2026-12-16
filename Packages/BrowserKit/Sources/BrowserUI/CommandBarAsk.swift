@@ -191,15 +191,6 @@ private struct KeyHint: View {
 
 // MARK: - The Apple Intelligence look
 
-/// The colors of Apple Intelligence's glow.
-enum IntelligenceColors {
-    static let all: [Color] = [
-        Color(red: 1.0, green: 0.62, blue: 0.24), Color(red: 0.98, green: 0.36, blue: 0.55),
-        Color(red: 0.69, green: 0.38, blue: 0.98), Color(red: 0.29, green: 0.56, blue: 1.0),
-        Color(red: 0.32, green: 0.84, blue: 0.96), Color(red: 1.0, green: 0.62, blue: 0.24),
-    ]
-}
-
 /// Sparkles in the Apple Intelligence colors. Pulses gently while the model thinks.
 struct SparkleIcon: View {
     var isAnimating: Bool
@@ -209,7 +200,7 @@ struct SparkleIcon: View {
     var body: some View {
         Image(systemName: "sparkles")
             .font(.system(size: size, weight: .medium))
-            .foregroundStyle(LinearGradient(colors: IntelligenceColors.all, startPoint: .topLeading, endPoint: .bottomTrailing))
+            .foregroundStyle(LinearGradient(colors: IntelligencePalette.colors, startPoint: .topLeading, endPoint: .bottomTrailing))
             .symbolEffect(.pulse, options: .repeating, isActive: isAnimating && !reduceMotion)
             .frame(width: 20)
             .accessibilityHidden(true)
@@ -235,32 +226,6 @@ private struct ShimmerText: View {
                 .init(color: .secondary, location: 1),
             ], startPoint: .leading, endPoint: .trailing))
         }
-    }
-}
-
-/// A slowly turning ring of Apple Intelligence colors around the command bar while the model thinks.
-struct IntelligenceGlow<S: InsettableShape>: View {
-    let shape: S
-    let isActive: Bool
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    var body: some View {
-        ZStack {
-            if isActive {
-                TimelineView(.animation(minimumInterval: 1.0 / 60, paused: reduceMotion)) { context in
-                    let angle = Angle.degrees(context.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 4) / 4 * 360)
-                    let gradient = AngularGradient(colors: IntelligenceColors.all, center: .center, angle: reduceMotion ? .zero : angle)
-                    ZStack {
-                        shape.strokeBorder(gradient, lineWidth: 6).blur(radius: 10).opacity(0.55)
-                        shape.strokeBorder(gradient, lineWidth: 1.5)
-                    }
-                }
-                .transition(.opacity)
-            }
-        }
-        .animation(.easeInOut(duration: 0.35), value: isActive)
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
     }
 }
 
