@@ -6,7 +6,7 @@ The app prints `WALKTHROUGH-SCENE <unix time> | <title> | <detail>` as each scen
 
 - titles.ass: a lower-third title for each scene (burned in by ffmpeg's subtitles filter)
 - chapters.txt: ffmpeg metadata, so players list the scenes as chapters
-- chapters.json: the same scenes, for editing the video later
+- chapters.json: the same scenes and where the window is on screen, for editing the video later
 - trim.txt: where to cut the recording ("start duration", seconds)
 
 Usage: titles.py walkthrough.log <recording start, unix time> <output folder>
@@ -48,21 +48,26 @@ def escape(text):
 
 
 def parse(lines):
-    scenes, end = [], None
+    scenes, end, screen = [], None, {}
     for line in lines:
         line = line.strip()
-        if line.startswith("WALKTHROUGH-SCENE "):
+        if line.startswith("WALKTHROUGH-SCREEN "):
+            # WALKTHROUGH-SCREEN <width> <height> window <x> <top> <width> <height>, in points
+            parts = line.split()
+            if len(parts) == 8:
+                screen = {"screen": [int(parts[1]), int(parts[2])], "window": [int(v) for v in parts[4:8]]}
+        elif line.startswith("WALKTHROUGH-SCENE "):
             when, title, detail = (line[len("WALKTHROUGH-SCENE "):].split(" | ", 2) + ["", ""])[:3]
             scenes.append({"at": float(when), "title": title.strip(), "detail": detail.strip()})
         elif line.startswith("WALKTHROUGH-END "):
             end = float(line.split()[1])
-    return scenes, end
+    return scenes, end, screen
 
 
 def main():
     log, started, folder = sys.argv[1], float(sys.argv[2]), sys.argv[3]
     with open(log, encoding="utf-8", errors="replace") as handle:
-        scenes, end = parse(handle)
+        scenes, end, screen = parse(handle)
     if not scenes:
         sys.exit("No WALKTHROUGH-SCENE lines in the log: the app didn't start the tour.")
     end = end or scenes[-1]["at"] + 10
@@ -91,7 +96,8 @@ def main():
             handle.write(f"\n[CHAPTER]\nTIMEBASE=1/1000\nSTART={int(scene['time'] * 1000)}\nEND={int(stop * 1000)}\ntitle={title}\n")
 
     with open(os.path.join(folder, "chapters.json"), "w", encoding="utf-8") as handle:
-        json.dump([{k: s[k] for k in ("time", "title", "detail")} for s in scenes], handle, indent=2, ensure_ascii=False)
+        summary = dict(screen, duration=round(duration, 2), scenes=[{k: s[k] for k in ("time", "title", "detail")} for s in scenes])
+        json.dump(summary, handle, indent=2, ensure_ascii=False)
 
     with open(os.path.join(folder, "trim.txt"), "w", encoding="utf-8") as handle:
         handle.write(f"{start:.2f} {duration:.2f}\n")

@@ -229,7 +229,10 @@ enum Walkthrough {
         let visible = screen.visibleFrame
         window.setFrame(visible.insetBy(dx: visible.width * 0.04, dy: visible.height * 0.05), display: true, animate: false)
         window.makeKeyAndOrderFront(nil)
-        SmokeTest.say("WALKTHROUGH-SCREEN \(Int(screen.frame.width))x\(Int(screen.frame.height)) window \(window.frame)")
+        // Top-left origin, in points, so an editor can crop the recording to the window.
+        let frame = window.frame
+        let top = screen.frame.maxY - frame.maxY
+        SmokeTest.say("WALKTHROUGH-SCREEN \(Int(screen.frame.width)) \(Int(screen.frame.height)) window \(Int(frame.minX)) \(Int(top)) \(Int(frame.width)) \(Int(frame.height))")
     }
 
     static func hideFindBar() {
