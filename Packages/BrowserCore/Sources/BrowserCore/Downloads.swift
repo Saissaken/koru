@@ -243,24 +243,30 @@ public enum DownloadNaming {
     /// hides the last extension by default and would show "invoice.pdf".
     public static func sanitized(_ suggested: String) -> String {
         var name = suggested.components(separatedBy: CharacterSet(charactersIn: "/\\:").union(.controlCharacters).union(invisible)).joined(separator: "-")
-        name = name.components(separatedBy: blank).filter { !$0.isEmpty }.joined(separator: " ")
-        name = withoutLeadingDots(name)
-        while name.hasSuffix(".") || name.hasSuffix(" ") { name.removeLast() }
-        name = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        name = defusingDoubleExtension(name)
+        name = tidied(name)
         if name.count > 200 || name.utf8.count > maxNameBytes {
             // A long "extension" is only the end of a long name: it's cut like the rest.
             let ext = (name as NSString).pathExtension
             let suffix = !ext.isEmpty && ext.utf8.count <= 32 ? "." + ext : ""
             var base = String((suffix.isEmpty ? name : (name as NSString).deletingPathExtension).prefix(200 - suffix.count))
             while !base.isEmpty, base.utf8.count + suffix.utf8.count > maxNameBytes { base.removeLast() }
-            name = withoutLeadingDots(base + suffix)
+            // The cut can end on a dot or a space: tidy again so a second pass changes nothing.
+            name = tidied(base + suffix)
         }
         return name.isEmpty ? "Download" : name
     }
 
     /// The longest file name macOS takes, in UTF-8 bytes.
     static let maxNameBytes = 255
+
+    /// One space for each run of blanks, no dots or spaces at either end, and no disguised double extension.
+    /// Never makes a name longer.
+    private static func tidied(_ text: String) -> String {
+        var name = text.components(separatedBy: blank).filter { !$0.isEmpty }.joined(separator: " ")
+        name = withoutLeadingDots(name)
+        while name.hasSuffix(".") || name.hasSuffix(" ") { name.removeLast() }
+        return defusingDoubleExtension(name.trimmingCharacters(in: .whitespacesAndNewlines))
+    }
 
     /// Without spaces around it and without leading dots, even when spaces and dots alternate (". .profile").
     private static func withoutLeadingDots(_ text: String) -> String {

@@ -128,6 +128,9 @@ import Testing
         #expect(DownloadNaming.sanitized(".hidden") == "hidden")
         #expect(DownloadNaming.sanitized("a:b\u{0}c") == "a-b-c")
         #expect(DownloadNaming.sanitized("   ") == "Download")
+        // A cut that ends on dots or a space is tidied too, so sanitizing twice changes nothing.
+        let cut = DownloadNaming.sanitized("report" + String(repeating: ".", count: 300) + String(repeating: "x", count: 40))
+        #expect(cut == "report" && DownloadNaming.sanitized(cut) == cut)
         #expect(DownloadNaming.sanitized("") == "Download")
         let long = DownloadNaming.sanitized(String(repeating: "x", count: 300) + ".zip")
         #expect(long.count == 200 && long.hasSuffix(".zip"))
