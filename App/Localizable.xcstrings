@@ -522,6 +522,16 @@
     "%@ reopens closed tabs" : {
 
     },
+    "%@ wants to open a link in %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ wants to open a link in %2$@."
+          }
+        }
+      }
+    },
     "%@ · %@ Reopens" : {
       "localizations" : {
         "en" : {
@@ -19772,6 +19782,9 @@
     "Open github.com" : {
 
     },
+    "Open “%@”?" : {
+
+    },
     "Opened by an agent" : {
       "localizations" : {
         "de" : {
@@ -31359,6 +31372,9 @@
       }
     },
     "This is too long for the on-device model." : {
+
+    },
+    "This page" : {
 
     },
     "This page doesn't come from the internet." : {
