@@ -1,1 +1,1 @@
-- Improved: Koru now builds for Apple silicon Macs only, so every update ships faster. Intel Macs are no longer supported.
+- Improved: Nightly builds are for Apple silicon Macs only, so they ship faster. Stable builds still run on Intel Macs.
