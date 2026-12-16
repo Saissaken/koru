@@ -198,6 +198,8 @@ extension BrowserModel {
         case .settingsHTTPSUpgrade:
             settings.upgradesToHTTPS = invocation.boolean("enabled") ?? !settings.upgradesToHTTPS
             return CommandResult(settings.upgradesToHTTPS ? "http:// addresses try HTTPS first." : "http:// addresses load as they are.")
+        case .onboardingShow:
+            showOnboarding()
         case .featuresList:
             return try .json(features.map { FeatureInfo(id: $0.id, name: $0.displayName, summary: $0.summary, isEnabled: isEnabled($0)) })
         case .featuresToggle:

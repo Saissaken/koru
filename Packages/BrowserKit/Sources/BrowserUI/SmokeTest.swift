@@ -10,9 +10,9 @@ import WebKit
 /// CI uses it so every change is checked in a running browser, not only compiled.
 @MainActor
 enum SmokeTest {
-    /// Benchmarks and the walkthrough use the same throwaway storage, so they start from a first launch too.
+    /// Benchmarks, screenshots and the walkthrough use the same throwaway storage, so they start from a first launch too.
     static var isRequested: Bool {
-        UserDefaults.standard.bool(forKey: "SmokeTest") || PerformanceRun.isRequested || Walkthrough.isRequested
+        UserDefaults.standard.bool(forKey: "SmokeTest") || PerformanceRun.isRequested || UXScreenshots.isRequested || Walkthrough.isRequested
     }
 
     static func storageDirectory() -> URL {
@@ -27,6 +27,7 @@ enum SmokeTest {
                 try await checkAgents(model: model, server: agentServer)
                 try await checkAgentProfile(model: model)
                 try checkWhatsNew(model: model)
+                try await checkOnboarding(model: model)
                 try await checkReleaseNotesLook(model: model)
                 try await checkPageTools(model: model)
                 try await checkFindAndPDF(model: model)
@@ -668,6 +669,17 @@ enum SmokeTest {
         let sdk = Bundle.main.infoDictionary?["DTSDKName"] as? String ?? ""
         let major = Int(sdk.drop(while: { !$0.isNumber }).prefix(while: \.isNumber)) ?? 0
         try expect(major >= 26, "built with the macOS 26 SDK or later (found \(sdk.isEmpty ? "none" : sdk))")
+    }
+
+    /// The welcome tour: a command opens it, Continue walks it, the last page closes it for good.
+    private static func checkOnboarding(model: BrowserModel) async throws {
+        try expect(model.onboarding == nil, "test runs start without the welcome tour")
+        try await model.run(CommandInvocation(.onboardingShow))
+        try expect(model.onboarding == .welcome && model.commandBar == nil, "Welcome to Koru opens the tour on its first page")
+        for _ in model.onboardingSteps.dropLast() { model.moveOnboarding(by: 1) }
+        try expect(model.onboarding == .ready, "Continue walks every page")
+        model.moveOnboarding(by: 1)
+        try expect(model.onboarding == nil && model.settings.hasCompletedOnboarding, "Start Browsing closes the tour for good")
     }
 
     private static func checkWhatsNew(model: BrowserModel) throws {
