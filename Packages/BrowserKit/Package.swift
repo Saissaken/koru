@@ -15,6 +15,7 @@ let package = Package(
         .library(name: "Reader", targets: ["Reader"]),
         .library(name: "CookieBanners", targets: ["CookieBanners"]),
         .library(name: "PageAssistant", targets: ["PageAssistant"]),
+        .library(name: "WebRTCProtection", targets: ["WebRTCProtection"]),
         // BrowserCore for the koru command line target in the Xcode project.
         .library(name: "CommandLineSupport", targets: ["CommandLineSupport"]),
         // The site icon decoder's protocol, for the IconDecoder XPC service target in the Xcode project.
@@ -45,5 +46,6 @@ let package = Package(
         .target(name: "CookieBanners", dependencies: ["FeatureKit", "BrowserCore"], resources: [.copy("Resources/autoconsent.js"), .copy("Resources/autoconsent-rules.json"), .copy("Resources/LICENSE-autoconsent.txt")]),
         // Apple's on-device model, through FeatureKit's weak link to Foundation Models.
         .target(name: "PageAssistant", dependencies: ["FeatureKit", "BrowserCore"]),
+        .target(name: "WebRTCProtection", dependencies: ["FeatureKit", "BrowserCore"], resources: [.copy("Resources/webrtc-protection.js")]),
     ]
 )

@@ -188,6 +188,9 @@ extension CommandID {
     public static let siteContinueOverHTTP: CommandID = "site.continueOverHTTP"
     public static let siteClearData: CommandID = "site.clearData"
     public static let siteZoom: CommandID = "site.zoom"
+    // WebRTC IP protection
+    public static let webRTCAllowForSite: CommandID = "webRTC.allowForSite"
+    public static let webRTCStatus: CommandID = "webRTC.status"
     // Cookie banners
     public static let cookieBannersToggleForSite: CommandID = "cookieBanners.toggleForSite"
     public static let cookieBannersStatus: CommandID = "cookieBanners.status"
@@ -775,6 +778,16 @@ extension CommandCatalog {
               keywords: ["zoom", "size", "bigger", "smaller", "scale", "percent", "text size"],
               arguments: [.init("level", .integer, summary: "50 to 300, in percent. 100 is normal size.")],
               symbol: "plus.magnifyingglass", availableToAgents: false),
+        // WebRTC IP protection
+        .init(.webRTCAllowForSite, title: "Allow WebRTC on This Site",
+              summary: "Lets a site make direct WebRTC connections, which can show your IP address even with a VPN, or protects it again. Default: the current site, the opposite of now.",
+              keywords: ["webrtc", "ip", "leak", "vpn", "call", "video call", "peer", "stun", "turn", "broken"],
+              arguments: [.init("site", required: false, summary: "A site like example.com. Default: the current page's site."),
+                          .init("enabled", .boolean, required: false, summary: "Allow direct connections there. Default: the opposite of now.")],
+              symbol: "network.badge.shield.half.filled", availableToAgents: false),
+        .init(.webRTCStatus, title: "WebRTC Protection Status",
+              summary: "Whether WebRTC IP protection is on, on the current site and overall, with the allowed sites.",
+              keywords: ["webrtc", "ip", "vpn"], symbol: "network.badge.shield.half.filled", showsInCommandBar: false),
         // Cookie banners
         .init(.cookieBannersToggleForSite, title: "Reject or Allow Cookie Banners on This Site",
               summary: "Turns cookie banner rejection off or on for a site. Default: the current site, the opposite of now.",
