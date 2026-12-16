@@ -1,0 +1,65 @@
+name: MacBrowser
+options:
+  bundleIdPrefix: com.saissaken
+  deploymentTarget:
+    macOS: "15.4"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+    DEAD_CODE_STRIPPING: YES
+packages:
+  BrowserKit:
+    path: Packages/BrowserKit
+targets:
+  MacBrowser:
+    type: application
+    platform: macOS
+    sources:
+      - App
+    dependencies:
+      - package: BrowserKit
+        product: BrowserUI
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: Mac Browser
+        CFBundleName: Mac Browser
+        LSApplicationCategoryType: public.app-category.productivity
+        LSMinimumSystemVersion: "15.4"
+        NSPrincipalClass: NSApplication
+        NSSupportsAutomaticTermination: false
+        NSSupportsSuddenTermination: false
+        NSCameraUsageDescription: Websites you allow can use the camera.
+        NSMicrophoneUsageDescription: Websites you allow can use the microphone.
+        NSLocationUsageDescription: Websites you allow can use your location.
+        CFBundleURLTypes:
+          - CFBundleURLName: Web site URL
+            CFBundleURLSchemes: [http, https]
+        CFBundleDocumentTypes:
+          - CFBundleTypeName: HTML document
+            CFBundleTypeRole: Viewer
+            LSItemContentTypes: [public.html, public.xhtml]
+    entitlements:
+      path: App/MacBrowser.entitlements
+      properties:
+        com.apple.security.app-sandbox: true
+        com.apple.security.network.client: true
+        com.apple.security.files.user-selected.read-write: true
+        com.apple.security.files.downloads.read-write: true
+        com.apple.security.device.camera: true
+        com.apple.security.device.audio-input: true
+        com.apple.security.personal-information.location: true
+        com.apple.security.print: true
+    settings:
+      base:
+        PRODUCT_NAME: MacBrowser
+        PRODUCT_BUNDLE_IDENTIFIER: com.saissaken.macbrowser
+        ENABLE_HARDENED_RUNTIME: YES
+        CODE_SIGN_STYLE: Manual
+        CODE_SIGN_IDENTITY: "-"
+    scheme:
+      testTargets: []

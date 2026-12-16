@@ -1,0 +1,109 @@
+import AppKit
+
+/// The menu bar. Every browser action has a menu item, so every shortcut is discoverable
+/// without putting buttons on screen. Items target the first responder (the window controller).
+@MainActor
+enum MainMenu {
+    static func make(appName: String) -> NSMenu {
+        let main = NSMenu()
+        main.addItem(submenu(appName, [
+            item("About \(appName)", #selector(NSApplication.orderFrontStandardAboutPanel(_:))),
+            .separator(),
+            item("Settings…", #selector(BrowserApplication.showSettings(_:)), ","),
+            .separator(),
+            servicesItem(),
+            .separator(),
+            item("Hide \(appName)", #selector(NSApplication.hide(_:)), "h"),
+            item("Hide Others", #selector(NSApplication.hideOtherApplications(_:)), "h", [.command, .option]),
+            item("Show All", #selector(NSApplication.unhideAllApplications(_:))),
+            .separator(),
+            item("Quit \(appName)", #selector(NSApplication.terminate(_:)), "q"),
+        ]))
+        main.addItem(submenu("File", [
+            item("New Tab", #selector(BrowserWindowController.newTab(_:)), "t"),
+            item("Open Location…", #selector(BrowserWindowController.focusAddressBar(_:)), "l"),
+            item("Reopen Closed Tab", #selector(BrowserWindowController.reopenClosedTab(_:)), "t", [.command, .shift]),
+            .separator(),
+            item("Close Tab", #selector(BrowserWindowController.closeTab(_:)), "w"),
+            item("Close Window", #selector(NSWindow.performClose(_:)), "w", [.command, .shift]),
+        ]))
+        main.addItem(submenu("Edit", [
+            item("Undo", Selector(("undo:")), "z"),
+            item("Redo", Selector(("redo:")), "z", [.command, .shift]),
+            .separator(),
+            item("Cut", #selector(NSText.cut(_:)), "x"),
+            item("Copy", #selector(NSText.copy(_:)), "c"),
+            item("Paste", #selector(NSText.paste(_:)), "v"),
+            item("Select All", #selector(NSText.selectAll(_:)), "a"),
+        ]))
+        main.addItem(submenu("View", [
+            item("Toggle Sidebar", #selector(BrowserWindowController.toggleBrowserSidebar(_:)), "s"),
+            .separator(),
+            item("Reload Page", #selector(BrowserWindowController.reloadPage(_:)), "r"),
+            .separator(),
+            item("Zoom In", #selector(BrowserWindowController.zoomInPage(_:)), "+"),
+            item("Zoom Out", #selector(BrowserWindowController.zoomOutPage(_:)), "-"),
+            item("Actual Size", #selector(BrowserWindowController.actualSizePage(_:)), "0"),
+            .separator(),
+            item("Enter Full Screen", #selector(NSWindow.toggleFullScreen(_:)), "f", [.command, .control]),
+        ]))
+        main.addItem(submenu("History", [
+            item("Back", #selector(BrowserWindowController.goBackPage(_:)), "["),
+            item("Forward", #selector(BrowserWindowController.goForwardPage(_:)), "]"),
+        ]))
+        main.addItem(tabsMenu())
+        let window = submenu("Window", [
+            item("Minimize", #selector(NSWindow.performMiniaturize(_:)), "m"),
+            item("Zoom", #selector(NSWindow.performZoom(_:))),
+        ])
+        NSApp.windowsMenu = window.submenu
+        main.addItem(window)
+        return main
+    }
+
+    private static func tabsMenu() -> NSMenuItem {
+        var items: [NSMenuItem] = [
+            item("Next Tab", #selector(BrowserWindowController.selectNextTab(_:)), "\t", [.control]),
+            item("Previous Tab", #selector(BrowserWindowController.selectPreviousTab(_:)), "\t", [.control, .shift]),
+            item("Next Tab", #selector(BrowserWindowController.selectNextTab(_:)), "}", [.command], alternate: true),
+            item("Previous Tab", #selector(BrowserWindowController.selectPreviousTab(_:)), "{", [.command], alternate: true),
+            .separator(),
+        ]
+        for position in 0..<9 {
+            let title = position == 8 ? String(localized: "Last Tab") : String(localized: "Tab \(position + 1)")
+            let menuItem = item(title, #selector(BrowserWindowController.selectTabByPosition(_:)), "\(position + 1)")
+            menuItem.tag = position
+            items.append(menuItem)
+        }
+        return submenu("Tabs", items)
+    }
+
+    private static func submenu(_ title: String, _ items: [NSMenuItem]) -> NSMenuItem {
+        let menu = NSMenu(title: String(localized: String.LocalizationValue(title)))
+        items.forEach(menu.addItem)
+        let holder = NSMenuItem(title: menu.title, action: nil, keyEquivalent: "")
+        holder.submenu = menu
+        return holder
+    }
+
+    private static func item(
+        _ title: String,
+        _ action: Selector,
+        _ key: String = "",
+        _ modifiers: NSEvent.ModifierFlags = [.command],
+        alternate: Bool = false
+    ) -> NSMenuItem {
+        let menuItem = NSMenuItem(title: String(localized: String.LocalizationValue(title)), action: action, keyEquivalent: key)
+        menuItem.keyEquivalentModifierMask = modifiers
+        if alternate { menuItem.isHidden = true; menuItem.allowsKeyEquivalentWhenHidden = true }
+        return menuItem
+    }
+
+    private static func servicesItem() -> NSMenuItem {
+        let services = NSMenu(title: String(localized: "Services"))
+        NSApp.servicesMenu = services
+        let holder = NSMenuItem(title: services.title, action: nil, keyEquivalent: "")
+        holder.submenu = services
+        return holder
+    }
+}
