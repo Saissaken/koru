@@ -144,7 +144,9 @@ enum SmokeTest {
 
         model.showDownloads(false)
         try await model.run(CommandInvocation(.downloadsStart, ["url": .string("https://example.com/")]), from: .agent("Smoke"))
-        try await waitUntil("agents can download") { finished(3) }
+        let deadline = ContinuousClock.now + .seconds(30)
+        while !finished(3), ContinuousClock.now < deadline { try await Task.sleep(for: .milliseconds(200)) }
+        try expect(finished(3), "agents can download (\(model.downloads.items.map { "\($0.fileName) \($0.state.rawValue) \($0.statusText)" }))")
         try expect(!model.isShowingDownloads, "an agent's download doesn't open the panel")
         try expect(model.downloads.items[0].fileName != model.downloads.items[1].fileName, "the same file twice gets a new name (\(model.downloads.items[0].fileName))")
 

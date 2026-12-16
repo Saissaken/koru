@@ -46,9 +46,17 @@ public final class DownloadManager: NSObject {
     /// Downloads an address directly, in the given profile's data store so its sign-ins apply.
     @discardableResult
     public func start(_ url: URL, using webView: WKWebView) async -> Download.ID? {
-        let download = await webView.startDownload(using: URLRequest(url: url))
-        adopt(download)
-        return running[ObjectIdentifier(download)]?.id
+        // The delegate must be set inside the completion handler: WebKit asks it for a destination right
+        // after, and a cached response comes back before an `await` would resume.
+        await withCheckedContinuation { (continuation: CheckedContinuation<Download.ID?, Never>) in
+            webView.startDownload(using: URLRequest(url: url)) { [weak self] download in
+                MainActor.assumeIsolated {
+                    guard let self else { return continuation.resume(returning: nil) }
+                    self.adopt(download)
+                    continuation.resume(returning: self.running[ObjectIdentifier(download)]?.id)
+                }
+            }
+        }
     }
 
     public func cancel(_ id: Download.ID) {
