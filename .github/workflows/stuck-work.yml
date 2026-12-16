@@ -1,10 +1,10 @@
 name: Stuck work
 
-# Once a day, one issue lists what's stuck: pull requests open for more than two hours,
+# Every 6 hours, one issue lists what's stuck: pull requests open for more than two hours,
 # failing or conflicting ones, and backlog rows nobody is working on.
 on:
   schedule:
-    - cron: '0 9 * * *'
+    - cron: '0 */6 * * *'
   workflow_dispatch:
 
 permissions:
