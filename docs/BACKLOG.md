@@ -137,6 +137,9 @@ together.
 - Agent profile: agents work in a profile of their own, apart from yours (`agents.profile`).
 - Downloads to the Downloads folder with a small panel (`downloads.show`, `downloads.list`,
   `downloads.start`, `downloads.open`, `downloads.reveal`, `downloads.cancel`, `downloads.clear`).
+- Site information: the lock shows connection, certificate and cookies; Not Secure and
+  Not Private warnings (`site.info`, `site.certificate`, `site.clearData`).
+- Security review of the app in [SECURITY.md](SECURITY.md).
 - Sites that always open in a profile (`sites.setProfile`, `sites.clearProfile`, `sites.list`).
 
 ## Not planned

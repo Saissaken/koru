@@ -39,6 +39,8 @@ public final class BrowserModel {
     @ObservationIgnored var restartToUpdate: (@MainActor () -> Void)?
     /// "What's new" lines on screen, after an update or from ⌘T. Empty when hidden.
     public internal(set) var whatsNew: [ReleaseNotes.Item] = []
+    /// The site information popover by the lock, open from a click or ⌘T "Site Information".
+    public var isSiteInfoShown = false
     /// The release page for this build, linked from "What's new".
     @ObservationIgnored public internal(set) var releaseURL: URL?
     @ObservationIgnored var currentNotes: [ReleaseNotes.Item] = []

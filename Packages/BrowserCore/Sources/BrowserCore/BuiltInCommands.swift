@@ -94,6 +94,10 @@ extension CommandID {
     public static let downloadsReveal: CommandID = "downloads.reveal"
     public static let downloadsCancel: CommandID = "downloads.cancel"
     public static let downloadsClear: CommandID = "downloads.clear"
+    // Site security
+    public static let siteInfo: CommandID = "site.info"
+    public static let siteCertificate: CommandID = "site.certificate"
+    public static let siteClearData: CommandID = "site.clearData"
     // Help
     public static let commandsList: CommandID = "commands.list"
 }
@@ -325,6 +329,14 @@ extension CommandCatalog {
               arguments: [.init("id", summary: "The download id from downloads.list.")], symbol: "xmark.circle"),
         .init(.downloadsClear, title: "Clear Downloads", summary: "Removes finished, failed and cancelled downloads from the list. Files stay.",
               keywords: ["downloads", "remove", "empty"], symbol: "trash"),
+        // Site security
+        .init(.siteInfo, title: "Site Information", summary: "Whether the connection to a tab's site is secure, who its certificate was issued to, and how many cookies it keeps. Shows the site popover too. Default: the current tab.",
+              keywords: ["lock", "padlock", "security", "secure", "https", "certificate", "cookies", "connection", "not secure"],
+              arguments: [.init("id", required: false, summary: "The tab id. Default: the current tab.")], symbol: "lock"),
+        .init(.siteCertificate, title: "Show Certificate", summary: "Shows the current site's certificate in the system certificate viewer.",
+              keywords: ["certificate", "ssl", "tls", "lock", "padlock", "issuer"], symbol: "checkmark.seal", availableToAgents: false),
+        .init(.siteClearData, title: "Clear Site Data", summary: "Deletes the current site's cookies and stored data in this profile, then reloads it. Signs you out of the site.",
+              keywords: ["cookies", "delete", "storage", "sign out", "reset", "forget"], symbol: "trash", availableToAgents: false),
         // Help
         .init(.commandsList,
  title: "List Commands", summary: "Lists every command with its arguments.", symbol: "command",

@@ -210,6 +210,13 @@ extension BrowserModel {
         // Downloads
         case .downloadsShow, .downloadsList, .downloadsStart, .downloadsOpen, .downloadsReveal, .downloadsCancel, .downloadsClear:
             return try await runDownloads(invocation)
+        // Site security
+        case .siteInfo:
+            return try await showSiteInfo(for: try invocation.string("id").map(tabID) ?? requireSelected())
+        case .siteCertificate:
+            try showCertificate()
+        case .siteClearData:
+            return CommandResult(try await clearSiteData())
         // Help
         case .commandsList:
             return try .json(commands.descriptors.map(CommandInfo.init))

@@ -217,4 +217,7 @@ background too.
 | `downloads.reveal` | `id` | Shows a download in Finder |
 | `downloads.cancel` | `id` | Stops a download in progress |
 | `downloads.clear` | | Removes ended downloads from the list; files stay |
+| `site.info` | `id?` | Connection security, certificate and cookie count of a tab's site; shows the site popover |
+| `site.certificate` | | Shows the current site's certificate in the system viewer |
+| `site.clearData` | | Deletes the current site's cookies and data in this profile, then reloads |
 | `commands.list` | | Every command with its argument schema (agents) |

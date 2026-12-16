@@ -12,6 +12,17 @@ public struct PageState: Equatable, Sendable {
     public var canGoForward = false
     /// The page's own icon, once it finished loading.
     public var iconURL: URL?
+    /// Everything on the page came over HTTPS.
+    public var hasOnlySecureContent = false
+    /// The last load was refused because of the site's certificate.
+    public var certificateProblem: CertificateProblem?
+    /// The address that was refused, when `certificateProblem` is set.
+    public var certificateProblemURL: URL?
+
+    /// How safe the connection is, for the lock in the address pill.
+    public var security: ConnectionSecurity {
+        ConnectionSecurity.evaluate(url: certificateProblemURL ?? url, hasOnlySecureContent: hasOnlySecureContent, certificateProblem: certificateProblem)
+    }
     /// Set while Koru shows its own error page instead of the page: `PageFailure.identifier`.
     public var failure: String?
 }
@@ -41,6 +52,10 @@ public final class PageController: NSObject {
 
     private var observations: [NSKeyValueObservation] = []
     private var iconURL: URL?
+    /// Set by the security extension when a load is refused for its certificate.
+    var certificateFailure: (problem: CertificateProblem, url: URL?, trust: SecTrust?)? {
+        didSet { refreshState() }
+    }
     /// What the error page on screen stands for, so Reload tries the real address again.
     private var failure: (kind: PageFailure, url: URL?)?
     private var errorNavigation: WKNavigation?
@@ -60,6 +75,7 @@ public final class PageController: NSObject {
     }
 
     public func load(_ url: URL) {
+        certificateFailure = nil
         if url.isFileURL {
             webView.loadFileURL(url, allowingReadAccessTo: url.deletingLastPathComponent())
         } else {
@@ -109,6 +125,7 @@ public final class PageController: NSObject {
 
     /// A load failed. Before anything showed, Koru shows why; a page already on screen stays as it is.
     private func handleLoadFailure(_ error: any Error, afterCommit: Bool) {
+        if !afterCommit { noteCertificateFailure(error) }
         let error = error as NSError
         guard !afterCommit else { return }
         guard let kind = PageFailure(domain: error.domain, code: error.code) else { return }
@@ -348,6 +365,7 @@ public final class PageController: NSObject {
             webView.observe(\.estimatedProgress) { _, _ in MainActor.assumeIsolated(refresh) },
             webView.observe(\.canGoBack) { _, _ in MainActor.assumeIsolated(refresh) },
             webView.observe(\.canGoForward) { _, _ in MainActor.assumeIsolated(refresh) },
+            webView.observe(\.hasOnlySecureContent) { _, _ in MainActor.assumeIsolated(refresh) },
         ]
     }
 
@@ -360,6 +378,9 @@ public final class PageController: NSObject {
             canGoBack: webView.canGoBack,
             canGoForward: webView.canGoForward,
             iconURL: iconURL,
+            hasOnlySecureContent: webView.hasOnlySecureContent,
+            certificateProblem: certificateFailure?.problem,
+            certificateProblemURL: certificateFailure?.url,
             failure: failure?.kind.identifier
         )
         guard next != state else { return }
@@ -409,6 +430,10 @@ private let webSchemes: Set<String> = ["http", "https", "file", "about", "blob",
 
 extension PageController: WKNavigationDelegate {
     public func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction) async -> WKNavigationActionPolicy {
+        // A new page clears the warning, but not a page shown in place of the refused one.
+        if navigationAction.targetFrame?.isMainFrame == true, navigationAction.request.url != certificateFailure?.url {
+            certificateFailure = nil
+        }
         if navigationAction.navigationType == .linkActivated,
            navigationAction.targetFrame?.isMainFrame ?? true,
            let url = navigationAction.request.url, opensLinkElsewhere?(url) == true {
