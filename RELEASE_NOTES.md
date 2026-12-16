@@ -7,6 +7,8 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 30
+
 ## 29
 
 - Improved: The sidebar uses Liquid Glass too: address, favorites, profiles and What's New.

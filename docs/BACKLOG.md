@@ -143,9 +143,9 @@ together.
 
 ## Done
 
+- Drag to reorder tabs, favorites and profiles, with trackpad feedback; favorites own their tab (`tabs.move`, `favorites.move`, `profiles.move`).
 - Site permissions: native prompts, remembered per site and profile, Settings › Websites,
   `permissions.list`, `permissions.set`, `permissions.reset`; web notifications while the tab is open.
-
 - Liquid Glass: built with the macOS 26 SDK, glass command bar, Settings back and forward.
 - Design guide ([DESIGN.md](DESIGN.md)) and how Arc, Dia, Zen and Safari do it ([research/BROWSERS.md](research/BROWSERS.md)).
 - Window without a title bar: window buttons in the sidebar's top row on either side, New Tab
