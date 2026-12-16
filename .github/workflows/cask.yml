@@ -24,7 +24,8 @@ jobs:
       - name: Install with no warnings
         run: |
           brew install --cask saissaken/koru/koru 2>&1 | tee install.log
-          if grep -qi -E "warning|deprecated" install.log; then
+          # :latest casks have no checksum by design; any other warning fails.
+          if grep -i -E "warning|deprecated" install.log | grep -v "No checksum defined"; then
             echo "::error::Homebrew printed warnings for the cask"
             exit 1
           fi
