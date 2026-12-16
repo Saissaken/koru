@@ -156,6 +156,15 @@ together.
 24. **Folders inside folders.** Nest folders at any depth in the sidebar, by dragging
     (`folders.moveToFolder`).
 
+- **Quiet polish** (accepted one by one; [FEATURES.md](FEATURES.md) when each ships):
+  - Undo instead of "Are you sure?": closing several tabs, Clean Up, clearing downloads or
+    deleting a folder happens at once, with an Undo toast for 5 seconds.
+  - A background tab's `alert()` or `confirm()` waits until you go back to it, with a dot on the tab.
+  - Closing a tab with unsent text: Undo brings it back with the text, if WebKit allows it reliably.
+  - Media keys and Now Playing control the tab that played last, not the front one.
+  - Press and hold (or right-click) Back or Forward to list that tab's history.
+  - Hovering a link shows its address at the bottom of the page, after a short delay, without flicker.
+
 - **Brand, the rest:** website and Homebrew page with the icon and "Unfold the web.", onboarding
   in the brand colours, a dark-appearance tweak to the icon once it's checked on a real Mac.
 
