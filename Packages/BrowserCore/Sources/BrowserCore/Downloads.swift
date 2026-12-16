@@ -38,6 +38,10 @@ public struct Download: Identifiable, Hashable, Codable, Sendable {
 
     public var isActive: Bool { state == .downloading }
 
+    /// A failed or cancelled download can start again: from where it stopped when WebKit kept resume data,
+    /// otherwise from its address.
+    public var canResume: Bool { state == .failed || state == .cancelled }
+
     /// From 0 to 1, or nil when the size isn't known.
     public var fraction: Double? {
         guard let totalBytes, totalBytes > 0 else { return state == .finished ? 1 : nil }
@@ -133,6 +137,21 @@ public struct DownloadList: Hashable, Codable, Sendable {
         }
     }
 
+    /// Starts a failed or cancelled download again. `keepingBytes` when WebKit resumes where it stopped;
+    /// otherwise it starts over and gets its file name again.
+    public mutating func restart(_ id: Download.ID, keepingBytes: Bool) {
+        update(id) { item in
+            guard item.canResume else { return }
+            item.state = .downloading
+            item.error = nil
+            item.finishedAt = nil
+            if !keepingBytes {
+                item.receivedBytes = 0
+                item.totalBytes = nil
+            }
+        }
+    }
+
     /// Removes the downloads that ended from the list. Files stay where they are.
     /// Returns what it removed, so `restore(_:)` can put it back for Undo.
     @discardableResult
@@ -157,6 +176,42 @@ public struct DownloadList: Hashable, Codable, Sendable {
         var copy = self
         for item in items where item.isActive { copy.fail(item.id, reason: "Interrupted") }
         return copy
+    }
+}
+
+/// Where downloads are saved when it isn't the Downloads folder (Settings › General, `settings.downloadFolder`).
+public struct DownloadLocation: Codable, Sendable, Equatable {
+    /// The folder's absolute path.
+    public var path: String
+    /// A security-scoped bookmark, made when the folder is chosen in a panel, so the sandboxed app keeps
+    /// access to it across launches. Nil for a path given by command: that works only where Koru may write anyway.
+    public var bookmark: Data?
+
+    public init(path: String, bookmark: Data? = nil) {
+        self.path = path
+        self.bookmark = bookmark
+    }
+
+    /// The folder's name, for Settings.
+    public var name: String { (path as NSString).lastPathComponent }
+
+    /// An absolute, clean folder path from what was typed: `~` is the home folder, `file://` addresses work,
+    /// `.` and `..` are resolved. Nil for an empty or relative path.
+    public static func folderPath(from raw: String, home: String) -> String? {
+        var text = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        if text.lowercased().hasPrefix("file:") {
+            guard let url = URL(string: text), url.isFileURL else { return nil }
+            text = url.path
+        }
+        if text == "~" {
+            text = home
+        } else if text.hasPrefix("~/") {
+            text = (home as NSString).appendingPathComponent(String(text.dropFirst(2)))
+        }
+        guard text.hasPrefix("/") else { return nil }
+        var clean = URL(fileURLWithPath: text).standardized.path
+        while clean.count > 1, clean.hasSuffix("/") { clean.removeLast() }
+        return clean.isEmpty ? nil : clean
     }
 }
 

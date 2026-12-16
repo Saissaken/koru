@@ -135,7 +135,19 @@ import Testing
         let output = FilterListConverter.convert(lines.joined(separator: "\n"))
         #expect(output.blocking.isEmpty)
         #expect(output.skipped == lines.count)
-        #expect(rules("##div:not(.a) > a[href^=\"http://ads\"]").count == 1)
+        #expect(rules("example.com##div:not(.a) > a[href^=\"http://ads\"]").count == 1)
+    }
+
+    @Test func genericHidingKeepsOnlySelectorsKeyedByClassOrID() {
+        let keyed = [".ad", "#banner", "div.ad", ".top > .ad-slot", "aside .sponsor", ".a, #b", "div[data-x] .ad", ".ad:not([hidden])"]
+        let unkeyed = ["a[href*=\"ads.\"]", "[id^=\"div-gpt\"]", "div > span", ".ad > a", "div:not(.a)", ".a, div", "#x a[href]"]
+        for selector in keyed { #expect(FilterListConverter.isKeyedSelector(selector), "\(selector)") }
+        for selector in unkeyed { #expect(!FilterListConverter.isKeyedSelector(selector), "\(selector)") }
+
+        let output = FilterListConverter.convert("##.ad\n##a[href*=\"ads.\"]\nexample.com##a[href*=\"ads.\"]\n~example.com##[id^=\"gpt\"]")
+        #expect(output.skipped == 0)
+        #expect(output.blocking.map(\.action.selector) == [".ad", "a[href*=\"ads.\"]"])
+        #expect(output.blocking.last?.trigger.ifDomain == ["*example.com"])
     }
 
     @Test func outputIsDeterministic() {

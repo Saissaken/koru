@@ -2,7 +2,7 @@
 
 <img src="brand/icon-preview.svg" width="128" alt="Koru app icon"> <img src="brand/icon-preview-dark.svg" width="128" alt="Koru app icon, dark">
 
-**Unfold the web.**
+**A quiet browser for Mac.**
 
 ## The name
 

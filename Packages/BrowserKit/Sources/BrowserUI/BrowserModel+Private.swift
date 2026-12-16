@@ -19,6 +19,7 @@ extension BrowserModel {
             let enabled = enabledFeatures
             Task { await session.install(enabled) }
             watchDownloads(of: session)
+            watchMedia(of: session)
             privateSession = session
         }
         openCommandBar(.newTab)

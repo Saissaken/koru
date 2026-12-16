@@ -1,4 +1,5 @@
 import BrowserCore
+import FeatureKit
 import SwiftUI
 
 /// The page's host in the sidebar. The lock shows the site's information; the rest opens the
@@ -21,6 +22,9 @@ struct AddressPill: View {
                         // From the start: the end of a host is the part a site can't choose.
                         .truncationMode(.head)
                     Spacer(minLength: 0)
+                    ForEach(Array(model.selectedPageBadges.enumerated()), id: \.offset) { _, badge in
+                        BadgeLabel(badge: badge)
+                    }
                 }
                 .padding(.leading, url == nil ? 10 : 2)
                 .padding(.trailing, 10)
@@ -38,5 +42,21 @@ struct AddressPill: View {
 
     private func display(_ url: URL?) -> String? {
         url.map(AddressDisplay.text(for:))
+    }
+}
+
+/// A feature's number by the address, like the requests the ad blocker blocked. Quiet: tertiary, small.
+private struct BadgeLabel: View {
+    let badge: PageBadge
+
+    var body: some View {
+        HStack(spacing: 2) {
+            Image(systemName: badge.symbol).font(.system(size: 10))
+            Text(badge.count, format: .number).font(.system(size: 11)).monospacedDigit()
+        }
+        .foregroundStyle(.tertiary)
+        .help(badge.help)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(badge.help)
     }
 }
