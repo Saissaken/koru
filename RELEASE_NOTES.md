@@ -7,6 +7,18 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 133
+_2026-12-16_
+
+- New: Responsive Design Mode (⌥⌘R) shows a page at iPhone and iPad sizes.
+- New: Develop › Disable Caches loads every page fresh until you quit.
+- New: Agents can read the network requests of their tabs (`page.network`).
+- Fixed: A download whose name ends in a very long extension no longer closes Koru.
+- Fixed: Downloads with long names are saved, and names like ". .profile" no longer become hidden files.
+- Fixed: Plain HTTP sites at addresses like 127.0.0.1.example.com now show the Not Secure warning.
+- Fixed: Typing "localhost:@example.com" searches for it instead of opening example.com.
+- Improved: The sidebar redraws faster with hundreds of tabs.
+
 ## 131
 _2026-12-16_
 
