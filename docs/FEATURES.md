@@ -21,6 +21,12 @@ changes never edit the same lines. Edit a section here only to change that featu
 - ⌘Q asks before quitting, with "Don't ask again" (Settings › General, `settings.confirmQuit`).
   Quitting from the Dock, at logout or for an update doesn't ask.
 - Two-finger swipe goes back and forward; Settings › General turns it off (`settings.swipeNavigation`).
+- Two fingers sideways on the sidebar switch to the next or previous profile, like Arc's spaces.
+  The favorites and tabs follow the fingers with the other profile sliding in beside them; letting
+  go past about a quarter of the width, or with a flick, switches, and less springs back. The
+  trackpad taps once when letting go would switch. At the first or last profile it stretches and
+  springs back. Vertical scrolling never switches. ⌥⌘→ and ⌥⌘← do the same
+  (`profiles.next`, `profiles.previous`). With Reduce Motion it switches without sliding.
 
 ## Settings
 
@@ -66,6 +72,11 @@ changes never edit the same lines. Edit a section here only to change that featu
 - No blank tab is created until you pick something.
 - It also finds pages you visited before (history), leaving out the ones already open.
 - Ranking: [COMMANDS.md › Command bar](COMMANDS.md#command-bar-t).
+- Close ⌘T by mistake (Esc or a click outside) and open it again within a minute: what you typed
+  is back, selected, so typing replaces it.
+- An address pasted from an email or a document opens even with quotes or angle brackets around
+  it, or wrapped over several lines. A search for "an exact phrase" keeps its quotes.
+- No autocorrect in the field.
 
 ## History
 
@@ -83,6 +94,11 @@ changes never edit the same lines. Edit a section here only to change that featu
 - ⌘W closes, ⌘⇧T reopens, ⌃Tab and ⌘1–⌘9 switch.
 - Each tab keeps its back and forward history across restarts, naps and ⌘⇧T, in the
   profile's `TabHistory.json` (WebKit's own saved state, at most 512 KB a tab).
+- Links opened from a page (⌘-click or a new window) go right below it, in the order you
+  opened them. Close one you went to straight away and you're back on the page that opened it;
+  after using another tab, closing picks the tab you used last.
+- ⌘⇧T puts the tab back where it was in the list. ⌘Z does it too (Edit › Undo Close Tab) when
+  nothing typed in the page is waiting to be undone, like Safari. Agents' closes aren't undoable.
 
 ## Split view
 
@@ -107,11 +123,17 @@ changes never edit the same lines. Edit a section here only to change that featu
   progress. From ⌘T: "Open Download", "Show Download in Finder", "Cancel Download", "Clear
   Downloads", and "Download This Page" (`downloads.start`).
 - The list (up to 50) is kept between launches. Downloads running when Koru quit show as
-  interrupted. Clearing the list never deletes files.
+  interrupted. Clearing the list never deletes files, and it doesn't ask: a toast says how many
+  were cleared, with Undo for 5 seconds. ⌘Z (Edit › Undo Clear Downloads) works after it fades,
+  and ⌘T "Undo" (`toast.undo`) while it shows. Undo puts them back in their places, below
+  downloads that started since.
 - Agents can start, list and cancel downloads (`downloads.start` uses the profile's sign-ins).
   Their downloads don't open the panel. Opening or revealing files is user-only.
 - Only the page itself can download: a hidden frame can't drop files on you. macOS quarantines
   downloaded files, so Gatekeeper checks apps before they first open.
+- Like Safari: Finder shows where a finished file came from (Get Info › Where from; the web
+  address without any user name or password; never for private browsing), the Dock's Downloads stack bounces, and the Koru
+  icon in the Dock shows a progress bar while files download.
 
 ## Favorites
 
@@ -120,6 +142,10 @@ changes never edit the same lines. Edit a section here only to change that featu
 - A favorite owns its tab, like a pinned tab: the tab lives in the tile and not in the tab list,
   so it never shows twice. Adding a favorite from a tab moves that tab into the tile; an open tab
   on the same site is taken over on the first click. Removing the favorite puts the tab back in the list.
+- Drag a tab up out of the list to make it a favorite: the favorites light up, the tab turns into a
+  tile under the pointer and a caret shows where it will land. With no favorites yet, the New Tab
+  row becomes the target. Pages already in favorites, new tabs without a page and a full grid
+  (12) aren't taken.
 
 ## Reordering
 
@@ -141,7 +167,8 @@ changes never edit the same lines. Edit a section here only to change that featu
   Settings › Profiles. A rule covers subdomains; the most specific one wins. Clicked links,
   typed addresses and links from other apps (Koru as default browser) open in a new tab of that
   profile and switch to it. Searches, popups such as sign-in windows and agents' tabs stay where
-  they are. Rules live in `SiteProfileRules.json`; deleting a profile drops its rules.
+  they are. A popup that closes itself, like a sign-in window when it's done, closes only
+  its tab and returns to the page that opened it. Rules live in `SiteProfileRules.json`; deleting a profile drops its rules.
 
 ## Import from Arc, Chrome and Safari
 
@@ -196,6 +223,10 @@ changes never edit the same lines. Edit a section here only to change that featu
   the app's folder and downloaded again when older than 4 days. Compiled rules are reused at launch.
 - ⌘T **Block or Allow Ads on This Site** (`adblock.toggleForSite`) turns blocking off for a site
   and its subdomains, for every profile, and reloads the page. `adblock.status` reports the state.
+- Hiding rules for every site are kept only when they name a class or an id (`##.ad`, `##div#banner`).
+  Others (`##a[href*="ads."]`, `##div > span`) would be tested against every element of every page on
+  each change, which made DOM-heavy pages about 30% slower; they still apply on the sites a list
+  names. Network blocking, which stops most ads, is unchanged.
 - Filters WebKit can't express (scriptlets, extended CSS, regex filters) are skipped. If WebKit
   refuses a rule, the part of the list holding it is dropped and the rest still blocks.
 
@@ -207,6 +238,8 @@ changes never edit the same lines. Edit a section here only to change that featu
   "reject" path when the banner has one and hides the banner when it doesn't. Also inside frames.
 - Runs in its own script world. Some consent tools can only be answered through their own page
   API; for those Autoconsent asks Koru to run one of its fixed snippets in the page.
+- Koru keeps the rules and gives each frame only the ones for its address, so a page never parses
+  the rules of every site.
 - ⌘T **Reject or Allow Cookie Banners on This Site** (`cookieBanners.toggleForSite`) leaves a site
   and its subdomains alone, for every profile, and reloads the page. `cookieBanners.status` lists
   what was rejected since launch.
@@ -219,6 +252,9 @@ changes never edit the same lines. Edit a section here only to change that featu
   Those tabs, and the popups they open, run at full speed while off screen; your own background
   tabs stay throttled by WebKit to save battery.
 - **Follow** shows what the agent does, live. **Stop** pauses it until you resume.
+- **Several agents at once.** Each connection gets its own tab, so Claude Code and Codex (or two
+  Claude Code windows) work side by side without stepping on each other. The line above the
+  profiles says "2 agents working"; **Follow** shows the one that acted last; **Stop** pauses all.
 - **Agent profile.** Settings › Agents › **Agents work in** (or ⌘T **New Profile for Agents**)
   gives agents a profile of their own: their tabs, cookies and sign-ins stay there, and yours
   stay out of reach. It keeps a ✦ in the profile switcher; **Follow** switches to it. Default:
@@ -234,12 +270,17 @@ changes never edit the same lines. Edit a section here only to change that featu
   you can share or stop sharing; no command returns cookie values. Only cookies are copied: local
   storage and IndexedDB aren't, so a few sites that keep their sign-in there won't carry over.
   The list lives in `SharedSignIns.json`; deleting a profile drops the sites shared from it.
-- Agents can find, click, type into and scroll page elements, and take screenshots, in their
+- Agents can find, click, type into and scroll page elements, press keys (Enter, Tab, arrows,
+  shortcuts like cmd+a), wait for something to show or go away, and take screenshots, in their
   background tabs, without taking focus or moving your view. They reach inside iframes, also
   from other sites (like cookie banners), and inside web components' open shadow roots.
 - Clicks and typing are real input where WebKit takes it, so sites that ignore made-up events
   respond. Koru checks each one landed, and falls back to events made in the page otherwise.
 - Agents never see what a password field holds.
+- Agents see a page as a short outline with refs to act on (`page.snapshot`) or its text
+  (`page.read`), a slice at a time, so a long page doesn't fill their context. Text a person
+  can't see, where instructions hidden for agents tend to be, is left out, and what the page
+  says comes marked as the website's, not yours.
 - Local only, one token per app, revocable. Details: [COMMANDS.md › MCP server](COMMANDS.md#mcp-server).
 - **ChatGPT** connects from ⌘T **Connect ChatGPT** through a Cloudflare quick tunnel you start
   in Terminal (`cloudflared`, no account). Koru copies the connector address, with a secret in
@@ -258,10 +299,17 @@ changes never edit the same lines. Edit a section here only to change that featu
   EdDSA signature.
 - A downloaded update installs when you quit. Koru never restarts on its own and shows no
   dialog: a quiet "Restart to Update" line appears above the profiles (⌘T "Restart to Update").
-- After an update, a small "What's New in Koru" card at the bottom of the sidebar shows the
-  new lines from `RELEASE_NOTES.md` until you close it, with a link to the release. The
-  sidebar is where Koru tells you things; nothing covers the page. ⌘T "What's New" shows it again.
-  The same lines are the body of each GitHub release.
+- The first time Koru opens after an update, confetti bursts from the bottom corners of the
+  window and falls away in a few seconds. Never on a first install or a relaunch of the same
+  build, never in the way of a click, and not at all with Reduce Motion on.
+- After an update, a "What's New" glass card at the bottom of the sidebar shows the new lines
+  from `RELEASE_NOTES.md` until you close it: the build and its date, then the lines grouped
+  under New, Improved and Fixed, each in full width. The sidebar is where Koru tells you
+  things; nothing covers the page. ⌘T "What's New" shows it again.
+- "All Release Notes" on the card, or ⌘T "Release Notes", opens every build's notes in a
+  glass panel, newest first, with a link to GitHub. Esc or a click outside closes it.
+  The same lines are the body of each GitHub release; each build's section carries the day it
+  shipped (`_2026-12-16_` under the heading).
 - One number per build, and it is the version: Koru 21, Koru 22… Nightly gets every build;
   Stable gets the builds we promote after testing them, the very same files.
 - Settings › Updates chooses **Stable** or **Nightly**.
@@ -278,6 +326,8 @@ changes never edit the same lines. Edit a section here only to change that featu
   shows no bar. Next and previous are for the find bar only.
 - ⌘P (File › Print…, `page.print`) opens the print panel as a sheet on the window. Its PDF menu
   saves paged PDFs. People only: agents can't open panels.
+- A page's own Print button (`window.print()`) opens the same panel. Pages that aren't on
+  screen can't open it.
 - File › Save as PDF… (`page.savePDF`) saves the whole page as one PDF, through a save panel that
   starts in Downloads, or straight to `path`. Agents may save too, but only inside the Downloads
   folder (a file name, or a path inside it; by default the page's title, never replacing a file):
@@ -323,7 +373,10 @@ changes never edit the same lines. Edit a section here only to change that featu
 - A page that isn't on screen, like an agent's background tab, is never asked: it's refused
   unless you allowed the site. Agents can list permissions but not change them.
 - Blocking the camera or microphone stops it at once on that site's open tabs.
-- Screen sharing still uses WebKit's own prompt.
+- Screen sharing (`getDisplayMedia`) shows macOS's own picker, where you choose a screen or a
+  window, or cancel. It isn't remembered, like in Safari. Tabs nobody sees (agents) can't share.
+- Sites that ask for a password before the page (HTTP sign-in: routers, NAS, intranets) get a
+  sheet with user name and password, kept until Koru quits. It warns when the connection isn't secure.
 
 ## Web notifications
 
@@ -333,6 +386,27 @@ changes never edit the same lines. Edit a section here only to change that featu
 - They work while the site's tab is open, even in the background. Push messages with the tab closed
   need service worker push, which WebKit doesn't offer to other apps. See [FEATURE_GAPS.md](FEATURE_GAPS.md).
 - The first site you allow makes macOS ask once whether Koru may show notifications.
+
+## Watched pages
+
+- Koru checks a page for you and sends a macOS notification when something you asked for happens:
+  ⌘T "Watch This Page for Changes", or type "watch" and a condition, like "watch price below 80",
+  "watch back in stock", "notify me when it says 'Tickets on sale'" (`watch.add`). Without a
+  condition, any change counts. Clicking the notification opens the page.
+- Clear conditions are read by rules, with no AI: a price that drops, rises, changes, or goes below
+  or above an amount (in $, €, £, ¥ and other currencies, either decimal style), back in stock, or
+  text that appears. Anything else, like "a new episode is out", is judged by Apple's on-device
+  model (macOS 26 with Apple Intelligence), only when the page changed; the page text is never sent
+  anywhere. Without the model, any change counts for those.
+- A watch with a condition stops once it's met; one without keeps telling you about changes.
+  `watch.list` says when each page was last checked; ⌘T "Stop Watching …" ends one; "Check Watched
+  Pages Now" (`watch.check`) doesn't wait.
+- Light on the battery: macOS schedules the checks (every 15 minutes at most, later on battery or
+  when the Mac is busy). Each page is checked every hour by default (`everyMinutes`, 15 to 1440),
+  loads once in a hidden, silent web view with the profile's sign-ins, gives up after 30 seconds and
+  is thrown away. Pages that fail are retried less often. Clocks and "5 minutes ago" lines don't
+  count as changes. Checks run only while Koru is open. At most 50 watches.
+- Agents can watch pages too (`watch.*`), in the agent profile. Private windows can't watch pages.
 
 ## Private browsing
 

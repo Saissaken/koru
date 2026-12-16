@@ -36,6 +36,15 @@ Firefox, without contacting any server, and rounds down so it never claims a ver
 isn't out. Only the user agent changes: the engine is still WebKit, so a site that tests
 features rather than names behaves the same. `userAgent.status` shows what the current site sees.
 
+Sign-in and bot-check pages stay Safari even when Koru presents as Chrome everywhere or on a
+parent domain: Google, Microsoft and Apple sign-in, and Cloudflare's checks
+(`UserAgentRules.signInHosts`). A Chrome user agent on WebKit doesn't match the rest of what
+the engine sends, and those pages answer with "This browser may not be secure" or an endless
+check. A rule for that exact host still wins.
+
+The full audit of what works and what doesn't, site by site and feature by feature, is in
+[audits/COMPAT_AUDIT.md](audits/COMPAT_AUDIT.md).
+
 Code: `BrowserCore/UserAgent.swift` (strings, versions, rules, tested on Linux),
 `WebEngine/WebEngine.swift` (current Safari, rules in use), `PageController` (applies the
 user agent per navigation; a fresh load restarts with the new one so the first request carries it).

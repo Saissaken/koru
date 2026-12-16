@@ -63,6 +63,14 @@ public struct ProfileList: Codable, Sendable, Equatable {
         agentProfileID = id.flatMap { profile($0) != nil ? $0 : nil }
     }
 
+    /// The profile `step` places from the active one (1 next, -1 previous), or nil past either end.
+    /// The sidebar swipe and ⌥⌘← / ⌥⌘→ stop at the ends, like Arc's spaces.
+    public func neighbor(_ step: Int) -> Profile? {
+        guard let index = profiles.firstIndex(where: { $0.id == activeID }) else { return nil }
+        let target = index + step
+        return step != 0 && profiles.indices.contains(target) ? profiles[target] : nil
+    }
+
     /// Finds a profile by id or by name, ignoring case.
     public func find(_ key: String) -> Profile? {
         profiles.first { $0.id.uuidString.caseInsensitiveCompare(key) == .orderedSame }

@@ -4,7 +4,8 @@ Koru has to feel instant. This file lists the flows people use most, the metric 
 budget it must meet, and how every pull request measures them. To make Koru faster, pick a
 metric here, change the code, run the benchmark again, and repeat.
 
-See also: [ARCHITECTURE.md](ARCHITECTURE.md), [ARCHITECTURE_REVIEW.md](ARCHITECTURE_REVIEW.md).
+See also: [ARCHITECTURE.md](ARCHITECTURE.md), [ARCHITECTURE_REVIEW.md](ARCHITECTURE_REVIEW.md), and
+[BENCHMARKS.md](BENCHMARKS.md) for Koru against other browsers.
 
 ## Flows and metrics
 
@@ -18,6 +19,7 @@ are slower and use Debug builds.
 | ⌘T opens the command bar | `app.commandBar.open`, `core.commandBar.open.500tabs` | app, core | 16 ms (1 frame) | The main way to do anything |
 | Typing in ⌘T | `app.commandBar.keystroke`, `core.commandBar.keystroke.500tabs.100commands` (per phrase of 25 keystrokes) | app, core | 4 ms a keystroke | Runs on every key; must fit inside a frame at 120 Hz |
 | ⌘T, type an address, Enter | `app.commandBar.openURL.toLoaded` | app | 150 ms on a local page | The full "open something" flow |
+| New tab with a page | `app.tab.new.toLoaded`, `.featuresOff`, `.without.<feature>`, `.sidebarHidden` | app | 150 ms local | The variants are diagnostics: the gap to the first says what all features, each feature and the sidebar add to every new tab |
 | Load a page | `app.page.load`, `app.page.load.first` | app | 100 ms local; first one 300 ms | Browser overhead on top of the network |
 | Switch tab | `app.tab.switch`, `core.tabs.switch.500tabs` | app, core | 16 ms | Done hundreds of times a day |
 | Switch profile | `app.profile.switch` | app | 50 ms | ⌃1-9 must feel like switching tabs |
@@ -26,7 +28,9 @@ are slower and use Debug builds.
 | Memory | `app.memory.launch`, `app.memory.10tabs`, `app.memory.20tabs`, `app.memory.20tabs.hibernated` | app | 120 MB at launch, +5 MB a tab | Many open tabs is the normal case |
 | Session save and restore | `core.session.save.500tabs`, `core.session.load.500tabs` | core | 5 ms | Saved after every change, read at launch |
 | Tab bookkeeping | `core.tabs.openClose.500`, `core.addressInput.resolve.1000` | core | 5 ms | Scales with open tabs |
+| Cookie banner rules for a frame | `core.cookieBanners.rules.mainFrame.15`, `core.cookieBanners.rules.frame.15`, `core.cookieBanners.rules.load` | core | 1 ms a frame (off the main thread); load 100 ms once | Every frame of every page asks for its rules before Autoconsent starts |
 | Ad blocker lists | `core.adblock.convert.20k`, `core.adblock.encode.20k` | core | 250 ms, 100 ms (off the main thread) | Runs after each filter list update |
+| Work inside pages | `app.page.dom`, `app.page.script`, `app.page.frames20.toLoaded`, each also `.featuresOff` and `.without.<feature>` | app | Same with features on as off | Speedometer and JetStream run inside pages; on the same WebKit as Safari any gap is Koru's |
 | Commands, MCP | `core.commands.validate.10000`, `core.commands.entries.100`, `core.mcp.toolsList.100` | core | 1 ms | Every ⌘T line, agent call and CLI call |
 
 Memory is the app process's physical footprint, the number Activity Monitor shows, read after a
@@ -66,9 +70,10 @@ Both write the same JSON report (`PerformanceReport` in `BrowserCore/Performance
 ## How CI checks it
 
 - **Core benchmarks (Linux)** run on every push and pull request.
-- **App benchmarks (macOS)** run in the "Build app (macOS)" job, after the smoke test, when Mac
-  code changes. On PRs they only warn, because shared runners vary 2-3×; the weekly scheduled run
-  fails on a regression. The tight gates are the core benchmarks on Linux.
+- **App benchmarks (macOS)** run in the "Build app (macOS)" job, after the smoke test, on main
+  every day (pull requests skip them to keep macOS runners free for nightlies; dispatch CI with
+  `inputs[full]=true` to run them on a branch, where they only warn because shared runners vary
+  2-3×). The daily scheduled run fails on a regression. The tight gates are the core benchmarks on Linux.
 - Each run also times a fixed workload (`*.calibration`). When the machine is slower than the one
   that made the baseline, timing baselines are scaled up by that factor (at most 3×); they're
   never scaled down.
@@ -106,8 +111,16 @@ keystroke with 30 tabs, tab switch 17 ms, ⌘T open 19 ms, profile switch 36 ms,
 wake a tab 460 ms, 47 MB a second after launch. Runners differ by up to 2× (`app.calibration` 28 to 52 ms).
 
 - **New tab with a page** went from about 310 to 770 ms on CI as main gained per-page features
-  (cookie banners, site rules). Baseline raised to 620 ms on 2026-12-16 so other PRs can merge;
-  the fix is in the backlog.
+  (cookie banners, agent page tools) and a heavier sidebar. Part of it: a new tab's web view was
+  created only when the window next laid out the tab, so every UI update delayed the load. It's
+  created at once now. First diagnostic run (2026-12-16): 645 ms, 323 ms with features off, 624 ms
+  with the sidebar hidden, so features cost about half of every new tab; `.without.<feature>` names
+  which. The second run named it: without cookie banners 288 ms, with every feature off 279 ms.
+  Autoconsent's 860 KB script carried 727 KB of rules for every site, parsed and filtered in every
+  frame. Now the script is 134 KB and each frame asks Koru for its own rules (`CookieBannerRules`,
+  filtered in Swift off the main thread): the generic ones plus its site's for a main frame, the
+  handful that run in frames for the rest. Autoconsent also slowed DOM work inside pages
+  (`app.page.dom` 175 ms, 148 ms without cookie banners); compare the two after this change.
 - **Typing in ⌘T** cost about 9 ms a keystroke with 500 tabs, because every keystroke re-folded
   (case and diacritics) every tab's title, host and address and every command title. Since
   2026-12-16 the bar folds that text once, on the first typed key after it opens

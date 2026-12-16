@@ -35,6 +35,7 @@ export default defineConfig({
         { label: 'Project', items: [
           { label: 'Release notes', slug: 'docs/changelog' },
           { label: 'Benchmarks', slug: 'docs/benchmarks' },
+          { label: 'Koru vs other browsers', slug: 'docs/browser-benchmarks' },
           { label: 'Privacy and security', slug: 'docs/security' },
           { label: 'Roadmap', slug: 'docs/roadmap' },
         ] },

@@ -20,6 +20,7 @@ extension BrowserModel {
 
     func downloadsDidChange(_ list: DownloadList) {
         downloads = list
+        DockProgress.shared.show(list.combinedProgress)
         let kept = DownloadList(items: list.items.filter { !privateDownloads.contains($0.id) })
         // Progress changes many times a second; the file only needs to know names and states.
         let key = kept.items.map { "\($0.id) \($0.state.rawValue) \($0.fileName)" }
@@ -69,7 +70,16 @@ extension BrowserModel {
             guard item.isActive else { throw CommandError.unavailable("\(item.fileName) isn't downloading.") }
             downloadManager.cancel(item.id)
         case .downloadsClear:
-            downloadManager.clearEnded()
+            // No "Are you sure?": it happens at once, and the toast's Undo puts the list back.
+            let cleared = downloadManager.clearEnded()
+            if showPanel, !cleared.isEmpty {
+                let count = cleared.entries.count
+                showUndoToast(count == 1 ? String(localized: "Download Cleared") : String(localized: "\(count) Downloads Cleared"),
+                              symbol: "trash", actionName: String(localized: "Clear Downloads")) { [weak self] in
+                    self?.downloadManager.restore(cleared)
+                    self?.isShowingDownloads = true
+                }
+            }
         default:
             throw CommandError.unknownCommand(invocation.id)
         }

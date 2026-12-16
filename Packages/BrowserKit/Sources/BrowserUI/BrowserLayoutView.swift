@@ -33,18 +33,30 @@ final class BrowserLayoutView: NSView {
     /// ⌘F: the system find bar for the focused page.
     let findBar = FindBar()
     private var clickMonitor: Any?
+    /// Two fingers sideways over the sidebar switch profiles.
+    private let profileSwipe: ProfileSwipe
+    private var scrollMonitor: Any?
+    /// The scroll gesture in progress started over the sidebar.
+    private var scrollingSidebar = false
     private let downloadsPanel: NSHostingView<DownloadsPanel>
+    private let releaseNotesPanel: NSHostingView<ReleaseNotesOverlay>
+    /// Over everything, never taking a click.
+    private let confetti = ConfettiView()
+    private var shownCelebrations = 0
     /// A short confirmation over the page, like "Copied". Never takes clicks.
-    private let toast: PassThroughHostingView<ToastView>
+    private let toast: ToastHostingView
     private var layoutConstraints: [NSLayoutConstraint] = []
 
     init(model: BrowserModel, chrome: WindowChrome) {
         self.model = model
         self.chrome = chrome
-        sidebar = NSHostingView(rootView: SidebarView(model: model, chrome: chrome))
+        let swipe = ProfileSwipe()
+        profileSwipe = swipe
+        sidebar = NSHostingView(rootView: SidebarView(model: model, chrome: chrome, swipe: swipe))
         commandBar = NSHostingView(rootView: CommandBarOverlay(model: model))
         downloadsPanel = NSHostingView(rootView: DownloadsPanel(model: model))
-        toast = PassThroughHostingView(rootView: ToastView(model: model))
+        releaseNotesPanel = NSHostingView(rootView: ReleaseNotesOverlay(model: model))
+        toast = ToastHostingView(rootView: ToastView(model: model))
         super.init(frame: .zero)
 
         background.material = .sidebar
@@ -57,6 +69,8 @@ final class BrowserLayoutView: NSView {
         // The sidebar starts at the very top, its first row beside the window buttons, not below a title bar.
         sidebar.safeAreaRegions = []
         commandBar.sizingOptions = []
+        releaseNotesPanel.sizingOptions = []
+        releaseNotesPanel.isHidden = true
         peekBackground.material = .sidebar
         peekBackground.blendingMode = .withinWindow
         peekBackground.state = .followsWindowActiveState
@@ -68,7 +82,7 @@ final class BrowserLayoutView: NSView {
         peekBackground.alphaValue = 0
 
         // The sidebar is above the page so it can float over it when it peeks.
-        for view in [background, card, peekBackground, sidebar, downloadsPanel, toast, commandBar] as [NSView] {
+        for view in [background, card, peekBackground, sidebar, downloadsPanel, toast, releaseNotesPanel, commandBar, confetti] as [NSView] {
             view.translatesAutoresizingMaskIntoConstraints = false
             addSubview(view)
         }
@@ -90,6 +104,14 @@ final class BrowserLayoutView: NSView {
             commandBar.trailingAnchor.constraint(equalTo: trailingAnchor),
             commandBar.topAnchor.constraint(equalTo: topAnchor),
             commandBar.bottomAnchor.constraint(equalTo: bottomAnchor),
+            releaseNotesPanel.leadingAnchor.constraint(equalTo: leadingAnchor),
+            releaseNotesPanel.trailingAnchor.constraint(equalTo: trailingAnchor),
+            releaseNotesPanel.topAnchor.constraint(equalTo: topAnchor),
+            releaseNotesPanel.bottomAnchor.constraint(equalTo: bottomAnchor),
+            confetti.leadingAnchor.constraint(equalTo: leadingAnchor),
+            confetti.trailingAnchor.constraint(equalTo: trailingAnchor),
+            confetti.topAnchor.constraint(equalTo: topAnchor),
+            confetti.bottomAnchor.constraint(equalTo: bottomAnchor),
             // Downloads in the top corner, where Safari puts them.
             downloadsPanel.trailingAnchor.constraint(equalTo: card.trailingAnchor, constant: -14),
             downloadsPanel.topAnchor.constraint(equalTo: card.topAnchor, constant: 14),
@@ -110,6 +132,8 @@ final class BrowserLayoutView: NSView {
             applySwipe(model.settings.swipesBetweenPages)
             showCommandBar(model.commandBar != nil)
             downloadsPanel.isHidden = !model.isShowingDownloads
+            showReleaseNotes(model.isReleaseNotesShown)
+            celebrate(model.celebrations)
         } onChange: {
             Task { @MainActor [weak self] in self?.track() }
         }
@@ -198,10 +222,16 @@ final class BrowserLayoutView: NSView {
         super.viewWillMove(toWindow: newWindow)
         if let clickMonitor { NSEvent.removeMonitor(clickMonitor) }
         clickMonitor = nil
+        if let scrollMonitor { NSEvent.removeMonitor(scrollMonitor) }
+        scrollMonitor = nil
         guard newWindow != nil else { return }
         clickMonitor = NSEvent.addLocalMonitorForEvents(matching: .leftMouseDown) { [weak self] event in
             MainActor.assumeIsolated { self?.selectCard(under: event) }
             return event
+        }
+        scrollMonitor = NSEvent.addLocalMonitorForEvents(matching: .scrollWheel) { [weak self] event in
+            let swallowed = MainActor.assumeIsolated { self?.swipeSidebar(event) ?? false }
+            return swallowed ? nil : event
         }
         if let moveMonitor { NSEvent.removeMonitor(moveMonitor) }
         newWindow?.acceptsMouseMovedEvents = true
@@ -209,6 +239,17 @@ final class BrowserLayoutView: NSView {
             MainActor.assumeIsolated { self?.peekIfAtEdge(event) }
             return event
         }
+    }
+
+    /// Sends trackpad scrolls that start over the sidebar to the profile swipe. The whole gesture,
+    /// momentum included, goes there, even if the pointer drifts onto the page.
+    private func swipeSidebar(_ event: NSEvent) -> Bool {
+        guard event.window === window else { return false }
+        if event.phase == .began {
+            let point = sidebar.convert(event.locationInWindow, from: nil)
+            scrollingSidebar = !sidebar.isHidden && sidebar.bounds.contains(point) && model.commandBar == nil
+        }
+        return scrollingSidebar && profileSwipe.handle(event, model: model)
     }
 
     /// With the sidebar hidden, pushing the pointer to its edge shows it over the page, like Arc.
@@ -235,6 +276,23 @@ final class BrowserLayoutView: NSView {
               let index = card.card(at: event.locationInWindow), index != card.focusedCard,
               let id = shownTabs[index] else { return }
         model.select(id)
+    }
+
+    private func showReleaseNotes(_ open: Bool) {
+        guard releaseNotesPanel.isHidden == open else { return }
+        releaseNotesPanel.isHidden = !open
+        if open {
+            // So Esc reaches the panel's close button, not the page.
+            window?.makeFirstResponder(releaseNotesPanel)
+        } else if let webView = focusedWebView {
+            window?.makeFirstResponder(webView)
+        }
+    }
+
+    private func celebrate(_ count: Int) {
+        guard count > shownCelebrations else { return }
+        shownCelebrations = count
+        confetti.burst()
     }
 
     /// Hidden when closed so it never takes clicks meant for the page.

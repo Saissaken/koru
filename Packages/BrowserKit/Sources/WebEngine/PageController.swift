@@ -48,6 +48,8 @@ public final class PageController: NSObject {
     private var pendingUpgrade: (original: URL, secure: URL)?
     /// The page started a download (a link with `download`, an attachment, a file it can't show).
     public var onDownload: ((WKDownload) -> Void)?
+    /// The page closed itself (`window.close()` in a popup). The owner closes its tab.
+    public var onClose: (() -> Void)?
     /// Asked before a clicked link opens. Returning true means the browser opened it somewhere
     /// else, like another profile, and this page cancels it.
     public var opensLinkElsewhere: ((URL) -> Bool)?
@@ -266,18 +268,12 @@ public final class PageController: NSObject {
         }
     }
 
-    /// The page's visible text, for agents, then that of each visible frame. Runs in its own
-    /// script world, so the page can't intercept it.
-    public func visibleText(limit: Int = 200_000) async -> String {
-        let main = await withCheckedContinuation { (continuation: CheckedContinuation<String, Never>) in
-            webView.evaluateJavaScript("document.body ? document.body.innerText : ''", in: nil, in: .defaultClient) { result in
-                let text = (try? result.get()) as? String ?? ""
-                continuation.resume(returning: String(text.prefix(limit)))
-            }
-        }
-        guard !agentFrames.isEmpty, main.count < limit else { return main }
-        let answers = await everyFrame(PageAction.readInput)
-        return String(PageFrames.text(main: main, answers: answers).prefix(limit))
+    /// What agents read of the page and its visible frames: the text (`page.read`) or an outline
+    /// with refs (`page.snapshot`), without what a person can't see. Runs in the agents' script
+    /// world, so the page can't intercept it.
+    public func agentContent(_ kind: PageReadKind) async -> String {
+        let answers = await everyFrame(kind.input())
+        return String(PageFrames.content(kind, answers: answers).prefix(PageReadRange.collectLimit))
     }
 
     // MARK: Agents
@@ -585,6 +581,10 @@ extension PageController: WKNavigationDelegate {
         return navigationResponse.isForMainFrame && onDownload != nil ? .download : .cancel
     }
 
+    public func webView(_ webView: WKWebView, respondTo challenge: URLAuthenticationChallenge) async -> (URLSession.AuthChallengeDisposition, URLCredential?) {
+        await answer(challenge)
+    }
+
     public func webView(_ webView: WKWebView, navigationAction: WKNavigationAction, didBecome download: WKDownload) {
         onDownload?(download)
     }
@@ -658,8 +658,10 @@ extension PageController: WKUIDelegate {
         return page.webView
     }
 
+    /// The page closed itself with `window.close()`, which WebKit allows only for windows a script
+    /// opened, like a sign-in popup when it's done. Only its tab closes, never the window.
     public func webViewDidClose(_ webView: WKWebView) {
-        webView.window?.performClose(nil)
+        onClose?()
     }
 
     public func webView(_ webView: WKWebView, runJavaScriptAlertPanelWithMessage message: String, initiatedByFrame frame: WKFrameInfo) async {
