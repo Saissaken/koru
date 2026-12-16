@@ -12,15 +12,18 @@ import Testing
 
     @Test func addSkipsDuplicatesAndRespectsLimit() {
         var library = ProfileLibrary()
-        #expect(library.addFavorite(url: URL(string: "https://a.com")!, title: "A"))
-        #expect(!library.addFavorite(url: URL(string: "https://www.a.com/x")!, title: "A again"))
+        let first = library.addFavorite(url: URL(string: "https://a.com")!, title: "A")
+        let duplicate = library.addFavorite(url: URL(string: "https://www.a.com/x")!, title: "A again")
+        #expect(first)
+        #expect(!duplicate)
         for i in 0..<20 { library.addFavorite(url: URL(string: "https://site\(i).com")!, title: "\(i)") }
         #expect(library.favorites.count == ProfileLibrary.maxFavorites)
     }
 
     @Test func rejectsAddressesWithoutHost() {
         var library = ProfileLibrary()
-        #expect(!library.addFavorite(url: URL(string: "about:blank")!, title: ""))
+        let added = library.addFavorite(url: URL(string: "about:blank")!, title: "")
+        #expect(!added)
     }
 
     @Test func removeAndMove() {
