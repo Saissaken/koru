@@ -93,12 +93,15 @@ public struct ProfileBackup: Codable, Sendable, Equatable {
     public var exportedAt: Date
     public var profile: Profile
     public var tabs: TabList
+    /// Favorites. Optional so older backups still import.
+    public var library: ProfileLibrary?
 
-    public init(profile: Profile, tabs: TabList, exportedAt: Date = Date()) {
+    public init(profile: Profile, tabs: TabList, library: ProfileLibrary? = nil, exportedAt: Date = Date()) {
         format = Self.currentFormat
         self.exportedAt = exportedAt
         self.profile = profile
         self.tabs = tabs
+        self.library = library
     }
 
     public enum ImportError: Error, Equatable {
@@ -119,8 +122,8 @@ public struct ProfileBackup: Codable, Sendable, Equatable {
         return try encoder.encode(self)
     }
 
-    /// The profile and tabs to add on import: fresh ids, so importing twice never clashes.
-    public func importable(existingNames: Set<String>) -> (Profile, TabList) {
+    /// The profile, tabs and favorites to add on import: fresh ids, so importing twice never clashes.
+    public func importable(existingNames: Set<String>) -> (Profile, TabList, ProfileLibrary) {
         var name = profile.name
         if existingNames.contains(name) {
             var n = 2
@@ -135,6 +138,7 @@ public struct ProfileBackup: Codable, Sendable, Equatable {
         if let selected = tabs.selectedID.flatMap(tabs.index(of:)), list.tabs.indices.contains(selected) {
             list.select(list.tabs[selected].id, at: tabs.tabs[selected].lastActiveAt)
         }
-        return (newProfile, list)
+        let favorites = (library?.favorites ?? []).map { Favorite(url: $0.url, title: $0.title) }
+        return (newProfile, list, ProfileLibrary(favorites: favorites))
     }
 }

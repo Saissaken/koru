@@ -29,6 +29,19 @@ struct SettingsView: View {
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
+            Section {
+                Picker("Put unused tabs to sleep", selection: $model.settings.hibernateAfterMinutes) {
+                    ForEach(Hibernation.choices, id: \.self) { minutes in
+                        Text(minutes == 0 ? String(localized: "Never") : String(localized: "After \(minutes) minutes")).tag(minutes)
+                    }
+                }
+            } header: {
+                Text("Performance")
+            } footer: {
+                Text("A sleeping tab frees its memory and reloads when you open it. Tabs playing sound or using the camera stay awake.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
             Section("Search") {
                 Picker("Search engine", selection: $model.settings.searchEngine) {
                     ForEach(SearchEngine.builtIn) { engine in

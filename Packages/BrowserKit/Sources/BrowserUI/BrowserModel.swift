@@ -21,6 +21,7 @@ public final class BrowserModel {
     @ObservationIgnored private let directory: URL
     @ObservationIgnored private let profilesStore: JSONFileStore<ProfileList>
     @ObservationIgnored private let settingsStore: JSONFileStore<BrowserSettings>
+    @ObservationIgnored private var hibernationTask: Task<Void, Never>?
 
     public init(storageDirectory: URL) {
         directory = storageDirectory
@@ -33,7 +34,29 @@ public final class BrowserModel {
             try? profilesStore.save(profiles)
             Self.migrateSingleSession(in: storageDirectory, to: profileDirectory(profiles.activeID))
         }
+        startHibernation()
     }
+
+    /// Checks once a minute for tabs idle long enough to sleep.
+    private func startHibernation() {
+        hibernationTask = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(60))
+                await self?.hibernateIdleTabs()
+            }
+        }
+    }
+
+    public func hibernateIdleTabs(now: Date = Date()) async {
+        let minutes = settings.hibernateAfterMinutes
+        let active = profiles.activeID
+        for (id, session) in sessions {
+            await session.hibernateIdleTabs(after: minutes, keepSelected: id == active, now: now)
+        }
+    }
+
+    /// Live web views across every profile. Used by tests and diagnostics.
+    public var awakePageCount: Int { sessions.values.reduce(0) { $0 + $1.awakeCount } }
 
     /// Builds before profiles kept their tabs in one Session.json at the top level.
     private static func migrateSingleSession(in directory: URL, to profileDirectory: URL) {
@@ -104,18 +127,40 @@ public final class BrowserModel {
         guard let profile = profiles.profile(id) else { return nil }
         let session = session(for: id)
         session.saveNow()
-        return ProfileBackup(profile: profile, tabs: session.tabs)
+        return ProfileBackup(profile: profile, tabs: session.tabs, library: session.library)
     }
 
     /// Adds the backup as a new profile and switches to it.
     @discardableResult
     public func importBackup(_ data: Data) throws -> Profile {
         let backup = try ProfileBackup.decode(data)
-        let (profile, tabs) = backup.importable(existingNames: Set(profiles.profiles.map(\.name)))
-        sessions[profile.id] = ProfileSession(profileID: profile.id, directory: profileDirectory(profile.id), tabs: tabs)
+        let (profile, tabs, library) = backup.importable(existingNames: Set(profiles.profiles.map(\.name)))
+        sessions[profile.id] = ProfileSession(profileID: profile.id, directory: profileDirectory(profile.id), tabs: tabs, library: library)
         commandBar = nil
         profiles.add(profile)
         return profile
+    }
+
+    // MARK: Favorites
+
+    public var favorites: [Favorite] { session.library.favorites }
+    public func isFavorite(_ id: Tab.ID) -> Bool { session.library.isFavorite(tabs.tab(id)?.url) }
+    public func addFavorite(_ id: Tab.ID) { session.addFavorite(id) }
+    public func removeFavorite(_ id: Favorite.ID) { session.removeFavorite(id) }
+    public func moveFavorite(_ id: Favorite.ID, to index: Int) { session.moveFavorite(id, to: index) }
+    public func openFavorite(_ favorite: Favorite) {
+        commandBar = nil
+        session.openFavorite(favorite)
+    }
+
+    /// ⌘D: adds the current site to favorites, or removes it if it's there.
+    public func toggleFavoriteForSelectedTab() {
+        guard let id = tabs.selectedID else { return }
+        if let favorite = favorites.first(where: { $0.matches(tabs.tab(id)?.url) }) {
+            removeFavorite(favorite.id)
+        } else {
+            addFavorite(id)
+        }
     }
 
     // MARK: Tabs

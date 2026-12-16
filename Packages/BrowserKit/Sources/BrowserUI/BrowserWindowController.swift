@@ -68,6 +68,7 @@ public final class BrowserWindowController: NSWindowController, NSWindowDelegate
     @objc public func selectPreviousTab(_ sender: Any?) { model.selectAdjacent(-1) }
     @objc public func selectTabByPosition(_ sender: NSMenuItem) { model.select(position: sender.tag) }
 
+    @objc public func toggleFavorite(_ sender: Any?) { model.toggleFavoriteForSelectedTab() }
     @objc public func newProfile(_ sender: Any?) { model.addProfile() }
     @objc public func switchProfileByPosition(_ sender: NSMenuItem) { model.switchProfile(position: sender.tag) }
 
