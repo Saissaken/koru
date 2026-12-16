@@ -7,6 +7,10 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 48
+
+- Fixed: ⇧⌘D works on a page that was already open when Koru started or when Dark pages was turned on.
+
 ## 47
 
 - Improved: Typing in the command bar (⌘T) is about five times faster with many tabs open.
