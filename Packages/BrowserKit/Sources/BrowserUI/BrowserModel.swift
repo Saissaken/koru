@@ -150,15 +150,11 @@ public final class BrowserModel {
         if let session = sessions[id] { return session }
         let session = ProfileSession(profileID: id, directory: profileDirectory(id))
         sessions[id] = session
-<<<<<<< HEAD
-        session.selectsOpenedPage = { [weak self] newTab, opener in self?.pageOpened(newTab, from: opener) ?? true }
-        watchDownloads(of: session)
-=======
         session.selectsOpenedPage = { [weak self, weak session] newTab, opener in
             guard let self, let session else { return true }
             return pageOpened(newTab, from: opener, in: session)
         }
->>>>>>> origin/main
+        watchDownloads(of: session)
         let enabled = enabledFeatures
         Task { await session.install(enabled) }
         return session
@@ -239,15 +235,11 @@ public final class BrowserModel {
         let (profile, tabs, library) = backup.importable(existingNames: Set(profiles.profiles.map(\.name)))
         let session = ProfileSession(profileID: profile.id, directory: profileDirectory(profile.id), tabs: tabs, library: library)
         sessions[profile.id] = session
-<<<<<<< HEAD
-        session.selectsOpenedPage = { [weak self] newTab, opener in self?.pageOpened(newTab, from: opener) ?? true }
-        watchDownloads(of: session)
-=======
         session.selectsOpenedPage = { [weak self, weak session] newTab, opener in
             guard let self, let session else { return true }
             return pageOpened(newTab, from: opener, in: session)
         }
->>>>>>> origin/main
+        watchDownloads(of: session)
         let enabled = enabledFeatures
         Task { await session.install(enabled) }
         commandBar = nil
