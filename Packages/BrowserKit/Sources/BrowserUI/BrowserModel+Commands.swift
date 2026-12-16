@@ -96,7 +96,11 @@ extension BrowserModel {
         case .pageZoomIn: try requirePage().zoom(by: 0.1)
         case .pageZoomOut: try requirePage().zoom(by: -0.1)
         case .pageActualSize: try requirePage().resetZoom()
+        case .pageStop: try requirePage().stopLoading()
         // Favorites
+        case .favoritesRemove:
+            removeFavorite(try requireFavorite(invocation.string("id")).id)
+            return try .json(favorites)
         case .favoritesToggle:
             _ = try requireSelected()
             toggleFavoriteForSelectedTab()
@@ -272,7 +276,7 @@ extension BrowserModel {
         case .userAgentStatus, .userAgentSet, .userAgentSetForSite:
             return try await runUserAgent(invocation)
         // Downloads
-        case .downloadsShow, .downloadsList, .downloadsStart, .downloadsOpen, .downloadsReveal, .downloadsCancel, .downloadsClear:
+        case .downloadsShow, .downloadsHide, .downloadsList, .downloadsStart, .downloadsOpen, .downloadsReveal, .downloadsCancel, .downloadsClear:
             return try await runDownloads(invocation)
         // Undo
         case .toastUndo:
@@ -327,7 +331,7 @@ extension BrowserModel {
             } else {
                 []
             }
-        case .favoritesOpen:
+        case .favoritesOpen, .favoritesRemove:
             favorites.map { CommandChoice(.string($0.id.uuidString), title: $0.title, keywords: [$0.url.host ?? ""]) }
         case .featuresToggle:
             features.map { feature in
@@ -402,6 +406,14 @@ extension BrowserModel {
     func requireSelected() throws -> Tab.ID {
         guard let id = tabs.selectedID else { throw CommandError.unavailable("No tab is open.") }
         return id
+    }
+
+    /// The active profile's favorite with this id, from an `id` argument.
+    private func requireFavorite(_ id: String?) throws -> Favorite {
+        guard let favorite = favorites.first(where: { $0.id.uuidString == id }) else {
+            throw CommandError.invalidValue("favorite id", id ?? "")
+        }
+        return favorite
     }
 
     private func requirePage() throws -> PageController {

@@ -55,7 +55,7 @@ struct SidebarView: View {
                 FavoritesGrid(model: model, drop: favoritesDrop)
                     .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(FavoritesDrop.space)) } action: { favoritesZone = $0 }
                 // Above the list, so it never scrolls away.
-                NewTabRow { model.perform(CommandInvocation(.tabsNew)) }
+                NewTabRow(keys: model.shortcutSymbols(for: .tabsNew)) { model.perform(CommandInvocation(.tabsNew)) }
                     .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(FavoritesDrop.space)) } action: { newTabZone = $0 }
                 tabList
             }
@@ -70,53 +70,70 @@ struct SidebarView: View {
     }
 
     private var tabList: some View {
-        ScrollView {
-            // A plain VStack: dragging measures every row, which a lazy stack wouldn't lay out.
-            let listed = model.listedTabs
-            let order = listed.map(\.id)
-            VStack(spacing: 2) {
-                ForEach(Array(listed.enumerated()), id: \.element.id) { index, tab in
-                    // Tabs brought over from Arc keep their folders: a header above each group.
-                    if let folder = tab.folder, index == 0 || listed[index - 1].folder != folder {
-                        TabFolderHeader(title: folder)
-                    }
-                    TabRow(
-                        tab: tab,
-                        state: model.state(of: tab.id),
-                        isSelected: tab.id == model.tabs.selectedID,
-                        isFavorite: model.isFavorite(tab.id),
-                        isAgentTab: model.agent.tabs.contains(tab.id),
-                        selection: selection,
-                        isPrivate: model.isPrivate,
-                        select: { model.select(tab.id) },
-                        close: { model.close(tab.id) },
-                        toggleFavorite: {
-                            if let favorite = model.favorites.first(where: { $0.matches(tab.url) }) {
-                                model.removeFavorite(favorite.id)
-                            } else {
-                                model.addFavorite(tab.id)
-                            }
-                        }
-                    )
-                    // Over the favorites, the row fades: the tile under the pointer is the tab now.
-                    .opacity(favoritesDrop.hover?.tab.id == tab.id ? 0.3 : 1)
-                    .reorderable(tab.id, in: order, state: reorder, outside: toFavorites) { id, index in
-                        model.moveListedTab(id, to: index)
-                    }
-                    .transition(.row)
+        ScrollViewReader { proxy in
+            ScrollView { tabRows }
+                .scrollIndicators(.never)
+                // A tab picked from the keyboard or ⌘T scrolls into view, as little as needed.
+                .onChange(of: model.tabs.selectedID) { _, id in
+                    guard let id else { return }
+                    withAnimation(Motion.resolved(Motion.standard)) { proxy.scrollTo(id) }
                 }
-            }
-            // New tabs grow in, closed tabs fade out, the rest slide to close the gap,
-            // and the selection glides to the tab you picked.
-            .motion(Motion.standard, value: order)
-            .motion(Motion.quick, value: model.tabs.selectedID)
-            .coordinateSpace(.named("tabs"))
-            // Another profile is another list: swap it whole, without animating every row out
-            // and in (that made ⌃1/⌃2 cost 240 ms instead of 40).
-            .id(model.profiles.activeID)
         }
-        .scrollIndicators(.never)
         .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(FavoritesDrop.space)).minY } action: { favoritesDrop.listTop = $0 }
+    }
+
+    private var tabRows: some View {
+        // A plain VStack: dragging measures every row, which a lazy stack wouldn't lay out.
+        let listed = model.listedTabs
+        let order = listed.map(\.id)
+        let closeKeys = model.shortcutSymbols(for: .tabsClose)
+        return VStack(spacing: 2) {
+            ForEach(Array(listed.enumerated()), id: \.element.id) { index, tab in
+                // Tabs brought over from Arc keep their folders: a header above each group.
+                if let folder = tab.folder, index == 0 || listed[index - 1].folder != folder {
+                    TabFolderHeader(title: folder)
+                }
+                TabRow(
+                    tab: tab,
+                    state: model.state(of: tab.id),
+                    isSelected: tab.id == model.tabs.selectedID,
+                    isFavorite: model.isFavorite(tab.id),
+                    isAgentTab: model.agent.tabs.contains(tab.id),
+                    selection: selection,
+                    isPrivate: model.isPrivate,
+                    closeKeys: closeKeys,
+                    select: { run(.tabsSelect, ["id": .string(tab.id.uuidString)]) },
+                    close: { run(.tabsClose, ["id": .string(tab.id.uuidString)]) },
+                    toggleFavorite: {
+                        if let favorite = model.favorites.first(where: { $0.matches(tab.url) }) {
+                            run(.favoritesRemove, ["id": .string(favorite.id.uuidString)])
+                        } else {
+                            // favorites.toggle works on the current tab only; this is any row's tab.
+                            model.addFavorite(tab.id)
+                        }
+                    }
+                )
+                .id(tab.id)
+                // Over the favorites, the row fades: the tile under the pointer is the tab now.
+                .opacity(favoritesDrop.hover?.tab.id == tab.id ? 0.3 : 1)
+                .reorderable(tab.id, in: order, state: reorder, outside: toFavorites) { id, index in
+                    run(.tabsMove, ["id": .string(id.uuidString), "index": .integer(model.tabsIndex(placing: id, atListed: index))])
+                }
+                .transition(.row)
+            }
+        }
+        // New tabs grow in, closed tabs fade out, the rest slide to close the gap,
+        // and the selection glides to the tab you picked.
+        .motion(Motion.standard, value: order)
+        .motion(Motion.quick, value: model.tabs.selectedID)
+        .coordinateSpace(.named("tabs"))
+        // Another profile is another list: swap it whole, without animating every row out
+        // and in (that made ⌃1/⌃2 cost 240 ms instead of 40).
+        .id(model.profiles.activeID)
+    }
+
+    private func run(_ id: CommandID, _ arguments: [String: CommandValue] = [:]) {
+        model.perform(CommandInvocation(id, arguments))
     }
 
     /// A tab dragged up out of the list lands in the favorites.
@@ -126,7 +143,7 @@ struct SidebarView: View {
             return favoritesDrop.track(tab, at: point, favorites: model.favorites)
         } drop: { id in
             guard let index = favoritesDrop.finish(id) else { return false }
-            withAnimation(.snappy(duration: 0.24)) {
+            withAnimation(Motion.resolved(Motion.standard)) {
                 model.addFavorite(id)
                 if let favorite = model.favorite(owning: id) { model.moveFavorite(favorite.id, to: index) }
             }
@@ -144,16 +161,19 @@ private struct TopRow: View {
     var body: some View {
         let state = model.tabs.selectedID.flatMap(model.state(of:))
         let sidebarSymbol = model.settings.sidebarPosition == .leading ? "sidebar.left" : "sidebar.right"
+        let loading = state?.isLoading == true
         HStack(spacing: 2) {
             IconButton(symbol: sidebarSymbol, help: model.settings.isSidebarVisible ? "Hide Sidebar" : "Show Sidebar", keys: model.shortcutSymbols(for: .sidebarToggle)) { run(.sidebarToggle) }
             Spacer()
             IconButton(symbol: "chevron.left", help: "Back", keys: model.shortcutSymbols(for: .pageBack), enabled: state?.canGoBack == true) { run(.pageBack) }
             IconButton(symbol: "chevron.right", help: "Forward", keys: model.shortcutSymbols(for: .pageForward), enabled: state?.canGoForward == true) { run(.pageForward) }
-            if state?.isLoading == true {
-                IconButton(symbol: "xmark", help: "Stop") { model.selectedPage?.stopLoading() }
-            } else {
-                IconButton(symbol: "arrow.clockwise", help: "Reload", keys: model.shortcutSymbols(for: .pageReload), enabled: model.tabs.selectedID != nil) { run(.pageReload) }
-            }
+            // One button: the arrow turns into a cross while the page loads, and back.
+            IconButton(
+                symbol: loading ? "xmark" : "arrow.clockwise",
+                help: loading ? "Stop" : "Reload",
+                keys: model.shortcutSymbols(for: loading ? .pageStop : .pageReload),
+                enabled: model.tabs.selectedID != nil
+            ) { run(loading ? .pageStop : .pageReload) }
         }
         .padding(.leading, max(0, chrome.topRowLeadingInset - 8))
         .frame(height: chrome.topRowHeight)
@@ -176,12 +196,11 @@ private struct IconButton: View {
     var body: some View {
         Button(action: action) {
             Image(systemName: symbol)
+                .contentTransition(.symbolEffect(.replace))
                 .font(.system(size: 13, weight: .medium))
                 .frame(width: 26, height: 24)
-                .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(.primary.opacity(hovering && enabled ? 0.08 : 0)))
-                .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(SidebarButtonStyle(shape: RoundedRectangle(cornerRadius: CornerRadius.row, style: .continuous), hovering: hovering, enabled: enabled))
         .foregroundStyle(enabled ? .secondary : .tertiary)
         .disabled(!enabled)
         .help(keys.map { Text("\(Text(help)) (\($0))") } ?? Text(help))
@@ -191,7 +210,30 @@ private struct IconButton: View {
     }
 }
 
+/// Small buttons in the sidebar: a light fill under the pointer, a stronger one while pressed,
+/// so a click always looks answered.
+struct SidebarButtonStyle<S: Shape>: ButtonStyle {
+    let shape: S
+    var hovering = false
+    var enabled = true
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .background(shape.fill(.primary.opacity(fillOpacity(pressed: configuration.isPressed))))
+            .contentShape(shape)
+            .motion(Motion.quick, value: configuration.isPressed)
+    }
+
+    private func fillOpacity(pressed: Bool) -> Double {
+        guard enabled else { return 0 }
+        if pressed { return 0.16 }
+        return hovering ? 0.08 : 0
+    }
+}
+
 struct NewTabRow: View {
+    /// ⌘T, or the person's own keys, for the tooltip.
+    var keys: String?
     let action: () -> Void
     @State private var hovering = false
 
@@ -210,7 +252,21 @@ struct NewTabRow: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .help(keys.map { Text("New Tab (\($0))") } ?? Text("New Tab"))
         .onHover { hovering = $0 }
         .motion(Motion.quick, value: hovering)
+    }
+}
+
+private extension BrowserModel {
+    /// The place in `tabs.list` (every tab) that puts a tab at `index` of the sidebar's list
+    /// (without the favorites' own tabs), as `moveListedTab(_:to:)` does. The same whatever
+    /// the tab's place now, so moves queued during a drag land where the pointer was.
+    func tabsIndex(placing id: Tab.ID, atListed index: Int) -> Int {
+        let listed = listedTabs.map(\.id).filter { $0 != id }
+        let place = min(max(index, 0), listed.endIndex)
+        let all = tabs.tabs.map(\.id).filter { $0 != id }
+        guard place < listed.endIndex, let next = all.firstIndex(of: listed[place]) else { return all.endIndex }
+        return next
     }
 }

@@ -36,6 +36,8 @@ extension BrowserModel {
         switch invocation.id {
         case .downloadsShow:
             isShowingDownloads.toggle()
+        case .downloadsHide:
+            isShowingDownloads = false
         case .downloadsList:
             return try .json(downloads.items.map(DownloadInfo.init))
         case .downloadsStart:

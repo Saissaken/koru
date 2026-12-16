@@ -2,7 +2,7 @@ import BrowserCore
 import SwiftUI
 
 /// The page's host in the sidebar. The lock shows the site's information; the rest opens the
-/// command bar on the current address (like ⌘L).
+/// command bar on the current address (`tabs.editAddress`, like ⌘L).
 struct AddressPill: View {
     @Bindable var model: BrowserModel
     @State private var hovering = false
@@ -13,7 +13,7 @@ struct AddressPill: View {
             if url != nil {
                 SiteSecurityButton(model: model).padding(.leading, 4)
             }
-            Button { model.openCommandBar(.currentTab) } label: {
+            Button { model.perform(CommandInvocation(.tabsEditAddress)) } label: {
                 HStack(spacing: 6) {
                     Text(display(url) ?? String(localized: "Search or enter address"))
                         .foregroundStyle(url == nil ? .secondary : .primary)

@@ -442,6 +442,8 @@ public final class BrowserModel {
     }
     public func closeSelected() { if let id = tabs.selectedID { close(id) } }
     public func reopenClosedTab() { session.reopenClosedTab() }
+    /// Whether `tabs.reopen` has a tab to bring back. Read it with `tabs`, which changes with it.
+    public var canReopenClosedTab: Bool { session.canReopenClosedTab }
 
     // MARK: Split view
 
