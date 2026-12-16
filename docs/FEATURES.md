@@ -34,6 +34,9 @@ Every feature is also a set of [commands](COMMANDS.md).
   sidebar and toolbar use Liquid Glass. The command bar is a glass panel
   (`glassEffect`); on macOS 15 they fall back to a translucent material. The smoke test fails if
   the app is built with an older SDK.
+- In the sidebar, the address pill, favorite tiles, the active profile and Restart to Update sit
+  on interactive glass; the open favorite is tinted with the accent color. What's New is a glass
+  card.
 
 ## Command bar
 
@@ -93,6 +96,16 @@ Every feature is also a set of [commands](COMMANDS.md).
 
 - A grid of up to 12 sites above the tabs, per profile. ⌘D adds or removes the current site.
 - Clicking a favorite switches to its open tab if there is one, otherwise opens it.
+- A favorite owns its tab, like a pinned tab: the tab lives in the tile and not in the tab list,
+  so it never shows twice. Adding a favorite from a tab moves that tab into the tile; an open tab
+  on the same site is taken over on the first click. Removing the favorite puts the tab back in the list.
+
+## Reordering
+
+- Drag tabs, favorites and profiles in the sidebar to reorder them. The others make room as you
+  drag, and the trackpad taps lightly at each new place and when you drop.
+- The same from agents and the command line: `tabs.move`, `favorites.move`, `profiles.move`.
+- ⌃1…⌃9 follow the profiles' order.
 - Site icons are cached on disk.
 
 ## Profiles
@@ -177,6 +190,28 @@ Every feature is also a set of [commands](COMMANDS.md).
   camera or microphone.
 - Invalid certificates are always refused; there's no way to continue anyway.
 - Agents get the same facts from `site.info`, and can only open `http` and `https` addresses.
+
+## Site permissions
+
+- Sites ask before using the camera, microphone or location (location on macOS 27 and later) or
+  showing notifications. Koru shows a sheet on the page: **Allow** or **Don't Allow**, with
+  **Remember for this website** on by default. A choice that isn't remembered lasts until Koru quits.
+- Choices belong to the profile. Settings › Websites lists the current site and every site with
+  a choice, each with Ask, Allow or Block. ⌘T **Allow Camera on example.com** (`permissions.set`)
+  and **Reset Permissions for This Site** (`permissions.reset`) do the same.
+- A page that isn't on screen, like an agent's background tab, is never asked: it's refused
+  unless you allowed the site. Agents can list permissions but not change them.
+- Blocking the camera or microphone stops it at once on that site's open tabs.
+- Screen sharing still uses WebKit's own prompt.
+
+## Web notifications
+
+- Pages get the standard `Notification` API. An allowed site's notifications show in macOS, with the
+  site as subtitle, grouped by site; one with the same tag replaces the last. Clicking one brings its
+  tab forward and runs the page's `onclick`.
+- They work while the site's tab is open, even in the background. Push messages with the tab closed
+  need service worker push, which WebKit doesn't offer to other apps. See [FEATURE_GAPS.md](FEATURE_GAPS.md).
+- The first site you allow makes macOS ask once whether Koru may show notifications.
 
 ## Web compatibility
 

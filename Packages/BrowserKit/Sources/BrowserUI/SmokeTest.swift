@@ -122,10 +122,12 @@ enum SmokeTest {
         try await checkAdBlock(model: model)
         try await checkDownloads(model: model)
         try await checkCommands(model: model)
+        try await checkPermissions(model: model)
         try await checkHistory(model: model)
         try await checkSplit(model: model)
         try await checkFavoritesAndSleep(model: model)
         try await checkProfiles(model: model)
+        try await checkReorder(model: model)
         try await checkSiteRules(model: model)
     }
 
@@ -319,6 +321,61 @@ enum SmokeTest {
     }
 
     /// Two tabs side by side: opened from ⌘T, swapped, focused, kept awake and closed.
+    /// Site permissions through their commands, and web notifications in a real page.
+    private static func checkPermissions(model: BrowserModel) async throws {
+        WebNotificationCenter.shared.deliversToSystem = false
+        let before = model.tabs.selectedID
+        try await model.run(CommandInvocation(.tabsOpen, ["text": .string("example.com"), "newTab": .boolean(true)]))
+        guard let tab = model.tabs.selectedID, tab != before else { return try expect(false, "a tab for permissions") }
+        let page = model.page(for: tab)
+        try await waitUntil("example.com loads for permissions") { page.state.title == "Example Domain" && !page.state.isLoading }
+        try expect(model.currentPermissionSite == "example.com", "the current site is example.com (\(model.currentPermissionSite ?? "none"))")
+        let polyfill = await page.pageValue("return typeof Notification + ' ' + Notification.permission")
+        try expect(polyfill == "function default", "pages get Notification, asking by default (\(polyfill ?? "nil"))")
+
+        func run(_ arguments: [String: CommandValue]) async throws {
+            try await model.run(CommandInvocation(.permissionsSet, arguments))
+        }
+        try await run(["permission": .string("notifications"), "decision": .string("allow")])
+        try expect(model.sitePermissions.decision(.notifications, for: "example.com") == .allow, "permissions.set allows notifications")
+        page.reload()
+        try await waitUntil("the page reloads") { !page.state.isLoading }
+        try await Task.sleep(for: .milliseconds(300))
+        let granted = await page.pageValue("return Notification.permission")
+        try expect(granted == "granted", "an allowed site sees granted (\(granted ?? "nil"))")
+        let shown = await page.pageValue("""
+            return await new Promise((resolve) => {
+              const n = new Notification('Hello', { body: 'From the smoke test' });
+              n.onshow = () => resolve('shown'); n.onerror = () => resolve('error');
+              setTimeout(() => resolve('timeout'), 5000);
+            })
+            """)
+        try expect(shown == "shown" && WebNotificationCenter.shared.posted.last?.title == "Hello", "an allowed site shows a notification (\(shown ?? "nil"))")
+
+        try await run(["permission": .string("notifications")])
+        try expect(model.sitePermissions.decision(.notifications, for: "example.com") == .deny, "permissions.set without a decision toggles to blocked")
+        let denied = await page.pageValue("return await Notification.requestPermission()")
+        try expect(denied == "denied", "a blocked site is refused without a prompt (\(denied ?? "nil"))")
+
+        let hidden = PermissionRequest(site: "meet.example", permissions: [.camera, .microphone], isVisible: false)
+        let refused = await model.session.decide(hidden, in: page.webView)
+        try expect(!refused, "a page that isn't on screen is refused without a prompt")
+        try await run(["permission": .string("camera"), "decision": .string("allow"), "site": .string("meet.example")])
+        try await run(["permission": .string("microphone"), "decision": .string("allow"), "site": .string("meet.example")])
+        let allowed = await model.session.decide(hidden, in: page.webView)
+        try expect(allowed, "a remembered allow applies without a prompt")
+
+        let listed = try await model.run(CommandInvocation(.permissionsList)).text
+        try expect(listed.contains("meet.example") && listed.contains("example.com"), "permissions.list shows the sites")
+        try await model.run(CommandInvocation(.permissionsReset, ["site": .string("meet.example")]))
+        try await model.run(CommandInvocation(.permissionsReset))
+        try expect(model.sitePermissions.siteNames.isEmpty, "permissions.reset forgets a site")
+        try expect(model.suggestions(for: "allow camera").contains { $0.id.hasPrefix("command:permissions.set") }, "⌘T allows the camera on this site")
+
+        model.close(tab)
+        if let before { model.select(before) }
+    }
+
     private static func checkSplit(model: BrowserModel) async throws {
         guard model.tabs.tabs.count >= 2, let first = model.tabs.selectedID else { return try expect(false, "two tabs are open for the split") }
         let count = model.tabs.tabs.count
@@ -567,6 +624,62 @@ enum SmokeTest {
         model.select(example.id)
         model.toggleFavoriteForSelectedTab()
         try expect(!model.favorites.contains { $0.matches(example.url) }, "⌘D removes a favorite")
+    }
+
+    private static func checkReorder(model: BrowserModel) async throws {
+        let startProfile = model.activeProfile.id
+        model.switchProfile(position: 0)
+        guard model.tabs.tabs.count >= 2, let example = model.tabs.tabs.first(where: { $0.displayTitle == "Example Domain" }) else {
+            return try expect(false, "two tabs are open to reorder")
+        }
+        func run(_ id: CommandID, _ arguments: [String: CommandValue]) async throws -> String {
+            try await model.run(CommandInvocation(id, arguments)).text
+        }
+
+        // Start with every tab in the list: earlier checks can leave a favorite holding one.
+        for favorite in model.favorites { model.removeFavorite(favorite.id) }
+
+        // Tabs
+        let order = model.tabs.tabs.map(\.id)
+        let last = order.count - 1
+        let moved = try await run(.tabsMove, ["id": .string(order[0].uuidString), "index": .integer(last)])
+        try expect(model.tabs.tabs.last?.id == order[0] && moved.contains(order[0].uuidString), "tabs.move moves a tab")
+        do {
+            _ = try await run(.tabsMove, ["id": .string(order[0].uuidString), "index": .integer(99)])
+            try expect(false, "tabs.move refuses a position past the end")
+        } catch is CommandError {
+            try expect(true, "tabs.move refuses a position past the end")
+        }
+        model.moveListedTab(order[0], to: 0)
+        try expect(model.tabs.tabs.first?.id == order[0], "dragging a tab to the top moves it there")
+
+        // Favorites hold their own tab, so it shows once.
+        let count = model.tabs.tabs.count
+        model.addFavorite(example.id)
+        try expect(model.favorite(owning: example.id) != nil && !model.listedTabs.contains { $0.id == example.id },
+                   "a favorite holds its tab, outside the tab list")
+        guard let other = model.tabs.tabs.first(where: { $0.id != example.id }) else { return try expect(false, "a second tab") }
+        model.select(other.id)
+        model.openFavorite(model.favorites[0])
+        model.openFavorite(model.favorites[0])
+        try expect(model.tabs.selectedID == example.id && model.tabs.tabs.count == count, "clicking a favorite twice goes to its one tab")
+        model.addFavorite(other.id)
+        try expect(model.favorites.count == 2 && model.listedTabs.count == count - 2, "both tabs live in favorites")
+        let second = model.favorites[1].id
+        _ = try await run(.favoritesMove, ["id": .string(second.uuidString), "index": .integer(0)])
+        try expect(model.favorites.first?.id == second, "favorites.move reorders favorites")
+        for favorite in model.favorites { model.removeFavorite(favorite.id) }
+        try expect(model.listedTabs.count == count, "removing favorites puts their tabs back in the list")
+
+        // Profiles
+        guard model.profiles.profiles.count >= 2 else { return try expect(false, "two profiles to reorder") }
+        let profiles = model.profiles.profiles.map(\.id)
+        _ = try await run(.profilesMove, ["profile": .string(profiles[1].uuidString), "index": .integer(0)])
+        try expect(model.profiles.profiles.first?.id == profiles[1], "profiles.move reorders profiles")
+        model.switchProfile(position: 0)
+        try expect(model.activeProfile.id == profiles[1], "⌃1 follows the new order")
+        model.moveProfile(profiles[1], to: 1)
+        model.switchProfile(to: startProfile)
     }
 
     private static func checkProfiles(model: BrowserModel) async throws {

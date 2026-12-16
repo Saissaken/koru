@@ -27,7 +27,8 @@ See also: [research/BROWSERS.md](research/BROWSERS.md) (how Arc, Dia, Zen and Sa
 |---|---|
 | Window background behind the sidebar | `NSVisualEffectView`, `.sidebar`, behind window |
 | Page | a card with `PageArea.cornerRadius`, inset `BrowserLayoutView.cardInset` |
-| Command bar, floating cards, popovers | `floatingGlass(in:)` |
+| Command bar, What's New, popovers | `floatingGlass(in:)` |
+| Sidebar controls: address pill, favorite tiles, active profile, Restart to Update | `controlGlass(in:tint:fallback:)`, interactive |
 | Settings | system `NavigationSplitView` and grouped `Form`, nothing custom |
 
 ## Shape and spacing

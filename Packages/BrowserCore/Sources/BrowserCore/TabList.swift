@@ -81,6 +81,15 @@ public struct TabList: Codable, Sendable, Equatable {
         tabs.insert(tab, at: min(max(destination, 0), tabs.endIndex))
     }
 
+    /// Moves a tab right before another one, or to the end. Lets the sidebar reorder the tabs it
+    /// shows without knowing where hidden ones (a favorite's own tab) sit.
+    public mutating func move(_ id: Tab.ID, before other: Tab.ID?) {
+        guard id != other, let from = index(of: id) else { return }
+        let tab = tabs.remove(at: from)
+        let to = other.flatMap(index(of:)) ?? tabs.endIndex
+        tabs.insert(tab, at: to)
+    }
+
     public mutating func update(_ id: Tab.ID, _ change: (inout Tab) -> Void) {
         guard let i = index(of: id) else { return }
         change(&tabs[i])
