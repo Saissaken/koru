@@ -10,11 +10,7 @@ extension BrowserModel {
             return session(for: id).dataStore
         }
         pageWatcher.notify = { watch, outcome in
-            WebNotificationCenter.shared.postWatch(
-                title: watch.title.isEmpty ? (watch.url.host ?? watch.url.absoluteString) : watch.title,
-                subtitle: watch.condition ?? String(localized: "Watched Page"),
-                body: PageWatcher.describe(outcome), url: watch.url, profile: watch.profileID, id: watch.id.uuidString
-            )
+            WebNotificationCenter.shared.postWatch(watch, body: PageWatcher.describe(outcome))
         }
         WebNotificationCenter.shared.onOpenWatched = { [weak self] profile, url in
             self?.openWatchedPage(url, in: profile)

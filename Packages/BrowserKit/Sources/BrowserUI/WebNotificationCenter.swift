@@ -54,16 +54,17 @@ final class WebNotificationCenter: NSObject {
     }
 
     /// Tells you a watched page met its condition. Clicking it opens the page.
-    func postWatch(title: String, subtitle: String, body: String, url: URL, profile: Profile.ID, id: String) {
+    func postWatch(_ watch: PageWatch, body: String) {
         guard deliversToSystem else { return }
         let content = UNMutableNotificationContent()
-        content.title = title
-        content.subtitle = subtitle
+        content.title = watch.title.isEmpty ? (watch.url.host ?? watch.url.absoluteString) : watch.title
+        content.subtitle = watch.condition ?? String(localized: "Watched Page")
         content.body = body
-        content.threadIdentifier = "watch \(id)"
+        content.threadIdentifier = "watch \(watch.id.uuidString)"
         content.sound = .default
-        content.userInfo = ["profile": profile.uuidString, "watchURL": url.absoluteString]
-        center.add(UNNotificationRequest(identifier: "watch \(id) \(Date().timeIntervalSince1970)", content: content, trigger: nil)) { _ in }
+        content.userInfo = ["profile": watch.profileID.uuidString, "watchURL": watch.url.absoluteString]
+        let identifier = "watch \(watch.id.uuidString) \(Date().timeIntervalSince1970)"
+        center.add(UNNotificationRequest(identifier: identifier, content: content, trigger: nil)) { _ in }
     }
 
     func remove(_ id: String) {
