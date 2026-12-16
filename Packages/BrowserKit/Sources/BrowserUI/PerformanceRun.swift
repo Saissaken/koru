@@ -128,7 +128,8 @@ enum PerformanceRun {
         recorder.record("app.commandBar.keystroke", keystrokes)
     }
 
-    /// New tab with a page, then the same with every feature off and with the sidebar hidden.
+    /// New tab with a page, then the same with every feature off, with each feature off in turn,
+    /// and with the sidebar hidden.
     /// The differences say what features and the sidebar add to every new tab (docs/PERFORMANCE.md).
     private static func measureNewTabCost(_ model: BrowserModel, _ site: LocalSite, _ recorder: Recorder) async throws {
         recorder.record("app.tab.new.toLoaded", try await openAndClose(model, site, from: 300))
@@ -136,6 +137,11 @@ enum PerformanceRun {
         let enabled = model.features.filter { model.isEnabled($0) }
         await model.session.install([])
         recorder.record("app.tab.new.toLoaded.featuresOff", try await openAndClose(model, site, from: 320))
+        // One feature off at a time: its gap to app.tab.new.toLoaded is what it adds to every new tab.
+        for (index, feature) in enabled.enumerated() {
+            await model.session.install(enabled.filter { $0.id != feature.id })
+            recorder.record("app.tab.new.toLoaded.without.\(feature.id)", try await openAndClose(model, site, from: 400 + index * 10))
+        }
         await model.session.install(enabled)
 
         model.settings.isSidebarVisible = false
