@@ -44,6 +44,15 @@ search, then other matches: tabs, commands, then history (pages not open in a ta
 match, visits and recency). Commands only appear once you type; one letter only matches the
 start of a title.
 
+A sentence of three words or more also gets an **Ask Koru** row (first when it starts like an
+order, "close…" or "cerrá…"; otherwise second), where Apple's on-device model is available
+(`CommandIntent` in BrowserCore, `CommandAssistant` in BrowserUI). Return asks the model, which
+can pick only among about a dozen commands chosen for the sentence, names tabs in words that
+Koru turns into ids (`TabQuery`), and never writes ids itself. Every step is checked against the
+catalog. One safe step runs right away; more than one step, or any command marked
+`isDestructive` (closing tabs, clearing history or site data…), shows a preview first: Return
+runs it, Esc goes back. Then each step runs through `BrowserModel.run(_:)` like any other.
+
 A command with one required argument appears once per choice, for example
 **Work — Switch to Profile** or **Turn Off Dark Pages**. The choices come from
 `BrowserModel.commandEntries`.
@@ -318,4 +327,6 @@ koru shortcuts.reset                                                 # every com
 | `cookieBanners.status` | | Recent banners, current site and skipped sites (agents) |
 | `search.meaning` | `enabled?` | Whether ⌘T also finds pages by meaning; toggles without `enabled`. Off deletes the index |
 | `search.meaningStatus` | | Search by meaning as JSON: on or off, model, pages indexed and waiting, why indexing waits (agents) |
+| `commandBar.ask` | `text` | Does what a sentence asks, like "close all YouTube tabs", with Apple's on-device model; previews first when it can't be undone (not for agents) |
+| `settings.naturalLanguageCommands` | `enabled?` | Whether ⌘T offers to do what a sentence asks; toggles without `enabled` |
 | `commands.list` | | Every command with its argument schema (agents) |

@@ -8,7 +8,7 @@ import Foundation
 public enum PerformanceUnit: String, Codable, Sendable {
     case milliseconds = "ms"
     case megabytes = "MB"
-    /// Things that went wrong, like the misses of a quality check.
+    /// Mistakes in a fixed set, like the misses of a quality check or requests the on-device model planned wrong.
     case count
 
     /// Differences smaller than this are noise, whatever the ratio.

@@ -74,6 +74,7 @@ together.
 | 28 | What a complete browser needs before a public 1.0, as a checklist in `docs/RELEASE_CHECKLIST.md` | Production readiness | Done |
 | 29 | Security page in the docs: WebKit's per-site processes and sandbox, Koru's entitlements, what's next | Production readiness | In review (PR 28) |
 | 30 | Answer in the docs which browser Koru says it is, and why | Web compatibility | Done |
+| 31 | Natural-language commands in ⌘T with Apple's on-device model ("close all YouTube tabs"), with a preview before anything that can't be undone (approved) | Command bar | In progress |
 
 ## Next
 

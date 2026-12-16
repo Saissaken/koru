@@ -27,6 +27,8 @@ public struct BrowserSettings: Codable, Sendable, Equatable {
     public var swipesBetweenPages: Bool = true
     /// ⌘T also finds pages by what they're about, from an index kept on this Mac.
     public var searchesByMeaning: Bool = true
+    /// ⌘T offers to do what a sentence asks, with Apple's on-device model, where the Mac has it.
+    public var naturalLanguageCommands: Bool = true
 
     public init() {}
 
@@ -43,5 +45,6 @@ public struct BrowserSettings: Codable, Sendable, Equatable {
         confirmsQuit = (try? c.decodeIfPresent(Bool.self, forKey: .confirmsQuit)) ?? d.confirmsQuit
         swipesBetweenPages = (try? c.decodeIfPresent(Bool.self, forKey: .swipesBetweenPages)) ?? d.swipesBetweenPages
         searchesByMeaning = (try? c.decodeIfPresent(Bool.self, forKey: .searchesByMeaning)) ?? d.searchesByMeaning
+        naturalLanguageCommands = (try? c.decodeIfPresent(Bool.self, forKey: .naturalLanguageCommands)) ?? d.naturalLanguageCommands
     }
 }

@@ -16,9 +16,11 @@ public enum CommandSuggestion: Equatable, Sendable, Identifiable {
         switch self {
         case .open(let url), .history(let url, _), .related(let url, _, _): url
         case .switchToTab(_, _, let url): url
-        case .search, .command: nil
+        case .search, .command, .ask: nil
         }
     }
+    /// Do what the sentence asks, with the on-device model (CommandIntent).
+    case ask(String)
 
     public var id: String {
         switch self {
@@ -28,6 +30,7 @@ public enum CommandSuggestion: Equatable, Sendable, Identifiable {
         case .command(let entry): "command:\(entry.id)"
         case .history(let url, _): "history:\(url.absoluteString)"
         case .related(let url, _, _): "related:\(url.absoluteString)"
+        case .ask(let text): "ask:\(text)"
         }
     }
 }

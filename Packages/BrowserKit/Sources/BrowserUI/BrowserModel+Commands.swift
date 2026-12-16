@@ -249,6 +249,12 @@ extension BrowserModel {
         // Search by meaning
         case .searchMeaning, .searchMeaningStatus:
             return try await runSemanticCommand(invocation)
+        // Ask
+        case .commandBarAsk:
+            return try await ask(invocation.string("text") ?? "")
+        case .settingsNaturalLanguage:
+            settings.naturalLanguageCommands = invocation.boolean("enabled") ?? !settings.naturalLanguageCommands
+            return CommandResult(settings.naturalLanguageCommands ? "⌘T offers to do what a sentence asks." : "Natural-language commands are off.")
         // Help
         case .commandsList:
             return try .json(commands.descriptors.map(CommandInfo.init))

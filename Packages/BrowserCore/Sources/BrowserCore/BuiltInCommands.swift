@@ -124,6 +124,9 @@ extension CommandID {
     // Search by meaning
     public static let searchMeaning: CommandID = "search.meaning"
     public static let searchMeaningStatus: CommandID = "search.meaningStatus"
+    // Ask: natural-language commands in ⌘T
+    public static let commandBarAsk: CommandID = "commandBar.ask"
+    public static let settingsNaturalLanguage: CommandID = "settings.naturalLanguageCommands"
     // Help
     public static let commandsList: CommandID = "commands.list"
 }
@@ -144,7 +147,7 @@ extension CommandCatalog {
         .init(.tabsSelect, title: "Switch to Tab", summary: "Switches to a tab by its id from tabs.list.",
               arguments: [.init("id", summary: "The tab id.")], symbol: "square.on.square", showsInCommandBar: false),
         .init(.tabsClose, title: "Close Tab", summary: "Closes a tab by id, or the current tab.",
-              arguments: [.init("id", required: false, summary: "The tab id. Default: the current tab.")], symbol: "xmark"),
+              arguments: [.init("id", required: false, summary: "The tab id. Default: the current tab.")], symbol: "xmark", isDestructive: true),
         .init(.tabsReopen, title: "Reopen Closed Tab", summary: "Reopens the tab closed most recently.", keywords: ["undo", "restore"],
               symbol: "arrow.uturn.backward"),
         .init(.tabsNext, title: "Next Tab", summary: "Switches to the tab below.", symbol: "chevron.down", availableToAgents: false),
@@ -183,7 +186,7 @@ extension CommandCatalog {
                           .init("limit", .integer, required: false, summary: "How many pages, up to 100. Default: 20.")],
               symbol: "clock", showsInCommandBar: false),
         .init(.historyClear, title: "Clear History", summary: "Forgets every page visited in the active profile.",
-              keywords: ["delete", "erase", "forget", "privacy"], symbol: "clock.badge.xmark", availableToAgents: false),
+              keywords: ["delete", "erase", "forget", "privacy"], symbol: "clock.badge.xmark", availableToAgents: false, isDestructive: true),
         // Window
         .init(.sidebarToggle, title: "Toggle Sidebar", summary: "Shows or hides the sidebar.", keywords: ["hide", "show", "focus"],
               symbol: "sidebar.left", availableToAgents: false),
@@ -271,7 +274,7 @@ extension CommandCatalog {
               arguments: [.init("report", required: false, summary: "Its number in diagnostics.list, 1 = newest, or its id. Default: the newest.")],
               symbol: "exclamationmark.bubble", availableToAgents: false),
         .init(.diagnosticsClear, title: "Delete Crash Reports", summary: "Deletes every crash and hang report kept on this Mac.",
-              keywords: ["crash", "diagnostics", "privacy"], symbol: "trash", availableToAgents: false),
+              keywords: ["crash", "diagnostics", "privacy"], symbol: "trash", availableToAgents: false, isDestructive: true),
         .init(.pageRead, title: "Read Page", summary: "Returns a tab's title, address and visible text. Default: the agent's current tab.",
               arguments: [.init("id", required: false, summary: "The tab id.")], symbol: "doc.text", showsInCommandBar: false),
         .init(.pageFind, title: "Find on Page", summary: "Lists elements an agent can act on, in the page, its frames and open shadow roots, with a ref for page_click, page_type and page_scroll. Without text or selector: the clickable and editable elements on screen.",
@@ -320,7 +323,7 @@ extension CommandCatalog {
               keywords: ["mcp", "ai", "claude", "codex", "chatgpt"],
               arguments: [.init("client", summary: "claudeDesktop, claudeCode, codex or chatgpt.")], symbol: "link.badge.plus", availableToAgents: false),
         .init(.agentsDisconnect, title: "Disconnect Agents", summary: "Revokes every agent's access and turns the MCP server off.",
-              keywords: ["revoke", "mcp", "ai"], symbol: "link.badge.minus", availableToAgents: false),
+              keywords: ["revoke", "mcp", "ai"], symbol: "link.badge.minus", availableToAgents: false, isDestructive: true),
         .init(.agentsProfile, title: "Agent Profile", summary: "Chooses the profile agents work in, so they never touch your tabs: a profile id or name, new for a new one, or active for the one on screen.",
               keywords: ["agent", "ai", "profile", "mcp", "separate"],
               arguments: [.init("profile", summary: "A profile id or name, new, or active.")], symbol: "sparkles", availableToAgents: false),
@@ -369,7 +372,7 @@ extension CommandCatalog {
         .init(.permissionsReset, title: "Reset Permissions for This Site", summary: "Forgets every permission choice for a site, so it asks again. Default: the current site.",
               keywords: ["permissions", "forget", "clear", "camera", "microphone", "notifications"],
               arguments: [.init("site", required: false, summary: "A site like example.com. Default: the current page's site.")],
-              symbol: "arrow.counterclockwise", availableToAgents: false),
+              symbol: "arrow.counterclockwise", availableToAgents: false, isDestructive: true),
         // Web compatibility
         .init(.userAgentStatus, title: "Browser Identity", summary: "Which browser Koru tells sites it is: the user agent for the current site, the default and each site's choice.",
               keywords: ["user agent", "safari", "chrome", "firefox", "compatibility"], symbol: "person.text.rectangle", showsInCommandBar: false),
@@ -393,9 +396,9 @@ extension CommandCatalog {
         .init(.downloadsReveal, title: "Show Download in Finder", summary: "Shows a download's file in Finder.", keywords: ["finder", "folder", "reveal"],
               arguments: [.init("id", summary: "The download id from downloads.list.")], symbol: "folder", availableToAgents: false),
         .init(.downloadsCancel, title: "Cancel Download", summary: "Stops a download in progress.", keywords: ["stop", "abort"],
-              arguments: [.init("id", summary: "The download id from downloads.list.")], symbol: "xmark.circle"),
+              arguments: [.init("id", summary: "The download id from downloads.list.")], symbol: "xmark.circle", isDestructive: true),
         .init(.downloadsClear, title: "Clear Downloads", summary: "Removes finished, failed and cancelled downloads from the list. Files stay.",
-              keywords: ["downloads", "remove", "empty"], symbol: "trash"),
+              keywords: ["downloads", "remove", "empty"], symbol: "trash", isDestructive: true),
         // Keyboard shortcuts
         .init(.shortcutsShow, title: "Keyboard Shortcuts", summary: "Opens Settings at Keyboard Shortcuts, where every command's keys can be changed.",
               keywords: ["hotkeys", "keys", "keyboard", "bindings", "customize"], symbol: "keyboard", availableToAgents: false),
@@ -416,7 +419,7 @@ extension CommandCatalog {
               keywords: ["hotkeys", "keys", "defaults", "restore"],
               arguments: [.init("command", required: false, summary: "The command id. Default: every command."),
                           .init("arguments", required: false, summary: "The command's arguments as a JSON object. Default: none.")],
-              symbol: "arrow.counterclockwise"),
+              symbol: "arrow.counterclockwise", isDestructive: true),
         // Site security
         .init(.siteInfo, title: "Site Information", summary: "Whether the connection to a tab's site is secure, who its certificate was issued to, and how many cookies it keeps. Shows the site popover too. Default: the current tab.",
               keywords: ["lock", "padlock", "security", "secure", "https", "certificate", "cookies", "connection", "not secure"],
@@ -424,7 +427,7 @@ extension CommandCatalog {
         .init(.siteCertificate, title: "Show Certificate", summary: "Shows the current site's certificate in the system certificate viewer.",
               keywords: ["certificate", "ssl", "tls", "lock", "padlock", "issuer"], symbol: "checkmark.seal", availableToAgents: false),
         .init(.siteClearData, title: "Clear Site Data", summary: "Deletes the current site's cookies and stored data in this profile, then reloads it. Signs you out of the site.",
-              keywords: ["cookies", "delete", "storage", "sign out", "reset", "forget"], symbol: "trash", availableToAgents: false),
+              keywords: ["cookies", "delete", "storage", "sign out", "reset", "forget"], symbol: "trash", availableToAgents: false, isDestructive: true),
         // Cookie banners
         .init(.cookieBannersToggleForSite, title: "Reject or Allow Cookie Banners on This Site",
               summary: "Turns cookie banner rejection off or on for a site. Default: the current site, the opposite of now.",
@@ -444,6 +447,15 @@ extension CommandCatalog {
         .init(.searchMeaningStatus, title: "Search by Meaning Status",
               summary: "Whether search by meaning is on, the model it uses, how many pages are indexed and waiting, and why indexing waits.",
               symbol: "sparkle.magnifyingglass", showsInCommandBar: false),
+        // Ask: natural-language commands in ⌘T
+        .init(.commandBarAsk, title: "Ask Koru", summary: "Does what a sentence asks, like \"close all YouTube tabs\", with Apple's on-device model. Shows what will happen first when something can't be undone.",
+              keywords: ["natural language", "ai", "apple intelligence", "assistant"],
+              arguments: [.init("text", summary: "What to do, in your own words.")],
+              symbol: "sparkles", showsInCommandBar: false, availableToAgents: false),
+        .init(.settingsNaturalLanguage, title: "Natural-Language Commands", summary: "Whether ⌘T offers to do what a sentence asks, with Apple's on-device model.",
+              keywords: ["ask", "ai", "apple intelligence", "sentence"],
+              arguments: [.init("enabled", .boolean, required: false, summary: "On or off. Default: the opposite of now.")],
+              symbol: "sparkles", availableToAgents: false),
         // Help
         .init(.commandsList,
  title: "List Commands", summary: "Lists every command with its arguments.", symbol: "command",

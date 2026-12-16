@@ -1,6 +1,7 @@
 #if DEBUG
 import AppKit
 import BrowserCore
+import FeatureKit
 import Foundation
 import Network
 import WebEngine
@@ -191,6 +192,16 @@ enum SmokeTest {
         try expect(relatedWhenOff.isEmpty, "search by meaning off finds nothing")
         try await model.run(CommandInvocation(.searchMeaning))
         try expect(model.settings.searchesByMeaning, "search.meaning toggles back on")
+        // Natural-language commands: a setting, and a clear refusal where Apple's model isn't there (CI).
+        try await model.run(CommandInvocation(.settingsNaturalLanguage, ["enabled": .boolean(false)]))
+        try expect(!model.settings.naturalLanguageCommands, "settings.naturalLanguageCommands turns it off")
+        try expect(!model.suggestions(for: "close all youtube tabs").contains(where: \.isAsk), "no Ask row while it's off")
+        try await model.run(CommandInvocation(.settingsNaturalLanguage))
+        try expect(model.settings.naturalLanguageCommands, "and toggles it back on")
+        if !OnDeviceModel.isAvailable {
+            let refused = (try? await model.run(CommandInvocation(.commandBarAsk, ["text": .string("close this tab")]))) == nil
+            try expect(refused && !model.assistant.isActive, "commandBar.ask refuses without Apple Intelligence and leaves the bar alone")
+        }
     }
 
     private static func checkFeatures(model: BrowserModel) async throws {

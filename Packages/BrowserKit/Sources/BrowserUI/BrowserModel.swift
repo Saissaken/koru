@@ -25,6 +25,8 @@ public final class BrowserModel {
     @ObservationIgnored public let features: [any BrowserFeature]
     /// The command bar, when it's open.
     public internal(set) var commandBar: CommandBarState?
+    /// Natural-language commands in the command bar: thinking, a preview, or why it couldn't.
+    public let assistant = CommandAssistant()
     /// Every command the app can run. The command bar, the menus and agents all go through it.
     @ObservationIgnored public private(set) var commands = CommandCatalog()
     @ObservationIgnored var commandHandlers: [CommandID: CommandHandler] = [:]
@@ -407,18 +409,25 @@ public final class BrowserModel {
 
     public func openCommandBar(_ mode: CommandBarState.Mode) {
         let text = mode == .currentTab ? (tabs.selected?.url?.absoluteString ?? "") : ""
+        assistant.cancel()
+        assistant.refreshAvailability()
         commandBar = CommandBarState(mode: tabs.isEmpty ? .newTab : mode, initialText: text)
         prewarmSearchByMeaning()
     }
 
-    public func dismissCommandBar() { commandBar = nil }
+    public func dismissCommandBar() {
+        assistant.cancel()
+        commandBar = nil
+    }
 
     public func suggestions(for text: String) -> [CommandSuggestion] {
-        CommandBarSearch.suggestions(for: text, tabs: tabs.tabs, excluding: tabs.selectedID, commands: commandEntries,
-                                      history: session.history)
+        addingAsk(to: CommandBarSearch.suggestions(for: text, tabs: tabs.tabs, excluding: tabs.selectedID, commands: commandEntries,
+                                                   history: session.history), for: text)
     }
 
     public func perform(_ suggestion: CommandSuggestion) {
+        // Asking keeps the bar open: it shows the model thinking, then what will happen.
+        if case .ask(let text) = suggestion { return startAsk(text) }
         let newTab = (commandBar?.mode ?? .newTab) == .newTab
         commandBar = nil
         switch suggestion {
@@ -437,6 +446,8 @@ public final class BrowserModel {
             if let url = settings.searchEngine.url(for: query) { session.open(url, inNewTab: newTab) }
         case .command(let entry):
             perform(entry.invocation)
+        case .ask:
+            break
         }
     }
 

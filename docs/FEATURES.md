@@ -85,6 +85,20 @@ Every feature is also a set of [commands](COMMANDS.md).
 - Quality is measured on every macOS benchmark run with fixed English and Spanish pages
   ([PERFORMANCE.md](PERFORMANCE.md)).
 
+## Natural-language commands
+
+- Type what you want in ⌘T, in any language: "close all YouTube tabs", "cerrá esta pestaña",
+  "borrá el historial". An **Ask Koru** row offers to do it; Return asks Apple's on-device model.
+- While it thinks, the bar glows in Apple Intelligence colors and "Thinking…" shimmers; with
+  Reduce Motion both stay still.
+- One safe command runs at once. Anything that closes, clears or deletes, or more than one
+  command, shows a preview first (the tabs with their icons): Return runs it, Esc goes back.
+  A confirmation follows, like "Closed 4 Tabs · ⇧⌘T Reopens".
+- It works only on Macs with Apple Intelligence (Apple silicon, macOS 26 or later) and is free
+  and private: nothing leaves the Mac. Elsewhere the row never appears.
+- Settings › General › Natural-language commands turns it off (`settings.naturalLanguageCommands`).
+- It's the command `commandBar.ask`. Agents don't get it: they already call the real commands.
+
 ## History
 
 - Each profile keeps the pages it visited (web pages only) in `History.json`, on this Mac only.
