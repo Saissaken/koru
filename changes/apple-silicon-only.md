@@ -1,0 +1,1 @@
+- Improved: Nightly builds are for Apple silicon Macs only, so they ship faster. Stable builds still run on Intel Macs.
