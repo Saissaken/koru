@@ -32,6 +32,15 @@ public final class ProfileSession {
     @ObservationIgnored private let libraryStore: JSONFileStore<ProfileLibrary>
     @ObservationIgnored private let historyStore: JSONFileStore<BrowsingHistory>
     @ObservationIgnored private var saveTask: Task<Void, Never>?
+    /// What each site of this profile may use. Profiles keep their own, like their sign-ins.
+    public private(set) var permissions: SitePermissionStore {
+        didSet { if permissions != oldValue { try? permissionsStore.save(permissions) } }
+    }
+    @ObservationIgnored private let permissionsStore: JSONFileStore<SitePermissionStore>
+    /// Choices made in a prompt without "Remember", kept until the app quits so a page can't ask again and again.
+    @ObservationIgnored private var unsavedDenials: Set<String> = []
+    /// Gives pages `Notification`; see WebNotifications.swift.
+    @ObservationIgnored let notifications = NotificationBridge()
     @ObservationIgnored private var historySaveTask: Task<Void, Never>?
     /// Asked when a page opens another (target=_blank, window.open): whether to show the new tab.
     /// The model keeps agents' popups in the background.
@@ -54,8 +63,11 @@ public final class ProfileSession {
         dataStore = WKWebsiteDataStore(forIdentifier: profileID)
         tabs = initial ?? sessionStore.load() ?? TabList()
         library = initialLibrary ?? libraryStore.load() ?? ProfileLibrary()
+        permissionsStore = JSONFileStore(url: directory.appendingPathComponent("Permissions.json"))
+        permissions = permissionsStore.load() ?? SitePermissionStore()
         if initial != nil { scheduleSave() }
         if let initialLibrary { try? libraryStore.save(initialLibrary) }
+        connectNotifications()
     }
 
     // MARK: Pages
@@ -79,6 +91,10 @@ public final class ProfileSession {
     private func adopt(_ page: PageController, for id: Tab.ID) {
         pages[id] = page
         page.onStateChange = { [weak self] state in self?.pageDidChange(id, state) }
+        page.onPermissionRequest = { [weak self, weak page] request in
+            guard let self, let page else { return false }
+            return await decide(request, in: page.webView)
+        }
         page.onDownload = { [weak self] download in self?.onDownload?(download, id) }
         page.onBackgroundTermination = { [weak self] in self?.discardPage(id) }
         page.opensLinkElsewhere = { [weak self] url in self?.routeLink?(url, id) ?? false }
@@ -213,17 +229,97 @@ public final class ProfileSession {
     func tabID(showing webView: WKWebView) -> Tab.ID? { pages.first { $0.value.webView === webView }?.key }
     func isAwake(_ id: Tab.ID) -> Bool { pages[id] != nil }
 
+    // MARK: Permissions
+
+    /// The site's decision, counting a "Don't Allow" from a prompt that wasn't remembered.
+    func decision(_ permission: SitePermission, for site: String) -> PermissionDecision {
+        let saved = permissions.decision(permission, for: site)
+        if saved == .ask, unsavedDenials.contains(Self.key(permission, site)) { return .deny }
+        return saved
+    }
+
+    func setPermission(_ permission: SitePermission, _ decision: PermissionDecision, for site: String) {
+        permissions.set(permission, decision, for: site)
+        unsavedDenials.remove(Self.key(permission, site))
+        if decision == .deny {
+            for (id, page) in pages where SitePermissionStore.site(of: tabs.tab(id)?.url ?? page.state.url) == site {
+                page.stopCapture(permission)
+            }
+        }
+        if permission == .notifications, decision == .allow { WebNotificationCenter.shared.requestAuthorization() }
+    }
+
+    func resetPermissions(for site: String) {
+        permissions.reset(site)
+        unsavedDenials = unsavedDenials.filter { !$0.hasSuffix(" " + site) }
+    }
+
+    func removeAllPermissions() {
+        permissions.removeAll()
+        unsavedDenials = []
+    }
+
+    /// Answers a page's request: from what's remembered, or by asking the person.
+    func decide(_ request: PermissionRequest, in webView: WKWebView) async -> Bool {
+        var effective = SitePermissionStore()
+        for permission in request.permissions {
+            effective.set(permission, decision(permission, for: request.site), for: request.site)
+        }
+        switch request.outcome(in: effective) {
+        case .decided(let allowed):
+            return allowed
+        case .ask:
+            guard let answer = await PermissionPrompt.ask(request, in: webView) else { return false }
+            for permission in request.permissions {
+                if answer.remember {
+                    setPermission(permission, answer.allow ? .allow : .deny, for: request.site)
+                } else if !answer.allow {
+                    unsavedDenials.insert(Self.key(permission, request.site))
+                }
+            }
+            if answer.allow, request.permissions.contains(.notifications) { WebNotificationCenter.shared.requestAuthorization() }
+            return answer.allow
+        }
+    }
+
+    private static func key(_ permission: SitePermission, _ site: String) -> String { "\(permission.rawValue) \(site)" }
+
+    /// The tab showing a web view, for notifications.
+    func tabID(of webView: WKWebView) -> Tab.ID? {
+        pages.first { $0.value.webView === webView }?.key
+    }
+
+    /// The live page of a tab, without waking a sleeping one.
+    func awakePage(_ id: Tab.ID) -> PageController? { pages[id] }
+
+    private func connectNotifications() {
+        notifications.installHandler(in: userContentController)
+        notifications.permission = { [weak self] site in self?.decision(.notifications, for: site) ?? .deny }
+        notifications.request = { [weak self] request, webView in
+            guard let self else { return false }
+            return await decide(request, in: webView)
+        }
+        notifications.show = { [weak self] notification, webView in
+            guard let self, let tab = tabID(of: webView) else { return }
+            WebNotificationCenter.shared.post(notification, profile: profileID, tab: tab)
+        }
+        notifications.close = { id in WebNotificationCenter.shared.remove(id) }
+    }
+
     // MARK: Features
 
     /// Rebuilds the profile's scripts and rules from the features that are on. Applies from the next page load.
     func install(_ features: [any BrowserFeature]) async {
         userContentController.removeAllUserScripts()
         userContentController.removeAllContentRuleLists()
-        userContentController.removeAllScriptMessageHandlers()
+        userContentController.addUserScript(NotificationBridge.userScript)
         for feature in features { await feature.install(in: userContentController) }
     }
 
-    var installedScriptCount: Int { userContentController.userScripts.count }
+    /// Scripts features installed, not counting Koru's own notifications script.
+    var installedScriptCount: Int {
+        userContentController.userScripts.filter { $0.source != NotificationBridge.userScript.source }.count
+    }
 
     /// Releases every page. Used before the profile's data is deleted.
     func discardAllPages() {

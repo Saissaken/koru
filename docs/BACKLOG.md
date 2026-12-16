@@ -19,52 +19,104 @@ together.
 | 6 | No black band at the top in full screen | Window | Done |
 | 7 | A visible button to show and hide the sidebar; with it hidden, the traffic lights hide too and come back on hover at the edge (as in Arc) | Window | Done |
 | 8 | Dragging inside the sidebar never moves the window (only its empty top strip does) | Window | Done |
-| 9 | Reorder tabs by dragging | Drag and drop | Planned |
-| 10 | Reorder favorites by dragging | Drag and drop | Planned |
-| 11 | Reorder profiles by dragging | Drag and drop | Planned |
-| 12 | Haptic feedback on the trackpad while dragging and when items snap into place | Drag and drop | Planned |
+| 9 | Reorder tabs by dragging | Drag and drop | In review (PR 27) |
+| 10 | Reorder favorites by dragging | Drag and drop | In review (PR 27) |
+| 11 | Reorder profiles by dragging | Drag and drop | In review (PR 27) |
+| 12 | Haptic feedback on the trackpad while dragging and when items snap into place | Drag and drop | In review (PR 27) |
 | 13 | New-tab button above the tab list, always visible while the list scrolls | Sidebar | Done |
-| 14 | Clicking a favorite goes to its tab; it never adds a duplicate tab | Sidebar | Planned |
+| 14 | Clicking a favorite goes to its tab; it never adds a duplicate tab | Sidebar | In review (PR 27) |
 | 15 | Confirm ⌘Q when tabs are open, with a setting to turn it off | Safety | Done |
 | 16 | Setting to turn off swipe back and forward | Safety | Done |
 | 17 | Back and forward history of each tab survives a restart | Web compatibility | Done |
 | 18 | A current user agent: Safari's current version, not the one WebKit reports (sites called Koru "Safari 18.4, outdated") | Web compatibility | Done |
 | 19 | Present as another browser (latest Chrome, Firefox, Edge, Safari), generated automatically, for everything or per site; `site.userAgent` | Web compatibility | Done |
 | 20 | Pages that fail show an error page with the reason and Try Again, never a blank page (seen on whatismytools.com); a web process crash reloads with a notice | Web compatibility | Done |
-| 21 | Clicking the lock shows the connection, the certificate and the site's permissions and settings | Site info | Planned |
-| 22 | Clicking the lock must not select the whole page | Site info | Planned |
-| 23 | Site permissions like other browsers: camera, microphone, location, notifications, screen sharing, pop-ups, autoplay; ask, remember per site, change later | Site info | Planned |
+| 21 | Clicking the lock shows the connection, the certificate and the site's permissions and settings | Site info | In review (PR 28) |
+| 22 | Clicking the lock must not select the whole page | Site info | In review (PR 28) |
+| 23 | Site permissions like other browsers: camera, microphone, location, notifications, screen sharing, pop-ups, autoplay; ask, remember per site, change later | Site info | Done |
 | 24 | Everything looks like current macOS: System Settings layout, Liquid Glass materials, SF Symbols in colored tiles, checked against Apple's own screenshots | Design | Started |
 | 25 | Design guide in the repo (`docs/DESIGN.md`): spacing, materials, motion, haptics, so every feature looks and feels the same | Design | Done |
-| 26 | How Arc, Dia, Zen and Safari handle the window, the sidebar and these features: written down before building | Design | Planned |
-| 27 | Modern web features audit: push notifications, downloads, print, find in page, picture in picture, file uploads, WebAuthn, clipboard, full screen video, DRM; what works, what's missing | Production readiness | Planned |
-| 28 | What a complete browser needs before a public 1.0, as a checklist in `docs/RELEASE_CHECKLIST.md` | Production readiness | Planned |
-| 29 | Security page in the docs: WebKit's per-site processes and sandbox, Koru's entitlements, what's next | Production readiness | Planned |
+| 26 | How Arc, Dia, Zen and Safari handle the window, the sidebar and these features: written down before building | Design | Done |
+| 27 | Modern web features audit: push notifications, downloads, print, find in page, picture in picture, file uploads, WebAuthn, clipboard, full screen video, DRM; what works, what's missing | Production readiness | Done |
+| 28 | What a complete browser needs before a public 1.0, as a checklist in `docs/RELEASE_CHECKLIST.md` | Production readiness | Done |
+| 29 | Security page in the docs: WebKit's per-site processes and sandbox, Koru's entitlements, what's next | Production readiness | In review (PR 28) |
 | 30 | Answer in the docs which browser Koru says it is, and why | Web compatibility | Done |
 
 ## Next
+
+- **Gaps before 1.0**, from [FEATURE_GAPS.md](FEATURE_GAPS.md): find in page (⌘F), print and save as
+  PDF (⌘P), private window, error pages and certificate errors, HTTPS upgrade, view source and
+  Inspect Element commands, Make Default Browser, crash banner. Checklist: [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md).
+- **Site permissions, the rest:** screen sharing, pop-ups and autoplay per site, in the same
+  `permissions.set` command and Settings › Websites.
 
 1. **Agent profile sign-ins.** Copy chosen sites' sign-ins from your profile into the agent
    profile, so agents can use them without seeing the rest.
 2. **ChatGPT.** Needs a remote MCP endpoint; maybe through a tunnel the user turns on.
 3. **Page tools in iframes and shadow DOM.** `page.find`, `page.click`, `page.type` and
    `page.scroll` reach only the main frame today.
+4. **Basics every browser has**, from the 1.0 audit (FEATURE_GAPS.md):
+   - Find in page: ⌘F, ⌘G, ⌘⇧G (`page.findText`).
+   - Print and Save as PDF: ⌘P (`page.print`, `page.savePDF`).
+   - Private window: ⌘⇧N, no history, nothing saved (`windows.newPrivate`).
+   - HTTPS by default: upgrade `http://`, warn before falling back.
+   - Certificate error page with "Visit Anyway" for this site and session.
+   - Make Koru the default browser (`app.makeDefault`).
+   - Inspect Element and View Source (`page.inspect`, `page.viewSource`).
+   - Mute a tab, speaker icon in the sidebar (`tabs.mute`).
+   - Zoom remembered per site (`site.zoom`).
+   - Share the page: Mail, Messages, AirDrop (`page.share`).
+   - Spelling and Grammar items in the Edit menu.
+   - VoiceOver and Full Keyboard Access audit of the sidebar and the command bar.
+   - ⌘⇧C copies the page address, with a small confirmation (`page.copyURL`).
+   - Recently closed tabs as a list in ⌘T, not only ⌘⇧T (`tabs.recentlyClosed`).
+   - Rename a tab (`tabs.rename`).
+   - Change any keyboard shortcut in Settings (`shortcuts.set`, `shortcuts.reset`).
+   - Block autoplay with sound, with an exception per site (`site.autoplay`).
+   - WebRTC IP protection, so a VPN doesn't leak your address; "Allow for This Site".
+   - No "Visit Anyway" on certificate errors for sites on the HSTS preload list.
+   - Help › Report a Problem: a local report you read before sending.
+5. **Archive.** Tabs unused for 12 hours, a day or a week (Settings) close by themselves and go
+   to an Archive section at the bottom of the sidebar: one click brings a tab back, and ⌘T finds
+   archived tabs too (`tabs.archive`, `tabs.restoreArchived`, `settings.archiveAfter`).
+6. **Folders in the sidebar.** Collapsible folders of tabs; drag tabs in and out
+   (`folders.create`, `folders.rename`, `folders.delete`, `tabs.moveToFolder`).
+7. **Search shortcuts in ⌘T.** "yt cats" searches YouTube, "gh koru" GitHub. Common ones built
+   in; add, edit or remove your own in Settings (`searchShortcuts.add`, `searchShortcuts.remove`).
+8. **Import from Arc, Chrome and Safari.** Favorites, history and cookies, so you stay signed in;
+   macOS asks before Koru reads another browser's data (`import.fromBrowser`).
+9. **Screenshots.** ⇧⌘2: an area, one element, or the whole page (even what's scrolled off), to
+   the clipboard (`page.capture`).
+10. **Profile colors.** Each profile tints the sidebar glass with its own color (`profiles.setColor`).
+11. **Clean links.** Remove tracking parameters (utm_*, fbclid, gclid…) when opening and
+    copying links; off per site (`site.cleanLinks`).
+12. **Quiet permission prompts.** A site asking for notifications or location without a click
+    shows a small icon in the address field instead of a prompt.
+13. **Ask Claude about this page.** ⌘T sends the current tab to your connected Claude through
+    MCP (`agents.askAboutPage`). No API key, no AI inside Koru.
+14. **Picture in Picture on demand.** A shortcut and ⌘T command pop the playing video out
+    (`media.pictureInPicture`). Never automatic.
+15. **Tab keys.** ⌘1–⌘8 go to that tab, ⌘9 to the last one; ⌃Tab and ⌃⇧Tab, or ⌥⌘↓ and ⌥⌘↑,
+    go to the next and previous tab. All of them configurable. No separate all-tabs view: ⌘T
+    already finds open tabs.
 
 ## Later
 
-- Liquid Glass in the main window sidebar: glass address pill, favorites and profile buttons
-  (`GlassEffectContainer`), tab drag feedback with haptics.
+- Tab drag feedback with trackpad haptics (see [DESIGN.md](DESIGN.md)).
 
 - Chrome extensions (`WKWebExtensionController`).
 - Apple Passwords and passkeys. Needs an Apple Developer account and Apple's browser
   entitlement; blocked until then.
-- Cookie banner rejection, per-site settings.
+- Cookie banner rejection (PR 23) and per-site settings (PR 28 and 29).
 - Trusted (native) input events for page tools, for sites that check `isTrusted`.
 
 ## Done
 
 - Screenshots to the clipboard: ⇧⌘2 picks an area or an element, or takes the full page
   (`screenshot.capture`, `screenshot.copyPage`).
+- Site permissions: native prompts, remembered per site and profile, Settings › Websites,
+  `permissions.list`, `permissions.set`, `permissions.reset`; web notifications while the tab is open.
+
 - Liquid Glass: built with the macOS 26 SDK, glass command bar, Settings back and forward.
 - Design guide ([DESIGN.md](DESIGN.md)) and how Arc, Dia, Zen and Safari do it ([research/BROWSERS.md](research/BROWSERS.md)).
 - Window without a title bar: window buttons in the sidebar's top row on either side, New Tab
@@ -94,4 +146,10 @@ together.
 ## Not planned
 
 - A mini window for links opened from other apps.
+- Spaces: profiles and folders cover it.
+- Floating link previews (Peek). ⌘-click opens a new tab.
+- Mini media player in the sidebar; a speaker icon on the tab is enough.
+- Automatic Picture in Picture when you leave a tab.
+- Custom styles per site (Boosts).
+- Web panels and sites as Dock apps; favorites cover them.
 - Sync. Profiles move between Macs with export and import.
