@@ -14,8 +14,32 @@ public struct ReleaseNotes: Equatable, Sendable {
         /// "Unreleased" or a version like "0.1.0".
         public var title: String
         public var items: [Item]
+        /// When the build shipped, as `yyyy-MM-dd`, from a `_2026-12-16_` line under the heading.
+        public var date: String?
         public var isUnreleased: Bool { title.caseInsensitiveCompare("Unreleased") == .orderedSame }
+
+        public init(title: String, items: [Item], date: String? = nil) {
+            self.title = title
+            self.items = items
+            self.date = date
+        }
+
+        /// The items by kind, in the order people read them: New, Improved, Fixed, then the rest.
+        /// Each group keeps the order its lines were written in.
+        public var groups: [(kind: Item.Kind?, items: [Item])] { ReleaseNotes.grouped(items) }
     }
+
+    /// Items by kind: New, Improved, Fixed, then lines without a kind. Empty groups are left out.
+    public static func grouped(_ items: [Item]) -> [(kind: Item.Kind?, items: [Item])] {
+        let order: [Item.Kind?] = Item.Kind.allCases.map { Optional($0) } + [nil]
+        return order.compactMap { kind in
+            let matching = items.filter { $0.kind == kind }
+            return matching.isEmpty ? nil : (kind, matching)
+        }
+    }
+
+    /// Builds that shipped something, newest first, as the file lists them. Unreleased is left out.
+    public var releases: [Section] { sections.filter { !$0.isUnreleased && !$0.items.isEmpty } }
 
     public var sections: [Section]
 
@@ -26,6 +50,8 @@ public struct ReleaseNotes: Equatable, Sendable {
             let line = raw.trimmingCharacters(in: .whitespaces)
             if line.hasPrefix("## ") {
                 sections.append(Section(title: String(line.dropFirst(3)).trimmingCharacters(in: .whitespaces), items: []))
+            } else if let date = Self.dateLine(line), let last = sections.indices.last, sections[last].items.isEmpty {
+                sections[last].date = date
             } else if line.hasPrefix("- "), !sections.isEmpty {
                 var text = String(line.dropFirst(2))
                 var kind: Item.Kind?
@@ -41,6 +67,15 @@ public struct ReleaseNotes: Equatable, Sendable {
             }
         }
         self.sections = sections
+    }
+
+    /// `_2026-12-16_` → `2026-12-16`.
+    static func dateLine(_ line: String) -> String? {
+        guard line.count == 12, line.hasPrefix("_"), line.hasSuffix("_") else { return nil }
+        let date = line.dropFirst().dropLast()
+        let parts = date.split(separator: "-", omittingEmptySubsequences: false)
+        guard parts.map(\.count) == [4, 2, 2], parts.allSatisfy({ $0.allSatisfy(\.isASCII) && $0.allSatisfy(\.isNumber) }) else { return nil }
+        return String(date)
     }
 
     public func section(_ title: String) -> Section? { sections.first { $0.title == title } }
