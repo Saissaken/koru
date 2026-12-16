@@ -73,8 +73,10 @@ can open one by hand in any browser; the score prints in Terminal.
   job per browser, at most 4 at a time, about 25 minutes each. Each job installs one browser:
   the latest Koru build from Releases, the others with Homebrew (`bench.py install`). A last job
   merges the reports (`bench.py merge`). The browsers are tiers 1 and 2 in `bench.py`
-  (`bench.py list --tier 2`): what reviews compare, then small Mac browsers. AI browsers (tier 3)
-  come next. An app whose name isn't the browser's is found through its Homebrew cask.
+  (`bench.py list --tier 2`): what reviews compare, then small Mac browsers. On the first Sunday
+  of each month tier 3 joins: AI browsers (Comet, BrowserOS, Aside, Strawberry), privacy forks
+  (LibreWolf, Mullvad, Waterfox), Ladybird and others, about 4.5 hours in all. Tor Browser is left
+  out because it never loads 127.0.0.1. An app whose name isn't the browser's is found through its Homebrew cask.
 - It commits the results to this file and `benchmarks/browsers.json` (`[skip ci]`), then
   starts the website's Pages workflow, which builds its page from this file.
 - **Never on pull requests.** It holds macOS runners for about an hour and a half, and releases

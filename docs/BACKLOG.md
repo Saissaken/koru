@@ -61,7 +61,7 @@ From [ARCHITECTURE_REVIEW.md](ARCHITECTURE_REVIEW.md) (plans in its section 4) a
   scrolling smoothness, signposts in the real flows.
 - **Public benchmarks against every browser** (in progress): Speedometer 3.1, JetStream 3,
   MotionMark 1.3, memory with 40 tabs and energy impact, weekly in CI ([BENCHMARKS.md](BENCHMARKS.md)).
-  Tiers 1 and 2 (22 browsers) and launch time run now. Next: tier 3 AI browsers,
+  Tiers 1 and 2 (22 browsers) weekly, tier 3 (18 more) monthly, with launch time. Next:
   battery by hand on a real Mac laptop.
 - **Scorecard** ([SCORECARD.md](SCORECARD.md)): 41 measured objectives in 9 areas, run every
   Monday. Started: website on four screens, OpenSSF Scorecard, delivery and community numbers.
