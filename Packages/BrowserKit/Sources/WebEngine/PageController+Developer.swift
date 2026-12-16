@@ -8,4 +8,7 @@ extension PageController {
     public func networkEntries() async -> [NetworkEntry] {
         NetworkReport.entries(fromJSON: await pageValue(NetworkReport.pageScript, in: Self.agentWorld))
     }
+
+    /// The HTTP status of the page itself, which resource timing doesn't give in WebKit.
+    public var documentStatus: Int? { mainFrameStatus }
 }

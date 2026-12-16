@@ -280,7 +280,9 @@ final class BrowserLayoutView: NSView {
             webViewFits[index] = webView.map { fill($0, in: card.cards[index]) } ?? []
         }
         for index in ids.indices {
-            fit(index, to: ids[index].flatMap { model.responsiveViewports[$0] })
+            let viewport = ids[index].flatMap { model.responsiveViewports[$0] }
+            fit(index, to: viewport)
+            if let page = pages[index] { model.applyResponsiveUserAgent(to: page, viewport: viewport) }
         }
         showLinkPreviews(for: pages)
         let selectionChanged = shownTabs[card.focusedCard] != tabs.selectedID

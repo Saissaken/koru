@@ -72,6 +72,14 @@ import Testing
         #expect(limited.matched == 4 && limited.entries.map(\.start) == [50, 300])
     }
 
+    @Test func thePageGetsItsOwnStatus() {
+        let page = NetworkEntry(url: "https://a.test/", type: "navigation", start: 0, duration: 1)
+        let report = NetworkReport.make(from: [page], failedOnly: true, documentStatus: 500)
+        #expect(report.matched == 1 && report.entries.first?.status == 500)
+        let known = NetworkEntry(url: "https://a.test/", type: "navigation", start: 0, duration: 1, status: 200)
+        #expect(NetworkReport.make(from: [known], documentStatus: 500).entries.first?.status == 200)
+    }
+
     @Test func readsThePageScriptOutput() {
         let json = """
         [{"url":"https://a.test/","type":"navigation","start":0,"duration":10.5,"transferSize":10,"encodedSize":5,"decodedSize":9,"status":null,"protocol":"h2"}]

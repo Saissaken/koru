@@ -274,7 +274,7 @@ extension CommandCatalog {
               arguments: [.init("id", required: false, summary: "The tab id."),
                           .init("type", required: false, summary: "Only this kind: navigation, script, img, css, fetch, xmlhttprequest, link..."),
                           .init("contains", required: false, summary: "Only addresses with this text."),
-                          .init("since", .integer, required: false, summary: "Only requests that started after this many ms, the last start you read."),
+                          .init("since", .integer, required: false, summary: "Only requests that started after this time, in ms since 1970: the last start you read."),
                           .init("failed", .boolean, required: false, summary: "Only HTTP errors. Default false."),
                           .init("limit", .integer, required: false, summary: "At most this many, the newest. Default 50, at most 500.")],
               symbol: "network", showsInCommandBar: false),

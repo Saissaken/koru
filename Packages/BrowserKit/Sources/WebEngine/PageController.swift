@@ -67,7 +67,8 @@ public final class PageController: NSObject {
     /// What the error page on screen stands for, so Reload tries the real address again.
     private var failure: (kind: PageFailure, url: URL?)?
     private var errorNavigation: WKNavigation?
-    private var mainFrameStatus: Int?
+    /// The page's own HTTP status, also for `page.network`.
+    private(set) var mainFrameStatus: Int?
     /// A new page was allowed and hasn't arrived yet. Until it does, the old page stays on screen
     /// and so does its address: otherwise a page could show bank.com in the address bar by
     /// starting a load to it that never finishes.

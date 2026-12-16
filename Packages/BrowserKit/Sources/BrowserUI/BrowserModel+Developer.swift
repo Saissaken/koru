@@ -59,22 +59,30 @@ extension BrowserModel {
         switch choice {
         case .off:
             responsiveViewports[id] = nil
-            page.userAgentOverride = nil
+            applyResponsiveUserAgent(to: page, viewport: nil)
             return CommandResult("Back to the window's size.")
         case .set(let viewport):
             responsiveViewports[id] = viewport
-            page.userAgentOverride = viewport.asksForMobilePages ? ResponsiveViewport.iPhoneUserAgent(safariVersion: WebEngine.safariVersion) : nil
+            applyResponsiveUserAgent(to: page, viewport: viewport)
             return CommandResult("\(viewport.label). Press ⌥⌘R to go back.")
         }
     }
 
+    /// iPhone sizes ask for mobile pages. Also called for every page on screen, so a page made
+    /// again (after it slept or its web process ended) gets the iPhone user agent back.
+    func applyResponsiveUserAgent(to page: PageController, viewport: ResponsiveViewport?) {
+        let mobile = viewport?.asksForMobilePages == true
+        page.userAgentOverride = mobile ? ResponsiveViewport.iPhoneUserAgent(safariVersion: WebEngine.safariVersion) : nil
+    }
+
     func readNetwork(_ invocation: CommandInvocation, in id: Tab.ID, of session: ProfileSession) async throws -> CommandResult {
         // A sleeping tab loaded nothing since it went to sleep; it isn't woken just to say so.
-        let entries = await session.awakePage(id)?.networkEntries() ?? []
+        let page = session.awakePage(id)
+        let entries = await page?.networkEntries() ?? []
         let since = invocation.integer("since").map { Double($0) }
         let report = NetworkReport.make(from: entries, type: invocation.string("type"), contains: invocation.string("contains"),
                                         since: since, failedOnly: invocation.boolean("failed") ?? false,
-                                        limit: invocation.integer("limit") ?? NetworkReport.defaultLimit)
+                                        limit: invocation.integer("limit") ?? NetworkReport.defaultLimit, documentStatus: page?.documentStatus)
         return try .json(report)
     }
 }

@@ -33,10 +33,14 @@ extension PageController {
         controller.removeScriptMessageHandler(forName: PageFrames.messageName, contentWorld: agentWorld)
         controller.add(AgentFrameListener.shared, contentWorld: agentWorld, name: PageFrames.messageName)
         controller.addUserScript(WKUserScript(source: PageFrames.helloScript, injectionTime: .atDocumentStart, forMainFrameOnly: false, in: agentWorld))
+        // page.network: room for a page's first requests, not only WebKit's default 250.
+        controller.addUserScript(WKUserScript(source: NetworkReport.bufferScript, injectionTime: .atDocumentStart, forMainFrameOnly: true, in: agentWorld))
     }
 
     /// Whether a user script is the agents' own, not a feature's.
-    public static func isAgentScript(_ script: WKUserScript) -> Bool { script.source == PageFrames.helloScript }
+    public static func isAgentScript(_ script: WKUserScript) -> Bool {
+        script.source == PageFrames.helloScript || script.source == NetworkReport.bufferScript
+    }
 
     func frameSaidHello(_ info: WKFrameInfo) {
         guard !info.isMainFrame else { return }

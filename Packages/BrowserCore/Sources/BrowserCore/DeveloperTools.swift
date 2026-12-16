@@ -118,7 +118,8 @@ public struct NetworkEntry: Codable, Equatable, Sendable {
     public var url: String
     /// What asked for it: navigation, script, img, css, fetch, xmlhttprequest, link, iframe, other...
     public var type: String
-    /// When it started and how long it took, in milliseconds from the page's start.
+    /// When it started, in whole milliseconds since 1970 (so it keeps counting across pages),
+    /// and how long it took, in milliseconds.
     public var start: Double
     public var duration: Double
     /// Bytes over the network, with headers. 0 when it came from the cache, or when another site
@@ -127,7 +128,8 @@ public struct NetworkEntry: Codable, Equatable, Sendable {
     /// The body as it came (compressed) and as the page uses it.
     public var encodedSize: Int
     public var decodedSize: Int
-    /// The HTTP status, where WebKit reports it (0 for other sites without `Timing-Allow-Origin`).
+    /// The HTTP status. Always there for the page itself; for other requests only where WebKit
+    /// reports it (Safari's engine doesn't fill in `responseStatus` yet).
     public var status: Int?
     /// h2, h3, http/1.1, where known.
     public var networkProtocol: String?
@@ -170,16 +172,24 @@ public struct NetworkReport: Codable, Equatable, Sendable {
 
     public static let defaultLimit = 50
     public static let maximumLimit = 500
-    /// The page keeps at most this many requests; older ones are gone.
+    /// A page keeps its first this many requests; later ones aren't listed.
     public static let pageBuffer = 1_000
-    static let note = "From the page's resource timing. Sizes and status are 0 for other sites that don't send Timing-Allow-Origin. "
-        + "Requests from other tabs, service workers and downloads are not listed."
+    static let note = "From the page's resource timing, its first \(pageBuffer) requests. Sizes are 0 for other sites that don't send "
+        + "Timing-Allow-Origin; status is known for the page itself, and for other requests only where WebKit reports it. "
+        + "Requests from service workers and downloads are not listed."
 
     /// Filters the page's requests. `type` matches what asked for it (script, img, fetch...),
     /// `contains` the address, case ignored; `since` keeps requests that started after that time,
-    /// so an agent can pass the last `start` it saw and read only what is new.
+    /// so an agent can pass the last `start` it saw and read only what is new. `documentStatus`
+    /// fills in the page's own status where WebKit left it out.
     public static func make(from entries: [NetworkEntry], type: String? = nil, contains text: String? = nil,
-                            since: Double? = nil, failedOnly: Bool = false, limit: Int = defaultLimit) -> NetworkReport {
+                            since: Double? = nil, failedOnly: Bool = false, limit: Int = defaultLimit,
+                            documentStatus: Int? = nil) -> NetworkReport {
+        let entries = entries.map { entry in
+            var entry = entry
+            if entry.type == "navigation", entry.status == nil { entry.status = documentStatus }
+            return entry
+        }
         let kind = type?.lowercased()
         let needle = text?.lowercased()
         let matched = entries
@@ -206,14 +216,20 @@ public struct NetworkReport: Codable, Equatable, Sendable {
         return (try? JSONDecoder().decode([NetworkEntry].self, from: data)) ?? []
     }
 
+    /// Runs in the agents' script world at the start of every page, so the page keeps more than
+    /// WebKit's default 250 requests. It runs before the page's own scripts, which may still change it.
+    public static let bufferScript = """
+    (() => { try { performance.setResourceTimingBufferSize(\(pageBuffer)); } catch (e) {} })();
+    """
+
     /// Runs in the agents' script world: the page shares the timeline but can't see the call.
     public static let pageScript = """
-    performance.setResourceTimingBufferSize(\(pageBuffer));
+    const origin = performance.timeOrigin;
     const entries = [...performance.getEntriesByType('navigation'), ...performance.getEntriesByType('resource')];
     return JSON.stringify(entries.map(e => ({
       url: String(e.name).slice(0, \(NetworkEntry.maxURLLength)),
       type: e.entryType === 'navigation' ? 'navigation' : (e.initiatorType || 'other'),
-      start: Math.round(e.startTime * 10) / 10,
+      start: Math.round(origin + e.startTime),
       duration: Math.round(e.duration * 10) / 10,
       transferSize: e.transferSize || 0,
       encodedSize: e.encodedBodySize || 0,

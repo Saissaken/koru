@@ -25,7 +25,9 @@ extension SmokeTest {
         let emptied = try await model.run(CommandInvocation(.devEmptyCaches)).text
         try expect(emptied.contains("empty"), "dev.emptyCaches answers")
         let network = try await model.run(CommandInvocation(.pageNetwork, ["type": .string("navigation")])).text
-        try expect(network.contains("example.com") && network.contains("\"matched\":1"), "page.network lists the page load (\(network.prefix(300)))")
+        let report = try JSONDecoder().decode(NetworkReport.self, from: Data(network.utf8))
+        try expect(report.matched == 1 && report.entries.first?.url.contains("example.com") == true && report.entries.first?.status == 200,
+                   "page.network lists the page load with its status (\(network.prefix(300)))")
         try await checkResponsiveAndCaches(model: model, tab: tab, page: page)
         model.close(tab)
     }
