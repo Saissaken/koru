@@ -7,6 +7,12 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 148
+_2026-12-16_
+
+- New: Give each profile a color: the sidebar takes it on, so you always know which profile you're in. Settings › Profiles, or ⌘T › Profile Color.
+- New: Search shortcuts in ⌘T: type "yt cats" to search YouTube or "gh koru" for GitHub. Add your own in Settings › General.
+
 ## 147
 _2026-12-16_
 

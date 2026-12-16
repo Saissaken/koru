@@ -1,1 +1,0 @@
-- New: Search shortcuts in ⌘T: type "yt cats" to search YouTube or "gh koru" for GitHub. Add your own in Settings › General.
