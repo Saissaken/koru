@@ -152,7 +152,7 @@ background too.
 | `profiles.new` | `name?` | Creates a profile and switches to it |
 | `profiles.export` | | Saves a backup of the active profile |
 | `profiles.import` | | Adds a profile from a backup |
-| `settings.open` | | Opens Settings |
+| `settings.open` | `pane?` | Opens Settings, optionally at `general`, `appearance`, `profiles`, `performance`, `features`, `agents` or `updates` |
 | `settings.searchEngine` | `engine` | `google` or `duckduckgo` |
 | `settings.hibernation` | `minutes` | Minutes before tabs sleep: 0, 5, 15, 30, 60 |
 | `features.list` | | Optional features and their state (agents) |

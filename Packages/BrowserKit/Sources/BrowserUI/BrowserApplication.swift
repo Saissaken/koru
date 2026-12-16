@@ -107,8 +107,13 @@ public final class BrowserApplication: NSObject, NSApplicationDelegate {
 
     /// Commands that need the app rather than the model.
     private func registerCommands(model: BrowserModel) {
-        model.handle(.settingsOpen) { [weak self] _ in
-            self?.showSettings(nil)
+        model.handle(.settingsOpen) { [weak self] invocation in
+            var pane: SettingsPane?
+            if let raw = invocation.string("pane") {
+                guard let match = SettingsPane(rawValue: raw.lowercased()) else { throw CommandError.invalidValue("pane", raw) }
+                pane = match
+            }
+            self?.openSettings(at: pane)
             return CommandResult()
         }
         model.handle(.agentsConnect) { [weak self] invocation in
@@ -130,13 +135,14 @@ public final class BrowserApplication: NSObject, NSApplicationDelegate {
         controller.showWindow(nil)
     }
 
-    @objc func showSettings(_ sender: Any?) {
+    @objc func showSettings(_ sender: Any?) { openSettings(at: nil) }
+
+    private func openSettings(at pane: SettingsPane?) {
         guard let model else { return }
         NSApp.activate()
         let controller = settingsController ?? SettingsWindowController(model: model)
         settingsController = controller
-        controller.showWindow(sender)
-        controller.window?.makeKeyAndOrderFront(sender)
+        controller.show(pane)
     }
 
     static var bundledReleaseNotes: ReleaseNotes {

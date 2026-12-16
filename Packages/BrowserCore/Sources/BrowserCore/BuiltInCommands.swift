@@ -123,7 +123,9 @@ extension CommandCatalog {
         .init(.profilesImport, title: "Import Profile…", summary: "Adds a profile from a backup file.", keywords: ["backup", "restore"],
               symbol: "square.and.arrow.down", availableToAgents: false),
         // Settings
-        .init(.settingsOpen, title: "Settings", summary: "Opens Settings.", keywords: ["preferences", "options"], symbol: "gearshape", availableToAgents: false),
+        .init(.settingsOpen, title: "Settings", summary: "Opens Settings, optionally at one pane.", keywords: ["preferences", "options"],
+              arguments: [.init("pane", required: false, summary: "general, appearance, profiles, performance, features, agents or updates.")],
+              symbol: "gearshape", availableToAgents: false),
         .init(.settingsSearchEngine, title: "Search With", summary: "Chooses the search engine.", keywords: ["search engine", "google", "duckduckgo"],
               arguments: [.init("engine", summary: "google or duckduckgo.")], symbol: "magnifyingglass", availableToAgents: false),
         .init(.settingsHibernation, title: "Sleep Tabs After", summary: "Minutes before an unused tab sleeps; 0 means never.",

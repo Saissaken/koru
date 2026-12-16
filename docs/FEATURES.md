@@ -10,6 +10,14 @@ Every feature is also a set of [commands](COMMANDS.md).
 - ⌘S shows or hides it (`sidebar.toggle`). Settings › Appearance puts it on the left or right
   (`sidebar.switchSide`). With the sidebar hidden on the left, the window buttons hide too.
 
+## Settings
+
+- Laid out like System Settings: a sidebar of panes with colored icons and a search field, and a
+  scrolling grouped form, so every pane fits on small screens. The window resizes and remembers
+  its size.
+- Panes: General (search engine), Appearance, Profiles, Performance, Features, Agents, Updates.
+- ⌘, opens it; `settings.open pane=agents` (or ⌘T **Settings**) jumps to a pane.
+
 ## Command bar
 
 - ⌘T opens it for a new tab, ⌘L for the current one (prefilled with the address).
