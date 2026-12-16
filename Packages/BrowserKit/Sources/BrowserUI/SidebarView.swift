@@ -88,6 +88,7 @@ struct SidebarView: View {
                 }
         }
         .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(FavoritesDrop.space)).minY } action: { favoritesDrop.listTop = $0 }
+        .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(FavoritesDrop.space)) } action: { folderDrop.visible = $0 }
     }
 
     private var tabRows: some View {

@@ -11,8 +11,8 @@ extension BrowserModel {
             let parent = try invocation.string("in").map { _ in try folderName(invocation, "in") }
             let base = TabFolder.name(invocation.string("name")) ?? TabFolder.defaultName
             let name = session.editFolders { list in
-                // Inside a folder: open it, so the new one shows.
-                if let parent { list.setFolder(parent, collapsed: false) }
+                // Inside a folder: open it and the folders it's in, so the new one shows.
+                for level in parent.map({ TabFolder.ancestors(of: $0) + [$0] }) ?? [] { list.setFolder(level, collapsed: false) }
                 let name = list.createFolder(named: parent.map { $0 + TabFolder.separator + base } ?? base)
                 if let tab { list.moveTab(tab, toFolder: name) }
                 return name

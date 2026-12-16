@@ -14,11 +14,20 @@ final class FolderDrop {
     private(set) var offset: CGSize = .zero
 
     @ObservationIgnored var frames: [String: CGRect] = [:]
+    /// The tab list's visible part. Headers the list built but scrolled away sit outside it, maybe
+    /// under the favorites, and take nothing.
+    @ObservationIgnored var visible: CGRect = .null
+
+    /// A shown header under `point` other than `excluding`.
+    func header(at point: CGPoint, excluding: String? = nil) -> String? {
+        guard visible.contains(point) else { return nil }
+        return frames.first { $0.key != excluding && $0.value.contains(point) }?.key
+    }
 
     /// The header under `point` that `accepts` takes, now the drop target; nil clears it.
     @discardableResult
     func track(_ point: CGPoint, accepts: (String) -> Bool) -> String? {
-        let hit = frames.first { $0.value.contains(point) && accepts($0.key) }?.key
+        let hit = header(at: point).flatMap { accepts($0) ? $0 : nil }
         if hit != target {
             if hit != nil { Haptics.tap(.alignment) }
             target = hit
@@ -93,8 +102,10 @@ private struct FolderDropTarget: ViewModifier {
                         drop.endDrag()
                         if let target {
                             run(target)
-                        } else if TabFolder.parent(of: name) != nil, abs(value.translation.height) > Self.leaveDistance {
-                            // Dragged off its place onto no folder: out to the top level.
+                        } else if abs(value.translation.height) > Self.leaveDistance,
+                                  drop.header(at: value.location, excluding: name) == nil,
+                                  model.tabs.canMoveFolder(name, into: nil) {
+                            // Dragged off its place onto no folder at all: out to the top level.
                             run(nil)
                         }
                     }

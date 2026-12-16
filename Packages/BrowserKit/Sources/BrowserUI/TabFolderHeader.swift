@@ -27,7 +27,8 @@ struct TabFolderHeader: View {
             if model.renamingFolder == name {
                 // A nested folder's field holds only its own level: "Docs", not "Work / Docs".
                 TabNameField(name: header.title) { newName in
-                    if let newName {
+                    // An empty name is refused, not joined to the parent as "Work / ".
+                    if let newName = TabFolder.name(newName) {
                         let full = TabFolder.parent(of: name).map { $0 + TabFolder.separator + newName } ?? newName
                         run(.foldersRename, ["name": .string(name), "newName": .string(full)])
                     } else {
