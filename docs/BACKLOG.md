@@ -9,11 +9,11 @@ adds, because everything must work from the command bar and for agents
 1. **Page tools for agents.** Click, type, scroll and screenshot in the agent's tab, so agents
    can use sites, not only read them. Commands: `page.click`, `page.type`, `page.scroll`,
    `page.screenshot`, `page.find`.
-2. **Agent profile.** A profile agents use by default, with its own tabs, so they never touch
-   yours; optionally sharing sign-ins.
 
 ## Next
 
+- **Agent profile sign-ins.** Copy chosen sites' sign-ins from your profile into the agent
+  profile, so agents can use them without seeing the rest.
 5. **ChatGPT.** Needs a remote MCP endpoint; maybe through a tunnel the user turns on.
 6. **History.** Searchable from the command bar. Commands: `history.search`, `history.clear`.
 7. **Page tools in iframes and shadow DOM.** `page.find`, `page.click`, `page.type` and
@@ -44,6 +44,7 @@ adds, because everything must work from the command bar and for agents
 - Split view: two tabs side by side (`split.open`, `split.close`, `split.swap`, `split.focusOther`).
 - Page tools for agents: `page.find`, `page.click`, `page.type`, `page.scroll`,
   `page.screenshot`.
+- Agent profile: agents work in a profile of their own, apart from yours (`agents.profile`).
 
 ## Not planned
 

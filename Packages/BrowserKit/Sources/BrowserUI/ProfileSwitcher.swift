@@ -11,7 +11,8 @@ struct ProfileSwitcher: View {
                 ProfileButton(
                     profile: profile,
                     shortcut: index < 9 ? index + 1 : nil,
-                    isActive: profile.id == model.profiles.activeID
+                    isActive: profile.id == model.profiles.activeID,
+                    isAgentProfile: profile.id == model.profiles.agentProfileID
                 ) { model.switchProfile(to: profile.id) }
             }
             Spacer(minLength: 0)
@@ -25,6 +26,7 @@ private struct ProfileButton: View {
     let symbol: String
     let help: String
     var isActive = false
+    var isAgentProfile = false
     let action: () -> Void
     @State private var hovering = false
 
@@ -35,9 +37,11 @@ private struct ProfileButton: View {
         self.action = action
     }
 
-    init(profile: Profile, shortcut: Int?, isActive: Bool, action: @escaping () -> Void) {
+    init(profile: Profile, shortcut: Int?, isActive: Bool, isAgentProfile: Bool, action: @escaping () -> Void) {
         let suffix = shortcut.map { " (⌃\($0))" } ?? ""
-        self.init(symbol: profile.symbol, help: profile.name + suffix, isActive: isActive, action: action)
+        let role = isAgentProfile ? String(localized: " · agents work here") : ""
+        self.init(symbol: profile.symbol, help: profile.name + role + suffix, isActive: isActive, action: action)
+        self.isAgentProfile = isAgentProfile
     }
 
     var body: some View {
@@ -47,6 +51,11 @@ private struct ProfileButton: View {
                 .foregroundStyle(isActive ? .primary : .secondary)
                 .frame(width: 28, height: 26)
                 .background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(.primary.opacity(isActive ? 0.1 : (hovering ? 0.06 : 0))))
+                .overlay(alignment: .topTrailing) {
+                    if isAgentProfile && symbol != Profile.agentSymbol {
+                        Image(systemName: "sparkle").font(.system(size: 7, weight: .bold)).foregroundStyle(Color.accentColor).offset(x: -2, y: 2)
+                    }
+                }
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -56,6 +65,6 @@ private struct ProfileButton: View {
     }
 
     private func filled(_ symbol: String) -> String {
-        symbol == "plus" ? symbol : symbol + ".fill"
+        symbol == "plus" || symbol == Profile.agentSymbol ? symbol : symbol + ".fill"
     }
 }
