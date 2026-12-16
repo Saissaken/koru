@@ -7,6 +7,11 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 150
+_2026-12-16_
+
+- New: Sites that ask for your location or notifications before you click anything wait behind a small icon by the address instead of a prompt.
+
 ## 149
 _2026-12-16_
 
