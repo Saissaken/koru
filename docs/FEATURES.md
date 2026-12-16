@@ -107,8 +107,9 @@ Every feature is also a set of [commands](COMMANDS.md).
   EdDSA signature.
 - A downloaded update installs when you quit. Koru never restarts on its own and shows no
   dialog: a quiet "Restart to Update" line appears above the profiles (⌘T "Restart to Update").
-- After an update, a small "What's New in Koru" card shows the new lines from
-  `RELEASE_NOTES.md` for 20 seconds, with a link to the release. ⌘T "What's New" shows it again.
+- After an update, a small "What's New in Koru" card at the bottom of the sidebar shows the
+  new lines from `RELEASE_NOTES.md` until you close it, with a link to the release. The
+  sidebar is where Koru tells you things; nothing covers the page. ⌘T "What's New" shows it again.
   The same lines are the body of each GitHub release.
 - Settings › Updates chooses **Stable** (tagged releases) or **Nightly** (every change on main).
 - Without an Apple Developer ID the app is signed ad-hoc; the release re-signs Sparkle the same

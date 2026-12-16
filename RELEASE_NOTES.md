@@ -6,6 +6,7 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+- Improved: What's New now appears at the bottom of the sidebar and stays until you close it.
 - Improved: Updates download quietly. "Restart to Update" appears in the sidebar; Koru never restarts on its own.
 - Fixed: ⌘T puts the cursor in the search field right away.
 - New: History. ⌘T finds pages you visited; ⌘T "Clear History" forgets them.

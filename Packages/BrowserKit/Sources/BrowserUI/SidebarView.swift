@@ -34,6 +34,8 @@ struct SidebarView: View {
                 }
             }
             .scrollIndicators(.never)
+            // Koru talks to you here, at the bottom of the sidebar, never over the page.
+            WhatsNewCard(model: model)
             AgentStatusBar(model: model)
             UpdateReadyBar(model: model)
             ProfileSwitcher(model: model)
@@ -42,6 +44,8 @@ struct SidebarView: View {
         .padding(.bottom, 8)
         .frame(width: BrowserLayoutView.sidebarWidth)
         .frame(maxHeight: .infinity, alignment: .top)
+        .animation(.spring(duration: 0.35, bounce: 0.15), value: model.whatsNew)
+        .animation(.spring(duration: 0.35, bounce: 0.15), value: model.updateReady)
     }
 }
 
