@@ -40,10 +40,11 @@ enum PerformanceRun {
     // MARK: Flows
 
     /// Collects metrics and logs each one as it's measured.
+    @MainActor
     final class Recorder {
         private(set) var metrics: [PerformanceMetric] = []
 
-        func record(_ name: String, _ unit: PerformanceUnit = .milliseconds, _ values: [Double]) {
+        func record(_ name: String, _ values: [Double], unit: PerformanceUnit = .milliseconds) {
             let metric = PerformanceMetric(name: name, unit: unit, values: values)
             SmokeTest.say("  \(name): median \(PerformanceComparison.format(metric.median)) \(unit.rawValue) (\(values.count) samples)")
             metrics.append(metric)
@@ -57,7 +58,7 @@ enum PerformanceRun {
         if let launched { recorder.record("app.launch.toWindow", [launched]) }
         await settle()
         if let interactive = timeSinceProcessStart() { recorder.record("app.launch.toInteractive", [interactive]) }
-        recorder.record("app.memory.launch", .megabytes, [footprint()])
+        recorder.record("app.memory.launch", [footprint()], unit: .megabytes)
 
         let site = try await LocalSite.start()
         defer { site.stop() }
@@ -144,13 +145,13 @@ enum PerformanceRun {
     /// then every tab but the visible one goes to sleep, and a few wake up again.
     private static func measureMemoryAndHibernation(_ model: BrowserModel, _ site: LocalSite, _ recorder: Recorder) async throws {
         while model.tabs.tabs.count < 10 { try await openTab(model, site, model.tabs.tabs.count + 100) }
-        recorder.record("app.memory.10tabs", .megabytes, [footprint()])
+        recorder.record("app.memory.10tabs", [footprint()], unit: .megabytes)
         while model.tabs.tabs.count < 20 { try await openTab(model, site, model.tabs.tabs.count + 100) }
         for id in model.tabs.tabs.map(\.id) {
             model.select(id)
             await settle()
         }
-        recorder.record("app.memory.20tabs", .megabytes, [footprint()])
+        recorder.record("app.memory.20tabs", [footprint()], unit: .megabytes)
 
         let awakeBefore = model.awakePageCount
         let hibernate = try await time("tab.hibernate") {
@@ -159,7 +160,7 @@ enum PerformanceRun {
         guard model.awakePageCount < awakeBefore else { throw Failure("idle tabs hibernate") }
         recorder.record("app.tab.hibernate.20tabs", [hibernate])
         try await Task.sleep(for: .seconds(1))
-        recorder.record("app.memory.20tabs.hibernated", .megabytes, [footprint()])
+        recorder.record("app.memory.20tabs.hibernated", [footprint()], unit: .megabytes)
 
         var wakes: [Double] = []
         for tab in model.tabs.tabs.prefix(5) where model.tabs.selectedID != tab.id {
