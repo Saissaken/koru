@@ -25,9 +25,12 @@ permissions:
 jobs:
   merge:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    # Building the core in Swift for a batch takes a few minutes.
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - name: Move the oldest finished pull request forward
         env:
           GH_TOKEN: ${{ github.token }}
