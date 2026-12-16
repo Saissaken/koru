@@ -103,10 +103,10 @@ struct SiteInfoView: View {
     private func header(_ info: SiteInfo) -> some View {
         HStack(spacing: 10) {
             FaviconView(url: info.url, size: 20, keepsOnDisk: !model.isPrivate)
-            Text(info.host ?? info.url?.absoluteString ?? String(localized: "No page"))
+            Text(info.url.map(AddressDisplay.text(for:)) ?? String(localized: "No page"))
                 .font(.headline)
                 .lineLimit(1)
-                .truncationMode(.middle)
+                .truncationMode(.head)
         }
     }
 
@@ -201,7 +201,7 @@ extension ConnectionSecurity {
     var tint: Color {
         switch self {
         case .secure, .local, .noPage: .secondary
-        case .mixedContent, .notSecure: .orange
+        case .mixedContent, .notSecure, .writtenByPage: .orange
         case .certificateError: .red
         }
     }
@@ -213,6 +213,7 @@ extension ConnectionSecurity {
         case .notSecure: "Connection is not secure"
         case .certificateError: "Certificate isn't valid"
         case .local: "Page on this Mac or network"
+        case .writtenByPage: "Page without an address"
         case .noPage: "No page"
         }
     }
@@ -224,6 +225,7 @@ extension ConnectionSecurity {
         case .notSecure: "Anyone on your network could see or change this page. Don't enter passwords or card numbers."
         case .certificateError: "Koru didn't open this site, so nothing was sent to it."
         case .local: "This page doesn't come from the internet."
+        case .writtenByPage: "Another page wrote this one, so Koru can't tell who made it. Don't enter passwords or card numbers here."
         case .noPage: "Open a site to see its information."
         }
     }

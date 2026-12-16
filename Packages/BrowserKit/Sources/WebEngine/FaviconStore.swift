@@ -72,6 +72,7 @@ public final class FaviconStore {
             guard let (data, response) = try? await urlSession.data(for: request),
                   (response as? HTTPURLResponse)?.statusCode ?? 200 < 400,
                   data.count <= IconPixels.maxSourceBytes,
+                  FaviconFormat.isAllowed(data),
                   let pixels = await decoder.decode(data),
                   let image = Self.makeImage(pixels) else { return }
             images[host] = image
