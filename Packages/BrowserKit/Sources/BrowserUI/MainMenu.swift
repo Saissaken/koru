@@ -1,16 +1,18 @@
 import AppKit
+import BrowserCore
 
 /// The menu bar. Every browser action has a menu item, so every shortcut is discoverable
 /// without putting buttons on screen. Items target the first responder (the window controller).
+/// A command's item shows its first key from `Shortcuts`; `apply(_:to:)` updates them when keys change.
 @MainActor
 enum MainMenu {
     static func make(appName: String) -> NSMenu {
         let main = NSMenu()
         main.addItem(submenu(appName, [
             item("About \(appName)", #selector(NSApplication.orderFrontStandardAboutPanel(_:))),
-            item("Check for Updates…", #selector(BrowserApplication.checkForUpdates(_:))),
+            command("Check for Updates…", #selector(BrowserApplication.checkForUpdates(_:)), .updatesCheck),
             .separator(),
-            item("Settings…", #selector(BrowserApplication.showSettings(_:)), ","),
+            command("Settings…", #selector(BrowserApplication.showSettings(_:)), .settingsOpen),
             .separator(),
             servicesItem(),
             .separator(),
@@ -21,12 +23,12 @@ enum MainMenu {
             item("Quit \(appName)", #selector(BrowserApplication.quitAfterAsking(_:)), "q"),
         ]))
         main.addItem(submenu("File", [
-            item("New Tab", #selector(BrowserWindowController.newTab(_:)), "t"),
-            item("Open Location…", #selector(BrowserWindowController.focusAddressBar(_:)), "l"),
-            item("Reopen Closed Tab", #selector(BrowserWindowController.reopenClosedTab(_:)), "t", [.command, .shift]),
-            item("Add to Favorites", #selector(BrowserWindowController.toggleFavorite(_:)), "d"),
+            command("New Tab", #selector(BrowserWindowController.newTab(_:)), .tabsNew),
+            command("Open Location…", #selector(BrowserWindowController.focusAddressBar(_:)), .tabsEditAddress),
+            command("Reopen Closed Tab", #selector(BrowserWindowController.reopenClosedTab(_:)), .tabsReopen),
+            command("Add to Favorites", #selector(BrowserWindowController.toggleFavorite(_:)), .favoritesToggle),
             .separator(),
-            item("Close Tab", #selector(BrowserWindowController.closeTab(_:)), "w"),
+            command("Close Tab", #selector(BrowserWindowController.closeTab(_:)), .tabsClose),
             item("Close Window", #selector(NSWindow.performClose(_:)), "w", [.command, .shift]),
         ]))
         main.addItem(submenu("Edit", [
@@ -39,26 +41,26 @@ enum MainMenu {
             item("Select All", #selector(NSText.selectAll(_:)), "a"),
         ]))
         main.addItem(submenu("View", [
-            item("Toggle Sidebar", #selector(BrowserWindowController.toggleBrowserSidebar(_:)), "s"),
+            command("Toggle Sidebar", #selector(BrowserWindowController.toggleBrowserSidebar(_:)), .sidebarToggle),
             .separator(),
-            item("Downloads", #selector(BrowserWindowController.showDownloads(_:)), "l", [.command, .option]),
+            command("Downloads", #selector(BrowserWindowController.showDownloads(_:)), .downloadsShow),
             .separator(),
-            item("Split View", #selector(BrowserWindowController.openSplitView(_:)), "\\"),
-            item("Close Split View", #selector(BrowserWindowController.closeSplitView(_:)), "\\", [.command, .option]),
-            item("Focus Other Side", #selector(BrowserWindowController.focusOtherSplitSide(_:)), "\\", [.command, .control]),
-            item("Swap Split Sides", #selector(BrowserWindowController.swapSplitView(_:))),
+            command("Split View", #selector(BrowserWindowController.openSplitView(_:)), .splitOpen),
+            command("Close Split View", #selector(BrowserWindowController.closeSplitView(_:)), .splitClose),
+            command("Focus Other Side", #selector(BrowserWindowController.focusOtherSplitSide(_:)), .splitFocusOther),
+            command("Swap Split Sides", #selector(BrowserWindowController.swapSplitView(_:)), .splitSwap),
             .separator(),
-            item("Reload Page", #selector(BrowserWindowController.reloadPage(_:)), "r"),
+            command("Reload Page", #selector(BrowserWindowController.reloadPage(_:)), .pageReload),
             .separator(),
-            item("Zoom In", #selector(BrowserWindowController.zoomInPage(_:)), "+"),
-            item("Zoom Out", #selector(BrowserWindowController.zoomOutPage(_:)), "-"),
-            item("Actual Size", #selector(BrowserWindowController.actualSizePage(_:)), "0"),
+            command("Zoom In", #selector(BrowserWindowController.zoomInPage(_:)), .pageZoomIn),
+            command("Zoom Out", #selector(BrowserWindowController.zoomOutPage(_:)), .pageZoomOut),
+            command("Actual Size", #selector(BrowserWindowController.actualSizePage(_:)), .pageActualSize),
             .separator(),
             item("Enter Full Screen", #selector(NSWindow.toggleFullScreen(_:)), "f", [.command, .control]),
         ]))
         main.addItem(submenu("History", [
-            item("Back", #selector(BrowserWindowController.goBackPage(_:)), "["),
-            item("Forward", #selector(BrowserWindowController.goForwardPage(_:)), "]"),
+            command("Back", #selector(BrowserWindowController.goBackPage(_:)), .pageBack),
+            command("Forward", #selector(BrowserWindowController.goForwardPage(_:)), .pageForward),
         ]))
         main.addItem(tabsMenu())
         main.addItem(profilesMenu())
@@ -73,15 +75,14 @@ enum MainMenu {
 
     private static func tabsMenu() -> NSMenuItem {
         var items: [NSMenuItem] = [
-            item("Next Tab", #selector(BrowserWindowController.selectNextTab(_:)), "\t", [.control]),
-            item("Previous Tab", #selector(BrowserWindowController.selectPreviousTab(_:)), "\t", [.control, .shift]),
-            item("Next Tab", #selector(BrowserWindowController.selectNextTab(_:)), "}", [.command], alternate: true),
-            item("Previous Tab", #selector(BrowserWindowController.selectPreviousTab(_:)), "{", [.command], alternate: true),
+            command("Next Tab", #selector(BrowserWindowController.selectNextTab(_:)), .tabsNext),
+            command("Previous Tab", #selector(BrowserWindowController.selectPreviousTab(_:)), .tabsPrevious),
             .separator(),
         ]
         for position in 0..<9 {
             let title = position == 8 ? String(localized: "Last Tab") : String(localized: "Tab \(position + 1)")
-            let menuItem = item(title, #selector(BrowserWindowController.selectTabByPosition(_:)), "\(position + 1)")
+            let menuItem = command(title, #selector(BrowserWindowController.selectTabByPosition(_:)), .tabsSelectPosition,
+                                   ["position": .integer(position + 1)])
             menuItem.tag = position
             items.append(menuItem)
         }
@@ -90,17 +91,37 @@ enum MainMenu {
 
     private static func profilesMenu() -> NSMenuItem {
         var items: [NSMenuItem] = [
-            item("New Profile", #selector(BrowserWindowController.newProfile(_:)), "n", [.command, .shift, .option]),
-            item("Export Profile…", #selector(BrowserWindowController.exportProfile(_:))),
-            item("Import Profile…", #selector(BrowserWindowController.importProfile(_:))),
+            command("New Profile", #selector(BrowserWindowController.newProfile(_:)), .profilesNew),
+            command("Export Profile…", #selector(BrowserWindowController.exportProfile(_:)), .profilesExport),
+            command("Import Profile…", #selector(BrowserWindowController.importProfile(_:)), .profilesImport),
             .separator(),
         ]
         for position in 0..<9 {
-            let menuItem = item("Profile \(position + 1)", #selector(BrowserWindowController.switchProfileByPosition(_:)), "\(position + 1)", [.control])
+            let menuItem = command("Profile \(position + 1)", #selector(BrowserWindowController.switchProfileByPosition(_:)), .profilesSwitchPosition,
+                                   ["position": .integer(position + 1)])
             menuItem.tag = position
             items.append(menuItem)
         }
         return submenu("Profiles", items)
+    }
+
+    /// Shows each command's first key on its menu item.
+    static func apply(_ shortcuts: Shortcuts, to menu: NSMenu?) {
+        for menuItem in menu?.items ?? [] {
+            if let invocation = menuItem.representedObject as? CommandInvocation {
+                let chord = shortcuts.chords(for: invocation).first
+                menuItem.keyEquivalent = chord?.menuKeyEquivalent ?? ""
+                menuItem.keyEquivalentModifierMask = chord?.menuModifiers ?? []
+            }
+            apply(shortcuts, to: menuItem.submenu)
+        }
+    }
+
+    /// An item that runs a command. Its key comes from `apply(_:to:)`.
+    private static func command(_ title: String, _ action: Selector, _ id: CommandID, _ arguments: [String: CommandValue] = [:]) -> NSMenuItem {
+        let menuItem = item(title, action)
+        menuItem.representedObject = CommandInvocation(id, arguments)
+        return menuItem
     }
 
     private static func submenu(_ title: String, _ items: [NSMenuItem]) -> NSMenuItem {
@@ -115,12 +136,10 @@ enum MainMenu {
         _ title: String,
         _ action: Selector,
         _ key: String = "",
-        _ modifiers: NSEvent.ModifierFlags = [.command],
-        alternate: Bool = false
+        _ modifiers: NSEvent.ModifierFlags = [.command]
     ) -> NSMenuItem {
         let menuItem = NSMenuItem(title: String(localized: String.LocalizationValue(title)), action: action, keyEquivalent: key)
         menuItem.keyEquivalentModifierMask = modifiers
-        if alternate { menuItem.isHidden = true; menuItem.allowsKeyEquivalentWhenHidden = true }
         return menuItem
     }
 

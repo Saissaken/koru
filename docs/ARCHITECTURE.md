@@ -92,7 +92,7 @@ Features are registered in a single file, `App/Features.swift`. Removing a featu
 | Split view | `sidebar.sections` + a content layout provided by BrowserUI |
 | Ad blocking | `page.contentRules` |
 | Dark pages (built) | `install(in:)` adds Dark Reader in its own content world |
-| Cookie banner rejection | `page.userScripts` (Autoconsent) |
+| Cookie banners (built) | `install(in:)` adds Autoconsent in its own content world, with a message handler there |
 | Sites that always open in a profile (built, in the core: `SiteProfileRules` + `PageController.opensLinkElsewhere`) or space | `page.navigationPolicy` |
 | Spaces inside a profile | `sidebar.sections` + `storage` |
 | Chrome extensions | `WKWebExtensionController` (macOS 15.4+), its own feature |
@@ -111,6 +111,7 @@ If a new feature fits no extension point, first add a small, generic point to `F
   Session.json              # open tabs (moves under Profiles/ with profiles)
   Profiles.json
   Downloads.json            # the downloads panel's list (files live in ~/Downloads)
+  Shortcuts.json            # keyboard shortcuts the user changed (the rest are defaults)
   Profiles/<profile-id>/
     Library.json            # favorites, spaces, pinned tabs
     Permissions.json        # what each site may use (camera, microphone, location, notifications)
