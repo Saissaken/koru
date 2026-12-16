@@ -1,0 +1,1 @@
+- New: Favorites go home. Wandered off from a favorite? Click it again, or use Go Back to Saved Page in ⌘T, to return to the page you saved.

@@ -461,6 +461,12 @@ public final class BrowserModel {
         session.openFavorite(favorite)
     }
 
+    /// Takes a favorite's tab back to the page you saved.
+    public func resetFavorite(_ favorite: Favorite) {
+        commandBar = nil
+        session.resetFavorite(favorite)
+    }
+
     /// ⌘D: adds the current site to favorites, or removes it if it's there.
     public func toggleFavoriteForSelectedTab() {
         if let id = tabs.selectedID { toggleFavorite(id) }

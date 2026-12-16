@@ -421,7 +421,16 @@ public final class ProfileSession {
     /// Goes to the favorite's own tab, takes over an open tab on that site, or opens one.
     /// The tab belongs to the favorite, so it never shows twice in the sidebar.
     func openFavorite(_ favorite: Favorite) {
-        switch library.opening(favorite.id, in: tabs) {
+        follow(library.opening(favorite.id, in: tabs), for: favorite)
+    }
+
+    /// `favorites.resetToSaved`: the favorite's tab goes back to the page you saved.
+    func resetFavorite(_ favorite: Favorite) {
+        follow(library.resetting(favorite.id, in: tabs), for: favorite)
+    }
+
+    private func follow(_ opening: FavoriteOpening?, for favorite: Favorite) {
+        switch opening {
         case .select(let id):
             tabs.select(id)
         case .adopt(let id):
@@ -431,6 +440,10 @@ public final class ProfileSession {
             let id = tabs.open(Tab(url: url, title: favorite.title), after: tabs.tabs.last?.id)
             library.bind(favorite.id, to: id)
             _ = page(for: id)
+        case .goHome(let id):
+            library.bind(favorite.id, to: id)
+            tabs.select(id)
+            load(favorite.url, in: id)
         case nil:
             return
         }

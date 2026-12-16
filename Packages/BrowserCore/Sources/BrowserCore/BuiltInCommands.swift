@@ -53,6 +53,7 @@ extension CommandID {
     public static let favoritesToggle: CommandID = "favorites.toggle"
     public static let favoritesList: CommandID = "favorites.list"
     public static let favoritesOpen: CommandID = "favorites.open"
+    public static let favoritesResetToSaved: CommandID = "favorites.resetToSaved"
     public static let favoritesMove: CommandID = "favorites.move"
     public static let favoritesRemove: CommandID = "favorites.remove"
     // History
@@ -384,6 +385,11 @@ extension CommandCatalog {
         .init(.favoritesList, title: "List Favorites", summary: "Lists the favorites of the active profile.", symbol: "star", showsInCommandBar: false),
         .init(.favoritesOpen, title: "Open Favorite", summary: "Opens a favorite by id, or switches to its tab.",
               keywords: ["bookmark"], arguments: [.init("id", summary: "The favorite id.")], symbol: "star.fill"),
+        .init(.favoritesResetToSaved, title: "Go Back to Saved Page",
+              summary: "Takes a favorite's tab back to the page you saved: the favorite id, or the favorite of the current tab. Clicking the favorite you're on does it too.",
+              keywords: ["favorite", "reset", "home", "saved", "pinned", "original", "return"],
+              arguments: [.init("id", required: false, summary: "The favorite id. Default: the favorite of the current tab.")],
+              symbol: "arrow.uturn.backward", availableToAgents: false),
         .init(.favoritesMove, title: "Move Favorite", summary: "Moves a favorite to a position in favorites.list, counted from 0. In the sidebar, drag it.",
               keywords: ["reorder", "drag", "order"],
               arguments: [.init("id", summary: "The favorite id."), .init("index", .integer, summary: "The new position, from 0.")],
