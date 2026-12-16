@@ -18,6 +18,7 @@ enum SmokeTest {
         Task { @MainActor in
             do {
                 try await check(model: model)
+                try await checkWindowChrome(model: model)
                 try await checkAgents(model: model, server: agentServer)
                 try await checkAgentProfile(model: model)
                 try checkWhatsNew(model: model)
@@ -75,12 +76,62 @@ enum SmokeTest {
 
         try await checkFeatures(model: model)
         try await checkAdBlock(model: model)
+        try await checkDownloads(model: model)
         try await checkCommands(model: model)
         try await checkPermissions(model: model)
         try await checkHistory(model: model)
         try await checkSplit(model: model)
         try await checkFavoritesAndSleep(model: model)
         try await checkProfiles(model: model)
+    }
+
+    /// No title bar: the window buttons sit in the sidebar's top row on either side, only that row
+    /// drags the window, and the quit and swipe settings are commands.
+    private static func checkWindowChrome(model: BrowserModel) async throws {
+        guard let controller = NSApp.windows.lazy.compactMap({ $0.windowController as? BrowserWindowController }).first,
+              let window = controller.window else { return try expect(false, "the browser window is open") }
+        try expect(!window.isMovableByWindowBackground, "dragging in the sidebar doesn't move the window")
+        model.settings.isSidebarVisible = true
+        model.settings.sidebarPosition = .leading
+        try await waitUntil("window buttons sit in a left sidebar") {
+            guard let frame = controller.closeButtonFrame else { return false }
+            return frame.minX < BrowserLayoutView.sidebarWidth / 2
+        }
+        try expect(controller.chrome.topRowHeight <= 40, "the sidebar's top row is no taller than the window buttons need")
+        model.settings.sidebarPosition = .trailing
+        try await waitUntil("window buttons move into a right sidebar") {
+            guard let frame = controller.closeButtonFrame else { return false }
+            return frame.minX > window.frame.width - BrowserLayoutView.sidebarWidth
+        }
+        window.setContentSize(NSSize(width: window.frame.width + 40, height: window.frame.height))
+        try await waitUntil("they stay there after a resize") {
+            guard let frame = controller.closeButtonFrame else { return false }
+            return frame.minX > window.frame.width - BrowserLayoutView.sidebarWidth
+        }
+        model.settings.sidebarPosition = .leading
+        try await model.run(CommandInvocation(.sidebarToggle))
+        try await waitUntil("hiding the sidebar hides the window buttons") { window.standardWindowButton(.closeButton)?.isHidden == true }
+        controller.setSidebarPeeking(true)
+        try await waitUntil("the pointer at the edge shows the sidebar and the buttons") {
+            controller.chrome.isSidebarPeeking && window.standardWindowButton(.closeButton)?.isHidden == false
+        }
+        controller.setSidebarPeeking(false)
+        try await waitUntil("they hide again when it leaves") { window.standardWindowButton(.closeButton)?.isHidden == true }
+        try await model.run(CommandInvocation(.sidebarToggle))
+        try expect(model.settings.isSidebarVisible && !controller.chrome.isSidebarPeeking, "showing the sidebar ends the peek")
+
+        let confirms = model.settings.confirmsQuit
+        try expect(confirms, "⌘Q asks before quitting by default")
+        try await model.run(CommandInvocation(.settingsConfirmQuit))
+        try expect(model.settings.confirmsQuit != confirms, "settings.confirmQuit toggles")
+        try await model.run(CommandInvocation(.settingsConfirmQuit, ["enabled": .boolean(true)]))
+        try expect(model.settings.confirmsQuit, "settings.confirmQuit enabled=true turns it on")
+
+        try await model.run(CommandInvocation(.settingsSwipeNavigation, ["enabled": .boolean(false)]))
+        try await waitUntil("swipe off reaches the page") { controller.swipesOnFocusedPage == false }
+        try await model.run(CommandInvocation(.settingsSwipeNavigation))
+        try await waitUntil("swipe on again") { controller.swipesOnFocusedPage == true }
+        try expect(model.suggestions(for: "swipe").contains { $0.id.hasPrefix("command:settings.swipeNavigation") }, "⌘T finds the swipe setting")
     }
 
     private static func checkFeatures(model: BrowserModel) async throws {
@@ -122,6 +173,58 @@ enum SmokeTest {
         let after = try await status()
         try expect(after.allowedSites.isEmpty && after.state == "ready", "running it again blocks ads there again")
         try expect(model.suggestions(for: "ads").contains { $0.id.hasPrefix("command:adblock.toggleForSite") }, "⌘T finds the ad blocker")
+    }
+
+    /// A page's download and `downloads.start` both land in the Downloads folder, with unique names.
+    private static func checkDownloads(model: BrowserModel) async throws {
+        func finished(_ count: Int) -> Bool {
+            model.downloads.items.count == count && model.downloads.items.allSatisfy { $0.state == .finished }
+        }
+        let count = model.tabs.tabs.count
+        let previous = model.tabs.selectedID
+
+        // A file the page can't show is downloaded instead of failing silently.
+        model.openInNewTab(URL(string: "data:application/octet-stream;base64,a29ydQ==")!)
+        guard let fileTab = model.tabs.selectedID, fileTab != previous else { return try expect(false, "a tab opens for the file") }
+        try await waitUntil("a file the page can't show is downloaded (\(model.downloads.items.map(\.statusText)))") { finished(1) }
+        try expect(model.isShowingDownloads, "the downloads panel shows when a download starts")
+        guard let first = model.downloads.items.first, let firstFile = first.fileURL else { return try expect(false, "the download has a file") }
+        try expect((try? String(contentsOf: firstFile, encoding: .utf8)) == "koru", "the file has the page's bytes (\(firstFile.lastPathComponent))")
+        model.close(fileTab)
+        if let previous { model.select(previous) }
+        try expect(model.tabs.tabs.count == count, "the file's tab closes")
+
+        try await model.run(CommandInvocation(.downloadsStart, ["url": .string("https://example.com/")]))
+        try await waitUntil("downloads.start downloads an address") { finished(2) }
+        guard let page = model.downloads.items.first?.fileURL else { return try expect(false, "downloads.start saves a file") }
+        try expect((try? String(contentsOf: page, encoding: .utf8))?.contains("Example Domain") == true, "the saved page is complete")
+        try expect((model.downloads.items.first?.receivedBytes ?? 0) > 0, "a finished download knows its size")
+
+        model.showDownloads(false)
+        try await model.run(CommandInvocation(.downloadsStart, ["url": .string("https://example.com/")]), from: .agent("Smoke"))
+        let deadline = ContinuousClock.now + .seconds(30)
+        while !finished(3), ContinuousClock.now < deadline { try await Task.sleep(for: .milliseconds(200)) }
+        try expect(finished(3), "agents can download (\(model.downloads.items.map { "\($0.fileName) \($0.state.rawValue) \($0.statusText)" }))")
+        try expect(!model.isShowingDownloads, "an agent's download doesn't open the panel")
+        try expect(model.downloads.items[0].fileName != model.downloads.items[1].fileName, "the same file twice gets a new name (\(model.downloads.items[0].fileName))")
+
+        let list = try await model.run(CommandInvocation(.downloadsList), from: .agent("Smoke")).text
+        try expect(list.contains(first.id.uuidString) && list.contains("\"finished\""), "downloads.list returns them as JSON")
+        do {
+            try await model.run(CommandInvocation(.downloadsCancel, ["id": .string(first.id.uuidString)]))
+            try expect(false, "a finished download can't be cancelled")
+        } catch is CommandError {}
+        do {
+            try await model.run(CommandInvocation(.downloadsOpen, ["id": .string(first.id.uuidString)]), from: .agent("Smoke"))
+            try expect(false, "agents can't open files")
+        } catch is CommandError {}
+
+        try perform(model, "downloads", expecting: "command")
+        try await waitUntil("⌘T Downloads shows the panel") { model.isShowingDownloads }
+        try expect(model.suggestions(for: "open download").contains { $0.id.hasPrefix("command:downloads.open") }, "⌘T can open a download")
+        try await model.run(CommandInvocation(.downloadsClear))
+        try expect(model.downloads.items.isEmpty && FileManager.default.fileExists(atPath: page.path), "downloads.clear empties the list and keeps the files")
+        model.showDownloads(false)
     }
 
     /// The same commands agents use over MCP, and the command bar running them.

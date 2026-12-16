@@ -15,30 +15,30 @@ together.
 | 2 | ⌘T finds any page from history without retyping it | Command bar | Done |
 | 3 | Updates download and install by themselves; never a dialog, never a restart on their own; "Restart to Update" in the sidebar | Updates | Done |
 | 4 | What's New appears in the sidebar, not over the page; the sidebar is how Koru talks to you | Updates | Done |
-| 5 | No title bar: traffic lights on the same row as sidebar toggle, back, forward, reload, like Arc; the page uses all the height | Window | Planned |
-| 6 | No black band at the top in full screen | Window | Planned |
-| 7 | A visible button to show and hide the sidebar; with it hidden, the traffic lights hide too and come back on hover at the edge (as in Arc) | Window | Planned |
-| 8 | Dragging inside the sidebar never moves the window (only its empty top strip does) | Window | Planned |
+| 5 | No title bar: traffic lights on the same row as sidebar toggle, back, forward, reload, like Arc; the page uses all the height | Window | Done |
+| 6 | No black band at the top in full screen | Window | Done |
+| 7 | A visible button to show and hide the sidebar; with it hidden, the traffic lights hide too and come back on hover at the edge (as in Arc) | Window | Done |
+| 8 | Dragging inside the sidebar never moves the window (only its empty top strip does) | Window | Done |
 | 9 | Reorder tabs by dragging | Drag and drop | Planned |
 | 10 | Reorder favorites by dragging | Drag and drop | Planned |
 | 11 | Reorder profiles by dragging | Drag and drop | Planned |
 | 12 | Haptic feedback on the trackpad while dragging and when items snap into place | Drag and drop | Planned |
-| 13 | New-tab button above the tab list, always visible while the list scrolls | Sidebar | Planned |
+| 13 | New-tab button above the tab list, always visible while the list scrolls | Sidebar | Done |
 | 14 | Clicking a favorite goes to its tab; it never adds a duplicate tab | Sidebar | Planned |
-| 15 | Confirm ⌘Q when tabs are open, with a setting to turn it off | Safety | Planned |
-| 16 | Setting to turn off swipe back and forward | Safety | Planned |
+| 15 | Confirm ⌘Q when tabs are open, with a setting to turn it off | Safety | Done |
+| 16 | Setting to turn off swipe back and forward | Safety | Done |
 | 17 | Back and forward history of each tab survives a restart | Web compatibility | Planned |
 | 18 | A current user agent: Safari's current version, not the one WebKit reports (sites called Koru "Safari 18.4, outdated") | Web compatibility | Planned |
 | 19 | Present as another browser (latest Chrome, Firefox, Edge, Safari), generated automatically, for everything or per site; `site.userAgent` | Web compatibility | Planned |
 | 20 | Pages that fail show an error page with the reason and Try Again, never a blank page (seen on whatismytools.com); a web process crash reloads with a notice | Web compatibility | Planned |
 | 21 | Clicking the lock shows the connection, the certificate and the site's permissions and settings | Site info | Planned |
 | 22 | Clicking the lock must not select the whole page | Site info | Planned |
-| 23 | Site permissions like other browsers: camera, microphone, location, notifications, screen sharing, pop-ups, autoplay; ask, remember per site, change later | Site info | Partial: camera, microphone, location, notifications done; screen sharing, pop-ups, autoplay later |
+| 23 | Site permissions like other browsers: camera, microphone, location, notifications, screen sharing, pop-ups, autoplay; ask, remember per site, change later | Site info | Planned |
 | 24 | Everything looks like current macOS: System Settings layout, Liquid Glass materials, SF Symbols in colored tiles, checked against Apple's own screenshots | Design | Planned |
 | 25 | Design guide in the repo (`docs/DESIGN.md`): spacing, materials, motion, haptics, so every feature looks and feels the same | Design | Planned |
 | 26 | How Arc, Dia, Zen and Safari handle the window, the sidebar and these features: written down before building | Design | Planned |
-| 27 | Modern web features audit: push notifications, downloads, print, find in page, picture in picture, file uploads, WebAuthn, clipboard, full screen video, DRM; what works, what's missing | Production readiness | Done: [FEATURE_GAPS.md](FEATURE_GAPS.md) |
-| 28 | What a complete browser needs before a public 1.0, as a checklist in `docs/RELEASE_CHECKLIST.md` | Production readiness | Done: [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md) |
+| 27 | Modern web features audit: push notifications, downloads, print, find in page, picture in picture, file uploads, WebAuthn, clipboard, full screen video, DRM; what works, what's missing | Production readiness | Planned |
+| 28 | What a complete browser needs before a public 1.0, as a checklist in `docs/RELEASE_CHECKLIST.md` | Production readiness | Planned |
 | 29 | Security page in the docs: WebKit's per-site processes and sandbox, Koru's entitlements, what's next | Production readiness | Planned |
 | 30 | Answer in the docs which browser Koru says it is, and why | Web compatibility | Planned |
 
@@ -64,16 +64,17 @@ together.
 - Sites that always open in a given profile.
 - Cookie banner rejection, reader mode, per-site settings.
 - Ad blocker: count of blocked requests per page (needs a WebKit callback, or a script that counts).
-- Show the sidebar by pushing the pointer to the edge.
-- Downloads panel.
 - Trusted (native) input events for page tools, for sites that check `isTrusted`.
 - ⌘T **Copy Screenshot of Page** for users, built on `page.screenshot`.
+- Downloads: resume a failed download, ask where to save, a setting for the folder.
 
 ## Done
 
 - Site permissions: native prompts, remembered per site and profile, Settings › Websites,
   `permissions.list`, `permissions.set`, `permissions.reset`; web notifications while the tab is open.
 
+- Window without a title bar: window buttons in the sidebar's top row on either side, New Tab
+  above the tab list, ⌘Q asks first (`settings.confirmQuit`), swipe setting (`settings.swipeNavigation`), hidden sidebar shows when the pointer reaches the edge.
 - History per profile, in ⌘T, `history.search`, `history.clear`.
 - Every action is a command, in ⌘T ([COMMANDS.md](COMMANDS.md)).
 - MCP server, `koru` command line, Connect Claude / Claude Code / Codex, background agent
@@ -87,6 +88,8 @@ together.
 - Page tools for agents: `page.find`, `page.click`, `page.type`, `page.scroll`,
   `page.screenshot`.
 - Agent profile: agents work in a profile of their own, apart from yours (`agents.profile`).
+- Downloads to the Downloads folder with a small panel (`downloads.show`, `downloads.list`,
+  `downloads.start`, `downloads.open`, `downloads.reveal`, `downloads.cancel`, `downloads.clear`).
 
 ## Not planned
 

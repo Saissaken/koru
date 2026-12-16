@@ -18,7 +18,7 @@ People expect these from any browser. They have public APIs and no Apple account
 | Feature | Koru today | WebKit API or approach | Notes |
 |---|---|---|---|
 | Find in page (⌘F, ⌘G) | Missing | `isFindInteractionEnabled` + `NSTextFinder`, or `find(_:configuration:)` with `WKFindConfiguration` | No Find item in the Edit menu yet. Needs `page.findText` command. |
-| Downloads | In progress (PR #24) | `WKDownloadDelegate`, `.download` policy in `decidePolicyFor` | Today files WebKit can't show are silently cancelled. |
+| Downloads | Has | `WKDownloadDelegate`, `.download` policy in `decidePolicyFor` | Today files WebKit can't show are silently cancelled. |
 | History | In progress (PR #21) | Own store in BrowserCore; record on `didFinish` / `didCommit` | ⌘T search is in the PR. Still needed: a History view, clear by range. |
 | Camera and microphone prompts | Has | `webView(_:requestMediaCapturePermissionFor:initiatedByFrame:type:decisionHandler:)` (macOS 12) | Own prompt, remembered per site and profile; Settings › Websites; `permissions.*`. Screen sharing (`getDisplayMedia`) still uses WebKit's prompt. |
 | Print and save as PDF (⌘P) | Missing | `printOperation(with:)`, `createPDF(configuration:)` | Print entitlement is already on. |

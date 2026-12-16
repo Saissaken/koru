@@ -28,6 +28,8 @@ public final class PageController: NSObject {
     /// The page asked for the camera, the microphone or your location. Answers whether to allow it.
     /// Without a handler everything is refused.
     public var onPermissionRequest: ((PermissionRequest) async -> Bool)?
+    /// The page started a download (a link with `download`, an attachment, a file it can't show).
+    public var onDownload: ((WKDownload) -> Void)?
 
     private var observations: [NSKeyValueObservation] = []
     private var iconURL: URL?
@@ -273,12 +275,24 @@ extension PageController: WKNavigationDelegate {
             openInNewPage(navigationAction.request, inBackground: !navigationAction.modifierFlags.contains(.shift))
             return .cancel
         }
+        if navigationAction.shouldPerformDownload { return onDownload == nil ? .cancel : .download }
         return .allow
     }
 
     public func webView(_ webView: WKWebView, decidePolicyFor navigationResponse: WKNavigationResponse) async -> WKNavigationResponsePolicy {
-        // Downloads arrive in a later step; until then, refuse what we can't show instead of failing silently.
-        navigationResponse.canShowMIMEType ? .allow : .cancel
+        let attachment = (navigationResponse.response as? HTTPURLResponse)?
+            .value(forHTTPHeaderField: "Content-Disposition")?.lowercased().hasPrefix("attachment") == true
+        guard attachment || !navigationResponse.canShowMIMEType else { return .allow }
+        // Only the page itself downloads; a hidden frame can't drop files on you.
+        return navigationResponse.isForMainFrame && onDownload != nil ? .download : .cancel
+    }
+
+    public func webView(_ webView: WKWebView, navigationAction: WKNavigationAction, didBecome download: WKDownload) {
+        onDownload?(download)
+    }
+
+    public func webView(_ webView: WKWebView, navigationResponse: WKNavigationResponse, didBecome download: WKDownload) {
+        onDownload?(download)
     }
 
     public func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {

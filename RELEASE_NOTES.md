@@ -6,8 +6,13 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
-- New: Site permissions. Sites ask before using your camera, microphone or location, and Koru remembers your answer. Change it in Settings › Websites or ⌘T "Allow Camera on…".
-- New: Web notifications. Sites you allow, like mail or chat, can show macOS notifications while their tab is open.
+- New: Downloads. Files go to your Downloads folder; ⌥⌘L or ⌘T "Downloads" shows them.
+- Improved: No title bar. The window buttons share the sidebar's top row with back, forward, reload and a sidebar button, on either side.
+- Improved: New Tab sits above the tab list, always in reach.
+- Fixed: Dragging in the sidebar no longer moves the whole window.
+- New: With the sidebar hidden (⌘S), push the pointer to the edge and it slides in over the page.
+- New: ⌘Q asks before quitting. Turn it off in Settings › General.
+- New: Settings › General can turn off swiping between pages.
 - Improved: What's New now appears at the bottom of the sidebar and stays until you close it.
 - Improved: Updates download quietly. "Restart to Update" appears in the sidebar; Koru never restarts on its own.
 - Fixed: ⌘T puts the cursor in the search field right away.
