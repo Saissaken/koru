@@ -7,6 +7,38 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 156
+_2026-12-16_
+
+- New: Select several tabs. ⌘-click or ⇧-click them in the sidebar, then close them or move them to a folder or another profile together.
+
+## 155
+_2026-12-16_
+
+## 154
+_2026-12-16_
+
+- New: Turn JavaScript off for one site, from the lock, Settings › Websites or ⌘T.
+- New: Split view holds up to four tabs. Drag a tab from the sidebar to the edge of the page to add it.
+- Improved: Resize a split from the keyboard with ⌃⌥⌘← and ⌃⌥⌘→; double-click a divider to even the tabs out.
+
+## 153
+_2026-12-16_
+
+- New: Split view holds up to four tabs. Drag a tab from the sidebar to the edge of the page to add it.
+- Improved: Resize a split from the keyboard with ⌃⌥⌘← and ⌃⌥⌘→; double-click a divider to even the tabs out.
+
+## 152
+_2026-12-16_
+
+- New: Favorites go home. Wandered off from a favorite? Click it again, or use Go Back to Saved Page in ⌘T, to return to the page you saved.
+- New: Folders in the sidebar. Right-click a tab › New Folder with Tab, drag tabs in and out, click a folder to collapse it.
+
+## 151
+_2026-12-16_
+
+- New: Folders in the sidebar. Right-click a tab › New Folder with Tab, drag tabs in and out, click a folder to collapse it.
+
 ## 150
 _2026-12-16_
 

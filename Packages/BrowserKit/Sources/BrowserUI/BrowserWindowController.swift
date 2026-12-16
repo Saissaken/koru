@@ -220,6 +220,7 @@ public final class BrowserWindowController: NSWindowController, NSWindowDelegate
         }
     }
     @objc public func openSplitView(_ sender: Any?) { run(.splitOpen) }
+    @objc public func addToSplitView(_ sender: Any?) { run(.splitAdd) }
     @objc public func showDownloads(_ sender: Any?) { run(.downloadsShow) }
     @objc public func takeScreenshot(_ sender: Any?) { run(.screenshotCapture) }
     @objc public func copyFullPageScreenshot(_ sender: Any?) { run(.screenshotCopyPage) }

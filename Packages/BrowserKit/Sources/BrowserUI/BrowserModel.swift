@@ -463,6 +463,12 @@ public final class BrowserModel {
         session.openFavorite(favorite)
     }
 
+    /// Takes a favorite's tab back to the page you saved.
+    public func resetFavorite(_ favorite: Favorite) {
+        commandBar = nil
+        session.resetFavorite(favorite)
+    }
+
     /// ⌘D: adds the current site to favorites, or removes it if it's there.
     public func toggleFavoriteForSelectedTab() {
         if let id = tabs.selectedID { toggleFavorite(id) }
@@ -484,6 +490,8 @@ public final class BrowserModel {
 
     public func select(_ id: Tab.ID) {
         if renamingTabID != id { renamingTabID = nil }
+        // A plain click ends picking several tabs, as in Finder.
+        if !session.tabSelection.isEmpty { session.tabSelection.clear() }
         session.tabs.select(id)
         session.scheduleSave()
     }
@@ -543,9 +551,24 @@ public final class BrowserModel {
         session.scheduleSave()
     }
 
-    /// Moves the gap between the two sides. `fraction` is the left side's share of the width.
-    public func resizeSplit(to fraction: Double) {
-        session.tabs.resizeSplit(to: fraction)
+    /// Adds `other` (or the tab used last) to the split on screen at `position`, or starts one.
+    /// False when the split already has four tabs or there is no other tab.
+    @discardableResult
+    public func addToSplit(_ other: Tab.ID? = nil, position: Int? = nil) -> Bool {
+        let added = session.tabs.addToSplit(other, position: position)
+        if added { session.scheduleSave() }
+        return added
+    }
+
+    /// Moves divider `divider` (1 is between the first two tabs) to `position` across the page, 0 to 1.
+    public func resizeSplit(divider: Int, to position: Double) {
+        guard session.tabs.resizeSplit(divider: divider, to: position) else { return }
+        session.scheduleSave()
+    }
+
+    /// Every tab of the split the same width.
+    public func equalizeSplit() {
+        session.tabs.equalizeSplit()
         session.scheduleSave()
     }
 

@@ -30,7 +30,7 @@ final class FavoritesDrop {
         let accepts = tab.url != nil && favorites.count < ProfileLibrary.maxFavorites
             && !favorites.contains { $0.matches(tab.url) }
         guard accepts, point.y < listTop else {
-            if hover != nil { withAnimation(.snappy(duration: 0.18)) { hover = nil } }
+            clear()
             return false
         }
         let index = Self.insertionIndex(of: point, in: favorites.compactMap { tiles[$0.id] })
@@ -43,6 +43,11 @@ final class FavoritesDrop {
             hover = Hover(tab: tab, point: point, index: index)
         }
         return true
+    }
+
+    /// Not over the favorites any more, like when the page took the drag.
+    func clear() {
+        if hover != nil { withAnimation(.snappy(duration: 0.18)) { hover = nil } }
     }
 
     /// Ends the drag. Returns where to add the tab when it was let go over the favorites.

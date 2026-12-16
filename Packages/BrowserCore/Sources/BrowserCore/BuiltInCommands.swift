@@ -26,6 +26,9 @@ extension CommandID {
     public static let foldersDelete: CommandID = "folders.delete"
     public static let foldersToggle: CommandID = "folders.toggle"
     public static let tabsMoveToFolder: CommandID = "tabs.moveToFolder"
+    // Several tabs at once
+    public static let tabsCloseSelected: CommandID = "tabs.closeSelected"
+    public static let tabsMoveSelected: CommandID = "tabs.moveSelected"
     // Archive
     public static let tabsArchive: CommandID = "tabs.archive"
     public static let tabsRestoreArchived: CommandID = "tabs.restoreArchived"
@@ -59,6 +62,7 @@ extension CommandID {
     public static let favoritesToggle: CommandID = "favorites.toggle"
     public static let favoritesList: CommandID = "favorites.list"
     public static let favoritesOpen: CommandID = "favorites.open"
+    public static let favoritesResetToSaved: CommandID = "favorites.resetToSaved"
     public static let favoritesMove: CommandID = "favorites.move"
     public static let favoritesRemove: CommandID = "favorites.remove"
     // History
@@ -75,6 +79,8 @@ extension CommandID {
     public static let splitClose: CommandID = "split.close"
     public static let splitSwap: CommandID = "split.swap"
     public static let splitFocusOther: CommandID = "split.focusOther"
+    public static let splitAdd: CommandID = "split.add"
+    public static let splitResize: CommandID = "split.resize"
     // Profiles
     public static let profilesList: CommandID = "profiles.list"
     public static let profilesSwitch: CommandID = "profiles.switch"
@@ -97,6 +103,7 @@ extension CommandID {
     public static let settingsConfirmQuit: CommandID = "settings.confirmQuit"
     public static let settingsSwipeNavigation: CommandID = "settings.swipeNavigation"
     public static let settingsHTTPSUpgrade: CommandID = "settings.httpsUpgrade"
+    public static let settingsHandoff: CommandID = "settings.handoff"
     // Search shortcuts: "yt cats" in ⌘T
     public static let searchShortcutsAdd: CommandID = "searchShortcuts.add"
     public static let searchShortcutsRemove: CommandID = "searchShortcuts.remove"
@@ -205,6 +212,7 @@ extension CommandID {
     public static let siteContinueOverHTTP: CommandID = "site.continueOverHTTP"
     public static let siteClearData: CommandID = "site.clearData"
     public static let siteZoom: CommandID = "site.zoom"
+    public static let siteJavaScript: CommandID = "site.javascript"
     // WebRTC IP protection
     public static let webRTCAllowForSite: CommandID = "webRTC.allowForSite"
     public static let webRTCStatus: CommandID = "webRTC.status"
@@ -267,8 +275,12 @@ extension CommandCatalog {
               symbol: "globe", showsInCommandBar: false),
         .init(.tabsList, title: "List Tabs", summary: "Lists the tabs of the active profile with their ids, titles and addresses.",
               symbol: "list.bullet", showsInCommandBar: false),
-        .init(.tabsSelect, title: "Switch to Tab", summary: "Switches to a tab by its id from tabs.list.",
-              arguments: [.init("id", summary: "The tab id.")], symbol: "square.on.square", showsInCommandBar: false),
+        .init(.tabsSelect, title: "Switch to Tab",
+              summary: "Switches to a tab by its id from tabs.list. With add or range, picks several tabs instead: ⌘-click and ⇧-click in the sidebar.",
+              arguments: [.init("id", summary: "The tab id."),
+                          .init("add", .boolean, required: false, summary: "true adds the tab to the picked tabs, or takes it out (⌘-click)."),
+                          .init("range", .boolean, required: false, summary: "true picks every tab from the one picked last to this one (⇧-click).")],
+              symbol: "square.on.square", showsInCommandBar: false),
         .init(.tabsClose, title: "Close Tab", summary: "Closes a tab by id, or the current tab.",
               arguments: [.init("id", required: false, summary: "The tab id. Default: the current tab.")], symbol: "xmark", isDestructive: true),
         .init(.tabsReopen, title: "Reopen Closed Tab", summary: "Reopens a closed tab by its id from tabs.recentlyClosed, or the one closed most recently.",
@@ -342,6 +354,17 @@ extension CommandCatalog {
               keywords: ["folder", "group", "organize", "file"],
               arguments: [.init("id", required: false, summary: "The tab id. Default: the current tab."),
                           .init("folder", required: false, summary: "The folder's name. Default: out of its folder.")],
+              symbol: "folder", showsInCommandBar: false, availableToAgents: false),
+        // Several tabs at once
+        .init(.tabsCloseSelected, title: "Close Selected Tabs",
+              summary: "Closes the tabs picked with ⌘-click or ⇧-click in the sidebar; ⌘Z brings them back.",
+              keywords: ["close", "several", "multiple", "selected", "picked"], symbol: "xmark.square", showsInCommandBar: false,
+              availableToAgents: false, isDestructive: true),
+        .init(.tabsMoveSelected, title: "Move Selected Tabs",
+              summary: "Moves the tabs picked in the sidebar to a folder, made if it doesn't exist, or to another profile, where they open again.",
+              keywords: ["move", "several", "multiple", "selected", "folder", "profile"],
+              arguments: [.init("folder", required: false, summary: "The folder's name; empty: out of folders."),
+                          .init("profile", required: false, summary: "Another profile, by id or name.")],
               symbol: "folder", showsInCommandBar: false, availableToAgents: false),
         // Tab keys
         .init(.tabsRecentNext, title: "Previous Tab Used",
@@ -421,6 +444,11 @@ extension CommandCatalog {
         .init(.favoritesList, title: "List Favorites", summary: "Lists the favorites of the active profile.", symbol: "star", showsInCommandBar: false),
         .init(.favoritesOpen, title: "Open Favorite", summary: "Opens a favorite by id, or switches to its tab.",
               keywords: ["bookmark"], arguments: [.init("id", summary: "The favorite id.")], symbol: "star.fill"),
+        .init(.favoritesResetToSaved, title: "Go Back to Saved Page",
+              summary: "Takes a favorite's tab back to the page you saved: the favorite id, or the favorite of the current tab. Clicking the favorite you're on does it too.",
+              keywords: ["favorite", "reset", "home", "saved", "pinned", "original", "return"],
+              arguments: [.init("id", required: false, summary: "The favorite id. Default: the favorite of the current tab.")],
+              symbol: "arrow.uturn.backward", availableToAgents: false),
         .init(.favoritesMove, title: "Move Favorite", summary: "Moves a favorite to a position in favorites.list, counted from 0. In the sidebar, drag it.",
               keywords: ["reorder", "drag", "order"],
               arguments: [.init("id", summary: "The favorite id."), .init("index", .integer, summary: "The new position, from 0.")],
@@ -457,10 +485,21 @@ extension CommandCatalog {
               symbol: "rectangle.split.2x1", availableToAgents: false),
         .init(.splitClose, title: "Close Split View", summary: "Shows only the current tab again.", keywords: ["single", "unsplit"],
               symbol: "rectangle", availableToAgents: false),
-        .init(.splitSwap, title: "Swap Split Sides", summary: "Swaps the two tabs of the split view.", keywords: ["flip", "switch"],
+        .init(.splitAdd, title: "Add to Split View", summary: "Adds a tab to the split view on screen, up to four: the tab id, or the tab you used last. Or drag a tab from the sidebar to the edge of the page.",
+              keywords: ["side by side", "three tabs", "four tabs", "more", "split screen"],
+              arguments: [.init("id", required: false, summary: "The tab to add. Default: the tab used last."),
+                          .init("position", .integer, required: false, summary: "Where it goes, 0 for the left edge. Default: the right.")],
+              symbol: "rectangle.split.3x1", availableToAgents: false),
+        .init(.splitSwap, title: "Swap Split Sides", summary: "Shows the tabs of the split view in the opposite order.", keywords: ["flip", "switch", "reverse"],
               symbol: "arrow.left.arrow.right", availableToAgents: false),
-        .init(.splitFocusOther, title: "Focus Other Side", summary: "Moves focus to the other tab of the split view.", keywords: ["split", "pane"],
+        .init(.splitFocusOther, title: "Focus Other Side", summary: "Moves focus to the next tab of the split view.", keywords: ["split", "pane", "next"],
               symbol: "rectangle.lefthalf.inset.filled.arrow.left", availableToAgents: false),
+        .init(.splitResize, title: "Resize Split View", summary: "Moves a divider of the split view: to a place across the page, or by some percent (⌃⌥⌘← and ⌃⌥⌘→). Without either, every tab gets the same width. Or drag the divider; double-click it to even them out.",
+              keywords: ["divider", "wider", "narrower", "width", "even", "equal"],
+              arguments: [.init("divider", .integer, required: false, summary: "1 is between the first two tabs. Default: the one right of the focused tab (left of it for the last tab)."),
+                          .init("position", .integer, required: false, summary: "Percent across the page, 0 to 100."),
+                          .init("by", .integer, required: false, summary: "Percent of the page to move it, negative to the left.")],
+              symbol: "arrow.left.and.right", availableToAgents: false),
         // Profiles
         .init(.profilesList, title: "List Profiles", summary: "Lists profiles with their ids; the active one is marked.",
               symbol: "person.2", showsInCommandBar: false),
@@ -538,6 +577,11 @@ extension CommandCatalog {
               keywords: ["swipe", "gesture", "trackpad", "back", "forward"],
               arguments: [.init("enabled", .boolean, required: false, summary: "On or off. Default: the opposite of now.")],
               symbol: "hand.draw", availableToAgents: false),
+        .init(.settingsHandoff, title: "Handoff to iPhone and iPad",
+              summary: "Whether the current tab shows up on your iPhone and iPad, to open there. Never for private windows.",
+              keywords: ["handoff", "continuity", "iphone", "ipad", "send tab", "other device"],
+              arguments: [.init("enabled", .boolean, required: false, summary: "On or off. Default: the opposite of now.")],
+              symbol: "iphone.and.arrow.forward", availableToAgents: false),
         .init(.settingsHTTPSUpgrade, title: "Upgrade to HTTPS", summary: "Whether http:// addresses are tried over HTTPS first, falling back to HTTP only when the site has no HTTPS.",
               keywords: ["https", "http", "secure", "encrypted", "upgrade", "https only"],
               arguments: [.init("enabled", .boolean, required: false, summary: "On or off. Default: the opposite of now.")],
@@ -731,11 +775,11 @@ extension CommandCatalog {
               summary: "Whether the current page is drawn dark and why, the automatic setting and every site with a choice, as JSON.",
               keywords: ["dark"], symbol: "moon.circle", showsInCommandBar: false),
         // Site permissions
-        .init(.permissionsList, title: "List Site Permissions", summary: "Lists the sites of the active profile with what each may use: camera, microphone, location, notifications, screen sharing, pop-ups, autoplay.",
+        .init(.permissionsList, title: "List Site Permissions", summary: "Lists the sites of the active profile with what each may use: camera, microphone, location, notifications, screen sharing, pop-ups, autoplay, JavaScript.",
               keywords: ["permissions", "camera", "microphone"], symbol: "hand.raised", showsInCommandBar: false),
-        .init(.permissionsSet, title: "Site Permission", summary: "Allows or blocks the camera, microphone, location, notifications, screen sharing, pop-ups or autoplay for a site. Default: the current site, allowed becomes blocked and anything else allowed.",
-              keywords: ["permissions", "allow", "block", "camera", "microphone", "location", "notifications", "screen sharing", "pop-ups", "autoplay", "privacy"],
-              arguments: [.init("permission", summary: "camera, microphone, location, notifications, screen-sharing, popups or autoplay."),
+        .init(.permissionsSet, title: "Site Permission", summary: "Allows or blocks the camera, microphone, location, notifications, screen sharing, pop-ups, autoplay or JavaScript for a site. Default: the current site, allowed becomes blocked and anything else allowed.",
+              keywords: ["permissions", "allow", "block", "camera", "microphone", "location", "notifications", "screen sharing", "pop-ups", "autoplay", "javascript", "privacy"],
+              arguments: [.init("permission", summary: "camera, microphone, location, notifications, screen-sharing, popups, autoplay or javascript."),
                           .init("decision", required: false, summary: "allow, deny or ask (for pop-ups and autoplay: the default rule). Default: the opposite of now."),
                           .init("site", required: false, summary: "A site like example.com. Default: the current page's site.")],
               symbol: "hand.raised", availableToAgents: false),
@@ -865,6 +909,12 @@ extension CommandCatalog {
               keywords: ["zoom", "size", "bigger", "smaller", "scale", "percent", "text size"],
               arguments: [.init("level", .integer, summary: "50 to 300, in percent. 100 is normal size.")],
               symbol: "plus.magnifyingglass", availableToAgents: false),
+        .init(.siteJavaScript, title: "Turn JavaScript Off or On for This Site",
+              summary: "Stops or lets a site's pages run their own scripts, remembered in this profile, then reloads the page. Default: the current site, the opposite of now.",
+              keywords: ["javascript", "js", "scripts", "disable", "enable", "noscript", "block", "privacy", "slow", "paywall"],
+              arguments: [.init("site", required: false, summary: "A site like example.com. Default: the current page's site."),
+                          .init("enabled", .boolean, required: false, summary: "Let it run JavaScript. Default: the opposite of now.")],
+              symbol: "curlybraces", availableToAgents: false),
         // WebRTC IP protection
         .init(.webRTCAllowForSite, title: "Allow WebRTC on This Site",
               summary: "Lets a site make direct WebRTC connections, which can show your IP address even with a VPN, or protects it again. Default: the current site, the opposite of now.",

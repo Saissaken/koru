@@ -200,6 +200,14 @@ private struct SettingsPaneView: View {
                 Footer("If a site has no secure connection, Koru asks before loading it over HTTP.")
             }
             Section {
+                Toggle("Handoff to iPhone and iPad", isOn: Binding(
+                    get: { model.settings.handsOffPages },
+                    set: { model.perform(CommandInvocation(.settingsHandoff, ["enabled": .boolean($0)])) }
+                ))
+            } footer: {
+                Footer("The tab in front shows up on your iPhone and iPad, to open there. Private windows never do.")
+            }
+            Section {
                 Toggle("Ask before quitting", isOn: Binding(
                     get: { model.settings.confirmsQuit },
                     set: { model.perform(CommandInvocation(.settingsConfirmQuit, ["enabled": .boolean($0)])) }

@@ -569,7 +569,7 @@ enum SmokeTest {
         try expect(!empty.contains("example"), "history.clear forgets every page")
     }
 
-    /// Two tabs side by side: opened from ⌘T, swapped, focused, kept awake and closed.
+    /// Tabs side by side: opened from ⌘T, swapped, focused, resized, kept awake and closed.
     private static func checkSplit(model: BrowserModel) async throws {
         guard model.tabs.tabs.count >= 2, let first = model.tabs.selectedID else { return try expect(false, "two tabs are open for the split") }
         let count = model.tabs.tabs.count
@@ -583,9 +583,15 @@ enum SmokeTest {
         try await model.run(CommandInvocation(.splitFocusOther))
         try expect(model.tabs.selectedID == split.trailing && model.tabs.visibleSplit != nil, "split.focusOther focuses the other side")
 
+        let before = model.tabs.visibleSplit?.widths ?? []
+        try await model.run(CommandInvocation(.splitResize, ["by": .integer(10)]))
+        try expect(model.tabs.visibleSplit?.widths != before, "split.resize moves the divider from the keyboard")
+        try await model.run(CommandInvocation(.splitResize))
+        try expect(model.tabs.visibleSplit?.widths == [0.5, 0.5], "split.resize without a place evens the tabs out")
+
         for id in model.tabs.visibleIDs { _ = model.page(for: id) }
         await model.hibernateIdleTabs(now: Date().addingTimeInterval(24 * 3600))
-        try expect(model.awakePageCount >= 2, "both sides of a split stay awake")
+        try expect(model.awakePageCount >= model.tabs.visibleIDs.count, "every tab of a split stays awake")
 
         do {
             try await model.run(CommandInvocation(.splitClose), from: .agent("Smoke"))

@@ -72,7 +72,7 @@ public struct MenuItemState: Sendable, Equatable {
             return MenuItemState(isEnabled: context.canGoForward)
         case .splitClose, .splitSwap:
             return MenuItemState(isEnabled: context.isSplitOpen)
-        case .splitFocusOther:
+        case .splitFocusOther, .splitResize:
             return MenuItemState(isEnabled: context.isSplitOnScreen)
         case .sidebarToggle:
             return MenuItemState(title: .english(context.isSidebarVisible ? "Hide Sidebar" : "Show Sidebar"))

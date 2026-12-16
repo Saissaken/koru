@@ -226,18 +226,6 @@ changes never edit the same lines. Edit a section here only to change that featu
   is over it and never takes clicks. The site part is shown as is, never decoded, so a link
   can't pass for another site; `javascript:` links show nothing. Timing: `LinkPreview`.
 
-## Split view
-
-- Two tabs side by side in the page area, each in its own rounded card.
-- ⌘\\ opens it with the tab you used last (or ⌘T → "Split View"). ⌥⌘\\ closes it. Click a side,
-  or press ⌃⌘\\ (`split.focusOther`), to focus it. Drag the gap between them to resize
-  (20–80 %). `split.swap` swaps the sides.
-- ⌥-click a tab in the sidebar (or right-click › Open in Split View) to show it beside the current one, like Arc.
-- Selecting another tab shows it alone; selecting either split tab brings the split back.
-  Closing either tab ends the split.
-- Both visible tabs stay awake (no hibernation). The split is saved with the profile's tabs.
-- The split commands are user-only: agents can't change your screen.
-
 ## Screenshots
 
 - ⇧⌘2 or ⌘T "Take Screenshot" (`screenshot.capture`) dims the page: drag over an area, or switch
@@ -249,21 +237,6 @@ changes never edit the same lines. Edit a section here only to change that featu
 - Agents and `koru` say what to take: `mode=area` with `x`, `y`, `width`, `height` (CSS pixels),
   `mode=element selector=…`, or `mode=page`. They work on the agent's own tab, copy to the
   clipboard too and return the PNG.
-
-## Favorites
-
-- A grid of up to 12 sites above the tabs, per profile. ⌘D adds or removes the current site.
-- Clicking a favorite switches to its open tab if there is one, otherwise opens it. A dot under
-  the icon shows its tab is open, a spinner that it's loading; the tooltip gives the title and site.
-- Right-click › Remove from Favorites, or `favorites.remove`, removes one.
-- A favorite owns its tab, like a pinned tab: the tab lives in the tile and not in the tab list,
-  so it never shows twice. Adding a favorite from a tab moves that tab into the tile; an open tab
-  on the same site is taken over on the first click. Removing the favorite puts the tab back in the list.
-- Drag a tab up out of the list to make it a favorite: the favorites light up, the tab turns into a
-  tile under the pointer and a caret shows where it will land. Pages already in favorites, new tabs
-  without a page and a full grid (12) aren't taken.
-- With no favorites yet, one dashed tile says "Drag a tab here" with the ⌘D key; it is the drop
-  target, and a click adds the current tab. Private windows, which can't add favorites, don't show it.
 
 ## Reordering
 

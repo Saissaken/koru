@@ -97,8 +97,8 @@ extension BrowserModel {
             try openText(invocation.string("text") ?? "", inNewTab: invocation.boolean("newTab") ?? false)
         case .tabsList:
             return try .json(tabInfos(of: session))
-        case .tabsSelect:
-            select(try tabID(invocation.string("id")))
+        case .tabsSelect, .tabsCloseSelected, .tabsMoveSelected:
+            return try runTabSelection(invocation)
         case .tabsClose:
             close(try invocation.string("id").map(tabID) ?? requireSelected(), undoable: !source.isAgent)
         case .tabsReopen:
@@ -154,6 +154,7 @@ extension BrowserModel {
                 throw CommandError.invalidValue("favorite id", id ?? "")
             }
             openFavorite(favorite)
+        case .favoritesResetToSaved: try resetFavorite(invocation)
         case .favoritesMove:
             let id = invocation.string("id")
             guard let favorite = favorites.first(where: { $0.id.uuidString == id }) else {
@@ -178,7 +179,7 @@ extension BrowserModel {
             settings.sidebarPosition = settings.sidebarPosition == .leading ? .trailing : .leading
         case .sidebarSetWidth: return setSidebarWidth(invocation)
         // Split view
-        case .splitOpen, .splitClose, .splitSwap, .splitFocusOther:
+        case .splitOpen, .splitAdd, .splitClose, .splitSwap, .splitFocusOther, .splitResize:
             try runSplit(invocation)
         // Profiles
         case .profilesList:
@@ -226,6 +227,9 @@ extension BrowserModel {
         case .settingsSwipeNavigation:
             settings.swipesBetweenPages = invocation.boolean("enabled") ?? !settings.swipesBetweenPages
             return CommandResult(settings.swipesBetweenPages ? "Swipe goes back and forward." : "Swipe is off.")
+        case .settingsHandoff:
+            settings.handsOffPages = invocation.boolean("enabled") ?? !settings.handsOffPages
+            return CommandResult(settings.handsOffPages ? "The current tab shows up on your iPhone and iPad." : "Handoff is off.")
         case .settingsHTTPSUpgrade:
             settings.upgradesToHTTPS = invocation.boolean("enabled") ?? !settings.upgradesToHTTPS
             return CommandResult(settings.upgradesToHTTPS ? "http:// addresses try HTTPS first." : "http:// addresses load as they are.")
@@ -276,7 +280,7 @@ extension BrowserModel {
             await syncSignIns()
             return try .json(agentStatus)
         // Site permissions
-        case .permissionsList, .permissionsSet, .permissionsReset:
+        case .permissionsList, .permissionsSet, .permissionsReset, .siteJavaScript:
             return try runPermissionCommand(invocation)
         case .permissionsReviewRequest:
             return try await reviewPermissionRequest()
@@ -379,7 +383,7 @@ extension BrowserModel {
             } else {
                 []
             }
-        case .favoritesOpen, .favoritesRemove:
+        case .favoritesOpen, .favoritesRemove, .favoritesResetToSaved:
             favorites.map { CommandChoice(.string($0.id.uuidString), title: $0.title, keywords: [$0.url.host ?? ""]) }
         case .featuresToggle:
             features.map { feature in
@@ -487,6 +491,19 @@ extension BrowserModel {
         }
         removeFavorite(favorite.id)
         return try .json(favorites)
+    }
+
+    /// `favorites.resetToSaved`: the favorite with the `id` argument, or the one owning the current tab.
+    private func resetFavorite(_ invocation: CommandInvocation) throws {
+        let favorite: Favorite?
+        if let id = invocation.string("id") {
+            favorite = favorites.first { $0.id.uuidString == id }
+            guard favorite != nil else { throw CommandError.invalidValue("favorite id", id) }
+        } else {
+            favorite = tabs.selectedID.flatMap { session.library.favorite(owning: $0) }
+        }
+        guard let favorite else { throw CommandError.unavailable("The current tab isn't a favorite.") }
+        resetFavorite(favorite)
     }
 
     private func requirePage() throws -> PageController {

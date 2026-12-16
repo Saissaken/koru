@@ -1,7 +1,7 @@
 import Foundation
 
 // What each website may use: the camera, the microphone, your location, notifications, screen
-// sharing, pop-up windows and sound that plays by itself.
+// sharing, pop-up windows, sound that plays by itself and JavaScript.
 // Decided once per site and profile, remembered in Profiles/<id>/Permissions.json, and changed
 // from the prompt, Settings › Websites, the site's info popover or `permissions.set`.
 
@@ -14,24 +14,29 @@ public enum SitePermission: String, CaseIterable, Codable, Sendable, Identifiabl
     case screenSharing = "screen-sharing"
     case popups
     case autoplay
+    case javascript
 
     public var id: String { rawValue }
 
-    /// Whether a site has to ask for it. Pop-ups and autoplay are never asked: without a choice
-    /// they follow the default rule (see `SitePolicy`), so "ask" reads as "default" for them.
+    /// Whether a site has to ask for it. Pop-ups, autoplay and JavaScript are never asked: without
+    /// a choice they follow the default rule (see `SitePolicy`), so "ask" reads as "default" for them.
     public var asks: Bool {
         switch self {
         case .camera, .microphone, .location, .notifications, .screenSharing: true
-        case .popups, .autoplay: false
+        case .popups, .autoplay, .javascript: false
         }
     }
+
+    /// Allowed unless the site is blocked, so there are only two choices: Allow (nothing stored)
+    /// and Block. JavaScript runs everywhere until you turn it off for a site.
+    public var isAllowedByDefault: Bool { self == .javascript }
 
     /// Asked for without a click, it waits behind a small icon by the address instead of a
     /// prompt: sites often ask for these as soon as they load, before you know why.
     public var waitsQuietlyWithoutClick: Bool {
         switch self {
         case .location, .notifications: true
-        case .camera, .microphone, .screenSharing, .popups, .autoplay: false
+        case .camera, .microphone, .screenSharing, .popups, .autoplay, .javascript: false
         }
     }
 
@@ -45,6 +50,7 @@ public enum SitePermission: String, CaseIterable, Codable, Sendable, Identifiabl
         case .screenSharing: "rectangle.on.rectangle"
         case .popups: "macwindow.on.rectangle"
         case .autoplay: "play.rectangle.fill"
+        case .javascript: "curlybraces"
         }
     }
 }
@@ -105,7 +111,10 @@ public struct SitePermissionStore: Codable, Equatable, Sendable {
         return SitePermission.allCases.first { key($0.rawValue) == typed } ?? permissionAliases[typed]
     }
 
-    private static let permissionAliases: [String: SitePermission] = ["screen": .screenSharing, "screenshare": .screenSharing, "sound": .autoplay]
+    /// Keys as `permission(named:)` reads them: "js" is "j" once its final "s" is dropped.
+    private static let permissionAliases: [String: SitePermission] = [
+        "screen": .screenSharing, "screenshare": .screenSharing, "sound": .autoplay, "j": .javascript, "script": .javascript,
+    ]
 
     /// Reads what a person typed: a host, an address, or the current site's name.
     public static func normalize(_ text: String) -> String? {
@@ -119,10 +128,11 @@ public struct SitePermissionStore: Codable, Equatable, Sendable {
         sites[site]?[permission.rawValue] ?? .ask
     }
 
-    /// Remembers a choice. `.ask` forgets it.
+    /// Remembers a choice. `.ask` forgets it, and so does `.allow` for what is allowed by default.
     public mutating func set(_ permission: SitePermission, _ decision: PermissionDecision, for site: String) {
         var rules = sites[site] ?? [:]
-        rules[permission.rawValue] = decision == .ask ? nil : decision
+        let isDefault = decision == .ask || (decision == .allow && permission.isAllowedByDefault)
+        rules[permission.rawValue] = isDefault ? nil : decision
         sites[site] = rules.isEmpty ? nil : rules
     }
 
@@ -143,8 +153,16 @@ public struct SitePermissionStore: Codable, Equatable, Sendable {
     }
 
     /// What the command bar's toggle does: allowed becomes blocked, anything else becomes allowed.
+    /// What is allowed by default is allowed until blocked.
     public func toggled(_ permission: SitePermission, for site: String) -> PermissionDecision {
-        decision(permission, for: site) == .allow ? .deny : .allow
+        let current = decision(permission, for: site)
+        let allowed = current == .allow || (current == .ask && permission.isAllowedByDefault)
+        return allowed ? .deny : .allow
+    }
+
+    /// Whether the site's pages may run their own scripts. Koru's own scripts still run.
+    public func allowsJavaScript(on site: String) -> Bool {
+        SitePolicy.allowsJavaScript(decision(.javascript, for: site))
     }
 }
 
@@ -249,6 +267,11 @@ public enum SitePolicy {
         case .allow: .allow
         case .deny: .block
         }
+    }
+
+    /// Whether the page's own scripts run. Blocked only when the site is set to Block.
+    public static func allowsJavaScript(_ decision: PermissionDecision) -> Bool {
+        decision != .deny
     }
 
     /// Whether a new window the page asked for may open. `clickedLink`: a target=_blank link the

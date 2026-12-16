@@ -99,6 +99,10 @@ struct SidebarView: View {
         let favoriteSites = model.favoriteSites
         let agentTabs = model.agent.tabs
         let folderNames = model.tabs.allFolders.map(\.name)
+        let tabSelection = model.session.tabSelection
+        let pickedCount = tabSelection.ids(in: model.listedTabs.map(\.id)).count
+        // Private tabs stay in the private window.
+        let otherProfiles = model.isPrivate ? [] : model.profiles.profiles.filter { $0.id != model.profiles.activeID }
         return LazyVStack(spacing: 2) {
             ForEach(Array(layout.items.enumerated()), id: \.element.id) { index, item in
                 let tab = item.tab
@@ -131,7 +135,14 @@ struct SidebarView: View {
                     folders: folderNames,
                     moveToFolder: { folder in
                         run(.tabsMoveToFolder, ["id": .string(tab.id.uuidString), "folder": .string(folder ?? "")])
-                    }
+                    },
+                    picked: PickedTabs(
+                        isPicked: tabSelection.contains(tab.id), count: pickedCount, otherProfiles: otherProfiles,
+                        pick: { pick in
+                            run(.tabsSelect, ["id": .string(tab.id.uuidString), (pick == .range ? "range" : "add"): .boolean(true)])
+                        },
+                        run: run
+                    )
                 )
                 .id(tab.id)
                 // Over the favorites, the row fades: the tile under the pointer is the tab now.
@@ -167,12 +178,19 @@ struct SidebarView: View {
         model.perform(CommandInvocation(id, arguments))
     }
 
-    /// A tab dragged up out of the list lands in the favorites.
+    /// A tab dragged up out of the list lands in the favorites; dragged onto the page's edge, it
+    /// joins the split view there.
     private var toFavorites: OutsideDrop<Tab.ID> {
         OutsideDrop(group: "tabs", space: FavoritesDrop.space) { id, point in
-            guard !model.isPrivate, let tab = model.tabs.tab(id) else { return false }
-            return favoritesDrop.track(tab, at: point, favorites: model.favorites)
+            guard let tab = model.tabs.tab(id) else { return false }
+            // The page's edge first: past the sidebar, above the list is the page too.
+            if chrome.trackPageDrop?(id, point) == true {
+                favoritesDrop.clear()
+                return true
+            }
+            return !model.isPrivate && favoritesDrop.track(tab, at: point, favorites: model.favorites)
         } drop: { id in
+            if chrome.finishPageDrop?(id) == true { return true }
             guard let index = favoritesDrop.finish(id) else { return false }
             withAnimation(Motion.resolved(Motion.standard)) {
                 model.addFavorite(id)

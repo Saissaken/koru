@@ -73,7 +73,7 @@ extension BrowserModel {
 
     /// Closes several tabs as one step: ⌘Z (Edit › Undo Close Tabs) brings them all back where
     /// they were, ⇧⌘T one at a time, newest first.
-    private func closeTabs(_ ids: [Tab.ID]) -> CommandResult {
+    func closeTabs(_ ids: [Tab.ID]) -> CommandResult {
         let session = session
         let selected = tabs.selectedID
         var closed: [Tab.ID] = []

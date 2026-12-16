@@ -2,8 +2,8 @@ import AppKit
 import BrowserCore
 import QuartzCore
 
-/// The page area: one card, or two side by side in a split view with a gap you can drag.
-/// Frames are set by hand in `layout()` so dragging the gap is cheap.
+/// The page area: one card, or two to four side by side in a split view, with gaps you can drag.
+/// Frames are set by hand in `layout()` so dragging a gap is cheap.
 @MainActor
 final class PageArea: NSView {
     static let gap: CGFloat = 8
@@ -11,19 +11,28 @@ final class PageArea: NSView {
     /// The curve of the sidebar sliding in and out, which the corners follow.
     static let slideTiming = CAMediaTimingFunction(controlPoints: 0.2, 0.9, 0.25, 1)
 
-    let cards = [NSView(), NSView()]
-    /// The left side's share of the width; nil shows one card.
-    var splitFraction: Double? {
-        didSet { if splitFraction != oldValue { needsLayout = true; window?.invalidateCursorRects(for: self) } }
+    /// How far into a card's side a tab dragged from the sidebar adds it to the split there.
+    static let dropEdge: CGFloat = 120
+
+    let cards = (0..<TabSplit.maxTabs).map { _ in NSView() }
+    /// Each card's share of the width, left to right; nil shows one card.
+    var splitWidths: [Double]? {
+        didSet { if splitWidths != oldValue { needsLayout = true; window?.invalidateCursorRects(for: self) } }
     }
+    /// Where a tab dragged from the sidebar would land, over the page.
+    private let dropHint = DropHint()
+    /// The gap being dragged: 1 is between the first two cards.
+    private var draggedDivider: Int?
     /// Rounded corners for the single card (the sidebar is shown). Split cards are always rounded.
     /// Change it with `setRoundsSingleCard(_:duration:)` to round or square the corners in step with the sidebar.
     private(set) var roundsSingleCard = true { didSet { styleCards(duration: cornerDuration) } }
     private var cornerDuration: TimeInterval = 0
     /// Which card holds the selected tab, for its slightly stronger border.
     var focusedCard = 0 { didSet { styleCards() } }
-    /// Called while the gap is dragged, with the new fraction.
-    var onResize: (@MainActor (Double) -> Void)?
+    /// Called while a gap is dragged, with the gap (1 is the first) and its place across the page, 0 to 1.
+    var onResize: (@MainActor (Int, Double) -> Void)?
+    /// Called when a gap is double-clicked: every card the same width.
+    var onEqualize: (@MainActor () -> Void)?
 
     override init(frame: NSRect) {
         super.init(frame: frame)
@@ -33,13 +42,18 @@ final class PageArea: NSView {
             card.layer?.cornerCurve = .continuous
             addSubview(card)
         }
+        dropHint.isHidden = true
+        addSubview(dropHint)
         styleCards()
     }
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
 
-    var isSplit: Bool { splitFraction != nil }
+    var isSplit: Bool { splitWidths != nil }
+    private var shownCount: Int { splitWidths?.count ?? 1 }
+    /// The width the cards share once the gaps are taken out.
+    private var cardsWidth: CGFloat { max(bounds.width - Self.gap * CGFloat(shownCount - 1), 0) }
 
     /// Rounds or squares the single card's corners over `duration`, the sidebar's slide, so they
     /// change with it instead of before or after.
@@ -52,40 +66,94 @@ final class PageArea: NSView {
 
     override func layout() {
         super.layout()
-        guard let fraction = splitFraction else {
+        guard let widths = splitWidths else {
             cards[0].frame = bounds
-            cards[1].isHidden = true
+            for card in cards.dropFirst() { card.isHidden = true }
             return
         }
-        cards[1].isHidden = false
-        let leftWidth = ((bounds.width - Self.gap) * fraction).rounded()
-        cards[0].frame = NSRect(x: 0, y: 0, width: leftWidth, height: bounds.height)
-        cards[1].frame = NSRect(x: leftWidth + Self.gap, y: 0, width: max(bounds.width - leftWidth - Self.gap, 0), height: bounds.height)
+        var x: CGFloat = 0
+        for (index, card) in cards.enumerated() {
+            card.isHidden = index >= widths.count
+            guard index < widths.count else { continue }
+            let isLast = index == widths.count - 1
+            let width = isLast ? max(bounds.width - x, 0) : (cardsWidth * widths[index]).rounded()
+            card.frame = NSRect(x: x, y: 0, width: width, height: bounds.height)
+            x += width + Self.gap
+        }
         styleCards()
     }
 
-    private var gapRect: NSRect {
-        guard isSplit else { return .zero }
-        return NSRect(x: cards[0].frame.maxX, y: 0, width: Self.gap, height: bounds.height)
+    /// The gap before card `divider`, between it and the card on its left.
+    private func gapRect(_ divider: Int) -> NSRect {
+        NSRect(x: cards[divider - 1].frame.maxX, y: 0, width: Self.gap, height: bounds.height)
+    }
+
+    private func divider(at locationInWindow: NSPoint) -> Int? {
+        guard isSplit else { return nil }
+        let point = convert(locationInWindow, from: nil)
+        return (1..<shownCount).first { gapRect($0).contains(point) }
     }
 
     override func resetCursorRects() {
-        if isSplit { addCursorRect(gapRect, cursor: .resizeLeftRight) }
+        guard isSplit else { return }
+        for divider in 1..<shownCount { addCursorRect(gapRect(divider), cursor: .resizeLeftRight) }
     }
 
     override func mouseDown(with event: NSEvent) {
-        guard isSplit, gapRect.contains(convert(event.locationInWindow, from: nil)) else { return super.mouseDown(with: event) }
+        draggedDivider = divider(at: event.locationInWindow)
+        if draggedDivider == nil { super.mouseDown(with: event) }
     }
 
     override func mouseDragged(with event: NSEvent) {
-        guard isSplit, bounds.width > Self.gap else { return }
-        let x = convert(event.locationInWindow, from: nil).x - Self.gap / 2
-        onResize?(Double(x / (bounds.width - Self.gap)))
+        guard let divider = draggedDivider, cardsWidth > 0 else { return super.mouseDragged(with: event) }
+        // The gap's middle, less the gaps on its left, over the width the cards share.
+        let x = convert(event.locationInWindow, from: nil).x - Self.gap * (CGFloat(divider) - 0.5)
+        onResize?(divider, Double(x / cardsWidth))
     }
 
-    /// Double-clicking the gap puts it back in the middle.
+    /// Double-clicking a gap makes every card the same width.
     override func mouseUp(with event: NSEvent) {
-        if isSplit, event.clickCount == 2, gapRect.contains(convert(event.locationInWindow, from: nil)) { onResize?(0.5) }
+        defer { draggedDivider = nil }
+        guard draggedDivider != nil else { return super.mouseUp(with: event) }
+        if event.clickCount == 2 { onEqualize?() }
+    }
+
+    // MARK: Dropping a tab on the page's edge
+
+    /// Where a tab dropped at `point` (in this view's coordinates) goes among the cards on screen:
+    /// 0 is the left edge. Nil away from the edges.
+    func dropIndex(at point: NSPoint) -> Int? {
+        guard bounds.insetBy(dx: -Self.gap, dy: 0).contains(point) else { return nil }
+        for (index, card) in cards.prefix(shownCount).enumerated() {
+            let edge = min(Self.dropEdge, card.frame.width / 3)
+            if point.x < card.frame.minX + edge, point.x >= card.frame.minX - Self.gap { return index }
+            if point.x > card.frame.maxX - edge, point.x <= card.frame.maxX + Self.gap { return index + 1 }
+        }
+        return nil
+    }
+
+    /// Shows, about as wide as it will be, where a dropped tab would go; nil hides it.
+    func showDropHint(at index: Int?) {
+        guard let index else {
+            dropHint.isHidden = true
+            return
+        }
+        let count = CGFloat(shownCount + 1)
+        let width = max((bounds.width - Self.gap * (count - 1)) / count, 0)
+        let x: CGFloat = switch index {
+        case 0: 0
+        case shownCount...: bounds.width - width
+        default: cards[index].frame.minX - Self.gap / 2 - width / 2
+        }
+        dropHint.frame = NSRect(x: min(max(x, 0), bounds.width - width), y: 0, width: width, height: bounds.height)
+        if dropHint.isHidden {
+            dropHint.alphaValue = 0
+            dropHint.isHidden = false
+            NSAnimationContext.runAnimationGroup { context in
+                context.duration = Motion.appKitDuration
+                dropHint.animator().alphaValue = 1
+            }
+        }
     }
 
     /// The card under a point in window coordinates, if any.
@@ -96,6 +164,7 @@ final class PageArea: NSView {
 
     private func styleCards(duration: TimeInterval = 0) {
         effectiveAppearance.performAsCurrentDrawingAppearance {
+            dropHint.style()
             for (index, card) in cards.enumerated() {
                 guard let layer = card.layer else { continue }
                 let rounded = isSplit || roundsSingleCard
@@ -129,4 +198,27 @@ final class PageArea: NSView {
         super.viewDidChangeEffectiveAppearance()
         styleCards()
     }
+}
+
+/// The tinted area over the page that shows where a dragged tab would go. Clicks pass through.
+@MainActor
+private final class DropHint: NSView {
+    override init(frame: NSRect) {
+        super.init(frame: frame)
+        wantsLayer = true
+        layer?.cornerRadius = PageArea.cornerRadius
+        layer?.cornerCurve = .continuous
+        layer?.borderWidth = 2
+        style()
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
+
+    func style() {
+        layer?.backgroundColor = NSColor.controlAccentColor.withAlphaComponent(0.18).cgColor
+        layer?.borderColor = NSColor.controlAccentColor.withAlphaComponent(0.7).cgColor
+    }
+
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
 }

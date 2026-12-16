@@ -295,7 +295,7 @@ the docs test read both.
 | `tabs.new` | `text?` | New tab with an address or search; without text, opens the command bar |
 | `tabs.open` | `text`, `newTab?` | Opens an address or search here or in a new tab |
 | `tabs.list` | | Tabs of the active profile as JSON (agents) |
-| `tabs.select` | `id` | Switches to a tab (agents) |
+| `tabs.select` | `id`, `add?`, `range?` | Switches to a tab (agents); `add` picks it with the others (⌘-click), `range` picks every tab up to it (⇧-click) |
 | `tabs.close` | `id?` | Closes a tab, the current one by default |
 | `tabs.reopen` | `id?` | Reopens a closed tab from `tabs.recentlyClosed`, the last one by default (⇧⌘T) |
 | `tabs.recentlyClosed` | | Opens ⌘T on the tabs closed recently, to search and reopen one; agents get them as JSON |
@@ -321,21 +321,12 @@ the docs test read both.
 | `page.actualSize` | | Resets zoom |
 | `page.history` | `id?` | A tab's earlier and later pages as JSON, nearest first, with their offsets |
 | `page.goToHistory` | `offset` | Jumps several pages back (negative) or forward; hold or right-click Back and Forward for the list |
-| `favorites.toggle` | `id?` | Adds or removes a tab's site, the current one by default |
-| `favorites.list` | | Favorites as JSON (agents) |
-| `favorites.open` | `id` | Opens a favorite |
-| `favorites.move` | `id`, `index` | Moves a favorite to a position; in the sidebar, drag it |
-| `favorites.remove` | `id` | Removes a favorite; its tab goes back to the list. In the sidebar, its context menu (you only) |
 | `history.search` | `query?`, `limit?` | Visited pages as JSON, best matches first (agents) |
 | `history.clear` | | Forgets every visited page of the profile (you only) |
 | `privacy.clearWebsiteData` | `site?` | Clears cookies, storage and cache of the profile, or of one site (you only) |
 | `sidebar.toggle` | | Shows or hides the sidebar |
 | `sidebar.switchSide` | | Moves the sidebar left or right |
 | `sidebar.setWidth` | `width?` | Sets the sidebar's width, 200–420 points; without a width, back to 240 (or drag its edge; double-click it to reset) |
-| `split.open` | `id?` | Shows the current tab beside another (the last used by default) |
-| `split.close` | | Back to one tab |
-| `split.swap` | | Swaps the two sides |
-| `split.focusOther` | | Moves focus to the other side |
 | `profiles.list` | | Profiles as JSON (agents) |
 | `profiles.switch` | `profile` | Switches profile by id or name |
 | `profiles.new` | `name?` | Creates a profile and switches to it |
@@ -355,6 +346,7 @@ the docs test read both.
 | `settings.confirmQuit` | `enabled?` | Whether ⌘Q asks before quitting; toggles without `enabled` |
 | `settings.swipeNavigation` | `enabled?` | Whether a two-finger swipe goes back and forward; toggles without `enabled` |
 | `settings.httpsUpgrade` | `enabled?` | Tries `http://` addresses over HTTPS first, asking before HTTP (you only) |
+| `settings.handoff` | `enabled?` | Whether the current tab shows up on your iPhone and iPad; never for private windows; toggles without `enabled` (you only) |
 | `onboarding.show` | | Shows the welcome tour again (people only) |
 | `features.list` | | Optional features and their state (agents) |
 | `features.toggle` | `feature`, `enabled?` | Turns a feature on or off |

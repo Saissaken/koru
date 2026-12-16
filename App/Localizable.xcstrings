@@ -1174,6 +1174,9 @@
         }
       }
     },
+    "%lld tabs" : {
+
+    },
     "1 cookie" : {
       "localizations" : {
         "de" : {
@@ -1974,6 +1977,12 @@
           }
         }
       }
+    },
+    "Add to Selection" : {
+
+    },
+    "Add to Split View" : {
+      "comment" : "A command's name in menus and the command bar."
     },
     "Add “%@”?" : {
 
@@ -8308,6 +8317,9 @@
         }
       }
     },
+    "Close Selected Tabs" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
     "Close Split View" : {
       "comment" : "A command's name in menus and the command bar.",
       "localizations" : {
@@ -8614,7 +8626,16 @@
     "Closed · %@" : {
 
     },
+    "Collapse Folder" : {
+
+    },
+    "Collapse or Expand Folder" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
     "Collapsed" : {
+
+    },
+    "Collapsed, %lld tabs" : {
 
     },
     "Command Bar" : {
@@ -10346,6 +10367,9 @@
         }
       }
     },
+    "Delete Folder" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
     "Delete Profile" : {
       "localizations" : {
         "de" : {
@@ -11660,6 +11684,9 @@
     "Every page visited in this profile is forgotten. This can't be undone." : {
 
     },
+    "Expand Folder" : {
+
+    },
     "Expanded" : {
 
     },
@@ -12603,6 +12630,12 @@
         }
       }
     },
+    "Folder collapsed." : {
+
+    },
+    "Folder expanded." : {
+
+    },
     "Follow" : {
       "localizations" : {
         "de" : {
@@ -13038,6 +13071,9 @@
 
     },
     "Go Back or Forward To" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Go Back to Saved Page" : {
       "comment" : "A command's name in menus and the command bar."
     },
     "Go to Tab Playing Sound" : {
@@ -14264,6 +14300,9 @@
         }
       }
     },
+    "In the selection" : {
+
+    },
     "Indigo" : {
 
     },
@@ -14854,6 +14893,9 @@
           }
         }
       }
+    },
+    "JavaScript" : {
+
     },
     "Keep work and personal browsing apart, each with its own sign-ins and tabs." : {
       "localizations" : {
@@ -17500,6 +17542,12 @@
     "Mint" : {
 
     },
+    "Move %lld Tabs to Folder" : {
+
+    },
+    "Move %lld Tabs to Profile" : {
+
+    },
     "Move Down" : {
       "localizations" : {
         "de" : {
@@ -17712,6 +17760,9 @@
         }
       }
     },
+    "Move Selected Tabs" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
     "Move Sidebar to Other Side" : {
       "comment" : "A command's name in menus and the command bar.",
       "localizations" : {
@@ -17854,6 +17905,9 @@
         }
       }
     },
+    "Move Tab to Folder" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
     "Move Up" : {
       "localizations" : {
         "de" : {
@@ -17923,6 +17977,22 @@
           }
         }
       }
+    },
+    "Move to Folder" : {
+
+    },
+    "Moved %lld tabs to %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Moved %1$lld tabs to %2$@."
+          }
+        }
+      }
+    },
+    "Moved %lld tabs." : {
+
     },
     "Mute Tab" : {
 
@@ -18227,6 +18297,12 @@
           }
         }
       }
+    },
+    "New Folder" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "New Folder with Tab" : {
+
     },
     "New Private Window" : {
       "comment" : "A command's name in menus and the command bar.",
@@ -23456,6 +23532,12 @@
         }
       }
     },
+    "Remove from Folder" : {
+
+    },
+    "Remove from Selection" : {
+
+    },
     "Removed the search shortcut %@ for %@." : {
       "localizations" : {
         "en" : {
@@ -23465,6 +23547,12 @@
           }
         }
       }
+    },
+    "Rename Folder" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Rename Folder…" : {
+
     },
     "Rename Tab" : {
       "comment" : "A command's name in menus and the command bar."
@@ -24111,6 +24199,9 @@
           }
         }
       }
+    },
+    "Resize Split View" : {
+      "comment" : "A command's name in menus and the command bar."
     },
     "Responsive Design Mode" : {
       "comment" : "A command's name in menus and the command bar."
@@ -32335,6 +32426,9 @@
           }
         }
       }
+    },
+    "Turn JavaScript Off or On for This Site" : {
+      "comment" : "A command's name in menus and the command bar."
     },
     "Turn Off %@" : {
       "localizations" : {

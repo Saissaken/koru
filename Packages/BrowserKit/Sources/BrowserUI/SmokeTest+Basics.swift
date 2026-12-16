@@ -181,11 +181,22 @@ extension SmokeTest {
         try await model.run(CommandInvocation(.tabsClose))
     }
 
+    /// Handoff follows the profile's tab again after private browsing, and the setting turns it off.
+    static func checkHandoff(model: BrowserModel, handoff: HandoffPublisher) async throws {
+        let expected = Handoff.page(url: model.tabs.selected?.url, title: model.tabs.selected?.title ?? "", isPrivate: false, isEnabled: true)
+        try await waitUntil("Handoff offers the profile's tab again") { handoff.offered == expected }
+        try await model.run(CommandInvocation(.settingsHandoff, ["enabled": .boolean(false)]))
+        try await waitUntil("settings.handoff turns Handoff off") { handoff.offered == nil }
+        try await model.run(CommandInvocation(.settingsHandoff))
+        try await waitUntil("and toggles it back on") { model.settings.handsOffPages && handoff.offered == expected }
+    }
+
     /// Private browsing: no history, nothing on disk, notifications refused, invisible to agents,
     /// and leaving it discards its tabs and cookies.
     static func checkPrivate(model: BrowserModel) async throws {
         let agent = CommandSource.agent("Smoke")
         let profileTabs = model.tabs.tabs.map(\.id)
+        let handoff = HandoffPublisher(model: model)
         do {
             try await model.run(CommandInvocation(.privateOpen), from: agent)
             try expect(false, "agents can't open a private window")
@@ -204,6 +215,7 @@ extension SmokeTest {
         try expect(cookie?.contains("koru=private") == true, "a private page can set a cookie (\(cookie ?? "nil"))")
         let notification = await page.pageValue("return Notification.permission")
         try expect(notification == "denied", "private pages can't show notifications (\(notification ?? "nil"))")
+        try expect(handoff.offered == nil, "Handoff never offers a private page")
 
         let ownHistory = try await model.run(CommandInvocation(.historySearch, ["query": .string("example.net")])).text
         try expect(!ownHistory.contains("example.net"), "a private window keeps no history")
@@ -232,6 +244,7 @@ extension SmokeTest {
 
         try await model.run(CommandInvocation(.privateClose))
         try expect(!model.isPrivate && model.tabs.tabs.map(\.id) == profileTabs, "private.close goes back to the profile's tabs")
+        try await checkHandoff(model: model, handoff: handoff)
         let after = try await model.run(CommandInvocation(.historySearch, ["query": .string("example.net")])).text
         try expect(!after.contains("example.net"), "the profile's history has no private page")
         do {

@@ -26,15 +26,37 @@ extension BrowserModel {
             } else {
                 decision = session.permissions.toggled(permission, for: site)
             }
-            session.setPermission(permission, decision, for: site)
+            setPermission(permission, decision, for: site)
             return try .json(SitePermissionInfo(site: site, permissions: info(for: site)))
         case .permissionsReset:
             let site = try permissionSite(invocation.string("site"))
+            let hadBlockedJavaScript = !session.permissions.allowsJavaScript(on: site)
             session.resetPermissions(for: site)
+            if hadBlockedJavaScript { reloadIfShowing(site) }
             return CommandResult("\(site) will ask again.")
+        case .siteJavaScript:
+            let site = try permissionSite(invocation.string("site"))
+            let enabled = invocation.boolean("enabled") ?? !session.permissions.allowsJavaScript(on: site)
+            setPermission(.javascript, enabled ? .allow : .deny, for: site)
+            return CommandResult(enabled ? "JavaScript is on for \(site)." : "JavaScript is off for \(site).")
         default:
             throw CommandError.unavailable("\(invocation.id) isn't available here.")
         }
+    }
+
+    /// Remembers a choice. A JavaScript choice reloads the page on screen when it's that site's,
+    /// since it counts from the next load and a half-run page is worse than either.
+    private func setPermission(_ permission: SitePermission, _ decision: PermissionDecision, for site: String) {
+        let allowedJavaScript = session.permissions.allowsJavaScript(on: site)
+        session.setPermission(permission, decision, for: site)
+        if permission == .javascript, session.permissions.allowsJavaScript(on: site) != allowedJavaScript {
+            reloadIfShowing(site)
+        }
+    }
+
+    private func reloadIfShowing(_ site: String) {
+        guard currentPermissionSite == site else { return }
+        selectedPage?.reload()
     }
 
     /// The request waiting quietly in the tab on screen, for the icon by the address.
@@ -109,6 +131,7 @@ extension SitePermission {
         case .screenSharing: String(localized: "Screen Sharing")
         case .popups: String(localized: "Pop-ups")
         case .autoplay: String(localized: "Autoplay")
+        case .javascript: String(localized: "JavaScript")
         }
     }
 }

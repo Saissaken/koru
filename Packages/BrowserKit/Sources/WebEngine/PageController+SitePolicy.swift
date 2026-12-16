@@ -1,11 +1,14 @@
 import BrowserCore
 import WebKit
 
-/// Pop-ups and autoplay per site, from Settings › Websites or `permissions.set`.
+/// Pop-ups, autoplay and JavaScript per site, from Settings › Websites, `permissions.set` or
+/// `site.javascript`.
 ///
-/// WebKit applies both per page load through its website policies, the ones Safari's own Websites
-/// settings use. They are private in WKWebView, so they're set by selector, like the 60 fps
-/// feature, and skipped when this WebKit doesn't have them. A new choice counts from the next load.
+/// WebKit applies them per page load through its website policies, the ones Safari's own Websites
+/// settings use. Pop-ups and autoplay are private in WKWebView, so they're set by selector, like the
+/// 60 fps feature, and skipped when this WebKit doesn't have them. JavaScript is public
+/// (`allowsContentJavaScript`): it stops only the page's own scripts, while Koru's scripts in their
+/// own worlds keep running. A new choice counts from the next load.
 extension PageController {
     /// Sets the rules of the page about to load at `url` (main frame only).
     func applySitePolicies(to preferences: WKWebpagePreferences, for url: URL?) {
@@ -16,6 +19,7 @@ extension PageController {
         }
         Self.set(SitePolicy.autoplay(choice(.autoplay)).rawValue, selector: Self.autoplaySetter, on: preferences)
         Self.set(SitePolicy.popUps(choice(.popups)).rawValue, selector: Self.popUpSetter, on: preferences)
+        preferences.allowsContentJavaScript = SitePolicy.allowsJavaScript(choice(.javascript))
     }
 
     /// Whether the page may open the new window it asked for. A site set to Block opens none,
