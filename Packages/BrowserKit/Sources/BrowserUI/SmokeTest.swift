@@ -264,7 +264,7 @@ enum SmokeTest {
             try expect(dark.isDarkOnPage == true, "⇧⌘D darkens the open page without a reload")
             try await model.run(CommandInvocation(.darkPagesToggleForSite))
             let light = try await status()
-            try expect(light.siteChoice == "light" && light.isDarkOnPage == false, "⇧⌘D again shows \(site) as it is")
+            try expect(light.siteChoice == "light" && light.isDarkOnPage == false, "⇧⌘D again shows \(site) as it is (choice \(light.siteChoice ?? "none"), dark \(String(describing: light.isDarkOnPage)))")
             try await model.run(CommandInvocation(.darkPagesResetSite))
         }
         try expect(model.suggestions(for: "dark mode").contains { $0.id.hasPrefix("command:darkPages.toggleForSite") }, "⌘T finds dark mode for the site")

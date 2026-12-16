@@ -79,7 +79,7 @@ public final class DarkPagesFeature: BrowserFeature {
         case .darkPagesAuto:
             settings.autoDarken = invocation.boolean("enabled") ?? !settings.autoDarken
             saveSettings()
-            pushToPages()
+            await pushToPages()
             return CommandResult(settings.autoDarken
                 ? "Light pages are darkened while your Mac is in Dark Mode."
                 : "Pages are only darkened on sites you chose.")
@@ -94,13 +94,13 @@ public final class DarkPagesFeature: BrowserFeature {
             }
             settings.setMode(dark ? .dark : .light, for: site)
             saveSettings()
-            pushToPages()
+            await pushToPages()
             return CommandResult(dark ? "\(site) is dark from now on." : "\(site) keeps its own colors from now on.")
         case .darkPagesResetSite:
             let site = try targetSite(from: invocation)
             settings.setMode(nil, for: site)
             saveSettings()
-            pushToPages()
+            await pushToPages()
             return CommandResult("\(site) follows the automatic setting again.")
         default:
             throw CommandError.unknownCommand(invocation.id)
@@ -167,10 +167,13 @@ public final class DarkPagesFeature: BrowserFeature {
     // MARK: Reaching pages
 
     /// New choices reach open pages now, and pages loaded later through a fresh script.
-    private func pushToPages() {
+    /// The page on screen is updated before this returns, so the command's answer matches what you see.
+    private func pushToPages() async {
         guard isOn else { return }
         host?.reinstallFeatures()
-        host?.runInEveryPage("if (window.__koruDarkPages) window.__koruDarkPages.update(\(config.json)); return true", in: Self.world)
+        let script = "if (window.__koruDarkPages) window.__koruDarkPages.update(\(config.json)); return true"
+        _ = await host?.runInCurrentPage(script, in: Self.world)
+        host?.runInEveryPage(script, in: Self.world)
     }
 
     fileprivate func pageReported(site: String, isLight: Bool) {
