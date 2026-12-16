@@ -7,6 +7,11 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 124
+_2026-12-16_
+
+- Fixed: A web page can no longer use its site icon to make Koru send requests to your router or other devices on your network.
+
 ## 123
 _2026-12-16_
 
