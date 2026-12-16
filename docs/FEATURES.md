@@ -188,7 +188,7 @@ Every feature is also a set of [commands](COMMANDS.md).
 - **Dark Mode for This Site** (⇧⌘D, View menu, ⌘T, `darkPages.toggleForSite`): switches the site you're
   on to the opposite of what it shows now, and remembers it: always dark, or never darkened, whatever
   the automatic setting and the Mac's appearance say. It covers subdomains; the most specific
-  site wins. The open page changes right away, with no reload, and so do other open tabs of the site.
+  site wins. The open page changes right away, with no reload (a page opened before Dark pages was on gets the script then), and so do other open tabs of the site.
   `darkPages.resetSite` hands the site back to the automatic setting. The key can be changed in Settings › Keyboard Shortcuts; ⌥⌘D isn't the default because
   macOS keeps it for showing and hiding the Dock.
 - Sites found light are remembered for 7 days, so the next visit is dark before the page paints,
