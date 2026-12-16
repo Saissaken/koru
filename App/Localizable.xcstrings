@@ -9188,6 +9188,9 @@
         }
       }
     },
+    "Continue to HTTP Site" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
     "Cookie Banner Status" : {
       "comment" : "A command's name in menus and the command bar.",
       "localizations" : {
@@ -13537,6 +13540,9 @@
         }
       }
     },
+    "If a site has no secure connection, Koru asks before loading it over HTTP." : {
+
+    },
     "If a site has no secure connection, it loads over HTTP until Koru quits." : {
 
     },
@@ -15696,6 +15702,9 @@
           }
         }
       }
+    },
+    "Koru tried HTTPS first, but the site doesn't support it. Over HTTP, anyone on your network could read or change what you see and send." : {
+
     },
     "Koru uses Safari's engine, so it presents as Safari %@, the version on this Mac. If a site says your browser isn't supported, ⌘T “Present as Chrome on This Site”. Streaming sites like Netflix need Safari." : {
       "localizations" : {
@@ -31551,6 +31560,9 @@
           }
         }
       }
+    },
+    "This Site Doesn't Offer a Secure Connection" : {
+
     },
     "This can't be undone." : {
 
