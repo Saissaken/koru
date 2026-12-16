@@ -167,6 +167,7 @@ public final class ProfileSession {
             guard let self, let page else { return false }
             return await decide(request, in: page.webView)
         }
+        page.siteDecision = { [weak self] permission, site in self?.decision(permission, for: site) ?? .ask }
         page.onDownload = { [weak self] download in self?.onDownload?(download, id) }
         page.onBackgroundTermination = { [weak self] in self?.discardPage(id) }
         page.opensLinkElsewhere = { [weak self] url in self?.routeLink?(url, id) ?? false }

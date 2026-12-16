@@ -47,12 +47,12 @@ Common in Safari, Chrome or Arc. Doable today, but not needed for a first releas
 |---|---|---|---|
 | Tab search | Partial | Command bar | ⌘T already finds open tabs. A tab list command for agents exists (`tabs.list`). |
 | Per-site zoom | Done | `pageZoom` saved per site | `site.zoom`; Zoom In/Out change every tab of the site and are remembered per profile. |
-| Per-site settings | Partial | Own store; apply at navigation | Permissions and zoom are per site. Still missing: autoplay. |
+| Per-site settings | Partial | Own store; apply at navigation | Permissions, pop-ups, autoplay and zoom are per site. |
 | Reader mode | Missing | Bundle Mozilla Readability (Apache 2.0) in its own content world | In backlog "Later". |
 | Share menu | Missing | `NSSharingServicePicker` | Share current page by Mail, Messages, AirDrop. |
 | Handoff | Missing | `NSUserActivity` with `webpageURL` | Lets an iPhone or iPad pick up the same page. |
 | Translate page | Missing | Translation framework (`TranslationSession`, macOS 15); walk text nodes from a content-world script | Safari does it natively. On-device, private. |
-| Autoplay policy | Missing | `mediaTypesRequiringUserActionForPlayback` | Global today (WebKit default). Add "block audio autoplay" per site. |
+| Autoplay policy | Has | Private per-load `_autoplayPolicy` on `WKWebpagePreferences` | Sound waits for a click by default; Allow or Block per site (`permissions.set autoplay`). |
 | Clipboard permission | Partial | WebKit asks with its own paste callout | Nothing to build now; check it works in sandbox. |
 | Bookmarks and import | Missing | Parse Safari `Bookmarks.plist` (needs user-selected file access) and Chrome `Bookmarks` JSON | Favorites cover top sites only. Import should also bring history. |
 | Web notifications (tab open) | Has | Polyfill `window.Notification`, message bridge to `UNUserNotificationCenter` | Works while the tab is open (even in the background). Click brings the tab forward. |

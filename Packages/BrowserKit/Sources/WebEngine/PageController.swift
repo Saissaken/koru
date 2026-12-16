@@ -48,6 +48,9 @@ public final class PageController: NSObject {
     /// The page asked for the camera, the microphone or your location. Answers whether to allow it.
     /// Without a handler everything is refused.
     public var onPermissionRequest: ((PermissionRequest) async -> Bool)?
+    /// The site's choice for what Koru never prompts for: screen sharing, pop-ups, autoplay.
+    /// Without a handler every site follows the default.
+    public var siteDecision: ((SitePermission, _ site: String) -> PermissionDecision)?
     /// An http:// load sent over HTTPS, until the answer arrives; see `HTTPSUpgrade`.
     private var pendingUpgrade: (original: URL, secure: URL)?
     /// The page started a download (a link with `download`, an attachment, a file it can't show).
@@ -315,7 +318,7 @@ public final class PageController: NSObject {
         switch permission {
         case .camera: webView.setCameraCaptureState(.none, completionHandler: nil)
         case .microphone: webView.setMicrophoneCaptureState(.none, completionHandler: nil)
-        case .location, .notifications: break
+        case .location, .notifications, .screenSharing, .popups, .autoplay: break
         }
     }
 
@@ -730,7 +733,20 @@ public final class PageController: NSObject {
 private let webSchemes: Set<String> = ["http", "https", "file", "about", "blob", "data", "javascript"]
 
 extension PageController: WKNavigationDelegate {
-    public func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction) async -> WKNavigationActionPolicy {
+    /// Every load passes here. The page that loads gets its site's pop-up and autoplay rules.
+    public func webView(
+        _ webView: WKWebView,
+        decidePolicyFor navigationAction: WKNavigationAction,
+        preferences: WKWebpagePreferences
+    ) async -> (WKNavigationActionPolicy, WKWebpagePreferences) {
+        let policy = await navigationPolicy(for: navigationAction, in: webView)
+        if policy == .allow, navigationAction.targetFrame?.isMainFrame ?? true {
+            applySitePolicies(to: preferences, for: navigationAction.request.url)
+        }
+        return (policy, preferences)
+    }
+
+    private func navigationPolicy(for navigationAction: WKNavigationAction, in webView: WKWebView) async -> WKNavigationActionPolicy {
         // A new page clears the warning, but not a page shown in place of the refused one.
         if navigationAction.targetFrame?.isMainFrame == true, navigationAction.request.url != certificateFailure?.url {
             certificateFailure = nil
@@ -929,7 +945,7 @@ extension PageController: WKUIDelegate {
            let url = navigationAction.request.url, opensLinkElsewhere?(url) == true {
             return nil
         }
-        guard let onOpenNewPage else { return nil }
+        guard let onOpenNewPage, mayOpenWindow(for: navigationAction) else { return nil }
         // A popup of an agent's page would inherit running at full speed while hidden, for life.
         if configuration.preferences.inactiveSchedulingPolicy == .none,
            let preferences = configuration.preferences.copy() as? WKPreferences {

@@ -2,7 +2,8 @@ import AppKit
 import BrowserCore
 import SwiftUI
 
-/// One site's permissions, each with Ask, Allow and Block. Used by Settings › Websites and by
+/// One site's permissions, each with Ask, Allow and Block (Default, Allow and Block for pop-ups
+/// and autoplay, which never ask). Used by Settings › Websites and by
 /// the site's info popover. Every change runs `permissions.set`, like the command bar.
 struct SitePermissionsList: View {
     let model: BrowserModel
@@ -20,7 +21,11 @@ struct SitePermissionsList: View {
                     ]))
                 }
             )) {
-                Text("Ask").tag(PermissionDecision.ask)
+                if permission.asks {
+                    Text("Ask").tag(PermissionDecision.ask)
+                } else {
+                    Text("Default").tag(PermissionDecision.ask)
+                }
                 Text("Allow").tag(PermissionDecision.allow)
                 Text("Block").tag(PermissionDecision.deny)
             } label: {

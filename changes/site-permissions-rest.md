@@ -1,0 +1,1 @@
+- New: Choose per site whether it may share your screen, open pop-ups and play sound by itself, in Settings › Websites or ⌘T. Sound no longer starts by itself unless you allow it.
