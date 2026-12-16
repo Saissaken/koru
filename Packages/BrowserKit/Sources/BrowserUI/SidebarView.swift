@@ -95,7 +95,7 @@ struct SidebarView: View {
                     )
                     // Over the favorites, the row fades: the tile under the pointer is the tab now.
                     .opacity(favoritesDrop.hover?.tab.id == tab.id ? 0.3 : 1)
-                    .reorderable(tab.id, in: order, state: reorder, space: "tabs", outside: toFavorites) { id, index in
+                    .reorderable(tab.id, in: order, state: reorder, outside: toFavorites) { id, index in
                         model.moveListedTab(id, to: index)
                     }
                 }
@@ -108,7 +108,7 @@ struct SidebarView: View {
 
     /// A tab dragged up out of the list lands in the favorites.
     private var toFavorites: OutsideDrop<Tab.ID> {
-        OutsideDrop(space: FavoritesDrop.space) { id, point in
+        OutsideDrop(group: "tabs", space: FavoritesDrop.space) { id, point in
             guard !model.isPrivate, let tab = model.tabs.tab(id) else { return false }
             return favoritesDrop.track(tab, at: point, favorites: model.favorites)
         } drop: { id in

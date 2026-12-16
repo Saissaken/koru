@@ -78,18 +78,19 @@ extension View {
     }
 
     /// The same, and the item can also be dropped on a target outside the group, like a tab on the
-    /// favorites. `outside.over` gets the pointer in `outside.space` and says whether it's over the
-    /// target; `outside.drop` runs on release over it.
+    /// favorites. The group is in `outside.group`; `outside.over` gets the pointer in `outside.space`
+    /// and says whether it's over the target; `outside.drop` runs on release over it.
     func reorderable<ID: Hashable>(
-        _ id: ID, in order: [ID], state: ReorderState<ID>, space: String, outside: OutsideDrop<ID>,
-        move: @escaping (ID, Int) -> Void
+        _ id: ID, in order: [ID], state: ReorderState<ID>, outside: OutsideDrop<ID>, move: @escaping (ID, Int) -> Void
     ) -> some View {
-        modifier(Reorderable(id: id, order: order, state: state, space: space, outside: outside, move: move))
+        modifier(Reorderable(id: id, order: order, state: state, space: outside.group, outside: outside, move: move))
     }
 }
 
 /// A place outside a reorderable group that its items can be dropped on.
 struct OutsideDrop<ID: Hashable> {
+    /// The group's own coordinate space, as in `reorderable(_:in:state:space:move:)`.
+    let group: String
     /// The coordinate space `over` gets the pointer in.
     let space: String
     let over: (ID, CGPoint) -> Bool

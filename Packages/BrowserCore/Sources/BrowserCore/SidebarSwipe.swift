@@ -31,7 +31,8 @@ public struct SidebarSwipe: Sendable, Equatable {
     public private(set) var axis: Axis = .undecided
     /// How far the fingers moved sideways; right is positive.
     public private(set) var travel = 0.0
-    private var pending = (x: 0.0, y: 0.0)
+    private var pendingX = 0.0
+    private var pendingY = 0.0
 
     public init(width: Double, hasPrevious: Bool, hasNext: Bool) {
         self.width = max(width, 1)
@@ -47,13 +48,13 @@ public struct SidebarSwipe: Sendable, Equatable {
         case .vertical:
             return
         case .undecided:
-            pending.x += dx
-            pending.y += dy
-            guard hypot(pending.x, pending.y) >= Self.decisionDistance else { return }
+            pendingX += dx
+            pendingY += dy
+            guard hypot(pendingX, pendingY) >= Self.decisionDistance else { return }
             // Sideways only when clearly sideways, so scrolling the tab list never switches by accident.
-            if abs(pending.x) > abs(pending.y) * 1.5 {
+            if abs(pendingX) > abs(pendingY) * 1.5 {
                 axis = .horizontal
-                travel = pending.x
+                travel = pendingX
             } else {
                 axis = .vertical
             }
