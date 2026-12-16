@@ -16,8 +16,9 @@ From [ARCHITECTURE_REVIEW.md](ARCHITECTURE_REVIEW.md) (plans in its section 4) a
 - **Measure web content memory** (WebKit's processes) so hibernation's real saving shows; the app
   process alone goes from 152 to 144 MB when 19 of 20 tabs sleep. Then make hibernation off-main
   (about 300 ms for 20 tabs today).
-- **Faster typing in ⌘T.** Cache normalized tab and command text; target 4 ms a keystroke with
-  500 tabs (`core.commandBar.keystroke.500tabs`, now about 9 ms).
+- **Faster typing in ⌘T.** Done: tab, history and command text is folded once per open
+  (`CommandBarIndex`), about 1.8 ms a keystroke with 500 tabs on Linux CI (was 9 ms; budget 4 ms).
+  Left: stop scoring early once the top results can't change, if 5,000 history entries need it.
 - **Command specs (AR-01, AR-02, AR-03).** One spec per command with its own `run`; agent rules
   from the context, not a second switch. Then the missing commands (`page.stop`, profile rename
   and delete, revoke one agent). Start when no command PR is open.
