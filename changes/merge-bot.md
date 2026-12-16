@@ -1,1 +1,0 @@
-- Improved: Finished work ships on its own: green changes are merged and released automatically, one at a time.
