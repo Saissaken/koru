@@ -45,6 +45,11 @@ def checks(sha):
     return [(r["name"], r["status"], r["conclusion"]) for r in runs]
 
 
+def is_release_bookkeeping(commit):
+    message = commit["commit"]["message"]
+    return commit["author"] is not None and commit["author"]["login"] == "github-actions[bot]" and "[skip ci]" in message
+
+
 def changes_mac(number):
     files = api(f"pulls/{number}/files?per_page=100")
     return any(f["filename"].startswith(MAC_PATHS) for f in files)
@@ -56,8 +61,10 @@ def state(pr):
     full = api(f"pulls/{number}")
     if full["mergeable_state"] == "dirty":
         return "conflict"
-    behind = api(f"compare/main...{sha}")["behind_by"]
-    if behind:
+    # Commits on main the branch doesn't have, leaving out the release's own release-notes commits:
+    # they only move lines in RELEASE_NOTES.md, so re-testing every branch after each would loop.
+    missing = api(f"compare/{sha}...main")["commits"]
+    if any(not is_release_bookkeeping(commit) for commit in missing):
         return "behind"
     runs = checks(sha)
     if not runs or any(status != "completed" for _, status, _ in runs):
