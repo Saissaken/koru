@@ -52,9 +52,10 @@ From [ARCHITECTURE_REVIEW.md](ARCHITECTURE_REVIEW.md) (plans in its section 4) a
   for file and type length back to 700 and 450.
 - **Benchmarks:** Release build for the app run, launch restoring 50 tabs, web content memory,
   scrolling smoothness, signposts in the real flows.
-- **Public benchmarks against Safari, Chrome, Zen and Dia** (in progress): Speedometer 3.1, JetStream 3,
+- **Public benchmarks against every browser** (in progress): Speedometer 3.1, JetStream 3,
   MotionMark 1.3, memory with 40 tabs and energy impact, weekly in CI ([BENCHMARKS.md](BENCHMARKS.md)).
-  Next: battery results by hand on a real Mac laptop.
+  Tier 1 (13 browsers) runs now. Next: launch time, tier 2 Mac browsers, tier 3 AI browsers,
+  battery by hand on a real Mac laptop.
 
 ## Now
 
