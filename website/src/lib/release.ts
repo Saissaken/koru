@@ -8,7 +8,9 @@ export const BREW = ['brew tap saissaken/koru https://github.com/Saissaken/koru'
 export interface Release { build: string; tag: string; url: string; download: string; date?: string; channel: 'Stable' | 'Nightly' }
 
 function fromApi(r: any): Release {
-  const asset = (r.assets ?? []).find((a: any) => a.name === 'Koru.zip');
+  // Builds before the disk image only have Koru.zip.
+  const assets = r.assets ?? [];
+  const asset = assets.find((a: any) => a.name === 'Koru.dmg') ?? assets.find((a: any) => a.name === 'Koru.zip');
   const build = String(r.tag_name).replace(/^v/, '');
   return {
     build, tag: r.tag_name, url: r.html_url,

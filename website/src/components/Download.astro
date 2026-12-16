@@ -17,8 +17,8 @@ const brew = BREW.join('\n');
     <div class="download-grid">
       <div class="option">
         <h3>Direct download</h3>
-        <a class="button primary wide" href={latest.download} data-release-download>Download Koru.zip</a>
-        <p class="hint">Unzip and drag Koru to Applications. <a href={`${base}/docs/install/`}>First launch help</a></p>
+        <a class="button primary wide" href={latest.download} data-release-download>Download Koru</a>
+        <p class="hint">Open it and drag Koru to Applications. <a href={`${base}/docs/install/`}>First launch help</a></p>
       </div>
       <div class="option">
         <h3>Homebrew</h3>
@@ -60,7 +60,8 @@ const brew = BREW.join('\n');
       const release = (await res.json()).find((r: any) => !r.draft && /^v\d+$/.test(r.tag_name));
       if (!release) return;
       const build = release.tag_name.slice(1);
-      const asset = release.assets?.find((a: any) => a.name === 'Koru.zip');
+      const assets = release.assets ?? [];
+      const asset = assets.find((a: any) => a.name === 'Koru.dmg') ?? assets.find((a: any) => a.name === 'Koru.zip');
       for (const el of document.querySelectorAll('[data-release-label]')) {
         el.textContent = el.textContent!.replace(/\d+/, build);
       }

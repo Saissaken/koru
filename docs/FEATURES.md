@@ -264,6 +264,9 @@ Every feature is also a set of [commands](COMMANDS.md).
 - Settings › Updates chooses **Stable** or **Nightly**.
 - Without an Apple Developer ID the app is signed ad-hoc; the release re-signs Sparkle the same
   way and launches the published zip before publishing it.
+- The download is `Koru.dmg`: a window with Koru, an arrow and the Applications folder, on the
+  brand's light green. Drag, eject, done. Sparkle and Homebrew keep using `Koru.zip`, published
+  next to it. The disk image is built without Finder (`scripts/dmg/`), so CI makes it headless.
 
 ## Feedback
 

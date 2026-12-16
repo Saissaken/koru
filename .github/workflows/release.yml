@@ -93,6 +93,35 @@ jobs:
           done
           codesign -d --entitlements - check/Koru.app 2>&1 | grep -q disable-library-validation
           scripts/launch-check.sh check/Koru.app
+      - name: Disk image
+        id: dmg
+        # A broken disk image must not stop a build: the release then ships the zip alone.
+        continue-on-error: true
+        run: |
+          # Koru.dmg is the download for people: the app next to an Applications link on a branded
+          # window. Sparkle and Homebrew keep using Koru.zip.
+          python3 -c 'import sys; assert sys.version_info >= (3, 10), sys.version'
+          python3 -m venv dmgenv
+          dmgenv/bin/pip install --quiet --disable-pip-version-check -r scripts/dmg/requirements.txt
+          tiffutil -cathidpicheck scripts/dmg/background.png scripts/dmg/background@2x.png -out dmg-background.tiff
+          dmgenv/bin/dmgbuild -s scripts/dmg/settings.py \
+            -D app=check/Koru.app -D background=dmg-background.tiff \
+            "Koru" Koru.dmg
+          shasum -a 256 Koru.dmg | tee Koru.dmg.sha256
+      - name: Check the disk image
+        id: dmg-check
+        if: steps.dmg.outcome == 'success'
+        continue-on-error: true
+        run: |
+          MOUNT=$(mktemp -d)
+          hdiutil attach Koru.dmg -nobrowse -readonly -mountpoint "$MOUNT"
+          trap 'hdiutil detach "$MOUNT" -force' EXIT
+          [[ "$(readlink "$MOUNT/Applications")" == /Applications ]] || { echo "::error::No Applications link in Koru.dmg"; exit 1; }
+          [[ -f "$MOUNT/.DS_Store" ]] || { echo "::error::Koru.dmg has no window layout"; exit 1; }
+          codesign --verify "$MOUNT/Koru.app"
+          BUILT=$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$MOUNT/Koru.app/Contents/Info.plist")
+          [[ "$BUILT" == "${{ github.run_number }}" ]] || { echo "::error::Koru.dmg holds build $BUILT"; exit 1; }
+          ls -la "$MOUNT"
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
@@ -101,7 +130,13 @@ jobs:
           python3 -I scripts/release_notes.py body RELEASE_NOTES.md "$BUILD" > notes.md
           [[ -s shipped.txt ]] || echo "No visible changes: fixes behind the scenes." > notes.md
           printf '\n\nNightly. Built from %s.\n' "${GITHUB_SHA::7}" >> notes.md
-          gh release create "v$BUILD" Koru.zip Koru.zip.sha256 \
+          ASSETS=(Koru.zip Koru.zip.sha256)
+          if [[ "${{ steps.dmg-check.outcome }}" == success ]]; then
+            ASSETS=(Koru.dmg Koru.dmg.sha256 "${ASSETS[@]}")
+          else
+            echo "::warning::Koru.dmg failed to build or check; publishing Koru.zip only."
+          fi
+          gh release create "v$BUILD" "${ASSETS[@]}" \
             --title "Koru $BUILD" --notes-file notes.md --prerelease --target "$GITHUB_SHA"
       - name: Update appcast
         env:
