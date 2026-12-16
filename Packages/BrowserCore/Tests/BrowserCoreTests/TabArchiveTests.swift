@@ -55,7 +55,8 @@ import Testing
         let removed = archive.remove(a.id)
         #expect(removed?.closedTab.index == 2)
         #expect(archive.isEmpty)
-        #expect(archive.remove(a.id) == nil)
+        let again = archive.remove(a.id)
+        #expect(again == nil)
     }
 
     @Test func pruneForgetsTabsPastThirtyDays() {
@@ -64,9 +65,11 @@ import Testing
         let gone = Tab(url: URL(string: "https://gone.example/"))
         archive.add(ClosedTab(tab: gone, index: 0, previousID: nil), at: hoursAgo(31 * 24))
         archive.add(ClosedTab(tab: kept, index: 0, previousID: nil), at: hoursAgo(29 * 24))
-        #expect(archive.prune(now: now))
+        let pruned = archive.prune(now: now)
+        #expect(pruned)
         #expect(archive.tabs.map(\.id) == [kept.id])
-        #expect(!archive.prune(now: now))
+        let prunedAgain = archive.prune(now: now)
+        #expect(!prunedAgain)
     }
 
     @Test func keepsAtMostTheLimit() {
@@ -80,11 +83,13 @@ import Testing
     @Test func roundTripsAndRestoresInPlace() throws {
         var (tabs, _, halfDay, _) = list()
         var archive = TabArchive()
-        let closed = try #require(tabs.closeRemembering(halfDay.id, at: now))
+        let closing = tabs.closeRemembering(halfDay.id, at: now)
+        let closed = try #require(closing)
         archive.add(closed, at: now)
         let decoded = try JSONDecoder().decode(TabArchive.self, from: JSONEncoder().encode(archive))
         #expect(decoded == archive)
-        let back = try #require(archive.remove(halfDay.id))
+        let removed = archive.remove(halfDay.id)
+        let back = try #require(removed)
         tabs.restore(back.closedTab, at: now)
         #expect(tabs.tabs.map(\.id)[1] == halfDay.id)
         #expect(tabs.selectedID == halfDay.id)
