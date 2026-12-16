@@ -51,7 +51,7 @@ public final class PageController: NSObject {
     /// The page asked for the camera, the microphone or your location. Answers whether to allow it.
     /// Without a handler everything is refused.
     public var onPermissionRequest: ((PermissionRequest) async -> Bool)?
-    /// The site's choice for what Koru never prompts for: screen sharing, pop-ups, autoplay.
+    /// The site's choice for what Koru never prompts for: screen sharing, pop-ups, autoplay, JavaScript.
     /// Without a handler every site follows the default.
     public var siteDecision: ((SitePermission, _ site: String) -> PermissionDecision)?
     /// An http:// load sent over HTTPS, until the answer arrives; see `HTTPSUpgrade`.
@@ -339,7 +339,7 @@ public final class PageController: NSObject {
         switch permission {
         case .camera: webView.setCameraCaptureState(.none, completionHandler: nil)
         case .microphone: webView.setMicrophoneCaptureState(.none, completionHandler: nil)
-        case .location, .notifications, .screenSharing, .popups, .autoplay: break
+        case .location, .notifications, .screenSharing, .popups, .autoplay, .javascript: break
         }
     }
 

@@ -3,8 +3,8 @@ import BrowserCore
 import SwiftUI
 
 /// One site's permissions, each with Ask, Allow and Block (Default, Allow and Block for pop-ups
-/// and autoplay, which never ask). Used by Settings › Websites and by
-/// the site's info popover. Every change runs `permissions.set`, like the command bar.
+/// and autoplay, which never ask; Allow and Block for JavaScript, allowed by default). Used by
+/// Settings › Websites and by the site's info popover. Every change runs `permissions.set`, like the command bar.
 struct SitePermissionsList: View {
     let model: BrowserModel
     let host: String
@@ -12,7 +12,10 @@ struct SitePermissionsList: View {
     var body: some View {
         ForEach(SitePermission.allCases) { permission in
             Picker(selection: Binding(
-                get: { model.sitePermissions.decision(permission, for: host) },
+                get: {
+                    let decision = model.sitePermissions.decision(permission, for: host)
+                    return decision == .ask && permission.isAllowedByDefault ? .allow : decision
+                },
                 set: { decision in
                     model.perform(CommandInvocation(.permissionsSet, [
                         "permission": .string(permission.rawValue),
@@ -23,7 +26,7 @@ struct SitePermissionsList: View {
             )) {
                 if permission.asks {
                     Text("Ask").tag(PermissionDecision.ask)
-                } else {
+                } else if !permission.isAllowedByDefault {
                     Text("Default").tag(PermissionDecision.ask)
                 }
                 Text("Allow").tag(PermissionDecision.allow)

@@ -277,7 +277,7 @@ extension BrowserModel {
             await syncSignIns()
             return try .json(agentStatus)
         // Site permissions
-        case .permissionsList, .permissionsSet, .permissionsReset:
+        case .permissionsList, .permissionsSet, .permissionsReset, .siteJavaScript:
             return try runPermissionCommand(invocation)
         case .permissionsReviewRequest:
             return try await reviewPermissionRequest()
