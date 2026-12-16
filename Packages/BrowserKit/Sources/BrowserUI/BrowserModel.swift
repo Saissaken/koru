@@ -15,8 +15,8 @@ public final class BrowserModel {
         didSet { if settings != oldValue { saveSettings() } }
     }
 
-    /// Bumped to ask the address field to take focus (⌘L, ⌘T).
-    public private(set) var addressFocusRequest = 0
+    /// The command bar, when it's open.
+    public private(set) var commandBar: CommandBarState?
 
     @ObservationIgnored private var pages: [Tab.ID: PageController] = [:]
     @ObservationIgnored private var recentlyClosed: [Tab] = []
@@ -73,9 +73,9 @@ public final class BrowserModel {
 
     // MARK: Tabs
 
+    /// ⌘T: the command bar, whose result opens in a new tab. No blank tab is created until you pick something.
     public func newTab() {
-        tabs.open(Tab())
-        focusAddress()
+        openCommandBar(.newTab)
     }
 
     public func select(_ id: Tab.ID) {
@@ -121,14 +121,50 @@ public final class BrowserModel {
     /// Opens what the user typed in the selected tab, or in a new one if there is none.
     public func go(to text: String) {
         guard let url = AddressInput.url(for: text, searchEngine: settings.searchEngine) else { return }
-        if tabs.selectedID == nil { tabs.open(Tab()) }
-        guard let id = tabs.selectedID else { return }
-        tabs.update(id) { $0.url = url }
-        page(for: id).load(url)
+        open(url, in: .currentTab)
+    }
+
+    public func openInNewTab(_ url: URL) {
+        open(url, in: .newTab)
+    }
+
+    private func open(_ url: URL, in mode: CommandBarState.Mode) {
+        if mode == .newTab || tabs.selectedID == nil {
+            tabs.open(Tab(url: url), after: tabs.selectedID)
+        } else if let id = tabs.selectedID {
+            tabs.update(id) { $0.url = url }
+            page(for: id).load(url)
+        }
         scheduleSave()
     }
 
-    public func focusAddress() { addressFocusRequest += 1 }
+    // MARK: Command bar
+
+    public func openCommandBar(_ mode: CommandBarState.Mode) {
+        let text = mode == .currentTab ? (tabs.selected?.url?.absoluteString ?? "") : ""
+        commandBar = CommandBarState(mode: tabs.isEmpty ? .newTab : mode, initialText: text)
+    }
+
+    public func dismissCommandBar() {
+        commandBar = nil
+    }
+
+    public func suggestions(for text: String) -> [CommandSuggestion] {
+        CommandBarSearch.suggestions(for: text, tabs: tabs.tabs, excluding: tabs.selectedID)
+    }
+
+    public func perform(_ suggestion: CommandSuggestion) {
+        let mode = commandBar?.mode ?? .newTab
+        commandBar = nil
+        switch suggestion {
+        case .switchToTab(let id, _, _):
+            select(id)
+        case .open(let url):
+            open(url, in: mode)
+        case .search(let query):
+            if let url = settings.searchEngine.url(for: query) { open(url, in: mode) }
+        }
+    }
 
     // MARK: Persistence
 
@@ -149,4 +185,16 @@ public final class BrowserModel {
     private func saveSettings() {
         try? settingsStore.save(settings)
     }
+}
+
+public struct CommandBarState: Equatable, Sendable {
+    public enum Mode: Equatable, Sendable {
+        /// ⌘T: results open in a new tab.
+        case newTab
+        /// ⌘L or a click on the address: results replace the current page.
+        case currentTab
+    }
+
+    public var mode: Mode
+    public var initialText: String
 }

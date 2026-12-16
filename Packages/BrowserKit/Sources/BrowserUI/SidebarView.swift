@@ -8,7 +8,7 @@ struct SidebarView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             TopRow(model: model)
-            AddressField(model: model)
+            AddressPill(model: model)
             ScrollView {
                 LazyVStack(spacing: 2) {
                     ForEach(model.tabs.tabs) { tab in

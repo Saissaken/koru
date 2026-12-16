@@ -30,24 +30,41 @@ enum SmokeTest {
     }
 
     private static func check(model: BrowserModel) async throws {
-        try expect(model.tabs.tabs.count == 1, "starts with one blank tab")
+        try expect(model.tabs.isEmpty && model.commandBar?.mode == .newTab, "first launch opens the command bar, no blank tab")
 
-        model.go(to: "example.com")
+        try perform(model, "example.com", expecting: "open")
         try await waitUntil("example.com loads") { model.tabs.selected?.displayTitle == "Example Domain" }
 
         model.newTab()
-        try expect(model.tabs.tabs.count == 2, "⌘T opens a second tab")
-        model.go(to: "swift concurrency")
+        try expect(model.commandBar != nil, "⌘T opens the command bar")
+        try perform(model, "swift concurrency", expecting: "search")
+        try expect(model.tabs.tabs.count == 2, "a search from ⌘T opens a new tab")
         try await waitUntil("search goes to Google") { model.tabs.selected?.url?.host?.contains("google") == true }
+
+        model.newTab()
+        try perform(model, "example", expecting: "tab")
+        try expect(model.tabs.selected?.displayTitle == "Example Domain" && model.tabs.tabs.count == 2, "typing a tab's name switches to it")
+
+        model.openCommandBar(.currentTab)
+        try expect(model.commandBar?.initialText == "https://example.com/", "⌘L starts from the current address")
+        model.dismissCommandBar()
 
         model.settings.isSidebarVisible = false
         model.settings.sidebarPosition = .trailing
         model.settings.isSidebarVisible = true
 
         model.closeSelected()
-        try expect(model.tabs.selected?.displayTitle == "Example Domain", "closing returns to the previous tab")
+        try expect(model.tabs.selected?.url?.host?.contains("google") == true, "closing returns to the previous tab")
         model.reopenClosedTab()
         try expect(model.tabs.tabs.count == 2, "⌘⇧T reopens the tab")
+    }
+
+    /// Types into the command bar and presses Enter on the first suggestion, as a person would.
+    private static func perform(_ model: BrowserModel, _ text: String, expecting kind: String) throws {
+        guard let first = model.suggestions(for: text).first else { return try expect(false, "suggestions for \(text)") }
+        try expect(first.id.hasPrefix(kind + ":"), "\"\(text)\" suggests \(kind) first")
+        model.perform(first)
+        try expect(model.commandBar == nil, "Enter closes the command bar")
     }
 
     private static func expect(_ condition: Bool, _ what: String) throws {
