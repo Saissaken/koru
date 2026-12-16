@@ -7,9 +7,12 @@ import WebKit
 /// Downloads go to the Downloads folder. The panel (⌘T "Downloads", ⌥⌘L) lists them; every action is a command.
 extension BrowserModel {
     func watchDownloads(of session: ProfileSession) {
-        session.onDownload = { [weak self] download, tab in
+        session.onDownload = { [weak self, unowned session] download, tab in
             guard let self else { return }
-            downloadManager.adopt(download)
+            // Known before the list changes, so a private download is never written to Downloads.json.
+            let id = UUID()
+            if session.isEphemeral { privateDownloads.insert(id) }
+            downloadManager.adopt(download, id: id)
             // Agents download in the background, like everything they do.
             if !agent.tabs.contains(tab) { isShowingDownloads = true }
         }
@@ -17,11 +20,12 @@ extension BrowserModel {
 
     func downloadsDidChange(_ list: DownloadList) {
         downloads = list
+        let kept = DownloadList(items: list.items.filter { !privateDownloads.contains($0.id) })
         // Progress changes many times a second; the file only needs to know names and states.
-        let key = list.items.map { "\($0.id) \($0.state.rawValue) \($0.fileName)" }
+        let key = kept.items.map { "\($0.id) \($0.state.rawValue) \($0.fileName)" }
         guard key != savedDownloadsKey else { return }
         savedDownloadsKey = key
-        try? downloadsStore.save(list)
+        try? downloadsStore.save(kept)
     }
 
     public func showDownloads(_ visible: Bool) { isShowingDownloads = visible }
@@ -39,7 +43,10 @@ extension BrowserModel {
                 throw CommandError.invalidValue("web address", text)
             }
             commandBar = nil
-            guard let id = await downloadManager.start(url, using: (profileSession ?? session).downloadWebView) else {
+            let from = profileSession ?? session
+            let newID = UUID()
+            if from.isEphemeral { privateDownloads.insert(newID) }
+            guard let id = await downloadManager.start(url, using: from.downloadWebView, id: newID) else {
                 throw CommandError.unavailable("The download didn't start.")
             }
             if showPanel { isShowingDownloads = true }
