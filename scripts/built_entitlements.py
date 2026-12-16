@@ -13,8 +13,10 @@ import sys
 from pathlib import Path
 
 
-# Xcode adds this one to Debug builds so a debugger can attach; Release builds never carry it.
-DEBUG_ONLY = {"com.apple.security.get-task-allow"}
+# Not capabilities: Xcode adds get-task-allow to Debug builds so a debugger can attach (Release
+# builds never carry it), and the identifiers only name who signed the code.
+NOT_CAPABILITIES = {"com.apple.security.get-task-allow", "com.apple.application-identifier",
+                    "com.apple.developer.team-identifier"}
 
 
 def listed():
@@ -36,15 +38,19 @@ def entitlements(binary):
 def signed_code(app):
     """The app and the executables inside it that carry their own signature."""
     yield app
+    seen = set()
     for pattern in ("Contents/Helpers/*", "Contents/XPCServices/*.xpc", "Contents/PlugIns/*.appex",
                     "Contents/Frameworks/*.framework/Versions/*/XPCServices/*.xpc",
                     "Contents/Frameworks/*.framework/Versions/*/*.app"):
-        yield from sorted(app.glob(pattern))
+        for code in sorted(app.glob(pattern)):
+            if code.resolve() not in seen:  # Versions/Current is a link to Versions/B
+                seen.add(code.resolve())
+                yield code
 
 
 def main():
     app = Path(sys.argv[1])
-    allowed = listed() | DEBUG_ONLY
+    allowed = listed() | NOT_CAPABILITIES
     errors = []
     for code in signed_code(app):
         found = entitlements(code)
