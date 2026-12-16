@@ -29,7 +29,7 @@ extension FuzzTests {
         @Test func errorPageEscapesEveryAngleBracket() {
             #expect(ErrorPage.escape("\u{0600}<script>") == "\u{0600}&lt;script&gt;")
             let text = ErrorPageText(title: "\u{0600}</title><script>alert(1)</script>", message: "m", retry: "r")
-            let page = ErrorPage.html(text, url: nil, symbol: "!", retriesWhenOnline: false)
+            let page = ErrorPage.html(text, url: nil, symbol: ErrorPage.Symbol.allCases[0], retriesWhenOnline: false)
             #expect(page.components(separatedBy: "<script>").count == 2)
         }
 
