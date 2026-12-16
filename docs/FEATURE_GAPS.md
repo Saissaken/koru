@@ -26,7 +26,7 @@ People expect these from any browser. They have public APIs and no Apple account
 | View source | Has | Web Inspector › Sources | Through Inspect Element, as in Safari. |
 | Default browser | Has | `NSWorkspace.setDefaultApplication(at:toOpenURLsWithScheme:)` | Settings › General and `app.makeDefaultBrowser`; macOS asks to confirm. |
 | Private window | Has | `WKWebsiteDataStore.nonPersistent()` | ⌘⇧N turns the window private: no history, no saved tabs or permissions, notifications refused, invisible to agents. Tinted sidebar and a Private badge. `private.open`, `private.close`. |
-| Certificate errors | Partial | `didReceive challenge`, `didFailProvisionalNavigation` with `NSURLErrorServerCertificate*` | Show a clear error page; allow "visit anyway" per site and session. |
+| Certificate errors | Has | `didReceive challenge`, `didFailProvisionalNavigation` with `NSURLErrorServerCertificate*` | Error page with Show Certificate and Visit Anyway (`site.visitAnyway`) for that certificate until quit; never for HSTS sites. |
 | Error pages (offline, DNS) | Has | `didFailProvisionalNavigation` + a native error page | Try Again; offline pages retry when back online. |
 | HTTPS upgrade | Has | Rewrite `http://` in `decidePolicyFor`, fall back on failure | On by default, `settings.httpsUpgrade`. HTTP fallback lasts until quit. |
 | Fraudulent site warning | Has | `isFraudulentWebsiteWarningEnabled` | Uses Apple's Safe Browsing proxy, same as Safari. |

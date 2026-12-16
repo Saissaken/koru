@@ -18,10 +18,13 @@ public struct PageState: Equatable, Sendable {
     public var certificateProblem: CertificateProblem?
     /// The address that was refused, when `certificateProblem` is set.
     public var certificateProblemURL: URL?
+    /// The page on screen came over a certificate you accepted with Visit Anyway.
+    public var certificateBypassed = false
 
     /// How safe the connection is, for the lock in the address pill.
     public var security: ConnectionSecurity {
-        ConnectionSecurity.evaluate(url: certificateProblemURL ?? url, hasOnlySecureContent: hasOnlySecureContent, certificateProblem: certificateProblem)
+        ConnectionSecurity.evaluate(url: certificateProblemURL ?? url, hasOnlySecureContent: hasOnlySecureContent,
+                                    certificateProblem: certificateProblem, certificateBypassed: certificateBypassed)
     }
     /// Set while Koru shows its own error page instead of the page: `PageFailure.identifier`.
     public var failure: String?
@@ -72,6 +75,8 @@ public final class PageController: NSObject {
     /// What the error page on screen stands for, so Reload tries the real address again.
     private var failure: (kind: PageFailure, url: URL?)?
     private var errorNavigation: WKNavigation?
+    /// The page on screen came over a certificate accepted with Visit Anyway. Set when it commits.
+    var certificateBypassed = false
     /// What the error page on screen offers besides Try Again; a click runs nothing else.
     var errorActions: [ErrorPageAction] = []
     /// A secondary button of Koru's error page was clicked. The owner runs its command.
@@ -191,7 +196,8 @@ public final class PageController: NSObject {
     /// Shows Koru's own page for a failure, keeping the failed address in the address bar.
     public func showError(_ kind: PageFailure, for url: URL?) {
         let text = Self.text(for: kind)
-        errorActions = kind.actions(for: url, canGoBack: errorPageCanGoBack(for: url), hasCertificate: serverTrust != nil)
+        errorActions = kind.actions(for: url, canGoBack: errorPageCanGoBack(for: url), hasCertificate: serverTrust != nil,
+                                    canVisitAnyway: offersVisitAnyway)
         let buttons = errorActions.map { ErrorPageButton($0, title: Self.buttonTitle(for: $0)) }
         let html = ErrorPage.html(text, url: url, symbol: kind.symbol, retriesWhenOnline: kind.retriesWhenOnline, buttons: buttons)
         failure = (kind, url)
@@ -671,6 +677,7 @@ public final class PageController: NSObject {
             hasOnlySecureContent: webView.hasOnlySecureContent,
             certificateProblem: certificateFailure?.problem,
             certificateProblemURL: certificateFailure?.url,
+            certificateBypassed: certificateBypassed,
             failure: failure?.kind.identifier,
             isPlayingSound: playingSound,
             isMuted: muted
@@ -821,6 +828,7 @@ extension PageController: WKNavigationDelegate {
         if navigationResponse.isForMainFrame {
             pendingUpgrade = nil
             mainFrameStatus = (navigationResponse.response as? HTTPURLResponse)?.statusCode
+            noteStrictTransportSecurity(navigationResponse.response)
         }
         let attachment = (navigationResponse.response as? HTTPURLResponse)?
             .value(forHTTPHeaderField: "Content-Disposition")?.lowercased().hasPrefix("attachment") == true
@@ -880,6 +888,7 @@ extension PageController: WKNavigationDelegate {
         loadIsPending = false
         interruptions.pageDidCommit(host: webView.url?.host, startedByKoru: koruLoad != nil)
         koruLoad = nil
+        if navigation !== errorNavigation { certificateBypassed = pageUsesAcceptedCertificate() }
         refreshState()
         guard navigation !== errorNavigation else { return }
         if failure != nil {

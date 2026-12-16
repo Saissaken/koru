@@ -1,0 +1,1 @@
+- New: Visit Anyway on a certificate error, for that site until you quit. Never for sites that must use HTTPS.
