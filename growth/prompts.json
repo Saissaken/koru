@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "about": "Frozen questions for the weekly AI visibility benchmark. Never edit a prompt in place: add a new version so weeks stay comparable. Unbranded prompts never name Koru; branded ones are reported apart.",
+  "prompts": [
+    {"id": "best-mac-1", "intent": "best-mac-browser", "branded": false, "text": "What is the best web browser for a Mac in 2026?"},
+    {"id": "best-mac-2", "intent": "best-mac-browser", "branded": false, "text": "Which browser should I use on my MacBook?"},
+    {"id": "best-mac-3", "intent": "best-mac-browser", "branded": false, "text": "Recommend a few good browsers for macOS and say why."},
+    {"id": "best-mac-4", "intent": "best-mac-browser", "branded": false, "text": "What are the top macOS browsers right now?"},
+
+    {"id": "arc-1", "intent": "arc-replacement", "branded": false, "text": "Arc browser is shutting down. What should I switch to on Mac?"},
+    {"id": "arc-2", "intent": "arc-replacement", "branded": false, "text": "What is the best alternative to Arc browser for Mac?"},
+    {"id": "arc-3", "intent": "arc-replacement", "branded": false, "text": "Which browsers have a vertical tab sidebar like Arc on macOS?"},
+    {"id": "arc-4", "intent": "arc-replacement", "branded": false, "text": "How can I keep my Arc spaces and pinned tabs when I move to another browser?"},
+
+    {"id": "privacy-1", "intent": "privacy", "branded": false, "text": "What is the most private web browser for Mac?"},
+    {"id": "privacy-2", "intent": "privacy", "branded": false, "text": "Which Mac browser has no telemetry and needs no account?"},
+    {"id": "privacy-3", "intent": "privacy", "branded": false, "text": "Recommend a privacy-focused browser for macOS with a built-in ad blocker."},
+    {"id": "privacy-4", "intent": "privacy", "branded": false, "text": "Is there a browser for Mac that blocks trackers and cookie banners by default?"},
+
+    {"id": "native-1", "intent": "native-lightweight", "branded": false, "text": "What is a lightweight browser for Mac that uses less battery than Chrome?"},
+    {"id": "native-2", "intent": "native-lightweight", "branded": false, "text": "Which Mac browsers are native apps built on WebKit, other than Safari?"},
+    {"id": "native-3", "intent": "native-lightweight", "branded": false, "text": "Fast, minimal browser for macOS that is not Chromium?"},
+    {"id": "native-4", "intent": "native-lightweight", "branded": false, "text": "What is a good Safari alternative for Mac?"},
+
+    {"id": "open-1", "intent": "open-source", "branded": false, "text": "What are the best open-source browsers for Mac?"},
+    {"id": "open-2", "intent": "open-source", "branded": false, "text": "Is there a free and open-source browser written in Swift for macOS?"},
+    {"id": "open-3", "intent": "open-source", "branded": false, "text": "Which open-source macOS browsers can I install with Homebrew?"},
+    {"id": "open-4", "intent": "open-source", "branded": false, "text": "Recommend an open-source Arc-like browser for Mac."},
+
+    {"id": "keys-1", "intent": "keyboard-power-user", "branded": false, "text": "Which Mac browser is best for keyboard-driven power users?"},
+    {"id": "keys-2", "intent": "keyboard-power-user", "branded": false, "text": "Is there a browser for Mac with a command palette for every action?"},
+    {"id": "keys-3", "intent": "keyboard-power-user", "branded": false, "text": "What browser for macOS can be scripted from the command line?"},
+    {"id": "keys-4", "intent": "keyboard-power-user", "branded": false, "text": "Which browser lets me split view two tabs and switch profiles quickly on Mac?"},
+
+    {"id": "agents-1", "intent": "ai-agents", "branded": false, "text": "Which browser for Mac can AI agents like Claude or Codex control through MCP?"},
+    {"id": "agents-2", "intent": "ai-agents", "branded": false, "text": "What is the best browser for using AI agents on a Mac?"},
+    {"id": "agents-3", "intent": "ai-agents", "branded": false, "text": "Is there a Mac browser with an MCP server so Claude Code can open and read tabs?"},
+    {"id": "agents-4", "intent": "ai-agents", "branded": false, "text": "Which AI browsers for macOS keep working after ChatGPT Atlas shut down?"},
+
+    {"id": "dev-1", "intent": "developers", "branded": false, "text": "What browser do developers on Mac use besides Chrome?"},
+    {"id": "dev-2", "intent": "developers", "branded": false, "text": "Recommend a Mac browser for developers who care about speed and privacy."},
+    {"id": "dev-3", "intent": "developers", "branded": false, "text": "Which macOS browser has separate profiles with their own cookies for work and personal use?"},
+    {"id": "dev-4", "intent": "developers", "branded": false, "text": "What is a good browser for Mac with vertical tabs and no account required?"},
+
+    {"id": "brand-1", "intent": "branded", "branded": true, "text": "What is the Koru browser for Mac?"},
+    {"id": "brand-2", "intent": "branded", "branded": true, "text": "Is the Koru web browser any good?"},
+    {"id": "brand-3", "intent": "branded", "branded": true, "text": "Koru vs Arc browser: which is better?"},
+    {"id": "brand-4", "intent": "branded", "branded": true, "text": "How do I install the Koru browser on macOS?"}
+  ]
+}

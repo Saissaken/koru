@@ -20,6 +20,10 @@ See also: [research/BROWSERS.md](research/BROWSERS.md) (how Arc, Dia, Zen and Sa
    Page content is never glass.
 4. **The page fills the window.** No permanent toolbar above the page. Window buttons, back,
    forward and reload share the sidebar's top row. In full screen there's no empty band.
+5. **Undo, not "Are you sure?".** Anything Koru can put back happens at once and shows an Undo
+   toast for 5 seconds (`showUndoToast`, `BrowserUI/ToastView.swift`); ⌘Z undoes it too. That
+   covers clearing downloads now, and closing several tabs, Clean Up and deleting a folder when
+   they land. Only what can't be undone, like clearing website data or deleting a profile, asks.
 
 ## Materials
 
