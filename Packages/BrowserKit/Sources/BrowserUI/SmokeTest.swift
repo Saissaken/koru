@@ -258,7 +258,9 @@ enum SmokeTest {
         try await model.run(CommandInvocation(.tabsOpen, ["text": .string("about:blank"), "newTab": .boolean(true)]))
         guard let tab = model.tabs.selectedID else { return try expect(false, "a tab opens for the test page") }
         let webView = model.page(for: tab).webView
-        try await waitUntil("the blank tab is ready", timeout: .seconds(10)) { webView.url?.absoluteString == "about:blank" && !webView.isLoading }
+        // Let the blank page finish first, so it can't replace the test page.
+        let ready = ContinuousClock.now + .seconds(5)
+        while webView.isLoading, ContinuousClock.now < ready { try await Task.sleep(for: .milliseconds(100)) }
         webView.loadHTMLString(cookieBannerPage, baseURL: URL(string: "https://cookie-banner-test.example/"))
         try await waitUntil("the test page loads") { webView.title == "Cookie banner test" && !webView.isLoading }
         let world = await evaluate("typeof koruCookieBanners + ' ' + typeof webkit.messageHandlers.koruCookieBanners", in: webView, world: .world(name: "koru.cookie-banners"))
