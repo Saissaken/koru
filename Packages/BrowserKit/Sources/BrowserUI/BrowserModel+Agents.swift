@@ -28,6 +28,10 @@ extension BrowserModel {
             session.close(id)
         case .tabsReopen:
             session.reopenClosedTab()
+        case .tabsMove:
+            let id = try tabID(invocation.string("id"), in: session)
+            session.moveTab(id, to: try index(invocation, count: session.tabs.tabs.count))
+            return try .json(tabInfos(of: session))
         case .tabsCopyLink:
             guard let url = session.tabs.tab(try requireAgentFocus())?.url else { throw CommandError.unavailable("The tab has no address yet.") }
             return CommandResult(url.absoluteString)
@@ -53,6 +57,13 @@ extension BrowserModel {
                 throw CommandError.invalidValue("favorite id", key ?? "")
             }
             return try agentOpen(favorite.url.absoluteString, inNewTab: true)
+        case .favoritesMove:
+            let key = invocation.string("id")
+            guard let favorite = session.library.favorites.first(where: { $0.id.uuidString == key }) else {
+                throw CommandError.invalidValue("favorite id", key ?? "")
+            }
+            session.moveFavorite(favorite.id, to: try index(invocation, count: session.library.favorites.count))
+            return try .json(session.library.favorites)
         case .favoritesToggle:
             throw CommandError.unavailable("Favorites are the user's choice.")
         case .appWhatsNew:
