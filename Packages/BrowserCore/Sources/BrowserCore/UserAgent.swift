@@ -6,7 +6,7 @@ import Foundation
 
 /// A browser Koru can present as.
 public enum BrowserIdentity: String, Codable, Sendable, CaseIterable, Identifiable {
-    case safari, chrome, firefox
+    case safari, chrome, firefox, edge
 
     public var id: String { rawValue }
 
@@ -16,6 +16,7 @@ public enum BrowserIdentity: String, Codable, Sendable, CaseIterable, Identifiab
         case .safari: "Safari"
         case .chrome: "Chrome"
         case .firefox: "Firefox"
+        case .edge: "Edge"
         }
     }
 }
@@ -52,6 +53,11 @@ public enum UserAgent {
         "Mozilla/5.0 (Macintosh; \(frozenMacOS)) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/\(major).0.0.0 Safari/537.36"
     }
 
+    /// Edge is Chrome with its own token; it ships with Chrome's major version.
+    public static func edge(major: Int) -> String {
+        "\(chrome(major: major)) Edg/\(major).0.0.0"
+    }
+
     public static func firefox(major: Int) -> String {
         "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:\(major).0) Gecko/20100101 Firefox/\(major).0"
     }
@@ -84,6 +90,7 @@ public enum UserAgent {
         case .safari: safari(version: safariVersion)
         case .chrome: chrome(major: chromeMajor(on: date))
         case .firefox: firefox(major: firefoxMajor(on: date))
+        case .edge: edge(major: chromeMajor(on: date))
         }
     }
 

@@ -7,9 +7,19 @@ Koru shows these lines after an update; the website will use them too.
 ## Unreleased
 
 - Improved: Koru presents as the Safari on your Mac, so sites no longer call it outdated.
-- New: Present as Chrome or Firefox, everywhere or on one site, for sites that only accept those: ⌘T "Present as".
+- New: Present as Chrome, Firefox or Edge, everywhere or on one site, for sites that only accept those: ⌘T "Present as".
 - New: Native error pages when a site can't load, instead of a blank tab. Offline pages retry when you're back online.
 - Fixed: Back and Forward keep working after Koru restarts or a tab sleeps.
+- Improved: No title bar. The window buttons share the sidebar's top row with back, forward, reload and a sidebar button, on either side.
+- Improved: New Tab sits above the tab list, always in reach.
+- Fixed: Dragging in the sidebar no longer moves the whole window.
+- New: With the sidebar hidden (⌘S), push the pointer to the edge and it slides in over the page.
+- New: ⌘Q asks before quitting. Turn it off in Settings › General.
+- New: Settings › General can turn off swiping between pages.
+- Improved: What's New now appears at the bottom of the sidebar and stays until you close it.
+- Improved: Updates download quietly. "Restart to Update" appears in the sidebar; Koru never restarts on its own.
+- Fixed: ⌘T puts the cursor in the search field right away.
+- New: History. ⌘T finds pages you visited; ⌘T "Clear History" forgets them.
 - New: Ad blocker, on by default. If a site breaks, ⌘T "Block or Allow Ads on This Site".
 - Improved: Settings look like System Settings, with a sidebar and search, and fit on any screen.
 - Fixed: Koru 0.1.0 could fail to open on some Macs.

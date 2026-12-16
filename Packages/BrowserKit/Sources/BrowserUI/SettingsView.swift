@@ -106,6 +106,12 @@ private struct SettingsPaneView: View {
             }
             BrowserIdentitySection(model: model)
 
+            Section {
+                Toggle("Ask before quitting", isOn: $model.settings.confirmsQuit)
+                Toggle("Swipe between pages", isOn: $model.settings.swipesBetweenPages)
+            } footer: {
+                Footer("Swipe left or right with two fingers on the trackpad to go back or forward.")
+            }
         case .appearance:
             Section {
                 Picker("Sidebar position", selection: $model.settings.sidebarPosition) {

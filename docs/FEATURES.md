@@ -5,10 +5,19 @@ Every feature is also a set of [commands](COMMANDS.md).
 
 ## Window and sidebar
 
-- The page fills the window as a rounded card. No toolbar.
-- The sidebar holds back/forward/reload, the address, favorites, tabs and the profile switcher.
+- The page fills the window as a rounded card. No toolbar and no title bar strip, in a window or
+  in full screen.
+- The sidebar's top row sits beside the window buttons, like Arc: sidebar toggle on the left;
+  back, forward and reload on the right. With the sidebar on the right, the window buttons move
+  into it. Only that row drags the window; dragging elsewhere in the sidebar doesn't.
+- Below it: the address, favorites, **New Tab** (always visible, above the list), the tabs and the
+  profile switcher.
 - ⌘S shows or hides it (`sidebar.toggle`). Settings › Appearance puts it on the left or right
-  (`sidebar.switchSide`). With the sidebar hidden on the left, the window buttons hide too.
+  (`sidebar.switchSide`). With the sidebar hidden, the window buttons hide too; push the pointer
+  to that edge and the sidebar, with the buttons, floats over the page until you move away.
+- ⌘Q asks before quitting, with "Don't ask again" (Settings › General, `settings.confirmQuit`).
+  Quitting from the Dock, at logout or for an update doesn't ask.
+- Two-finger swipe goes back and forward; Settings › General turns it off (`settings.swipeNavigation`).
 
 ## Settings
 
@@ -23,7 +32,14 @@ Every feature is also a set of [commands](COMMANDS.md).
 - ⌘T opens it for a new tab, ⌘L for the current one (prefilled with the address).
 - It opens addresses, searches the web, switches to open tabs and runs every command.
 - No blank tab is created until you pick something.
+- It also finds pages you visited before (history), leaving out the ones already open.
 - Ranking: [COMMANDS.md › Command bar](COMMANDS.md#command-bar-t).
+
+## History
+
+- Each profile keeps the pages it visited (web pages only) in `History.json`, on this Mac only.
+- Up to 5,000 pages, most recent first; a reload within 30 seconds isn't another visit.
+- ⌘T "Clear History" forgets them. Agents can search history (`history.search`) but not clear it.
 
 ## Tabs and hibernation
 
@@ -102,10 +118,13 @@ Every feature is also a set of [commands](COMMANDS.md).
 
 ## Updates
 
-- Sparkle checks every hour and installs in the background. Updates are verified with an
+- Sparkle checks every hour and downloads in the background. Updates are verified with an
   EdDSA signature.
-- After an update, a small "What's New in Koru" card shows the new lines from
-  `RELEASE_NOTES.md` for 20 seconds, with a link to the release. ⌘T "What's New" shows it again.
+- A downloaded update installs when you quit. Koru never restarts on its own and shows no
+  dialog: a quiet "Restart to Update" line appears above the profiles (⌘T "Restart to Update").
+- After an update, a small "What's New in Koru" card at the bottom of the sidebar shows the
+  new lines from `RELEASE_NOTES.md` until you close it, with a link to the release. The
+  sidebar is where Koru tells you things; nothing covers the page. ⌘T "What's New" shows it again.
   The same lines are the body of each GitHub release.
 - Settings › Updates chooses **Stable** (tagged releases) or **Nightly** (every change on main).
 - Without an Apple Developer ID the app is signed ad-hoc; the release re-signs Sparkle the same
@@ -116,7 +135,7 @@ Every feature is also a set of [commands](COMMANDS.md).
 - Koru presents as the Safari of this Mac (read from Safari, else from the macOS version), so
   sites don't call it outdated. Details in [WEB-COMPATIBILITY.md](WEB-COMPATIBILITY.md).
 - Settings › General › Browser identity, `userAgent.set` and `userAgent.setForSite` present as
-  the latest Chrome or Firefox, everywhere or on one site (and its subdomains). The version is
+  the latest Chrome, Firefox or Edge, everywhere or on one site (and its subdomains). The version is
   worked out from the release calendar, offline. The page reloads to pick it up.
 - When a page can't load, Koru shows a native error page (offline, site not found, can't
   connect, timed out, invalid certificate, redirect loop, an empty error from the server)

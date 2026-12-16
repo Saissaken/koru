@@ -52,6 +52,7 @@ struct BrowserIdentitySection: View {
         case .safari: String(localized: "Safari \(WebEngine.safariVersion)")
         case .chrome: String(localized: "Chrome \(UserAgent.chromeMajor(on: Date()))")
         case .firefox: String(localized: "Firefox \(UserAgent.firefoxMajor(on: Date()))")
+        case .edge: String(localized: "Edge \(UserAgent.chromeMajor(on: Date()))")
         }
     }
 

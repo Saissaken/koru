@@ -21,14 +21,14 @@ Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, lik
 ## Presenting as Chrome or Firefox
 
 Some sites only let in browsers they know or check for Chrome. Koru can present as the latest
-Chrome or Firefox:
+Chrome, Firefox or Edge:
 
 - everywhere: Settings › General › Browser identity, or ⌘T "Present as Chrome Everywhere"
   (`userAgent.set`);
 - on one site and its subdomains: ⌘T "Present as Chrome on example.com" (`userAgent.setForSite`).
   `identity: default` removes the site's choice.
 
-The version is counted from a known release on the four-week release calendar of Chrome and
+The version is counted from a known release on the four-week release calendar of Chrome, Edge and
 Firefox, without contacting any server, and rounds down so it never claims a version that
 isn't out. Only the user agent changes: the engine is still WebKit, so a site that tests
 features rather than names behaves the same. `userAgent.status` shows what the current site sees.

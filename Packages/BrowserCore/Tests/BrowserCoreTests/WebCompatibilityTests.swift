@@ -38,6 +38,7 @@ import Testing
     @Test func chromeAndFirefoxStrings() {
         #expect(UserAgent.chrome(major: 150) == "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/150.0.0.0 Safari/537.36")
         #expect(UserAgent.firefox(major: 152) == "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:152.0) Gecko/20100101 Firefox/152.0")
+        #expect(UserAgent.edge(major: 150).hasSuffix("Chrome/150.0.0.0 Safari/537.36 Edg/150.0.0.0"))
         let date = UserAgent.chromeAnchor.date
         #expect(UserAgent.string(for: .chrome, safariVersion: "26.2", on: date).contains("Chrome/144.0.0.0"))
         #expect(UserAgent.string(for: .safari, safariVersion: "26.2", on: date).contains("Version/26.2"))

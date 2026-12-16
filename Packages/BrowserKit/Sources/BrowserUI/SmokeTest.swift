@@ -19,6 +19,7 @@ enum SmokeTest {
         Task { @MainActor in
             do {
                 try await check(model: model)
+                try await checkWindowChrome(model: model)
                 try await checkAgents(model: model, server: agentServer)
                 try await checkAgentProfile(model: model)
                 try checkWhatsNew(model: model)
@@ -50,6 +51,10 @@ enum SmokeTest {
 
         model.newTab()
         try expect(model.commandBar != nil, "⌘T opens the command bar")
+        let typing = try? await waitUntil("the search field has the keyboard", timeout: .seconds(3)) {
+            NSApp.windows.contains { $0.firstResponder is NSTextView && $0.isVisible }
+        }
+        say("  · ⌘T search field focused: \(typing != nil)")
         try perform(model, "swift concurrency", expecting: "search")
         try expect(model.tabs.tabs.count == 2, "a search from ⌘T opens a new tab")
         try await waitUntil("search goes to Google") { model.tabs.selected?.url?.host?.contains("google") == true }
@@ -74,9 +79,59 @@ enum SmokeTest {
         try await checkFeatures(model: model)
         try await checkAdBlock(model: model)
         try await checkCommands(model: model)
+        try await checkHistory(model: model)
         try await checkSplit(model: model)
         try await checkFavoritesAndSleep(model: model)
         try await checkProfiles(model: model)
+    }
+
+    /// No title bar: the window buttons sit in the sidebar's top row on either side, only that row
+    /// drags the window, and the quit and swipe settings are commands.
+    private static func checkWindowChrome(model: BrowserModel) async throws {
+        guard let controller = NSApp.windows.lazy.compactMap({ $0.windowController as? BrowserWindowController }).first,
+              let window = controller.window else { return try expect(false, "the browser window is open") }
+        try expect(!window.isMovableByWindowBackground, "dragging in the sidebar doesn't move the window")
+        model.settings.isSidebarVisible = true
+        model.settings.sidebarPosition = .leading
+        try await waitUntil("window buttons sit in a left sidebar") {
+            guard let frame = controller.closeButtonFrame else { return false }
+            return frame.minX < BrowserLayoutView.sidebarWidth / 2
+        }
+        try expect(controller.chrome.topRowHeight <= 40, "the sidebar's top row is no taller than the window buttons need")
+        model.settings.sidebarPosition = .trailing
+        try await waitUntil("window buttons move into a right sidebar") {
+            guard let frame = controller.closeButtonFrame else { return false }
+            return frame.minX > window.frame.width - BrowserLayoutView.sidebarWidth
+        }
+        window.setContentSize(NSSize(width: window.frame.width + 40, height: window.frame.height))
+        try await waitUntil("they stay there after a resize") {
+            guard let frame = controller.closeButtonFrame else { return false }
+            return frame.minX > window.frame.width - BrowserLayoutView.sidebarWidth
+        }
+        model.settings.sidebarPosition = .leading
+        try await model.run(CommandInvocation(.sidebarToggle))
+        try await waitUntil("hiding the sidebar hides the window buttons") { window.standardWindowButton(.closeButton)?.isHidden == true }
+        controller.setSidebarPeeking(true)
+        try await waitUntil("the pointer at the edge shows the sidebar and the buttons") {
+            controller.chrome.isSidebarPeeking && window.standardWindowButton(.closeButton)?.isHidden == false
+        }
+        controller.setSidebarPeeking(false)
+        try await waitUntil("they hide again when it leaves") { window.standardWindowButton(.closeButton)?.isHidden == true }
+        try await model.run(CommandInvocation(.sidebarToggle))
+        try expect(model.settings.isSidebarVisible && !controller.chrome.isSidebarPeeking, "showing the sidebar ends the peek")
+
+        let confirms = model.settings.confirmsQuit
+        try expect(confirms, "⌘Q asks before quitting by default")
+        try await model.run(CommandInvocation(.settingsConfirmQuit))
+        try expect(model.settings.confirmsQuit != confirms, "settings.confirmQuit toggles")
+        try await model.run(CommandInvocation(.settingsConfirmQuit, ["enabled": .boolean(true)]))
+        try expect(model.settings.confirmsQuit, "settings.confirmQuit enabled=true turns it on")
+
+        try await model.run(CommandInvocation(.settingsSwipeNavigation, ["enabled": .boolean(false)]))
+        try await waitUntil("swipe off reaches the page") { controller.swipesOnFocusedPage == false }
+        try await model.run(CommandInvocation(.settingsSwipeNavigation))
+        try await waitUntil("swipe on again") { controller.swipesOnFocusedPage == true }
+        try expect(model.suggestions(for: "swipe").contains { $0.id.hasPrefix("command:settings.swipeNavigation") }, "⌘T finds the swipe setting")
     }
 
     private static func checkFeatures(model: BrowserModel) async throws {
@@ -150,6 +205,21 @@ enum SmokeTest {
         try await checkSettings(model: model)
         let all = try await model.run(CommandInvocation(.commandsList)).text
         try expect(model.commands.descriptors.allSatisfy { all.contains("\"\($0.id.rawValue)\"") }, "commands.list lists every command")
+    }
+
+    /// Visited pages: found by ⌘T once their tab is closed, searchable by agents, cleared by you.
+    private static func checkHistory(model: BrowserModel) async throws {
+        try await model.run(CommandInvocation(.tabsOpen, ["text": .string("example.org"), "newTab": .boolean(true)]))
+        try await waitUntil("example.org loads") { model.tabs.selected?.url?.host == "example.org" && model.tabs.selected?.displayTitle == "Example Domain" }
+        model.closeSelected()
+        let found = try await model.run(CommandInvocation(.historySearch, ["query": .string("example")])).text
+        try expect(found.contains("https://example.com/") && found.contains("https://example.org/"), "history.search finds visited pages")
+        let closed = model.suggestions(for: "example").map(\.id)
+        try expect(closed.contains("history:https://example.org/"), "⌘T offers a visited page that isn't open")
+        try expect(!closed.contains("history:https://example.com/"), "⌘T doesn't offer history for an open tab")
+        try await model.run(CommandInvocation(.historyClear))
+        let empty = try await model.run(CommandInvocation(.historySearch)).text
+        try expect(!empty.contains("example"), "history.clear forgets every page")
     }
 
     /// Two tabs side by side: opened from ⌘T, swapped, focused, kept awake and closed.

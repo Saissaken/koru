@@ -22,6 +22,9 @@ extension CommandID {
     public static let favoritesToggle: CommandID = "favorites.toggle"
     public static let favoritesList: CommandID = "favorites.list"
     public static let favoritesOpen: CommandID = "favorites.open"
+    // History
+    public static let historySearch: CommandID = "history.search"
+    public static let historyClear: CommandID = "history.clear"
     // Window
     public static let sidebarToggle: CommandID = "sidebar.toggle"
     public static let sidebarSwitchSide: CommandID = "sidebar.switchSide"
@@ -40,11 +43,14 @@ extension CommandID {
     public static let settingsOpen: CommandID = "settings.open"
     public static let settingsSearchEngine: CommandID = "settings.searchEngine"
     public static let settingsHibernation: CommandID = "settings.hibernation"
+    public static let settingsConfirmQuit: CommandID = "settings.confirmQuit"
+    public static let settingsSwipeNavigation: CommandID = "settings.swipeNavigation"
     public static let featuresList: CommandID = "features.list"
     public static let featuresToggle: CommandID = "features.toggle"
     // Updates
     public static let updatesCheck: CommandID = "updates.check"
     public static let updatesChannel: CommandID = "updates.channel"
+    public static let updatesRestart: CommandID = "updates.restart"
     // Page content, for agents
     public static let pageRead: CommandID = "page.read"
     public static let pageFind: CommandID = "page.find"
@@ -108,6 +114,14 @@ extension CommandCatalog {
         .init(.favoritesList, title: "List Favorites", summary: "Lists the favorites of the active profile.", symbol: "star", showsInCommandBar: false),
         .init(.favoritesOpen, title: "Open Favorite", summary: "Opens a favorite by id, or switches to its tab.",
               keywords: ["bookmark"], arguments: [.init("id", summary: "The favorite id.")], symbol: "star.fill"),
+        // History
+        .init(.historySearch, title: "Search History", summary: "Pages visited in the active profile, best matches first, as JSON. Empty text gives the most recent.",
+              keywords: ["visited", "recent"],
+              arguments: [.init("query", required: false, summary: "Text to look for in titles and addresses."),
+                          .init("limit", .integer, required: false, summary: "How many pages, up to 100. Default: 20.")],
+              symbol: "clock", showsInCommandBar: false),
+        .init(.historyClear, title: "Clear History", summary: "Forgets every page visited in the active profile.",
+              keywords: ["delete", "erase", "forget", "privacy"], symbol: "clock.badge.xmark", availableToAgents: false),
         // Window
         .init(.sidebarToggle, title: "Toggle Sidebar", summary: "Shows or hides the sidebar.", keywords: ["hide", "show", "focus"],
               symbol: "sidebar.left", availableToAgents: false),
@@ -144,6 +158,14 @@ extension CommandCatalog {
         .init(.settingsHibernation, title: "Sleep Tabs After", summary: "Minutes before an unused tab sleeps; 0 means never.",
               keywords: ["hibernate", "memory", "performance"],
               arguments: [.init("minutes", .integer, summary: "0, 5, 15, 30 or 60.")], symbol: "moon.zzz", availableToAgents: false),
+        .init(.settingsConfirmQuit, title: "Ask Before Quitting", summary: "Whether ⌘Q asks before quitting.",
+              keywords: ["quit", "confirm", "warn", "close", "command q"],
+              arguments: [.init("enabled", .boolean, required: false, summary: "On or off. Default: the opposite of now.")],
+              symbol: "power", availableToAgents: false),
+        .init(.settingsSwipeNavigation, title: "Swipe Between Pages", summary: "Whether a two-finger swipe goes back and forward.",
+              keywords: ["swipe", "gesture", "trackpad", "back", "forward"],
+              arguments: [.init("enabled", .boolean, required: false, summary: "On or off. Default: the opposite of now.")],
+              symbol: "hand.draw", availableToAgents: false),
         .init(.featuresList, title: "List Features", summary: "Lists optional features and whether each is on.",
               symbol: "puzzlepiece", showsInCommandBar: false),
         .init(.featuresToggle, title: "Turn Feature On or Off", summary: "Turns an optional feature on or off.", keywords: ["feature", "enable", "disable"],
@@ -156,6 +178,8 @@ extension CommandCatalog {
         .init(.updatesChannel, title: "Update Channel", summary: "Chooses stable releases or nightly builds.", keywords: ["nightly", "stable", "beta"],
               arguments: [.init("channel", summary: "stable or nightly.")], symbol: "arrow.triangle.branch", availableToAgents: false),
         // Page content
+        .init(.updatesRestart, title: "Restart to Update", summary: "Restarts Koru now to finish a downloaded update. Otherwise it's installed when you quit.",
+              keywords: ["update", "relaunch", "install"], symbol: "arrow.clockwise.circle", availableToAgents: false),
         .init(.pageRead, title: "Read Page", summary: "Returns a tab's title, address and visible text. Default: the agent's current tab.",
               arguments: [.init("id", required: false, summary: "The tab id.")], symbol: "doc.text", showsInCommandBar: false),
         .init(.pageFind, title: "Find on Page", summary: "Lists elements an agent can act on, with a ref for page_click, page_type and page_scroll. Without text or selector: the clickable and editable elements on screen.",
@@ -220,12 +244,12 @@ extension CommandCatalog {
         // Web compatibility
         .init(.userAgentStatus, title: "Browser Identity", summary: "Which browser Koru tells sites it is: the user agent for the current site, the default and each site's choice.",
               keywords: ["user agent", "safari", "chrome", "firefox", "compatibility"], symbol: "person.text.rectangle", showsInCommandBar: false),
-        .init(.userAgentSet, title: "Present As", summary: "Chooses which browser Koru tells every site it is: safari (default, matches this Mac), chrome or firefox (latest versions).",
-              keywords: ["user agent", "spoof", "pretend", "safari", "chrome", "firefox", "unsupported browser", "compatibility"],
-              arguments: [.init("identity", summary: "safari, chrome or firefox.")], symbol: "person.text.rectangle", availableToAgents: false),
+        .init(.userAgentSet, title: "Present As", summary: "Chooses which browser Koru tells every site it is: safari (default, matches this Mac), chrome, firefox or edge (latest versions).",
+              keywords: ["user agent", "spoof", "pretend", "safari", "chrome", "firefox", "edge", "unsupported browser", "compatibility"],
+              arguments: [.init("identity", summary: "safari, chrome, firefox or edge.")], symbol: "person.text.rectangle", availableToAgents: false),
         .init(.userAgentSetForSite, title: "Present As on This Site", summary: "Chooses which browser Koru tells one site it is, for sites that only accept Chrome. default removes the site's choice.",
               keywords: ["user agent", "spoof", "pretend", "chrome", "firefox", "unsupported browser", "compatibility", "broken"],
-              arguments: [.init("identity", summary: "safari, chrome, firefox or default."),
+              arguments: [.init("identity", summary: "safari, chrome, firefox, edge or default."),
                           .init("site", required: false, summary: "A site like example.com. Default: the current page's site.")],
               symbol: "person.text.rectangle", availableToAgents: false),
         // Help

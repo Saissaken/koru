@@ -17,6 +17,9 @@ public final class ProfileSession {
         didSet { if library != oldValue { try? libraryStore.save(library) } }
     }
 
+    /// Pages visited in this profile, kept only on this Mac.
+    public private(set) var history: BrowsingHistory
+
     @ObservationIgnored private var pages: [Tab.ID: PageController] = [:]
     @ObservationIgnored private var recentlyClosed: [Tab] = []
     @ObservationIgnored let dataStore: WKWebsiteDataStore
@@ -24,10 +27,12 @@ public final class ProfileSession {
     @ObservationIgnored let userContentController = WKUserContentController()
     @ObservationIgnored private let sessionStore: JSONFileStore<TabList>
     /// Back and forward history of each tab, so Back works after a restart or a nap.
-    @ObservationIgnored private var histories: TabHistories
-    @ObservationIgnored private let historyStore: JSONFileStore<TabHistories>
+    @ObservationIgnored private var tabHistories: TabHistories
+    @ObservationIgnored private let tabHistoryStore: JSONFileStore<TabHistories>
     @ObservationIgnored private let libraryStore: JSONFileStore<ProfileLibrary>
+    @ObservationIgnored private let historyStore: JSONFileStore<BrowsingHistory>
     @ObservationIgnored private var saveTask: Task<Void, Never>?
+    @ObservationIgnored private var historySaveTask: Task<Void, Never>?
     /// Asked when a page opens another (target=_blank, window.open): whether to show the new tab.
     /// The model keeps agents' popups in the background.
     @ObservationIgnored var selectsOpenedPage: ((_ newTab: Tab.ID, _ opener: Tab.ID) -> Bool)?
@@ -35,9 +40,11 @@ public final class ProfileSession {
     init(profileID: Profile.ID, directory: URL, tabs initial: TabList? = nil, library initialLibrary: ProfileLibrary? = nil) {
         self.profileID = profileID
         sessionStore = JSONFileStore(url: directory.appendingPathComponent("Session.json"))
-        historyStore = JSONFileStore(url: directory.appendingPathComponent("TabHistory.json"))
-        histories = initial == nil ? historyStore.load() ?? TabHistories() : TabHistories()
+        tabHistoryStore = JSONFileStore(url: directory.appendingPathComponent("TabHistory.json"))
+        tabHistories = initial == nil ? tabHistoryStore.load() ?? TabHistories() : TabHistories()
         libraryStore = JSONFileStore(url: directory.appendingPathComponent("Library.json"))
+        historyStore = JSONFileStore(url: directory.appendingPathComponent("History.json"))
+        history = historyStore.load() ?? BrowsingHistory()
         dataStore = WKWebsiteDataStore(forIdentifier: profileID)
         tabs = initial ?? sessionStore.load() ?? TabList()
         library = initialLibrary ?? libraryStore.load() ?? ProfileLibrary()
@@ -55,8 +62,8 @@ public final class ProfileSession {
         let page = PageController(configuration: WebEngine.makeConfiguration(dataStore: dataStore, userContentController: userContentController))
         adopt(page, for: id)
         let url = tabs.tab(id)?.url
-        if let history = histories[id] {
-            page.restore(history, fallback: url)
+        if let saved = tabHistories[id] {
+            page.restore(saved, fallback: url)
         } else if let url {
             page.load(url)
         }
@@ -85,7 +92,28 @@ public final class ProfileSession {
             if let url = state.url { tab.url = url }
             if !state.title.isEmpty { tab.title = state.title }
         }
+        if let url = state.url, !state.isLoading || !state.title.isEmpty {
+            history.record(url, title: state.title)
+            scheduleHistorySave()
+        }
         scheduleSave()
+    }
+
+    // MARK: History
+
+    func clearHistory() {
+        history.clear()
+        historySaveTask?.cancel()
+        try? historyStore.save(history)
+    }
+
+    private func scheduleHistorySave() {
+        historySaveTask?.cancel()
+        historySaveTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(2))
+            guard !Task.isCancelled, let self else { return }
+            try? historyStore.save(history)
+        }
     }
 
     // MARK: Tabs
@@ -183,7 +211,7 @@ public final class ProfileSession {
 
     private func discardPage(_ id: Tab.ID) {
         if let page = pages.removeValue(forKey: id) {
-            if let history = page.sessionState { histories[id] = history }
+            if let saved = page.sessionState { tabHistories[id] = saved }
             page.stopLoading()
             page.webView.removeFromSuperview()
         }
@@ -196,10 +224,15 @@ public final class ProfileSession {
         saveTask?.cancel()
         try? sessionStore.save(tabs)
         for (id, page) in pages {
-            if let history = page.sessionState { histories[id] = history }
+            if let saved = page.sessionState { tabHistories[id] = saved }
         }
-        histories.keep(only: Set(tabs.tabs.map(\.id)).union(recentlyClosed.map(\.id)))
-        try? historyStore.save(histories)
+        tabHistories.keep(only: Set(tabs.tabs.map(\.id)).union(recentlyClosed.map(\.id)))
+        try? tabHistoryStore.save(tabHistories)
+        if historySaveTask != nil {
+            historySaveTask?.cancel()
+            historySaveTask = nil
+            try? historyStore.save(history)
+        }
     }
 
     func scheduleSave() {
