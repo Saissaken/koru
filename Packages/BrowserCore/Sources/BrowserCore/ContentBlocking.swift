@@ -103,6 +103,10 @@ public enum FilterListConverter {
         }
     }
 
+    /// Changes when the same list converts to different rules, so compiled rules from an older
+    /// version are built again at launch. 2: generic hiding only for class or id selectors.
+    public static let version = 2
+
     /// Generic hiding rules with the same trigger are joined into one rule of up to this many selectors.
     public static let maxSelectorsPerRule = 250
 
@@ -213,6 +217,11 @@ public enum FilterListConverter {
             if domains.positive.isEmpty && !domains.negative.isEmpty { return .ignore }
             return .exception(selector: selector, domains: domains.positive)
         }
+        // Generic rules apply to every element of every page and frame. WebKit finds the ones keyed
+        // by a class or id through a hash; the rest (`a[href*=…]`, `[id^=…]`, `div > span`) are
+        // tested against every element on each style change, which made DOM-heavy pages about
+        // 30% slower (`app.page.dom`). Those stay only where a list names sites for them.
+        if domains.positive.isEmpty && !isKeyedSelector(selector) { return .ignore }
         var trigger = ContentBlockerRule.Trigger(urlFilter: ".*")
         if !domains.positive.isEmpty {
             trigger.ifDomain = domains.positive
@@ -220,6 +229,42 @@ public enum FilterListConverter {
             trigger.unlessDomain = domains.negative
         }
         return .hide(HidingRule(selector: selector, trigger: trigger))
+    }
+
+    /// True when the element each selector of a list finally matches is named by a class or an id
+    /// (`.ad`, `div#banner`, `.top > .ad-slot`), the kind WebKit matches cheaply.
+    static func isKeyedSelector(_ selector: String) -> Bool {
+        var depth = 0
+        var quote: Character?
+        var keyed = false
+        var compoundIsEmpty = true
+        for character in selector {
+            if let closing = quote {
+                if character == closing { quote = nil }
+                continue
+            }
+            if depth == 0 && " >+~".contains(character) {
+                // A combinator starts the next compound selector; only the last one counts.
+                if !compoundIsEmpty { keyed = false }
+                compoundIsEmpty = true
+                continue
+            }
+            if depth == 0 && character == "," {
+                guard keyed else { return false }
+                keyed = false
+                compoundIsEmpty = true
+                continue
+            }
+            if depth == 0 && (character == "." || character == "#") { keyed = true }
+            compoundIsEmpty = false
+            switch character {
+            case "\"", "'": quote = character
+            case "(", "[": depth += 1
+            case ")", "]": depth -= 1
+            default: break
+            }
+        }
+        return keyed
     }
 
     static func isSupportedSelector(_ selector: String) -> Bool {

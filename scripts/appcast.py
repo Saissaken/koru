@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """The Sparkle appcast. Every build is one item, versioned by its build number.
 
-New builds go to the nightly channel. Promoting one to stable takes the channel off the same
-item: the very same signed zip, nothing rebuilt.
+New builds go to the nightly channel and are Apple silicon only, so Intel Macs skip them
+(sparkle:hardwareRequirements). Promoting one to stable rebuilds it for both architectures
+(release.yml adds it again with the new zip), then takes the channel and the requirement off.
 
 Usage:
   appcast.py add APPCAST BUILD URL LENGTH SIGNATURE
@@ -64,6 +65,7 @@ def add(path, build, url, length, signature):
     ET.SubElement(item, S + "version").text = build
     ET.SubElement(item, S + "shortVersionString").text = build
     ET.SubElement(item, S + "minimumSystemVersion").text = MIN_SYSTEM
+    ET.SubElement(item, S + "hardwareRequirements").text = "arm64"
     ET.SubElement(item, S + "channel").text = "nightly"
     ET.SubElement(item, "enclosure", {
         "url": url,
@@ -78,9 +80,10 @@ def promote(path, build):
     tree, channel = load(path)
     for item in channel.findall("item"):
         if item.findtext(S + "version") == build:
-            tag = item.find(S + "channel")
-            if tag is not None:
-                item.remove(tag)
+            for name in ("channel", "hardwareRequirements"):
+                tag = item.find(S + name)
+                if tag is not None:
+                    item.remove(tag)
             save(tree, channel, path)
             return
     sys.exit(f"Build {build} isn't in the appcast; only the latest {KEEP_NIGHTLY} builds can be promoted.")

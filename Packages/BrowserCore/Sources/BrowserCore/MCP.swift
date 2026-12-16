@@ -88,11 +88,14 @@ public struct MCPServer: Sendable {
     public static func toolName(_ id: CommandID) -> String { id.rawValue.replacingOccurrences(of: ".", with: "_") }
 
     /// Tools that only look, so clients may run them without asking.
-    static let readOnlyTools: Set<CommandID> = [.pageRead, .pageSnapshot, .pageFind, .pageScreenshot, .pageWait, .agentsStatus, .tabsList]
+    static let readOnlyTools: Set<CommandID> = [
+        .pageRead, .pageSnapshot, .pageFind, .pageScreenshot, .pageWait, .agentsStatus, .tabsList,
+        .aiSummarize, .aiTranslate, .aiAsk, .aiStatus,
+    ]
     /// Tools whose change can't be taken back.
     static let destructiveTools: Set<CommandID> = [.tabsClose, .downloadsCancel, .downloadsClear, .shortcutsSet, .shortcutsRemove, .shortcutsReset]
     /// Tools that reach websites, whose content anyone can write.
-    static let openWorldTools: Set<CommandID> = [.favoritesOpen, .downloadsStart, .siteInfo]
+    static let openWorldTools: Set<CommandID> = [.favoritesOpen, .downloadsStart, .siteInfo, .aiSummarize, .aiTranslate, .aiAsk]
 
     static func isReadOnly(_ id: CommandID) -> Bool { id.rawValue.hasSuffix(".list") || readOnlyTools.contains(id) }
     static func isOpenWorld(_ id: CommandID) -> Bool {

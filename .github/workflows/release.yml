@@ -2,8 +2,8 @@ name: Release
 
 # One number per build, and it is the version: Koru 21, Koru 22…
 # Every change on main publishes the next build to the nightly channel.
-# Promoting a build to stable (Actions › Release › Run workflow, with its number) publishes that
-# same build to everyone: nothing is rebuilt.
+# Nightlies are Apple silicon only. Promoting a build to stable (Actions › Release › Run workflow,
+# with its number) rebuilds that same commit for Apple silicon and Intel, with the same number.
 on:
   push:
     branches: [main]
@@ -86,63 +86,51 @@ jobs:
             exit 1
           fi
       - uses: actions/checkout@v4
+      # The last nightly's build folder (packages, objects, products), so only what changed since
+      # that build compiles again. Saved under a new key every run, restored from the newest.
+      - name: Restore the last nightly's build
+        id: build-cache
+        uses: actions/cache@v4
+        with:
+          path: build
+          key: release-build-${{ runner.os }}-${{ github.run_id }}
+          restore-keys: release-build-${{ runner.os }}-
+      # A checkout gives every file a new modification time, which makes Xcode compile everything.
+      # Give unchanged files an old time and keep the files changed since the cached build new.
+      - name: Keep unchanged files older than the cached build
+        run: |
+          OLD=$(cat build/.koru-commit 2>/dev/null || true)
+          if [[ -n "$OLD" ]] && git fetch -q --depth 1 origin "$OLD" 2>/dev/null; then
+            git ls-files -z | xargs -0 touch -h -t 202001010000
+            git diff --name-only "$OLD" HEAD | while IFS= read -r f; do [[ -e "$f" ]] && touch "$f"; done
+            echo "Incremental build from $OLD: $(git diff --name-only "$OLD" HEAD | wc -l | tr -d ' ') files changed."
+          else
+            echo "No usable cached build: building everything."
+            rm -rf build/Build build/Intermediates.noindex
+          fi
       - name: Release notes for this build
         run: |
           # The lines this build ships, and the bundled notes with them under its number.
           python3 -I scripts/release_notes.py lines RELEASE_NOTES.md > shipped.txt
           python3 -I scripts/release_notes.py stamp RELEASE_NOTES.md "${{ github.run_number }}" shipped.txt
           cat shipped.txt
-      - name: Cache Swift packages
-        uses: actions/cache@v4
-        with:
-          path: build/SourcePackages
-          key: spm-${{ runner.os }}-${{ hashFiles('Packages/**/Package.swift', 'Packages/**/Package.resolved', 'project.yml') }}
-          restore-keys: spm-${{ runner.os }}-
       - name: Install XcodeGen
         run: HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1 brew install xcodegen
       - name: Generate project
         run: xcodegen generate
-      - name: Build Release
+      - name: Build, sign and launch the zip (nightlies are Apple silicon only)
+        # Whole-module builds compile every file of a changed module again (141s of Swift on an
+        # incremental nightly). Nightlies compile file by file; stable builds keep whole-module.
+        env:
+          SWIFT_COMPILATION_MODE: incremental
         run: |
-          set -o pipefail
-          xcodebuild build \
-            -project Koru.xcodeproj \
-            -scheme Koru \
-            -configuration Release \
-            -destination 'platform=macOS' \
-            -derivedDataPath build \
-            -skipPackagePluginValidation \
-            COMPILER_INDEX_STORE_ENABLE=NO \
-            MARKETING_VERSION="${{ github.run_number }}" \
-            CURRENT_PROJECT_VERSION="${{ github.run_number }}" \
-            KORU_CHANNEL=release \
-            | tee build.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true
-          grep -q "BUILD SUCCEEDED" build.log
-      - name: Package
-        run: |
-          PLIST=build/Build/Products/Release/Koru.app/Contents/Info.plist
-          BUILT=$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$PLIST")
-          if [[ "$BUILT" != "${{ github.run_number }}" ]]; then
-            echo "::error::CFBundleVersion is $BUILT, expected ${{ github.run_number }}. Sparkle would offer the same update forever."
-            exit 1
+          # If the incremental build fails, build everything once before calling it a failure.
+          if ! scripts/build-release.sh "${{ github.run_number }}" arm64; then
+            echo "::warning::The incremental build failed; building everything."
+            rm -rf build/Build build/Intermediates.noindex
+            scripts/build-release.sh "${{ github.run_number }}" arm64
           fi
-          scripts/sign-adhoc.sh build/Build/Products/Release/Koru.app
-          ditto -c -k --keepParent build/Build/Products/Release/Koru.app Koru.zip
-          shasum -a 256 Koru.zip | tee Koru.zip.sha256
-      - name: Launch the published zip
-        run: |
-          rm -rf check && mkdir check
-          ditto -x -k Koru.zip check
-          # Every Mach-O inside must be signed like the app: ad hoc, no Team ID.
-          find check/Koru.app -type f -perm -u+x -print0 | while IFS= read -r -d '' f; do
-            if file "$f" | grep -q Mach-O; then
-              info=$(codesign -dv "$f" 2>&1)
-              echo "$info" | grep -q "Signature=adhoc" || { echo "::error::$f is not signed ad hoc"; echo "$info"; exit 1; }
-              echo "$info" | grep -q "TeamIdentifier=not set" || { echo "::error::$f has a Team ID"; echo "$info"; exit 1; }
-            fi
-          done
-          codesign -d --entitlements - check/Koru.app 2>&1 | grep -q disable-library-validation
-          scripts/launch-check.sh check/Koru.app
+          git rev-parse HEAD > build/.koru-commit
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
@@ -208,18 +196,58 @@ jobs:
             --jq '[.[] | select(.prerelease and (.tag_name | test("^v[0-9]+$")))] | sort_by(.tag_name[1:] | tonumber) | reverse | .[10:] | .[].tag_name' \
           | while read -r tag; do gh release delete "$tag" --yes --cleanup-tag; done
 
+  # Stable builds run on Intel Macs too, so promoting rebuilds the same commit for both
+  # architectures with the same number, and replaces the nightly's Apple silicon zip.
   promote:
     if: ${{ inputs.promote }}
-    runs-on: ubuntu-latest
+    environment: release
+    runs-on: macos-26
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+      BUILD: ${{ inputs.promote }}
     steps:
       - uses: actions/checkout@v4
+      - name: Check out the build being promoted
+        run: |
+          [[ "$BUILD" =~ ^[0-9]+$ ]] || { echo "::error::Give a build number, like 21."; exit 1; }
+          gh release view "v$BUILD" >/dev/null || { echo "::error::There is no release v$BUILD."; exit 1; }
+          git fetch -q --depth 1 origin "refs/tags/v$BUILD:refs/tags/v$BUILD"
+          git worktree add -q src "v$BUILD"
+      - name: Release notes for this build
+        working-directory: src
+        run: |
+          python3 -I scripts/release_notes.py lines RELEASE_NOTES.md > shipped.txt
+          python3 -I scripts/release_notes.py stamp RELEASE_NOTES.md "$BUILD" shipped.txt
+      - name: Cache Swift packages
+        uses: actions/cache@v4
+        with:
+          path: src/build/SourcePackages
+          key: spm-${{ runner.os }}-${{ hashFiles('Packages/**/Package.swift', 'Packages/**/Package.resolved', 'project.yml') }}
+          restore-keys: spm-${{ runner.os }}-
+      - name: Install XcodeGen
+        run: HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1 brew install xcodegen
+      - name: Build for Apple silicon and Intel, sign and launch the zip
+        working-directory: src
+        run: |
+          xcodegen generate
+          "$GITHUB_WORKSPACE/scripts/build-release.sh" "$BUILD" "arm64 x86_64"
+      - name: Replace the release's zip and its appcast entry
+        working-directory: src
+        env:
+          SPARKLE_KEY: ${{ secrets.SPARKLE_ED_PRIVATE_KEY }}
+        run: |
+          gh release upload "v$BUILD" Koru.zip Koru.zip.sha256 --clobber
+          SIGN=$(find build/SourcePackages/artifacts -path '*Sparkle*/bin/sign_update' -type f | head -1)
+          SIGNATURE=$(echo "$SPARKLE_KEY" | "$SIGN" --ed-key-file - -p Koru.zip)
+          LENGTH=$(stat -f%z Koru.zip)
+          URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/v${BUILD}/Koru.zip"
+          "$GITHUB_WORKSPACE/scripts/publish-appcast.sh" add "$BUILD" "$URL" "$LENGTH" "$SIGNATURE"
       - name: Publish the build as stable
         env:
           GH_TOKEN: ${{ github.token }}
           BUILD: ${{ inputs.promote }}
         run: |
-          [[ "$BUILD" =~ ^[0-9]+$ ]] || { echo "::error::Give a build number, like 21."; exit 1; }
-          gh release view "v$BUILD" >/dev/null || { echo "::error::There is no release v$BUILD."; exit 1; }
           # Everything since the last stable build, newest first.
           PREVIOUS=$(gh api "repos/${GITHUB_REPOSITORY}/releases?per_page=100" \
             --jq '[.[] | select((.prerelease | not) and (.tag_name | test("^v[0-9]+$")))] | map(.tag_name[1:] | tonumber) | map(select(. < '"$BUILD"')) | max // 0')

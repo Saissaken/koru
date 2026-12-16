@@ -7,6 +7,122 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 88
+_2026-12-16_
+
+- New: The address shows about how many ads and trackers were blocked on the page.
+- New: Resume failed or cancelled downloads, choose the download folder, and optionally pick where to save each file.
+- New: Reader mode. ⇧⌘R shows an article without clutter, in a clean layout that follows light and dark mode.
+- New: Screenshots. ⇧⌘2 copies an area, an element or the full page to the clipboard.
+
+## 87
+_2026-12-16_
+
+- New: The address shows about how many ads and trackers were blocked on the page.
+- Improved: The weekly benchmarks now compare Koru with 13 browsers, Firefox, Edge, Brave, Arc, Orion and more.
+- New: Resume failed or cancelled downloads, choose the download folder, and optionally pick where to save each file.
+- New: Reader mode. ⇧⌘R shows an article without clutter, in a clean layout that follows light and dark mode.
+- New: Screenshots. ⇧⌘2 copies an area, an element or the full page to the clipboard.
+
+## 81
+_2026-12-16_
+
+- Improved: The weekly benchmarks now compare Koru with 13 browsers, Firefox, Edge, Brave, Arc, Orion and more.
+- Improved: Commands from ⌘T say what they did, errors explain themselves instead of beeping, and error pages look like the rest of macOS.
+- Improved: Menus show only what you can do now and profiles by name, Help searches the menus, and the Dock menu opens a new tab or switches profile.
+- New: Summarize, translate and ask about any page with Apple Intelligence, on your Mac. Nothing is sent anywhere. Try ⌘T › Summarize Page.
+- New: Type a question in ⌘T, like "what does it cost?", to ask the page.
+- Improved: Settings look and read more like System Settings, with clearer labels, shortcuts grouped by area and a VoiceOver name for every button.
+
+## 79
+_2026-12-16_
+
+- Improved: Commands from ⌘T say what they did, errors explain themselves instead of beeping, and error pages look like the rest of macOS.
+- Improved: Menus show only what you can do now and profiles by name, Help searches the menus, and the Dock menu opens a new tab or switches profile.
+- New: Summarize, translate and ask about any page with Apple Intelligence, on your Mac. Nothing is sent anywhere. Try ⌘T › Summarize Page.
+- New: Type a question in ⌘T, like "what does it cost?", to ask the page.
+- Improved: The welcome screen says what Koru is: a quiet browser for Mac.
+- Improved: Settings look and read more like System Settings, with clearer labels, shortcuts grouped by area and a VoiceOver name for every button.
+- New: Stable releases come with a video tour of the app on their release page.
+
+## 77
+_2026-12-16_
+
+- New: Hold or right-click Back and Forward to jump to any earlier or later page of the tab. ⌘T "Back to…" does the same.
+- New: Point at a link and its address shows at the bottom of the page, after a moment and without flicker.
+- New: ⌘T "Play or Pause Media" and "Go to Tab Playing Sound" act on the tab you hear, not the one in front, like the media keys.
+- Improved: The welcome screen says what Koru is: a quiet browser for Mac.
+- Improved: Saving open tabs no longer pauses the browser with many tabs open: each tab's back and forward history is saved on its own, in the background.
+- New: Stable releases come with a video tour of the app on their release page.
+
+## 75
+_2026-12-16_
+
+- New: Hold or right-click Back and Forward to jump to any earlier or later page of the tab. ⌘T "Back to…" does the same.
+- New: Point at a link and its address shows at the bottom of the page, after a moment and without flicker.
+- New: ⌘T "Play or Pause Media" and "Go to Tab Playing Sound" act on the tab you hear, not the one in front, like the media keys.
+- Improved: Saving open tabs no longer pauses the browser with many tabs open: each tab's back and forward history is saved on its own, in the background.
+- Improved: Smoother motion everywhere: tabs grow in and fade out, the selection glides between tabs and profiles, ⌘T rises into place, and cards slide in at the bottom of the sidebar. With Reduce Motion on, things fade instead.
+- New: A thin progress line at the top of the page while it loads, also with the sidebar hidden.
+- New: With no tabs open, the page says how to start instead of staying blank.
+- Improved: VoiceOver names every button, reads a tab's state (loading, asleep, opened by an agent) and each ⌘T result as you move through them.
+- Fixed: The selected tab no longer looks darker than the sidebar in Dark Mode.
+- Fixed: ⌘T fits in narrow windows.
+- Improved: Downloads is a Liquid Glass card like the others, and tooltips show your own keyboard shortcuts.
+- New: A short welcome tour on first launch: pick where the sidebar goes, which pages get calmer, and your search engine. "Welcome to Koru" in ⌘T shows it again.
+
+## 71
+_2026-12-16_
+
+- Improved: Pages that change a lot, like web apps, run faster with the ad blocker on.
+- Improved: Nightly builds are for Apple silicon Macs only, so they ship faster. Stable builds still run on Intel Macs.
+- New: Swipe sideways with two fingers on the sidebar to switch profile; the sidebar follows your fingers. ⌥⌘→ and ⌥⌘← work too.
+- New: Drag a tab up onto your favorites to add it there.
+- Improved: When your Mac runs low on memory, or more than 30 tabs are awake, Koru puts the least recently used tabs to sleep, and loading pages uses less battery.
+- Improved: Smoother motion everywhere: tabs grow in and fade out, the selection glides between tabs and profiles, ⌘T rises into place, and cards slide in at the bottom of the sidebar. With Reduce Motion on, things fade instead.
+- New: A thin progress line at the top of the page while it loads, also with the sidebar hidden.
+- New: With no tabs open, the page says how to start instead of staying blank.
+- Improved: VoiceOver names every button, reads a tab's state (loading, asleep, opened by an agent) and each ⌘T result as you move through them.
+- Fixed: The selected tab no longer looks darker than the sidebar in Dark Mode.
+- Fixed: ⌘T fits in narrow windows.
+- Improved: Downloads is a Liquid Glass card like the others, and tooltips show your own keyboard shortcuts.
+- New: A short welcome tour on first launch: pick where the sidebar goes, which pages get calmer, and your search engine. "Welcome to Koru" in ⌘T shows it again.
+
+## 67
+_2026-12-16_
+
+- Improved: Pages that change a lot, like web apps, run faster with the ad blocker on.
+- Improved: Nightly builds are for Apple silicon Macs only, so they ship faster. Stable builds still run on Intel Macs.
+- New: Swipe sideways with two fingers on the sidebar to switch profile; the sidebar follows your fingers. ⌥⌘→ and ⌥⌘← work too.
+- New: Drag a tab up onto your favorites to add it there.
+- Improved: Pages load faster with cookie banner rejection on: each page gets only the rules for its own site.
+- Improved: When your Mac runs low on memory, or more than 30 tabs are awake, Koru puts the least recently used tabs to sleep, and loading pages uses less battery.
+- Improved: Pages opened in a new tab start loading right away, instead of after the window redraws.
+- Improved: Clearing downloads can be undone: Undo shows for 5 seconds, and ⌘Z works too.
+- Fixed: A sign-in popup that closes itself no longer closes the whole window; Koru goes back to the page that opened it.
+- Fixed: Screen sharing works in Meet, Zoom, Teams and Discord, with macOS's own picker.
+- New: Sites that ask for a user name and password before the page (routers, intranets) show a sign-in sheet.
+- Improved: Google, Microsoft and Apple sign-in pages stay Safari when Koru presents as Chrome, so they don't call it unsafe.
+- Fixed: The Print button on web pages (tickets, boarding passes) opens the print panel.
+
+## 63
+_2026-12-16_
+
+- Improved: Pages load faster with cookie banner rejection on: each page gets only the rules for its own site.
+- Improved: Pages opened in a new tab start loading right away, instead of after the window redraws.
+- Fixed: Links opened with ⌘-click now line up below the page in the order you opened them.
+- Improved: Closing a tab you just opened from a link takes you back to the page that opened it.
+- Improved: ⌘⇧T, or ⌘Z, puts a closed tab back where it was.
+- Improved: Addresses pasted from an email open even when wrapped over lines or in quotes.
+- Improved: Closed ⌘T by mistake? Open it again within a minute and what you typed is still there.
+- Improved: Downloads show progress on the Dock icon, and Finder shows where each file came from.
+- Improved: Clearing downloads can be undone: Undo shows for 5 seconds, and ⌘Z works too.
+- Fixed: A sign-in popup that closes itself no longer closes the whole window; Koru goes back to the page that opened it.
+- Fixed: Screen sharing works in Meet, Zoom, Teams and Discord, with macOS's own picker.
+- New: Sites that ask for a user name and password before the page (routers, intranets) show a sign-in sheet.
+- Improved: Google, Microsoft and Apple sign-in pages stay Safari when Koru presents as Chrome, so they don't call it unsafe.
+- Fixed: The Print button on web pages (tickets, boarding passes) opens the print panel.
+
 ## 60
 _2026-12-16_
 

@@ -9,7 +9,7 @@ enum MainMenu {
     static func make(appName: String) -> NSMenu {
         let main = NSMenu()
         main.addItem(submenu(appName, [
-            item("About \(appName)", #selector(NSApplication.orderFrontStandardAboutPanel(_:))),
+            item("About \(appName)", #selector(BrowserApplication.showAboutPanel(_:))),
             command("Check for Updates…", #selector(BrowserApplication.checkForUpdates(_:)), .updatesCheck),
             command("Make Koru the Default Browser", #selector(BrowserWindowController.makeDefaultBrowser(_:)), .appMakeDefaultBrowser),
             .separator(),
@@ -27,7 +27,6 @@ enum MainMenu {
             command("New Tab", #selector(BrowserWindowController.newTab(_:)), .tabsNew),
             command("New Private Window", #selector(BrowserWindowController.newPrivateWindow(_:)), .privateOpen),
             command("Open Location…", #selector(BrowserWindowController.focusAddressBar(_:)), .tabsEditAddress),
-            command("Reopen Closed Tab", #selector(BrowserWindowController.reopenClosedTab(_:)), .tabsReopen),
             command("Add to Favorites", #selector(BrowserWindowController.toggleFavorite(_:)), .favoritesToggle),
             .separator(),
             command("Save as PDF…", #selector(BrowserWindowController.savePageAsPDF(_:)), .pageSavePDF),
@@ -56,12 +55,16 @@ enum MainMenu {
             .separator(),
             command("Downloads", #selector(BrowserWindowController.showDownloads(_:)), .downloadsShow),
             .separator(),
+            command("Take Screenshot", #selector(BrowserWindowController.takeScreenshot(_:)), .screenshotCapture),
+            command("Copy Screenshot of Full Page", #selector(BrowserWindowController.copyFullPageScreenshot(_:)), .screenshotCopyPage),
+            .separator(),
             command("Split View", #selector(BrowserWindowController.openSplitView(_:)), .splitOpen),
             command("Close Split View", #selector(BrowserWindowController.closeSplitView(_:)), .splitClose),
             command("Focus Other Side", #selector(BrowserWindowController.focusOtherSplitSide(_:)), .splitFocusOther),
             command("Swap Split Sides", #selector(BrowserWindowController.swapSplitView(_:)), .splitSwap),
             .separator(),
             command("Reload Page", #selector(BrowserWindowController.reloadPage(_:)), .pageReload),
+            command("Reader Mode", #selector(BrowserWindowController.toggleReaderMode(_:)), .readerToggle),
             .separator(),
             command("Zoom In", #selector(BrowserWindowController.zoomInPage(_:)), .pageZoomIn),
             command("Zoom Out", #selector(BrowserWindowController.zoomOutPage(_:)), .pageZoomOut),
@@ -74,6 +77,10 @@ enum MainMenu {
         main.addItem(submenu("History", [
             command("Back", #selector(BrowserWindowController.goBackPage(_:)), .pageBack),
             command("Forward", #selector(BrowserWindowController.goForwardPage(_:)), .pageForward),
+            .separator(),
+            command("Reopen Closed Tab", #selector(BrowserWindowController.reopenClosedTab(_:)), .tabsReopen),
+            .separator(),
+            command("Clear History…", #selector(BrowserWindowController.clearHistory(_:)), .historyClear),
         ]))
         main.addItem(developMenu())
         main.addItem(tabsMenu())
@@ -81,10 +88,15 @@ enum MainMenu {
         let window = submenu("Window", [
             item("Minimize", #selector(NSWindow.performMiniaturize(_:)), "m"),
             item("Zoom", #selector(NSWindow.performZoom(_:))),
+            .separator(),
+            item("Bring All to Front", #selector(NSApplication.arrangeInFront(_:))),
         ])
         NSApp.windowsMenu = window.submenu
         main.addItem(window)
         let help = submenu("Help", [
+            // Opens the command bar, as New Tab does. No key here: ⌘T stays on New Tab.
+            item("Search Commands…", #selector(BrowserWindowController.newTab(_:))),
+            .separator(),
             command("Send Feedback…", #selector(BrowserWindowController.sendFeedback(_:)), .appFeedback),
             command("What's New", #selector(BrowserWindowController.showReleaseNotes(_:)), .appWhatsNew),
         ])
@@ -120,6 +132,8 @@ enum MainMenu {
             command("Next Tab", #selector(BrowserWindowController.selectNextTab(_:)), .tabsNext),
             command("Previous Tab", #selector(BrowserWindowController.selectPreviousTab(_:)), .tabsPrevious),
             .separator(),
+            command("Copy Link", #selector(BrowserWindowController.copyLink(_:)), .tabsCopyLink),
+            .separator(),
         ]
         for position in 0..<9 {
             let title = position == 8 ? String(localized: "Last Tab") : String(localized: "Tab \(position + 1)")
@@ -137,6 +151,8 @@ enum MainMenu {
             command("Export Profile…", #selector(BrowserWindowController.exportProfile(_:)), .profilesExport),
             command("Import Profile…", #selector(BrowserWindowController.importProfile(_:)), .profilesImport),
             .separator(),
+            command("Next Profile", #selector(BrowserWindowController.nextProfile(_:)), .profilesNext),
+            command("Previous Profile", #selector(BrowserWindowController.previousProfile(_:)), .profilesPrevious),
         ]
         for position in 0..<9 {
             let menuItem = command("Profile \(position + 1)", #selector(BrowserWindowController.switchProfileByPosition(_:)), .profilesSwitchPosition,
