@@ -88,7 +88,14 @@ jobs:
           fi
       - name: Smoke test (runs the real app)
         timeout-minutes: 3
-        run: build/Build/Products/Debug/Koru.app/Contents/MacOS/Koru -SmokeTest YES -SmokeScreenshots "$PWD/screenshots"
+        run: build/Build/Products/Debug/Koru.app/Contents/MacOS/Koru -SmokeTest YES -SmokeScreenshots YES
+      - name: Collect screenshots
+        if: always()
+        run: |
+          # The sandboxed app saves them in its container's temporary folder.
+          mkdir -p screenshots
+          find ~/Library/Containers -path '*SmokeScreenshots/*.png' -exec cp {} screenshots/ \; 2>/dev/null || true
+          ls -l screenshots
       - name: Upload screenshots
         if: always()
         uses: actions/upload-artifact@v7

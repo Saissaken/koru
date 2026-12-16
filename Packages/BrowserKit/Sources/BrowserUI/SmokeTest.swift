@@ -542,7 +542,7 @@ enum SmokeTest {
         try expect(model.celebrations == 0, "no confetti on a first launch or on a relaunch")
     }
 
-    /// Confetti after an update, the redesigned card and the full view. With `-SmokeScreenshots DIR`
+    /// Confetti after an update, the redesigned card and the full view. With `-SmokeScreenshots YES`
     /// it saves pictures of each, which CI uploads so the look can be checked without a Mac.
     private static func checkReleaseNotesLook(model: BrowserModel) async throws {
         let notes = ReleaseNotes(markdown: """
@@ -585,13 +585,14 @@ enum SmokeTest {
         model.dismissWhatsNew()
     }
 
-    /// Saves the browser window as a PNG in the folder given by `-SmokeScreenshots`, if any.
+    /// With `-SmokeScreenshots YES`, saves the browser window as a PNG in `SmokeScreenshots` in the
+    /// app's temporary folder: the sandbox writes nowhere else. CI copies them out of the container.
     /// `screencapture` draws glass and confetti as they are on screen; without screen recording
     /// permission it falls back to the window's own drawing.
     private static func screenshot(_ name: String) {
-        guard let folder = UserDefaults.standard.string(forKey: "SmokeScreenshots"),
+        guard UserDefaults.standard.bool(forKey: "SmokeScreenshots"),
               let window = NSApp.windows.first(where: { $0.windowController is BrowserWindowController }) else { return }
-        let directory = URL(fileURLWithPath: folder, isDirectory: true)
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("SmokeScreenshots", isDirectory: true)
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let file = directory.appendingPathComponent(name + ".png")
         let process = Process()
