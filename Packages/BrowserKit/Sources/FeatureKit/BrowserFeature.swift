@@ -51,4 +51,24 @@ public protocol FeatureHost: AnyObject {
     func reinstallFeatures()
     /// A folder of the feature's own, created if needed.
     func storageDirectory(featureID: String) -> URL
+    /// Shows a small number next to the address of the tab showing `webView`; nil removes it.
+    /// The browser clears it when the feature is turned off.
+    func setBadge(_ badge: PageBadge?, featureID: String, for webView: WKWebView)
+    /// The badge the feature set on the page the user is looking at.
+    func pageBadge(featureID: String) -> PageBadge?
+}
+
+/// A quiet number a feature shows by a page's address, like the requests it blocked there.
+public struct PageBadge: Equatable, Sendable {
+    /// An SF Symbol name.
+    public var symbol: String
+    public var count: Int
+    /// What the number means, for the tooltip and VoiceOver.
+    public var help: String
+
+    public init(symbol: String, count: Int, help: String) {
+        self.symbol = symbol
+        self.count = count
+        self.help = help
+    }
 }

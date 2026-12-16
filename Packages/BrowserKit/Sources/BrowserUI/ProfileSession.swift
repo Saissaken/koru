@@ -209,6 +209,8 @@ public final class ProfileSession {
     }
 
     var awakeCount: Int { pages.count }
+    /// The tab whose page is this web view, if it belongs to this profile.
+    func tabID(showing webView: WKWebView) -> Tab.ID? { pages.first { $0.value.webView === webView }?.key }
     func isAwake(_ id: Tab.ID) -> Bool { pages[id] != nil }
 
     // MARK: Features
@@ -217,6 +219,7 @@ public final class ProfileSession {
     func install(_ features: [any BrowserFeature]) async {
         userContentController.removeAllUserScripts()
         userContentController.removeAllContentRuleLists()
+        userContentController.removeAllScriptMessageHandlers()
         for feature in features { await feature.install(in: userContentController) }
     }
 

@@ -265,7 +265,7 @@ extension CommandCatalog {
               arguments: [.init("site", required: false, summary: "A site like example.com. Default: the current page's site."),
                           .init("enabled", .boolean, required: false, summary: "Block ads on it. Default: the opposite of now.")],
               symbol: "shield.lefthalf.filled", availableToAgents: false),
-        .init(.adblockStatus, title: "Ad Blocker Status", summary: "Whether ads are blocked, on the current site and overall, with the lists and the allowed sites.",
+        .init(.adblockStatus, title: "Ad Blocker Status", summary: "Whether ads are blocked, on the current site and overall, about how many were blocked on this page, the lists and the allowed sites.",
               keywords: ["adblock", "ads"], symbol: "shield", showsInCommandBar: false),
         // Web compatibility
         .init(.userAgentStatus, title: "Browser Identity", summary: "Which browser Koru tells sites it is: the user agent for the current site, the default and each site's choice.",
