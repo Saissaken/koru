@@ -1,7 +1,0 @@
-- Fixed: A popup no longer shows another site's address while the page that opened it writes into it.
-- Fixed: The address shows the port and writes look-alike letters from other scripts as punycode.
-- Fixed: Background tabs can't show dialogs over the whole app, and a page that keeps showing them can be silenced.
-- Fixed: A page can start only one download by itself; Koru asks before it starts more.
-- Fixed: Download names can no longer hide that a file runs something, like "invoice.pdf.command".
-- Fixed: Plain HTTP pages can't use what their HTTPS site was allowed, like notifications.
-- Fixed: Private downloads no longer leave their address in macOS's download history.

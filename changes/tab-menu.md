@@ -1,1 +1,0 @@
-- Improved: Right-click a tab for Duplicate Tab, Open in Split View, Close Other Tabs and Close Tabs Below (⌘Z brings closed tabs back), and reach tab rows with Full Keyboard Access.
