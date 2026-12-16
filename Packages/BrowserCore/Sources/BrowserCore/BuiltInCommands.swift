@@ -87,6 +87,8 @@ extension CommandID {
     public static let downloadsReveal: CommandID = "downloads.reveal"
     public static let downloadsCancel: CommandID = "downloads.cancel"
     public static let downloadsClear: CommandID = "downloads.clear"
+    // Reader mode
+    public static let readerToggle: CommandID = "reader.toggle"
     // Help
     public static let commandsList: CommandID = "commands.list"
 }
@@ -293,6 +295,9 @@ extension CommandCatalog {
               arguments: [.init("id", summary: "The download id from downloads.list.")], symbol: "xmark.circle"),
         .init(.downloadsClear, title: "Clear Downloads", summary: "Removes finished, failed and cancelled downloads from the list. Files stay.",
               keywords: ["downloads", "remove", "empty"], symbol: "trash"),
+        // Reader mode
+        .init(.readerToggle, title: "Reader Mode", summary: "Shows the current page as a clean, readable article, or the original page again.",
+              keywords: ["read", "article", "clean", "reader"], symbol: "doc.plaintext", availableToAgents: false),
         // Help
         .init(.commandsList,
  title: "List Commands", summary: "Lists every command with its arguments.", symbol: "command",

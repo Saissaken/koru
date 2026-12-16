@@ -228,6 +228,22 @@ public final class PageController: NSObject {
         }
     }
 
+    /// Runs a feature's function body in its own content world. Answers the result when it's a string.
+    public func runScript(_ functionBody: String, in world: WKContentWorld, timeout: Duration = .seconds(15)) async throws -> String? {
+        let once = Once<String?>(timeout: timeout, AgentError.timedOut)
+        return try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<String?, any Error>) in
+            once.start(continuation)
+            webView.callAsyncJavaScript(functionBody, arguments: [:], in: nil, in: world) { result in
+                MainActor.assumeIsolated {
+                    switch result {
+                    case .success(let value): once.finish(.success(value as? String))
+                    case .failure(let error): once.finish(.failure(error))
+                    }
+                }
+            }
+        }
+    }
+
     public struct Screenshot: Sendable {
         public var data: Data
         public var width: Int

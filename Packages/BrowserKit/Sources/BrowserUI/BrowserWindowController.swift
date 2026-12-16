@@ -111,6 +111,7 @@ public final class BrowserWindowController: NSWindowController, NSWindowDelegate
     @objc public func focusAddressBar(_ sender: Any?) { model.openCommandBar(.currentTab) }
     @objc public func toggleBrowserSidebar(_ sender: Any?) { run(.sidebarToggle) }
     @objc public func reloadPage(_ sender: Any?) { run(.pageReload) }
+    @objc public func toggleReaderMode(_ sender: Any?) { run(.readerToggle) }
     @objc public func goBackPage(_ sender: Any?) { run(.pageBack) }
     @objc public func goForwardPage(_ sender: Any?) { run(.pageForward) }
     @objc public func zoomInPage(_ sender: Any?) { run(.pageZoomIn) }

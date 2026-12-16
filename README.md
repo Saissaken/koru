@@ -50,6 +50,7 @@ cd Packages/BrowserCore && swift test
 | ⌘S | Show or hide the sidebar |
 | ⌃Tab, ⌘1…⌘9 | Switch tabs |
 | ⌘[ ⌘] ⌘R | Back, forward, reload |
+| ⌘⇧R | Reader mode |
 
 ## License
 

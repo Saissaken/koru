@@ -51,4 +51,8 @@ public protocol FeatureHost: AnyObject {
     func reinstallFeatures()
     /// A folder of the feature's own, created if needed.
     func storageDirectory(featureID: String) -> URL
+    /// Runs a function body (as `callAsyncJavaScript` takes it) in the page the user is looking at,
+    /// in the feature's own content world, and returns its answer when that's a string.
+    /// Throws when no page is open.
+    func evaluateInCurrentPage(_ functionBody: String, in world: WKContentWorld) async throws -> String?
 }

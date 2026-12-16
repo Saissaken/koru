@@ -211,4 +211,5 @@ background too.
 | `downloads.reveal` | `id` | Shows a download in Finder |
 | `downloads.cancel` | `id` | Stops a download in progress |
 | `downloads.clear` | | Removes ended downloads from the list; files stay |
+| `reader.toggle` | | Shows the page as a clean article, or the original again (⇧⌘R) |
 | `commands.list` | | Every command with its argument schema (agents) |
