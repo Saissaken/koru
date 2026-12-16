@@ -7,6 +7,11 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 141
+_2026-12-16_
+
+- New: Edit › Spelling and Grammar checks and corrects what you type, like in other Mac apps.
+
 ## 140
 _2026-12-16_
 
