@@ -1,1 +1,0 @@
-- Improved: Koru now uses Liquid Glass on macOS 26 and later. Settings get back and forward buttons (⌘[ and ⌘]) like System Settings.

@@ -1,1 +1,0 @@
-- Improved: One number per version: Koru 21, Koru 22… Stable is a build we picked after testing it.
