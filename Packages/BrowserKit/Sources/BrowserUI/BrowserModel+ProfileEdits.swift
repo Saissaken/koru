@@ -1,8 +1,40 @@
 import BrowserCore
 import SwiftUI
 
-/// Commands that change a profile in place: its position and its color.
+/// Profile commands: list, switch, create, and change a profile in place (its position and its color).
 extension BrowserModel {
+    /// Runs one profile command.
+    func runProfileCommand(_ invocation: CommandInvocation) throws -> CommandResult {
+        switch invocation.id {
+        case .profilesList:
+            return try .json(profiles.profiles.map { profileInfo($0) })
+        case .profilesSwitch:
+            let key = invocation.string("profile") ?? ""
+            guard let profile = profiles.find(key) else { throw CommandError.invalidValue("profile", key) }
+            switchProfile(to: profile.id)
+        case .profilesMove, .profilesSetColor:
+            return try runProfileEdit(invocation)
+        case .profilesNew:
+            addProfile()
+            if let name = invocation.string("name"), !name.isEmpty {
+                updateProfile(profiles.activeID) { $0.name = name }
+            }
+            return try .json(profileInfo(activeProfile))
+        case .profilesSwitchPosition:
+            let position = try position(invocation)
+            guard profiles.profiles.indices.contains(position) else { throw CommandError.unavailable("There is no profile \(position + 1).") }
+            switchProfile(position: position)
+        case .profilesNext, .profilesPrevious:
+            let step = invocation.id == .profilesNext ? 1 : -1
+            guard switchProfile(step: step) else {
+                throw CommandError.unavailable(step > 0 ? "This is the last profile." : "This is the first profile.")
+            }
+        default:
+            throw CommandError.unavailable("\(invocation.id) isn't available here.")
+        }
+        return CommandResult()
+    }
+
     func runProfileEdit(_ invocation: CommandInvocation) throws -> CommandResult {
         let key = invocation.string("profile")
         let profile: Profile
