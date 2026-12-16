@@ -143,6 +143,10 @@ background too.
 | `favorites.open` | `id` | Opens a favorite |
 | `sidebar.toggle` | | Shows or hides the sidebar |
 | `sidebar.switchSide` | | Moves the sidebar left or right |
+| `split.open` | `id?` | Shows the current tab beside another (the last used by default) |
+| `split.close` | | Back to one tab |
+| `split.swap` | | Swaps the two sides |
+| `split.focusOther` | | Moves focus to the other side |
 | `profiles.list` | | Profiles as JSON (agents) |
 | `profiles.switch` | `profile` | Switches profile by id or name |
 | `profiles.new` | `name?` | Creates a profile and switches to it |

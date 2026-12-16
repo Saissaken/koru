@@ -71,6 +71,10 @@ public final class BrowserWindowController: NSWindowController, NSWindowDelegate
     @objc public func selectTabByPosition(_ sender: NSMenuItem) { model.select(position: sender.tag) }
 
     @objc public func toggleFavorite(_ sender: Any?) { run(.favoritesToggle) }
+    @objc public func openSplitView(_ sender: Any?) { run(.splitOpen) }
+    @objc public func closeSplitView(_ sender: Any?) { run(.splitClose) }
+    @objc public func swapSplitView(_ sender: Any?) { run(.splitSwap) }
+    @objc public func focusOtherSplitSide(_ sender: Any?) { run(.splitFocusOther) }
     @objc public func newProfile(_ sender: Any?) { run(.profilesNew) }
     @objc public func switchProfileByPosition(_ sender: NSMenuItem) { model.switchProfile(position: sender.tag) }
     @objc public func exportProfile(_ sender: Any?) { run(.profilesExport) }

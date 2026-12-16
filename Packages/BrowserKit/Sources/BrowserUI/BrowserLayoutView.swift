@@ -9,18 +9,22 @@ import WebEngine
 final class BrowserLayoutView: NSView {
     static let sidebarWidth: CGFloat = 240
     static let cardInset: CGFloat = 8
-    static let cornerRadius: CGFloat = 10
 
     var onChromeChange: (() -> Void)?
 
     private let model: BrowserModel
     private let background = NSVisualEffectView()
     private let sidebar: NSHostingView<SidebarView>
-    private let card = NSView()
+    /// The page, or two pages in a split view.
+    private let card = PageArea()
     private let emptyState = NSHostingView(rootView: EmptyPageView())
     private let commandBar: NSHostingView<CommandBarOverlay>
+    /// The web view shown in each card, left to right.
+    private var hostedWebViews: [NSView?] = [nil, nil]
+    /// The tab shown in each card, so a click on a card can select it.
+    private var shownTabs: [Tab.ID?] = [nil, nil]
+    private var clickMonitor: Any?
     private let whatsNew: NSHostingView<WhatsNewCard>
-    private weak var hostedWebView: NSView?
     private var layoutConstraints: [NSLayoutConstraint] = []
 
     init(model: BrowserModel) {
@@ -34,10 +38,7 @@ final class BrowserLayoutView: NSView {
         background.blendingMode = .behindWindow
         background.state = .followsWindowActiveState
 
-        card.wantsLayer = true
-        card.layer?.masksToBounds = true
-        card.layer?.cornerCurve = .continuous
-        card.layer?.borderColor = NSColor.separatorColor.cgColor
+        card.onResize = { [weak model] fraction in model?.resizeSplit(to: fraction) }
 
         sidebar.sizingOptions = []
         commandBar.sizingOptions = []
@@ -45,7 +46,7 @@ final class BrowserLayoutView: NSView {
             view.translatesAutoresizingMaskIntoConstraints = false
             addSubview(view)
         }
-        embed(emptyState, in: card)
+        embed(emptyState, in: card.cards[0])
 
         NSLayoutConstraint.activate([
             background.leadingAnchor.constraint(equalTo: leadingAnchor),
@@ -73,7 +74,7 @@ final class BrowserLayoutView: NSView {
     private func track() {
         withObservationTracking {
             applyLayout(settings: model.settings)
-            showSelectedPage(model.tabs.selectedID)
+            showPages(model.tabs)
             showCommandBar(model.commandBar != nil)
             whatsNew.isHidden = model.whatsNew.isEmpty
         } onChange: {
@@ -116,28 +117,56 @@ final class BrowserLayoutView: NSView {
                 layoutSubtreeIfNeeded()
             }
         }
-        card.layer?.cornerRadius = visible ? Self.cornerRadius : 0
-        card.layer?.borderWidth = visible ? 0.5 : 0
+        card.roundsSingleCard = visible
         onChromeChange?()
     }
 
-    private func showSelectedPage(_ id: Tab.ID?) {
-        let webView = id.map { model.page(for: $0).webView }
-        guard webView !== hostedWebView else { return }
-        hostedWebView?.removeFromSuperview()
-        if let webView {
-            embed(webView, in: card)
-            if model.commandBar == nil { window?.makeFirstResponder(webView) }
+    /// Shows the selected tab, and the tab beside it when the selected tab is in a split.
+    private func showPages(_ tabs: TabList) {
+        let split = tabs.visibleSplit
+        let ids: [Tab.ID?] = split.map { [$0.leading, $0.trailing] } ?? [tabs.selectedID, nil]
+        let webViews = ids.map { id in id.map { model.page(for: $0).webView as NSView } }
+        for (index, webView) in webViews.enumerated() where webView !== hostedWebViews[index] {
+            if let old = hostedWebViews[index], old.superview === card.cards[index] { old.removeFromSuperview() }
+            if let webView { embed(webView, in: card.cards[index]) }
+            hostedWebViews[index] = webView
         }
-        hostedWebView = webView
-        emptyState.isHidden = webView != nil
+        let selectionChanged = shownTabs[card.focusedCard] != tabs.selectedID
+        shownTabs = ids
+        card.splitFraction = split?.fraction
+        card.focusedCard = ids.firstIndex(of: tabs.selectedID) ?? 0
+        emptyState.isHidden = webViews[0] != nil
+        if selectionChanged, model.commandBar == nil, let webView = hostedWebViews[card.focusedCard] {
+            window?.makeFirstResponder(webView)
+        }
+    }
+
+    private var focusedWebView: NSView? { hostedWebViews[card.focusedCard] }
+
+    /// A click on the other side of a split selects its tab. The click still reaches the page.
+    override func viewWillMove(toWindow newWindow: NSWindow?) {
+        super.viewWillMove(toWindow: newWindow)
+        if let clickMonitor { NSEvent.removeMonitor(clickMonitor) }
+        clickMonitor = nil
+        guard newWindow != nil else { return }
+        clickMonitor = NSEvent.addLocalMonitorForEvents(matching: .leftMouseDown) { [weak self] event in
+            MainActor.assumeIsolated { self?.selectCard(under: event) }
+            return event
+        }
+    }
+
+    private func selectCard(under event: NSEvent) {
+        guard event.window === window, card.isSplit, model.commandBar == nil,
+              let index = card.card(at: event.locationInWindow), index != card.focusedCard,
+              let id = shownTabs[index] else { return }
+        model.select(id)
     }
 
     /// Hidden when closed so it never takes clicks meant for the page.
     private func showCommandBar(_ open: Bool) {
         guard commandBar.isHidden == open else { return }
         commandBar.isHidden = !open
-        if !open, let webView = hostedWebView { window?.makeFirstResponder(webView) }
+        if !open, let webView = focusedWebView { window?.makeFirstResponder(webView) }
     }
 
     private func embed(_ view: NSView, in container: NSView) {
@@ -151,12 +180,6 @@ final class BrowserLayoutView: NSView {
         ])
     }
 
-    override func viewDidChangeEffectiveAppearance() {
-        super.viewDidChangeEffectiveAppearance()
-        effectiveAppearance.performAsCurrentDrawingAppearance {
-            card.layer?.borderColor = NSColor.separatorColor.cgColor
-        }
-    }
 }
 
 private struct EmptyPageView: View {
