@@ -36,12 +36,14 @@ jobs:
       BROWSERS: ${{ inputs.browsers || 'koru,safari,chrome,zen,dia' }}
     steps:
       - uses: actions/checkout@v4
-      - name: Install the latest Koru build
+      # The latest stable build: nightlies compile file by file (faster to ship, less optimized),
+      # stable builds whole-module, so the comparison measures what people get on stable.
+      - name: Install the latest stable Koru build
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=30" \
-            --jq '[.[] | select(.draft | not) | select(any(.assets[]; .name == "Koru.zip"))][0].tag_name')
+            --jq '[.[] | select((.draft | not) and (.prerelease | not)) | select(any(.assets[]; .name == "Koru.zip"))][0].tag_name')
           echo "Koru from release $TAG"
           gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern Koru.zip --dir "$RUNNER_TEMP"
           ditto -x -k "$RUNNER_TEMP/Koru.zip" /Applications
