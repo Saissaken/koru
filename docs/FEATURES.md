@@ -219,12 +219,7 @@ changes never edit the same lines. Edit a section here only to change that featu
 
 - Links with `download`, attachments and files a page can't show are saved to the Downloads
   folder. A name that's taken gets a number, like Finder: `report 2.pdf`. Names can't escape the
-  folder or start with a dot, lose direction marks and invisible characters, and can't hide their
-  extension behind a row of spaces. A file that runs something dressed as a document loses the
-  disguise: `invoice.pdf.command` is saved as `invoice_pdf.command`.
-- A page may start one download by itself. For more, Koru asks "Allow … to download several
-  files?" once; a tab that isn't on screen gets no more. The count stays while the tab stays on
-  the same site, so reloading doesn't reset it. Downloads you start yourself never count.
+  folder or start with a dot.
 - A small panel in the page's top corner shows the last downloads with progress. It opens when a
   download starts and hides a few seconds after the last one ends. ⌥⌘L or ⌘T "Downloads"
   (`downloads.show`) shows it again.
@@ -284,8 +279,7 @@ changes never edit the same lines. Edit a section here only to change that featu
   drag, and the trackpad taps lightly at each new place and when you drop.
 - The same from agents and the command line: `tabs.move`, `favorites.move`, `profiles.move`.
 - ⌃1…⌃9 follow the profiles' order.
-- Site icons are cached on disk. Only PNG, ICO, GIF, JPEG, WebP and SVG icons up to 512 KB are
-  decoded; anything else a site sends as its icon is dropped unread.
+- Site icons are cached on disk.
 
 ## Profiles
 
@@ -500,13 +494,7 @@ changes never edit the same lines. Edit a section here only to change that featu
   address for editing. ⌘T "Site Information" (`site.info`) does the same.
 - The lock tells the connection apart: secure (HTTPS), partly secure (HTTPS page with HTTP
   parts), **Not Secure** (plain HTTP, in orange) and **Not Private** (a certificate WebKit
-  refused, in red). Pages on this Mac or the local network show no warning. A page that another
-  page wrote (`about:blank`, `data:`, `blob:`) says so, instead of "doesn't come from the internet".
-- The address shows the site the way no other site can copy: hosts in other scripts as punycode
-  (`xn--pple-43d.com`), a port other than the usual one (`bank.com:8443`), only "data:" for a
-  data address, and the end of a long host, which is the part a site can't choose. A popup shows
-  no address until its page arrives, so the page that opened it can't write into it under
-  another site's name.
+  refused, in red). Pages on this Mac or the local network show no warning.
 - The popover shows who the certificate was issued to and by, and until when; "Show
   Certificate" opens the system certificate viewer (`site.certificate`).
 - It counts the site's cookies in this profile and clears its cookies and data after asking
@@ -528,11 +516,6 @@ changes never edit the same lines. Edit a section here only to change that featu
   and **Reset Permissions for This Site** (`permissions.reset`) do the same.
 - A page that isn't on screen, like an agent's background tab, is never asked: it's refused
   unless you allowed the site. Agents can list permissions but not change them.
-- Only HTTPS pages (and plain HTTP on this Mac) can ask or use a choice, so a plain HTTP copy of a
-  site, which anyone on the network can rewrite, never gets what its HTTPS site was allowed.
-- JavaScript dialogs (`alert`, `confirm`) show only for the tab on screen; others are answered
-  at once. From a page's second dialog on, the sheet has "Don't show more dialogs from this
-  page", which lasts while the tab stays on that site.
 - Blocking the camera or microphone stops it at once on that site's open tabs.
 - Screen sharing (`getDisplayMedia`) shows macOS's own picker, where you choose a screen or a
   window, or cancel. It isn't remembered, like in Safari. Tabs nobody sees (agents) can't share.
