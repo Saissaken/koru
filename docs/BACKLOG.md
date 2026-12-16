@@ -21,6 +21,9 @@ adds, because everything must work from the command bar and for agents
 
 ## Later
 
+- Liquid Glass in the main window sidebar: glass address pill, favorites and profile buttons
+  (`GlassEffectContainer`), tab drag feedback with haptics.
+
 - Chrome extensions (`WKWebExtensionController`).
 - Apple Passwords and passkeys. Needs an Apple Developer account and Apple's browser
   entitlement; blocked until then.
@@ -34,6 +37,7 @@ adds, because everything must work from the command bar and for agents
 
 ## Done
 
+- Liquid Glass: built with the macOS 26 SDK, glass command bar and cards, Settings back and forward.
 - Every action is a command, in ⌘T ([COMMANDS.md](COMMANDS.md)).
 - MCP server, `koru` command line, Connect Claude / Claude Code / Codex, background agent
   tabs with Follow and Stop, `page.read`.

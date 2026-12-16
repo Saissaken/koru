@@ -6,6 +6,7 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+- Improved: Koru now uses Liquid Glass on macOS 26 and later. Settings get back and forward buttons (⌘[ and ⌘]) like System Settings.
 - New: Ad blocker, on by default. If a site breaks, ⌘T "Block or Allow Ads on This Site".
 - Improved: Settings look like System Settings, with a sidebar and search, and fit on any screen.
 - Fixed: Koru 0.1.0 could fail to open on some Macs.

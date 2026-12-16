@@ -43,11 +43,9 @@ struct WhatsNewCard: View {
                 .font(.system(size: 12))
             }
         }
-        .padding(12)
+        .padding(14)
         .frame(width: 320, alignment: .leading)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(.primary.opacity(0.08)))
-        .shadow(color: .black.opacity(0.18), radius: 16, y: 6)
+        .floatingGlass(in: RoundedRectangle(cornerRadius: CornerRadius.card, style: .continuous))
         .onHover { hovering = $0 }
         .task(id: items) {
             // Out of the way after 20 seconds, unless you're reading it.

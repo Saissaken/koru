@@ -17,6 +17,14 @@ Every feature is also a set of [commands](COMMANDS.md).
   its size.
 - Panes: General (search engine), Appearance, Profiles, Performance, Features, Agents, Updates.
 - ⌘, opens it; `settings.open pane=agents` (or ⌘T **Settings**) jumps to a pane.
+- Back and forward in the toolbar (⌘[ and ⌘]) move through the panes you visited.
+
+## Look
+
+- Built with the macOS 26 SDK, so on macOS 26 and later every system control, the Settings
+  sidebar and toolbar use Liquid Glass. The command bar and the What's New card are glass panels
+  (`glassEffect`); on macOS 15 they fall back to a translucent material. The smoke test fails if
+  the app is built with an older SDK.
 
 ## Command bar
 
