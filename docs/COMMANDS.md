@@ -177,6 +177,7 @@ koru shortcuts.reset                                                 # every com
 | `tabs.copyLink` | | Copies the current address (⇧⌘C), with a "Link Copied" confirmation |
 | `tabs.editAddress` | | Opens the command bar on the current address (⌘L) |
 | `tabs.selectPosition` | `position` | Switches to tab 1–9; 9 is the last (⌘1–⌘9) |
+| `tabs.move` | `id`, `index` | Moves a tab to a position in `tabs.list`; in the sidebar, drag it |
 | `page.reload` | | Reloads the page |
 | `page.back` | | Back |
 | `page.forward` | | Forward |
@@ -186,6 +187,7 @@ koru shortcuts.reset                                                 # every com
 | `favorites.toggle` | | Adds or removes the current site |
 | `favorites.list` | | Favorites as JSON (agents) |
 | `favorites.open` | `id` | Opens a favorite |
+| `favorites.move` | `id`, `index` | Moves a favorite to a position; in the sidebar, drag it |
 | `history.search` | `query?`, `limit?` | Visited pages as JSON, best matches first (agents) |
 | `history.clear` | | Forgets every visited page of the profile (you only) |
 | `sidebar.toggle` | | Shows or hides the sidebar |
@@ -200,6 +202,7 @@ koru shortcuts.reset                                                 # every com
 | `profiles.export` | | Saves a backup of the active profile |
 | `profiles.import` | | Adds a profile from a backup |
 | `profiles.switchPosition` | `position` | Switches to profile 1–9 (⌃1–⌃9) |
+| `profiles.move` | `profile`, `index` | Moves a profile to a position; ⌃1…⌃9 follow; in the sidebar, drag it |
 | `sites.setProfile` | `profile`, `site?` | A site (and its subdomains) always opens in a profile; default the current site |
 | `sites.clearProfile` | `site?` | Removes a site's profile rule; default the current site |
 | `sites.list` | | Site → profile rules as JSON (agents) |

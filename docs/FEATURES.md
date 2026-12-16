@@ -112,6 +112,16 @@ Every feature is also a set of [commands](COMMANDS.md).
 
 - A grid of up to 12 sites above the tabs, per profile. ⌘D adds or removes the current site.
 - Clicking a favorite switches to its open tab if there is one, otherwise opens it.
+- A favorite owns its tab, like a pinned tab: the tab lives in the tile and not in the tab list,
+  so it never shows twice. Adding a favorite from a tab moves that tab into the tile; an open tab
+  on the same site is taken over on the first click. Removing the favorite puts the tab back in the list.
+
+## Reordering
+
+- Drag tabs, favorites and profiles in the sidebar to reorder them. The others make room as you
+  drag, and the trackpad taps lightly at each new place and when you drop.
+- The same from agents and the command line: `tabs.move`, `favorites.move`, `profiles.move`.
+- ⌃1…⌃9 follow the profiles' order.
 - Site icons are cached on disk.
 
 ## Profiles

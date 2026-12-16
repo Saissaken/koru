@@ -7,6 +7,13 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 31
+
+- New: Drag tabs, favorites and profiles in the sidebar to reorder them, with a light tap on the trackpad.
+- Fixed: Clicking a favorite no longer shows its tab twice; the tab lives in the favorite.
+
+## 30
+
 ## 29
 
 - Improved: The sidebar uses Liquid Glass too: address, favorites, profiles and What's New.

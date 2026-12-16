@@ -86,6 +86,7 @@ enum SmokeTest {
         try await checkSplit(model: model)
         try await checkFavoritesAndSleep(model: model)
         try await checkProfiles(model: model)
+        try await checkReorder(model: model)
         try await checkSiteRules(model: model)
     }
 
@@ -609,6 +610,62 @@ enum SmokeTest {
         model.select(example.id)
         model.toggleFavoriteForSelectedTab()
         try expect(!model.favorites.contains { $0.matches(example.url) }, "⌘D removes a favorite")
+    }
+
+    private static func checkReorder(model: BrowserModel) async throws {
+        let startProfile = model.activeProfile.id
+        model.switchProfile(position: 0)
+        guard model.tabs.tabs.count >= 2, let example = model.tabs.tabs.first(where: { $0.displayTitle == "Example Domain" }) else {
+            return try expect(false, "two tabs are open to reorder")
+        }
+        func run(_ id: CommandID, _ arguments: [String: CommandValue]) async throws -> String {
+            try await model.run(CommandInvocation(id, arguments)).text
+        }
+
+        // Start with every tab in the list: earlier checks can leave a favorite holding one.
+        for favorite in model.favorites { model.removeFavorite(favorite.id) }
+
+        // Tabs
+        let order = model.tabs.tabs.map(\.id)
+        let last = order.count - 1
+        let moved = try await run(.tabsMove, ["id": .string(order[0].uuidString), "index": .integer(last)])
+        try expect(model.tabs.tabs.last?.id == order[0] && moved.contains(order[0].uuidString), "tabs.move moves a tab")
+        do {
+            _ = try await run(.tabsMove, ["id": .string(order[0].uuidString), "index": .integer(99)])
+            try expect(false, "tabs.move refuses a position past the end")
+        } catch is CommandError {
+            try expect(true, "tabs.move refuses a position past the end")
+        }
+        model.moveListedTab(order[0], to: 0)
+        try expect(model.tabs.tabs.first?.id == order[0], "dragging a tab to the top moves it there")
+
+        // Favorites hold their own tab, so it shows once.
+        let count = model.tabs.tabs.count
+        model.addFavorite(example.id)
+        try expect(model.favorite(owning: example.id) != nil && !model.listedTabs.contains { $0.id == example.id },
+                   "a favorite holds its tab, outside the tab list")
+        guard let other = model.tabs.tabs.first(where: { $0.id != example.id }) else { return try expect(false, "a second tab") }
+        model.select(other.id)
+        model.openFavorite(model.favorites[0])
+        model.openFavorite(model.favorites[0])
+        try expect(model.tabs.selectedID == example.id && model.tabs.tabs.count == count, "clicking a favorite twice goes to its one tab")
+        model.addFavorite(other.id)
+        try expect(model.favorites.count == 2 && model.listedTabs.count == count - 2, "both tabs live in favorites")
+        let second = model.favorites[1].id
+        _ = try await run(.favoritesMove, ["id": .string(second.uuidString), "index": .integer(0)])
+        try expect(model.favorites.first?.id == second, "favorites.move reorders favorites")
+        for favorite in model.favorites { model.removeFavorite(favorite.id) }
+        try expect(model.listedTabs.count == count, "removing favorites puts their tabs back in the list")
+
+        // Profiles
+        guard model.profiles.profiles.count >= 2 else { return try expect(false, "two profiles to reorder") }
+        let profiles = model.profiles.profiles.map(\.id)
+        _ = try await run(.profilesMove, ["profile": .string(profiles[1].uuidString), "index": .integer(0)])
+        try expect(model.profiles.profiles.first?.id == profiles[1], "profiles.move reorders profiles")
+        model.switchProfile(position: 0)
+        try expect(model.activeProfile.id == profiles[1], "⌃1 follows the new order")
+        model.moveProfile(profiles[1], to: 1)
+        model.switchProfile(to: startProfile)
     }
 
     private static func checkProfiles(model: BrowserModel) async throws {
