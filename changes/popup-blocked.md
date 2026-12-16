@@ -1,0 +1,2 @@
+- New: When Koru blocks a pop-up, an icon by the address lets you open it or always allow pop-ups on that site.
+- Improved: Choosing a file to upload shows only the kinds of files the site accepts.

@@ -106,6 +106,11 @@ public final class PageController: NSObject {
     /// The page's frames that agents' tools can reach, numbered from 1 as they appear (0 is the page itself).
     var agentFrames: [AgentFrame] = []
     var nextAgentFrame = 1
+    /// The page tried to open a pop-up and got none (no click just before, or the site is set to
+    /// Block). See PageController+PopUps.swift.
+    public var onPopUpBlocked: ((URL) -> Void)?
+    /// When this page last got a new window, so a `noopener` window isn't taken for a blocked one.
+    var lastOpenedWindow: Date?
     /// The pointer moved onto a link (its address) or off every link (nil). See PageController+Signals.swift.
     public var onLinkHover: ((URL?) -> Void)?
     /// Whether the page makes sound, and the frame that played last, so Play can resume it there.
@@ -979,6 +984,7 @@ extension PageController: WKUIDelegate {
             configuration.preferences = preferences
         }
         let page = PageController(configuration: configuration)
+        lastOpenedWindow = Date()
         onOpenNewPage(page, false)
         return page.webView
     }
@@ -1034,6 +1040,9 @@ extension PageController: WKUIDelegate {
         panel.allowsMultipleSelection = parameters.allowsMultipleSelection
         panel.canChooseDirectories = parameters.allowsDirectories
         panel.canChooseFiles = true
+        if !parameters.allowsDirectories, let types = Self.acceptedTypes(of: parameters) {
+            panel.allowedContentTypes = types
+        }
         let response: NSApplication.ModalResponse
         if let window = webView.window {
             response = await panel.beginSheetModal(for: window)

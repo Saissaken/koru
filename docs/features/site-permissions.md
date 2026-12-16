@@ -25,6 +25,14 @@
 - **Pop-ups** (`permissions.set popups`): by default a page opens a window only right after a
   click. Allow lets a site open them later too, like a sign-in window after a slow load. Block
   opens none, even after a click; links you click that open a new tab still work.
+- **Pop-up blocked.** When a page tries to open a pop-up and Koru keeps it closed, a small window
+  icon shows by the address. Click it to open the pop-up in a new tab, or to always allow pop-ups
+  on that site; ⌘T **Open Blocked Pop-up** (`permissions.openBlockedPopUp`) opens the newest. The
+  list keeps the last 5 web addresses per tab and clears when the tab goes to another site. A
+  pop-up opened this way has no `window.opener`: for a sign-in window, allow the site's pop-ups and
+  try again.
+- **File uploads** show only the files the page's file input accepts (`accept="image/*,.pdf"`),
+  like Safari. If Koru can't read one of the types, every file shows.
 - **Autoplay** (`permissions.set autoplay`): by default video can start by itself only muted;
   sound waits for a click. Allow lets a site play sound by itself, Block stops any video until you
   click. Pop-up and autoplay choices count from the site's next load.
