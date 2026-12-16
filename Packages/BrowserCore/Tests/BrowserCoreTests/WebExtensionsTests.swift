@@ -22,6 +22,17 @@ private func temporaryFolder() -> URL {
 }
 
 @Suite struct ExtensionManifestTests {
+    @Test func readsWhatItMayAskForLater() throws {
+        let json = #"""
+        {"name": "A", "version": "1", "manifest_version": 2,
+         "optional_permissions": ["tabs", "<all_urls>"], "optional_host_permissions": ["https://a.com/*"]}
+        """#
+        let manifest = try ExtensionManifest(json: Data(json.utf8))
+        #expect(manifest.optionalPermissions == ["tabs"])
+        #expect(manifest.optionalHosts == ["https://a.com/*", "<all_urls>"])
+        #expect(manifest.hosts.isEmpty)
+    }
+
     @Test func readsVersionThreeWithHostsAndPages() throws {
         let json = #"""
         {"name": "Reader", "version": "1.2.3", "manifest_version": 3, "description": "Reads.",
@@ -38,6 +49,7 @@ private func temporaryFolder() -> URL {
         #expect(manifest.popup == "popup.html")
         #expect(manifest.optionsPage == "options.html")
         #expect(!manifest.readsEverySite)
+        #expect(manifest.optionalPermissions.isEmpty)
     }
 
     @Test func versionTwoKeepsSitesAmongPermissions() throws {
@@ -152,6 +164,23 @@ private func temporaryFolder() -> URL {
         list.add(InstalledExtension(id: "a", manifest: try manifest("A"), source: .webStore("a"), installedAt: Date(timeIntervalSince1970: 0)))
         let data = try JSONEncoder().encode(list)
         #expect(try JSONDecoder().decode(InstalledExtensions.self, from: data) == list)
+    }
+
+    @Test func aPackageFromElsewhereCantTakeAnInstalledID() throws {
+        var list = InstalledExtensions()
+        list.add(InstalledExtension(id: "a", manifest: try manifest("A"), source: .webStore("a")))
+        #expect(list.conflict(id: "a", source: .webStore("a")) == nil)
+        #expect(list.conflict(id: "a", source: .file("/Downloads/a.zip"))?.id == "a")
+        #expect(list.conflict(id: "b", source: .file("/Downloads/a.zip")) == nil)
+    }
+}
+
+@Suite struct ExtensionNavigationTests {
+    @Test func onlyTheWebBlankAndExtensionPages() {
+        let allowed = ["https://example.com/", "http://a.b/c", "about:blank", "webkit-extension://abc/options.html"]
+        let refused = ["file:///etc/passwd", "data:text/html,hi", "javascript:alert(1)", "about:config", "https:///x", "ftp://a.b/"]
+        for text in allowed { #expect(ExtensionNavigation.allows(URL(string: text)!), "\(text)") }
+        for text in refused { #expect(!ExtensionNavigation.allows(URL(string: text)!), "\(text)") }
     }
 }
 

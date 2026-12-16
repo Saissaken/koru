@@ -14,6 +14,10 @@ public struct ExtensionManifest: Sendable, Equatable {
     public var permissions: [String]
     /// Sites it may read and change, like "https://*.example.com/*" or "<all_urls>". Includes content script matches.
     public var hosts: [String]
+    /// API permissions it may ask for later (`optional_permissions`). It gets each only when you allow it.
+    public var optionalPermissions: [String]
+    /// Sites it may ask for later (`optional_host_permissions`, and sites in version 2's `optional_permissions`).
+    public var optionalHosts: [String]
     /// The base64 public key some manifests carry. It fixes the extension's id.
     public var key: String?
     /// The page shown from the toolbar button, if any.
@@ -62,6 +66,9 @@ public struct ExtensionManifest: Sendable, Equatable {
         var unique: [String] = []
         for host in hosts where !unique.contains(host) { unique.append(host) }
         self.hosts = unique
+        let optional = json["optional_permissions"] as? [String] ?? []
+        optionalPermissions = optional.filter { !Self.isHostPattern($0) }
+        optionalHosts = (json["optional_host_permissions"] as? [String] ?? []) + optional.filter(Self.isHostPattern)
 
         let action = (json["action"] ?? json["browser_action"] ?? json["page_action"]) as? [String: Any]
         popup = (action?["default_popup"] as? String).flatMap { $0.isEmpty ? nil : $0 }
@@ -268,6 +275,14 @@ public struct InstalledExtensions: Hashable, Codable, Sendable {
         return starting.count == 1 ? starting[0] : nil
     }
 
+    /// The installed extension that a package from `source` with this id must not replace: one from
+    /// somewhere else. A folder or zip can carry a copied manifest `key` and so a Web Store extension's id;
+    /// letting it replace that one would hand it the extension's stored data.
+    public func conflict(id: String, source: ExtensionSource) -> InstalledExtension? {
+        guard let existing = extensions.first(where: { $0.id == id }), existing.source != source else { return nil }
+        return existing
+    }
+
     /// Adds an extension, or replaces the one with the same id (an update). An update keeps whether it was on.
     public mutating func add(_ installed: InstalledExtension) {
         if let index = extensions.firstIndex(where: { $0.id == installed.id }) {
@@ -288,6 +303,21 @@ public struct InstalledExtensions: Hashable, Codable, Sendable {
     public mutating func setEnabled(_ id: String, _ on: Bool) {
         guard let index = extensions.firstIndex(where: { $0.id == id }) else { return }
         extensions[index].isEnabled = on
+    }
+}
+
+/// Where an extension may send a tab: the web, a blank page, and its own pages. Not `file:`,
+/// `data:` or `javascript:` addresses, which could read local files or run in another page's place.
+public enum ExtensionNavigation {
+    public static let extensionScheme = "webkit-extension"
+
+    public static func allows(_ url: URL) -> Bool {
+        switch url.scheme?.lowercased() {
+        case "http", "https": url.host?.isEmpty == false
+        case "about": url.absoluteString.lowercased() == "about:blank"
+        case extensionScheme: true
+        default: false
+        }
     }
 }
 

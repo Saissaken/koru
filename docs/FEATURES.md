@@ -166,9 +166,15 @@ Every feature is also a set of [commands](COMMANDS.md).
   .crx. In ⌘T, **Install Extension…** on a Web Store page installs that extension; elsewhere it
   opens a file picker. Settings › Extensions has a field for a Web Store link, **Install from
   File…** and **Open Chrome Web Store**.
-- Before an extension is added, Koru asks, saying which sites it can read and change and what
-  else it uses. What it asked for is granted then; later requests get only what its manifest
-  declared.
+- Before an extension is added, Koru asks, saying which sites it can read and change, what
+  else it uses and what it may ask for later. What it asked for is granted then. Optional
+  permissions and sites wait: when the extension asks, Koru asks you on the window, and only
+  what its manifest declared can be allowed. Nobody is asked in a profile that isn't on screen
+  (like the agents' one), so it's refused there.
+- An extension installed from one place can't be replaced by a package from another with the
+  same id (a zip with a copied `key`): remove it first.
+- Extensions may open or load only web pages, `about:blank` and their own pages, not `file:`
+  or `data:` addresses.
 - Packages are checked like Chrome does: a .crx must be signed by its developer's key, and one
   from the Web Store also by the store's key, and its id must be the one asked for. Zips are
   read by Koru itself and refused if a name could escape the folder, or holds a link.

@@ -233,8 +233,13 @@ public final class ExtensionsFeature: BrowserFeature {
         // The same folder or file installed again updates it rather than adding a copy.
         let previous = state.installed.extensions.first { $0.source == source && packageID == nil && manifest.key == nil }
         let extensionID = previous?.id ?? InstalledExtension.id(for: manifest, source: source, packageID: packageID)
+        if let existing = state.installed.conflict(id: extensionID, source: source) {
+            throw CommandError.unavailable(
+                "“\(existing.name)” is already installed from somewhere else with the same id. Remove it first to install this one."
+            )
+        }
         let installed = InstalledExtension(id: extensionID, manifest: manifest, source: source)
-        guard confirm(installed, isUpdate: state.installed.find(extensionID) != nil) else {
+        guard confirm(installed, manifest: manifest, isUpdate: state.installed.find(extensionID) != nil) else {
             throw CommandError.unavailable("Nothing was installed.")
         }
 
@@ -264,7 +269,7 @@ public final class ExtensionsFeature: BrowserFeature {
     }
 
     /// Asks before an extension runs, with what it can reach, as Chrome does.
-    private func confirm(_ installed: InstalledExtension, isUpdate: Bool) -> Bool {
+    private func confirm(_ installed: InstalledExtension, manifest: ExtensionManifest, isUpdate: Bool) -> Bool {
         #if DEBUG
         // The extension check in CI installs without anyone to click.
         if UserDefaults.standard.bool(forKey: "ExtensionCheck") { return true }
@@ -273,6 +278,10 @@ public final class ExtensionsFeature: BrowserFeature {
         alert.messageText = isUpdate ? String(localized: "Update “\(installed.name)”?") : String(localized: "Add “\(installed.name)”?")
         var details = [installed.accessSummary]
         if !installed.permissions.isEmpty { details.append(String(localized: "It also uses: \(installed.permissions.joined(separator: ", ")).")) }
+        let later = manifest.optionalPermissions + manifest.optionalHosts
+        if !later.isEmpty {
+            details.append(String(localized: "It may ask you later for: \(later.joined(separator: ", ")). Koru asks you each time."))
+        }
         details.append(String(localized: "It runs in every profile, with each profile's own data."))
         alert.informativeText = details.joined(separator: "\n\n")
         alert.addButton(withTitle: isUpdate ? String(localized: "Update") : String(localized: "Add Extension"))

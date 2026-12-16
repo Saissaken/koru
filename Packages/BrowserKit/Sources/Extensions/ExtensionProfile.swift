@@ -55,9 +55,12 @@ final class ExtensionProfile: NSObject {
             // The same id every launch, so what it stored is found again.
             context.uniqueIdentifier = installed.id
             if let base = URL(string: "webkit-extension://\(installed.id)/") { context.baseURL = base }
-            // You approved what it asks for when you installed it.
-            for permission in webExtension.requestedPermissions { context.setPermissionStatus(.grantedExplicitly, for: permission) }
-            for pattern in webExtension.allRequestedMatchPatterns { context.setPermissionStatus(.grantedExplicitly, for: pattern) }
+            // You approved what it asks for when you installed it. What it may ask for later
+            // (optional permissions) waits for you to allow it when it asks.
+            let permissions = webExtension.requestedPermissions.subtracting(webExtension.optionalPermissions)
+            let patterns = webExtension.allRequestedMatchPatterns.subtracting(webExtension.optionalPermissionMatchPatterns)
+            for permission in permissions { context.setPermissionStatus(.grantedExplicitly, for: permission) }
+            for pattern in patterns { context.setPermissionStatus(.grantedExplicitly, for: pattern) }
             #if DEBUG
             context.isInspectable = true
             #endif
@@ -181,7 +184,8 @@ extension ExtensionProfile: WKWebExtensionControllerDelegate {
 
     func webExtensionController(_ controller: WKWebExtensionController, openNewTabUsing configuration: WKWebExtension.TabConfiguration,
                                 for extensionContext: WKWebExtensionContext, completionHandler: @escaping ((any WKWebExtensionTab)?, (any Error)?) -> Void) {
-        guard let url = configuration.url ?? URL(string: "about:blank"), let tab = openTab(url, selected: configuration.shouldBeActive) else {
+        guard let url = configuration.url ?? URL(string: "about:blank"), ExtensionNavigation.allows(url),
+              let tab = openTab(url, selected: configuration.shouldBeActive) else {
             completionHandler(nil, ExtensionsError.noTab)
             return
         }
@@ -195,26 +199,45 @@ extension ExtensionProfile: WKWebExtensionControllerDelegate {
         completionHandler(nil)
     }
 
-    /// More than it asked for at install: only what it already declared, since you approved those.
+    /// More than it got at install: you're asked, and only what it declared can be allowed.
     func webExtensionController(_ controller: WKWebExtensionController, promptForPermissions permissions: Set<WKWebExtension.Permission>,
                                 in tab: (any WKWebExtensionTab)?, for extensionContext: WKWebExtensionContext,
                                 completionHandler: @escaping (Set<WKWebExtension.Permission>, Date?) -> Void) {
         let declared = extensionContext.webExtension.requestedPermissions.union(extensionContext.webExtension.optionalPermissions)
-        completionHandler(permissions.intersection(declared), nil)
+        let asked = permissions.intersection(declared)
+        ask(extensionContext, for: asked.map(\.rawValue)) { completionHandler($0 ? asked : [], nil) }
     }
 
     func webExtensionController(_ controller: WKWebExtensionController, promptForPermissionToAccess urls: Set<URL>,
                                 in tab: (any WKWebExtensionTab)?, for extensionContext: WKWebExtensionContext,
                                 completionHandler: @escaping (Set<URL>, Date?) -> Void) {
         let declared = extensionContext.webExtension.allRequestedMatchPatterns.union(extensionContext.webExtension.optionalPermissionMatchPatterns)
-        completionHandler(urls.filter { url in declared.contains { $0.matches(url) } }, nil)
+        let asked = urls.filter { url in declared.contains { $0.matches(url) } }
+        ask(extensionContext, for: asked.map { $0.host ?? $0.absoluteString }) { completionHandler($0 ? asked : [], nil) }
     }
 
     func webExtensionController(_ controller: WKWebExtensionController, promptForPermissionMatchPatterns matchPatterns: Set<WKWebExtension.MatchPattern>,
                                 in tab: (any WKWebExtensionTab)?, for extensionContext: WKWebExtensionContext,
                                 completionHandler: @escaping (Set<WKWebExtension.MatchPattern>, Date?) -> Void) {
         let declared = extensionContext.webExtension.allRequestedMatchPatterns.union(extensionContext.webExtension.optionalPermissionMatchPatterns)
-        completionHandler(matchPatterns.intersection(declared), nil)
+        let asked = matchPatterns.intersection(declared)
+        ask(extensionContext, for: asked.map(\.string)) { completionHandler($0 ? asked : [], nil) }
+    }
+
+    /// Asks you, on the window on screen, whether an extension may have more. Refused when nobody
+    /// can answer: no window, a profile not on screen (like the agents' one), or nothing to ask.
+    private func ask(_ context: WKWebExtensionContext, for items: [String], answer: @escaping (Bool) -> Void) {
+        #if DEBUG
+        if UserDefaults.standard.bool(forKey: "ExtensionCheck") { answer(false); return }
+        #endif
+        guard !items.isEmpty, isOnScreen, let window = anchorView?.window else { answer(false); return }
+        let name = context.webExtension.displayName ?? context.uniqueIdentifier
+        let alert = NSAlert()
+        alert.messageText = String(localized: "Allow “\(name)” more access?")
+        alert.informativeText = String(localized: "It asks for: \(items.sorted().joined(separator: ", ")).")
+        alert.addButton(withTitle: String(localized: "Allow"))
+        alert.addButton(withTitle: String(localized: "Don't Allow"))
+        alert.beginSheetModal(for: window) { answer($0 == .alertFirstButtonReturn) }
     }
 
     /// Shows the popup at the top of the page, where Chrome's toolbar button would be.
@@ -237,9 +260,11 @@ extension ExtensionProfile: WKWebExtensionControllerDelegate {
 enum ExtensionsError: LocalizedError {
     case noTab
     case noWindow
+    case address(URL)
 
     var errorDescription: String? {
         switch self {
+        case .address(let url): "Extensions may only open web pages, not \(url.scheme ?? "this") addresses."
         case .noTab: "Koru couldn't open a tab for the extension."
         case .noWindow: "Show a page in Koru first."
         }
@@ -280,6 +305,7 @@ final class ExtensionTab: NSObject, WKWebExtensionTab {
     }
 
     func loadURL(_ url: URL, for context: WKWebExtensionContext, completionHandler: @escaping ((any Error)?) -> Void) {
+        guard ExtensionNavigation.allows(url) else { completionHandler(ExtensionsError.address(url)); return }
         profile?.load(url, in: self)
         completionHandler(nil)
     }
