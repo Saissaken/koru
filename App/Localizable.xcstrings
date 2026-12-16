@@ -1978,6 +1978,9 @@
         }
       }
     },
+    "Add to Split View" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
     "Add “%@”?" : {
 
     },
@@ -24159,6 +24162,9 @@
           }
         }
       }
+    },
+    "Resize Split View" : {
+      "comment" : "A command's name in menus and the command bar."
     },
     "Responsive Design Mode" : {
       "comment" : "A command's name in menus and the command bar."
