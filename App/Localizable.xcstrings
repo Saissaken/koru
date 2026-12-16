@@ -1,7 +1,840 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-
+    "" : {},
+    " · agents work here" : {},
+    "%@ already runs “%@”." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ already runs “%2$@”."
+          }
+        }
+      }
+    },
+    "%@ blocked" : {},
+    "%@ is connected" : {},
+    "%@ is kept for %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ is kept for %2$@."
+          }
+        }
+      }
+    },
+    "%@ is working" : {},
+    "%lld Minutes" : {},
+    "%lld agents working" : {},
+    "%lld cookies" : {},
+    "1 cookie" : {},
+    "A key can run only one command." : {},
+    "A sleeping tab frees its memory and reloads when you open it. Tabs playing sound or using the camera stay awake." : {},
+    "About %@" : {},
+    "Actual Size" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Ad Blocker Status" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Ad blocker" : {},
+    "Add" : {},
+    "Add Shortcut" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Add or Remove Favorite" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Add to Favorites" : {},
+    "Add ⌘ or ⌃ to %@, so it doesn't get in the way of typing." : {},
+    "After %lld minutes" : {},
+    "Agent" : {},
+    "Agent Profile" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Agent Status" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Agents" : {},
+    "Agents Work in %@" : {},
+    "Agents Work in the Active Profile" : {},
+    "Agents paused" : {},
+    "Agents work in" : {},
+    "All Release Notes" : {},
+    "Allow" : {},
+    "Allow %@ on %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Allow %1$@ on %2$@"
+          }
+        }
+      }
+    },
+    "Allow “%@” to control Koru?" : {},
+    "Allow “%@” to send you notifications?" : {},
+    "Allow “%@” to use your camera and microphone?" : {},
+    "Allow “%@” to use your camera?" : {},
+    "Allow “%@” to use your current location?" : {},
+    "Allow “%@” to use your microphone?" : {},
+    "Allow “%@”?" : {},
+    "Also" : {},
+    "Always Open %@ in %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Always Open %1$@ in %2$@"
+          }
+        }
+      }
+    },
+    "Always Open Site in Profile" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Anyone on your network could see or change this page. Don't enter passwords or card numbers." : {},
+    "Anyone with this address can control Koru as an agent, in the agent profile, until you disconnect it." : {},
+    "Appearance" : {},
+    "Arc is shutting down. Bring over your spaces, pinned tabs and folders, favorites, history and sign-ins. macOS asks once to let Koru read Arc's sign-ins." : {},
+    "Ask" : {},
+    "Ask Before Quitting" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Ask before quitting" : {},
+    "Attach a screenshot of this page" : {},
+    "Automatically Darken Light Pages" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Automatically darken light pages" : {},
+    "Back" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Block" : {},
+    "Block %@ on %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Block %1$@ on %2$@"
+          }
+        }
+      }
+    },
+    "Block Ads and Trackers" : {},
+    "Block or Allow Ads on This Site" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Blocks ads and trackers with EasyList and EasyPrivacy." : {},
+    "Bring Your Tabs to Koru" : {},
+    "Bring over Safari's history, bookmarks and sign-ins. Koru needs Full Disk Access for this." : {},
+    "Bring over your Chrome profiles with their history, bookmarks and sign-ins." : {},
+    "Browser Identity" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Browser identity" : {},
+    "Browsing privately." : {},
+    "Bug" : {},
+    "By %@" : {},
+    "Camera" : {},
+    "Can't Connect to This Site" : {},
+    "Can't Find This Site" : {},
+    "Cancel" : {},
+    "Cancel Download" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Certificate" : {},
+    "Certificate isn't valid" : {},
+    "Changes apply to pages you load next." : {},
+    "Channel" : {},
+    "ChatGPT" : {},
+    "ChatGPT can connect" : {},
+    "Check Watched Pages Now" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Check for Updates" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Check for Updates…" : {},
+    "Checked Watched Pages" : {},
+    "Choices belong to the active profile. A site in a background tab, like an agent's, is never asked: it's refused unless you allowed it here." : {},
+    "Choose a file made with Export Profile." : {},
+    "Choose how Koru searches the web." : {},
+    "Choose the %@ folder, the one the dialog opens on. If it doesn't exist, open %@ once first." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Choose the %1$@ folder, the one the dialog opens on. If it doesn't exist, open %2$@ once first."
+          }
+        }
+      }
+    },
+    "Choose which builds Koru installs and check for a new one." : {},
+    "Choose which sites may use your camera, microphone, location and notifications, and clear what they stored." : {},
+    "Chrome %lld" : {},
+    "Clear" : {},
+    "Clear Cookies and Website Data" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Clear Cookies and Website Data…" : {},
+    "Clear Data for %@" : {},
+    "Clear Downloads" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Clear History" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Clear Site Data" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Clear Site Data…" : {},
+    "Clear cookies and website data for every site in this profile?" : {},
+    "Clear data for %@?" : {},
+    "Cleared cookies and website data for %@." : {},
+    "Cleared cookies and website data for every site in this profile." : {},
+    "Click + and press the keys. A key needs ⌘ or ⌃, except F1–F20. Agents and scripts can change keys too, with shortcuts.set." : {},
+    "Click on Page" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Close" : {},
+    "Close Private Window" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Close Split View" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Close Tab" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Close Window" : {},
+    "Close the private window. Its tabs, cookies and site data are discarded." : {},
+    "Command copied" : {},
+    "Command or key, like reload or ⌘R" : {},
+    "Connect %@" : {},
+    "Connect Agent" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Connected apps use Koru over MCP and work in their own tabs without taking yours. In the active profile they use your sign-ins; in a profile of their own they never see your tabs or cookies. Only this Mac can connect, except ChatGPT while you have it connected." : {},
+    "Connection is not secure" : {},
+    "Connection is partly secure" : {},
+    "Connection is secure" : {},
+    "Continue on GitHub" : {},
+    "Cookie Banner Status" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Cookie banners" : {},
+    "Copy" : {},
+    "Copy Address" : {},
+    "Copy ChatGPT Address" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Copy Link" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Copy Tunnel Command" : {},
+    "Current Website: %@" : {},
+    "Cut" : {},
+    "Dark Mode for This Site" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Dark Pages Status" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Dark pages" : {},
+    "Default" : {},
+    "Delete %@?" : {},
+    "Delete Crash Reports" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Delete Profile" : {},
+    "Deleted profile" : {},
+    "Develop" : {},
+    "Disconnect" : {},
+    "Disconnect Agents" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Disconnect ChatGPT" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Don't Allow" : {},
+    "Don't ask again" : {},
+    "Don’t Allow" : {},
+    "Download" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Downloads" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Each profile has its own sign-ins, cookies and tabs. Switch with ⌃1, ⌃2…" : {},
+    "Edge %lld" : {},
+    "Edit" : {},
+    "Edit Address" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Empty Caches" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Enter Full Screen" : {},
+    "Every build has one number. Nightly gets each build as soon as it's made; Stable gets the builds we pick after testing them." : {},
+    "Export Profile…" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Export…" : {},
+    "Features" : {},
+    "File" : {},
+    "Find" : {},
+    "Find Next" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Find Previous" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Find in Page" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Find on Page" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Find…" : {},
+    "Firefox %lld" : {},
+    "Fixed" : {},
+    "Focus Other Side" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Follow" : {},
+    "Follow Agent" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Forward" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "From" : {},
+    "General" : {},
+    "Give any command the keys you like, or take keys away." : {},
+    "Help" : {},
+    "Hide %@" : {},
+    "Hide Others" : {},
+    "Hide Sidebar (⌘S)" : {},
+    "History" : {},
+    "History cleared." : {},
+    "Idea" : {},
+    "Ideas go to GitHub Discussions, where others can vote on them." : {},
+    "Import Profile…" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Import from %@" : {},
+    "Import from Arc" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Import from Chrome" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Import from Safari" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Imported from %@" : {},
+    "Importing…" : {},
+    "Import…" : {},
+    "Improved" : {},
+    "Inspect Element" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Installed" : {},
+    "Issued to %@" : {},
+    "It closed unexpectedly more than once, so Koru stopped reloading it. The rest of Koru is fine." : {},
+    "It will be able to open, read and close tabs in your active profile, with your sign-ins. You can stop it at any time, and revoke it in Settings › Agents." : {},
+    "It's back in stock." : {},
+    "Its cookies and stored data in this profile are deleted. You'll be signed out of it." : {},
+    "Its tabs, sign-ins, cookies and website data are removed from this Mac." : {},
+    "Keep work and personal browsing apart, each with its own sign-ins and tabs." : {},
+    "Keyboard Shortcuts" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Keys you added or removed go back to how Koru ships." : {},
+    "Kind" : {},
+    "Koru %@" : {},
+    "Koru Can't Open This Address" : {},
+    "Koru Can't Open This Page" : {},
+    "Koru adds only %@ and %@. You see everything on GitHub before it's posted." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Koru adds only %1$@ and %2$@. You see everything on GitHub before it's posted."
+          }
+        }
+      }
+    },
+    "Koru copies it. On GitHub, paste it with ⌘V." : {},
+    "Koru didn't open this site, so nothing was sent to it." : {},
+    "Koru installs the update when you quit. Click to restart now." : {},
+    "Koru is your default browser" : {},
+    "Koru isn't your default browser" : {},
+    "Koru uses Safari's engine, so it presents as Safari %@, the version on this Mac. If a site says your browser isn't supported, ⌘T “Present as Chrome on This Site”. Streaming sites like Netflix need Safari." : {},
+    "Last Tab" : {},
+    "Left" : {},
+    "Let AI apps browse for you in the background, with your sign-ins." : {},
+    "Let tabs you aren't using sleep to save memory and battery." : {},
+    "Link Copied" : {},
+    "Links from other apps open in your default browser. Also ⌘T \"Make Koru the Default Browser\"." : {},
+    "Links, typed addresses and links from other apps open in that profile, subdomains too. Or use ⌘T “Always Open Site in Profile” on the site." : {},
+    "List Browsers to Import From" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "List Downloads" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "List Favorites" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "List Features" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "List Profiles" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "List Shared Sign-Ins" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "List Shortcuts" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "List Site Permissions" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "List Site Rules" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "List Tabs" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "List Watched Pages" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Location" : {},
+    "Make Default" : {},
+    "Make Koru the Default Browser" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Microphone" : {},
+    "Minimize" : {},
+    "Move Down" : {},
+    "Move Favorite" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Move Profile" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Move Sidebar to Other Side" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Move Tab" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Move Up" : {},
+    "Name" : {},
+    "Never" : {},
+    "Never Sleep Tabs" : {},
+    "New" : {},
+    "New Private Window" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "New Profile" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "New Profile for Agents" : {},
+    "New Tab" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "New profile for agents" : {},
+    "Next Tab" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Nightly" : {},
+    "Nightly Builds" : {},
+    "No downloads yet." : {},
+    "No optional features in this build." : {},
+    "No other website has asked yet." : {},
+    "No page" : {},
+    "No release notes in this build." : {},
+    "Not Private" : {},
+    "Not Secure" : {},
+    "Nothing is shared until you add a site. Its cookies, subdomains too, are copied into the agents' profile when they start working; removing a site deletes them there. Site data like local storage isn't copied." : {},
+    "Notifications" : {},
+    "OK" : {},
+    "Only this profile. Clearing cookies signs you out of the sites." : {},
+    "Open" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Open Download" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Open Favorite" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Open Location…" : {},
+    "Open System Settings" : {},
+    "Open a site to see its information." : {},
+    "Opened by an agent" : {},
+    "Other" : {},
+    "Other Websites" : {},
+    "Page Console" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Page on this Mac or network" : {},
+    "Password" : {},
+    "Paste" : {},
+    "Paste it in Terminal and press Return. Claude Code will then see Koru's tools." : {},
+    "Paste it in Terminal and press Return. It needs cloudflared: brew install cloudflared. Once the tunnel is up, Koru copies the address to give ChatGPT." : {},
+    "Pause agents" : {},
+    "Pause the agent until you resume it" : {},
+    "Performance" : {},
+    "Place the sidebar and choose when it shows." : {},
+    "Present As" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Present As on This Site" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Present as" : {},
+    "Present as %@ Everywhere" : {},
+    "Present as %@ on %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Present as %1$@ on %2$@"
+          }
+        }
+      }
+    },
+    "Press Key on Page" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Press keys…" : {},
+    "Previous Tab" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Print…" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Private" : {},
+    "Private window closed. Its tabs and site data are gone." : {},
+    "Private: nothing is saved, and it's gone when you close it (⇧⌘N)" : {},
+    "Profile" : {},
+    "Profile %lld" : {},
+    "Profiles" : {},
+    "Put unused tabs to sleep" : {},
+    "Questions, thanks or anything else, in GitHub Discussions." : {},
+    "Quit" : {},
+    "Quit %@" : {},
+    "Quit %@?" : {},
+    "Quit and reopen %@ to see Koru's tools. Agents work in their own tabs; use Follow Agent or Stop Agent in ⌘T at any time." : {},
+    "Read Page" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Redo" : {},
+    "Reject or Allow Cookie Banners on This Site" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Rejects cookie banners for you, with DuckDuckGo Autoconsent." : {},
+    "Release Notes" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Reload" : {},
+    "Reload Page" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Remember for this website" : {},
+    "Remove Rule" : {},
+    "Remove Shortcut" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Remove ended downloads from the list. Files stay." : {},
+    "Remove from Favorites" : {},
+    "Reopen Closed Tab" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Report a Crash" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Reset %@" : {},
+    "Reset All Shortcuts" : {},
+    "Reset All Shortcuts…" : {},
+    "Reset Keyboard Shortcuts" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Reset Permissions for This Site" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Reset every shortcut to Koru's defaults?" : {},
+    "Reset to Default" : {},
+    "Restart to Update" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Resume" : {},
+    "Resume Agent" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Revoke" : {},
+    "Right" : {},
+    "Run" : {},
+    "Safari %@" : {},
+    "Save as PDF…" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Screenshot Page" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Scroll Page" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Search" : {},
+    "Search %@" : {},
+    "Search History" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Search With" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Search With %@" : {},
+    "Search engine" : {},
+    "Search or enter address" : {},
+    "See %lld More" : {},
+    "Select All" : {},
+    "Send Feedback" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Send Feedback…" : {},
+    "Services" : {},
+    "Settings" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Settings…" : {},
+    "Share" : {},
+    "Share Sign-In with Agents" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Short summary, like “Videos stutter on YouTube”" : {},
+    "Show All" : {},
+    "Show Certificate" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Show Crash Reports" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Show Download in Finder" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Show JavaScript Console" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Show in Finder" : {},
+    "Show or hide it any time with ⌘S." : {},
+    "Show sidebar" : {},
+    "Show what the agent does, live. With several agents, the one that acted last" : {},
+    "Shows light websites in dark colors. ⇧⌘D chooses for the site you're on." : {},
+    "Sidebar position" : {},
+    "Sign In" : {},
+    "Sign in to %@" : {},
+    "Sign-ins agents can use" : {},
+    "Site" : {},
+    "Site Information" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Site Permission" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Sites that always open in a profile" : {},
+    "Sleep Tabs After" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Sleep Tabs After %lld Minutes" : {},
+    "Snapshot Page" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Some images or scripts on this page came over plain HTTP and could be changed on the way." : {},
+    "Something isn't working? It becomes an issue on GitHub." : {},
+    "Something went wrong while loading it (error %lld)." : {},
+    "Split View" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Stable" : {},
+    "Stable Releases" : {},
+    "Stop" : {},
+    "Stop Agent" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Stop Always Opening Site in Profile" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Stop Sharing" : {},
+    "Stop Sharing Sign-In with Agents" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Stop Watching" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Stop Watching %@%@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Stop Watching %1$@%2$@"
+          }
+        }
+      }
+    },
+    "Stopped Watching" : {},
+    "Stopped watching %@." : {},
+    "Subject" : {},
+    "Swap Split Sides" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Swipe Between Pages" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Swipe between pages" : {},
+    "Swipe left or right with two fingers on the trackpad to go back or forward." : {},
+    "Switch to %@" : {},
+    "Switch to Profile" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Switch to Profile by Position" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Switch to Tab" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Switch to Tab by Position" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Sync Agent Sign-Ins" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Sync Now" : {},
+    "Tab %lld" : {},
+    "Tabs" : {},
+    "Tabs and profile settings. Sign-ins and cookies stay on this Mac." : {},
+    "That user name or password didn't work. Try again." : {},
+    "That's a different folder" : {},
+    "The Site Answered with an Error" : {},
+    "The Site Took Too Long" : {},
+    "The active profile" : {},
+    "The address isn't valid, or it points to something Koru can't show." : {},
+    "The address may be misspelled, or the site may no longer exist." : {},
+    "The connector address is copied. In ChatGPT, turn on Developer mode and add a custom MCP server (connector) with this address and No authentication.\n\nAnyone with this address can control Koru as an agent, in the agent profile, until you disconnect it. It turns off by itself after an hour, or when you quit Koru." : {},
+    "The page changed: %@" : {},
+    "The page now says \"%@\"." : {},
+    "The price is now %@." : {},
+    "The price went from %@ to %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The price went from %1$@ to %2$@."
+          }
+        }
+      }
+    },
+    "The request comes from content embedded in this page. You can change this later in Settings › Websites." : {},
+    "The server sent error %lld and nothing to show. The page may have moved, or the site may be having trouble." : {},
+    "The site asks for a user name and password." : {},
+    "The site asks for a user name and password. It doesn't use a secure connection, so others on the network could see them." : {},
+    "The site didn't answer in time. It may be busy; try again in a moment." : {},
+    "The site isn't answering. It may be down, or a firewall may be blocking it." : {},
+    "The site says: %@" : {},
+    "The site sends Koru in a loop. Clearing the site's cookies may fix it." : {},
+    "The site's certificate isn't valid, so someone could read or change what you send. Koru stopped loading it." : {},
+    "This Connection Isn't Private" : {},
+    "This Page" : {},
+    "This Page Keeps Redirecting" : {},
+    "This Page Stopped Working" : {},
+    "This file isn't a profile backup" : {},
+    "This page doesn't come from the internet." : {},
+    "To connect %@, Koru adds itself to its settings in this folder. Click Allow." : {},
+    "Toggle Sidebar" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Try Again" : {},
+    "Try HTTPS first for http:// addresses" : {},
+    "Turn %@ On or Off" : {},
+    "Turn Feature On or Off" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Turn Off %@" : {},
+    "Turn On %@" : {},
+    "Turn optional parts of Koru on or off." : {},
+    "Turns off at %@, or when you quit Koru." : {},
+    "Type on Page" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Undo" : {},
+    "Unfollow" : {},
+    "Update Channel" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Updates" : {},
+    "Upgrade to HTTPS" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Use Automatic Dark Mode on This Site" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Use Default Browser Identity on %@" : {},
+    "Use It for “%@”" : {},
+    "Use the default on %@" : {},
+    "Used when what you type in the command bar isn't an address." : {},
+    "User Agent for This Site" : {},
+    "User Name" : {},
+    "Using your camera" : {},
+    "Using your microphone" : {},
+    "Valid until %@" : {},
+    "Version" : {},
+    "View" : {},
+    "View on GitHub" : {},
+    "Wait on Page" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Waiting for the tunnel. Paste the copied command in Terminal." : {},
+    "Watch This Page for Changes" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Watch This Page: %@" : {},
+    "Watched Page" : {},
+    "Watching This Page" : {},
+    "Website Data" : {},
+    "Websites" : {},
+    "What happened, and what did you expect? Steps to make it happen again help a lot." : {},
+    "What would you like Koru to do, and why?" : {},
+    "What you send and see on this site is private to it." : {},
+    "What's New" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "While your Mac is in Dark Mode. Pages that are already dark stay as they are." : {},
+    "Window" : {},
+    "Write anything." : {},
+    "You can change this later in Settings › Websites or from the site's info." : {},
+    "You'll be signed out of sites in this profile. Other profiles keep theirs." : {},
+    "You're Offline" : {},
+    "You're on Koru %@" : {},
+    "Your Mac isn't connected to the internet. Koru will try again when it's back online." : {},
+    "Your idea in a few words" : {},
+    "Your tabs will be here when you open it again." : {},
+    "Zoom" : {},
+    "Zoom In" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Zoom Out" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "example.com" : {},
+    "github.com" : {},
+    "macOS doesn't let Koru show notifications." : {},
+    "⌘↩" : {}
   },
   "version" : "1.0"
 }
