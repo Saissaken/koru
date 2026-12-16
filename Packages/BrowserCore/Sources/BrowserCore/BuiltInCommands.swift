@@ -58,6 +58,10 @@ extension CommandID {
     public static let updatesCheck: CommandID = "updates.check"
     public static let updatesChannel: CommandID = "updates.channel"
     public static let updatesRestart: CommandID = "updates.restart"
+
+    public static let diagnosticsList: CommandID = "diagnostics.list"
+    public static let diagnosticsShare: CommandID = "diagnostics.share"
+    public static let diagnosticsClear: CommandID = "diagnostics.clear"
     // Page content, for agents
     public static let pageRead: CommandID = "page.read"
     public static let pageFind: CommandID = "page.find"
@@ -239,6 +243,15 @@ extension CommandCatalog {
         // Page content
         .init(.updatesRestart, title: "Restart to Update", summary: "Restarts Koru now to finish a downloaded update. Otherwise it's installed when you quit.",
               keywords: ["update", "relaunch", "install"], symbol: "arrow.clockwise.circle", availableToAgents: false),
+        // Crash reports: kept on this Mac, shared only by the person
+        .init(.diagnosticsList, title: "Show Crash Reports", summary: "Lists the crash and hang reports kept on this Mac, newest first.",
+              keywords: ["crash", "hang", "diagnostics", "bug", "report"], symbol: "ladybug", availableToAgents: false),
+        .init(.diagnosticsShare, title: "Report a Crash", summary: "Opens a new GitHub issue filled in with one report, to read and submit yourself. Nothing is sent by itself.",
+              keywords: ["crash", "bug", "report", "issue", "feedback"],
+              arguments: [.init("report", required: false, summary: "Its number in diagnostics.list, 1 = newest, or its id. Default: the newest.")],
+              symbol: "exclamationmark.bubble", availableToAgents: false),
+        .init(.diagnosticsClear, title: "Delete Crash Reports", summary: "Deletes every crash and hang report kept on this Mac.",
+              keywords: ["crash", "diagnostics", "privacy"], symbol: "trash", availableToAgents: false),
         .init(.pageRead, title: "Read Page", summary: "Returns a tab's title, address and visible text. Default: the agent's current tab.",
               arguments: [.init("id", required: false, summary: "The tab id.")], symbol: "doc.text", showsInCommandBar: false),
         .init(.pageFind, title: "Find on Page", summary: "Lists elements an agent can act on, in the page, its frames and open shadow roots, with a ref for page_click, page_type and page_scroll. Without text or selector: the clickable and editable elements on screen.",

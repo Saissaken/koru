@@ -235,6 +235,9 @@ background too.
 | `updates.check` | | Checks for updates |
 | `updates.channel` | `channel` | `stable` or `nightly` |
 | `updates.restart` | | Restarts now to finish a downloaded update (you only) |
+| `diagnostics.list` | | Crash and hang reports kept on this Mac, newest first (you only) |
+| `diagnostics.share` | `report?` | Opens a filled-in GitHub issue with one report, for you to read and submit (you only) |
+| `diagnostics.clear` | | Deletes the kept reports (you only) |
 | `page.read` | `id?` | Title, address and visible text of a tab and its visible frames (agents) |
 | `page.find` | `text?`, `selector?`, `limit?`, `id?` | Elements to act on, each with a `ref` (agents) |
 | `page.click` | `ref?`, `selector?`, `text?`, `trusted?`, `id?` | Clicks an element in a tab or its frames, even in the background, with real mouse events where it can (agents) |

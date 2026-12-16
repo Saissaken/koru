@@ -39,8 +39,9 @@ Check a line in the PR that finishes it.
 
 ## Reliability
 
-- [ ] Crash reports kept on the Mac (MetricKit diagnostics), readable in Settings, shared only
-  when you choose, with addresses and page content removed ([SECURITY.md](../SECURITY.md#crash-reports))
+- [x] Crash reports kept on the Mac (MetricKit diagnostics), shared only when you choose, with
+  addresses and page content removed ([SECURITY.md](../SECURITY.md#crash-reports))
+- [ ] Crash reports in Settings › Privacy (today: ⌘T and `diagnostics.*`)
 - [ ] App Sandbox and Hardened Runtime review: every entitlement and exception justified, the
   temporary ones gone with Developer ID ([SECURITY.md](../SECURITY.md#sandbox-and-hardened-runtime))
 - [x] Performance benchmarks with regression gates in CI ([PERFORMANCE.md](PERFORMANCE.md))

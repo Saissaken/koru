@@ -12,6 +12,7 @@ public final class BrowserApplication: NSObject, NSApplicationDelegate {
     private var updater: Updater?
     private var agentServer: AgentServer?
     private var remoteAgentServer: RemoteAgentServer?
+    private var crashReporter: CrashReporter?
     private var lastChannel: UpdateChannel?
 
     private let features: [any BrowserFeature]
@@ -42,6 +43,9 @@ public final class BrowserApplication: NSObject, NSApplicationDelegate {
         remoteAgentServer = RemoteAgentServer(model: model)
         NSApp.mainMenu = MainMenu.make(appName: Self.appName)
         registerCommands(model: model)
+        let crashReporter = CrashReporter(directory: storage)
+        crashReporter.registerCommands(on: model)
+        self.crashReporter = crashReporter
         model.loadReleaseNotes(Self.bundledReleaseNotes, version: Self.version, channel: Self.channel)
         showMainWindow()
         NSApp.activate()
