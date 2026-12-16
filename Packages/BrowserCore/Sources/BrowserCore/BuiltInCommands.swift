@@ -29,6 +29,8 @@ extension CommandID {
     // History
     public static let historySearch: CommandID = "history.search"
     public static let historyClear: CommandID = "history.clear"
+    // Privacy
+    public static let privacyClearWebsiteData: CommandID = "privacy.clearWebsiteData"
     // Window
     public static let sidebarToggle: CommandID = "sidebar.toggle"
     public static let sidebarSwitchSide: CommandID = "sidebar.switchSide"
@@ -181,6 +183,12 @@ extension CommandCatalog {
               symbol: "clock", showsInCommandBar: false),
         .init(.historyClear, title: "Clear History", summary: "Forgets every page visited in the active profile.",
               keywords: ["delete", "erase", "forget", "privacy"], symbol: "clock.badge.xmark", availableToAgents: false),
+        // Privacy
+        .init(.privacyClearWebsiteData, title: "Clear Cookies and Website Data",
+              summary: "Signs you out and forgets what sites stored in the active profile: cookies, storage, cache. One site, or all.",
+              keywords: ["delete", "erase", "forget", "privacy", "cache", "sign out", "storage"],
+              arguments: [.init("site", required: false, summary: "Only this site and its subdomains, like example.com. Default: every site.")],
+              symbol: "trash", availableToAgents: false),
         // Window
         .init(.sidebarToggle, title: "Toggle Sidebar", summary: "Shows or hides the sidebar.", keywords: ["hide", "show", "focus"],
               symbol: "sidebar.left", availableToAgents: false),

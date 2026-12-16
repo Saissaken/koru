@@ -26,7 +26,7 @@ enforced in CI):
 |---|---|---|
 | `raw.githubusercontent.com`, `github.com` | update check and download | hourly check, version in the user agent, no system profile |
 | `easylist.to` | ad and tracker filter lists | every 4 days while the ad blocker is on |
-| the site you visit | its icon | once per site, without cookies |
+| the site you visit | its icon | once per site, without cookies, with Safari's user agent; never saved from a private window |
 | your search engine | your search | when you press Return |
 
 Also, through WebKit like Safari: Apple's Safe Browsing check of addresses (hash prefixes).
@@ -37,18 +37,22 @@ Also, through WebKit like Safari: Apple's Safe Browsing check of addresses (hash
    tracking prevention, which Koru keeps on (CI fails if the setting that turns it off appears).
 6. **Ads and trackers are blocked** with EasyList and EasyPrivacy, on by default, off per site.
 7. **Cookie banners are rejected** for you.
-8. **Each profile has its own cookies and site data**, in its own WebKit store. Shared sign-ins
+8. **Tracking parameters are removed from links** before they load: ad click ids (`fbclid`,
+   `gclid`, `msclkid` and others) and campaign tags (`utm_*`).
+   *Check:* open `https://example.com/?utm_source=x&fbclid=y`; the address shows `https://example.com/`.
+9. **Global Privacy Control** is sent on macOS 27 and later.
+   *Check:* `navigator.globalPrivacyControl` in the page inspector is `true`.
+10. **Each profile has its own cookies and site data**, in its own WebKit store. Shared sign-ins
     copy cookies only for sites you add, and only into the agent profile.
-9. **Your data stays in Koru's sandbox on your Mac**: history, tabs, permissions, downloads list.
-    Clear history with `history.clear`.
+11. **Your data stays in Koru's sandbox on your Mac**: history, tabs, permissions, downloads list.
+    Clear history with `history.clear`, and cookies and website data (all, or one site) with
+    `privacy.clearWebsiteData` or Settings › Websites.
 
 ## What Koru doesn't do yet
 
 Honest gaps, tracked in [BACKLOG.md](BACKLOG.md):
 
-- Tracking parameters (`utm_*`, `fbclid`, `gclid`) aren't removed from links yet, and Global
-  Privacy Control isn't sent yet. Both are being built.
-- There is no button to clear cookies and website data yet, other than deleting the profile.
+- Global Privacy Control needs macOS 27; on older macOS it isn't sent.
 - No fingerprinting noise (canvas, audio). Koru looks like this Mac's Safari, which helps it blend in.
 - No DNS-over-HTTPS of its own; DNS goes through macOS.
 - Your public IP is visible to sites through WebRTC, as in every browser without a VPN.

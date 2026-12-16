@@ -16,10 +16,10 @@ contact the Chrome Web Store). Their parts are reviewed below as "arrives with #
 
 | ID | Severity | Finding | Status |
 |---|---|---|---|
-| PA-01 | High | Site icons are fetched outside WebKit with `URLSession.shared`: a CFNetwork user agent that isn't the Safari one pages see, a disk HTTP cache shared by every profile, `Caches/Favicons/<host>` shared by every profile and kept after History › Clear. With a private window (#36) it would write the hosts you visit privately to disk. | Fix in PR "Tracking protection" |
-| PA-02 | High | There is no way to clear cookies, site data or the cache. `history.clear` only empties History.json. | Fix in PR "Clear website data" |
-| PA-03 | Medium | Links keep tracking parameters (`utm_*`, `fbclid`, `gclid`, `msclkid`...). WebKit filters some link decoration when tracking prevention is on, but which list a third-party app gets is not documented (**not verified**). | Fix in PR "Tracking protection" |
-| PA-04 | Medium | No Global Privacy Control (`Sec-GPC: 1`). WebKit has a public switch from macOS 27. | Fix in PR "Tracking protection" (macOS 27+) |
+| PA-01 | High | Site icons are fetched outside WebKit with `URLSession.shared`: a CFNetwork user agent that isn't the Safari one pages see, a disk HTTP cache shared by every profile, `Caches/Favicons/<host>` shared by every profile and kept after History › Clear. With a private window (#36) it would write the hosts you visit privately to disk. | Fixed (PR "Tracking protection") |
+| PA-02 | High | There is no way to clear cookies, site data or the cache. `history.clear` only empties History.json. | Fixed (PR "Tracking protection"): `privacy.clearWebsiteData` |
+| PA-03 | Medium | Links keep tracking parameters (`utm_*`, `fbclid`, `gclid`, `msclkid`...). WebKit filters some link decoration when tracking prevention is on, but which list a third-party app gets is not documented (**not verified**). | Fixed (PR "Tracking protection") |
+| PA-04 | Medium | No Global Privacy Control (`Sec-GPC: 1`). WebKit has a public switch from macOS 27. | Fixed on macOS 27+ (PR "Tracking protection") |
 | PA-05 | Medium | No fingerprinting protection beyond WebKit's defaults. Safari's Advanced Tracking and Fingerprinting Protection (canvas and audio noise, network privacy) is reachable only through private API (`_networkConnectionIntegrityPolicy`). | Backlog: try behind a setting, with a smoke test |
 | PA-06 | Medium | Remote agents (ChatGPT over a Cloudflare quick tunnel) send page contents through Cloudflare, which ends TLS. It is off by default, needs a secret in the address and expires, but Settings doesn't say Cloudflare can read the traffic. | Backlog: say it in Settings › Agents |
 | PA-07 | Medium | HTTP pages: WebKit upgrades only its list of known HTTPS sites. HTTPS first arrives with #36 (Koru's own upgrade with fallback). WebKit's public `preferredHTTPSNavigationPolicy` (macOS 15.2+) could replace the custom code. | Arrives with #36; backlog note |
@@ -81,7 +81,7 @@ All of it inside the sandbox container `~/Library/Containers/<bundle id>/Data/Li
 
 | Data | File | Per profile | Cleared by |
 |---|---|---|---|
-| Cookies, local storage, cache | `WebKit/WebsiteDataStore/<profile id>/` | Yes (`WKWebsiteDataStore(forIdentifier:)`) | Deleting the profile; PR "Clear website data" adds `data.clear` |
+| Cookies, local storage, cache | `WebKit/WebsiteDataStore/<profile id>/` | Yes (`WKWebsiteDataStore(forIdentifier:)`) | Deleting the profile; `privacy.clearWebsiteData`, Settings › Websites |
 | History (up to 5,000 pages) | `Application Support/<bundle id>/Profiles/<id>/History.json` | Yes | `history.clear` |
 | Open tabs and their back/forward lists | `Session.json`, `TabHistory.json` | Yes | Closing tabs |
 | Favorites, pinned tabs, folders | `Library.json` | Yes | |

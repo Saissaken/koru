@@ -53,6 +53,12 @@ enum SmokeTest {
         try expect(model.isSiteInfoShown, "site.info from the command bar shows the popover")
         model.isSiteInfoShown = false
 
+        // Privacy: tracking parameters come off, and macOS 27 sends Global Privacy Control.
+        try await model.run(CommandInvocation(.tabsOpen, ["text": .string("https://example.com/?utm_source=koru&fbclid=smoke")]))
+        try await waitUntil("a link with tracking parameters loads without them") { model.selectedPage?.webView.url?.absoluteString == "https://example.com/" }
+        let gpc = try await model.selectedPage?.webView.evaluateJavaScript("navigator.globalPrivacyControl === true") as? Bool
+        try expect(gpc == WebEngine.sendsGlobalPrivacyControl, "Global Privacy Control matches what this macOS supports (\(WebEngine.sendsGlobalPrivacyControl))")
+
         try await model.run(CommandInvocation(.tabsOpen, ["text": .string("http://example.com/")]))
         try await waitUntil("an HTTP address loads") {
             guard let state = model.tabs.selectedID.flatMap(model.state(of:)) else { return false }
