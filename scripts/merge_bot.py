@@ -88,6 +88,10 @@ def release_waiting():
     return False
 
 
+def files_of(number):
+    return {f["filename"] for f in api(f"pulls/{number}/files?per_page=100")}
+
+
 def changes_mac(number):
     files = api(f"pulls/{number}/files?per_page=100")
     return any(is_mac_path(f["filename"]) for f in files)
@@ -215,6 +219,10 @@ def main():
     merged = 0
     candidates = []
     waiting = None
+    # The oldest pull request whose CI is still running holds its files: a newer one that touches
+    # them waits, so merging it can't force the older one to merge main and run CI again (PR 38
+    # was green five times and lost the race every time). The hold ends when its CI finishes.
+    reserved, reserved_files = None, set()
     prs = api("pulls?state=open&sort=created&direction=asc&per_page=100")
     for pr in prs:
         number, ref = pr["number"], pr["head"]["ref"]
@@ -225,6 +233,12 @@ def main():
             continue
         current = state(pr)
         print(f"#{number} {pr['title']}: {current}")
+        if current in ("running", "untested") and reserved is None:
+            reserved, reserved_files = number, files_of(number)
+            print(f"#{number} is the oldest one still testing: newer ones that share its files wait.")
+        if current == "green" and reserved is not None and files_of(number) & reserved_files:
+            print(f"#{number} waits for #{reserved}, which is older and touches the same files.")
+            continue
         if current == "untested":
             if waiting is None:
                 waiting = release_waiting()
