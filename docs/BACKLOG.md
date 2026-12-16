@@ -236,8 +236,6 @@ together.
   tabs, notifications refused, invisible to agents (`private.open`, `private.close`).
 - Quality-of-life touches: links from a page open below it in order, closing returns to the opener, ⌘⇧T and ⌘Z reopen a tab in place, pasted addresses unwrapped, ⌘T keeps a dismissed draft for a minute, Dock download progress and Finder's "Where from".
 - Dark pages: automatic darkening of light pages only (a setting), ⇧⌘D per site, remembered (`darkPages.toggleForSite`, `darkPages.resetSite`, `darkPages.auto`, `darkPages.status`).
-- Tab keys: ⌘1–⌘8 and ⌘9 (last) in sidebar order, ⌥⌘↓ / ⌥⌘↑ next and previous, ⌃Tab / ⌃⇧Tab by
-  recent use with a list while ⌃ is held, all configurable (`tabs.recentNext`, `tabs.recentPrevious`).
 - Keyboard shortcuts for every command: Settings › Keyboard Shortcuts, `shortcuts.list`,
   `shortcuts.set`, `shortcuts.remove`, `shortcuts.reset`, `shortcuts.show`.
 - ⇧⌘C copies the page address with a "Link Copied" confirmation (`tabs.copyLink`).
