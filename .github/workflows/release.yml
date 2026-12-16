@@ -22,9 +22,12 @@ on:
         required: false
         default: ''
 
+# One release at a time, never cancelled: a running build finishes and publishes, and the newest
+# waiting one runs next (GitHub keeps only the latest pending run). Cancelling the running build
+# on every merge meant that while PRs kept merging, no nightly finished for over an hour.
 concurrency:
   group: release-${{ inputs.promote || 'build' }}
-  cancel-in-progress: ${{ !inputs.promote }}
+  cancel-in-progress: false
 
 permissions:
   contents: write
