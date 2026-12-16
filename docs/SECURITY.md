@@ -125,14 +125,15 @@ only open web addresses (`SiteAddress.isAllowedForAgents`); `file:` and `data:` 
 
 ## Updates
 
-- Sparkle 2 (`Package.swift`: `from: "2.6.0"`, no committed `Package.resolved`, so the exact
+- Sparkle 2 (`Package.swift`: `from: "2.8.0"`, no committed `Package.resolved`, so the exact
   version is chosen at build time).
 - Feed: `https://raw.githubusercontent.com/Saissaken/koru/appcast/appcast.xml` (the `appcast` branch).
-- Archives are EdDSA-signed in CI (`sign_update` with the `SPARKLE_ED_PRIVATE_KEY` secret of the `release` environment, which only main can use);
+- Archives are EdDSA-signed in CI by `scripts/sparkle_sign.py` in `sign.yml`, the only job with the `SPARKLE_ED_PRIVATE_KEY` secret of the `release` environment (main only). It runs nothing from the build, refuses a key that isn't `SUPublicEDKey`'s, and OpenSSL checks each signature;
   `SUPublicEDKey` is in `Info.plist`, so Sparkle refuses unsigned or mis-signed archives.
   The appcast itself is not signed; it relies on HTTPS.
 - Checks hourly and installs automatically (`SUAutomaticallyUpdate: true`).
-- CI: actions are pinned by tag, not commit hash; the release job has `contents: write`.
+- CI: actions are pinned by commit SHA; the build job has read access only, and only the publish jobs can write.
+- Homebrew: the cask names one stable build and its SHA-256, written by the release when a build is promoted.
 
 ## Site security UI
 
