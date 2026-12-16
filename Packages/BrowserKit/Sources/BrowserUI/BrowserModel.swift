@@ -176,8 +176,8 @@ public final class BrowserModel {
         let active = profiles.activeID
         let agents = profiles.agentWorkspaceID
         for (id, session) in sessions {
-            let agentTab = id == agents ? agent.focus.map { Set([$0]) } ?? [] : []
-            await session.hibernateIdleTabs(after: minutes, keepSelected: id == active, protecting: agentTab, now: now)
+            let agentTabs = id == agents ? agent.focusedTabs : []
+            await session.hibernateIdleTabs(after: minutes, keepSelected: id == active, protecting: agentTabs, now: now)
         }
     }
 

@@ -216,6 +216,9 @@ Every feature is also a set of [commands](COMMANDS.md).
   Those tabs, and the popups they open, run at full speed while off screen; your own background
   tabs stay throttled by WebKit to save battery.
 - **Follow** shows what the agent does, live. **Stop** pauses it until you resume.
+- **Several agents at once.** Each connection gets its own tab, so Claude Code and Codex (or two
+  Claude Code windows) work side by side without stepping on each other. The line above the
+  profiles says "2 agents working"; **Follow** shows the one that acted last; **Stop** pauses all.
 - **Agent profile.** Settings › Agents › **Agents work in** (or ⌘T **New Profile for Agents**)
   gives agents a profile of their own: their tabs, cookies and sign-ins stay there, and yours
   stay out of reach. It keeps a ✦ in the profile switcher; **Follow** switches to it. Default:
@@ -231,12 +234,17 @@ Every feature is also a set of [commands](COMMANDS.md).
   you can share or stop sharing; no command returns cookie values. Only cookies are copied: local
   storage and IndexedDB aren't, so a few sites that keep their sign-in there won't carry over.
   The list lives in `SharedSignIns.json`; deleting a profile drops the sites shared from it.
-- Agents can find, click, type into and scroll page elements, and take screenshots, in their
+- Agents can find, click, type into and scroll page elements, press keys (Enter, Tab, arrows,
+  shortcuts like cmd+a), wait for something to show or go away, and take screenshots, in their
   background tabs, without taking focus or moving your view. They reach inside iframes, also
   from other sites (like cookie banners), and inside web components' open shadow roots.
 - Clicks and typing are real input where WebKit takes it, so sites that ignore made-up events
   respond. Koru checks each one landed, and falls back to events made in the page otherwise.
 - Agents never see what a password field holds.
+- Agents see a page as a short outline with refs to act on (`page.snapshot`) or its text
+  (`page.read`), a slice at a time, so a long page doesn't fill their context. Text a person
+  can't see, where instructions hidden for agents tend to be, is left out, and what the page
+  says comes marked as the website's, not yours.
 - Local only, one token per app, revocable. Details: [COMMANDS.md › MCP server](COMMANDS.md#mcp-server).
 - **ChatGPT** connects from ⌘T **Connect ChatGPT** through a Cloudflare quick tunnel you start
   in Terminal (`cloudflared`, no account). Koru copies the connector address, with a secret in
