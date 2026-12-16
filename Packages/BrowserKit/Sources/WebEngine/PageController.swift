@@ -281,6 +281,12 @@ public final class PageController: NSObject {
         return String(PageFrames.content(kind, answers: answers).prefix(PageReadRange.collectLimit))
     }
 
+    /// The page's visible text and that of its visible frames, at most `limit` characters. Watching a
+    /// page (PageWatcher) compares it between checks.
+    public func visibleText(limit: Int = PageReadRange.collectLimit) async -> String {
+        String(await agentContent(.text).prefix(limit))
+    }
+
     // MARK: Agents
 
     /// Agents' scripts run here, apart from the page and from features.
