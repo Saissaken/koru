@@ -1,1 +1,1 @@
-New: Folders go inside folders, at any depth: drag a folder's header onto another. A tab dropped on a folder's header goes in it.
+- New: Folders inside folders. Drag a folder's header onto another to put it inside, at any depth; drop a tab on a folder's header to file it there.
