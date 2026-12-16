@@ -1,0 +1,1 @@
+- Improved: Websites can no longer look for Koru's page helpers by name to tell that you use Koru.

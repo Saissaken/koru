@@ -650,6 +650,8 @@ changes never edit the same lines. Edit a section here only to change that featu
 
 - App Sandbox and hardened runtime. No telemetry, no account, no server of our own.
 - Pages can't open windows without a click; non-web content isn't displayed.
+- The helpers Koru adds to pages (console capture for agents, web notifications) use names that
+  change every launch, so a site can't look for them to tell that you use Koru.
 - What Koru promises, and how to check it: [PRIVACY.md](PRIVACY.md); the full review:
   [audits/PRIVACY_AUDIT.md](audits/PRIVACY_AUDIT.md).
 - Tracking parameters come off every address before it loads: ad click ids (`fbclid`, `gclid`,
