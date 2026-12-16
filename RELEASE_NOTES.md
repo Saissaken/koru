@@ -7,6 +7,10 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 39
+
+- Improved: Agents' background tabs load and respond faster.
+
 ## 38
 
 - New: Koru has its own icon: a fern frond unfolding, in Liquid Glass on macOS 26 and later.
