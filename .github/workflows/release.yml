@@ -12,9 +12,14 @@ on:
       - '.github/workflows/release.yml'
       - 'scripts/**'
   workflow_dispatch:
+    inputs:
+      stable:
+        description: 'Publish a stable release with this version, like 0.2.0. Empty: a nightly.'
+        required: false
+        default: ''
 
 concurrency:
-  group: release-${{ github.ref }}
+  group: release-${{ github.ref }}-${{ inputs.stable }}
   cancel-in-progress: true
 
 permissions:
@@ -28,8 +33,15 @@ jobs:
       - uses: actions/checkout@v4
       - name: Channel and version
         id: meta
+        env:
+          STABLE: ${{ inputs.stable }}
         run: |
-          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+          if [[ -n "$STABLE" ]]; then
+            [[ "$STABLE" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::Version must look like 1.2.3"; exit 1; }
+            echo "channel=stable" >> "$GITHUB_OUTPUT"
+            echo "tag=v${STABLE}" >> "$GITHUB_OUTPUT"
+            echo "version=${STABLE}" >> "$GITHUB_OUTPUT"
+          elif [[ "$GITHUB_REF" == refs/tags/v* ]]; then
             echo "channel=stable" >> "$GITHUB_OUTPUT"
             echo "tag=${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
             echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
@@ -87,7 +99,7 @@ jobs:
               --title "Nightly" --notes "$NOTES" --prerelease --target "$GITHUB_SHA"
           else
             gh release create "$TAG" Koru.zip Koru.zip.sha256 \
-              --title "$TAG" --generate-notes
+              --title "$TAG" --generate-notes --target "$GITHUB_SHA"
           fi
       - name: Update appcast
         env:

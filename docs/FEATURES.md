@@ -46,6 +46,19 @@ Every feature is also a set of [commands](COMMANDS.md).
 - Optional feature, on by default (Settings › Features, `features.toggle`).
 - Runs Dark Reader (MIT, bundled with its license) in its own script world, so pages can't see it.
 
+## Agents (MCP)
+
+- Claude, Claude Code and Codex connect from Settings › Agents or ⌘T **Connect …**, and then
+  can run every command an agent may run: open, read and close tabs, go back, list favorites…
+- Agents work in their own background tabs, marked ✦. Your tab never changes under you.
+- **Follow** shows what the agent does, live. **Stop** pauses it until you resume.
+- Local only, one token per app, revocable. Details: [COMMANDS.md › MCP server](COMMANDS.md#mcp-server).
+
+## Command line
+
+- `koru` (inside the app) runs any command from Terminal: `koru tabs.open example.com`.
+  See [COMMANDS.md › Command line](COMMANDS.md#command-line).
+
 ## Updates
 
 - Sparkle checks every hour and installs in the background. Updates are verified with an

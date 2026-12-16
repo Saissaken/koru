@@ -7,7 +7,9 @@ cask "koru" do
   desc "Fast, minimal browser for Mac built on WebKit"
   homepage "https://github.com/Saissaken/koru"
 
-  conflicts_with cask: "koru@nightly"
+  # Koru updates itself with Sparkle, on the channel chosen in Settings › Updates
+  # (Stable or Nightly). brew upgrade leaves it alone.
+  auto_updates true
 
   depends_on macos: ">= :sequoia"
 

@@ -27,6 +27,13 @@ targets:
         product: FeatureKit
       - package: BrowserKit
         product: DarkPages
+      # The command line and MCP bridge, at Koru.app/Contents/Helpers/koru.
+      - target: KoruCLI
+        embed: true
+        codeSign: true
+        copy:
+          destination: wrapper
+          subpath: Contents/Helpers
     info:
       path: App/Info.plist
       properties:
@@ -60,6 +67,8 @@ targets:
       properties:
         com.apple.security.app-sandbox: true
         com.apple.security.network.client: true
+        # The MCP server for agents. It listens on 127.0.0.1 only.
+        com.apple.security.network.server: true
         com.apple.security.files.user-selected.read-write: true
         com.apple.security.files.downloads.read-write: true
         com.apple.security.device.camera: true
@@ -79,3 +88,19 @@ targets:
         CODE_SIGN_IDENTITY: "-"
     scheme:
       testTargets: []
+  KoruCLI:
+    type: tool
+    platform: macOS
+    sources:
+      - path: Packages/BrowserCore/Sources/koru
+    dependencies:
+      - package: BrowserKit
+        product: CommandLineSupport
+    settings:
+      base:
+        PRODUCT_NAME: koru
+        PRODUCT_BUNDLE_IDENTIFIER: com.saissaken.koru.cli
+        ENABLE_HARDENED_RUNTIME: YES
+        CODE_SIGN_STYLE: Manual
+        CODE_SIGN_IDENTITY: "-"
+        SKIP_INSTALL: YES

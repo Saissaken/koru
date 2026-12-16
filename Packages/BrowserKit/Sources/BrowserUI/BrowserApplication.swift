@@ -10,6 +10,7 @@ public final class BrowserApplication: NSObject, NSApplicationDelegate {
     private var windowController: BrowserWindowController?
     private var settingsController: SettingsWindowController?
     private var updater: Updater?
+    private var agentServer: AgentServer?
     private var lastChannel: UpdateChannel?
 
     private let features: [any BrowserFeature]
@@ -37,10 +38,14 @@ public final class BrowserApplication: NSObject, NSApplicationDelegate {
         registerCommands(model: model)
         showMainWindow()
         NSApp.activate()
+        let agentServer = AgentServer(model: model)
+        self.agentServer = agentServer
         #if DEBUG
-        if SmokeTest.isRequested { SmokeTest.run(model: model); return }
+        if SmokeTest.isRequested { SmokeTest.run(model: model, agentServer: agentServer); return }
         #endif
         startUpdater(model: model)
+        agentServer.update()
+        observeAgentAccess(model: model)
     }
 
     public func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
@@ -83,6 +88,20 @@ public final class BrowserApplication: NSObject, NSApplicationDelegate {
         }
     }
 
+    /// Starts the MCP server when the first app is connected and stops it when the last is revoked.
+    private func observeAgentAccess(model: BrowserModel) {
+        withObservationTracking {
+            _ = model.agentAccess
+        } onChange: {
+            Task { @MainActor [weak self, weak model] in
+                guard let self, let model else { return }
+                agentServer?.dropClients(notIn: model.agentAccess)
+                agentServer?.update()
+                observeAgentAccess(model: model)
+            }
+        }
+    }
+
     @objc func checkForUpdates(_ sender: Any?) { model?.perform(CommandInvocation(.updatesCheck)) }
 
     /// Commands that need the app rather than the model.
@@ -90,6 +109,11 @@ public final class BrowserApplication: NSObject, NSApplicationDelegate {
         model.handle(.settingsOpen) { [weak self] _ in
             self?.showSettings(nil)
             return CommandResult()
+        }
+        model.handle(.agentsConnect) { [weak self] invocation in
+            let raw = invocation.string("client") ?? ""
+            guard let kind = AgentClientKind(rawValue: raw) else { throw CommandError.invalidValue("client", raw) }
+            return try await AgentConnect.connect(kind, model: model, window: self?.windowController?.window)
         }
         model.handle(.updatesCheck) { [weak self] _ in
             guard let updater = self?.updater else { throw CommandError.unavailable("Updates aren't available in this build.") }

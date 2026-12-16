@@ -1,0 +1,213 @@
+import AppKit
+import BrowserCore
+import Foundation
+import Network
+
+/// Lets agents control Koru over MCP. Listens on 127.0.0.1 only, and only while some app is
+/// connected. Each connection starts with a hello carrying that app's token; after that every
+/// line is an MCP message. The `koru` helper bridges an agent's stdio to this socket.
+@MainActor
+final class AgentServer {
+    private let model: BrowserModel
+    private var listener: NWListener?
+    private var connections: [ObjectIdentifier: AgentConnection] = [:]
+    private let queue = DispatchQueue(label: "koru.agent-server")
+    private var mcp: MCPServer
+
+    init(model: BrowserModel) {
+        self.model = model
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"
+        mcp = MCPServer(catalog: model.commands, version: version)
+    }
+
+    var isListening: Bool { listener != nil }
+    /// True once the socket is bound and accepting connections.
+    private(set) var isReady = false
+
+    /// Starts or stops listening to match whether any app is allowed.
+    func update() {
+        if model.agentAccess.clients.isEmpty { stop() } else { start() }
+    }
+
+    func start() {
+        guard listener == nil else { return }
+        do {
+            let parameters = NWParameters.tcp
+            parameters.requiredLocalEndpoint = .hostPort(host: .ipv4(.loopback), port: NWEndpoint.Port(rawValue: AgentBridge.port)!)
+            parameters.acceptLocalOnly = true
+            let listener = try NWListener(using: parameters)
+            listener.newConnectionHandler = { [weak self] connection in
+                Task { @MainActor in self?.accept(connection) }
+            }
+            listener.stateUpdateHandler = { [weak self] state in
+                Task { @MainActor in
+                    switch state {
+                    case .ready: self?.isReady = true
+                    case .failed: self?.stop()
+                    default: break
+                    }
+                }
+            }
+            listener.start(queue: queue)
+            self.listener = listener
+        } catch {
+            listener = nil
+        }
+    }
+
+    func stop() {
+        listener?.cancel()
+        listener = nil
+        isReady = false
+        for connection in connections.values { connection.close() }
+        connections.removeAll()
+    }
+
+    /// Revoking access closes the connections that used it.
+    func dropClients(notIn access: AgentAccess) {
+        for (key, connection) in connections where connection.client.map({ access.client(token: $0.token) == nil }) ?? false {
+            connection.close()
+            connections[key] = nil
+        }
+    }
+
+    private func accept(_ nw: NWConnection) {
+        let connection = AgentConnection(nw, queue: queue)
+        let key = ObjectIdentifier(connection)
+        connections[key] = connection
+        // One line at a time, in order: the hello must finish before the first request.
+        let (lines, continuation) = AsyncStream.makeStream(of: Data.self)
+        connection.onLine = { continuation.yield($0) }
+        connection.onClose = { [weak self] in
+            continuation.finish()
+            self?.connections[key] = nil
+        }
+        Task { [weak self, weak connection] in
+            for await line in lines {
+                guard let self, let connection else { return }
+                await self.receive(line, on: connection)
+            }
+        }
+        connection.start()
+    }
+
+    private func receive(_ line: Data, on connection: AgentConnection) async {
+        guard let client = connection.client else { return await hello(line, on: connection) }
+        switch mcp.receive(line) {
+        case .reply(let data):
+            connection.send(data)
+        case .run(let invocation, let id):
+            let outcome: Result<CommandResult, any Error>
+            do { outcome = .success(try await model.run(invocation, from: .agent(client.name))) } catch { outcome = .failure(error) }
+            connection.send(mcp.response(to: id, result: outcome))
+        case .none:
+            break
+        }
+    }
+
+    private func hello(_ line: Data, on connection: AgentConnection) async {
+        guard let hello = try? JSONDecoder().decode(AgentBridge.Hello.self, from: line) else {
+            return refuse(connection, "Expected a hello.")
+        }
+        if let token = hello.token {
+            guard let client = model.agentAccess.client(token: token) else {
+                return refuse(connection, "Koru doesn't know this token. Connect again from Koru: Settings › Agents.")
+            }
+            connection.client = client
+            connection.send(reply(AgentBridge.Reply(ok: true)))
+        } else if let name = hello.pair?.trimmingCharacters(in: .whitespacesAndNewlines), !name.isEmpty {
+            guard await askToAllow(String(name.prefix(60))) else { return refuse(connection, "The user didn't allow it.") }
+            let client = model.allowAgent(named: String(name.prefix(60)))
+            connection.client = client
+            connection.send(reply(AgentBridge.Reply(ok: true, token: client.token)))
+        } else {
+            refuse(connection, "Expected a token.")
+        }
+    }
+
+    private func askToAllow(_ name: String) async -> Bool {
+        NSApp.activate()
+        let alert = NSAlert()
+        alert.messageText = String(localized: "Allow “\(name)” to control Koru?")
+        alert.informativeText = String(localized: "It will be able to open, read and close tabs in your active profile, with your sign-ins. You can stop it at any time, and revoke it in Settings › Agents.")
+        alert.addButton(withTitle: String(localized: "Allow"))
+        alert.addButton(withTitle: String(localized: "Don’t Allow"))
+        return alert.runModal() == .alertFirstButtonReturn
+    }
+
+    private func refuse(_ connection: AgentConnection, _ message: String) {
+        // Close only once the answer is out; cancelling right away would drop it.
+        connection.send(reply(AgentBridge.Reply(ok: false, error: message)), thenClose: true)
+    }
+
+    private func reply(_ value: AgentBridge.Reply) -> Data {
+        (try? JSONEncoder().encode(value)) ?? Data()
+    }
+}
+
+/// One newline-delimited connection.
+@MainActor
+final class AgentConnection {
+    private let connection: NWConnection
+    private let queue: DispatchQueue
+    private var buffer = Data()
+    var client: AgentClient?
+    var onLine: ((Data) -> Void)?
+    var onClose: (() -> Void)?
+
+    init(_ connection: NWConnection, queue: DispatchQueue) {
+        self.connection = connection
+        self.queue = queue
+    }
+
+    func start() {
+        connection.stateUpdateHandler = { [weak self] state in
+            switch state {
+            case .failed, .cancelled: Task { @MainActor in self?.didClose() }
+            default: break
+            }
+        }
+        connection.start(queue: queue)
+        receiveMore()
+    }
+
+    private func receiveMore() {
+        connection.receive(minimumIncompleteLength: 1, maximumLength: 65536) { [weak self] data, _, isComplete, error in
+            Task { @MainActor in
+                guard let self else { return }
+                if let data { self.consume(data) }
+                if isComplete || error != nil { self.close() } else { self.receiveMore() }
+            }
+        }
+    }
+
+    private func consume(_ data: Data) {
+        buffer.append(data)
+        while let newline = buffer.firstIndex(of: UInt8(ascii: "\n")) {
+            let line = buffer[buffer.startIndex..<newline]
+            buffer = Data(buffer[buffer.index(after: newline)...])
+            if !line.isEmpty { onLine?(Data(line)) }
+        }
+        if buffer.count > AgentBridge.maxLineLength { close() }
+    }
+
+    func send(_ data: Data, thenClose: Bool = false) {
+        var line = data
+        line.append(UInt8(ascii: "\n"))
+        connection.send(content: line, completion: .contentProcessed { [weak self] _ in
+            guard thenClose else { return }
+            Task { @MainActor in self?.close() }
+        })
+    }
+
+    func close() {
+        connection.cancel()
+        didClose()
+    }
+
+    private func didClose() {
+        onClose?()
+        onClose = nil
+        onLine = nil
+    }
+}

@@ -14,9 +14,18 @@ extension BrowserModel {
         commandHandlers[id] = handler
     }
 
+    /// Runs a command. Agents' commands work on their own tabs in the background and never
+    /// change what the user sees, unless the user is following them.
     @discardableResult
-    public func run(_ invocation: CommandInvocation) async throws -> CommandResult {
+    public func run(_ invocation: CommandInvocation, from source: CommandSource = .user) async throws -> CommandResult {
         let descriptor = try commands.validate(invocation)
+        defer { agent.keep(only: Set(tabs.tabs.map(\.id))) }
+        if case .agent(let client) = source {
+            guard descriptor.availableToAgents else { throw CommandError.unavailable("Only the user can run \(descriptor.id).") }
+            guard !agent.isPaused else { throw CommandError.unavailable("The user paused agents. Wait until they resume, then try again.") }
+            agent.record(client)
+            if let result = try await runForAgent(invocation) { return result }
+        }
         if let handler = commandHandlers[descriptor.id] { return try await handler(invocation) }
         return try await runBuiltIn(invocation)
     }
@@ -116,6 +125,23 @@ extension BrowserModel {
             let key = invocation.string("channel") ?? ""
             guard let channel = UpdateChannel(rawValue: key.lowercased()) else { throw CommandError.invalidValue("channel", key) }
             settings.updateChannel = channel
+        // Page content
+        case .pageRead:
+            let id = try invocation.string("id").map(tabID) ?? requireSelected()
+            return try await readPage(id)
+        // Agents
+        case .agentsStatus:
+            return try .json(agentStatus)
+        case .agentsFollow:
+            agent.isFollowing.toggle()
+            if agent.isFollowing, let focus = agent.focus { select(focus) }
+        case .agentsStop:
+            agent.isPaused = true
+            agent.isFollowing = false
+        case .agentsResume:
+            agent.isPaused = false
+        case .agentsDisconnect:
+            agentAccess.removeAll()
         // Help
         case .commandsList:
             return try .json(commands.descriptors.map(CommandInfo.init))
@@ -151,6 +177,8 @@ extension BrowserModel {
                 Hibernation.choices.filter { $0 != settings.hibernateAfterMinutes }.map { minutes in
                     CommandChoice(.integer(minutes), title: minutes == 0 ? String(localized: "Never") : String(localized: "\(minutes) Minutes"))
                 }
+            case .agentsConnect:
+                AgentClientKind.allCases.map { CommandChoice(.string($0.rawValue), title: String(localized: "Connect \($0.displayName)")) }
             case .updatesChannel:
                 UpdateChannel.allCases.filter { $0 != settings.updateChannel }.map { channel in
                     CommandChoice(.string(channel.rawValue), title: channel == .nightly ? String(localized: "Nightly") : String(localized: "Stable"))
@@ -171,14 +199,14 @@ extension BrowserModel {
         if inNewTab { openInNewTab(url) } else { go(to: text) }
     }
 
-    private func tabID(_ raw: String?) throws -> Tab.ID {
+    func tabID(_ raw: String?) throws -> Tab.ID {
         guard let raw, let id = UUID(uuidString: raw), tabs.tab(id) != nil else {
             throw CommandError.invalidValue("tab id", raw ?? "")
         }
         return id
     }
 
-    private func requireSelected() throws -> Tab.ID {
+    func requireSelected() throws -> Tab.ID {
         guard let id = tabs.selectedID else { throw CommandError.unavailable("No tab is open.") }
         return id
     }
@@ -188,11 +216,12 @@ extension BrowserModel {
         return page
     }
 
-    private var tabInfos: [TabInfo] {
+    var tabInfos: [TabInfo] {
         tabs.tabs.map { tab in
             TabInfo(
                 id: tab.id, title: tab.displayTitle, url: tab.url,
-                isSelected: tab.id == tabs.selectedID, isAsleep: !session.isAwake(tab.id), lastActiveAt: tab.lastActiveAt
+                isSelected: tab.id == tabs.selectedID, isAsleep: !session.isAwake(tab.id), lastActiveAt: tab.lastActiveAt,
+                isAgentTab: agent.tabs.contains(tab.id), isAgentFocus: tab.id == agent.focus
             )
         }
     }
@@ -207,6 +236,10 @@ struct TabInfo: Encodable {
     var isSelected: Bool
     var isAsleep: Bool
     var lastActiveAt: Date
+    /// Opened by an agent.
+    var isAgentTab: Bool
+    /// The tab agents act on when a command names none.
+    var isAgentFocus: Bool
 }
 
 struct ProfileInfo: Encodable {

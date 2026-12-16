@@ -86,6 +86,20 @@ public final class ProfileSession {
         scheduleSave()
     }
 
+    /// Opens a tab without selecting it and starts loading it, for agents working in the background.
+    func openInBackground(_ url: URL, after anchor: Tab.ID?) -> Tab.ID {
+        let id = tabs.open(Tab(url: url), after: anchor ?? tabs.tabs.last?.id, selecting: false)
+        _ = page(for: id)
+        scheduleSave()
+        return id
+    }
+
+    func load(_ url: URL, in id: Tab.ID) {
+        tabs.update(id) { $0.url = url }
+        page(for: id).load(url)
+        scheduleSave()
+    }
+
     func close(_ id: Tab.ID) {
         guard let tab = tabs.close(id) else { return }
         discardPage(id)
@@ -124,9 +138,9 @@ public final class ProfileSession {
     // MARK: Hibernation
 
     /// Puts idle tabs to sleep. A sleeping tab keeps its place, title and address and reloads when you open it.
-    func hibernateIdleTabs(after minutes: Int, keepSelected: Bool, now: Date = Date()) async {
+    func hibernateIdleTabs(after minutes: Int, keepSelected: Bool, protecting kept: Set<Tab.ID> = [], now: Date = Date()) async {
         guard minutes > 0 else { return }
-        var busy: Set<Tab.ID> = []
+        var busy: Set<Tab.ID> = kept
         for (id, page) in pages {
             if await page.isBusy() { busy.insert(id) }
         }

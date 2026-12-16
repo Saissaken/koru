@@ -1,0 +1,126 @@
+import BrowserCore
+import Foundation
+import WebEngine
+
+/// How agents' commands differ from the user's: they work on the agent's own tab, open tabs in
+/// the background and never move the user's selection, unless the user is following.
+extension BrowserModel {
+    /// Handles the commands that agents run differently. Nil means: run it as usual.
+    func runForAgent(_ invocation: CommandInvocation) async throws -> CommandResult? {
+        switch invocation.id {
+        case .tabsNew:
+            let text = invocation.string("text") ?? ""
+            guard !text.isEmpty else { throw CommandError.missingArgument("text") }
+            return try agentOpen(text, inNewTab: true)
+        case .tabsOpen:
+            return try agentOpen(invocation.string("text") ?? "", inNewTab: invocation.boolean("newTab") ?? false)
+        case .tabsSelect:
+            let id = try tabID(invocation.string("id"))
+            agentFocus(id)
+            return try .json(tabInfos.first { $0.id == id })
+        case .tabsClose:
+            let id = try invocation.string("id").map(tabID) ?? requireAgentFocus()
+            close(id)
+        case .tabsCopyLink:
+            guard let url = tabs.tab(try requireAgentFocus())?.url else { throw CommandError.unavailable("The tab has no address yet.") }
+            return CommandResult(url.absoluteString)
+        case .pageReload: try agentPage().reload()
+        case .pageBack: try agentPage().goBack()
+        case .pageForward: try agentPage().goForward()
+        case .pageZoomIn, .pageZoomOut, .pageActualSize:
+            throw CommandError.unavailable("Zoom is the user's choice.")
+        case .pageRead:
+            let id = try invocation.string("id").map(tabID) ?? requireAgentFocus()
+            return try await readPage(id)
+        case .favoritesOpen:
+            let key = invocation.string("id")
+            guard let favorite = favorites.first(where: { $0.id.uuidString == key }) else {
+                throw CommandError.invalidValue("favorite id", key ?? "")
+            }
+            return try agentOpen(favorite.url.absoluteString, inNewTab: true)
+        case .favoritesToggle:
+            throw CommandError.unavailable("Favorites are the user's choice.")
+        default:
+            return nil
+        }
+        return CommandResult()
+    }
+
+    private func agentOpen(_ text: String, inNewTab: Bool) throws -> CommandResult {
+        guard let url = AddressInput.url(for: text, searchEngine: settings.searchEngine) else {
+            throw CommandError.invalidValue("address or search", text)
+        }
+        let id: Tab.ID
+        if !inNewTab, let focus = agent.focus, tabs.tab(focus) != nil {
+            session.load(url, in: focus)
+            id = focus
+        } else {
+            id = session.openInBackground(url, after: agent.focus)
+        }
+        agentFocus(id)
+        return try .json(["id": id.uuidString, "url": url.absoluteString])
+    }
+
+    /// Moves the agent to a tab. The user's view follows only in Follow mode.
+    private func agentFocus(_ id: Tab.ID) {
+        agent.adopt(id)
+        if agent.isFollowing { select(id) }
+    }
+
+    private func requireAgentFocus() throws -> Tab.ID {
+        guard let focus = agent.focus, tabs.tab(focus) != nil else {
+            throw CommandError.unavailable("No agent tab yet. Open one with tabs_open, or pick one with tabs_select.")
+        }
+        return focus
+    }
+
+    private func agentPage() throws -> PageController { page(for: try requireAgentFocus()) }
+
+    func readPage(_ id: Tab.ID) async throws -> CommandResult {
+        let page = page(for: id)
+        // A page that is still loading has little text yet.
+        for _ in 0..<50 where page.state.isLoading || page.state.url == nil { try await Task.sleep(for: .milliseconds(200)) }
+        let state = page.state
+        return try .json(PageText(
+            id: id, title: state.title, url: state.url, isLoading: state.isLoading, text: await page.visibleText()
+        ))
+    }
+
+    var agentStatus: AgentStatus {
+        AgentStatus(
+            client: agent.client, isWorking: agent.isWorking(), isPaused: agent.isPaused,
+            isFollowing: agent.isFollowing, focus: agent.focus, tabs: agent.tabs.sorted { $0.uuidString < $1.uuidString }
+        )
+    }
+
+    /// Gives an app a new token. Reconnecting the same app replaces its old token.
+    @discardableResult
+    public func allowAgent(named name: String) -> AgentClient {
+        agentAccess.add(name: name)
+    }
+
+    public func revokeAgent(_ id: AgentClient.ID) { agentAccess.remove(id) }
+
+    /// The user's Follow button: show the agent's tab and keep showing it.
+    public func toggleFollowAgent() { perform(CommandInvocation(.agentsFollow)) }
+    /// The user's Stop button.
+    public func stopAgents() { perform(CommandInvocation(.agentsStop)) }
+    public func resumeAgents() { perform(CommandInvocation(.agentsResume)) }
+}
+
+struct PageText: Encodable {
+    var id: UUID
+    var title: String
+    var url: URL?
+    var isLoading: Bool
+    var text: String
+}
+
+struct AgentStatus: Encodable {
+    var client: String?
+    var isWorking: Bool
+    var isPaused: Bool
+    var isFollowing: Bool
+    var focus: UUID?
+    var tabs: [UUID]
+}

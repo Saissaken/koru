@@ -40,6 +40,15 @@ extension CommandID {
     // Updates
     public static let updatesCheck: CommandID = "updates.check"
     public static let updatesChannel: CommandID = "updates.channel"
+    // Page content, for agents
+    public static let pageRead: CommandID = "page.read"
+    // Agents
+    public static let agentsStatus: CommandID = "agents.status"
+    public static let agentsFollow: CommandID = "agents.follow"
+    public static let agentsStop: CommandID = "agents.stop"
+    public static let agentsResume: CommandID = "agents.resume"
+    public static let agentsConnect: CommandID = "agents.connect"
+    public static let agentsDisconnect: CommandID = "agents.disconnect"
     // Help
     public static let commandsList: CommandID = "commands.list"
 }
@@ -63,8 +72,8 @@ extension CommandCatalog {
               arguments: [.init("id", required: false, summary: "The tab id. Default: the current tab.")], symbol: "xmark"),
         .init(.tabsReopen, title: "Reopen Closed Tab", summary: "Reopens the tab closed most recently.", keywords: ["undo", "restore"],
               symbol: "arrow.uturn.backward"),
-        .init(.tabsNext, title: "Next Tab", summary: "Switches to the tab below.", symbol: "chevron.down"),
-        .init(.tabsPrevious, title: "Previous Tab", summary: "Switches to the tab above.", symbol: "chevron.up"),
+        .init(.tabsNext, title: "Next Tab", summary: "Switches to the tab below.", symbol: "chevron.down", availableToAgents: false),
+        .init(.tabsPrevious, title: "Previous Tab", summary: "Switches to the tab above.", symbol: "chevron.up", availableToAgents: false),
         .init(.tabsCopyLink, title: "Copy Link", summary: "Copies the current page's address.", keywords: ["url", "share"], symbol: "link"),
         // Page
         .init(.pageReload, title: "Reload Page", summary: "Reloads the current page.", keywords: ["refresh"], symbol: "arrow.clockwise"),
@@ -81,38 +90,55 @@ extension CommandCatalog {
               keywords: ["bookmark"], arguments: [.init("id", summary: "The favorite id.")], symbol: "star.fill"),
         // Window
         .init(.sidebarToggle, title: "Toggle Sidebar", summary: "Shows or hides the sidebar.", keywords: ["hide", "show", "focus"],
-              symbol: "sidebar.left"),
+              symbol: "sidebar.left", availableToAgents: false),
         .init(.sidebarSwitchSide, title: "Move Sidebar to Other Side", summary: "Puts the sidebar on the left or the right.",
-              keywords: ["left", "right", "sidebar"], symbol: "arrow.left.and.right"),
+              keywords: ["left", "right", "sidebar"], symbol: "arrow.left.and.right", availableToAgents: false),
         // Profiles
         .init(.profilesList, title: "List Profiles", summary: "Lists profiles with their ids; the active one is marked.",
               symbol: "person.2", showsInCommandBar: false),
         .init(.profilesSwitch, title: "Switch to Profile", summary: "Switches to a profile by id or name.", keywords: ["profile", "work", "personal"],
-              arguments: [.init("profile", summary: "The profile id or name.")], symbol: "person.crop.circle"),
+              arguments: [.init("profile", summary: "The profile id or name.")], symbol: "person.crop.circle", availableToAgents: false),
         .init(.profilesNew, title: "New Profile", summary: "Creates a profile with its own tabs and sign-ins, and switches to it.",
-              keywords: ["add"], arguments: [.init("name", required: false, summary: "The profile name.")], symbol: "person.badge.plus"),
+              keywords: ["add"], arguments: [.init("name", required: false, summary: "The profile name.")], symbol: "person.badge.plus", availableToAgents: false),
         .init(.profilesExport, title: "Export Profile…", summary: "Saves a backup of the active profile's tabs and favorites.",
-              keywords: ["backup", "save"], symbol: "square.and.arrow.up"),
+              keywords: ["backup", "save"], symbol: "square.and.arrow.up", availableToAgents: false),
         .init(.profilesImport, title: "Import Profile…", summary: "Adds a profile from a backup file.", keywords: ["backup", "restore"],
-              symbol: "square.and.arrow.down"),
+              symbol: "square.and.arrow.down", availableToAgents: false),
         // Settings
-        .init(.settingsOpen, title: "Settings", summary: "Opens Settings.", keywords: ["preferences", "options"], symbol: "gearshape"),
+        .init(.settingsOpen, title: "Settings", summary: "Opens Settings.", keywords: ["preferences", "options"], symbol: "gearshape", availableToAgents: false),
         .init(.settingsSearchEngine, title: "Search With", summary: "Chooses the search engine.", keywords: ["search engine", "google", "duckduckgo"],
-              arguments: [.init("engine", summary: "google or duckduckgo.")], symbol: "magnifyingglass"),
+              arguments: [.init("engine", summary: "google or duckduckgo.")], symbol: "magnifyingglass", availableToAgents: false),
         .init(.settingsHibernation, title: "Sleep Tabs After", summary: "Minutes before an unused tab sleeps; 0 means never.",
               keywords: ["hibernate", "memory", "performance"],
-              arguments: [.init("minutes", .integer, summary: "0, 5, 15, 30 or 60.")], symbol: "moon.zzz"),
+              arguments: [.init("minutes", .integer, summary: "0, 5, 15, 30 or 60.")], symbol: "moon.zzz", availableToAgents: false),
         .init(.featuresList, title: "List Features", summary: "Lists optional features and whether each is on.",
               symbol: "puzzlepiece", showsInCommandBar: false),
         .init(.featuresToggle, title: "Turn Feature On or Off", summary: "Turns an optional feature on or off.", keywords: ["feature", "enable", "disable"],
               arguments: [.init("feature", summary: "The feature id from features.list."),
                           .init("enabled", .boolean, required: false, summary: "On or off. Default: the opposite of now.")],
-              symbol: "puzzlepiece"),
+              symbol: "puzzlepiece", availableToAgents: false),
         // Updates
         .init(.updatesCheck, title: "Check for Updates", summary: "Looks for a new version now.", keywords: ["update", "version"],
-              symbol: "arrow.down.circle"),
+              symbol: "arrow.down.circle", availableToAgents: false),
         .init(.updatesChannel, title: "Update Channel", summary: "Chooses stable releases or nightly builds.", keywords: ["nightly", "stable", "beta"],
-              arguments: [.init("channel", summary: "stable or nightly.")], symbol: "arrow.triangle.branch"),
+              arguments: [.init("channel", summary: "stable or nightly.")], symbol: "arrow.triangle.branch", availableToAgents: false),
+        // Page content
+        .init(.pageRead, title: "Read Page", summary: "Returns a tab's title, address and visible text. Default: the agent's current tab.",
+              arguments: [.init("id", required: false, summary: "The tab id.")], symbol: "doc.text", showsInCommandBar: false),
+        // Agents
+        .init(.agentsStatus, title: "Agent Status", summary: "Whether an agent is working, paused or followed, and its tabs.",
+              symbol: "sparkles", showsInCommandBar: false),
+        .init(.agentsFollow, title: "Follow Agent", summary: "Shows the agent's tab and keeps showing what it does. Run again to stop following.",
+              keywords: ["watch", "agent", "ai", "claude", "codex"], symbol: "eye", availableToAgents: false),
+        .init(.agentsStop, title: "Stop Agent", summary: "Pauses agents: their commands are refused until you resume.",
+              keywords: ["pause", "interrupt", "agent", "ai"], symbol: "stop.circle", availableToAgents: false),
+        .init(.agentsResume, title: "Resume Agent", summary: "Lets agents run commands again.", keywords: ["agent", "ai", "continue"],
+              symbol: "play.circle", availableToAgents: false),
+        .init(.agentsConnect, title: "Connect Agent", summary: "Connects an AI app to Koru over MCP: claudeDesktop, claudeCode or codex.",
+              keywords: ["mcp", "ai", "claude", "codex", "chatgpt"],
+              arguments: [.init("client", summary: "claudeDesktop, claudeCode or codex.")], symbol: "link.badge.plus", availableToAgents: false),
+        .init(.agentsDisconnect, title: "Disconnect Agents", summary: "Revokes every agent's access and turns the MCP server off.",
+              keywords: ["revoke", "mcp", "ai"], symbol: "link.badge.minus", availableToAgents: false),
         // Help
         .init(.commandsList, title: "List Commands", summary: "Lists every command with its arguments.", symbol: "command",
               showsInCommandBar: false),

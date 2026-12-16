@@ -6,19 +6,21 @@ adds, because everything must work from the command bar and for agents
 
 ## Now
 
-1. **MCP server and `koru` command line.** Pairing, local-only, every command as a tool.
-   See the design in [COMMANDS.md](COMMANDS.md#mcp-server-next).
-2. **Connect to Claude or Codex.** A button in Settings and `agents.connect`, which writes the
-   client's MCP config.
+1. **Release notes.** One source in the repo (`RELEASE_NOTES.md`), reused later by the website.
+   After every update, nightly or stable, Koru shows a short, Discord-style "What's new" that's
+   easy to dismiss, with a link to the full release. Command: `app.whatsNew`.
+2. **Page tools for agents.** Click, type, scroll and screenshot in the agent's tab, so agents
+   can use sites, not only read them. Commands: `page.click`, `page.type`, `page.scroll`,
+   `page.screenshot`, `page.find`.
+3. **Agent profile.** A profile agents use by default, with its own tabs, so they never touch
+   yours; optionally sharing sign-ins.
 
 ## Next
 
-3. **Ad blocker.** EasyList and EasyPrivacy compiled to WebKit content rules, updated with the
+4. **Ad blocker.** EasyList and EasyPrivacy compiled to WebKit content rules, updated with the
    app. Commands: `adblock.toggleForSite`, `adblock.status`.
-4. **Split view.** Two tabs side by side. Commands: `split.open`, `split.close`, `split.swap`.
-5. **Agent profile.** A profile agents use by default, with your sign-ins and its own tabs.
-6. **Page tools for agents.** Read the page as text, click, type, screenshot, so agents can
-   use sites, not only open them. Commands: `page.read`, `page.click`, `page.type`, `page.screenshot`.
+5. **Split view.** Two tabs side by side. Commands: `split.open`, `split.close`, `split.swap`.
+6. **ChatGPT.** Needs a remote MCP endpoint; maybe through a tunnel the user turns on.
 7. **History.** Searchable from the command bar. Commands: `history.search`, `history.clear`.
 
 ## Later
@@ -30,6 +32,12 @@ adds, because everything must work from the command bar and for agents
 - Cookie banner rejection, reader mode, per-site settings.
 - Show the sidebar by pushing the pointer to the edge.
 - Downloads panel.
+
+## Done
+
+- Every action is a command, in ⌘T ([COMMANDS.md](COMMANDS.md)).
+- MCP server, `koru` command line, Connect Claude / Claude Code / Codex, background agent
+  tabs with Follow and Stop, `page.read`.
 
 ## Not planned
 

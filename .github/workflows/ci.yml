@@ -2,7 +2,8 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    # Agent branches get the fast Linux tests on every push; the macOS build waits for the PR.
+    branches: [main, 'claude/**']
   pull_request:
 
 concurrency:
@@ -22,7 +23,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Test BrowserCore
         working-directory: Packages/BrowserCore
-        run: swift test --parallel
+        run: swift build --product koru && swift test --parallel
 
   changes:
     name: Detect Mac changes
@@ -70,7 +71,11 @@ jobs:
             -skipPackagePluginValidation \
             COMPILER_INDEX_STORE_ENABLE=NO \
             | tee build.log | grep -E "error:|warning:|BUILD (SUCCEEDED|FAILED)" || true
-          grep -q "BUILD SUCCEEDED" build.log
+          if ! grep -q "BUILD SUCCEEDED" build.log; then
+            # Package and project problems don't always say "error:"; show the end of the log.
+            grep -v -E "^\s*(cd |export |/Applications/Xcode|builtin-|CompileSwift|SwiftDriver|Ld |CodeSign|ProcessInfoPlistFile|CopySwiftLibs)" build.log | tail -60
+            exit 1
+          fi
       - name: Smoke test (runs the real app)
         timeout-minutes: 3
         run: build/Build/Products/Debug/Koru.app/Contents/MacOS/Koru -SmokeTest YES
@@ -79,6 +84,13 @@ jobs:
           scripts/sign-adhoc.sh build/Build/Products/Debug/Koru.app
           codesign -dv build/Build/Products/Debug/Koru.app/Contents/Frameworks/Sparkle.framework 2>&1 | grep -E "Signature|TeamIdentifier"
           scripts/launch-check.sh build/Build/Products/Debug/Koru.app
+      - name: Command line helper is inside the app
+        run: |
+          KORU=build/Build/Products/Debug/Koru.app/Contents/Helpers/koru
+          "$KORU" --help
+          # Without a running app it must fail with a clear message, not crash.
+          if KORU_TOKEN=test "$KORU" tabs.list 2> err.txt; then exit 1; fi
+          grep -q "Koru isn't running" err.txt
       - name: Upload log on failure
         if: failure()
         uses: actions/upload-artifact@v7

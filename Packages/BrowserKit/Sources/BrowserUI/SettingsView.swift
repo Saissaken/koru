@@ -42,6 +42,7 @@ struct SettingsView: View {
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
+            AgentSettingsSection(model: model)
             if !model.features.isEmpty {
                 Section {
                     ForEach(model.features, id: \.id) { feature in
@@ -140,4 +141,41 @@ final class SettingsWindowController: NSWindowController {
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
+}
+
+/// Settings › Agents: connect AI apps over MCP, see who's allowed, stop or revoke them.
+private struct AgentSettingsSection: View {
+    let model: BrowserModel
+
+    var body: some View {
+        Section {
+            HStack {
+                ForEach(AgentClientKind.allCases, id: \.self) { kind in
+                    Button(String(localized: "Connect \(kind.displayName)")) {
+                        model.perform(CommandInvocation(.agentsConnect, ["client": .string(kind.rawValue)]))
+                    }
+                }
+            }
+            ForEach(model.agentAccess.clients) { client in
+                HStack {
+                    Image(systemName: "sparkles").foregroundStyle(.secondary)
+                    Text(client.name)
+                    Spacer()
+                    Button("Revoke", role: .destructive) { model.revokeAgent(client.id) }
+                }
+            }
+            if !model.agentAccess.clients.isEmpty {
+                Toggle("Pause agents", isOn: Binding(
+                    get: { model.agent.isPaused },
+                    set: { $0 ? model.stopAgents() : model.resumeAgents() }
+                ))
+            }
+        } header: {
+            Text("Agents")
+        } footer: {
+            Text("Connected apps use Koru over MCP, in your active profile and with your sign-ins. They work in their own tabs without taking yours. Only this Mac can connect.")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+        }
+    }
 }

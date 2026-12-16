@@ -2,6 +2,7 @@
 import AppKit
 import BrowserCore
 import Foundation
+import Network
 
 /// Launch with `-SmokeTest YES` to drive the real app end to end and exit with 0 or 1.
 /// CI uses it so every change is checked in a running browser, not only compiled.
@@ -13,10 +14,11 @@ enum SmokeTest {
         FileManager.default.temporaryDirectory.appendingPathComponent("SmokeTest-\(UUID().uuidString)", isDirectory: true)
     }
 
-    static func run(model: BrowserModel) {
+    static func run(model: BrowserModel, agentServer: AgentServer) {
         Task { @MainActor in
             do {
                 try await check(model: model)
+                try await checkAgents(model: model, server: agentServer)
                 print("SMOKE OK")
                 exit(0)
             } catch {
@@ -105,6 +107,58 @@ enum SmokeTest {
         try expect(model.commands.descriptors.allSatisfy { all.contains("\"\($0.id.rawValue)\"") }, "commands.list lists every command")
     }
 
+    /// Agents work in the background, can be followed and stopped, and reach Koru over the local socket.
+    private static func checkAgents(model: BrowserModel, server: AgentServer) async throws {
+        let agent = CommandSource.agent("Smoke")
+        let userTab = model.tabs.selectedID
+        let count = model.tabs.tabs.count
+        try await model.run(CommandInvocation(.tabsOpen, ["text": .string("example.org"), "newTab": .boolean(true)]), from: agent)
+        try expect(model.tabs.tabs.count == count + 1 && model.tabs.selectedID == userTab, "an agent's tab opens in the background")
+        guard let agentTab = model.agent.focus else { return try expect(false, "the agent has a tab") }
+
+        let page = try await model.run(CommandInvocation(.pageRead), from: agent).text
+        try expect(page.contains("Example Domain"), "page.read returns the agent tab's text")
+
+        try await model.run(CommandInvocation(.agentsFollow))
+        try expect(model.tabs.selectedID == agentTab, "Follow shows the agent's tab")
+        try await model.run(CommandInvocation(.agentsFollow))
+        if let userTab { model.select(userTab) }
+
+        try await model.run(CommandInvocation(.agentsStop))
+        do {
+            try await model.run(CommandInvocation(.tabsList), from: agent)
+            try expect(false, "a stopped agent is refused")
+        } catch is CommandError {
+            try expect(true, "a stopped agent is refused")
+        }
+        try await model.run(CommandInvocation(.agentsResume))
+        do {
+            try await model.run(CommandInvocation(.agentsResume), from: agent)
+            try expect(false, "agents can't run user-only commands")
+        } catch is CommandError {
+            try expect(true, "agents can't run user-only commands")
+        }
+
+        // Over the socket, as the koru helper does.
+        let client = model.allowAgent(named: "Smoke")
+        server.start()
+        try await waitUntil("the agent server listens on 127.0.0.1", timeout: .seconds(5)) { server.isReady }
+        let refused = try await SocketClient.exchange([#"{"token":"wrong"}"#])
+        try expect(refused.first?.contains(#""ok":false"#) == true, "a wrong token is refused (\(refused))")
+        let lines = try await SocketClient.exchange([
+            #"{"token":"\#(client.token)"}"#,
+            #"{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18"}}"#,
+            #"{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"tabs_list","arguments":{}}}"#,
+        ])
+        try expect(lines.count == 3 && lines[0].contains(#""ok":true"#), "the right token is accepted (\(lines.prefix(1)))")
+        try expect(lines[2].contains("example.org") && lines[2].contains(#"\"isAgentTab\" : true"#), "MCP tools/call works over the socket")
+        model.revokeAgent(client.id)
+        server.stop()
+
+        try await model.run(CommandInvocation(.tabsClose, ["id": .string(agentTab.uuidString)]), from: agent)
+        try expect(model.tabs.tabs.count == count, "the agent closes its tab")
+    }
+
     private static func checkFavoritesAndSleep(model: BrowserModel) async throws {
         guard let example = model.tabs.tabs.first(where: { $0.displayTitle == "Example Domain" }) else {
             return try expect(false, "example tab is open")
@@ -156,6 +210,45 @@ enum SmokeTest {
         try expect(first.id.hasPrefix(kind + ":"), "\"\(text)\" suggests \(kind) first")
         model.perform(first)
         try expect(model.commandBar == nil, "Enter closes the command bar")
+    }
+
+    /// A tiny line-based client for the agent socket.
+    enum SocketClient {
+        static func exchange(_ lines: [String]) async throws -> [String] {
+            let connection = NWConnection(host: "127.0.0.1", port: NWEndpoint.Port(rawValue: AgentBridge.port)!, using: .tcp)
+            connection.start(queue: .main)
+            defer { connection.cancel() }
+            var received: [String] = []
+            var buffer = Data()
+            for line in lines {
+                try await send(Data((line + "\n").utf8), on: connection)
+                while !buffer.contains(UInt8(ascii: "\n")) {
+                    let chunk = try await receive(on: connection)
+                    if chunk.isEmpty { return received }
+                    buffer.append(chunk)
+                }
+                let newline = buffer.firstIndex(of: UInt8(ascii: "\n"))!
+                received.append(String(decoding: buffer[buffer.startIndex..<newline], as: UTF8.self))
+                buffer = Data(buffer[buffer.index(after: newline)...])
+            }
+            return received
+        }
+
+        private static func send(_ data: Data, on connection: NWConnection) async throws {
+            try await withCheckedThrowingContinuation { (c: CheckedContinuation<Void, any Error>) in
+                connection.send(content: data, completion: .contentProcessed { error in
+                    if let error { c.resume(throwing: error) } else { c.resume() }
+                })
+            }
+        }
+
+        private static func receive(on connection: NWConnection) async throws -> Data {
+            try await withCheckedThrowingContinuation { (c: CheckedContinuation<Data, any Error>) in
+                connection.receive(minimumIncompleteLength: 1, maximumLength: 65536) { data, _, isComplete, error in
+                    if let error { c.resume(throwing: error) } else { c.resume(returning: data ?? Data()) }
+                }
+            }
+        }
     }
 
     private static func expect(_ condition: Bool, _ what: String) throws {

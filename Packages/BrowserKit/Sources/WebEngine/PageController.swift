@@ -49,6 +49,16 @@ public final class PageController: NSObject {
     }
 
     public func reload() { webView.reload() }
+
+    /// The page's visible text, for agents. Runs in its own script world, so the page can't intercept it.
+    public func visibleText(limit: Int = 200_000) async -> String {
+        await withCheckedContinuation { (continuation: CheckedContinuation<String, Never>) in
+            webView.evaluateJavaScript("document.body ? document.body.innerText : ''", in: nil, in: .defaultClient) { result in
+                let text = (try? result.get()) as? String ?? ""
+                continuation.resume(returning: String(text.prefix(limit)))
+            }
+        }
+    }
     public func goBack() { webView.goBack() }
     public func goForward() { webView.goForward() }
     public func stopLoading() { webView.stopLoading() }
