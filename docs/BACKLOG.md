@@ -132,6 +132,14 @@ together.
 16. **Live folders.** A sidebar folder that fills itself from GitHub (your pull requests, review
     requests, issues) or an RSS/Atom feed; new items get a dot. Checks every 30 minutes
     (`folders.createLive`, `folders.refresh`).
+17. **Favorites go home.** Clicking a favorite whose tab has wandered off takes it back to the
+    page you saved; a command resets it too (`favorites.resetToSaved`).
+18. **Split view, more.** Up to four tabs; drag a tab to the edge of the page to split; drag the
+    divider to resize (`split.add`, `split.resize`).
+19. **Containers.** A tab can have its own sign-ins inside a profile, so two accounts on the same
+    site live side by side without a second profile (`tabs.openInContainer`, `containers.list`).
+20. **Select several tabs.** ⌘-click and ⇧-click in the sidebar, then close, move to a folder or
+    move to another profile together (`tabs.select`, `tabs.closeSelected`, `tabs.moveSelected`).
 
 - **Brand, the rest:** website and Homebrew page with the icon and "Unfold the web.", onboarding
   in the brand colours, a dark-appearance tweak to the icon once it's checked on a real Mac.
