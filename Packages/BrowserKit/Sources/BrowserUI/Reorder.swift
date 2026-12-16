@@ -34,7 +34,7 @@ final class ReorderState<ID: Hashable> {
         if target != current {
             current = target
             Haptics.tap(.alignment)
-            withAnimation(.snappy(duration: 0.22)) { move(id, target) }
+            withAnimation(Self.motion(.snappy(duration: 0.22))) { move(id, target) }
         }
         let place = slots[current]
         offset = CGSize(width: pointer.x - place.midX, height: pointer.y - place.midY)
@@ -43,10 +43,15 @@ final class ReorderState<ID: Hashable> {
     func ended() {
         guard dragging != nil else { return }
         Haptics.tap(.levelChange)
-        withAnimation(.spring(duration: 0.3, bounce: 0.25)) {
+        withAnimation(Self.motion(.spring(duration: 0.25, bounce: 0.2))) {
             dragging = nil
             offset = .zero
         }
+    }
+
+    /// No sliding with Reduce Motion on: items jump to their places.
+    private static func motion(_ animation: Animation) -> Animation? {
+        NSWorkspace.shared.accessibilityDisplayShouldReduceMotion ? nil : animation
     }
 
     private func distance(_ slot: CGRect, _ point: CGPoint) -> CGFloat {

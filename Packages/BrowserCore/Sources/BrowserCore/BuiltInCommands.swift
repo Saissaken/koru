@@ -74,6 +74,10 @@ extension CommandID {
     // Ad blocker
     public static let adblockToggleForSite: CommandID = "adblock.toggleForSite"
     public static let adblockStatus: CommandID = "adblock.status"
+    // Web compatibility
+    public static let userAgentStatus: CommandID = "userAgent.status"
+    public static let userAgentSet: CommandID = "userAgent.set"
+    public static let userAgentSetForSite: CommandID = "userAgent.setForSite"
     // Downloads
     public static let downloadsShow: CommandID = "downloads.show"
     public static let downloadsList: CommandID = "downloads.list"
@@ -260,6 +264,17 @@ extension CommandCatalog {
               symbol: "shield.lefthalf.filled", availableToAgents: false),
         .init(.adblockStatus, title: "Ad Blocker Status", summary: "Whether ads are blocked, on the current site and overall, with the lists and the allowed sites.",
               keywords: ["adblock", "ads"], symbol: "shield", showsInCommandBar: false),
+        // Web compatibility
+        .init(.userAgentStatus, title: "Browser Identity", summary: "Which browser Koru tells sites it is: the user agent for the current site, the default and each site's choice.",
+              keywords: ["user agent", "safari", "chrome", "firefox", "compatibility"], symbol: "person.text.rectangle", showsInCommandBar: false),
+        .init(.userAgentSet, title: "Present As", summary: "Chooses which browser Koru tells every site it is: safari (default, matches this Mac), chrome, firefox or edge (latest versions).",
+              keywords: ["user agent", "spoof", "pretend", "safari", "chrome", "firefox", "edge", "unsupported browser", "compatibility"],
+              arguments: [.init("identity", summary: "safari, chrome, firefox or edge.")], symbol: "person.text.rectangle", availableToAgents: false),
+        .init(.userAgentSetForSite, title: "Present As on This Site", summary: "Chooses which browser Koru tells one site it is, for sites that only accept Chrome. default removes the site's choice.",
+              keywords: ["user agent", "spoof", "pretend", "chrome", "firefox", "unsupported browser", "compatibility", "broken"],
+              arguments: [.init("identity", summary: "safari, chrome, firefox, edge or default."),
+                          .init("site", required: false, summary: "A site like example.com. Default: the current page's site.")],
+              symbol: "person.text.rectangle", availableToAgents: false),
         // Downloads
         .init(.downloadsShow, title: "Downloads", summary: "Shows or hides the downloads panel.", keywords: ["files", "saved", "progress"],
               symbol: "arrow.down.circle", availableToAgents: false),
@@ -276,7 +291,8 @@ extension CommandCatalog {
         .init(.downloadsClear, title: "Clear Downloads", summary: "Removes finished, failed and cancelled downloads from the list. Files stay.",
               keywords: ["downloads", "remove", "empty"], symbol: "trash"),
         // Help
-        .init(.commandsList, title: "List Commands", summary: "Lists every command with its arguments.", symbol: "command",
+        .init(.commandsList,
+ title: "List Commands", summary: "Lists every command with its arguments.", symbol: "command",
               showsInCommandBar: false),
     ]
 }
