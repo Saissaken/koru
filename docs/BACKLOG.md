@@ -45,6 +45,8 @@ together.
 ## Next
 
 - **Gaps before 1.0**, from [FEATURE_GAPS.md](FEATURE_GAPS.md): certificate error "visit anyway", crash banner polish. Checklist: [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md).
+- **Developer tools, the rest:** responsive design mode (page at iPhone and iPad sizes,
+  `dev.responsive`), disable caches while the inspector is open, network log for agents.
 - **Site permissions, the rest:** screen sharing, pop-ups and autoplay per site, in the same
   `permissions.set` command and Settings › Websites.
 
@@ -69,6 +71,9 @@ together.
 - Downloads: resume a failed download, ask where to save, a setting for the folder.
 
 ## Done
+
+- Develop menu: Show JavaScript Console (`dev.showConsole`), Empty Caches (`dev.emptyCaches`), user
+  agent for this site; `page.console` for agents.
 
 - HTTPS first with HTTP fallback (`settings.httpsUpgrade`).
 

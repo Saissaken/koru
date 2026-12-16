@@ -44,6 +44,10 @@ public final class ProfileSession {
     @ObservationIgnored private var unsavedDenials: Set<String> = []
     /// Gives pages `Notification`; see WebNotifications.swift.
     @ObservationIgnored let notifications = NotificationBridge()
+    /// Copies pages' console lines into `consoleLogs`, for `page.console`.
+    @ObservationIgnored let console = ConsoleBridge()
+    /// Each tab's latest console lines, in memory only.
+    @ObservationIgnored private(set) var consoleLogs: [Tab.ID: ConsoleLog] = [:]
     @ObservationIgnored private var historySaveTask: Task<Void, Never>?
     /// Asked when a page opens another (target=_blank, window.open): whether to show the new tab.
     /// The model keeps agents' popups in the background.
@@ -80,7 +84,14 @@ public final class ProfileSession {
             if let initialLibrary { try? libraryStore.save(initialLibrary) }
         }
         connectNotifications()
+        console.installHandler(in: userContentController)
+        console.onEntry = { [weak self] entry, webView in
+            guard let self, let tab = tabID(of: webView) else { return }
+            consoleLogs[tab, default: ConsoleLog()].append(entry)
+        }
     }
+
+    func clearConsole(_ id: Tab.ID) { consoleLogs[id] = nil }
 
     // MARK: Pages
 
@@ -329,12 +340,14 @@ public final class ProfileSession {
         userContentController.removeAllUserScripts()
         userContentController.removeAllContentRuleLists()
         userContentController.addUserScript(NotificationBridge.userScript)
+        userContentController.addUserScript(ConsoleBridge.userScript)
         for feature in features { await feature.install(in: userContentController) }
     }
 
     /// Scripts features installed, not counting Koru's own notifications script.
     var installedScriptCount: Int {
-        userContentController.userScripts.filter { $0.source != NotificationBridge.userScript.source }.count
+        let own: Set<String> = [NotificationBridge.userScript.source, ConsoleBridge.userScript.source]
+        return userContentController.userScripts.filter { !own.contains($0.source) }.count
     }
 
     /// Releases every page. Used before the profile's data is deleted.
@@ -349,6 +362,7 @@ public final class ProfileSession {
             page.webView.removeFromSuperview()
         }
         pageStates[id] = nil
+        consoleLogs[id] = nil
     }
 
     // MARK: Persistence

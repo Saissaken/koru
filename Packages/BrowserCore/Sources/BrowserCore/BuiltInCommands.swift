@@ -19,6 +19,9 @@ extension CommandID {
     public static let pageZoomOut: CommandID = "page.zoomOut"
     public static let pageActualSize: CommandID = "page.actualSize"
     public static let pageInspect: CommandID = "page.inspect"
+    public static let pageConsole: CommandID = "page.console"
+    public static let devShowConsole: CommandID = "dev.showConsole"
+    public static let devEmptyCaches: CommandID = "dev.emptyCaches"
     // Favorites
     public static let favoritesToggle: CommandID = "favorites.toggle"
     public static let favoritesList: CommandID = "favorites.list"
@@ -138,6 +141,16 @@ extension CommandCatalog {
         .init(.pageActualSize, title: "Actual Size", summary: "Resets the page zoom.", keywords: ["zoom", "reset"], symbol: "1.magnifyingglass"),
         .init(.pageInspect, title: "Inspect Element", summary: "Opens the Web Inspector for the current page: elements, console, network, sources.",
               keywords: ["inspector", "developer", "devtools", "console", "view source", "html"], symbol: "hammer", availableToAgents: false),
+        .init(.pageConsole, title: "Page Console", summary: "The latest lines a tab wrote to its JavaScript console, with uncaught errors, oldest first, as JSON. Default: the agent's current tab.",
+              arguments: [.init("id", required: false, summary: "The tab id."),
+                          .init("level", required: false, summary: "Only this level and worse: debug, log, warn or error."),
+                          .init("limit", .integer, required: false, summary: "At most this many lines. Default 50, at most 300."),
+                          .init("clear", .boolean, required: false, summary: "Forget the lines after reading them. Default false.")],
+              symbol: "terminal", showsInCommandBar: false),
+        .init(.devShowConsole, title: "Show JavaScript Console", summary: "Opens the Web Inspector at its console for the current page.",
+              keywords: ["console", "javascript", "developer", "devtools", "errors", "log"], symbol: "terminal", availableToAgents: false),
+        .init(.devEmptyCaches, title: "Empty Caches", summary: "Removes cached pages, images and scripts of the active profile. Cookies and sign-ins stay.",
+              keywords: ["cache", "developer", "reload", "clear", "stale"], symbol: "trash", availableToAgents: false),
         // Favorites
         .init(.favoritesToggle, title: "Add or Remove Favorite", summary: "Adds the current site to favorites, or removes it.",
               keywords: ["bookmark", "pin", "star"], symbol: "star"),

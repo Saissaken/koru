@@ -224,8 +224,15 @@ Every feature is also a set of [commands](COMMANDS.md).
 
 - Settings › General shows whether Koru is the default browser, with **Make Default**
   (`app.makeDefaultBrowser`, also in the Koru menu). macOS asks to confirm.
-- Right-click › **Inspect Element**, View › Inspect Element (⌥⌘I) or ⌘T (`page.inspect`) opens
-  WebKit's Web Inspector: elements, console, network, and the page's source.
+- The Web Inspector is WebKit's own, the same as Safari's: Elements, Console, Sources with the
+  debugger, Network, Timelines, Storage, Graphics, Layers and Audit. Chrome's DevTools only work
+  with Chrome's engine.
+- Right-click › **Inspect Element**, Develop › Inspect Element (⌥⌘I) or ⌘T (`page.inspect`) opens it;
+  Develop › Show JavaScript Console (⌥⌘C, `dev.showConsole`) opens it at the console.
+- Develop menu: user agent for this site (`userAgent.setForSite`), Empty Caches (⌥⌘E,
+  `dev.emptyCaches`), Reload Page.
+- Agents read a tab's console with `page.console`: the latest 300 lines and uncaught errors per tab,
+  in memory only, filtered by level. Pages that log more than 100 lines a second are cut short.
 
 ## Web compatibility
 

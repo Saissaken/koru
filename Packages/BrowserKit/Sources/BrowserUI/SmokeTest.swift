@@ -27,6 +27,7 @@ enum SmokeTest {
                 try await checkFindAndPDF(model: model)
                 try await checkPrivate(model: model)
                 try await checkHTTPSUpgrade(model: model)
+                try await checkDeveloper(model: model)
                 try await checkWebCompatibility(model: model)
                 say("SMOKE OK")
                 exit(0)
@@ -281,6 +282,24 @@ enum SmokeTest {
     }
 
     /// Two tabs side by side: opened from ⌘T, swapped, focused, kept awake and closed.
+    /// The console lines agents read with page.console, and Empty Caches.
+    private static func checkDeveloper(model: BrowserModel) async throws {
+        try await model.run(CommandInvocation(.tabsOpen, ["text": .string("example.com"), "newTab": .boolean(true)]))
+        guard let tab = model.tabs.selectedID else { return try expect(false, "a tab for the console check") }
+        let page = model.page(for: tab)
+        try await waitUntil("example.com loads for the console") { page.state.title == "Example Domain" && !page.state.isLoading }
+        _ = await page.pageValue("console.log('koru smoke', { ok: true }); console.error('koru oops'); return true")
+        try await waitUntil("console lines arrive") { (model.session.consoleLogs[tab]?.entries.count ?? 0) >= 2 }
+        let all = try await model.run(CommandInvocation(.pageConsole)).text
+        try expect(all.contains("koru smoke"), "page.console shows console.log (\(all.prefix(300)))")
+        let errors = try await model.run(CommandInvocation(.pageConsole, ["level": .string("error"), "clear": .boolean(true)])).text
+        try expect(errors.contains("koru oops") && !errors.contains("koru smoke"), "page.console filters by level (\(errors.prefix(300)))")
+        try expect(model.session.consoleLogs[tab] == nil, "clear forgets the lines")
+        let emptied = try await model.run(CommandInvocation(.devEmptyCaches)).text
+        try expect(emptied.contains("empty"), "dev.emptyCaches answers")
+        model.close(tab)
+    }
+
     /// An http:// address loads over HTTPS when the site has it; the setting turns that off.
     private static func checkHTTPSUpgrade(model: BrowserModel) async throws {
         try expect(model.settings.upgradesToHTTPS, "HTTPS first is on by default")

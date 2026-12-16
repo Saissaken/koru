@@ -203,6 +203,9 @@ background too.
 | `app.whatsNew` | | Shows this version's release notes |
 | `app.makeDefaultBrowser` | | Asks macOS to open web links in Koru (you only) |
 | `page.inspect` | | Opens the Web Inspector for the current page (⌥⌘I, you only) |
+| `page.console` | `id?`, `level?`, `limit?`, `clear?` | A tab's latest console lines and uncaught errors as JSON (agents: their own tab) |
+| `dev.showConsole` | | Opens the Web Inspector at its console (⌥⌘C, you only) |
+| `dev.emptyCaches` | | Removes the profile's cached pages and files; cookies stay (⌥⌘E, you only) |
 | `adblock.toggleForSite` | `site?`, `enabled?` | Blocks or allows ads on a site; default the current one |
 | `adblock.status` | | Lists, rule count, current site and allowed sites (agents) |
 | `permissions.list` | | Sites of the active profile and what each may use (agents) |

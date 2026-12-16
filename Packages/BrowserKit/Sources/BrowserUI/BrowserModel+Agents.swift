@@ -46,6 +46,9 @@ extension BrowserModel {
             let id = try invocation.string("id").map { try tabID($0, in: session) } ?? requireAgentFocus()
             guard let text = invocation.string("text"), !text.isEmpty else { throw CommandError.missingArgument("text") }
             return try await findText(text, in: id, of: session)
+        case .pageConsole:
+            let id = try invocation.string("id").map { try tabID($0, in: session) } ?? requireAgentFocus()
+            return try readConsole(invocation, in: id, of: session)
         case .pageSavePDF:
             let id = try invocation.string("id").map { try tabID($0, in: session) } ?? requireAgentFocus()
             return try await savePDF(of: id, of: session, to: invocation.string("path"), byAgent: true)

@@ -1,4 +1,5 @@
 import AppKit
+import BrowserCore
 
 /// The menu bar. Every browser action has a menu item, so every shortcut is discoverable
 /// without putting buttons on screen. Items target the first responder (the window controller).
@@ -66,13 +67,12 @@ enum MainMenu {
             item("Actual Size", #selector(BrowserWindowController.actualSizePage(_:)), "0"),
             .separator(),
             item("Enter Full Screen", #selector(NSWindow.toggleFullScreen(_:)), "f", [.command, .control]),
-            .separator(),
-            item("Inspect Element", #selector(BrowserWindowController.inspectPage(_:)), "i", [.command, .option]),
         ]))
         main.addItem(submenu("History", [
             item("Back", #selector(BrowserWindowController.goBackPage(_:)), "["),
             item("Forward", #selector(BrowserWindowController.goForwardPage(_:)), "]"),
         ]))
+        main.addItem(developMenu())
         main.addItem(tabsMenu())
         main.addItem(profilesMenu())
         let window = submenu("Window", [
@@ -82,6 +82,27 @@ enum MainMenu {
         NSApp.windowsMenu = window.submenu
         main.addItem(window)
         return main
+    }
+
+    /// Like Safari's Develop menu. The Web Inspector is WebKit's own, the same as Safari's.
+    private static func developMenu() -> NSMenuItem {
+        var identities: [NSMenuItem] = BrowserIdentity.allCases.map { identity in
+            let menuItem = item(identity.displayName, #selector(BrowserWindowController.presentAsBrowser(_:)))
+            menuItem.representedObject = identity.rawValue
+            return menuItem
+        }
+        identities.append(.separator())
+        let reset = item("Default", #selector(BrowserWindowController.presentAsBrowser(_:)))
+        reset.representedObject = "default"
+        identities.append(reset)
+        return submenu("Develop", [
+            item("Inspect Element", #selector(BrowserWindowController.inspectPage(_:)), "i", [.command, .option]),
+            item("Show JavaScript Console", #selector(BrowserWindowController.showJavaScriptConsole(_:)), "c", [.command, .option]),
+            .separator(),
+            submenu("User Agent for This Site", identities),
+            item("Empty Caches", #selector(BrowserWindowController.emptyCaches(_:)), "e", [.command, .option]),
+            item("Reload Page", #selector(BrowserWindowController.reloadPage(_:))),
+        ])
     }
 
     private static func tabsMenu() -> NSMenuItem {

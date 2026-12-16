@@ -196,6 +196,12 @@ extension BrowserModel {
             return try await makeDefaultBrowser()
         case .pageInspect:
             try requirePage().showInspector()
+        case .devShowConsole:
+            try requirePage().showConsole()
+        case .devEmptyCaches:
+            return await emptyCaches()
+        case .pageConsole:
+            return try readConsole(invocation, in: try invocation.string("id").map(tabID) ?? requireSelected(), of: session)
         // Private browsing
         case .privateOpen, .privateClose:
             return try runPrivateCommand(invocation)

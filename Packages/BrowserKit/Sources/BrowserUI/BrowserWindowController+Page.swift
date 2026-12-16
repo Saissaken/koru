@@ -14,6 +14,12 @@ extension BrowserWindowController {
     @objc public func printPage(_ sender: Any?) { model.perform(CommandInvocation(.pagePrint)) }
     @objc public func savePageAsPDF(_ sender: Any?) { model.perform(CommandInvocation(.pageSavePDF)) }
     @objc public func inspectPage(_ sender: Any?) { model.perform(CommandInvocation(.pageInspect)) }
+    @objc public func showJavaScriptConsole(_ sender: Any?) { model.perform(CommandInvocation(.devShowConsole)) }
+    @objc public func emptyCaches(_ sender: Any?) { model.perform(CommandInvocation(.devEmptyCaches)) }
+    @objc public func presentAsBrowser(_ sender: Any?) {
+        guard let identity = (sender as? NSMenuItem)?.representedObject as? String else { return }
+        model.perform(CommandInvocation(.userAgentSetForSite, ["identity": .string(identity)]))
+    }
     @objc public func makeDefaultBrowser(_ sender: Any?) { model.perform(CommandInvocation(.appMakeDefaultBrowser)) }
 
     func registerPageCommands() {
