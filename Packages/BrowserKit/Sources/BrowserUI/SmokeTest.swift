@@ -98,6 +98,10 @@ enum SmokeTest {
         try await waitUntil("a certificate WebKit doesn't trust is refused") { model.tabs.selectedID.flatMap(model.state(of:))?.certificateProblem != nil }
         let broken = try await info()
         try expect(broken.connection == .certificateError && broken.certificateProblem != nil, "the address warns about the bad certificate (\(broken.certificateProblem.map { String($0.rawValue) } ?? "none"))")
+        try await model.run(CommandInvocation(.siteVisitAnyway))
+        try await waitUntil("Visit Anyway opens the site and the lock still warns") {
+            model.tabs.selectedID.flatMap(model.state(of:))?.security == .certificateBypassed
+        }
 
         do {
             try await model.run(CommandInvocation(.tabsOpen, ["text": .string("file:///etc/hosts")]), from: .agent("Smoke"))

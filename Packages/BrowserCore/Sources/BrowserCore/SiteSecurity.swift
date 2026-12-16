@@ -11,6 +11,8 @@ public enum ConnectionSecurity: String, Codable, Sendable, CaseIterable {
     case notSecure
     /// The site's certificate isn't valid, so Koru refused to open it.
     case certificateError
+    /// The site's certificate isn't valid and you chose Visit Anyway for this session.
+    case certificateBypassed
     /// A page on this Mac (`file:`), or a server on this Mac or the local network.
     case local
     /// A page another page wrote itself (`about:blank`, `data:`, `blob:`): it has no address of its
@@ -19,8 +21,10 @@ public enum ConnectionSecurity: String, Codable, Sendable, CaseIterable {
     /// No page.
     case noPage
 
-    public static func evaluate(url: URL?, hasOnlySecureContent: Bool, certificateProblem: CertificateProblem?) -> ConnectionSecurity {
+    public static func evaluate(url: URL?, hasOnlySecureContent: Bool, certificateProblem: CertificateProblem?,
+                                certificateBypassed: Bool = false) -> ConnectionSecurity {
         if certificateProblem != nil { return .certificateError }
+        if certificateBypassed, url?.scheme?.lowercased() == "https" { return .certificateBypassed }
         guard let url, let scheme = url.scheme?.lowercased() else { return .noPage }
         switch scheme {
         case "https":
@@ -37,7 +41,7 @@ public enum ConnectionSecurity: String, Codable, Sendable, CaseIterable {
     }
 
     /// Whether the address pill shows a warning instead of a lock.
-    public var isWarning: Bool { self == .notSecure || self == .mixedContent || self == .certificateError }
+    public var isWarning: Bool { [.notSecure, .mixedContent, .certificateError, .certificateBypassed].contains(self) }
 
     /// SF Symbol for the address pill.
     public var symbol: String {
@@ -46,6 +50,7 @@ public enum ConnectionSecurity: String, Codable, Sendable, CaseIterable {
         case .mixedContent: "lock.trianglebadge.exclamationmark.fill"
         case .notSecure: "exclamationmark.triangle.fill"
         case .certificateError: "exclamationmark.octagon.fill"
+        case .certificateBypassed: "lock.slash.fill"
         case .local: "info.circle"
         case .writtenByPage: "questionmark.circle"
         case .noPage: "info.circle"
@@ -133,6 +138,7 @@ public struct SiteInfo: Codable, Equatable, Sendable {
         case .mixedContent: return "\(site): the connection is secure, but some parts of the page came over plain HTTP."
         case .notSecure: return "\(site): the connection is not secure (HTTP). Don't enter passwords or card numbers."
         case .certificateError: return "\(site): \(certificateProblem?.explanation ?? "The certificate isn't valid.") Koru didn't open it."
+        case .certificateBypassed: return "\(site): the certificate isn't valid; you chose to open it anyway for this session. Don't enter passwords or card numbers."
         case .local: return "\(site): a page on this Mac or the local network."
         case .writtenByPage: return "\(site): a page written by another page. Koru can't tell who made it; don't enter passwords or card numbers."
         case .noPage: return "No page is open."

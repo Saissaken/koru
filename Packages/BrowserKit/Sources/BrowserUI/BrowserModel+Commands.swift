@@ -102,7 +102,9 @@ extension BrowserModel {
         case .tabsClose:
             close(try invocation.string("id").map(tabID) ?? requireSelected(), undoable: !source.isAgent)
         case .tabsReopen:
-            reopenClosedTab()
+            if let raw = invocation.string("id") { session.reopenClosedTab(try closedTabID(raw, in: session)) } else { reopenClosedTab() }
+        case .tabsRecentlyClosed:
+            openCommandBar(.recentlyClosed)
         case .tabsNext:
             selectListedTab(offset: 1)
         case .tabsPrevious:
@@ -119,7 +121,7 @@ extension BrowserModel {
             let id = try tabID(invocation.string("id"))
             moveTab(id, to: try index(invocation, count: tabs.tabs.count))
             return try .json(tabInfos(of: session))
-        case .tabsCopyLink, .tabsDuplicate, .tabsCloseOthers, .tabsCloseBelow, .favoritesToggle:
+        case .tabsCopyLink, .tabsDuplicate, .tabsCloseOthers, .tabsCloseBelow, .tabsRename, .favoritesToggle:
             return try runTabMenu(invocation, from: source)
         // Page
         case .pageReload: try requirePage().reload()
@@ -169,21 +171,8 @@ extension BrowserModel {
             settings.sidebarPosition = settings.sidebarPosition == .leading ? .trailing : .leading
         case .sidebarSetWidth: return setSidebarWidth(invocation)
         // Split view
-        case .splitOpen:
-            let other = try invocation.string("id").map(tabID)
-            _ = try requireSelected()
-            guard openSplit(with: other) else { throw CommandError.unavailable("Open a second tab first.") }
-        case .splitClose:
-            guard tabs.split != nil else { throw CommandError.unavailable("No split view is open.") }
-            closeSplit()
-        case .splitSwap:
-            guard tabs.split != nil else { throw CommandError.unavailable("No split view is open.") }
-            swapSplit()
-        case .splitFocusOther:
-            guard let split = tabs.visibleSplit, let selected = tabs.selectedID, let other = split.other(than: selected) else {
-                throw CommandError.unavailable("No split view is on screen.")
-            }
-            select(other)
+        case .splitOpen, .splitClose, .splitSwap, .splitFocusOther:
+            try runSplit(invocation)
         // Profiles
         case .profilesList:
             return try .json(profiles.profiles.map { profileInfo($0) })
@@ -335,12 +324,8 @@ extension BrowserModel {
         case .shortcutsList, .shortcutsSet, .shortcutsRemove, .shortcutsReset:
             return try runShortcutCommand(invocation)
         // Site security
-        case .siteInfo:
-            return try await showSiteInfo(for: try invocation.string("id").map(tabID) ?? requireSelected())
-        case .siteCertificate:
-            try showCertificate()
-        case .siteClearData:
-            return CommandResult(try await clearSiteData())
+        case .siteInfo, .siteCertificate, .siteVisitAnyway, .siteClearData:
+            return try await runSiteCommand(invocation)
         // Search by meaning
         case .searchMeaning, .searchMeaningStatus:
             return try await runSemanticCommand(invocation)
@@ -457,6 +442,19 @@ extension BrowserModel {
         return id
     }
 
+    /// A tab of `tabs.recentlyClosed`, refused once it's open again or forgotten.
+    func closedTabID(_ raw: String, in session: ProfileSession) throws -> Tab.ID {
+        guard let id = UUID(uuidString: raw), session.recentlyClosedTabs.contains(where: { $0.id == id }) else {
+            throw CommandError.invalidValue("closed tab id", raw)
+        }
+        return id
+    }
+
+    /// The closed tabs as JSON: `tabs.reopen` takes their ids.
+    func closedTabInfos(of session: ProfileSession) -> [ClosedTabInfo] {
+        session.recentlyClosedTabs.map { ClosedTabInfo(id: $0.id, title: $0.displayTitle, url: $0.url) }
+    }
+
     /// A 0-based position for the move commands, refused when it's outside the list.
     func index(_ invocation: CommandInvocation, count: Int) throws -> Int {
         let index = invocation.integer("index") ?? -1
@@ -514,6 +512,12 @@ extension BrowserModel {
 }
 
 // MARK: - What data commands return
+
+struct ClosedTabInfo: Encodable {
+    var id: UUID
+    var title: String
+    var url: URL?
+}
 
 struct TabInfo: Encodable {
     var id: UUID

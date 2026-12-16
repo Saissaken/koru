@@ -10,9 +10,12 @@ public struct Tab: Identifiable, Hashable, Codable, Sendable {
     public var folder: String?
     /// The tab whose page opened this one (a link or `window.open`). Keeps a page's links together.
     public var openerID: UUID?
+    /// The name the person gave the tab (`tabs.rename`). Wins over the page's title; nil keeps it.
+    public var customTitle: String?
 
     public init(
-        id: UUID = UUID(), url: URL? = nil, title: String = "", lastActiveAt: Date = Date(), folder: String? = nil, openerID: UUID? = nil
+        id: UUID = UUID(), url: URL? = nil, title: String = "", lastActiveAt: Date = Date(), folder: String? = nil, openerID: UUID? = nil,
+        customTitle: String? = nil
     ) {
         self.id = id
         self.url = url
@@ -20,10 +23,13 @@ public struct Tab: Identifiable, Hashable, Codable, Sendable {
         self.lastActiveAt = lastActiveAt
         self.folder = folder
         self.openerID = openerID
+        self.customTitle = TabMenu.tabName(customTitle)
     }
 
-    /// Title to show, falling back to the host. Empty for a blank tab.
+    /// Title to show: the name the person gave it, else the page's title, else the host.
+    /// Empty for a blank tab.
     public var displayTitle: String {
+        if let customTitle = TabMenu.tabName(customTitle) { return customTitle }
         let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
         if !trimmed.isEmpty { return trimmed }
         return url?.host ?? ""

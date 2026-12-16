@@ -1,3 +1,0 @@
-- New: Drag the sidebar's edge to make it wider or narrower. Double-click the edge to reset it.
-- New: Drop links, text or files on the sidebar to open them in new tabs.
-- New: ⌥-click a tab to open it in split view beside the current one.

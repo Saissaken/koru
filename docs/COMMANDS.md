@@ -297,7 +297,8 @@ the docs test read both.
 | `tabs.list` | | Tabs of the active profile as JSON (agents) |
 | `tabs.select` | `id` | Switches to a tab (agents) |
 | `tabs.close` | `id?` | Closes a tab, the current one by default |
-| `tabs.reopen` | | Reopens the last closed tab |
+| `tabs.reopen` | `id?` | Reopens a closed tab from `tabs.recentlyClosed`, the last one by default (⇧⌘T) |
+| `tabs.recentlyClosed` | | Opens ⌘T on the tabs closed recently, to search and reopen one; agents get them as JSON |
 | `tabs.next` | | Next tab in the sidebar (⌥⌘↓, ⇧⌘]) |
 | `tabs.previous` | | Previous tab in the sidebar (⌥⌘↑, ⇧⌘[) |
 | `tabs.copyLink` | `id?` | Copies a tab's address, the current one by default (⇧⌘C), with a "Link Copied" confirmation |
@@ -308,6 +309,7 @@ the docs test read both.
 | `tabs.duplicate` | `id?` | Opens the same page in a new tab right below (agents: in the background) |
 | `tabs.closeOthers` | `id?` | Closes the sidebar's other tabs; favorites stay, ⌘Z brings them back (you only) |
 | `tabs.closeBelow` | `id?` | Closes the tabs below in the sidebar; ⌘Z brings them back (you only) |
+| `tabs.rename` | `id?`, `title?` | Names a tab, kept over the page's title; empty title: back to the page's. Without one, edits it in the sidebar |
 | `tabs.recentNext` | | Previous Tab Used (⌃Tab): holding ⌃, each Tab goes further back; letting go switches |
 | `tabs.recentPrevious` | | Next Tab Used (⌃⇧Tab): the same list the other way, from the tab used longest ago |
 | `page.reload` | | Reloads the page |
@@ -432,10 +434,6 @@ the docs test read both.
 | `shortcuts.set` | `command`, `key`, `arguments?`, `takeOver?` | Adds a key to a command; `takeOver` moves it from another command. Agents: no `arguments`, no `takeOver` |
 | `shortcuts.remove` | `command`, `key?`, `arguments?` | Removes one key, or all of a command's keys |
 | `shortcuts.reset` | `command?`, `arguments?` | Default keys again for one command, or for all (all: the user only) |
-| `site.info` | `id?` | Connection security, certificate and cookie count of a tab's site; shows the site popover |
-| `site.certificate` | | Shows the current site's certificate in the system viewer |
-| `site.clearData` | | Deletes the current site's cookies and data in this profile, then reloads |
-| `site.zoom` | `level` | The current site's zoom in percent, in every tab and next time; 100 forgets it (you only) |
 | `cookieBanners.toggleForSite` | `site?`, `enabled?` | Rejects or leaves cookie banners on a site; default the current one |
 | `cookieBanners.status` | | Recent banners, current site and skipped sites (agents) |
 | `search.meaning` | `enabled?` | Whether ⌘T also finds pages by meaning; toggles without `enabled`. Off deletes the index |

@@ -234,6 +234,26 @@ CHECK_ENV = {key: value for key, value in os.environ.items()
              if key not in ("GH_TOKEN", "GITHUB_TOKEN") and not key.startswith("ACTIONS_")}
 
 
+SWIFTLINT = "ghcr.io/realm/swiftlint:0.65.1"  # the version ci.yml runs
+
+
+def lint_errors():
+    """SwiftLint's errors on the working tree, as (file, rule) pairs: line numbers move between PRs."""
+    result = subprocess.run(["docker", "run", "--rm", "-v", f"{os.getcwd()}:/src", "-w", "/src", SWIFTLINT,
+                             "swiftlint", "lint", "--strict", "--quiet", "--reporter", "xcode"],
+                            capture_output=True, text=True)
+    errors = set()
+    for line in result.stdout.splitlines():
+        match = re.match(r"^(\S+?):\d+(?::\d+)?: error: .*\((\w+)\)$", line.strip())
+        if match:
+            errors.add((match.group(1).removeprefix("/src/"), match.group(2)))
+    return errors
+
+
+def touches_swift(number):
+    return any(name.endswith(".swift") or name == ".swiftlint.yml" for name in files_of(number))
+
+
 def gate_checks(core):
     """Runs the cheap checks on the working tree. Returns the names of those that failed."""
     failed = set()
@@ -302,6 +322,26 @@ def build_batch(candidates):
                 kept = [first]
             for pr in rest:
                 print(f"#{pr['number']} waits for the next run (core tests failed on the batch).")
+    # Two pull requests can each pass SwiftLint and fail it together: each adds a few lines to
+    # the same function, and together they pass its length limit. Lint the batch as main will be.
+    if kept and any(touches_swift(pr["number"]) for pr in kept):
+        batch = git("rev-parse", "HEAD").stdout.strip()
+        git("checkout", "--quiet", "--detach", "origin/main")
+        before = lint_errors()
+        git("checkout", "--quiet", batch)
+        added = lint_errors() - before
+        if added:
+            print(f"SwiftLint on the batch adds: {sorted(added)}")
+            first, rest = kept[0], kept[1:]
+            git("checkout", "--quiet", "-B", "merge-queue", "origin/main")
+            git("merge", "--quiet", "--no-edit", first["head"]["sha"])
+            if lint_errors() - before:
+                dropped[first["number"]] = "SwiftLint fails on top of main"
+                kept = []
+            else:
+                kept = [first]
+            for pr in rest:
+                print(f"#{pr['number']} waits for the next run (SwiftLint failed on the batch).")
     return kept, dropped
 
 

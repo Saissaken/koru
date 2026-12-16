@@ -7,6 +7,40 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 140
+_2026-12-16_
+
+- Improved: With hundreds of tabs, the sidebar only draws the tabs you can see, so it stays quick while pages load.
+- New: Rename a tab: right-click it and choose Rename Tab…, or find Rename Tab in ⌘T. The name stays when the page changes.
+- New: Visit Anyway on a certificate error, for that site until you quit. Never for sites that must use HTTPS.
+
+## 138
+_2026-12-16_
+
+- New: Rename a tab: right-click it and choose Rename Tab…, or find Rename Tab in ⌘T. The name stays when the page changes.
+
+## 137
+_2026-12-16_
+
+- New: ⌘T lists the tabs you closed recently, and "Recently Closed Tabs" finds any of them to reopen.
+- New: File › Share… sends the page with Mail, Messages, AirDrop and more.
+
+## 136
+_2026-12-16_
+
+- New: ⌘T lists the tabs you closed recently, and "Recently Closed Tabs" finds any of them to reopen.
+- New: File › Share… sends the page with Mail, Messages, AirDrop and more.
+- New: Drag the sidebar's edge to make it wider or narrower. Double-click the edge to reset it.
+- New: Drop links, text or files on the sidebar to open them in new tabs.
+- New: ⌥-click a tab to open it in split view beside the current one.
+
+## 134
+_2026-12-16_
+
+- New: Drag the sidebar's edge to make it wider or narrower. Double-click the edge to reset it.
+- New: Drop links, text or files on the sidebar to open them in new tabs.
+- New: ⌥-click a tab to open it in split view beside the current one.
+
 ## 133
 _2026-12-16_
 

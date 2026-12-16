@@ -21,17 +21,25 @@ struct TabRow: View {
     let command: (CommandID) -> Void
     var hasOtherTabs = true
     var hasTabsBelow = true
+    /// Rename Tab is editing this row's name.
+    var isRenaming = false
+    /// Keeps the typed name; nil leaves the name as it was (Escape).
+    var rename: (String?) -> Void = { _ in }
     @State private var hovering = false
     @FocusState private var focused: Bool
 
     var body: some View {
         HStack(spacing: 8) {
             icon.frame(width: 16, height: 16).motion(Motion.quick, value: state?.isLoading == true)
-            Text(title)
-                .lineLimit(1)
-                .truncationMode(.tail)
-                // Sleeping tabs (no live page) are a little quieter.
-                .opacity(state == nil && !isSelected ? 0.65 : 1)
+            if isRenaming {
+                TabNameField(name: tab.customTitle ?? tab.displayTitle, rename: rename)
+            } else {
+                Text(title)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                    // Sleeping tabs (no live page) are a little quieter.
+                    .opacity(state == nil && !isSelected ? 0.65 : 1)
+            }
             Spacer(minLength: 0)
             if isMuted || state?.isPlayingSound == true { speaker }
             if isAgentTab && !hovering {
@@ -66,16 +74,31 @@ struct TabRow: View {
         .focused($focused)
         .focusEffectDisabled()
         .overlay { if focused { RowFocusRing() } }
-        .onKeyPress(.return) { select(); return .handled }
-        .onKeyPress(.space) { select(); return .handled }
-        .onKeyPress(.delete) { close(); return .handled }
+        // While the name is edited, these keys belong to the field.
+        .onKeyPress(.return) {
+            guard !isRenaming else { return .ignored }
+            select()
+            return .handled
+        }
+        .onKeyPress(.space) {
+            guard !isRenaming else { return .ignored }
+            select()
+            return .handled
+        }
+        .onKeyPress(.delete) {
+            guard !isRenaming else { return .ignored }
+            close()
+            return .handled
+        }
         .contextMenu { menu }
-        .accessibilityElement(children: .ignore)
+        // While renaming, VoiceOver reaches the name field inside the row.
+        .accessibilityElement(children: isRenaming ? .contain : .ignore)
         .accessibilityLabel(title)
         .accessibilityValue(accessibilityState)
         .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
         .accessibilityAction(.default, select)
         .accessibilityAction(named: Text("Close Tab"), close)
+        .accessibilityAction(named: Text("Rename Tab")) { command(.tabsRename) }
         .accessibilityAction(named: isMuted ? Text("Unmute Tab") : Text("Mute Tab")) { command(.tabsMute) }
         .accessibilityAction(named: isFavorite ? Text("Remove from Favorites") : Text("Add to Favorites"), toggleFavorite)
     }
@@ -103,6 +126,7 @@ struct TabRow: View {
             .disabled(tab.url == nil)
         Button("Duplicate Tab") { command(.tabsDuplicate) }
             .disabled(tab.url == nil)
+        Button("Rename Tab…") { command(.tabsRename) }
         Divider()
         // Split view shows the current tab beside this one.
         Button("Open in Split View") { command(.splitOpen) }

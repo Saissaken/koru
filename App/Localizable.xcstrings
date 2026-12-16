@@ -8521,6 +8521,9 @@
         }
       }
     },
+    "Closed" : {
+
+    },
     "Closed %lld Tabs" : {
 
     },
@@ -8528,6 +8531,9 @@
 
     },
     "Closed 1 Tab" : {
+
+    },
+    "Closed · %@" : {
 
     },
     "Command Bar" : {
@@ -19913,6 +19919,9 @@
     "Open github.com" : {
 
     },
+    "Open in New Tab" : {
+
+    },
     "Open in Split View" : {
 
     },
@@ -19988,6 +19997,9 @@
           }
         }
       }
+    },
+    "Opened despite an invalid certificate" : {
+
     },
     "Opens a new GitHub issue with this report, for you to read and submit" : {
 
@@ -22483,6 +22495,9 @@
     "Recent Tabs" : {
 
     },
+    "Recently Closed Tabs" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
     "Redo" : {
       "localizations" : {
         "de" : {
@@ -23271,6 +23286,15 @@
           }
         }
       }
+    },
+    "Rename Tab" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Rename Tab…" : {
+
+    },
+    "Reopen" : {
+
     },
     "Reopen Closed Tab" : {
       "comment" : "A command's name in menus and the command bar.",
@@ -25145,6 +25169,9 @@
         }
       }
     },
+    "Search recently closed tabs" : {
+
+    },
     "Search the web" : {
 
     },
@@ -25559,6 +25586,9 @@
         }
       }
     },
+    "Set Sidebar Width" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
     "Settings" : {
       "comment" : "A command's name in menus and the command bar.",
       "localizations" : {
@@ -25842,7 +25872,7 @@
       }
     },
     "Share…" : {
-
+      "comment" : "A command's name in menus and the command bar."
     },
     "Short summary, like “Videos stutter on YouTube”" : {
       "localizations" : {
@@ -26630,6 +26660,9 @@
     "Sidebar" : {
 
     },
+    "Sidebar Width" : {
+
+    },
     "Sidebar on the left" : {
 
     },
@@ -26705,6 +26738,9 @@
           }
         }
       }
+    },
+    "Sidebar width: %lld points." : {
+
     },
     "Sign In" : {
       "localizations" : {
@@ -29565,6 +29601,9 @@
           }
         }
       }
+    },
+    "Tab Name" : {
+
     },
     "Tab muted." : {
 
@@ -33731,6 +33770,12 @@
         }
       }
     },
+    "Visit Anyway" : {
+
+    },
+    "Visit Site Anyway" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
     "Wait on Page" : {
       "comment" : "A command's name in menus and the command bar.",
       "localizations" : {
@@ -34868,6 +34913,9 @@
           }
         }
       }
+    },
+    "You chose Visit Anyway until Koru quits. Someone may be reading or changing this page. Don't enter passwords or card numbers." : {
+
     },
     "You'll be signed out of sites in this profile. Other profiles keep theirs." : {
       "localizations" : {

@@ -1,0 +1,49 @@
+name: HSTS preload list
+
+# Refreshes App/hsts-preload.txt from Chromium's copy of the HSTS preload list: the sites where
+# Koru never offers Visit Anyway on a certificate error. Weekly, and right after the script or
+# this workflow change on main, so the first list doesn't wait a week. The commit skips CI; the
+# next release ships it.
+on:
+  schedule:
+    - cron: '17 4 * * 2'     # Tuesdays, at night in the Americas
+  push:
+    branches: [main]
+    paths:
+      - scripts/hsts_preload.py
+      - .github/workflows/hsts-preload.yml
+  workflow_dispatch:
+
+concurrency:
+  group: hsts-preload
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      # Keeps the token: this job pushes the list to main. Nothing third-party runs here.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Commit the list
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          python3 -I scripts/hsts_preload.py "$RUNNER_TEMP/hsts-preload.txt"
+          for attempt in 1 2 3 4; do
+            git pull --rebase --quiet origin main
+            cp "$RUNNER_TEMP/hsts-preload.txt" App/hsts-preload.txt
+            git add App/hsts-preload.txt
+            git diff --cached --quiet && exit 0
+            git commit -m "HSTS preload list: $(date -u +%F) [skip ci]"
+            git push origin HEAD:main && exit 0
+            git reset --hard origin/main
+            sleep $((attempt * 5))
+          done
+          echo "::error::Couldn't push the HSTS preload list."
+          exit 1

@@ -87,6 +87,8 @@ public final class BrowserModel {
     @ObservationIgnored var toastTask: Task<Void, Never>?
     /// A feature's card over the page, like an on-device AI answer. Nil when none is showing.
     public internal(set) var featureCard: FeatureCard?
+    /// The tab whose name is being edited in the sidebar (Rename Tab). Nil when none is.
+    public internal(set) var renamingTabID: Tab.ID?
     /// What the toast's Undo button puts back. Nil when the toast has no Undo.
     @ObservationIgnored var toastUndo: UndoOnce?
     /// ⌃Tab while ⌃ is held: the recent tabs and the one picked. Nil when no switch is going on.
@@ -473,6 +475,7 @@ public final class BrowserModel {
     public func newTab() { openCommandBar(.newTab) }
 
     public func select(_ id: Tab.ID) {
+        if renamingTabID != id { renamingTabID = nil }
         session.tabs.select(id)
         session.scheduleSave()
     }
@@ -496,6 +499,7 @@ public final class BrowserModel {
     /// Closes a tab. A person's close can be undone with ⌘Z (Edit › Undo Close Tab), like Safari;
     /// typing in a page after it comes first, as the undo stack is the window's.
     public func close(_ id: Tab.ID, undoable: Bool = true) {
+        if renamingTabID == id { renamingTabID = nil }
         // A card about this tab has nothing left to show: stop its work too.
         if let card = featureCard, card.tabID == id { card.onClose?() }
         guard session.close(id), undoable, let undoManager else { return }
@@ -557,7 +561,7 @@ public final class BrowserModel {
     // MARK: Command bar
 
     public func openCommandBar(_ mode: CommandBarState.Mode) {
-        let mode = tabs.isEmpty ? .newTab : mode
+        let mode = tabs.isEmpty && mode == .currentTab ? .newTab : mode
         let text = mode == .currentTab ? (tabs.selected?.url?.absoluteString ?? "") : (commandBarDraft.text() ?? "")
         commandBarText = text
         assistant.cancel()
@@ -580,6 +584,7 @@ public final class BrowserModel {
     public func commandBarTextChanged(_ text: String) { commandBarText = text }
 
     public func suggestions(for text: String) -> [CommandSuggestion] {
+        if commandBar?.mode == .recentlyClosed { return CommandBarSearch.closedTabs(matching: text, in: session.recentlyClosedTabs) }
         let found = addingAsk(to: searchSuggestions(for: text), for: text)
         guard let watch = typedWatchSuggestion(for: text) else { return found }
         return [watch] + found
@@ -587,15 +592,16 @@ public final class BrowserModel {
 
     private func searchSuggestions(for text: String) -> [CommandSuggestion] {
         let tabList = tabs
+        let closed = session.recentlyClosedTabs
         // Nothing typed lists recent tabs and the pages you visit most: nothing to fold.
         if text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            return CommandBarSearch.suggestions(for: text, tabs: tabList.tabs, excluding: tabList.selectedID, history: session.history)
+            return CommandBarSearch.suggestions(for: text, tabs: tabList.tabs, excluding: tabList.selectedID, history: session.history, closed: closed)
         }
         // Without the bar open (agents, the smoke test) there's no typing to reuse the folded text for.
         var results = commandBar == nil
             ? CommandBarSearch.suggestions(for: text, tabs: tabList.tabs, excluding: tabList.selectedID, commands: commandEntries,
-                                           history: session.history)
-            : CommandBarSearch.suggestions(for: text, in: currentCommandBarIndex())
+                                           history: session.history, closed: closed)
+            : CommandBarSearch.suggestions(for: text, in: currentCommandBarIndex(), closed: closed)
         // Typed a question: offer to ask the page, right after the best match.
         if AssistantQuestion.looksLikeQuestion(text), commandEntries.contains(where: { $0.invocation.id == .aiAsk }),
            let ask = AssistantQuestion.suggestion(for: text, in: commands) {
@@ -630,6 +636,8 @@ public final class BrowserModel {
         switch suggestion {
         case .switchToTab(let id, _, _):
             select(id)
+        case .reopenTab(let id, _, _):
+            session.reopenClosedTab(id)
         case .open(let url), .history(let url, _):
             if openInRuleProfile(url) { return }
             session.open(url, inNewTab: newTab)
@@ -674,6 +682,8 @@ public struct CommandBarState: Equatable, Sendable {
         case newTab
         /// ⌘L or a click on the address: results replace the current page.
         case currentTab
+        /// `tabs.recentlyClosed`: only the closed tabs, to reopen one.
+        case recentlyClosed
     }
 
     public var mode: Mode

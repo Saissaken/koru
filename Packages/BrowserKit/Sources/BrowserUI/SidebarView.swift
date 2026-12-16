@@ -84,13 +84,14 @@ struct SidebarView: View {
     }
 
     private var tabRows: some View {
-        // A plain VStack: dragging measures every row, which a lazy stack wouldn't lay out.
+        // Lazy: only rows near the screen are built, so 500 tabs cost what 30 do. Dragging fills in
+        // the places of rows it never measured (`ReorderSlots`).
         let listed = model.listedTabs
         let order = listed.map(\.id)
         let closeKeys = model.shortcutSymbols(for: .tabsClose)
         let favoriteSites = model.favoriteSites
         let agentTabs = model.agent.tabs
-        return VStack(spacing: 2) {
+        return LazyVStack(spacing: 2) {
             ForEach(Array(listed.enumerated()), id: \.element.id) { index, tab in
                 // Tabs brought over from Arc keep their folders: a header above each group.
                 if let folder = tab.folder, index == 0 || listed[index - 1].folder != folder {
@@ -110,7 +111,15 @@ struct SidebarView: View {
                     toggleFavorite: { run(.favoritesToggle, ["id": .string(tab.id.uuidString)]) },
                     command: { run($0, ["id": .string(tab.id.uuidString)]) },
                     hasOtherTabs: listed.count > 1,
-                    hasTabsBelow: index < listed.count - 1
+                    hasTabsBelow: index < listed.count - 1,
+                    isRenaming: model.renamingTabID == tab.id,
+                    rename: { name in
+                        if let name {
+                            run(.tabsRename, ["id": .string(tab.id.uuidString), "title": .string(name)])
+                        } else {
+                            model.endRenamingTab()
+                        }
+                    }
                 )
                 .id(tab.id)
                 // Over the favorites, the row fades: the tile under the pointer is the tab now.

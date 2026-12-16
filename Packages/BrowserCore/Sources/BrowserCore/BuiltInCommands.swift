@@ -8,6 +8,7 @@ extension CommandID {
     public static let tabsSelect: CommandID = "tabs.select"
     public static let tabsClose: CommandID = "tabs.close"
     public static let tabsReopen: CommandID = "tabs.reopen"
+    public static let tabsRecentlyClosed: CommandID = "tabs.recentlyClosed"
     public static let tabsNext: CommandID = "tabs.next"
     public static let tabsPrevious: CommandID = "tabs.previous"
     public static let tabsCopyLink: CommandID = "tabs.copyLink"
@@ -18,6 +19,7 @@ extension CommandID {
     public static let tabsDuplicate: CommandID = "tabs.duplicate"
     public static let tabsCloseOthers: CommandID = "tabs.closeOthers"
     public static let tabsCloseBelow: CommandID = "tabs.closeBelow"
+    public static let tabsRename: CommandID = "tabs.rename"
     // Tab keys
     public static let tabsRecentNext: CommandID = "tabs.recentNext"
     public static let tabsRecentPrevious: CommandID = "tabs.recentPrevious"
@@ -182,6 +184,7 @@ extension CommandID {
     // Site security
     public static let siteInfo: CommandID = "site.info"
     public static let siteCertificate: CommandID = "site.certificate"
+    public static let siteVisitAnyway: CommandID = "site.visitAnyway"
     public static let siteClearData: CommandID = "site.clearData"
     public static let siteZoom: CommandID = "site.zoom"
     // Cookie banners
@@ -243,8 +246,11 @@ extension CommandCatalog {
               arguments: [.init("id", summary: "The tab id.")], symbol: "square.on.square", showsInCommandBar: false),
         .init(.tabsClose, title: "Close Tab", summary: "Closes a tab by id, or the current tab.",
               arguments: [.init("id", required: false, summary: "The tab id. Default: the current tab.")], symbol: "xmark", isDestructive: true),
-        .init(.tabsReopen, title: "Reopen Closed Tab", summary: "Reopens the tab closed most recently.", keywords: ["undo", "restore"],
-              symbol: "arrow.uturn.backward"),
+        .init(.tabsReopen, title: "Reopen Closed Tab", summary: "Reopens a closed tab by its id from tabs.recentlyClosed, or the one closed most recently.",
+              keywords: ["undo", "restore"],
+              arguments: [.init("id", required: false, summary: "A closed tab's id. Default: the latest.")], symbol: "arrow.uturn.backward"),
+        .init(.tabsRecentlyClosed, title: "Recently Closed Tabs", summary: "Lists the tabs closed recently, latest first, to reopen one. Agents get them as JSON.",
+              keywords: ["history", "undo", "restore", "closed"], symbol: "clock.arrow.circlepath"),
         .init(.tabsNext, title: "Next Tab", summary: "Switches to the tab below.", symbol: "chevron.down", availableToAgents: false),
         .init(.tabsPrevious, title: "Previous Tab", summary: "Switches to the tab above.", symbol: "chevron.up", availableToAgents: false),
         .init(.tabsCopyLink, title: "Copy Link", summary: "Copies a tab's address: the tab id, or the current tab.", keywords: ["url", "share"],
@@ -272,6 +278,12 @@ extension CommandCatalog {
         .init(.tabsCloseBelow, title: "Close Tabs Below", summary: "Closes the tabs below this one in the sidebar's list. ⌘Z brings them back.",
               keywords: ["close all below", "clean up"], arguments: [.init("id", required: false, summary: "The tab id. Default: the current tab.")],
               symbol: "arrow.down.to.line", availableToAgents: false, isDestructive: true),
+        .init(.tabsRename, title: "Rename Tab",
+              summary: "Gives a tab a name of its own, kept over the page's title. Without a title, edits the name in the sidebar; an empty one goes back to the page's title.",
+              keywords: ["name", "title", "label"],
+              arguments: [.init("id", required: false, summary: "The tab id. Default: the current tab."),
+                          .init("title", required: false, summary: "The new name. Empty: back to the page's title.")],
+              symbol: "pencil"),
         // Tab keys
         .init(.tabsRecentNext, title: "Previous Tab Used",
               summary: "Switches to the tab used before this one. Hold ⌃ and press Tab again to go further back; let go to switch.",
@@ -748,6 +760,10 @@ extension CommandCatalog {
               arguments: [.init("id", required: false, summary: "The tab id. Default: the current tab.")], symbol: "lock"),
         .init(.siteCertificate, title: "Show Certificate", summary: "Shows the current site's certificate in the system certificate viewer.",
               keywords: ["certificate", "ssl", "tls", "lock", "padlock", "issuer"], symbol: "checkmark.seal", availableToAgents: false),
+        .init(.siteVisitAnyway, title: "Visit Site Anyway",
+              summary: "Opens the current site although its certificate isn't valid, for this certificate and until Koru quits. Never for sites that must use HTTPS (HSTS).",
+              keywords: ["certificate", "ssl", "tls", "proceed", "unsafe", "self-signed", "expired", "continue"],
+              symbol: "exclamationmark.shield", availableToAgents: false),
         .init(.siteClearData, title: "Clear Site Data", summary: "Deletes the current site's cookies and stored data in this profile, then reloads it. Signs you out of the site.",
               keywords: ["cookies", "delete", "storage", "sign out", "reset", "forget"], symbol: "trash", availableToAgents: false, isDestructive: true),
         .init(.siteZoom, title: "Zoom for This Site", summary: "Sets how big the current site's pages show, in percent, in every tab and next time. 100 forgets it. Zoom In and Zoom Out remember it too.",

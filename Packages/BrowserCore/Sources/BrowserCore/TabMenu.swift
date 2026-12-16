@@ -19,4 +19,17 @@ public enum TabMenu {
         guard let url = tab.url else { return nil }
         return Tab(url: url, title: tab.title, lastActiveAt: date, folder: tab.folder)
     }
+
+    /// The longest name Rename Tab keeps; a pasted paragraph is cut there.
+    public static let maxTabNameLength = 200
+
+    /// Rename Tab: the name to keep, trimmed and on one line. Nil when nothing is left, which
+    /// gives the tab back its page's title.
+    public static func tabName(_ text: String?) -> String? {
+        guard let text else { return nil }
+        let oneLine = text.components(separatedBy: .newlines).joined(separator: " ")
+        let trimmed = oneLine.trimmingCharacters(in: .whitespaces)
+        guard !trimmed.isEmpty else { return nil }
+        return String(trimmed.prefix(maxTabNameLength)).trimmingCharacters(in: .whitespaces)
+    }
 }
