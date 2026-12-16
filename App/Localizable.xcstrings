@@ -4970,6 +4970,9 @@
         }
       }
     },
+    "Blue" : {
+
+    },
     "Bring All to Front" : {
 
     },
@@ -5184,6 +5187,9 @@
       }
     },
     "Bring your tabs" : {
+
+    },
+    "Brown" : {
 
     },
     "Browser Identity" : {
@@ -13025,6 +13031,12 @@
     "Go to Tab Playing Sound" : {
       "comment" : "A command's name in menus and the command bar."
     },
+    "Gray" : {
+
+    },
+    "Green" : {
+
+    },
     "Hang" : {
 
     },
@@ -14239,6 +14251,9 @@
           }
         }
       }
+    },
+    "Indigo" : {
+
     },
     "Inspect Element" : {
       "comment" : "A command's name in menus and the command bar.",
@@ -17464,6 +17479,9 @@
         }
       }
     },
+    "Mint" : {
+
+    },
     "Move Down" : {
       "localizations" : {
         "de" : {
@@ -18766,6 +18784,9 @@
       }
     },
     "Nightly gets every build. Stable gets builds we've tested." : {
+
+    },
+    "No Color" : {
 
     },
     "No Open Tabs" : {
@@ -20091,6 +20112,9 @@
     "Opens the tab again" : {
 
     },
+    "Orange" : {
+
+    },
     "Other" : {
       "localizations" : {
         "de" : {
@@ -20894,6 +20918,9 @@
       }
     },
     "Pick a search engine and start. \"Welcome to Koru\" in %@ shows this tour again." : {
+
+    },
+    "Pink" : {
 
     },
     "Place the sidebar and choose when it shows." : {
@@ -21990,6 +22017,12 @@
         }
       }
     },
+    "Profile Color" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Profile Color: %@" : {
+
+    },
     "Profile Icon" : {
 
     },
@@ -22065,6 +22098,9 @@
           }
         }
       }
+    },
+    "Purple" : {
+
     },
     "Put unused tabs to sleep" : {
       "localizations" : {
@@ -22587,6 +22623,9 @@
     },
     "Recently Closed Tabs" : {
       "comment" : "A command's name in menus and the command bar."
+    },
+    "Red" : {
+
     },
     "Redo" : {
       "localizations" : {
@@ -29868,6 +29907,9 @@
     "Take Screenshot" : {
       "comment" : "A command's name in menus and the command bar."
     },
+    "Teal" : {
+
+    },
     "That took too long. Try a shorter sentence." : {
 
     },
@@ -34971,6 +35013,9 @@
       }
     },
     "Writing the summary…" : {
+
+    },
+    "Yellow" : {
 
     },
     "You can change this later in Settings › Websites or from the site's info." : {
