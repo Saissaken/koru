@@ -319,6 +319,14 @@ jobs:
           name: ux-screenshots
           path: ux-screenshots
           if-no-files-found: ignore
+      # Runs before the launch check: on CI the bundle had lost Contents/XPCServices after it.
+      - name: Icon decoder is inside the app, sandboxed with no network and no files
+        run: |
+          XPC=build/Build/Products/Debug/Koru.app/Contents/XPCServices/IconDecoder.xpc
+          codesign -d --entitlements "$PWD/xpc-entitlements.plist" --xml "$XPC"
+          plutil -p xpc-entitlements.plist
+          test "$(/usr/libexec/PlistBuddy -c 'Print :com.apple.security.app-sandbox' xpc-entitlements.plist)" = true
+          if grep -E "security\.(network|files|temporary-exception|device|personal-information|cs\.)" xpc-entitlements.plist; then exit 1; fi
       - name: Ad-hoc signing and launch (same steps as the release)
         run: |
           scripts/sign-adhoc.sh build/Build/Products/Debug/Koru.app
