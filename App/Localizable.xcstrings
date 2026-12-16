@@ -151,6 +151,9 @@
         }
       }
     },
+    "%@ Settings" : {
+
+    },
     "%@ already runs “%@”." : {
       "localizations" : {
         "de" : {
@@ -1682,6 +1685,12 @@
         }
       }
     },
+    "Add Chrome extensions from the Chrome Web Store or from files." : {
+
+    },
+    "Add Extension" : {
+
+    },
     "Add Shortcut" : {
       "comment" : "A command's name in menus and the command bar.",
       "localizations" : {
@@ -1754,6 +1763,9 @@
       }
     },
     "Add Shortcut for %@" : {
+
+    },
+    "Add an Extension" : {
 
     },
     "Add or Remove Favorite" : {
@@ -1896,6 +1908,9 @@
           }
         }
       }
+    },
+    "Add “%@”?" : {
+
     },
     "Add ⌘ or ⌃ to %@, so it doesn't get in the way of typing." : {
       "localizations" : {
@@ -2940,6 +2955,9 @@
           }
         }
       }
+    },
+    "Allow “%@” more access?" : {
+
     },
     "Allow “%@” to control Koru?" : {
       "localizations" : {
@@ -6613,6 +6631,9 @@
         }
       }
     },
+    "Choose an extension's folder, or a .zip or .crx file." : {
+
+    },
     "Choose how Koru searches the web." : {
       "localizations" : {
         "de" : {
@@ -6974,6 +6995,12 @@
           }
         }
       }
+    },
+    "Chrome Web Store link or id" : {
+
+    },
+    "Chrome extensions" : {
+
     },
     "Claude, ChatGPT and other AI apps can browse for you in a profile of their own while you watch, pause or take over. Connect them in Settings › Agents." : {
 
@@ -11570,6 +11597,21 @@
         }
       }
     },
+    "Extension Settings" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Extensions" : {
+
+    },
+    "Extensions are off in Settings › Features." : {
+
+    },
+    "Extensions aren't part of this build." : {
+
+    },
+    "Extensions run in every profile, each with its own data. Use one from ⌘T by typing its name." : {
+
+    },
     "Favorites" : {
 
     },
@@ -14065,6 +14107,18 @@
         }
       }
     },
+    "Install" : {
+
+    },
+    "Install Extension" : {
+
+    },
+    "Install Extension…" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Install from File…" : {
+
+    },
     "Installed" : {
       "localizations" : {
         "de" : {
@@ -14208,6 +14262,12 @@
     "It already runs “%@”, and a key can run only one command." : {
 
     },
+    "It also uses: %@." : {
+
+    },
+    "It asks for: %@." : {
+
+    },
     "It closed unexpectedly more than once, so Koru stopped reloading it. The rest of Koru is fine." : {
       "localizations" : {
         "de" : {
@@ -14277,6 +14337,12 @@
           }
         }
       }
+    },
+    "It may ask you later for: %@. Koru asks you each time." : {
+
+    },
+    "It runs in every profile, with each profile's own data." : {
+
     },
     "It will be able to open, read and close tabs in your active profile, with your sign-ins. You can stop it at any time, and revoke it in Settings › Agents." : {
       "localizations" : {
@@ -16188,6 +16254,9 @@
           }
         }
       }
+    },
+    "List Extensions" : {
+      "comment" : "A command's name in menus and the command bar."
     },
     "List Favorites" : {
       "comment" : "A command's name in menus and the command bar.",
@@ -18547,6 +18616,9 @@
         }
       }
     },
+    "No extensions yet." : {
+
+    },
     "No open tab matches “%@”." : {
 
     },
@@ -19186,6 +19258,9 @@
     "On This Mac" : {
 
     },
+    "On a Chrome Web Store page, ⌘T › Install Extension adds the extension you're looking at. A file can be a folder, a .zip or a .crx." : {
+
+    },
     "On-Device AI Status" : {
       "comment" : "A command's name in menus and the command bar."
     },
@@ -19335,6 +19410,9 @@
           }
         }
       }
+    },
+    "Open Chrome Web Store" : {
+
     },
     "Open Download" : {
       "comment" : "A command's name in menus and the command bar.",
@@ -22730,8 +22808,14 @@
         }
       }
     },
+    "Remove" : {
+
+    },
     "Remove %@" : {
 
+    },
+    "Remove Extension" : {
+      "comment" : "A command's name in menus and the command bar."
     },
     "Remove Rule" : {
       "localizations" : {
@@ -24074,6 +24158,9 @@
       }
     },
     "Run %lld Commands" : {
+
+    },
+    "Runs extensions from the Chrome Web Store, a folder, a .zip or a .crx." : {
 
     },
     "Runs on this Mac with Apple Intelligence. Nothing is sent anywhere." : {
@@ -31714,6 +31801,9 @@
     "Turn Dark Pages On or Off" : {
 
     },
+    "Turn Extension On or Off" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
     "Turn Feature On or Off" : {
       "comment" : "A command's name in menus and the command bar.",
       "localizations" : {
@@ -31924,6 +32014,9 @@
           }
         }
       }
+    },
+    "Turn On Extensions" : {
+
     },
     "Turn on Apple Intelligence in System Settings to use it." : {
 
@@ -32286,6 +32379,9 @@
         }
       }
     },
+    "Update" : {
+
+    },
     "Update Channel" : {
       "comment" : "A command's name in menus and the command bar.",
       "localizations" : {
@@ -32356,6 +32452,9 @@
           }
         }
       }
+    },
+    "Update “%@”?" : {
+
     },
     "Updates" : {
       "localizations" : {
@@ -32648,6 +32747,9 @@
           }
         }
       }
+    },
+    "Use Extension" : {
+      "comment" : "A command's name in menus and the command bar."
     },
     "Use It for “%@”" : {
       "localizations" : {
