@@ -16,7 +16,7 @@ import Testing
     var history: BrowsingHistory {
         var history = BrowsingHistory()
         for i in 0..<30 {
-            let url = URL(string: i.isMultiple(of: 3) ? "https://github.com/path/\(i)" : "https://docs.swift.org/página/\(i)")!
+            let url = URL(string: i.isMultiple(of: 3) ? "https://github.com/path/\(i)" : "https://docs.swift.org/café/\(i)")!
             history.record(url, title: i.isMultiple(of: 2) ? "Swift Concurrency \(i)" : "Pull requests · Koru", at: Self.start.addingTimeInterval(Double(i * 60)))
         }
         return history
@@ -28,7 +28,7 @@ import Testing
         }
     }
 
-    static let phrases = ["github pull request review", "ECONOMÍA", "reload", "resume", "swift.org/pagina", "trabajo dia", "  www.lanac", "ítem1", "z"]
+    static let phrases = ["github pull request review", "ECONOMÍA", "reload", "resume", "swift.org/cafe", "trabajo dia", "  www.lanac", "ítem1", "z"]
 
     static var queries: [String] {
         phrases.flatMap { phrase in phrase.indices.map { String(phrase[...$0]) } }
@@ -76,11 +76,11 @@ import Testing
         #expect(!index.isCurrent(tabs: tabs, excluding: tabs[1].id, history: history))
 
         var renamed = tabs
-        renamed[3].title = "Señal Nueva"
+        renamed[3].title = "Café Signal"
         #expect(!index.isCurrent(tabs: renamed, excluding: tabs[0].id, history: history))
         let updated = index.updating(tabs: renamed, excluding: tabs[0].id, history: history)
         #expect(updated.isCurrent(tabs: renamed, excluding: tabs[0].id, history: history))
-        #expect(CommandBarSearch.suggestions(for: "senal", in: updated).contains { $0.id == "tab:\(renamed[3].id.uuidString)" })
+        #expect(CommandBarSearch.suggestions(for: "cafe", in: updated).contains { $0.id == "tab:\(renamed[3].id.uuidString)" })
         #expect(CommandBarSearch.suggestions(for: "reload", in: updated) == CommandBarSearch.suggestions(for: "reload", in: index))
     }
 
