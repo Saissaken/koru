@@ -157,7 +157,8 @@ import Testing
         for index in 0..<PageWatchList.maxWatches {
             list.add(PageWatch(url: URL(string: "https://example.com/\(index)")!, title: "", profileID: profile, condition: nil))
         }
-        #expect(!list.add(PageWatch(url: url, title: "", profileID: profile, condition: nil)))
+        let added = list.add(PageWatch(url: url, title: "", profileID: profile, condition: nil))
+        #expect(!added)
     }
 }
 

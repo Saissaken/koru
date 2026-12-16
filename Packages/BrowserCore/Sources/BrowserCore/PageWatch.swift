@@ -338,8 +338,8 @@ public struct Price: Hashable, Sendable {
 public enum PriceScan {
     private static let currency = #"(?:US\$|R\$|A\$|C\$|NZ\$|HK\$|\$|€|£|¥|₹|₩|₺|zł|kr|CHF|USD|EUR|GBP|ARS|MXN|BRL|CAD|AUD|JPY)"#
     private static let amountPattern = #"\d{1,3}(?:[.,\x{00A0} ]\d{3})+(?:[.,]\d{1,2})?|\d+(?:[.,]\d{1,2})?"#
-    // Built once; NSRegularExpression is safe to use from any thread.
-    nonisolated(unsafe) private static let pattern = try? NSRegularExpression(
+    // Built once; NSRegularExpression is Sendable.
+    private static let pattern = try? NSRegularExpression(
         pattern: "\(currency)[ \\x{00A0}]?(\(amountPattern))|(\(amountPattern))[ \\x{00A0}]?\(currency)", options: [.caseInsensitive]
     )
 
