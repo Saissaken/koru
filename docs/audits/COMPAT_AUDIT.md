@@ -93,7 +93,7 @@ Not automated, and why:
 | WebTransport | 26.4 | Yes | 26.4 | — | — | Reported. |
 | File System Access (`showOpenFilePicker`) | No | Yes | No | P2 | WebKit | WebKit opposes it; sites fall back to uploads. OPFS works. |
 | WebUSB, Bluetooth, Serial, HID | No | Yes | No | P2 | WebKit | Firmware flashers, Arduino web IDEs and some hardware wallets need Chrome. Say so in the error-page help. |
-| Link Tracking Protection, Advanced Fingerprinting Protection | Yes | No | **No** | P1 | Koru | Safari-only, with no WKWebView switch. Koru would have to strip tracking parameters itself (proposal, see below). |
+| Link Tracking Protection, Advanced Fingerprinting Protection | Yes | No | **No** | P1 | Koru | Safari-only, with no WKWebView switch. Koru strips tracking parameters itself: "Clean links" in the backlog. |
 | Global Privacy Control | Yes | No | Check | P2 | Koru | `WKWebpagePreferences` has a public switch in the 27 SDK. Turn it on where the SDK has it. |
 | HTTPS-first | Yes | Yes | In progress (PR #36) | P1 | Koru | `preferredHTTPSNavigationPolicy` is public now. |
 | Lockdown Mode per site | Yes | — | No | P2 | Koru | `isLockdownModeEnabled` is public in `WKWebpagePreferences`. |
@@ -157,9 +157,10 @@ Compatibility fixes, in priority order. They are also in [BACKLOG.md](../BACKLOG
    starts blocking WebKit. (P2, M)
 6. **Pass `accept` filters to the open panel** where WebKit exposes them. (P2, S)
 
-**Proposals, not in the backlog** (new features: the person decides first):
-- strip link-tracking parameters;
-- Global Privacy Control and Lockdown Mode per site through `WKWebpagePreferences`.
+Link-tracking parameters are already planned ("Clean links" in the backlog).
+
+**Proposal, not in the backlog** (a new feature, so the person decides first): Global Privacy
+Control and Lockdown Mode per site, through `WKWebpagePreferences`.
 
 ## Manual checks before each stable release
 
