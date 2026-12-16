@@ -25,6 +25,8 @@ public struct BrowserSettings: Codable, Sendable, Equatable {
     public var confirmsQuit: Bool = true
     /// Two-finger swipe on the trackpad goes back and forward.
     public var swipesBetweenPages: Bool = true
+    /// `http://` addresses are tried over HTTPS first. See `HTTPSUpgrade`.
+    public var upgradesToHTTPS: Bool = true
 
     public init() {}
 
@@ -40,5 +42,6 @@ public struct BrowserSettings: Codable, Sendable, Equatable {
         userAgents = (try? c.decodeIfPresent(UserAgentRules.self, forKey: .userAgents)) ?? d.userAgents
         confirmsQuit = (try? c.decodeIfPresent(Bool.self, forKey: .confirmsQuit)) ?? d.confirmsQuit
         swipesBetweenPages = (try? c.decodeIfPresent(Bool.self, forKey: .swipesBetweenPages)) ?? d.swipesBetweenPages
+        upgradesToHTTPS = (try? c.decodeIfPresent(Bool.self, forKey: .upgradesToHTTPS)) ?? d.upgradesToHTTPS
     }
 }

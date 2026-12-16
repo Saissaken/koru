@@ -90,9 +90,9 @@ together.
 
 ## Next
 
-- **Gaps before 1.0**, from [FEATURE_GAPS.md](FEATURE_GAPS.md): find in page (⌘F), print and save as
-  PDF (⌘P), private window, error pages and certificate errors, HTTPS upgrade, view source and
-  Inspect Element commands, Make Default Browser, crash banner. Checklist: [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md).
+- **Gaps before 1.0**, from [FEATURE_GAPS.md](FEATURE_GAPS.md): certificate error "visit anyway", crash banner polish. Checklist: [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md).
+- **Developer tools, the rest:** responsive design mode (page at iPhone and iPad sizes,
+  `dev.responsive`), disable caches while the inspector is open, network log for agents.
 - **Crash reports in Settings › Privacy.** The list and Share button for what ⌘T already does
   (`diagnostics.*`, [SECURITY.md](../SECURITY.md#crash-reports)).
 - **Check the built app's entitlements in CI** against `security/entitlements.txt`
@@ -101,13 +101,8 @@ together.
   `permissions.set` command and Settings › Websites.
 
 1. **Basics every browser has**, from the 1.0 audit (FEATURE_GAPS.md):
-   - Find in page: ⌘F, ⌘G, ⌘⇧G (`page.findText`).
-   - Print and Save as PDF: ⌘P (`page.print`, `page.savePDF`).
-   - Private window: ⌘⇧N, no history, nothing saved (`windows.newPrivate`).
-   - HTTPS by default: upgrade `http://`, warn before falling back.
+   - HTTPS by default: warn before falling back to HTTP (the upgrade itself is done).
    - Certificate error page with "Visit Anyway" for this site and session.
-   - Make Koru the default browser (`app.makeDefault`).
-   - Inspect Element and View Source (`page.inspect`, `page.viewSource`).
    - Mute a tab, speaker icon in the sidebar (`tabs.mute`).
    - Zoom remembered per site (`site.zoom`).
    - Share the page: Mail, Messages, AirDrop (`page.share`).
@@ -180,6 +175,18 @@ together.
 
 ## Done
 
+- Develop menu: Show JavaScript Console (`dev.showConsole`), Empty Caches (`dev.emptyCaches`), user
+  agent for this site; `page.console` for agents.
+
+- HTTPS first with HTTP fallback (`settings.httpsUpgrade`).
+
+- Make Koru the default browser (`app.makeDefaultBrowser`, Settings › General) and Inspect Element
+  (`page.inspect`, ⌥⌘I, right-click).
+
+- Find in page (⌘F, ⌘G, ⌘⇧G) with the system find bar, print (⌘P) and Save as PDF:
+  `page.findText`, `page.findNext`, `page.findPrevious`, `page.print`, `page.savePDF`.
+- Private browsing (⌘⇧N): an in-memory session with its own data store, no history or saved
+  tabs, notifications refused, invisible to agents (`private.open`, `private.close`).
 - Dark pages: automatic darkening of light pages only (a setting), ⇧⌘D per site, remembered (`darkPages.toggleForSite`, `darkPages.resetSite`, `darkPages.auto`, `darkPages.status`).
 - Keyboard shortcuts for every command: Settings › Keyboard Shortcuts, `shortcuts.list`,
   `shortcuts.set`, `shortcuts.remove`, `shortcuts.reset`, `shortcuts.show`.

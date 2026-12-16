@@ -18,6 +18,14 @@ public enum WebEngine {
 
     /// Which browser to present as, overall and per site. The model keeps it in step with Settings.
     public static var userAgentRules = UserAgentRules()
+    /// Try `http://` addresses over HTTPS first. Mirrors the setting.
+    public static var upgradesToHTTPS = true
+    /// Sites whose HTTPS failed: they load over HTTP until Koru quits. Private windows keep their own.
+    static var httpFallbackHosts: Set<String> = []
+    static var privateHTTPFallbackHosts: Set<String> = []
+
+    /// Forgets which sites a private window found without HTTPS. Called when it closes.
+    public static func forgetPrivateHTTPFallbacks() { privateHTTPFallbackHosts = [] }
 
     /// The user agent for a page address. nil means WebKit's own, which is Safari's.
     public static func customUserAgent(for url: URL?) -> String? {
@@ -42,6 +50,11 @@ public enum WebEngine {
         configuration.preferences.isElementFullscreenEnabled = true
         configuration.preferences.isFraudulentWebsiteWarningEnabled = true
         configuration.preferences.javaScriptCanOpenWindowsAutomatically = false
+        // "Inspect Element" in the page's context menu. WebKit has no public switch for it on macOS;
+        // the preference key is the one Safari's Develop menu turns on. Guarded so a missing key is ignored.
+        if configuration.preferences.responds(to: NSSelectorFromString("_setDeveloperExtrasEnabled:")) {
+            configuration.preferences.setValue(true, forKey: "developerExtrasEnabled")
+        }
         enableGlobalPrivacyControl(configuration.defaultWebpagePreferences)
         if forAgents { configuration.preferences.inactiveSchedulingPolicy = WKPreferences.InactiveSchedulingPolicy.none }
         return configuration
