@@ -114,6 +114,10 @@ public final class BrowserModel {
     /// An import is running; the card shows progress.
     public internal(set) var isImporting = false
 
+    /// Crash and hang reports kept on this Mac, newest first, for Settings › Privacy.
+    /// `CrashReporter` keeps it current.
+    public internal(set) var crashReports: [CrashReport] = []
+
     /// Every download, newest first, for the panel and `downloads.list`.
     public internal(set) var downloads = DownloadList()
     /// The downloads panel is on screen.
@@ -217,7 +221,7 @@ public final class BrowserModel {
         }
         if kept != pageBadges { pageBadges = kept }
         for session in Array(sessions.values) + (privateSession.map { [$0] } ?? []) {
-            Task { await session.install(enabled) }
+            session.install(enabled)
         }
     }
 
@@ -249,7 +253,9 @@ public final class BrowserModel {
         let minutes = settings.hibernateAfterMinutes
         let active = profiles.activeID
         let agents = profiles.agentWorkspaceID
+        let agentsWork = agent.isWorking(now: now)
         for (id, session) in sessions {
+            if !agentsWork { session.throttleHiddenPages() }
             let agentTabs = id == agents ? agent.focusedTabs : []
             await session.hibernateIdleTabs(after: minutes, keepSelected: id == active, protecting: agentTabs, pressure: pressure, now: now)
         }
@@ -290,12 +296,13 @@ public final class BrowserModel {
         }
         watchDownloads(of: session)
         connectRouting(session)
+        connectErrorPages(session)
         connectFeatures(session)
         session.semantic.isEnabled = { [weak self] in self?.settings.searchesByMeaning ?? false }
         session.semantic.start()
         watchMedia(of: session)
         let enabled = enabledFeatures
-        Task { await session.install(enabled) }
+        session.install(enabled)
         return session
     }
 
@@ -405,10 +412,11 @@ public final class BrowserModel {
         }
         watchDownloads(of: session)
         connectRouting(session)
+        connectErrorPages(session)
         connectFeatures(session)
         watchMedia(of: session)
         let enabled = enabledFeatures
-        Task { await session.install(enabled) }
+        session.install(enabled)
         commandBar = nil
         profiles.add(profile)
         return profile
@@ -443,7 +451,11 @@ public final class BrowserModel {
 
     /// ⌘D: adds the current site to favorites, or removes it if it's there.
     public func toggleFavoriteForSelectedTab() {
-        guard let id = tabs.selectedID else { return }
+        if let id = tabs.selectedID { toggleFavorite(id) }
+    }
+
+    /// Adds the tab's site to favorites, or removes it if it's there.
+    public func toggleFavorite(_ id: Tab.ID) {
         if let favorite = favorites.first(where: { $0.matches(tabs.tab(id)?.url) }) {
             removeFavorite(favorite.id)
         } else {
@@ -571,9 +583,9 @@ public final class BrowserModel {
 
     private func searchSuggestions(for text: String) -> [CommandSuggestion] {
         let tabList = tabs
-        // Nothing typed lists recent tabs: nothing to fold.
+        // Nothing typed lists recent tabs and the pages you visit most: nothing to fold.
         if text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            return CommandBarSearch.suggestions(for: text, tabs: tabList.tabs, excluding: tabList.selectedID)
+            return CommandBarSearch.suggestions(for: text, tabs: tabList.tabs, excluding: tabList.selectedID, history: session.history)
         }
         // Without the bar open (agents, the smoke test) there's no typing to reuse the folded text for.
         var results = commandBar == nil

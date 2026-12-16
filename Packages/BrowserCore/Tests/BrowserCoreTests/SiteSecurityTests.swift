@@ -26,7 +26,7 @@ import Testing
 
     @Test func localPages() {
         #expect(evaluate("file:///Users/me/page.html") == .local)
-        #expect(evaluate("about:blank") == .local)
+        #expect(evaluate("about:blank") == .writtenByPage)
         #expect(evaluate(nil) == .noPage)
     }
 

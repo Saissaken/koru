@@ -72,7 +72,7 @@ Nothing is sent anywhere unless you choose to.
   as a file in its own container, keeping the last 20.
 - What's kept: the app version, macOS version, the exception type and the call stack of our code.
   Page addresses, titles, page content, profile names and file paths are never written.
-- ⌘T Show Crash Reports lists them (Settings › Privacy later). Report a Crash opens a prefilled
+- ⌘T Show Crash Reports and Settings › Privacy list them. Report a Crash opens a prefilled
   GitHub issue with one report, so you see exactly what is sent before you send it. There is no automatic upload and no server
   of our own.
 - Commands: `diagnostics.list`, `diagnostics.share`, `diagnostics.clear`, so agents and the

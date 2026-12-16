@@ -11,7 +11,16 @@ struct FavoritesGrid: View {
     private static let spacing: CGFloat = 8
     private let columns = Array(repeating: GridItem(.flexible(), spacing: Self.spacing), count: 4)
 
+    /// Until the profile has a favorite, one dashed tile says how to add one. Not in private
+    /// windows, which can't add favorites.
+    static func showsHint(for model: BrowserModel) -> Bool { model.favorites.isEmpty && !model.isPrivate }
+
     var body: some View {
+        Group { content }
+            .motion(Motion.standard, value: model.favorites.isEmpty)
+    }
+
+    @ViewBuilder private var content: some View {
         if !model.favorites.isEmpty {
             let order = model.favorites.map(\.id)
             LazyVGrid(columns: columns, spacing: Self.spacing) {
@@ -35,11 +44,54 @@ struct FavoritesGrid: View {
             .coordinateSpace(.named("favorites"))
             .motion(Motion.standard, value: order)
             .glassContainer(spacing: Self.spacing)
+        } else if Self.showsHint(for: model) {
+            FavoritesHint(keys: model.shortcutSymbols(for: .favoritesToggle)) { model.perform(CommandInvocation(.favoritesToggle)) }
+                .transition(.tile)
         }
     }
 
     private func run(_ id: CommandID, _ favorite: Favorite) {
         model.perform(CommandInvocation(id, ["id": .string(favorite.id.uuidString)]))
+    }
+}
+
+/// The empty favorites: drag a tab here, or press ⌘D. A click adds the current tab, like ⌘D.
+private struct FavoritesHint: View {
+    let keys: String?
+    let add: () -> Void
+    @State private var hovering = false
+
+    var body: some View {
+        Button(action: add) {
+            HStack(spacing: 6) {
+                Image(systemName: "star")
+                Text("Drag a tab here")
+                if let keys {
+                    Text(keys).foregroundStyle(.tertiary)
+                }
+            }
+            .font(.system(size: 12, weight: .medium))
+            .foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity)
+            .frame(height: 36)
+            .background {
+                RoundedRectangle(cornerRadius: CornerRadius.tile, style: .continuous)
+                    .fill(.primary.opacity(hovering ? 0.06 : 0))
+            }
+            .overlay {
+                RoundedRectangle(cornerRadius: CornerRadius.tile, style: .continuous)
+                    .strokeBorder(.secondary.opacity(0.6), style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { hovering = $0 }
+        .motion(Motion.quick, value: hovering)
+        .help(Text("Add the current tab to Favorites"))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text("Add to Favorites"))
+        .accessibilityHint(Text("Drag a tab here to make it a favorite."))
+        .accessibilityAddTraits(.isButton)
     }
 }
 

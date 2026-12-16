@@ -35,6 +35,7 @@ enum SmokeTest {
                 try await checkPrivate(model: model)
                 try await checkHTTPSUpgrade(model: model)
                 try await checkDeveloper(model: model)
+                try await checkHostilePage(model: model)
                 try await checkSiteSecurity(model: model)
                 try await checkWebCompatibility(model: model)
                 try await checkWebPlatform(model: model)
@@ -165,6 +166,7 @@ enum SmokeTest {
         try await checkReorder(model: model)
         try await checkSiteRules(model: model)
         try await checkFreezeWatchdog(model: model)
+        try await checkBackgroundThrottling(model: model)
     }
 
     /// No title bar: the window buttons sit in the sidebar's top row on either side, only that row

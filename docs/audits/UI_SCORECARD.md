@@ -97,6 +97,12 @@ states.
 
 ## Batches
 
+Status 2026-12-16: batch 1 merged in #71, batch 2 in #106, batch 3 in #158 (error page actions,
+empty favorites), #159 (tab menu, keyboard focus on tabs) and #160 (fuzzy ⌘T). Rescore from the
+`ux-screenshots` artifact and a real Mac before moving scores to 9. Still open: UX-23 permission
+popover, UX-11 recently closed across launches, UX-20 confirmations, UX-22 profile names, UX-24
+site chip with the sidebar hidden.
+
 1. **Settings, menus, command feedback, error page** (this PR). Files #59 doesn't touch, so it can
    merge first.
 2. **Sidebar, ⌘T, Downloads, peek, window edges.** Starts when #59 merges: same files.

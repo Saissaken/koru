@@ -26,6 +26,9 @@ final class CrashReporter: NSObject, MXMetricManagerSubscriber {
         Task { @MainActor [weak self] in self?.receive(data) }
     }
 
+    /// Shows the reports in Settings › Privacy; set by `registerCommands(on:)`.
+    private weak var model: BrowserModel?
+
     private func receive(_ payloads: [Data]) {
         let known = Set(log.reports.map { "\($0.date.timeIntervalSince1970) \($0.summary) \($0.frames.first ?? "")" })
         let new = payloads.flatMap { CrashReport.reports(fromMetricKit: $0) }
@@ -46,6 +49,7 @@ final class CrashReporter: NSObject, MXMetricManagerSubscriber {
     }
 
     private func save() {
+        model?.crashReports = log.reports
         try? store.save(log)
     }
 
@@ -73,6 +77,8 @@ final class CrashReporter: NSObject, MXMetricManagerSubscriber {
             self?.save()
             return CommandResult("Deleted the crash reports.")
         }
+        self.model = model
+        model.crashReports = log.reports
     }
 
     /// What `diagnostics.list` shows for one report.

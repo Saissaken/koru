@@ -5,7 +5,8 @@ import WebKit
 /// `page.console` can show it to agents. Lines stay in memory, per tab.
 @MainActor
 public final class ConsoleBridge: NSObject, WKScriptMessageHandler {
-    public static let handlerName = "koruConsole"
+    /// Random per launch: the page world can see it, so a fixed name would tell sites you use Koru.
+    public static let handlerName = PageScriptName.random()
 
     public var onEntry: (_ entry: ConsoleEntry, _ webView: WKWebView) -> Void = { _, _ in }
 
@@ -30,7 +31,7 @@ public final class ConsoleBridge: NSObject, WKScriptMessageHandler {
 
     private static let script = """
     (() => {
-      const bridge = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.\(handlerName);
+      const bridge = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers[\(PageScriptName.literal(handlerName))];
       if (!bridge) return;
       let windowStart = 0, sent = 0;
       const text = (value) => {
