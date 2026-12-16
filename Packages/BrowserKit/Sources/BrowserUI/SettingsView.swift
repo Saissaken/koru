@@ -406,6 +406,9 @@ private struct AgentSettingsSection: View {
                     Button("Revoke", role: .destructive) { model.revokeAgent(client.id) }
                 }
             }
+            if model.remoteAccess.isOn {
+                RemoteAccessRow(model: model)
+            }
             Picker("Agents work in", selection: Binding(
                 get: { model.profiles.agentProfileID?.uuidString ?? AgentProfileChoice.active.argument },
                 set: { model.perform(CommandInvocation(.agentsProfile, ["profile": .string($0)])) }
@@ -417,16 +420,58 @@ private struct AgentSettingsSection: View {
                 Divider()
                 Text("New profile for agents").tag(AgentProfileChoice.new.argument)
             }
-            if !model.agentAccess.clients.isEmpty {
+            if !model.agentAccess.clients.isEmpty || model.remoteAccess.isOn {
                 Toggle("Pause agents", isOn: Binding(
                     get: { model.agent.isPaused },
                     set: { $0 ? model.stopAgents() : model.resumeAgents() }
                 ))
             }
         } footer: {
-            Text("Connected apps use Koru over MCP and work in their own tabs without taking yours. In the active profile they use your sign-ins; in a profile of their own they never see your tabs or cookies. Only this Mac can connect.")
+            Text("Connected apps use Koru over MCP and work in their own tabs without taking yours. In the active profile they use your sign-ins; in a profile of their own they never see your tabs or cookies. Only this Mac can connect, except ChatGPT while you have it connected.")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
+        }
+    }
+}
+
+/// ChatGPT's connection while it's on: the address to give ChatGPT, and how to turn it off.
+private struct RemoteAccessRow: View {
+    let model: BrowserModel
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Image(systemName: "network").foregroundStyle(.secondary)
+                Text("ChatGPT")
+                Spacer()
+                if model.remoteAccess.connectorURL != nil {
+                    Button("Copy Address") { model.perform(CommandInvocation(.agentsRemoteStatus)) }
+                } else {
+                    Button("Copy Tunnel Command") {
+                        model.perform(CommandInvocation(.agentsConnect, ["client": .string(AgentClientKind.chatGPT.rawValue)]))
+                    }
+                }
+                Button("Disconnect", role: .destructive) { model.perform(CommandInvocation(.agentsRemoteStop)) }
+            }
+            if let url = model.remoteAccess.connectorURL {
+                Text(url.absoluteString)
+                    .font(.callout.monospaced())
+                    .textSelection(.enabled)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+            } else {
+                Text("Waiting for the tunnel. Paste the copied command in Terminal.")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+            }
+            Text("Anyone with this address can control Koru as an agent, in the agent profile, until you disconnect it.")
+                .font(.footnote)
+                .foregroundStyle(.orange)
+            if let end = model.remoteAccess.expiresAt {
+                Text("Turns off at \(end.formatted(date: .omitted, time: .shortened)), or when you quit Koru.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
         }
     }
 }

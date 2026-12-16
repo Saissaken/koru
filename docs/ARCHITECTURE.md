@@ -127,7 +127,7 @@ If a new feature fits no extension point, first add a small, generic point to `F
 - Web content already runs in WebKit's separate, sandboxed processes. Engine fixes ship with macOS.
 - Each feature's scripts run in their own `WKContentWorld`, isolated from the page.
 - The MCP server is off until an app is connected, listens on 127.0.0.1 only and needs a per-app token. Agents work in background tabs, in the active profile or in a profile of their own (Settings › Agents), and can be stopped at any time. They can't read passwords. Details in [COMMANDS.md](COMMANDS.md#security).
-- Nothing leaves the Mac except the pages you open, search suggestions (can be turned off), update checks and, when enabled, filter lists.
+- Nothing leaves the Mac except the pages you open, search suggestions (can be turned off), update checks, filter lists when enabled, and ChatGPT's tunnel while it's connected ([COMMANDS.md](COMMANDS.md#chatgpt)).
 
 ## Known risks
 

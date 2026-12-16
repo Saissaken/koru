@@ -4,6 +4,7 @@ import Foundation
 
 /// "Connect Claude" and "Connect Codex": gives the app a token and adds Koru to its MCP settings.
 /// Koru is sandboxed, so the user grants the settings folder once in a standard Open dialog.
+/// ChatGPT connects over the internet instead: see `RemoteAgentServer`.
 @MainActor
 enum AgentConnect {
     /// The `koru` helper inside the app. Agents start it; it forwards MCP to the running app.
@@ -20,6 +21,7 @@ enum AgentConnect {
     }
 
     static func connect(_ kind: AgentClientKind, model: BrowserModel, window: NSWindow?) async throws -> CommandResult {
+        guard kind != .chatGPT else { throw CommandError.unavailable("ChatGPT connects through RemoteAgentServer.") }
         let client = model.allowAgent(named: kind.displayName)
         guard let folderName = kind.configFolder, let fileName = kind.configFile else {
             // Claude Code is set up with its own command.
@@ -78,7 +80,7 @@ enum AgentConnect {
         return CommandResult("Connected \(kind.displayName).")
     }
 
-    private static func inform(_ title: String, _ text: String, window: NSWindow?) async {
+    static func inform(_ title: String, _ text: String, window: NSWindow?) async {
         let alert = NSAlert()
         alert.messageText = title
         alert.informativeText = text

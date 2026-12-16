@@ -7,7 +7,7 @@ Every action in Koru is a **command**. A command is declared once, in
 | Surface | Who uses it | Status |
 |---|---|---|
 | Command bar (⌘T, ⌘L) | people | built |
-| MCP server | AI agents (Claude, Claude Code, Codex, any MCP client) | built |
+| MCP server | AI agents (Claude, Claude Code, Codex, ChatGPT, any MCP client) | built |
 | `koru` command line | scripts and terminals | built |
 
 **Rule:** a feature isn't done until everything it does is a command. Menus, shortcuts and
@@ -56,26 +56,54 @@ text. The protocol lives in `BrowserCore/MCP.swift` (pure, tested on Linux).
 
 ```
 Claude / Codex ──stdio──▶ koru mcp ──127.0.0.1:47821──▶ Koru.app ──▶ BrowserModel.run(_, from: .agent)
+ChatGPT ──HTTPS──▶ Cloudflare quick tunnel ──▶ cloudflared ──127.0.0.1:47822──▶ Koru.app ──▶ (same)
 ```
 
 ### Connecting an app
 
-Settings › Agents, or ⌘T **Connect Claude** / **Connect Claude Code** / **Connect Codex**
-(`agents.connect`):
+Settings › Agents, or ⌘T **Connect Claude** / **Connect Claude Code** / **Connect Codex** /
+**Connect ChatGPT** (`agents.connect`):
 
 | App | What Koru does |
 |---|---|
 | Claude (desktop) | Asks you to allow `~/Library/Application Support/Claude`, then adds `koru` to `claude_desktop_config.json` (a `.koru-backup` copy of the old file is kept). Restart Claude. |
 | Codex | Same with `~/.codex/config.toml`. |
 | Claude Code | Copies a `claude mcp add …` command; paste it in Terminal. |
-| ChatGPT | Not yet: ChatGPT only reaches MCP servers on the internet, and Koru stays on your Mac. |
+| ChatGPT | Copies a `cloudflared tunnel …` command; paste it in Terminal. Koru then copies the connector address; add it in ChatGPT (Developer mode, custom MCP server, No authentication). See [ChatGPT](#chatgpt). |
 
 Each app gets its own token (256 random bits), stored by Koru in `Agents.json` and given to the
 app as `KORU_TOKEN`. Revoke one in Settings › Agents, or all with `agents.disconnect`.
 
+### ChatGPT
+
+ChatGPT only reaches MCP servers on the internet, over HTTPS. Koru stays on your Mac, so it
+borrows a public address for a while:
+
+1. **Connect ChatGPT** turns on a small HTTP server on `127.0.0.1:47822` (MCP's Streamable HTTP
+   transport: each POST is one JSON-RPC message with a JSON answer; GET is 405) and copies
+   `cloudflared tunnel --no-autoupdate --metrics 127.0.0.1:47823 --url http://127.0.0.1:47822`.
+   You need `cloudflared` (`brew install cloudflared`); quick tunnels need no Cloudflare account.
+   Koru is sandboxed and can't start it for you.
+2. Koru reads the tunnel's `https://….trycloudflare.com` address from `cloudflared`'s metrics
+   server (`/quicktunnel`), adds a secret path (256 random bits) and copies the result,
+   `https://….trycloudflare.com/<secret>/mcp`.
+3. In ChatGPT, turn on Developer mode and add a custom MCP server (connector) with that address
+   and **No authentication**. The secret in the address is the key.
+
+ChatGPT works like any agent: as "ChatGPT", in background tabs, in the agent profile, and
+**Stop** pauses it. **Anyone with the address can do the same** until it's off. It turns off
+after an hour (Connect ChatGPT again for another hour, same address), when you quit Koru, with
+**Disconnect ChatGPT** (`agents.remoteStop`) or **Disconnect Agents**. Off, the secret is
+forgotten and every request gets 404, even if `cloudflared` still runs (Control-C stops it).
+**Copy ChatGPT Address** (`agents.remoteStatus`) copies the address again.
+
 ### Security
 
-- Koru listens only on `127.0.0.1`, and only while at least one app is connected.
+- Koru listens only on `127.0.0.1`, and only while at least one app is connected. ChatGPT's
+  server listens only while it's on; the tunnel is what makes it reachable from outside.
+- ChatGPT's requests need the secret path, compared in constant time; anything else gets 404.
+  Requests with an `Origin` other than chatgpt.com or openai.com get 403, so web pages can't
+  use it. Requests are capped at 4 MB.
 - The first line of every connection must carry a known token, compared in constant time.
   Otherwise Koru answers with an error and closes it.
 - `koru pair` asks you, in Koru, to allow a new client; nothing is allowed silently.
@@ -195,9 +223,11 @@ background too.
 | `agents.follow` | | Shows the agent's tab live; again to stop following |
 | `agents.stop` | | Pauses agents until you resume |
 | `agents.resume` | | Lets agents run again |
-| `agents.connect` | `client` | Connects `claudeDesktop`, `claudeCode` or `codex` |
+| `agents.connect` | `client` | Connects `claudeDesktop`, `claudeCode`, `codex` or `chatgpt` (through a tunnel, for an hour) |
 | `agents.disconnect` | | Revokes every agent and turns MCP off |
 | `agents.profile` | `profile` | Where agents work: a profile id or name, `new` or `active` |
+| `agents.remoteStop` | | Turns off ChatGPT's access; its address stops working at once |
+| `agents.remoteStatus` | | Copies ChatGPT's connector address; whether it's on, the address and when it turns off, as JSON |
 | `app.whatsNew` | | Shows this version's release notes |
 | `adblock.toggleForSite` | `site?`, `enabled?` | Blocks or allows ads on a site; default the current one |
 | `adblock.status` | | Lists, rule count, current site and allowed sites (agents) |
