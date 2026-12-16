@@ -7,6 +7,7 @@ struct SidebarView: View {
     @State private var reorder = ReorderState<Tab.ID>()
     @Namespace private var selection
     @State private var favoritesDrop = FavoritesDrop()
+    @State private var folderDrop = FolderDrop()
     /// Where the favorites are, or the New Tab row when there are none: the drop zone's highlight.
     @State private var favoritesZone = CGRect.zero
     @State private var newTabZone = CGRect.zero
@@ -107,7 +108,7 @@ struct SidebarView: View {
             ForEach(Array(layout.items.enumerated()), id: \.element.id) { index, item in
                 let tab = item.tab
                 ForEach(item.headers, id: \.folder.name) { header in
-                    TabFolderHeader(model: model, header: header)
+                    folderHeader(header, folders: folderNames)
                 }
                 TabRow(
                     tab: tab,
@@ -148,7 +149,7 @@ struct SidebarView: View {
                 // Over the favorites, the row fades: the tile under the pointer is the tab now.
                 .opacity(favoritesDrop.hover?.tab.id == tab.id ? 0.3 : 1)
                 // Tabs in a folder sit a little to the right of its header.
-                .padding(.leading, tab.folder == nil ? 0 : 10)
+                .padding(.leading, Self.indent * CGFloat(item.depth))
                 .reorderable(tab.id, in: order, state: reorder, outside: toFavorites) { id, index in
                     // A tab dropped under a folder's tab joins that folder; elsewhere it leaves.
                     let folder = model.tabs.folder(dropping: id, at: index, in: layout) ?? ""
@@ -158,8 +159,7 @@ struct SidebarView: View {
                 .transition(.row)
             }
             ForEach(layout.trailing, id: \.folder.name) { header in
-                TabFolderHeader(model: model, header: header)
-                    .id(TabFolderHeader.scrollID(header.folder.name))
+                folderHeader(header, folders: folderNames)
             }
         }
         // New tabs grow in, closed tabs fade out, the rest slide to close the gap,
@@ -178,6 +178,17 @@ struct SidebarView: View {
         model.perform(CommandInvocation(id, arguments))
     }
 
+    /// How far each folder level is indented.
+    private static let indent: CGFloat = 10
+
+    /// A folder's header, one level in for each folder it's in. Tabs and folders drop on it.
+    private func folderHeader(_ header: SidebarFolderHeader, folders: [String]) -> some View {
+        TabFolderHeader(model: model, header: header, folders: folders)
+            .folderDropTarget(header.folder.name, drop: folderDrop, model: model)
+            .padding(.leading, Self.indent * CGFloat(header.depth))
+            .id(TabFolderHeader.scrollID(header.folder.name))
+    }
+
     /// A tab dragged up out of the list lands in the favorites; dragged onto the page's edge, it
     /// joins the split view there.
     private var toFavorites: OutsideDrop<Tab.ID> {
@@ -186,10 +197,20 @@ struct SidebarView: View {
             // The page's edge first: past the sidebar, above the list is the page too.
             if chrome.trackPageDrop?(id, point) == true {
                 favoritesDrop.clear()
+                folderDrop.clear()
+                return true
+            }
+            // On a folder's header: into that folder. Its own folder's header is just a place.
+            if folderDrop.track(point, accepts: { $0 != tab.folder }) != nil {
+                favoritesDrop.clear()
                 return true
             }
             return !model.isPrivate && favoritesDrop.track(tab, at: point, favorites: model.favorites)
         } drop: { id in
+            if let folder = folderDrop.finish() {
+                run(.tabsMoveToFolder, ["id": .string(id.uuidString), "folder": .string(folder)])
+                return true
+            }
             if chrome.finishPageDrop?(id) == true { return true }
             guard let index = favoritesDrop.finish(id) else { return false }
             withAnimation(Motion.resolved(Motion.standard)) {

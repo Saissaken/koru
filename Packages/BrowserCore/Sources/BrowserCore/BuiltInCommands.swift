@@ -25,6 +25,7 @@ extension CommandID {
     public static let foldersRename: CommandID = "folders.rename"
     public static let foldersDelete: CommandID = "folders.delete"
     public static let foldersToggle: CommandID = "folders.toggle"
+    public static let foldersMoveToFolder: CommandID = "folders.moveToFolder"
     public static let tabsMoveToFolder: CommandID = "tabs.moveToFolder"
     // Several tabs at once
     public static let tabsCloseSelected: CommandID = "tabs.closeSelected"
@@ -329,7 +330,8 @@ extension CommandCatalog {
         .init(.foldersCreate, title: "New Folder", summary: "Adds a folder to the sidebar. With a tab id, puts that tab in it.",
               keywords: ["folder", "group", "organize"],
               arguments: [.init("name", required: false, summary: "The folder's name. Default: \"New Folder\"."),
-                          .init("id", required: false, summary: "A tab to put in the new folder.")],
+                          .init("id", required: false, summary: "A tab to put in the new folder."),
+                          .init("in", required: false, summary: "A folder to make it inside. Default: the top level.")],
               symbol: "folder.badge.plus", availableToAgents: false),
         .init(.foldersRename, title: "Rename Folder",
               summary: "Renames a sidebar folder. Without a new name, edits it in the sidebar.", keywords: ["folder", "name"],
@@ -344,6 +346,12 @@ extension CommandCatalog {
               arguments: [.init("name", summary: "The folder's name."),
                           .init("collapsed", .boolean, required: false, summary: "true collapses, false expands. Default: the opposite of now.")],
               symbol: "chevron.down", showsInCommandBar: false, availableToAgents: false),
+        .init(.foldersMoveToFolder, title: "Move Folder to Folder",
+              summary: "Moves a sidebar folder, with its tabs and folders, into another folder, made if it doesn't exist. Without one, to the top level. In the sidebar, drag its header onto another.",
+              keywords: ["folder", "nest", "subfolder", "inside", "organize"],
+              arguments: [.init("name", summary: "The folder's name."),
+                          .init("folder", required: false, summary: "The folder to put it in. Default: the top level.")],
+              symbol: "folder", showsInCommandBar: false, availableToAgents: false),
         .init(.tabsMoveToFolder, title: "Move Tab to Folder",
               summary: "Files a tab in a sidebar folder, made if it doesn't exist. Without a folder, takes it out. In the sidebar, drag it.",
               keywords: ["folder", "group", "organize", "file"],
