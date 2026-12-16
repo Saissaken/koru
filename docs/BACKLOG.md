@@ -76,6 +76,11 @@ together.
 - **Gaps before 1.0**, from [FEATURE_GAPS.md](FEATURE_GAPS.md): find in page (⌘F), print and save as
   PDF (⌘P), private window, error pages and certificate errors, HTTPS upgrade, view source and
   Inspect Element commands, Make Default Browser, crash banner. Checklist: [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md).
+- **Crash reports on the Mac** (MetricKit, kept locally, shared only by choice, no addresses or
+  page content). Commands: `diagnostics.list`, `diagnostics.share`, `diagnostics.clear`. Plan in
+  [SECURITY.md](../SECURITY.md#crash-reports).
+- **Check the built app's entitlements in CI** against `security/entitlements.txt`
+  ([SECURITY.md](../SECURITY.md#sandbox-and-hardened-runtime)).
 - **Site permissions, the rest:** screen sharing, pop-ups and autoplay per site, in the same
   `permissions.set` command and Settings › Websites.
 
