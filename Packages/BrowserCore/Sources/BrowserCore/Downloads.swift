@@ -1,0 +1,184 @@
+import Foundation
+
+// Downloads: the list, file names and what the panel shows. Pure, so it's tested on Linux.
+// The WebKit side (WKDownload) lives in WebEngine and only reports progress here.
+
+/// One file being downloaded, or downloaded before.
+public struct Download: Identifiable, Hashable, Codable, Sendable {
+    public enum State: String, Hashable, Codable, Sendable {
+        case downloading, finished, failed, cancelled
+    }
+
+    public var id: UUID
+    public var fileName: String
+    /// Where it came from, when known.
+    public var sourceURL: URL?
+    /// Where it's saved. Set once the destination is chosen.
+    public var fileURL: URL?
+    public var state: State
+    public var receivedBytes: Int64
+    /// Nil while the server hasn't said how big the file is.
+    public var totalBytes: Int64?
+    public var startedAt: Date
+    public var finishedAt: Date?
+    /// Why it failed, in a few words.
+    public var error: String?
+
+    public init(id: UUID = UUID(), fileName: String, sourceURL: URL? = nil, fileURL: URL? = nil, state: State = .downloading,
+                receivedBytes: Int64 = 0, totalBytes: Int64? = nil, startedAt: Date = Date()) {
+        self.id = id
+        self.fileName = fileName
+        self.sourceURL = sourceURL
+        self.fileURL = fileURL
+        self.state = state
+        self.receivedBytes = receivedBytes
+        self.totalBytes = totalBytes
+        self.startedAt = startedAt
+    }
+
+    public var isActive: Bool { state == .downloading }
+
+    /// From 0 to 1, or nil when the size isn't known.
+    public var fraction: Double? {
+        guard let totalBytes, totalBytes > 0 else { return state == .finished ? 1 : nil }
+        return min(1, max(0, Double(receivedBytes) / Double(totalBytes)))
+    }
+
+    /// "45%", "3.2 MB" or "Done", for the command bar and the panel.
+    public var statusText: String {
+        switch state {
+        case .downloading:
+            if let fraction { return "\(Int((fraction * 100).rounded(.down)))%" }
+            return Download.byteCount(receivedBytes)
+        case .finished: return Download.byteCount(totalBytes ?? receivedBytes)
+        case .failed: return error ?? "Failed"
+        case .cancelled: return "Cancelled"
+        }
+    }
+
+    /// File sizes like Finder shows them: decimal units.
+    public static func byteCount(_ bytes: Int64) -> String {
+        let units = ["bytes", "KB", "MB", "GB", "TB"]
+        var value = Double(max(0, bytes))
+        var unit = 0
+        while value >= 1000, unit < units.count - 1 {
+            value /= 1000
+            unit += 1
+        }
+        if unit == 0 { return "\(Int(value)) \(units[0])" }
+        let rounded = value < 10 ? (value * 10).rounded() / 10 : value.rounded()
+        let text = rounded == rounded.rounded() ? String(Int(rounded)) : String(rounded)
+        return "\(text) \(units[unit])"
+    }
+}
+
+/// Every download, newest first. Kept between launches so the panel can still open old files.
+public struct DownloadList: Hashable, Codable, Sendable {
+    public static let maxItems = 50
+
+    public private(set) var items: [Download] = []
+
+    public init(items: [Download] = []) {
+        self.items = Array(items.prefix(Self.maxItems))
+    }
+
+    public func item(_ id: Download.ID) -> Download? { items.first { $0.id == id } }
+    public var active: [Download] { items.filter(\.isActive) }
+
+    public mutating func add(_ download: Download) {
+        items.removeAll { $0.id == download.id }
+        items.insert(download, at: 0)
+        if items.count > Self.maxItems {
+            // Drop the oldest that aren't running.
+            if let last = items.lastIndex(where: { !$0.isActive }) { items.remove(at: last) }
+        }
+    }
+
+    public mutating func update(_ id: Download.ID, _ change: (inout Download) -> Void) {
+        guard let index = items.firstIndex(where: { $0.id == id }) else { return }
+        change(&items[index])
+    }
+
+    public mutating func progress(_ id: Download.ID, received: Int64, total: Int64?) {
+        update(id) { item in
+            guard item.isActive else { return }
+            item.receivedBytes = received
+            if let total, total > 0 { item.totalBytes = total }
+        }
+    }
+
+    public mutating func finish(_ id: Download.ID, at date: Date = Date()) {
+        update(id) { item in
+            item.state = .finished
+            item.finishedAt = date
+            if let total = item.totalBytes { item.receivedBytes = max(item.receivedBytes, total) }
+            else { item.totalBytes = item.receivedBytes }
+        }
+    }
+
+    public mutating func fail(_ id: Download.ID, reason: String, at date: Date = Date()) {
+        update(id) { item in
+            guard item.isActive else { return }
+            item.state = .failed
+            item.error = reason
+            item.finishedAt = date
+        }
+    }
+
+    public mutating func cancel(_ id: Download.ID, at date: Date = Date()) {
+        update(id) { item in
+            guard item.isActive else { return }
+            item.state = .cancelled
+            item.finishedAt = date
+        }
+    }
+
+    /// Removes the downloads that ended from the list. Files stay where they are.
+    public mutating func clearEnded() {
+        items.removeAll { !$0.isActive }
+    }
+
+    /// After a relaunch nothing is still running: what was in progress was interrupted.
+    public func afterRelaunch() -> DownloadList {
+        var copy = self
+        for item in items where item.isActive { copy.fail(item.id, reason: "Interrupted") }
+        return copy
+    }
+}
+
+/// Safe, unique file names in the Downloads folder.
+public enum DownloadNaming {
+    /// A name that can't escape the folder or hide itself: no slashes, colons, control characters or leading dots.
+    public static func sanitized(_ suggested: String) -> String {
+        var name = suggested.components(separatedBy: CharacterSet(charactersIn: "/\\:").union(.controlCharacters)).joined(separator: "-")
+        name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        while name.hasPrefix(".") { name.removeFirst() }
+        name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        if name.count > 200 {
+            let ext = (name as NSString).pathExtension
+            let base = String((name as NSString).deletingPathExtension.prefix(200 - ext.count - 1))
+            name = ext.isEmpty ? base : "\(base).\(ext)"
+        }
+        return name.isEmpty ? "Download" : name
+    }
+
+    /// "report.pdf", then "report 2.pdf", "report 3.pdf", like Finder. `taken` says whether a name is used.
+    public static func unique(_ name: String, taken: (String) -> Bool) -> String {
+        guard taken(name) else { return name }
+        let ns = name as NSString
+        // Keep double extensions like .tar.gz together.
+        var ext = ns.pathExtension
+        var base = ns.deletingPathExtension
+        let inner = (base as NSString).pathExtension
+        if inner == "tar" {
+            ext = "tar." + ext
+            base = (base as NSString).deletingPathExtension
+        }
+        var number = 2
+        while true {
+            let candidate = ext.isEmpty ? "\(base) \(number)" : "\(base) \(number).\(ext)"
+            if !taken(candidate) { return candidate }
+            number += 1
+        }
+    }
+}

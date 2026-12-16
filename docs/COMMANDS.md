@@ -175,6 +175,8 @@ background too.
 | `settings.open` | `pane?` | Opens Settings, optionally at `general`, `appearance`, `profiles`, `performance`, `features`, `agents` or `updates` |
 | `settings.searchEngine` | `engine` | `google` or `duckduckgo` |
 | `settings.hibernation` | `minutes` | Minutes before tabs sleep: 0, 5, 15, 30, 60 |
+| `settings.confirmQuit` | `enabled?` | Whether ⌘Q asks before quitting; toggles without `enabled` |
+| `settings.swipeNavigation` | `enabled?` | Whether a two-finger swipe goes back and forward; toggles without `enabled` |
 | `features.list` | | Optional features and their state (agents) |
 | `features.toggle` | `feature`, `enabled?` | Turns a feature on or off |
 | `updates.check` | | Checks for updates |
@@ -196,4 +198,11 @@ background too.
 | `app.whatsNew` | | Shows this version's release notes |
 | `adblock.toggleForSite` | `site?`, `enabled?` | Blocks or allows ads on a site; default the current one |
 | `adblock.status` | | Lists, rule count, current site and allowed sites (agents) |
+| `downloads.show` | | Shows or hides the downloads panel (⌥⌘L) |
+| `downloads.list` | | Downloads with ids, files, progress and state (agents) |
+| `downloads.start` | `url` | Downloads an address to the Downloads folder; in ⌘T, the current page |
+| `downloads.open` | `id` | Opens a finished download |
+| `downloads.reveal` | `id` | Shows a download in Finder |
+| `downloads.cancel` | `id` | Stops a download in progress |
+| `downloads.clear` | | Removes ended downloads from the list; files stay |
 | `commands.list` | | Every command with its argument schema (agents) |

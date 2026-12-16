@@ -18,7 +18,7 @@ enum MainMenu {
             item("Hide Others", #selector(NSApplication.hideOtherApplications(_:)), "h", [.command, .option]),
             item("Show All", #selector(NSApplication.unhideAllApplications(_:))),
             .separator(),
-            item("Quit \(appName)", #selector(NSApplication.terminate(_:)), "q"),
+            item("Quit \(appName)", #selector(BrowserApplication.quitAfterAsking(_:)), "q"),
         ]))
         main.addItem(submenu("File", [
             item("New Tab", #selector(BrowserWindowController.newTab(_:)), "t"),
@@ -40,6 +40,8 @@ enum MainMenu {
         ]))
         main.addItem(submenu("View", [
             item("Toggle Sidebar", #selector(BrowserWindowController.toggleBrowserSidebar(_:)), "s"),
+            .separator(),
+            item("Downloads", #selector(BrowserWindowController.showDownloads(_:)), "l", [.command, .option]),
             .separator(),
             item("Split View", #selector(BrowserWindowController.openSplitView(_:)), "\\"),
             item("Close Split View", #selector(BrowserWindowController.closeSplitView(_:)), "\\", [.command, .option]),
