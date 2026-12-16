@@ -8,6 +8,7 @@ extension CommandID {
     public static let tabsSelect: CommandID = "tabs.select"
     public static let tabsClose: CommandID = "tabs.close"
     public static let tabsReopen: CommandID = "tabs.reopen"
+    public static let tabsRecentlyClosed: CommandID = "tabs.recentlyClosed"
     public static let tabsNext: CommandID = "tabs.next"
     public static let tabsPrevious: CommandID = "tabs.previous"
     public static let tabsCopyLink: CommandID = "tabs.copyLink"
@@ -230,8 +231,11 @@ extension CommandCatalog {
               arguments: [.init("id", summary: "The tab id.")], symbol: "square.on.square", showsInCommandBar: false),
         .init(.tabsClose, title: "Close Tab", summary: "Closes a tab by id, or the current tab.",
               arguments: [.init("id", required: false, summary: "The tab id. Default: the current tab.")], symbol: "xmark", isDestructive: true),
-        .init(.tabsReopen, title: "Reopen Closed Tab", summary: "Reopens the tab closed most recently.", keywords: ["undo", "restore"],
-              symbol: "arrow.uturn.backward"),
+        .init(.tabsReopen, title: "Reopen Closed Tab", summary: "Reopens a closed tab by its id from tabs.recentlyClosed, or the one closed most recently.",
+              keywords: ["undo", "restore"],
+              arguments: [.init("id", required: false, summary: "A closed tab's id. Default: the latest.")], symbol: "arrow.uturn.backward"),
+        .init(.tabsRecentlyClosed, title: "Recently Closed Tabs", summary: "Lists the tabs closed recently, latest first, to reopen one. Agents get them as JSON.",
+              keywords: ["history", "undo", "restore", "closed"], symbol: "clock.arrow.circlepath"),
         .init(.tabsNext, title: "Next Tab", summary: "Switches to the tab below.", symbol: "chevron.down", availableToAgents: false),
         .init(.tabsPrevious, title: "Previous Tab", summary: "Switches to the tab above.", symbol: "chevron.up", availableToAgents: false),
         .init(.tabsCopyLink, title: "Copy Link", summary: "Copies a tab's address: the tab id, or the current tab.", keywords: ["url", "share"],

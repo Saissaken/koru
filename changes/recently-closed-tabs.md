@@ -1,0 +1,1 @@
+- New: ⌘T lists the tabs you closed recently, and "Recently Closed Tabs" finds any of them to reopen.

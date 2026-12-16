@@ -297,7 +297,8 @@ the docs test read both.
 | `tabs.list` | | Tabs of the active profile as JSON (agents) |
 | `tabs.select` | `id` | Switches to a tab (agents) |
 | `tabs.close` | `id?` | Closes a tab, the current one by default |
-| `tabs.reopen` | | Reopens the last closed tab |
+| `tabs.reopen` | `id?` | Reopens a closed tab from `tabs.recentlyClosed`, the last one by default (⇧⌘T) |
+| `tabs.recentlyClosed` | | Opens ⌘T on the tabs closed recently, to search and reopen one; agents get them as JSON |
 | `tabs.next` | | Next tab in the sidebar (⌥⌘↓, ⇧⌘]) |
 | `tabs.previous` | | Previous tab in the sidebar (⌥⌘↑, ⇧⌘[) |
 | `tabs.copyLink` | `id?` | Copies a tab's address, the current one by default (⇧⌘C), with a "Link Copied" confirmation |

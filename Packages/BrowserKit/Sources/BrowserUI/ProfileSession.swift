@@ -293,6 +293,8 @@ public final class ProfileSession {
 
     /// Whether ⌘⇧T has a tab to bring back. Not observed: read it beside `tabs`, which changes with it.
     var canReopenClosedTab: Bool { !recentlyClosed.isEmpty }
+    /// Tabs closed in this session, latest first, for ⌘T and `tabs.recentlyClosed`.
+    var recentlyClosedTabs: [Tab] { recentlyClosed.reversed().map(\.tab) }
 
     func reopenClosedTab() {
         guard let closed = recentlyClosed.popLast() else { return }

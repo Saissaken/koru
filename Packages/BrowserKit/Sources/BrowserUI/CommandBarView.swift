@@ -63,13 +63,17 @@ struct CommandBarView: View {
 
     private var items: [CommandSuggestion] { SemanticRanking.merge(ranked, related: related) }
 
+    private var placeholder: LocalizedStringKey {
+        state.mode == .recentlyClosed ? "Search recently closed tabs" : "Search or enter address"
+    }
+
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: 10) {
                 Image(systemName: "magnifyingglass")
                     .font(.system(size: 16, weight: .medium))
                     .foregroundStyle(.secondary)
-                TextField("Search or enter address", text: $text)
+                TextField(placeholder, text: $text)
                     .textFieldStyle(.plain)
                     .font(.system(size: 18))
                     .focused($focused)
@@ -302,7 +306,7 @@ private struct SuggestionRow: View {
         switch suggestion {
         case .ask:
             SparkleIcon(isAnimating: false)
-        case .switchToTab(_, _, let url?), .history(let url, _):
+        case .switchToTab(_, _, let url?), .history(let url, _), .reopenTab(_, _, let url?):
             FaviconView(url: url, size: 16, keepsOnDisk: keepsIconsOnDisk)
         case .related:
             Image(systemName: symbol)
@@ -322,6 +326,7 @@ private struct SuggestionRow: View {
         case .switchToTab: "square.on.square"
         case .history: "clock"
         case .related: "sparkle"
+        case .reopenTab: "arrow.uturn.backward"
         case .ask: "sparkles"
         case .command(let entry): entry.descriptor.symbol
         }
@@ -331,7 +336,7 @@ private struct SuggestionRow: View {
         switch suggestion {
         case .open(let url): AddressInput.display(url)
         case .search(let query): query
-        case .switchToTab(_, let title, let url): title.isEmpty ? (url.map(AddressInput.display) ?? "") : title
+        case .switchToTab(_, let title, let url), .reopenTab(_, let title, let url): title.isEmpty ? (url.map(AddressInput.display) ?? "") : title
         case .history(let url, let title), .related(let url, let title, _): title.isEmpty ? AddressInput.display(url) : title
         case .ask(let text): "“\(text)”"
         case .command(let entry): entry.choiceTitle ?? String(localized: String.LocalizationValue(entry.descriptor.title))
@@ -346,6 +351,7 @@ private struct SuggestionRow: View {
         case .switchToTab(_, _, let url): url.map(AddressInput.display)
         case .history(let url, _): AddressInput.display(url)
         case .related(let url, _, _): String(localized: "Related · \(AddressInput.display(url))")
+        case .reopenTab(_, _, let url): url.map { String(localized: "Closed · \(AddressInput.display($0))") } ?? String(localized: "Closed")
         case .ask: String(localized: "Ask Koru · Apple Intelligence")
         case .command(let entry) where entry.choiceTitle != nil: String(localized: String.LocalizationValue(entry.descriptor.title))
         default: nil
@@ -357,6 +363,7 @@ private struct SuggestionRow: View {
         case .open: String(localized: "Open")
         case .search: String(localized: "Search \(searchEngine)")
         case .switchToTab: String(localized: "Switch to Tab")
+        case .reopenTab: String(localized: "Reopen")
         case .history: String(localized: "Open")
         case .related(_, _, let tab): if tab == nil { String(localized: "Open") } else { String(localized: "Switch to Tab") }
         case .ask: String(localized: "Ask")
