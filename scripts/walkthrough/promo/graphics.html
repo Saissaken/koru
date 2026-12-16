@@ -93,6 +93,7 @@ function brand(t, data) {
 // Caption: eyebrow slides in, the title rises word by word, the detail follows; all leave together.
 function caption(t, data) {
   show('caption');
+  document.querySelector('#caption .box').style.left = (data.left ?? 210) + 'px';
   $('eyebrow').textContent = data.eyebrow;
   $('detail').textContent = data.detail;
   const title = $('title');

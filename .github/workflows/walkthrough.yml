@@ -1,6 +1,7 @@
 name: Walkthrough video
 
-# Records the real app touring its main features (`-Walkthrough YES`) and puts the video on the
+# Records the real app touring its main features (`-Walkthrough YES`) on a Mac, then on Linux adds
+# titles, cuts the promo film for the blog (scripts/walkthrough/promo) and puts the videos on the
 # build's release, before it goes stable. It is also an end to end test: the job fails when a
 # scene fails, after the video is uploaded. Run it by hand; it takes a macOS runner ~15 minutes:
 #   gh api -X POST repos/Saissaken/koru/actions/workflows/walkthrough.yml/dispatches -f ref=main -f 'inputs[build]=59'
@@ -60,6 +61,15 @@ jobs:
             || { echo "::error::Build ${{ steps.pick.outputs.build }} is older than the walkthrough."; exit 1; }
       - name: Set up the screen
         run: |
+          # The runner's screen starts at 1024x768: ask for 1920x1080 when the display offers it.
+          HOMEBREW_NO_AUTO_UPDATE=1 brew install jakehilborn/jakehilborn/displayplacer >/dev/null 2>&1 || true
+          if command -v displayplacer >/dev/null; then
+            displayplacer list > displays.txt 2>&1 || true
+            ID=$(sed -nE 's/^Persistent screen id: (.*)$/\1/p' displays.txt | head -1)
+            MODE=$(grep -E "res:1920x1080" displays.txt | grep -v scaling:on | head -1 | sed -nE 's/.*res:([0-9]+x[0-9]+) hz:([0-9]+) color_depth:([0-9]+).*/res:\1 hz:\2 color_depth:\3/p')
+            [[ -n "$ID" && -n "$MODE" ]] && displayplacer "id:$ID $MODE scaling:off origin:(0,0) degree:0" || echo "No 1920x1080 mode; recording at the default size."
+          fi
+          system_profiler SPDisplaysDataType | grep -E "Resolution|UI Looks like" || true
           # Animations as people see them, and no Dock over the browser. Best effort.
           defaults write com.apple.universalaccess reduceMotion -bool false || true
           defaults write com.apple.dock autohide -bool true && killall Dock || true
@@ -67,12 +77,12 @@ jobs:
         id: tour
         timeout-minutes: 12
         run: |
-          mkdir -p out
           ffmpeg -hide_banner -f avfoundation -list_devices true -i "" 2>&1 | tee devices.txt || true
           SCREEN=$(sed -nE 's/.*\[([0-9]+)\] Capture screen 0.*/\1/p' devices.txt | head -1)
           [[ -n "$SCREEN" ]] || { echo "::error::No screen to record (screen recording permission?)"; exit 1; }
+          # Frames as they come (the screen sends them unevenly); the Linux job makes it 30 fps.
           ffmpeg -hide_banner -y -f avfoundation -capture_cursor 0 -framerate 30 -i "$SCREEN:none" \
-            -c:v h264_videotoolbox -b:v 16M -pix_fmt yuv420p raw.mov > ffmpeg.log 2>&1 &
+            -fps_mode passthrough -c:v h264_videotoolbox -b:v 20M -pix_fmt yuv420p raw.mov > ffmpeg.log 2>&1 &
           RECORDER=$!
           for i in $(seq 1 40); do [[ -s raw.mov ]] && break; sleep 0.25; done
           START=$(python3 -c 'import time; print(time.time())')
@@ -82,44 +92,85 @@ jobs:
           set -e
           sleep 1
           kill -INT "$RECORDER"; wait "$RECORDER" || true
-          tail -5 ffmpeg.log
-          echo "start=$START" >> "$GITHUB_OUTPUT"
-          echo "result=$RESULT" >> "$GITHUB_OUTPUT"
-      - name: Titles, chapters and the final cut
-        run: |
-          BUILD=${{ steps.pick.outputs.build }}
-          python3 -I scripts/walkthrough/titles.py walkthrough.log "${{ steps.tour.outputs.start }}" out
-          read -r FROM LENGTH < out/trim.txt
-          # One cut with titles and chapters to watch, one clean for editing.
-          ffmpeg -hide_banner -loglevel error -y -ss "$FROM" -t "$LENGTH" -i raw.mov -i out/chapters.txt -map 0:v -map_metadata 1 \
-            -vf "scale=1920:-2,subtitles=out/titles.ass" -c:v libx264 -crf 21 -preset medium -pix_fmt yuv420p -movflags +faststart \
-            "out/Koru-$BUILD-walkthrough.mp4"
-          ffmpeg -hide_banner -loglevel error -y -ss "$FROM" -t "$LENGTH" -i raw.mov -map 0:v \
-            -c:v libx264 -crf 16 -preset medium -pix_fmt yuv420p -movflags +faststart \
-            "out/Koru-$BUILD-walkthrough-clean.mp4"
-          cp out/chapters.json "out/Koru-$BUILD-walkthrough-chapters.json"
-          ls -l out
-      - name: Put the video on the release
-        run: |
-          BUILD=${{ steps.pick.outputs.build }}
-          gh release upload "v$BUILD" --clobber \
-            "out/Koru-$BUILD-walkthrough.mp4" "out/Koru-$BUILD-walkthrough-clean.mp4" "out/Koru-$BUILD-walkthrough-chapters.json"
-          URL="https://github.com/$GH_REPO/releases/download/v$BUILD/Koru-$BUILD-walkthrough.mp4"
-          { echo "### Walkthrough of Koru $BUILD"; echo; echo "[Watch the video]($URL)"; echo;
-            grep -E "WALKTHROUGH (OK|FAILED)" walkthrough.log || echo "The tour didn't finish."; } >> "$GITHUB_STEP_SUMMARY"
-      - name: Walkthrough result
-        if: steps.tour.outputs.result != '0'
-        run: |
-          grep -E "✗|WALKTHROUGH FAILED" walkthrough.log || true
-          echo "::error::Some scenes failed: see the log above. The video is on the release anyway."
-          exit 1
-      - name: Upload the log on failure
+          grep -E "Stream #|Input #" ffmpeg.log || true
+          tail -c 600 ffmpeg.log
+          mkdir -p recording
+          mv raw.mov walkthrough.log recording/
+          echo "$START" > recording/start.txt
+          echo "$RESULT" > recording/result.txt
+      - name: Keep the recording for the next job
+        uses: actions/upload-artifact@v7
+        with:
+          name: walkthrough-recording
+          path: recording
+          retention-days: 3
+      - name: Upload the logs on failure
         if: failure()
         uses: actions/upload-artifact@v7
         with:
           name: walkthrough-log
           path: |
-            walkthrough.log
+            build.log
             ffmpeg.log
             devices.txt
+            displays.txt
           if-no-files-found: ignore
+    outputs:
+      build: ${{ steps.pick.outputs.build }}
+
+  # Titles, encoding and the promo run on Linux: its ffmpeg has the subtitles filter, and its
+  # minutes are cheap.
+  edit:
+    name: Titles, cuts and the promo (Linux)
+    needs: record
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      BUILD: ${{ needs.record.outputs.build }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: walkthrough-recording
+          path: recording
+      - name: Install ffmpeg and the promo's tools
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-inter >/dev/null
+          python3 -m pip install --quiet numpy pillow
+          cd scripts/walkthrough/promo && npm install --no-save --silent playwright@1 && npx playwright install --with-deps chromium >/dev/null
+      - name: Titles, chapters and the final cuts
+        run: |
+          python3 -I scripts/walkthrough/titles.py recording/walkthrough.log "$(cat recording/start.txt)" out
+          read -r FROM LENGTH < out/trim.txt
+          # One cut with titles and chapters to watch, one clean for editing. Both at 30 fps.
+          ffmpeg -hide_banner -loglevel error -y -ss "$FROM" -t "$LENGTH" -i recording/raw.mov -i out/chapters.txt -map 0:v -map_metadata 1 \
+            -vf "fps=30,scale=1920:-2:flags=lanczos,subtitles=out/titles.ass" -c:v libx264 -crf 21 -preset medium -pix_fmt yuv420p -movflags +faststart \
+            "out/Koru-$BUILD-walkthrough.mp4"
+          ffmpeg -hide_banner -loglevel error -y -ss "$FROM" -t "$LENGTH" -i recording/raw.mov -map 0:v \
+            -vf "fps=30" -c:v libx264 -crf 16 -preset medium -pix_fmt yuv420p -movflags +faststart \
+            "out/Koru-$BUILD-walkthrough-clean.mp4"
+          cp out/chapters.json "out/Koru-$BUILD-walkthrough-chapters.json"
+      - name: Promo cut for the blog
+        id: promo
+        continue-on-error: true
+        run: |
+          python3 -I scripts/walkthrough/promo/promo.py "out/Koru-$BUILD-walkthrough-clean.mp4" "out/Koru-$BUILD-walkthrough-chapters.json" \
+            "$BUILD" "out/Koru-$BUILD-promo.mp4" --work "$RUNNER_TEMP/promo"
+      - name: Put the videos on the release
+        run: |
+          FILES=("out/Koru-$BUILD-walkthrough.mp4" "out/Koru-$BUILD-walkthrough-clean.mp4" "out/Koru-$BUILD-walkthrough-chapters.json")
+          [[ -f "out/Koru-$BUILD-promo.mp4" ]] && FILES+=("out/Koru-$BUILD-promo.mp4" "out/Koru-$BUILD-promo-poster.jpg")
+          gh release upload "v$BUILD" --clobber "${FILES[@]}"
+          BASE="https://github.com/$GH_REPO/releases/download/v$BUILD"
+          { echo "### Walkthrough of Koru $BUILD"; echo;
+            echo "- [Walkthrough]($BASE/Koru-$BUILD-walkthrough.mp4)";
+            [[ -f "out/Koru-$BUILD-promo.mp4" ]] && echo "- [Promo cut]($BASE/Koru-$BUILD-promo.mp4)"; echo;
+            grep -E "WALKTHROUGH (OK|FAILED)" recording/walkthrough.log || echo "The tour didn't finish."; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Walkthrough result
+        run: |
+          [[ "$(cat recording/result.txt)" == "0" ]] && exit 0
+          grep -E "✗|WALKTHROUGH FAILED" recording/walkthrough.log || true
+          echo "::error::Some scenes failed: see the log above. The videos are on the release anyway."
+          exit 1

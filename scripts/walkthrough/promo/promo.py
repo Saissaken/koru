@@ -22,7 +22,7 @@ from PIL import Image, ImageDraw, ImageFilter
 HERE = os.path.dirname(os.path.abspath(__file__))
 FPS = 30
 W, H = 1920, 1080
-SHOT_X, SHOT_Y, SHOT_W = 210, 250, 1500
+SHOT_Y, MAX_W, MAX_H = 250, 1500, 790   # the shot fits this box, centered
 FADE = 0.6          # transition length
 INTRO, OUTRO = 4.2, 5.0
 RADIUS = 22
@@ -41,7 +41,7 @@ def frames(start, end, fps=FPS):
     return [start + i / fps for i in range(count)]
 
 
-def masks(work, width, height):
+def masks(work, width, height, left):
     """A rounded-corner alpha mask for the shot and a soft shadow under it, drawn once."""
     scale = 4
     big = Image.new("L", (width * scale, height * scale), 0)
@@ -51,12 +51,12 @@ def masks(work, width, height):
     q = 4
     shadow = Image.new("RGBA", (W // q, H // q), (0, 0, 0, 0))
     ImageDraw.Draw(shadow).rounded_rectangle(
-        (SHOT_X // q, (SHOT_Y + 30) // q, (SHOT_X + width) // q, (SHOT_Y + height + 40) // q), RADIUS // q, fill=(0, 0, 0, 170))
+        (left // q, (SHOT_Y + 30) // q, (left + width) // q, (SHOT_Y + height + 40) // q), RADIUS // q, fill=(0, 0, 0, 170))
     shadow = shadow.filter(ImageFilter.GaussianBlur(14)).resize((W, H), Image.BILINEAR)
     # A hairline of light around the window, as glass has.
     edge = Image.new("RGBA", (W * 2, H * 2), (0, 0, 0, 0))
     ImageDraw.Draw(edge).rounded_rectangle(
-        (SHOT_X * 2 - 2, SHOT_Y * 2 - 2, (SHOT_X + width) * 2 + 1, (SHOT_Y + height) * 2 + 1), RADIUS * 2 + 2,
+        (left * 2 - 2, SHOT_Y * 2 - 2, (left + width) * 2 + 1, (SHOT_Y + height) * 2 + 1), RADIUS * 2 + 2,
         outline=(255, 255, 255, 46), width=2)
     shadow.alpha_composite(edge.resize((W, H), Image.LANCZOS))
     shadow.save(os.path.join(work, "shadow.png"))
@@ -111,10 +111,10 @@ def main():
     x, y, w, h = chapters.get("window", [0, 0, screen_w, video_h * screen_w // video_w])
     k = video_w / screen_w
     crop = [round(v * k) // 2 * 2 for v in (w, h, x, y)]
-    shot_h = round(SHOT_W * crop[1] / crop[0] / 2) * 2
-    if SHOT_Y + shot_h > H - 30:
-        sys.exit(f"The window is too tall for the layout ({shot_h}px).")
-    masks(work, SHOT_W, shot_h)
+    fit = min(MAX_W / crop[0], MAX_H / crop[1])
+    shot_w, shot_h = round(crop[0] * fit / 2) * 2, round(crop[1] * fit / 2) * 2
+    left = (W - shot_w) // 2
+    masks(work, shot_w, shot_h, left)
 
     cut = plan(chapters, shots)
     if not cut:
@@ -141,7 +141,8 @@ def main():
         times = frames(0, 1.3) + [1.3] + frames(length - 0.5, length)
         durations = [1 / FPS] * len(frames(0, 1.3)) + [length - 0.5 - 1.3] + [1 / FPS] * len(frames(length - 0.5, length))
         jobs.append({"kind": "caption", "out": f"{work}/cap{number}", "alpha": True, "times": times, "durations": durations,
-                     "data": {"eyebrow": f"{number:02d}", "title": shot["title"], "detail": shot["detail"], "length": length}})
+                     "data": {"eyebrow": f"{number:02d}", "title": shot["title"], "detail": shot["detail"], "length": length,
+                              "left": left}})
     with open(f"{work}/jobs.json", "w", encoding="utf-8") as handle:
         json.dump(jobs, handle)
     run("node", os.path.join(HERE, "render.mjs"), f"{work}/jobs.json")
@@ -161,9 +162,9 @@ def main():
                    "-loop", "1", "-t", f"{piece['length']:.3f}", "-i", f"{work}/shadow.png",
                    "-f", "concat", "-safe", "0", "-i", f"{work}/cap{number}/list.ffconcat",
                    "-filter_complex",
-                   f"[1:v]crop={crop[0]}:{crop[1]}:{crop[2]}:{crop[3]},scale={SHOT_W}:{shot_h}:flags=lanczos,fps={FPS},format=rgba[shot];"
-                   f"[2:v]format=gray,scale={SHOT_W}:{shot_h}[mask];[shot][mask]alphamerge[rounded];"
-                   f"[0:v][3:v]overlay=0:0:shortest=1[base];[base][rounded]overlay={SHOT_X}:{SHOT_Y}:shortest=1[framed];"
+                   f"[1:v]crop={crop[0]}:{crop[1]}:{crop[2]}:{crop[3]},scale={shot_w}:{shot_h}:flags=lanczos,fps={FPS},format=rgba[shot];"
+                   f"[2:v]format=gray,scale={shot_w}:{shot_h}[mask];[shot][mask]alphamerge[rounded];"
+                   f"[0:v][3:v]overlay=0:0:shortest=1[base];[base][rounded]overlay={left}:{SHOT_Y}:shortest=1[framed];"
                    f"[4:v]fps={FPS},format=rgba[cap];[framed][cap]overlay=0:0:eof_action=pass,format=yuv420p[v]",
                    "-map", "[v]", "-t", f"{piece['length']:.3f}", "-c:v", "libx264", "-crf", "14", "-preset", "veryfast", part)
         else:
