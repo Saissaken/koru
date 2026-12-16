@@ -282,7 +282,7 @@ struct MiddleClickMonitor: NSViewRepresentable {
 
 /// A dot of the container's color beside a tab that has sign-ins of its own.
 private struct ContainerDot: View {
-    let container: Container
+    let container: TabContainer
 
     var body: some View {
         Circle()
