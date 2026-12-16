@@ -63,6 +63,11 @@ Every feature is also a set of [commands](COMMANDS.md).
 - No blank tab is created until you pick something.
 - It also finds pages you visited before (history), leaving out the ones already open.
 - Ranking: [COMMANDS.md › Command bar](COMMANDS.md#command-bar-t).
+- Close ⌘T by mistake (Esc or a click outside) and open it again within a minute: what you typed
+  is back, selected, so typing replaces it.
+- An address pasted from an email or a document opens even with quotes or angle brackets around
+  it, or wrapped over several lines. A search for "an exact phrase" keeps its quotes.
+- No autocorrect in the field.
 
 ## History
 
@@ -80,6 +85,11 @@ Every feature is also a set of [commands](COMMANDS.md).
 - ⌘W closes, ⌘⇧T reopens, ⌃Tab and ⌘1–⌘9 switch.
 - Each tab keeps its back and forward history across restarts, naps and ⌘⇧T, in the
   profile's `TabHistory.json` (WebKit's own saved state, at most 512 KB a tab).
+- Links opened from a page (⌘-click or a new window) go right below it, in the order you
+  opened them. Close one you went to straight away and you're back on the page that opened it;
+  after using another tab, closing picks the tab you used last.
+- ⌘⇧T puts the tab back where it was in the list. ⌘Z does it too (Edit › Undo Close Tab) when
+  nothing typed in the page is waiting to be undone, like Safari. Agents' closes aren't undoable.
 
 ## Split view
 
@@ -109,6 +119,9 @@ Every feature is also a set of [commands](COMMANDS.md).
   Their downloads don't open the panel. Opening or revealing files is user-only.
 - Only the page itself can download: a hidden frame can't drop files on you. macOS quarantines
   downloaded files, so Gatekeeper checks apps before they first open.
+- Like Safari: Finder shows where a finished file came from (Get Info › Where from; the web
+  address without any user name or password; never for private browsing), the Dock's Downloads stack bounces, and the Koru
+  icon in the Dock shows a progress bar while files download.
 
 ## Favorites
 
