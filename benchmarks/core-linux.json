@@ -1,5 +1,56 @@
 {
-  "metrics" : {
-
+  "metrics": {
+    "core.adblock.convert.20k": {
+      "median": 224.3831,
+      "unit": "ms"
+    },
+    "core.adblock.encode.20k": {
+      "median": 72.6919,
+      "unit": "ms"
+    },
+    "core.addressInput.resolve.1000": {
+      "median": 5.4172,
+      "unit": "ms"
+    },
+    "core.commandBar.keystroke.500tabs": {
+      "median": 229.26,
+      "unit": "ms"
+    },
+    "core.commandBar.open.500tabs": {
+      "median": 0.0439,
+      "unit": "ms"
+    },
+    "core.commands.entries": {
+      "median": 0.0106,
+      "unit": "ms"
+    },
+    "core.commands.validate.1000": {
+      "median": 0.2241,
+      "unit": "ms"
+    },
+    "core.hibernation.pick.500tabs": {
+      "median": 0.0285,
+      "unit": "ms"
+    },
+    "core.mcp.toolsList": {
+      "median": 1.0025,
+      "unit": "ms"
+    },
+    "core.session.load.500tabs": {
+      "median": 1.845,
+      "unit": "ms"
+    },
+    "core.session.save.500tabs": {
+      "median": 2.1196,
+      "unit": "ms"
+    },
+    "core.tabs.openClose.500": {
+      "median": 2.0786,
+      "unit": "ms"
+    },
+    "core.tabs.switch.500tabs": {
+      "median": 0.0154,
+      "unit": "ms"
+    }
   }
 }

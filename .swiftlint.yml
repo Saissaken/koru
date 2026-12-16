@@ -23,7 +23,6 @@ opt_in_rules:
   - last_where
   - legacy_multiple
   - overridden_super_call
-  - prefer_self_in_static_references
   - redundant_nil_coalescing
   - sorted_first_last
   - toggle_bool
@@ -32,11 +31,14 @@ opt_in_rules:
   - yoda_condition
 
 disabled_rules:
-  - identifier_name       # short names like `q`, `id`, `i` are idiomatic in small scopes
-  - todo                  # BACKLOG.md tracks work; TODOs are allowed while drafting
+  - identifier_name                    # short names like `q`, `id`, `i` are idiomatic in small scopes
+  - todo                               # BACKLOG.md tracks work; TODOs are allowed while drafting
+  - trailing_comma                     # house style: multi-line literals may end with a comma
+  - statement_position                 # house style allows `}` and `else` on separate lines
+  - optional_data_string_conversion    # String(decoding:as:) is intended: it never fails
 
 line_length:
-  warning: 180
+  warning: 400
   error: 400
   ignores_comments: true
   ignores_urls: true

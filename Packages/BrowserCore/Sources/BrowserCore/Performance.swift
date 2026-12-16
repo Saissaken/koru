@@ -175,7 +175,8 @@ public struct PerformanceComparison: Sendable, Equatable {
         return lines.joined(separator: "\n") + "\n"
     }
 
-    static func format(_ value: Double) -> String {
+    /// Short numbers for tables and logs: 3 significant digits or so.
+    public static func format(_ value: Double) -> String {
         value >= 100 ? String(format: "%.0f", value) : value >= 10 ? String(format: "%.1f", value) : String(format: "%.2f", value)
     }
 }

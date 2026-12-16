@@ -60,7 +60,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Lint with the rules in .swiftlint.yml
-        run: swiftlint version && swiftlint lint --reporter github-actions-logging
+        run: swiftlint version && swiftlint lint --reporter xcode
 
   duplication:
     name: Duplicated code (jscpd)
