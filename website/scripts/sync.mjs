@@ -7,6 +7,7 @@
 //   docs/COMMANDS.md       → docs/commands/{index,agents,cli,shortcuts,reference}.md, data/commands.json
 //   RELEASE_NOTES.md       → docs/changelog.mdx, data/releases.json
 //   docs/PERFORMANCE.md, benchmarks/*.json → docs/benchmarks.md, data/benchmarks.json
+//   docs/BENCHMARKS.md, benchmarks/browsers.json → docs/browser-benchmarks.md, data/browser-benchmarks.json
 //   SECURITY.md, docs/SECURITY.md → docs/security.md
 //   docs/BACKLOG.md        → docs/roadmap.md
 
@@ -169,6 +170,7 @@ const featuresMd = read('docs/FEATURES.md');
 const commandsMd = read('docs/COMMANDS.md');
 const releaseMd = read('RELEASE_NOTES.md');
 const performanceMd = read('docs/PERFORMANCE.md');
+const browserBenchMd = read('docs/BENCHMARKS.md');
 const securityPolicyMd = read('SECURITY.md');
 const securityReviewMd = read('docs/SECURITY.md');
 const backlogMd = read('docs/BACKLOG.md');
@@ -247,6 +249,8 @@ function mapLink(fromFile, target) {
     }
     case 'docs/PERFORMANCE.md':
       return withHash(`${BASE}/docs/benchmarks/`, performanceAnchors.has(hash) ? hash : '');
+    case 'docs/BENCHMARKS.md':
+      return withHash(`${BASE}/docs/browser-benchmarks/`, hash);
     case 'RELEASE_NOTES.md':
       return `${BASE}/docs/changelog/`;
     case 'README.md':
@@ -655,7 +659,7 @@ prune(path.join(OUT, 'commands'));
   });
 
   const honest = [
-    'These are Koru’s own numbers: the baselines its CI checks every change against, so Koru doesn’t get slower without anyone noticing. They are not a comparison with other browsers; that comparison is planned.',
+    `These are Koru’s own numbers: the baselines its CI checks every change against, so Koru doesn’t get slower without anyone noticing. For Koru against Safari, Chrome, Zen and Dia, see [Koru vs other browsers](${BASE}/docs/browser-benchmarks/).`,
     '',
     'CI machines are slower than a Mac on a desk, and the app runs a Debug build there, so the numbers below are higher than what you see in daily use. The goal for each flow, on an Apple silicon Mac in a Release build, is its **budget** in the table under “Flows and metrics”. Lower is better everywhere.',
   ].join('\n');
@@ -670,6 +674,26 @@ prune(path.join(OUT, 'commands'));
     },
     'docs/PERFORMANCE.md and benchmarks/*.json',
     links(parts.join('\n\n'), 'docs/PERFORMANCE.md'),
+  );
+}
+
+// ---------------------------------------------------------------- browser benchmarks
+
+{
+  // docs/BENCHMARKS.md as it is: the weekly workflow rewrites its results table.
+  // Without the markers and the note for editors around the results.
+  const doc = sections(browserBenchMd.replace(/^<!--.*-->\n|^The workflow rewrites this section.*\n/gm, ''));
+  const results = fs.existsSync(path.join(REPO, 'benchmarks/browsers.json')) ? readJSON('benchmarks/browsers.json') : null;
+  writeJSON('browser-benchmarks.json', results ?? { browsers: [] });
+  page(
+    'browser-benchmarks.md',
+    {
+      title: 'Koru vs other browsers',
+      description: 'Speedometer 3.1, JetStream 3, MotionMark 1.3, memory with 40 tabs and energy impact: Koru, Safari, Chrome, Zen and Dia on the same Mac, every week.',
+      editUrl: `${EDIT}/docs/BENCHMARKS.md`,
+    },
+    'docs/BENCHMARKS.md and benchmarks/browsers.json',
+    links([doc.intro, ...doc.sections.map((s) => `## ${s.title}\n\n${s.body}`)].join('\n\n'), 'docs/BENCHMARKS.md'),
   );
 }
 

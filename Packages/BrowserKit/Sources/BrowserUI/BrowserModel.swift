@@ -51,6 +51,15 @@ public final class BrowserModel {
     @ObservationIgnored public internal(set) var releaseURL: URL?
     @ObservationIgnored var currentNotes: [ReleaseNotes.Item] = []
     @ObservationIgnored let seenNotesStore: JSONFileStore<[String]>
+    /// Every build's notes, for the Release Notes view.
+    @ObservationIgnored public internal(set) var releaseNotes = ReleaseNotes(markdown: "")
+    /// The version this build is, for the headings of What's New.
+    @ObservationIgnored public internal(set) var version = ""
+    /// The Release Notes view over the window, from What's New or ⌘T "Release Notes".
+    public var isReleaseNotesShown = false
+    /// Goes up by one for each confetti burst; the window throws one when it changes.
+    public internal(set) var celebrations = 0
+    @ObservationIgnored let lastLaunchStore: JSONFileStore<[String: String]>
     /// Sites that always open in a given profile.
     public internal(set) var siteRules: SiteProfileRules {
         didSet { if siteRules != oldValue { try? siteRulesStore.save(siteRules) } }
@@ -90,6 +99,8 @@ public final class BrowserModel {
     @ObservationIgnored let downloadManager: DownloadManager
     @ObservationIgnored let downloadsStore: JSONFileStore<DownloadList>
     @ObservationIgnored var savedDownloadsKey: [String] = []
+    /// Pages checked in the background for a condition (`watch.*`).
+    @ObservationIgnored let pageWatcher: PageWatcher
     /// Downloads started in a private window: listed until Koru quits, never written to Downloads.json.
     @ObservationIgnored var privateDownloads: Set<Download.ID> = []
 
@@ -116,6 +127,7 @@ public final class BrowserModel {
         agentAccessStore = JSONFileStore(url: storageDirectory.appendingPathComponent("Agents.json"))
         agentAccess = agentAccessStore.load() ?? AgentAccess()
         seenNotesStore = JSONFileStore(url: storageDirectory.appendingPathComponent("SeenReleaseNotes.json"))
+        lastLaunchStore = JSONFileStore(url: storageDirectory.appendingPathComponent("LastLaunchedVersion.json"))
         downloadsStore = JSONFileStore(url: storageDirectory.appendingPathComponent("Downloads.json"))
         let pastDownloads = (downloadsStore.load() ?? DownloadList()).afterRelaunch()
         downloads = pastDownloads
@@ -126,6 +138,7 @@ public final class BrowserModel {
         shortcuts = shortcutsStore.load() ?? Shortcuts()
         sharedSignInsStore = JSONFileStore(url: storageDirectory.appendingPathComponent("SharedSignIns.json"))
         sharedSignIns = sharedSignInsStore.load() ?? SharedSignIns()
+        pageWatcher = PageWatcher(directory: storageDirectory)
         let loaded = profilesStore.load()
         profiles = loaded ?? ProfileList()
         if loaded == nil {
@@ -138,6 +151,7 @@ public final class BrowserModel {
         WebNotificationCenter.shared.onClick = { [weak self] profile, tab, id in
             self?.openNotification(profile: profile, tab: tab, id: id)
         }
+        connectPageWatcher()
     }
 
     // MARK: Features
@@ -178,8 +192,8 @@ public final class BrowserModel {
         let active = profiles.activeID
         let agents = profiles.agentWorkspaceID
         for (id, session) in sessions {
-            let agentTab = id == agents ? agent.focus.map { Set([$0]) } ?? [] : []
-            await session.hibernateIdleTabs(after: minutes, keepSelected: id == active, protecting: agentTab, now: now)
+            let agentTabs = id == agents ? agent.focusedTabs : []
+            await session.hibernateIdleTabs(after: minutes, keepSelected: id == active, protecting: agentTabs, now: now)
         }
     }
 
@@ -444,6 +458,12 @@ public final class BrowserModel {
     }
 
     public func suggestions(for text: String) -> [CommandSuggestion] {
+        let found = searchSuggestions(for: text)
+        guard let watch = typedWatchSuggestion(for: text) else { return found }
+        return [watch] + found
+    }
+
+    private func searchSuggestions(for text: String) -> [CommandSuggestion] {
         let tabList = tabs
         // Nothing typed lists recent tabs: nothing to fold.
         if text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {

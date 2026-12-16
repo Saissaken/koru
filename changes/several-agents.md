@@ -1,0 +1,1 @@
+- Improved: Several agents can work at once, each in its own tab, without moving each other.
