@@ -2,6 +2,7 @@
 import AppKit
 import BrowserCore
 import Foundation
+import WebEngine
 import WebKit
 
 extension SmokeTest {
