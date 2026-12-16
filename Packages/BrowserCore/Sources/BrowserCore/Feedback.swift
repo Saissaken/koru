@@ -76,13 +76,17 @@ public struct Feedback: Hashable, Sendable {
     /// The GitHub page that opens filled in. Text too long for an address is cut.
     public var url: URL {
         let full = details.trimmingCharacters(in: .whitespacesAndNewlines)
-        var kept = full.count
         var url = Self.url(for: self, details: full)
-        while url.utf8.count > Self.maxURLLength, kept > 0 {
-            // Every character takes at least one byte, so this always gets under the limit.
-            kept = max(0, kept - (url.utf8.count - Self.maxURLLength))
-            url = Self.url(for: self, details: kept == 0 ? "" : String(full.prefix(kept)) + "…")
+        guard url.utf8.count > Self.maxURLLength else { return URL(string: url)! }
+        // Keep the longest start of the text that fits. Characters encode to 1 to 12 bytes, so search.
+        let cut = { (count: Int) in Self.url(for: self, details: count == 0 ? "" : String(full.prefix(count)) + "…") }
+        var fits = 0
+        var tooLong = full.count
+        while tooLong - fits > 1 {
+            let middle = (fits + tooLong) / 2
+            if cut(middle).utf8.count <= Self.maxURLLength { fits = middle } else { tooLong = middle }
         }
+        url = cut(fits)
         return URL(string: url)!
     }
 
