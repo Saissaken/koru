@@ -110,7 +110,10 @@ extension DownloadManager: WKDownloadDelegate {
         // Small files finish before the progress reports any bytes: take the size from the file.
         let file = list.item(id)?.fileURL
         let size = file.flatMap { try? FileManager.default.attributesOfItem(atPath: $0.path)[.size] as? NSNumber }?.int64Value
-        if let file { Self.quarantine(file, from: list.item(id)?.sourceURL) }
+        // A private download keeps its quarantine flag, but not its address: macOS copies that into
+        // its quarantine history on disk. Credentials in the link never go there either.
+        let source = recordsWhereFrom(id) ? list.item(id)?.whereFrom.flatMap(URL.init(string:)) : nil
+        if let file { Self.quarantine(file, from: source) }
         end(download) { list in
             if let size { list.progress(id, received: size, total: size) }
             list.finish(id)

@@ -1,4 +1,5 @@
 import AppKit
+import BrowserCore
 import Observation
 
 /// Site icons by host: memory, then a disk cache, then the network.
@@ -65,7 +66,7 @@ public final class FaviconStore {
             request.httpShouldHandleCookies = false
             guard let (data, response) = try? await urlSession.data(for: request),
                   (response as? HTTPURLResponse)?.statusCode ?? 200 < 400,
-                  data.count < 1_000_000,
+                  FaviconFormat.isAllowed(data),
                   let image = NSImage(data: data), image.isValid else { return }
             images[host] = image
             version += 1

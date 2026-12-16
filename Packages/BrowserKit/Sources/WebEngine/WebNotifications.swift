@@ -50,7 +50,7 @@ public final class NotificationBridge: NSObject, WKScriptMessageHandlerWithReply
               let body = message.body as? [String: Any],
               let type = body["type"] as? String else { return (nil, "Not available here.") }
         let origin = message.frameInfo.securityOrigin
-        guard let site = SitePermissionStore.site(host: origin.host, port: origin.port, scheme: origin.protocol) else {
+        guard let site = SitePermissionStore.requestingSite(host: origin.host, port: origin.port, scheme: origin.protocol) else {
             return ("denied", nil)
         }
         switch type {

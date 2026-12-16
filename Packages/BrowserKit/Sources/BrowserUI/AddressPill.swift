@@ -18,7 +18,8 @@ struct AddressPill: View {
                     Text(display(url) ?? String(localized: "Search or enter address"))
                         .foregroundStyle(url == nil ? .secondary : .primary)
                         .lineLimit(1)
-                        .truncationMode(.middle)
+                        // From the start: the end of a host is the part a site can't choose.
+                        .truncationMode(.head)
                     Spacer(minLength: 0)
                 }
                 .padding(.leading, url == nil ? 10 : 2)
@@ -36,8 +37,6 @@ struct AddressPill: View {
     }
 
     private func display(_ url: URL?) -> String? {
-        guard let url else { return nil }
-        guard let host = url.host else { return url.absoluteString }
-        return host.hasPrefix("www.") ? String(host.dropFirst(4)) : host
+        url.map(AddressDisplay.text(for:))
     }
 }
