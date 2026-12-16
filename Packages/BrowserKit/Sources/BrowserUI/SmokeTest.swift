@@ -65,6 +65,7 @@ enum SmokeTest {
         try await checkFeatures(model: model)
         try await checkAdBlock(model: model)
         try await checkCommands(model: model)
+        try await checkSplit(model: model)
         try await checkFavoritesAndSleep(model: model)
         try await checkProfiles(model: model)
     }
@@ -137,8 +138,37 @@ enum SmokeTest {
         } catch let error as CommandError {
             try expect(error == .unknownCommand("tabs.fly"), "unknown commands fail")
         }
+        try await checkSettings(model: model)
         let all = try await model.run(CommandInvocation(.commandsList)).text
         try expect(model.commands.descriptors.allSatisfy { all.contains("\"\($0.id.rawValue)\"") }, "commands.list lists every command")
+    }
+
+    /// Two tabs side by side: opened from ⌘T, swapped, focused, kept awake and closed.
+    private static func checkSplit(model: BrowserModel) async throws {
+        guard model.tabs.tabs.count >= 2, let first = model.tabs.selectedID else { return try expect(false, "two tabs are open for the split") }
+        let count = model.tabs.tabs.count
+        try perform(model, "split view", expecting: "command")
+        try await waitUntil("⌘T runs Split View") { model.tabs.visibleSplit != nil }
+        guard let split = model.tabs.visibleSplit else { return }
+        try expect(split.leading == first && model.tabs.visibleIDs.count == 2, "the current tab goes left, the tab used last goes right")
+
+        try await model.run(CommandInvocation(.splitSwap))
+        try expect(model.tabs.visibleSplit?.leading == split.trailing && model.tabs.selectedID == first, "split.swap swaps the sides")
+        try await model.run(CommandInvocation(.splitFocusOther))
+        try expect(model.tabs.selectedID == split.trailing && model.tabs.visibleSplit != nil, "split.focusOther focuses the other side")
+
+        for id in model.tabs.visibleIDs { _ = model.page(for: id) }
+        await model.hibernateIdleTabs(now: Date().addingTimeInterval(24 * 3600))
+        try expect(model.awakePageCount >= 2, "both sides of a split stay awake")
+
+        do {
+            try await model.run(CommandInvocation(.splitClose), from: .agent("Smoke"))
+            try expect(false, "agents can't change the split")
+        } catch is CommandError {
+            try expect(true, "agents can't change the split")
+        }
+        try await model.run(CommandInvocation(.splitClose))
+        try expect(model.tabs.split == nil && model.tabs.tabs.count == count, "split.close goes back to one tab and keeps both")
     }
 
     /// Agents work in the background, can be followed and stopped, and reach Koru over the local socket.
@@ -194,6 +224,27 @@ enum SmokeTest {
     }
 
     /// Release notes ship in the app and show once per new line, never on a first launch.
+    /// Every pane opens from `settings.open`, and the window fits on the screen.
+    private static func checkSettings(model: BrowserModel) async throws {
+        func settings() -> SettingsWindowController? {
+            NSApp.windows.lazy.compactMap { $0.windowController as? SettingsWindowController }.first
+        }
+        for pane in SettingsPane.allCases {
+            try await model.run(CommandInvocation(.settingsOpen, ["pane": .string(pane.rawValue)]))
+            try await waitUntil("Settings shows \(pane.rawValue)") {
+                guard let controller = settings() else { return false }
+                return controller.window?.isVisible == true && controller.navigation.pane == pane
+            }
+        }
+        guard let window = settings()?.window, let screen = window.screen ?? NSScreen.main else { return try expect(false, "Settings is open") }
+        try expect(window.frame.height <= screen.visibleFrame.height, "Settings fits on the screen")
+        do {
+            try await model.run(CommandInvocation(.settingsOpen, ["pane": .string("nope")]))
+            try expect(false, "an unknown pane fails")
+        } catch is CommandError {}
+        window.close()
+    }
+
     private static func checkWhatsNew(model: BrowserModel) throws {
         let bundled = BrowserApplication.bundledReleaseNotes
         try expect(bundled.sections.first?.isUnreleased == true, "RELEASE_NOTES.md is in the app")

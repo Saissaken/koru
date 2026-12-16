@@ -14,7 +14,6 @@ adds, because everything must work from the command bar and for agents
 
 ## Next
 
-4. **Split view.** Two tabs side by side. Commands: `split.open`, `split.close`, `split.swap`.
 5. **ChatGPT.** Needs a remote MCP endpoint; maybe through a tunnel the user turns on.
 6. **History.** Searchable from the command bar. Commands: `history.search`, `history.clear`.
 
@@ -37,6 +36,8 @@ adds, because everything must work from the command bar and for agents
 - Ad blocker: EasyList and EasyPrivacy as WebKit content rules, `adblock.toggleForSite`,
   `adblock.status`.
 - Release notes: `RELEASE_NOTES.md`, "What's New" in the app, GitHub release bodies.
+- Settings like System Settings: searchable sidebar of panes, scrolling form, `settings.open pane=…`.
+- Split view: two tabs side by side (`split.open`, `split.close`, `split.swap`, `split.focusOther`).
 
 ## Not planned
 

@@ -75,6 +75,10 @@ targets:
       properties:
         com.apple.security.app-sandbox: true
         com.apple.security.network.client: true
+        # Without a Developer ID the app has no Team ID. Library validation then depends on every
+        # embedded framework being re-signed exactly like the app; this keeps Sparkle loading even
+        # if a copy keeps its vendor signature. Remove once releases are signed with a Developer ID.
+        com.apple.security.cs.disable-library-validation: true
         # The MCP server for agents. It listens on 127.0.0.1 only.
         com.apple.security.network.server: true
         com.apple.security.files.user-selected.read-write: true

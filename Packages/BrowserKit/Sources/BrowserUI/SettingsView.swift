@@ -1,84 +1,233 @@
 import BrowserCore
 import SwiftUI
 
+/// Which pane Settings shows and what its search field holds. Kept by the window so
+/// `settings.open` can jump to a pane while the window is open.
+@MainActor @Observable
+final class SettingsNavigation {
+    var pane: SettingsPane? = .general
+    var query = ""
+}
+
+/// Settings laid out like System Settings: searchable sidebar of panes, scrolling grouped form.
 struct SettingsView: View {
     @Bindable var model: BrowserModel
+    @Bindable var navigation: SettingsNavigation
+
+    private var panes: [SettingsPane] {
+        SettingsPane.matching(navigation.query, titles: Dictionary(uniqueKeysWithValues: SettingsPane.allCases.map { ($0, $0.title) }))
+    }
+
+    var body: some View {
+        NavigationSplitView {
+            List(selection: $navigation.pane) {
+                ForEach(panes) { pane in
+                    Label {
+                        Text(pane.title)
+                    } icon: {
+                        SettingsPaneIcon(pane: pane, size: 20)
+                    }
+                    .tag(pane)
+                }
+            }
+            .searchable(text: $navigation.query, placement: .sidebar, prompt: Text("Search"))
+            .onChange(of: navigation.query) {
+                let visible = panes
+                if let pane = navigation.pane, visible.contains(pane) { return }
+                navigation.pane = visible.first
+            }
+            .navigationSplitViewColumnWidth(min: 190, ideal: 215, max: 280)
+            .toolbar(removing: .sidebarToggle)
+        } detail: {
+            if let pane = navigation.pane {
+                SettingsPaneView(model: model, pane: pane)
+                    .navigationTitle(pane.title)
+            } else {
+                ContentUnavailableView.search(text: navigation.query)
+            }
+        }
+    }
+}
+
+/// The white symbol on a colored rounded square, as in System Settings.
+private struct SettingsPaneIcon: View {
+    let pane: SettingsPane
+    let size: CGFloat
+
+    var body: some View {
+        RoundedRectangle(cornerRadius: size * 0.225, style: .continuous)
+            .fill(pane.color.gradient)
+            .frame(width: size, height: size)
+            .overlay {
+                Image(systemName: pane.symbol)
+                    .font(.system(size: size * 0.55, weight: .medium))
+                    .foregroundStyle(.white)
+            }
+            .accessibilityHidden(true)
+    }
+}
+
+private struct SettingsPaneView: View {
+    @Bindable var model: BrowserModel
+    let pane: SettingsPane
 
     var body: some View {
         Form {
-            Section("Appearance") {
-                Picker("Sidebar", selection: $model.settings.sidebarPosition) {
+            Section {
+                VStack(spacing: 8) {
+                    SettingsPaneIcon(pane: pane, size: 56)
+                    Text(pane.title)
+                        .font(.title.bold())
+                    Text(pane.summary)
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 12)
+            }
+            content
+        }
+        .formStyle(.grouped)
+        .id(pane)
+    }
+
+    @ViewBuilder private var content: some View {
+        switch pane {
+        case .general:
+            Section {
+                Picker("Search engine", selection: $model.settings.searchEngine) {
+                    ForEach(SearchEngine.builtIn) { engine in
+                        Text(engine.name).tag(engine)
+                    }
+                }
+            } footer: {
+                Footer("Used when what you type in the command bar isn't an address.")
+            }
+        case .appearance:
+            Section {
+                Picker("Sidebar position", selection: $model.settings.sidebarPosition) {
                     Text("Left").tag(SidebarPosition.leading)
                     Text("Right").tag(SidebarPosition.trailing)
                 }
                 .pickerStyle(.segmented)
                 Toggle("Show sidebar", isOn: $model.settings.isSidebarVisible)
-                Text("Toggle it any time with ⌘S.")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
+            } footer: {
+                Footer("Show or hide it any time with ⌘S.")
             }
+        case .profiles:
             Section {
                 ForEach(model.profiles.profiles) { profile in
                     ProfileSettingsRow(model: model, profile: profile)
                 }
-                Button("New Profile") { model.addProfile() }
-            } header: {
-                Text("Profiles")
             } footer: {
-                Text("Each profile has its own sign-ins, cookies and tabs. Switch with ⌃1, ⌃2…")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
+                Footer("Each profile has its own sign-ins, cookies and tabs. Switch with ⌃1, ⌃2…")
             }
+            Section {
+                HStack {
+                    Spacer()
+                    Button("New Profile") { model.addProfile() }
+                    Button("Export…") { model.perform(CommandInvocation(.profilesExport)) }
+                    Button("Import…") { model.perform(CommandInvocation(.profilesImport)) }
+                }
+            }
+        case .performance:
             Section {
                 Picker("Put unused tabs to sleep", selection: $model.settings.hibernateAfterMinutes) {
                     ForEach(Hibernation.choices, id: \.self) { minutes in
                         Text(minutes == 0 ? String(localized: "Never") : String(localized: "After \(minutes) minutes")).tag(minutes)
                     }
                 }
-            } header: {
-                Text("Performance")
             } footer: {
-                Text("A sleeping tab frees its memory and reloads when you open it. Tabs playing sound or using the camera stay awake.")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
+                Footer("A sleeping tab frees its memory and reloads when you open it. Tabs playing sound or using the camera stay awake.")
             }
+        case .features:
+            Section {
+                if model.features.isEmpty {
+                    Text("No optional features in this build.").foregroundStyle(.secondary)
+                }
+                ForEach(model.features, id: \.id) { feature in
+                    Toggle(isOn: Binding(get: { model.isEnabled(feature) }, set: { model.setEnabled(feature, $0) })) {
+                        Text(feature.displayName)
+                        Text(feature.summary)
+                    }
+                }
+            } footer: {
+                Footer("Changes apply to pages you load next.")
+            }
+        case .agents:
             AgentSettingsSection(model: model)
-            if !model.features.isEmpty {
-                Section {
-                    ForEach(model.features, id: \.id) { feature in
-                        Toggle(isOn: Binding(get: { model.isEnabled(feature) }, set: { model.setEnabled(feature, $0) })) {
-                            Text(feature.displayName)
-                            Text(feature.summary)
-                        }
-                    }
-                } header: {
-                    Text("Features")
-                } footer: {
-                    Text("Changes apply to pages you load next.")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                }
-            }
-            Section("Search") {
-                Picker("Search engine", selection: $model.settings.searchEngine) {
-                    ForEach(SearchEngine.builtIn) { engine in
-                        Text(engine.name).tag(engine)
-                    }
-                }
-            }
-            Section("Updates") {
+        case .updates:
+            Section {
                 Picker("Channel", selection: $model.settings.updateChannel) {
                     Text("Stable").tag(UpdateChannel.stable)
                     Text("Nightly").tag(UpdateChannel.nightly)
                 }
-                Text("Nightly builds come from every change. Stable ones are tested releases.")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
+                LabeledContent("Version", value: Self.version)
+                HStack {
+                    Spacer()
+                    Button("Check for Updates") { model.perform(CommandInvocation(.updatesCheck)) }
+                }
+            } footer: {
+                Footer("Nightly builds come from every change. Stable ones are tested releases.")
             }
         }
-        .formStyle(.grouped)
-        .frame(width: 460)
-        .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private static var version: String {
+        let info = Bundle.main.infoDictionary
+        let short = info?["CFBundleShortVersionString"] as? String ?? "–"
+        let build = info?["CFBundleVersion"] as? String
+        return build.map { "\(short) (\($0))" } ?? short
+    }
+}
+
+private struct Footer: View {
+    let text: LocalizedStringKey
+    init(_ text: LocalizedStringKey) { self.text = text }
+
+    var body: some View {
+        Text(text)
+            .font(.footnote)
+            .foregroundStyle(.secondary)
+    }
+}
+
+extension SettingsPane {
+    var title: String {
+        switch self {
+        case .general: String(localized: "General")
+        case .appearance: String(localized: "Appearance")
+        case .profiles: String(localized: "Profiles")
+        case .performance: String(localized: "Performance")
+        case .features: String(localized: "Features")
+        case .agents: String(localized: "Agents")
+        case .updates: String(localized: "Updates")
+        }
+    }
+
+    var summary: String {
+        switch self {
+        case .general: String(localized: "Choose how Koru searches the web.")
+        case .appearance: String(localized: "Place the sidebar and choose when it shows.")
+        case .profiles: String(localized: "Keep work and personal browsing apart, each with its own sign-ins and tabs.")
+        case .performance: String(localized: "Let tabs you aren't using sleep to save memory and battery.")
+        case .features: String(localized: "Turn optional parts of Koru on or off.")
+        case .agents: String(localized: "Let AI apps browse for you in the background, with your sign-ins.")
+        case .updates: String(localized: "Choose which builds Koru installs and check for a new one.")
+        }
+    }
+
+    var color: Color {
+        switch tint {
+        case "indigo": .indigo
+        case "blue": .blue
+        case "green": .green
+        case "orange": .orange
+        case "purple": .purple
+        case "teal": .teal
+        default: .gray
+        }
     }
 }
 
@@ -128,15 +277,39 @@ private struct ProfileSettingsRow: View {
 
 @MainActor
 final class SettingsWindowController: NSWindowController {
+    let navigation = SettingsNavigation()
+
     init(model: BrowserModel) {
-        let controller = NSHostingController(rootView: SettingsView(model: model))
-        controller.sizingOptions = [.preferredContentSize]
+        let controller = NSHostingController(rootView: SettingsView(model: model, navigation: navigation))
+        controller.sizingOptions = []
+        controller.sceneBridgingOptions = [.title, .toolbars]
         let window = NSWindow(contentViewController: controller)
         window.title = String(localized: "Settings")
-        window.styleMask = [.titled, .closable]
+        window.styleMask = [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView]
+        window.titlebarAppearsTransparent = true
+        window.toolbarStyle = .unified
         window.isReleasedWhenClosed = false
+        window.contentMinSize = NSSize(width: 640, height: 420)
+        window.setContentSize(Self.defaultSize)
         window.center()
+        window.setFrameUsingName("KoruSettings")
+        window.setFrameAutosaveName("KoruSettings")
         super.init(window: window)
+    }
+
+    /// Fits on a 13-inch screen; the form scrolls when a pane is taller.
+    private static var defaultSize: NSSize {
+        let visible = NSScreen.main?.visibleFrame.size ?? NSSize(width: 1440, height: 900)
+        return NSSize(width: min(780, visible.width - 80), height: min(600, visible.height - 80))
+    }
+
+    func show(_ pane: SettingsPane?) {
+        if let pane {
+            navigation.query = ""
+            navigation.pane = pane
+        }
+        showWindow(nil)
+        window?.makeKeyAndOrderFront(nil)
     }
 
     @available(*, unavailable)
@@ -170,8 +343,6 @@ private struct AgentSettingsSection: View {
                     set: { $0 ? model.stopAgents() : model.resumeAgents() }
                 ))
             }
-        } header: {
-            Text("Agents")
         } footer: {
             Text("Connected apps use Koru over MCP, in your active profile and with your sign-ins. They work in their own tabs without taking yours. Only this Mac can connect.")
                 .font(.footnote)

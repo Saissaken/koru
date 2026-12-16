@@ -143,12 +143,16 @@ background too.
 | `favorites.open` | `id` | Opens a favorite |
 | `sidebar.toggle` | | Shows or hides the sidebar |
 | `sidebar.switchSide` | | Moves the sidebar left or right |
+| `split.open` | `id?` | Shows the current tab beside another (the last used by default) |
+| `split.close` | | Back to one tab |
+| `split.swap` | | Swaps the two sides |
+| `split.focusOther` | | Moves focus to the other side |
 | `profiles.list` | | Profiles as JSON (agents) |
 | `profiles.switch` | `profile` | Switches profile by id or name |
 | `profiles.new` | `name?` | Creates a profile and switches to it |
 | `profiles.export` | | Saves a backup of the active profile |
 | `profiles.import` | | Adds a profile from a backup |
-| `settings.open` | | Opens Settings |
+| `settings.open` | `pane?` | Opens Settings, optionally at `general`, `appearance`, `profiles`, `performance`, `features`, `agents` or `updates` |
 | `settings.searchEngine` | `engine` | `google` or `duckduckgo` |
 | `settings.hibernation` | `minutes` | Minutes before tabs sleep: 0, 5, 15, 30, 60 |
 | `features.list` | | Optional features and their state (agents) |

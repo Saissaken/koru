@@ -10,6 +10,14 @@ Every feature is also a set of [commands](COMMANDS.md).
 - ⌘S shows or hides it (`sidebar.toggle`). Settings › Appearance puts it on the left or right
   (`sidebar.switchSide`). With the sidebar hidden on the left, the window buttons hide too.
 
+## Settings
+
+- Laid out like System Settings: a sidebar of panes with colored icons and a search field, and a
+  scrolling grouped form, so every pane fits on small screens. The window resizes and remembers
+  its size.
+- Panes: General (search engine), Appearance, Profiles, Performance, Features, Agents, Updates.
+- ⌘, opens it; `settings.open pane=agents` (or ⌘T **Settings**) jumps to a pane.
+
 ## Command bar
 
 - ⌘T opens it for a new tab, ⌘L for the current one (prefilled with the address).
@@ -25,6 +33,17 @@ Every feature is also a set of [commands](COMMANDS.md).
   web view and reload when you come back. Tabs playing media or using the camera, microphone or
   screen are kept awake. Sleeping tabs look dimmed in the sidebar.
 - ⌘W closes, ⌘⇧T reopens, ⌃Tab and ⌘1–⌘9 switch.
+
+## Split view
+
+- Two tabs side by side in the page area, each in its own rounded card.
+- ⌘\\ opens it with the tab you used last (or ⌘T → "Split View"). ⌥⌘\\ closes it. Click a side,
+  or press ⌃⌘\\ (`split.focusOther`), to focus it. Drag the gap between them to resize
+  (20–80 %). `split.swap` swaps the sides.
+- Selecting another tab shows it alone; selecting either split tab brings the split back.
+  Closing either tab ends the split.
+- Both visible tabs stay awake (no hibernation). The split is saved with the profile's tabs.
+- The split commands are user-only: agents can't change your screen.
 
 ## Favorites
 
