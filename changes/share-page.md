@@ -1,0 +1,1 @@
+- New: File › Share… sends the page with Mail, Messages, AirDrop and more.
