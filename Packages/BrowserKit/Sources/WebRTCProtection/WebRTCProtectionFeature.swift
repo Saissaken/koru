@@ -41,7 +41,8 @@ public final class WebRTCProtectionFeature: BrowserFeature {
         guard let engine else { return }
         controller.add(messages, contentWorld: .page, name: Self.handlerName)
         controller.addUserScript(WKUserScript(
-            source: WebRTCProtectionScript.settings(allowing: sites.list) + engine,
+            // One function, so the page can't read the allowed sites.
+            source: "(() => {\n" + WebRTCProtectionScript.settings(allowing: sites.list) + engine + "\n})();\n",
             injectionTime: .atDocumentStart,
             forMainFrameOnly: false,
             in: .page

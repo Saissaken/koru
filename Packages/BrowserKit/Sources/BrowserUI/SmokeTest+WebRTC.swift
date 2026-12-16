@@ -32,13 +32,14 @@ extension SmokeTest {
         const frame = document.createElement('iframe');
         document.body.appendChild(frame);
         const own = new RTCPeerConnection(stun);
-        const framed = new frames[0].RTCPeerConnection(stun);
+        const inHTML = new frames[0].RTCPeerConnection(stun);
+        const framed = new frames[1].RTCPeerConnection(stun);
         const base = Object.getPrototypeOf(RTCPeerConnection) === Function.prototype ? 'wrapped' : 'native';
-        return [own.getConfiguration().iceTransportPolicy, framed.getConfiguration().iceTransportPolicy, base].join(',');
+        return [own, inHTML, framed].map((c) => c.getConfiguration().iceTransportPolicy).concat(base, typeof koruWebRTCProtection).join(',');
         """
         try await load()
         let protected = await page.pageValue(policies)
-        try expect(protected == "relay,relay,wrapped", "connections are relay-only, in frames too (\(protected ?? "nil"))")
+        try expect(protected == "relay,relay,relay,wrapped,undefined", "connections are relay-only, in frames too, and the page can't read the allowed sites (\(protected ?? "nil"))")
 
         let candidates = await page.pageValue("""
         const connection = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.example.com:3478' }] });
@@ -57,7 +58,7 @@ extension SmokeTest {
         try expect(allowedSites == ["webrtc-test.example"], "webRTC.allowForSite allows a site")
         try await load()
         let allowed = await page.pageValue(policies)
-        try expect(allowed == "all,all,native", "an allowed site makes direct connections (\(allowed ?? "nil"))")
+        try expect(allowed == "all,all,all,native,undefined", "an allowed site makes direct connections (\(allowed ?? "nil"))")
         try expect(model.pageBadge(featureID: "webrtc-protection") == nil, "a new page starts without the badge")
         try await model.run(CommandInvocation(.webRTCAllowForSite, ["site": .string("webrtc-test.example")]))
         let afterwards = try await status().allowedSites
@@ -67,7 +68,7 @@ extension SmokeTest {
     }
 
     private static let webRTCPage = """
-    <!doctype html><html><head><title>WebRTC test</title></head><body><p>WebRTC test</p></body></html>
+    <!doctype html><html><head><title>WebRTC test</title></head><body><p>WebRTC test</p><iframe></iframe></body></html>
     """
 }
 #endif

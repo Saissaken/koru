@@ -1,5 +1,6 @@
 // Koru WebRTC IP protection. Runs in the page's own world, in every frame, before the page's
-// scripts. `koruWebRTCProtection` (set right before this file) lists the sites that are allowed.
+// scripts. `koruWebRTCProtection` (set right before this file, in the same function, so the page
+// can't read it) lists the sites that are allowed.
 // Every RTCPeerConnection is made relay-only (iceTransportPolicy "relay"): it can only connect
 // through the site's TURN servers, so no STUN request and no local or other-network address can
 // show your IP. Same-origin frames the page makes get the same guard before it can reach them.
@@ -14,11 +15,11 @@
       return location.hostname.replace(/^www\./, '');
     }
   })();
-  if (settings.allowedSites.some((site) => topHost === site || topHost.endsWith('.' + site))) return;
-
   const handler = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.koruWebRTC;
   const report = (message) => { try { handler && handler.postMessage(message); } catch (error) {} };
+  // A new page clears the badge, on allowed sites too.
   if (window === window.top) report({ type: 'page' });
+  if (settings.allowedSites.some((site) => topHost === site || topHost.endsWith('.' + site))) return;
 
   const guarded = new WeakSet();
   const hasTURN = (config) => {
@@ -118,12 +119,19 @@
     };
     try {
       for (const name of ['appendChild', 'insertBefore', 'replaceChild']) after(win.Node.prototype, name);
-      for (const name of ['append', 'prepend', 'before', 'after', 'replaceWith', 'insertAdjacentElement', 'insertAdjacentHTML']) {
+      for (const name of ['append', 'prepend', 'before', 'after', 'replaceWith', 'insertAdjacentElement', 'insertAdjacentHTML', 'setHTMLUnsafe']) {
         after(win.Element.prototype, name);
       }
-      for (const name of ['append', 'prepend']) after(win.Document.prototype, name);
-      for (const name of ['write', 'writeln']) after(win.Document.prototype, name);
+      for (const name of ['append', 'prepend', 'write', 'writeln', 'execCommand']) after(win.Document.prototype, name);
+      for (const name of ['append', 'prepend', 'setHTMLUnsafe']) after(win.ShadowRoot && win.ShadowRoot.prototype, name);
+      for (const name of ['insertNode', 'surroundContents']) after(win.Range && win.Range.prototype, name);
       for (const name of ['innerHTML', 'outerHTML']) afterSetter(win.Element.prototype, name);
+      afterSetter(win.ShadowRoot && win.ShadowRoot.prototype, 'innerHTML');
+      // Frames in the page's own HTML: mutation records arrive before the parser runs the next
+      // script. A frame's load event can fire inside the insert itself; capture sees it first.
+      const doc = win.document;
+      new win.MutationObserver(() => guardFrames(win)).observe(doc, { childList: true, subtree: true });
+      doc.addEventListener('load', () => guardFrames(win), true);
       for (const type of ['HTMLIFrameElement', 'HTMLFrameElement', 'HTMLObjectElement']) {
         const proto = win[type] && win[type].prototype;
         beforeGetter(proto, 'contentWindow');
