@@ -1,0 +1,440 @@
+import AppKit
+import BrowserCore
+import SwiftUI
+
+/// The welcome tour, over the whole window: a glass card on a slow wash of Koru's greens.
+/// Six short pages: what Koru is, ⌘T, the sidebar, calmer pages, agents, and a last choice.
+/// Return goes on, Escape skips. Every choice is a setting you can change later.
+struct OnboardingOverlay: View {
+    let model: BrowserModel
+
+    var body: some View {
+        ZStack {
+            if let step = model.onboarding {
+                OnboardingBackdrop()
+                    .transition(.opacity)
+                OnboardingCard(model: model, step: step)
+                    .transition(Motion.reducesMotion ? .opacity : .scale(scale: 0.94).combined(with: .opacity))
+            }
+        }
+        .motion(Motion.panel, value: model.onboarding != nil)
+    }
+}
+
+/// A blurred window with two soft brand-colored lights drifting behind the card.
+/// The drift is a Core Animation loop: nothing runs on the CPU, and it stops with Reduce Motion.
+private struct OnboardingBackdrop: View {
+    @State private var drift = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        ZStack {
+            Rectangle().fill(.ultraThinMaterial)
+            Circle()
+                .fill(Color(red: 0.204, green: 0.765, blue: 0.561).opacity(0.35))
+                .frame(width: 520, height: 520)
+                .blur(radius: 120)
+                .offset(x: drift ? -180 : -60, y: drift ? -120 : -200)
+            Circle()
+                .fill(Color(red: 0.608, green: 0.941, blue: 0.761).opacity(0.28))
+                .frame(width: 460, height: 460)
+                .blur(radius: 120)
+                .offset(x: drift ? 200 : 90, y: drift ? 160 : 230)
+        }
+        .ignoresSafeArea()
+        .contentShape(Rectangle())
+        .gesture(WindowDragGesture())
+        .accessibilityHidden(true)
+        .onAppear {
+            guard !reduceMotion else { return }
+            withAnimation(.easeInOut(duration: 9).repeatForever(autoreverses: true)) { drift = true }
+        }
+    }
+}
+
+private struct OnboardingCard: View {
+    let model: BrowserModel
+    let step: OnboardingStep
+    /// Which way the last move went, so pages slide the way you're going.
+    @State private var forward = true
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack {
+                Spacer()
+                Button("Skip") { model.finishOnboarding() }
+                    .buttonStyle(.borderless)
+                    .foregroundStyle(.secondary)
+                    .keyboardShortcut(.cancelAction)
+                    .opacity(step == .ready ? 0 : 1)
+            }
+            .padding([.top, .horizontal], 18)
+
+            ZStack {
+                page
+                    .id(step)
+                    .transition(pageTransition)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .clipped()
+
+            footer
+        }
+        .frame(width: 600, height: 540)
+        .floatingGlass(in: RoundedRectangle(cornerRadius: 32, style: .continuous))
+        .motion(Motion.standard, value: step)
+        .accessibilityElement(children: .contain)
+        .accessibilityAddTraits(.isModal)
+        .accessibilityLabel("Welcome to Koru")
+    }
+
+    @ViewBuilder private var page: some View {
+        switch step {
+        case .welcome: WelcomePage()
+        case .commandBar: CommandBarPage(keys: model.shortcutSymbols(for: .tabsNew) ?? "⌘T")
+        case .sidebar: SidebarPage(model: model)
+        case .calm: CalmPage(model: model)
+        case .agents: AgentsPage()
+        case .ready: ReadyPage(model: model, keys: model.shortcutSymbols(for: .tabsNew) ?? "⌘T")
+        }
+    }
+
+    private var pageTransition: AnyTransition {
+        if Motion.reducesMotion { return .opacity }
+        return .asymmetric(insertion: .offset(x: forward ? 60 : -60).combined(with: .opacity),
+                           removal: .offset(x: forward ? -60 : 60).combined(with: .opacity))
+    }
+
+    private var footer: some View {
+        HStack {
+            Button("Back") { go(-1) }
+                .buttonStyle(.borderless)
+                .opacity(step == .welcome ? 0 : 1)
+                .disabled(step == .welcome)
+            Spacer()
+            PageDots(current: step)
+            Spacer()
+            Button(step == .ready ? "Start Browsing" : "Continue") { go(1) }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.large)
+                .keyboardShortcut(.defaultAction)
+        }
+        .padding(.horizontal, 28)
+        .padding(.bottom, 24)
+    }
+
+    private func go(_ step: Int) {
+        forward = step > 0
+        model.moveOnboarding(by: step)
+    }
+}
+
+/// Where you are in the tour: the current page's dot stretches into a short bar.
+private struct PageDots: View {
+    let current: OnboardingStep
+    @Namespace private var dot
+
+    var body: some View {
+        HStack(spacing: 6) {
+            ForEach(OnboardingStep.allCases, id: \.self) { step in
+                ZStack {
+                    Capsule().fill(.primary.opacity(0.18)).frame(width: 6, height: 6)
+                    if step == current {
+                        Capsule().fill(Color.accentColor).frame(width: 18, height: 6)
+                            .matchedGeometryEffect(id: "current", in: dot)
+                    }
+                }
+                .frame(width: step == current ? 18 : 6, height: 6)
+            }
+        }
+        .accessibilityElement()
+        .accessibilityLabel("Page \(current.rawValue + 1) of \(OnboardingStep.allCases.count)")
+    }
+}
+
+// MARK: Pages
+
+/// A page's title and line, the same on every page.
+private struct PageText: View {
+    let title: LocalizedStringKey
+    let message: LocalizedStringKey
+
+    var body: some View {
+        VStack(spacing: 8) {
+            Text(title)
+                .font(.system(.title, design: .default, weight: .bold))
+                .multilineTextAlignment(.center)
+            Text(message)
+                .font(.title3)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: 440)
+        }
+    }
+}
+
+/// The mark unfolds, then the name and the line arrive one after the other.
+private struct WelcomePage: View {
+    @State private var unfolded: CGFloat = 0
+    @State private var shown = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        VStack(spacing: 28) {
+            KoruMark(progress: unfolded, size: 120)
+                .scaleEffect(shown ? 1 : 0.86)
+            VStack(spacing: 8) {
+                Text("Welcome to Koru")
+                    .font(.system(size: 34, weight: .bold))
+                    .opacity(shown ? 1 : 0)
+                    .offset(y: shown ? 0 : 8)
+                Text("Unfold the web.")
+                    .font(.title2)
+                    .foregroundStyle(.secondary)
+                    .opacity(unfolded == 1 ? 1 : 0)
+                    .offset(y: unfolded == 1 ? 0 : 8)
+            }
+        }
+        .onAppear {
+            if reduceMotion { unfolded = 1; shown = true; return }
+            withAnimation(.spring(duration: 0.6, bounce: 0.2)) { shown = true }
+            withAnimation(.easeInOut(duration: 1.3).delay(0.15)) { unfolded = 1 }
+        }
+    }
+}
+
+/// A small ⌘T that types by itself, so the idea lands without reading.
+private struct CommandBarPage: View {
+    let keys: String
+    @State private var typed = ""
+    @State private var example = 0
+    private static let examples: [(text: String, symbol: String, title: LocalizedStringKey)] = [
+        ("github.com", "globe", "Open github.com"),
+        ("split", "rectangle.split.2x1", "Split View"),
+        ("dark", "moon", "Turn Dark Pages On or Off"),
+        ("swift concurrency", "magnifyingglass", "Search the web"),
+    ]
+
+    var body: some View {
+        VStack(spacing: 30) {
+            PageText(title: "One key for everything",
+                     message: "Press \(keys) to open a page, search, find a tab, or run any command. Everything Koru does is in there.")
+            VStack(spacing: 0) {
+                HStack(spacing: 10) {
+                    Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
+                    Text(typed.isEmpty ? " " : typed)
+                        .font(.system(size: 17))
+                        .contentTransition(.interpolate)
+                    Rectangle().fill(Color.accentColor).frame(width: 2, height: 20)
+                    Spacer()
+                    Text(keys).font(.callout).foregroundStyle(.tertiary)
+                }
+                .padding(.horizontal, 16)
+                .frame(height: 48)
+                Divider().opacity(0.5)
+                let current = Self.examples[example]
+                HStack(spacing: 10) {
+                    Image(systemName: current.symbol).frame(width: 20)
+                    Text(current.title)
+                    Spacer()
+                    Text("↩").foregroundStyle(.secondary)
+                }
+                .padding(.horizontal, 12)
+                .frame(height: 38)
+                .background(RoundedRectangle(cornerRadius: CornerRadius.row, style: .continuous).fill(.primary.opacity(0.08)))
+                .padding(8)
+                .id(example)
+                .transition(.opacity.combined(with: .offset(y: 4)))
+            }
+            .frame(width: 420)
+            .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(.background.opacity(0.6)))
+            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(.primary.opacity(0.08)))
+            .shadow(color: .black.opacity(0.12), radius: 18, y: 8)
+            .motion(Motion.quick, value: example)
+            .accessibilityHidden(true)
+        }
+        .task { await type() }
+    }
+
+    /// Types each example a letter at a time, holds it, and moves on. Stops when the page goes.
+    private func type() async {
+        while !Task.isCancelled {
+            let text = Self.examples[example].text
+            for count in 0...text.count {
+                typed = String(text.prefix(count))
+                try? await Task.sleep(for: .milliseconds(55))
+            }
+            try? await Task.sleep(for: .seconds(1.4))
+            if Task.isCancelled { return }
+            example = (example + 1) % Self.examples.count
+            typed = ""
+        }
+    }
+}
+
+/// Left or right: two little windows to pick from. The choice applies at once, behind the card.
+private struct SidebarPage: View {
+    @Bindable var model: BrowserModel
+
+    var body: some View {
+        VStack(spacing: 30) {
+            PageText(title: "Your tabs, on the side",
+                     message: "Tabs live in the sidebar, so the page gets the whole window. Pick a side.")
+            HStack(spacing: 20) {
+                ForEach([SidebarPosition.leading, .trailing], id: \.self) { side in
+                    SidePreview(side: side, isSelected: model.settings.sidebarPosition == side) {
+                        model.settings.sidebarPosition = side
+                    }
+                }
+            }
+            .motion(Motion.standard, value: model.settings.sidebarPosition)
+            Label("Hide it with \(model.shortcutSymbols(for: .sidebarToggle) ?? "⌘S"). Push the pointer to the edge to peek.",
+                  systemImage: "sidebar.left")
+                .font(.callout)
+                .foregroundStyle(.secondary)
+        }
+    }
+}
+
+private struct SidePreview: View {
+    let side: SidebarPosition
+    let isSelected: Bool
+    let choose: () -> Void
+
+    var body: some View {
+        Button(action: choose) {
+            VStack(spacing: 10) {
+                HStack(spacing: 4) {
+                    if side == .trailing { pageBlock }
+                    VStack(spacing: 3) {
+                        ForEach(0..<5, id: \.self) { row in
+                            Capsule().fill(.primary.opacity(row == 1 ? 0.35 : 0.15)).frame(height: 5)
+                        }
+                        Spacer()
+                    }
+                    .padding(6)
+                    .frame(width: 44)
+                    if side == .leading { pageBlock }
+                }
+                .padding(4)
+                .frame(width: 170, height: 106)
+                .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(.primary.opacity(0.06)))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .strokeBorder(isSelected ? Color.accentColor : .primary.opacity(0.1), lineWidth: isSelected ? 2.5 : 1)
+                )
+                .scaleEffect(isSelected ? 1 : 0.97)
+                Text(side == .leading ? "Left" : "Right")
+                    .font(.callout.weight(isSelected ? .semibold : .regular))
+                    .foregroundStyle(isSelected ? .primary : .secondary)
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(side == .leading ? Text("Sidebar on the left") : Text("Sidebar on the right"))
+        .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
+    }
+
+    private var pageBlock: some View {
+        RoundedRectangle(cornerRadius: 7, style: .continuous).fill(.background.opacity(0.9))
+            .shadow(color: .black.opacity(0.08), radius: 2, y: 1)
+    }
+}
+
+/// The optional features, as switches: ads, cookie banners, dark pages.
+private struct CalmPage: View {
+    let model: BrowserModel
+
+    var body: some View {
+        VStack(spacing: 26) {
+            PageText(title: "Calmer pages",
+                     message: "Koru can quietly remove what gets between you and the page. Change these any time in Settings.")
+            VStack(spacing: 0) {
+                ForEach(Array(model.features.enumerated()), id: \.element.id) { index, feature in
+                    if index > 0 { Divider().padding(.leading, 48) }
+                    Toggle(isOn: Binding(get: { model.isEnabled(feature) }, set: { model.setEnabled(feature, $0) })) {
+                        HStack(spacing: 12) {
+                            Image(systemName: symbol(for: feature.id))
+                                .font(.system(size: 15, weight: .semibold))
+                                .foregroundStyle(.white)
+                                .frame(width: 28, height: 28)
+                                .background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(color(for: feature.id).gradient))
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(feature.displayName).font(.body.weight(.medium))
+                                Text(feature.summary).font(.callout).foregroundStyle(.secondary).lineLimit(2)
+                            }
+                        }
+                    }
+                    .toggleStyle(.switch)
+                    .padding(.vertical, 10)
+                    .padding(.horizontal, 14)
+                }
+            }
+            .frame(width: 460)
+            .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(.primary.opacity(0.05)))
+        }
+    }
+
+    private func symbol(for id: String) -> String {
+        switch id {
+        case let id where id.localizedCaseInsensitiveContains("ad"): "hand.raised.fill"
+        case let id where id.localizedCaseInsensitiveContains("cookie"): "checkmark.shield.fill"
+        case let id where id.localizedCaseInsensitiveContains("dark"): "moon.fill"
+        default: "puzzlepiece.fill"
+        }
+    }
+
+    private func color(for id: String) -> Color {
+        switch symbol(for: id) {
+        case "hand.raised.fill": .red
+        case "checkmark.shield.fill": .orange
+        case "moon.fill": .indigo
+        default: .gray
+        }
+    }
+}
+
+/// What makes Koru different: agents work in the browser beside you.
+private struct AgentsPage: View {
+    @State private var working = false
+
+    var body: some View {
+        VStack(spacing: 30) {
+            Image(systemName: "sparkles")
+                .font(.system(size: 54, weight: .medium))
+                .foregroundStyle(LinearGradient(colors: [Color(red: 0.204, green: 0.765, blue: 0.561), .teal],
+                                                startPoint: .topLeading, endPoint: .bottomTrailing))
+                .symbolEffect(.bounce, value: working)
+                .frame(height: 80)
+                .accessibilityHidden(true)
+            PageText(title: "Built for agents",
+                     message: "Claude, ChatGPT and other AI apps can browse for you in a profile of their own while you watch, pause or take over. Connect them in Settings › Agents.")
+        }
+        .task {
+            try? await Task.sleep(for: .milliseconds(350))
+            working.toggle()
+        }
+    }
+}
+
+/// The last choice, and the way back to this tour.
+private struct ReadyPage: View {
+    @Bindable var model: BrowserModel
+    let keys: String
+
+    var body: some View {
+        VStack(spacing: 28) {
+            KoruMark(size: 72)
+            PageText(title: "You're all set",
+                     message: "Pick a search engine and start. \"Welcome to Koru\" in \(keys) shows this tour again.")
+            Picker("Search with", selection: $model.settings.searchEngine) {
+                ForEach(SearchEngine.builtIn, id: \.id) { engine in
+                    Text(engine.name).tag(engine)
+                }
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .frame(width: 280)
+        }
+    }
+}

@@ -26,6 +26,8 @@ final class BrowserLayoutView: NSView {
     /// A thin line on the page's top edge while it loads, shown with or without the sidebar.
     private let loadingBar: PassThroughHostingView<LoadingBar>
     private let commandBar: NSHostingView<CommandBarOverlay>
+    /// The welcome tour, over everything else while it's open.
+    private let onboarding: NSHostingView<OnboardingOverlay>
     /// The web view shown in each card, left to right.
     private var hostedWebViews: [NSView?] = [nil, nil]
     /// The tab shown in each card, so a click on a card can select it.
@@ -36,12 +38,14 @@ final class BrowserLayoutView: NSView {
     private let toast: PassThroughHostingView<ToastView>
     private var layoutConstraints: [NSLayoutConstraint] = []
     private var commandBarOpen = false
+    private var onboardingOpen = false
 
     init(model: BrowserModel, chrome: WindowChrome) {
         self.model = model
         self.chrome = chrome
         sidebar = NSHostingView(rootView: SidebarView(model: model, chrome: chrome))
         commandBar = NSHostingView(rootView: CommandBarOverlay(model: model))
+        onboarding = NSHostingView(rootView: OnboardingOverlay(model: model))
         downloadsPanel = NSHostingView(rootView: DownloadsPanel(model: model))
         toast = PassThroughHostingView(rootView: ToastView(model: model))
         emptyState = NSHostingView(rootView: EmptyPageView(model: model))
@@ -59,6 +63,9 @@ final class BrowserLayoutView: NSView {
         sidebar.safeAreaRegions = []
         commandBar.sizingOptions = []
         commandBar.isHidden = true
+        onboarding.sizingOptions = []
+        onboarding.safeAreaRegions = []
+        onboarding.isHidden = true
         peekBackground.material = .sidebar
         peekBackground.blendingMode = .withinWindow
         peekBackground.state = .followsWindowActiveState
@@ -71,7 +78,7 @@ final class BrowserLayoutView: NSView {
         updateColors()
 
         // The sidebar is above the page so it can float over it when it peeks.
-        for view in [background, card, loadingBar, peekBackground, sidebar, downloadsPanel, toast, commandBar] as [NSView] {
+        for view in [background, card, loadingBar, peekBackground, sidebar, downloadsPanel, toast, commandBar, onboarding] as [NSView] {
             view.translatesAutoresizingMaskIntoConstraints = false
             addSubview(view)
         }
@@ -93,6 +100,10 @@ final class BrowserLayoutView: NSView {
             commandBar.trailingAnchor.constraint(equalTo: trailingAnchor),
             commandBar.topAnchor.constraint(equalTo: topAnchor),
             commandBar.bottomAnchor.constraint(equalTo: bottomAnchor),
+            onboarding.leadingAnchor.constraint(equalTo: leadingAnchor),
+            onboarding.trailingAnchor.constraint(equalTo: trailingAnchor),
+            onboarding.topAnchor.constraint(equalTo: topAnchor),
+            onboarding.bottomAnchor.constraint(equalTo: bottomAnchor),
             // Downloads in the top corner, where Safari puts them.
             downloadsPanel.trailingAnchor.constraint(equalTo: card.trailingAnchor, constant: -14),
             downloadsPanel.topAnchor.constraint(equalTo: card.topAnchor, constant: 14),
@@ -128,6 +139,7 @@ final class BrowserLayoutView: NSView {
             showPages(model.tabs)
             applySwipe(model.settings.swipesBetweenPages)
             showCommandBar(model.commandBar != nil)
+            showOnboarding(model.onboarding != nil)
             downloadsPanel.isHidden = !model.isShowingDownloads
         } onChange: {
             Task { @MainActor [weak self] in self?.track() }
@@ -280,6 +292,22 @@ final class BrowserLayoutView: NSView {
                 try? await Task.sleep(for: .milliseconds(Motion.reducesMotion ? 150 : 300))
                 guard let self, !self.commandBarOpen else { return }
                 self.commandBar.isHidden = true
+            }
+        }
+    }
+
+    /// Like the command bar: on screen at once, hidden only after it has faded away.
+    private func showOnboarding(_ open: Bool) {
+        guard onboardingOpen != open else { return }
+        onboardingOpen = open
+        if open {
+            onboarding.isHidden = false
+            window?.makeFirstResponder(onboarding)
+        } else {
+            Task { @MainActor [weak self] in
+                try? await Task.sleep(for: .milliseconds(Motion.reducesMotion ? 150 : 350))
+                guard let self, !self.onboardingOpen else { return }
+                self.onboarding.isHidden = true
             }
         }
     }

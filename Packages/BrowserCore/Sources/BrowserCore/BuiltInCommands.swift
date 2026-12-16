@@ -55,6 +55,8 @@ extension CommandID {
     public static let settingsHibernation: CommandID = "settings.hibernation"
     public static let settingsConfirmQuit: CommandID = "settings.confirmQuit"
     public static let settingsSwipeNavigation: CommandID = "settings.swipeNavigation"
+    // Welcome
+    public static let onboardingShow: CommandID = "onboarding.show"
     public static let featuresList: CommandID = "features.list"
     public static let featuresToggle: CommandID = "features.toggle"
     // Updates
@@ -246,6 +248,9 @@ extension CommandCatalog {
               keywords: ["swipe", "gesture", "trackpad", "back", "forward"],
               arguments: [.init("enabled", .boolean, required: false, summary: "On or off. Default: the opposite of now.")],
               symbol: "hand.draw", availableToAgents: false),
+        // Welcome
+        .init(.onboardingShow, title: "Welcome to Koru", summary: "Shows the welcome tour again: what Koru does, and the choices that make it yours.",
+              keywords: ["onboarding", "tour", "setup", "intro", "getting started", "help"], symbol: "sparkles", availableToAgents: false),
         .init(.featuresList, title: "List Features", summary: "Lists optional features and whether each is on.",
               symbol: "puzzlepiece", showsInCommandBar: false),
         .init(.featuresToggle, title: "Turn Feature On or Off", summary: "Turns an optional feature on or off.", keywords: ["feature", "enable", "disable"],

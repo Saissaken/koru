@@ -176,6 +176,8 @@ extension BrowserModel {
         case .settingsSwipeNavigation:
             settings.swipesBetweenPages = invocation.boolean("enabled") ?? !settings.swipesBetweenPages
             return CommandResult(settings.swipesBetweenPages ? "Swipe goes back and forward." : "Swipe is off.")
+        case .onboardingShow:
+            showOnboarding()
         case .featuresList:
             return try .json(features.map { FeatureInfo(id: $0.id, name: $0.displayName, summary: $0.summary, isEnabled: isEnabled($0)) })
         case .featuresToggle:

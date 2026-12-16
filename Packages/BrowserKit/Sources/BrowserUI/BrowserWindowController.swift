@@ -42,7 +42,11 @@ public final class BrowserWindowController: NSWindowController, NSWindowDelegate
         updateWindowButtons()
         registerCommands()
         listenForShortcuts()
-        if model.tabs.isEmpty { model.newTab() }
+        if !model.settings.hasCompletedOnboarding {
+            model.showOnboarding()
+        } else if model.tabs.isEmpty {
+            model.newTab()
+        }
     }
 
     /// Runs the command a key press is bound to, before the page or a field sees the key.
@@ -55,7 +59,8 @@ public final class BrowserWindowController: NSWindowController, NSWindowDelegate
     }
 
     private func runShortcut(for event: NSEvent) -> Bool {
-        guard let window, event.window === window, window.attachedSheet == nil,
+        // The welcome tour takes Return and Escape itself; no command runs behind it.
+        guard let window, event.window === window, window.attachedSheet == nil, model.onboarding == nil,
               let chord = KeyChord(event: event), let invocation = model.shortcuts.invocation(for: chord)
         else { return false }
         if invocation.id == .tabsClose, model.tabs.isEmpty {

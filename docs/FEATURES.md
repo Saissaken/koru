@@ -19,6 +19,16 @@ Every feature is also a set of [commands](COMMANDS.md).
   Quitting from the Dock, at logout or for an update doesn't ask.
 - Two-finger swipe goes back and forward; Settings › General turns it off (`settings.swipeNavigation`).
 
+## Welcome tour
+
+- A clean install opens a short tour over the window, on glass with a slow wash of Koru's
+  greens: the mark unfolds and "Unfold the web." appears; a small ⌘T types examples by itself;
+  pick the sidebar's side (it moves behind the card at once); switch the ad blocker, cookie
+  banners and dark pages; what agents can do; pick a search engine and Start Browsing, which
+  opens ⌘T. Return goes on, Escape skips, pages slide the way you're going.
+- Seen or skipped, it never shows again by itself. `onboarding.show` ("Welcome to Koru" in ⌘T)
+  opens it again. People who used Koru before the tour existed don't get it after updating.
+
 ## Settings
 
 - Laid out like System Settings: a sidebar of panes with colored icons and a search field, and a
