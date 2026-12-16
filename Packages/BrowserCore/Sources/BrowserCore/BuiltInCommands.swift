@@ -39,6 +39,10 @@ extension CommandID {
     public static let profilesNew: CommandID = "profiles.new"
     public static let profilesExport: CommandID = "profiles.export"
     public static let profilesImport: CommandID = "profiles.import"
+    // Sites that always open in a profile
+    public static let sitesSetProfile: CommandID = "sites.setProfile"
+    public static let sitesClearProfile: CommandID = "sites.clearProfile"
+    public static let sitesList: CommandID = "sites.list"
     // Settings
     public static let settingsOpen: CommandID = "settings.open"
     public static let settingsSearchEngine: CommandID = "settings.searchEngine"
@@ -71,6 +75,10 @@ extension CommandID {
     // Ad blocker
     public static let adblockToggleForSite: CommandID = "adblock.toggleForSite"
     public static let adblockStatus: CommandID = "adblock.status"
+    // Web compatibility
+    public static let userAgentStatus: CommandID = "userAgent.status"
+    public static let userAgentSet: CommandID = "userAgent.set"
+    public static let userAgentSetForSite: CommandID = "userAgent.setForSite"
     // Downloads
     public static let downloadsShow: CommandID = "downloads.show"
     public static let downloadsList: CommandID = "downloads.list"
@@ -156,6 +164,20 @@ extension CommandCatalog {
               keywords: ["backup", "save"], symbol: "square.and.arrow.up", availableToAgents: false),
         .init(.profilesImport, title: "Import Profile…", summary: "Adds a profile from a backup file.", keywords: ["backup", "restore"],
               symbol: "square.and.arrow.down", availableToAgents: false),
+        // Sites that always open in a profile
+        .init(.sitesSetProfile, title: "Always Open Site in Profile",
+              summary: "Makes a site, and its subdomains, always open in a profile, from links, typed addresses and other apps. Default: the current site.",
+              keywords: ["always open", "rule", "route", "work", "personal", "site", "domain"],
+              arguments: [.init("profile", summary: "The profile id or name."),
+                          .init("site", required: false, summary: "A site like example.com. Default: the current page's site.")],
+              symbol: "arrow.triangle.turn.up.right.diamond", availableToAgents: false),
+        .init(.sitesClearProfile, title: "Stop Always Opening Site in Profile",
+              summary: "Removes a site's profile rule, so it opens wherever you are. Default: the current site.",
+              keywords: ["always open", "rule", "remove", "forget"],
+              arguments: [.init("site", required: false, summary: "A site like example.com. Default: the current page's site.")],
+              symbol: "arrow.uturn.left.circle", availableToAgents: false),
+        .init(.sitesList, title: "List Site Rules", summary: "Lists the sites that always open in a profile, with the profile's id and name.",
+              symbol: "list.bullet.indent", showsInCommandBar: false),
         // Settings
         .init(.settingsOpen, title: "Settings", summary: "Opens Settings, optionally at one pane.", keywords: ["preferences", "options"],
               arguments: [.init("pane", required: false, summary: "general, appearance, profiles, performance, features, agents or updates.")],
@@ -248,6 +270,17 @@ extension CommandCatalog {
               symbol: "shield.lefthalf.filled", availableToAgents: false),
         .init(.adblockStatus, title: "Ad Blocker Status", summary: "Whether ads are blocked, on the current site and overall, with the lists and the allowed sites.",
               keywords: ["adblock", "ads"], symbol: "shield", showsInCommandBar: false),
+        // Web compatibility
+        .init(.userAgentStatus, title: "Browser Identity", summary: "Which browser Koru tells sites it is: the user agent for the current site, the default and each site's choice.",
+              keywords: ["user agent", "safari", "chrome", "firefox", "compatibility"], symbol: "person.text.rectangle", showsInCommandBar: false),
+        .init(.userAgentSet, title: "Present As", summary: "Chooses which browser Koru tells every site it is: safari (default, matches this Mac), chrome, firefox or edge (latest versions).",
+              keywords: ["user agent", "spoof", "pretend", "safari", "chrome", "firefox", "edge", "unsupported browser", "compatibility"],
+              arguments: [.init("identity", summary: "safari, chrome, firefox or edge.")], symbol: "person.text.rectangle", availableToAgents: false),
+        .init(.userAgentSetForSite, title: "Present As on This Site", summary: "Chooses which browser Koru tells one site it is, for sites that only accept Chrome. default removes the site's choice.",
+              keywords: ["user agent", "spoof", "pretend", "chrome", "firefox", "unsupported browser", "compatibility", "broken"],
+              arguments: [.init("identity", summary: "safari, chrome, firefox, edge or default."),
+                          .init("site", required: false, summary: "A site like example.com. Default: the current page's site.")],
+              symbol: "person.text.rectangle", availableToAgents: false),
         // Downloads
         .init(.downloadsShow, title: "Downloads", summary: "Shows or hides the downloads panel.", keywords: ["files", "saved", "progress"],
               symbol: "arrow.down.circle", availableToAgents: false),
@@ -274,7 +307,8 @@ extension CommandCatalog {
               summary: "Whether cookie banners are rejected, on the current site and overall, with recent banners and the skipped sites.",
               keywords: ["cookies", "consent"], symbol: "hand.raised.fill", showsInCommandBar: false),
         // Help
-        .init(.commandsList, title: "List Commands", summary: "Lists every command with its arguments.", symbol: "command",
+        .init(.commandsList,
+ title: "List Commands", summary: "Lists every command with its arguments.", symbol: "command",
               showsInCommandBar: false),
     ]
 }

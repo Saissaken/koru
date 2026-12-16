@@ -19,6 +19,8 @@ public struct BrowserSettings: Codable, Sendable, Equatable {
     public var hibernateAfterMinutes: Int = 15
     /// Feature on/off choices by feature id. Missing means the feature's default.
     public var features: [String: Bool] = [:]
+    /// Which browser Koru tells sites it is, overall and per site.
+    public var userAgents = UserAgentRules()
     /// ⌘Q asks before quitting, so a slip doesn't close every tab.
     public var confirmsQuit: Bool = true
     /// Two-finger swipe on the trackpad goes back and forward.
@@ -35,6 +37,7 @@ public struct BrowserSettings: Codable, Sendable, Equatable {
         updateChannel = (try? c.decodeIfPresent(UpdateChannel.self, forKey: .updateChannel)) ?? d.updateChannel
         hibernateAfterMinutes = (try? c.decodeIfPresent(Int.self, forKey: .hibernateAfterMinutes)) ?? d.hibernateAfterMinutes
         features = (try? c.decodeIfPresent([String: Bool].self, forKey: .features)) ?? d.features
+        userAgents = (try? c.decodeIfPresent(UserAgentRules.self, forKey: .userAgents)) ?? d.userAgents
         confirmsQuit = (try? c.decodeIfPresent(Bool.self, forKey: .confirmsQuit)) ?? d.confirmsQuit
         swipesBetweenPages = (try? c.decodeIfPresent(Bool.self, forKey: .swipesBetweenPages)) ?? d.swipesBetweenPages
     }

@@ -26,6 +26,14 @@ Every feature is also a set of [commands](COMMANDS.md).
   its size.
 - Panes: General (search engine), Appearance, Profiles, Performance, Features, Agents, Updates.
 - ⌘, opens it; `settings.open pane=agents` (or ⌘T **Settings**) jumps to a pane.
+- Back and forward in the toolbar (⌘[ and ⌘]) move through the panes you visited.
+
+## Look
+
+- Built with the macOS 26 SDK, so on macOS 26 and later every system control, the Settings
+  sidebar and toolbar use Liquid Glass. The command bar is a glass panel
+  (`glassEffect`); on macOS 15 they fall back to a translucent material. The smoke test fails if
+  the app is built with an older SDK.
 
 ## Command bar
 
@@ -49,6 +57,8 @@ Every feature is also a set of [commands](COMMANDS.md).
   web view and reload when you come back. Tabs playing media or using the camera, microphone or
   screen are kept awake. Sleeping tabs look dimmed in the sidebar.
 - ⌘W closes, ⌘⇧T reopens, ⌃Tab and ⌘1–⌘9 switch.
+- Each tab keeps its back and forward history across restarts, naps and ⌘⇧T, in the
+  profile's `TabHistory.json` (WebKit's own saved state, at most 512 KB a tab).
 
 ## Split view
 
@@ -93,6 +103,11 @@ Every feature is also a set of [commands](COMMANDS.md).
   (deleting removes its website data).
 - Export saves tabs, favorites and the profile's name to a JSON file; import adds it as a new
   profile. Sign-ins and cookies never leave the Mac.
+- Sites that always open in a profile: ⌘T "Always Open Site in Profile" on the site, or
+  Settings › Profiles. A rule covers subdomains; the most specific one wins. Clicked links,
+  typed addresses and links from other apps (Koru as default browser) open in a new tab of that
+  profile and switch to it. Searches, popups such as sign-in windows and agents' tabs stay where
+  they are. Rules live in `SiteProfileRules.json`; deleting a profile drops its rules.
 
 ## Dark pages
 
@@ -154,9 +169,25 @@ Every feature is also a set of [commands](COMMANDS.md).
   new lines from `RELEASE_NOTES.md` until you close it, with a link to the release. The
   sidebar is where Koru tells you things; nothing covers the page. ⌘T "What's New" shows it again.
   The same lines are the body of each GitHub release.
-- Settings › Updates chooses **Stable** (tagged releases) or **Nightly** (every change on main).
+- One number per build, and it is the version: Koru 21, Koru 22… Nightly gets every build;
+  Stable gets the builds we promote after testing them, the very same files.
+- Settings › Updates chooses **Stable** or **Nightly**.
 - Without an Apple Developer ID the app is signed ad-hoc; the release re-signs Sparkle the same
   way and launches the published zip before publishing it.
+
+## Web compatibility
+
+- Koru presents as the Safari of this Mac (read from Safari, else from the macOS version), so
+  sites don't call it outdated. Details in [WEB-COMPATIBILITY.md](WEB-COMPATIBILITY.md).
+- Settings › General › Browser identity, `userAgent.set` and `userAgent.setForSite` present as
+  the latest Chrome, Firefox or Edge, everywhere or on one site (and its subdomains). The version is
+  worked out from the release calendar, offline. The page reloads to pick it up.
+- When a page can't load, Koru shows a native error page (offline, site not found, can't
+  connect, timed out, invalid certificate, redirect loop, an empty error from the server)
+  with Try Again. Offline pages retry by themselves when the Mac is back online.
+- A page whose web process crashes reloads by itself; if it crashes 3 times in 10 minutes, Koru
+  stops and says so. A tab in the background whose process ends goes to sleep instead and reloads
+  when opened, so heavy sites aren't asked for the page again and again. Links to other apps (mailto:, zoommtg:...) open those apps.
 
 ## Privacy and security
 

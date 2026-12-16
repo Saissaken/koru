@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
-"""Adds or replaces one release in the Sparkle appcast.
+"""The Sparkle appcast. Every build is one item, versioned by its build number.
 
-Nightly: the appcast keeps a single nightly item (tagged with the nightly channel).
-Stable: items accumulate, newest first. Only the latest few are kept.
+New builds go to the nightly channel. Promoting one to stable takes the channel off the same
+item: the very same signed zip, nothing rebuilt.
 
-Usage: appcast.py APPCAST CHANNEL VERSION BUILD URL LENGTH SIGNATURE
+Usage:
+  appcast.py add APPCAST BUILD URL LENGTH SIGNATURE
+  appcast.py promote APPCAST BUILD
 """
 import email.utils
 import sys
@@ -14,6 +16,7 @@ SPARKLE = "http://www.andymatuschak.org/xml-namespaces/sparkle"
 ET.register_namespace("sparkle", SPARKLE)
 S = "{%s}" % SPARKLE
 KEEP_STABLE = 10
+KEEP_NIGHTLY = 10
 MIN_SYSTEM = "15.4"
 
 
@@ -36,42 +39,57 @@ def is_nightly(item):
     return tag is not None and tag.text == "nightly"
 
 
-def main(path, channel_name, version, build, url, length, signature):
-    tree, channel = load(path)
+def save(tree, channel, path):
     items = channel.findall("item")
-    for item in items:
-        if channel_name == "nightly" and is_nightly(item):
-            channel.remove(item)
-        elif item.findtext(S + "version") == build:
-            channel.remove(item)
+    items.sort(key=lambda el: int(el.findtext(S + "version") or 0), reverse=True)
+    for el in items:
+        channel.remove(el)
+    nightly = [el for el in items if is_nightly(el)][:KEEP_NIGHTLY]
+    stable = [el for el in items if not is_nightly(el)][:KEEP_STABLE]
+    for el in items:
+        if el in nightly or el in stable:
+            channel.append(el)
+    ET.indent(tree)
+    tree.write(path, xml_declaration=True, encoding="utf-8")
 
-    item = ET.Element("item")
-    ET.SubElement(item, "title").text = f"{version} ({build})" if channel_name == "stable" else f"Nightly {build}"
+
+def add(path, build, url, length, signature):
+    tree, channel = load(path)
+    for item in channel.findall("item"):
+        if item.findtext(S + "version") == build:
+            channel.remove(item)
+    item = ET.SubElement(channel, "item")
+    ET.SubElement(item, "title").text = f"Koru {build}"
     ET.SubElement(item, "pubDate").text = email.utils.formatdate(usegmt=True)
     ET.SubElement(item, S + "version").text = build
-    ET.SubElement(item, S + "shortVersionString").text = version
+    ET.SubElement(item, S + "shortVersionString").text = build
     ET.SubElement(item, S + "minimumSystemVersion").text = MIN_SYSTEM
-    if channel_name == "nightly":
-        ET.SubElement(item, S + "channel").text = "nightly"
+    ET.SubElement(item, S + "channel").text = "nightly"
     ET.SubElement(item, "enclosure", {
         "url": url,
         "length": str(length),
         "type": "application/octet-stream",
         S + "edSignature": signature,
     })
+    save(tree, channel, path)
 
-    first = next((i for i, el in enumerate(list(channel)) if el.tag == "item"), len(channel))
-    channel.insert(first, item)
 
-    stable = [el for el in channel.findall("item") if not is_nightly(el)]
-    for old in stable[KEEP_STABLE:]:
-        channel.remove(old)
-
-    ET.indent(tree)
-    tree.write(path, xml_declaration=True, encoding="utf-8")
+def promote(path, build):
+    tree, channel = load(path)
+    for item in channel.findall("item"):
+        if item.findtext(S + "version") == build:
+            tag = item.find(S + "channel")
+            if tag is not None:
+                item.remove(tag)
+            save(tree, channel, path)
+            return
+    sys.exit(f"Build {build} isn't in the appcast; only the latest {KEEP_NIGHTLY} builds can be promoted.")
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 8:
+    if len(sys.argv) == 7 and sys.argv[1] == "add":
+        add(*sys.argv[2:])
+    elif len(sys.argv) == 4 and sys.argv[1] == "promote":
+        promote(*sys.argv[2:])
+    else:
         sys.exit(__doc__)
-    main(*sys.argv[1:])
