@@ -35,13 +35,11 @@ public struct JSONFileStore<Value: Codable>: Sendable {
     private static func encoder() -> JSONEncoder {
         let e = JSONEncoder()
         e.outputFormatting = [.prettyPrinted, .sortedKeys]
-        e.dateEncodingStrategy = .iso8601
+        // Default date encoding (a Double) round-trips exactly; ISO 8601 drops sub-seconds.
         return e
     }
 
     private static func decoder() -> JSONDecoder {
-        let d = JSONDecoder()
-        d.dateDecodingStrategy = .iso8601
-        return d
+        JSONDecoder()
     }
 }
