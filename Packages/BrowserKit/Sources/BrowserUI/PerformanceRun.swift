@@ -2,6 +2,7 @@
 import AppKit
 import BrowserCore
 import Darwin
+import FeatureKit
 import Foundation
 import Network
 import os
