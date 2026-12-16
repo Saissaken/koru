@@ -1,1 +1,0 @@
-- New: Tell ⌘T what to do in your own words, like "close all YouTube tabs". Apple Intelligence works it out on your Mac and shows you first when something can't be undone.
