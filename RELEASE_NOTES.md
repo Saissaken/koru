@@ -7,6 +7,12 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 112
+_2026-12-16_
+
+- Improved: Freezes show up in Crash Reports right away, with what you did just before, so they're easier to report and fix.
+- Improved: Site icons are decoded in a separate sandboxed process with no network or file access, so a malicious icon can't reach your data.
+
 ## 110
 _2026-12-16_
 
