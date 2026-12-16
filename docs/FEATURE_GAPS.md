@@ -46,8 +46,8 @@ Common in Safari, Chrome or Arc. Doable today, but not needed for a first releas
 | Feature | Koru today | WebKit API or approach | Notes |
 |---|---|---|---|
 | Tab search | Partial | Command bar | ⌘T already finds open tabs. A tab list command for agents exists (`tabs.list`). |
-| Per-site zoom | Partial | `pageZoom` saved per host | Zoom works but is forgotten on reload and for new tabs. |
-| Per-site settings | Partial | Own store; apply at navigation | Permissions are per site (Settings › Websites). Still missing: zoom, autoplay. |
+| Per-site zoom | Done | `pageZoom` saved per site | `site.zoom`; Zoom In/Out change every tab of the site and are remembered per profile. |
+| Per-site settings | Partial | Own store; apply at navigation | Permissions and zoom are per site. Still missing: autoplay. |
 | Reader mode | Missing | Bundle Mozilla Readability (Apache 2.0) in its own content world | In backlog "Later". |
 | Share menu | Missing | `NSSharingServicePicker` | Share current page by Mail, Messages, AirDrop. |
 | Handoff | Missing | `NSUserActivity` with `webpageURL` | Lets an iPhone or iPad pick up the same page. |
@@ -64,7 +64,7 @@ Common in Safari, Chrome or Arc. Doable today, but not needed for a first releas
 | Crash reporting | Missing | MetricKit (`MXCrashDiagnostic`) or a local log the user can send | No telemetry: report only when the user chooses. |
 | Tab groups / spaces | Missing | Own model in BrowserCore | Arc Spaces, Safari Tab Groups. `Space` is already planned in ARCHITECTURE.md. |
 | Pinned / vertical tab polish | Partial | Own UI | Favorites act as pinned tabs. |
-| Audio indicator and mute | Partial | `requestMediaPlaybackState`, `setAllMediaPlaybackSuspended`, `pauseAllMediaPlayback` | Playing state is known (for hibernation). No speaker icon or `tabs.mute`. |
+| Audio indicator and mute | Done | `requestMediaPlaybackState`, `_setPageMuted:` (Safari's) | Speaker in the tab row; click or `tabs.mute` mutes. |
 
 ## Later
 

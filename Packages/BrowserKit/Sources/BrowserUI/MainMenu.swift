@@ -120,9 +120,11 @@ enum MainMenu {
         return submenu("Develop", [
             command("Inspect Element", #selector(BrowserWindowController.inspectPage(_:)), .pageInspect),
             command("Show JavaScript Console", #selector(BrowserWindowController.showJavaScriptConsole(_:)), .devShowConsole),
+            command("Responsive Design Mode", #selector(BrowserWindowController.toggleResponsive(_:)), .devResponsive),
             .separator(),
             submenu("User Agent for This Site", identities),
             command("Empty Caches", #selector(BrowserWindowController.emptyCaches(_:)), .devEmptyCaches),
+            command("Disable Caches", #selector(BrowserWindowController.disableCaches(_:)), .devDisableCaches),
             // No key here: View > Reload Page shows ⌘R.
             item("Reload Page", #selector(BrowserWindowController.reloadPage(_:))),
         ])

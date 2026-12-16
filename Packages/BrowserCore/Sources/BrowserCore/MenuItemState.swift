@@ -14,6 +14,10 @@ public struct MenuContext: Sendable, Equatable {
     public var profileNames: [String]
     public var activeProfileIndex: Int?
     public var isSidebarVisible: Bool
+    /// Develop › Disable Caches is on.
+    public var areCachesDisabled: Bool
+    /// The selected tab is in responsive design mode.
+    public var isResponsive: Bool
 
     public init(
         canGoBack: Bool = false,
@@ -23,7 +27,9 @@ public struct MenuContext: Sendable, Equatable {
         tabCount: Int = 0,
         profileNames: [String] = [],
         activeProfileIndex: Int? = nil,
-        isSidebarVisible: Bool = true
+        isSidebarVisible: Bool = true,
+        areCachesDisabled: Bool = false,
+        isResponsive: Bool = false
     ) {
         self.canGoBack = canGoBack
         self.canGoForward = canGoForward
@@ -33,6 +39,8 @@ public struct MenuContext: Sendable, Equatable {
         self.profileNames = profileNames
         self.activeProfileIndex = activeProfileIndex
         self.isSidebarVisible = isSidebarVisible
+        self.areCachesDisabled = areCachesDisabled
+        self.isResponsive = isResponsive
     }
 }
 
@@ -72,6 +80,10 @@ public struct MenuItemState: Sendable, Equatable {
             return tabState(position: invocation.integer("position"), tabCount: context.tabCount)
         case .profilesSwitchPosition:
             return profileState(position: invocation.integer("position"), context: context)
+        case .devDisableCaches:
+            return MenuItemState(isChecked: context.areCachesDisabled)
+        case .devResponsive:
+            return MenuItemState(isChecked: context.isResponsive)
         default:
             return MenuItemState()
         }

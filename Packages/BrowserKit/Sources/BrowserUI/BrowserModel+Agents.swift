@@ -35,8 +35,11 @@ extension BrowserModel {
             let id = try tabID(invocation.string("id"), in: session)
             session.moveTab(id, to: try index(invocation, count: session.tabs.tabs.count))
             return try .json(tabInfos(of: session))
-        case .tabsCopyLink:
-            guard let url = session.tabs.tab(try requireAgentFocus(agentID))?.url else { throw CommandError.unavailable("The tab has no address yet.") }
+        case .tabsCopyLink, .tabsDuplicate:
+            let id = try invocation.string("id").map { try tabID($0, in: session) } ?? requireAgentFocus(agentID)
+            guard let url = session.tabs.tab(id)?.url else { throw CommandError.unavailable("The tab has no address yet.") }
+            // An agent's copy opens in the background, like its other tabs.
+            if invocation.id == .tabsDuplicate { return try agentOpen(url.absoluteString, inNewTab: true, as: agentID) }
             return CommandResult(url.absoluteString)
         case .pageReload: try agentPage(agentID).reload()
         case .pageBack: try agentPage(agentID).goBack()
@@ -70,6 +73,9 @@ extension BrowserModel {
         case .pageConsole:
             let id = try invocation.string("id").map { try tabID($0, in: session) } ?? requireAgentFocus(agentID)
             return try readConsole(invocation, in: id, of: session)
+        case .pageNetwork:
+            let id = try invocation.string("id").map { try tabID($0, in: session) } ?? requireAgentFocus(agentID)
+            return try await readNetwork(invocation, in: id, of: session)
         case .pageSavePDF:
             let id = try invocation.string("id").map { try tabID($0, in: session) } ?? requireAgentFocus(agentID)
             return try await savePDF(of: id, of: session, to: invocation.string("path"), byAgent: true)

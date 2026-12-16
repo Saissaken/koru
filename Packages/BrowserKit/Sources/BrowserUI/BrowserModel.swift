@@ -58,6 +58,10 @@ public final class BrowserModel {
     public internal(set) var whatsNew: [ReleaseNotes.Item] = []
     /// The site information popover by the lock, open from a click or ⌘T "Site Information".
     public var isSiteInfoShown = false
+    /// Tabs in responsive design mode (`dev.responsive`) and their size, until Koru quits.
+    public internal(set) var responsiveViewports: [Tab.ID: ResponsiveViewport] = [:]
+    /// Develop › Disable Caches is on, for its checkmark.
+    public internal(set) var areCachesDisabled = false
     /// The release page for this build, linked from "What's new".
     @ObservationIgnored public internal(set) var releaseURL: URL?
     @ObservationIgnored var currentNotes: [ReleaseNotes.Item] = []
@@ -253,7 +257,9 @@ public final class BrowserModel {
         let minutes = settings.hibernateAfterMinutes
         let active = profiles.activeID
         let agents = profiles.agentWorkspaceID
+        let agentsWork = agent.isWorking(now: now)
         for (id, session) in sessions {
+            if !agentsWork { session.throttleHiddenPages() }
             let agentTabs = id == agents ? agent.focusedTabs : []
             await session.hibernateIdleTabs(after: minutes, keepSelected: id == active, protecting: agentTabs, pressure: pressure, now: now)
         }
@@ -294,6 +300,7 @@ public final class BrowserModel {
         }
         watchDownloads(of: session)
         connectRouting(session)
+        connectErrorPages(session)
         connectFeatures(session)
         session.semantic.isEnabled = { [weak self] in self?.settings.searchesByMeaning ?? false }
         session.semantic.start()
@@ -409,6 +416,7 @@ public final class BrowserModel {
         }
         watchDownloads(of: session)
         connectRouting(session)
+        connectErrorPages(session)
         connectFeatures(session)
         watchMedia(of: session)
         let enabled = enabledFeatures
@@ -430,6 +438,8 @@ public final class BrowserModel {
 
     public var favorites: [Favorite] { session.library.favorites }
     public func isFavorite(_ id: Tab.ID) -> Bool { session.library.isFavorite(tabs.tab(id)?.url) }
+    /// For many tabs at once, like the sidebar's rows.
+    public var favoriteSites: FavoriteSites { session.library.favoriteSites }
     public func addFavorite(_ id: Tab.ID) { session.addFavorite(id) }
     public func removeFavorite(_ id: Favorite.ID) { session.removeFavorite(id) }
     public func moveFavorite(_ id: Favorite.ID, to index: Int) { session.moveFavorite(id, to: index) }
@@ -445,7 +455,11 @@ public final class BrowserModel {
 
     /// ⌘D: adds the current site to favorites, or removes it if it's there.
     public func toggleFavoriteForSelectedTab() {
-        guard let id = tabs.selectedID else { return }
+        if let id = tabs.selectedID { toggleFavorite(id) }
+    }
+
+    /// Adds the tab's site to favorites, or removes it if it's there.
+    public func toggleFavorite(_ id: Tab.ID) {
         if let favorite = favorites.first(where: { $0.matches(tabs.tab(id)?.url) }) {
             removeFavorite(favorite.id)
         } else {
@@ -573,9 +587,9 @@ public final class BrowserModel {
 
     private func searchSuggestions(for text: String) -> [CommandSuggestion] {
         let tabList = tabs
-        // Nothing typed lists recent tabs: nothing to fold.
+        // Nothing typed lists recent tabs and the pages you visit most: nothing to fold.
         if text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            return CommandBarSearch.suggestions(for: text, tabs: tabList.tabs, excluding: tabList.selectedID)
+            return CommandBarSearch.suggestions(for: text, tabs: tabList.tabs, excluding: tabList.selectedID, history: session.history)
         }
         // Without the bar open (agents, the smoke test) there's no typing to reuse the folded text for.
         var results = commandBar == nil

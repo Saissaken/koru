@@ -47,6 +47,8 @@ public enum AddressInput {
         if text.contains(where: \.isWhitespace) { return .search(text) }
 
         let hostAndPort = text.prefix { !"/?#".contains($0) }
+        // "localhost:@example.com" names example.com, not localhost: user info isn't typed as an address.
+        if hostAndPort.contains("@") { return .search(text) }
         let host = String(hostAndPort.split(separator: ":", maxSplits: 1).first ?? "").lowercased()
         let local = host == "localhost" || isIPv4(host) || host.hasSuffix(".local")
         guard local || looksLikeDomain(host), let url = URL(string: (local ? "http://" : "https://") + text) else {

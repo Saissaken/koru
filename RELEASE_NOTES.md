@@ -7,6 +7,81 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 133
+_2026-12-16_
+
+- New: Responsive Design Mode (⌥⌘R) shows a page at iPhone and iPad sizes.
+- New: Develop › Disable Caches loads every page fresh until you quit.
+- New: Agents can read the network requests of their tabs (`page.network`).
+- Fixed: A download whose name ends in a very long extension no longer closes Koru.
+- Fixed: Downloads with long names are saved, and names like ". .profile" no longer become hidden files.
+- Fixed: Plain HTTP sites at addresses like 127.0.0.1.example.com now show the Not Secure warning.
+- Fixed: Typing "localhost:@example.com" searches for it instead of opening example.com.
+- Improved: The sidebar redraws faster with hundreds of tabs.
+
+## 131
+_2026-12-16_
+
+- Improved: Tabs agents opened stop running at full speed in the background once agents stop working, saving battery.
+- Fixed: A download whose name ends in a very long extension no longer closes Koru.
+- Fixed: Downloads with long names are saved, and names like ". .profile" no longer become hidden files.
+- Fixed: Plain HTTP sites at addresses like 127.0.0.1.example.com now show the Not Secure warning.
+- Fixed: Typing "localhost:@example.com" searches for it instead of opening example.com.
+
+## 129
+_2026-12-16_
+
+- Improved: Tabs agents opened stop running at full speed in the background once agents stop working, saving battery.
+
+## 128
+_2026-12-16_
+
+- Improved: In Light Mode, pages load faster: Dark pages only adds its script while a page can be dark, and it's a third of the size.
+- Improved: Error pages offer a way out besides Try Again: Go Back, a search for a site that wasn't found, or the site's certificate.
+- Improved: With no favorites yet, a dashed tile shows where to drag a tab, with the ⌘D key.
+- Improved: ⌘T finds things from a few letters in order, like "nt" for New Tab or "rct" for Reopen Closed Tab, and with nothing typed also shows the sites you visit most.
+
+## 126
+_2026-12-16_
+
+- Improved: In Light Mode, pages load faster: Dark pages only adds its script while a page can be dark, and it's a third of the size.
+
+## 125
+_2026-12-16_
+
+- Fixed: A web page can no longer use its site icon to make Koru send requests to your router or other devices on your network.
+- New: Mute a tab with the speaker in its row, or "Mute Tab" in ⌘T and the tab's menu.
+- New: Each site remembers its zoom. Zoom in once and the site opens at that size in every tab.
+
+## 124
+_2026-12-16_
+
+- Fixed: A web page can no longer use its site icon to make Koru send requests to your router or other devices on your network.
+
+## 123
+_2026-12-16_
+
+- New: Settings › Privacy lists your crash reports, with Share and Delete All.
+- Fixed: The first pages after launch now always load with the ad blocker's rules and Koru's page scripts in place.
+- Fixed: A popup no longer shows another site's address while the page that opened it writes into it.
+- Fixed: The address shows the port and writes look-alike letters from other scripts as punycode.
+- Fixed: Background tabs can't show dialogs over the whole app, and a page that keeps showing them can be silenced.
+- Fixed: A page can start only one download by itself; Koru asks before it starts more.
+- Fixed: Download names can no longer hide that a file runs something, like "invoice.pdf.command".
+- Fixed: Plain HTTP pages can't use what their HTTPS site was allowed, like notifications.
+- Fixed: Private downloads no longer leave their address in macOS's download history.
+- Improved: Websites can no longer look for Koru's page helpers by name to tell that you use Koru.
+- Improved: Right-click a tab for Duplicate Tab, Open in Split View, Close Other Tabs and Close Tabs Below (⌘Z brings closed tabs back), and reach tab rows with Full Keyboard Access.
+
+## 119
+_2026-12-16_
+
+- Fixed: Pressing Return on a website's permission question no longer allows it; click Allow instead.
+- Fixed: Websites that aren't secure (HTTP) can no longer show notifications.
+- Fixed: A website can no longer bring Koru in front of the app you're using by starting to print.
+- Fixed: A website flooding its console can no longer slow Koru down or fill its memory.
+- Improved: Websites can no longer look for Koru's page helpers by name to tell that you use Koru.
+
 ## 118
 _2026-12-16_
 

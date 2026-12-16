@@ -37,7 +37,7 @@ struct SidebarView: View {
             FavoritesDropOverlay(
                 drop: favoritesDrop,
                 favorites: model.favorites,
-                zone: model.favorites.isEmpty ? newTabZone : favoritesZone
+                zone: model.favorites.isEmpty && !FavoritesGrid.showsHint(for: model) ? newTabZone : favoritesZone
             )
         }
         // Private browsing tints the sidebar, so it's clear at a glance.
@@ -87,6 +87,8 @@ struct SidebarView: View {
         let listed = model.listedTabs
         let order = listed.map(\.id)
         let closeKeys = model.shortcutSymbols(for: .tabsClose)
+        let favoriteSites = model.favoriteSites
+        let agentTabs = model.agent.tabs
         return VStack(spacing: 2) {
             ForEach(Array(listed.enumerated()), id: \.element.id) { index, tab in
                 // Tabs brought over from Arc keep their folders: a header above each group.
@@ -97,21 +99,17 @@ struct SidebarView: View {
                     tab: tab,
                     state: model.state(of: tab.id),
                     isSelected: tab.id == model.tabs.selectedID,
-                    isFavorite: model.isFavorite(tab.id),
-                    isAgentTab: model.agent.tabs.contains(tab.id),
+                    isFavorite: favoriteSites.contains(tab.url),
+                    isAgentTab: agentTabs.contains(tab.id),
                     selection: selection,
                     isPrivate: model.isPrivate,
                     closeKeys: closeKeys,
                     select: { run(.tabsSelect, ["id": .string(tab.id.uuidString)]) },
                     close: { run(.tabsClose, ["id": .string(tab.id.uuidString)]) },
-                    toggleFavorite: {
-                        if let favorite = model.favorites.first(where: { $0.matches(tab.url) }) {
-                            run(.favoritesRemove, ["id": .string(favorite.id.uuidString)])
-                        } else {
-                            // favorites.toggle works on the current tab only; this is any row's tab.
-                            model.addFavorite(tab.id)
-                        }
-                    }
+                    toggleFavorite: { run(.favoritesToggle, ["id": .string(tab.id.uuidString)]) },
+                    command: { run($0, ["id": .string(tab.id.uuidString)]) },
+                    hasOtherTabs: listed.count > 1,
+                    hasTabsBelow: index < listed.count - 1
                 )
                 .id(tab.id)
                 // Over the favorites, the row fades: the tile under the pointer is the tab now.

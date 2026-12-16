@@ -50,8 +50,8 @@ From [ARCHITECTURE_REVIEW.md](ARCHITECTURE_REVIEW.md) (plans in its section 4) a
   core messages, more languages. Plan in [LOCALIZATION.md](LOCALIZATION.md#plan).
 - **Small fixes that touch no busy files:** AR-07, AR-14, AR-15, AR-16, AR-20, AR-23, AR-24,
   AR-26, duplications D1-D5 and D13.
-- **Security:** commit `Package.resolved` to pin Sparkle; fuzz tests for the filter list and MCP
-  parsers ([SECURITY_CHECKS.md](SECURITY_CHECKS.md)). Next in `IconDecoder`: screenshots' PDF.
+- **Security:** commit `Package.resolved` to pin Sparkle ([SECURITY_CHECKS.md](SECURITY_CHECKS.md)).
+  Next in `IconDecoder`: screenshots' PDF.
 - **Privacy, from [audits/PRIVACY_AUDIT.md](audits/PRIVACY_AUDIT.md):** a smoke check that
   tracking prevention is on (PA-10); say in Settings › Agents that Cloudflare sees remote-agent
   traffic (PA-06). New features it suggests wait for a yes, in the audit's Proposals section.
@@ -124,15 +124,12 @@ together.
 - **Quiet polish: media keys, Back history, link address.** In review: hold Back or Forward
   for the tab's history (`page.goToHistory`), the link address at the bottom of the page, and
   `media.playPause` / `media.showPlaying` on the tab that played last. Left: check on a Mac that
-  WebKit's Now Playing follows the last tab with two tabs playing, and a speaker icon with
-  `tabs.mute` (Basics, below).
+  WebKit's Now Playing follows the last tab with two tabs playing.
 - **Arc gesture parity, the rest** (bugs, from comparing with Arc): drag a tab onto a profile
   icon to move it there (`tabs.moveToProfile`); drag a favorite down into the list to remove it;
   ⌘-click Back or Forward opens it in a new tab and ⌘-click Reload duplicates; middle-click a tab
   closes it; tabs animate when they close; hovering a favorite shows its title sooner.
 - **Gaps before 1.0**, from [FEATURE_GAPS.md](FEATURE_GAPS.md): certificate error "visit anyway", crash banner polish. Checklist: [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md).
-- **Developer tools, the rest:** responsive design mode (page at iPhone and iPad sizes,
-  `dev.responsive`), disable caches while the inspector is open, network log for agents.
 - **Site permissions, the rest:** screen sharing, pop-ups and autoplay per site, in the same
   `permissions.set` command and Settings › Websites.
 - **Web compatibility fixes, from [audits/COMPAT_AUDIT.md](audits/COMPAT_AUDIT.md):** a
@@ -143,8 +140,6 @@ together.
 1. **Basics every browser has**, from the 1.0 audit (FEATURE_GAPS.md):
    - HTTPS by default: warn before falling back to HTTP (the upgrade itself is done).
    - Certificate error page with "Visit Anyway" for this site and session.
-   - Mute a tab, speaker icon in the sidebar (`tabs.mute`).
-   - Zoom remembered per site (`site.zoom`).
    - Spelling and Grammar items in the Edit menu.
    - VoiceOver and Full Keyboard Access audit of the sidebar and the command bar.
    - Recently closed tabs as a list in ⌘T, not only ⌘⇧T (`tabs.recentlyClosed`).

@@ -42,6 +42,12 @@ public enum JSONValue: Hashable, Codable, Sendable {
         return nil
     }
 
+    /// The number without its fraction; nil when it isn't a number or doesn't fit, where `Int(_:)` would crash.
+    var intValue: Int? {
+        guard case .number(let n) = self, n.isFinite, abs(n) < 9_007_199_254_740_992 else { return nil }
+        return Int(n)
+    }
+
     /// An input schema, built directly: a JSON encode and decode per tool doubled the cost of `tools/list`.
     init(_ schema: ArgumentSchema) {
         self = .object([
@@ -84,7 +90,7 @@ public struct MCPServer: Sendable {
     /// Tools that only look, so clients may run them without asking.
     static let readOnlyTools: Set<CommandID> = [
         .pageRead, .pageSnapshot, .pageFind, .pageScreenshot, .pageWait, .agentsStatus, .tabsList,
-        .aiSummarize, .aiTranslate, .aiAsk, .aiStatus,
+        .aiSummarize, .aiTranslate, .aiAsk, .aiStatus, .pageNetwork,
     ]
     /// Tools whose change can't be taken back.
     static let destructiveTools: Set<CommandID> = [.tabsClose, .downloadsCancel, .downloadsClear, .shortcutsSet, .shortcutsRemove, .shortcutsReset]

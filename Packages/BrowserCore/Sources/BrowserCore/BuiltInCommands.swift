@@ -14,6 +14,10 @@ extension CommandID {
     public static let tabsEditAddress: CommandID = "tabs.editAddress"
     public static let tabsSelectPosition: CommandID = "tabs.selectPosition"
     public static let tabsMove: CommandID = "tabs.move"
+    public static let tabsMute: CommandID = "tabs.mute"
+    public static let tabsDuplicate: CommandID = "tabs.duplicate"
+    public static let tabsCloseOthers: CommandID = "tabs.closeOthers"
+    public static let tabsCloseBelow: CommandID = "tabs.closeBelow"
     // Tab keys
     public static let tabsRecentNext: CommandID = "tabs.recentNext"
     public static let tabsRecentPrevious: CommandID = "tabs.recentPrevious"
@@ -29,6 +33,9 @@ extension CommandID {
     public static let pageConsole: CommandID = "page.console"
     public static let devShowConsole: CommandID = "dev.showConsole"
     public static let devEmptyCaches: CommandID = "dev.emptyCaches"
+    public static let devDisableCaches: CommandID = "dev.disableCaches"
+    public static let devResponsive: CommandID = "dev.responsive"
+    public static let pageNetwork: CommandID = "page.network"
     // Back and forward history
     public static let pageHistory: CommandID = "page.history"
     public static let pageGoToHistory: CommandID = "page.goToHistory"
@@ -175,6 +182,7 @@ extension CommandID {
     public static let siteInfo: CommandID = "site.info"
     public static let siteCertificate: CommandID = "site.certificate"
     public static let siteClearData: CommandID = "site.clearData"
+    public static let siteZoom: CommandID = "site.zoom"
     // Cookie banners
     public static let cookieBannersToggleForSite: CommandID = "cookieBanners.toggleForSite"
     public static let cookieBannersStatus: CommandID = "cookieBanners.status"
@@ -232,7 +240,8 @@ extension CommandCatalog {
               symbol: "arrow.uturn.backward"),
         .init(.tabsNext, title: "Next Tab", summary: "Switches to the tab below.", symbol: "chevron.down", availableToAgents: false),
         .init(.tabsPrevious, title: "Previous Tab", summary: "Switches to the tab above.", symbol: "chevron.up", availableToAgents: false),
-        .init(.tabsCopyLink, title: "Copy Link", summary: "Copies the current page's address.", keywords: ["url", "share"], symbol: "link"),
+        .init(.tabsCopyLink, title: "Copy Link", summary: "Copies a tab's address: the tab id, or the current tab.", keywords: ["url", "share"],
+              arguments: [.init("id", required: false, summary: "The tab id. Default: the current tab.")], symbol: "link"),
         .init(.tabsEditAddress, title: "Edit Address", summary: "Opens the command bar with the current tab's address, to change it.",
               keywords: ["location", "url", "address bar"], symbol: "character.cursor.ibeam", availableToAgents: false),
         .init(.tabsSelectPosition, title: "Switch to Tab by Position", summary: "Switches to the tab at a position in the sidebar, from 1; 9 is the last tab.",
@@ -242,6 +251,20 @@ extension CommandCatalog {
               keywords: ["reorder", "drag", "order"],
               arguments: [.init("id", summary: "The tab id."), .init("index", .integer, summary: "The new position, from 0.")],
               symbol: "arrow.up.arrow.down", showsInCommandBar: false),
+        .init(.tabsMute, title: "Mute or Unmute Tab", summary: "Silences a tab, or lets it play sound again. Click the speaker in its row for the same.",
+              keywords: ["mute", "unmute", "silence", "sound", "audio", "speaker", "quiet"],
+              arguments: [.init("id", required: false, summary: "The tab id. Default: the current tab."),
+                          .init("muted", .boolean, required: false, summary: "true mutes, false unmutes. Default: the opposite of now.")],
+              symbol: "speaker.slash", availableToAgents: false),
+        .init(.tabsDuplicate, title: "Duplicate Tab", summary: "Opens the same page in a new tab right below it: the tab id, or the current tab.",
+              keywords: ["copy", "clone", "again"], arguments: [.init("id", required: false, summary: "The tab id. Default: the current tab.")],
+              symbol: "plus.square.on.square"),
+        .init(.tabsCloseOthers, title: "Close Other Tabs", summary: "Closes every tab in the sidebar's list but this one. Favorites stay; ⌘Z brings the tabs back.",
+              keywords: ["close all", "only this tab", "clean up"], arguments: [.init("id", required: false, summary: "The tab to keep. Default: the current tab.")],
+              symbol: "xmark.square", availableToAgents: false, isDestructive: true),
+        .init(.tabsCloseBelow, title: "Close Tabs Below", summary: "Closes the tabs below this one in the sidebar's list. ⌘Z brings them back.",
+              keywords: ["close all below", "clean up"], arguments: [.init("id", required: false, summary: "The tab id. Default: the current tab.")],
+              symbol: "arrow.down.to.line", availableToAgents: false, isDestructive: true),
         // Tab keys
         .init(.tabsRecentNext, title: "Previous Tab Used",
               summary: "Switches to the tab used before this one. Hold ⌃ and press Tab again to go further back; let go to switch.",
@@ -270,6 +293,27 @@ extension CommandCatalog {
               keywords: ["console", "javascript", "developer", "devtools", "errors", "log"], symbol: "terminal", availableToAgents: false),
         .init(.devEmptyCaches, title: "Empty Caches", summary: "Removes cached pages, images and scripts of the active profile. Cookies and sign-ins stay.",
               keywords: ["cache", "developer", "reload", "clear", "stale"], symbol: "trash", availableToAgents: false),
+        .init(.devDisableCaches, title: "Disable Caches",
+              summary: "Turns caches off or on until you quit: every page loads fresh, as when the Web Inspector ignores the cache. Without on, it switches.",
+              keywords: ["cache", "developer", "fresh", "stale", "no cache", "inspector"],
+              arguments: [.init("on", .boolean, required: false, summary: "true turns caches off, false back on. Default: the other way.")],
+              symbol: "arrow.triangle.2.circlepath", availableToAgents: false),
+        .init(.devResponsive, title: "Responsive Design Mode",
+              summary: "Shows the current page at an iPhone or iPad size, centered; iPhones also get mobile pages. Without arguments, it switches iPhone size on or off.",
+              keywords: ["responsive", "mobile", "iphone", "ipad", "device", "viewport", "screen size", "developer"],
+              arguments: [.init("device", required: false, summary: "iphone, iphone-se, iphone-max, ipad, ipad-landscape, or off."),
+                          .init("width", .integer, required: false, summary: "A size of your own, in points, with height."),
+                          .init("height", .integer, required: false, summary: "A size of your own, in points, with width.")],
+              symbol: "iphone", availableToAgents: false),
+        .init(.pageNetwork, title: "Page Network Requests",
+              summary: "What a tab loaded: each request's address, type, timing, size, cache and status, oldest first, as JSON. Default: the agent's current tab.",
+              arguments: [.init("id", required: false, summary: "The tab id."),
+                          .init("type", required: false, summary: "Only this kind: navigation, script, img, css, fetch, xmlhttprequest, link..."),
+                          .init("contains", required: false, summary: "Only addresses with this text."),
+                          .init("since", .integer, required: false, summary: "Only requests that started after this time, in ms since 1970: the last start you read."),
+                          .init("failed", .boolean, required: false, summary: "Only HTTP errors. Default false."),
+                          .init("limit", .integer, required: false, summary: "At most this many, the newest. Default 50, at most 500.")],
+              symbol: "network", showsInCommandBar: false),
         // Back and forward history
         .init(.pageHistory, title: "Back and Forward History",
               summary: "The current tab's earlier and later pages, nearest first, as JSON. Each has the offset page.goToHistory takes.",
@@ -290,8 +334,8 @@ extension CommandCatalog {
               keywords: ["music", "sound", "audio", "video", "now playing", "speaker", "noise"],
               symbol: "speaker.wave.2", availableToAgents: false),
         // Favorites
-        .init(.favoritesToggle, title: "Add or Remove Favorite", summary: "Adds the current site to favorites, or removes it.",
-              keywords: ["bookmark", "pin", "star"], symbol: "star"),
+        .init(.favoritesToggle, title: "Add or Remove Favorite", summary: "Adds a tab's site to favorites, or removes it: the tab id, or the current tab.",
+              keywords: ["bookmark", "pin", "star"], arguments: [.init("id", required: false, summary: "The tab id. Default: the current tab.")], symbol: "star"),
         .init(.favoritesList, title: "List Favorites", summary: "Lists the favorites of the active profile.", symbol: "star", showsInCommandBar: false),
         .init(.favoritesOpen, title: "Open Favorite", summary: "Opens a favorite by id, or switches to its tab.",
               keywords: ["bookmark"], arguments: [.init("id", summary: "The favorite id.")], symbol: "star.fill"),
@@ -696,6 +740,10 @@ extension CommandCatalog {
               keywords: ["certificate", "ssl", "tls", "lock", "padlock", "issuer"], symbol: "checkmark.seal", availableToAgents: false),
         .init(.siteClearData, title: "Clear Site Data", summary: "Deletes the current site's cookies and stored data in this profile, then reloads it. Signs you out of the site.",
               keywords: ["cookies", "delete", "storage", "sign out", "reset", "forget"], symbol: "trash", availableToAgents: false, isDestructive: true),
+        .init(.siteZoom, title: "Zoom for This Site", summary: "Sets how big the current site's pages show, in percent, in every tab and next time. 100 forgets it. Zoom In and Zoom Out remember it too.",
+              keywords: ["zoom", "size", "bigger", "smaller", "scale", "percent", "text size"],
+              arguments: [.init("level", .integer, summary: "50 to 300, in percent. 100 is normal size.")],
+              symbol: "plus.magnifyingglass", availableToAgents: false),
         // Cookie banners
         .init(.cookieBannersToggleForSite, title: "Reject or Allow Cookie Banners on This Site",
               summary: "Turns cookie banner rejection off or on for a site. Default: the current site, the opposite of now.",

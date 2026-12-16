@@ -1,1 +1,0 @@
-- Fixed: The first pages after launch now always load with the ad blocker's rules and Koru's page scripts in place.

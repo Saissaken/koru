@@ -27,6 +27,16 @@ public struct Favorite: Identifiable, Hashable, Codable, Sendable {
     }
 }
 
+/// The sites of a profile's favorites. `contains` answers like `ProfileLibrary.isFavorite`.
+public struct FavoriteSites: Sendable, Equatable {
+    let keys: Set<String>
+
+    public func contains(_ url: URL?) -> Bool {
+        guard let key = url.flatMap(Favorite.siteKey) else { return false }
+        return keys.contains(key)
+    }
+}
+
 /// A saved page with its folder, brought over from another browser.
 public struct Bookmark: Identifiable, Hashable, Codable, Sendable {
     public var url: URL
@@ -83,6 +93,10 @@ public struct ProfileLibrary: Codable, Sendable, Equatable {
     }
 
     public func isFavorite(_ url: URL?) -> Bool { favorites.contains { $0.matches(url) } }
+
+    /// The favorites' sites, for checking many tabs at once (every sidebar row): one hash lookup
+    /// per tab instead of a scan of the tabs and the favorites.
+    public var favoriteSites: FavoriteSites { FavoriteSites(keys: Set(favorites.compactMap { Favorite.siteKey($0.url) })) }
 
     /// Adds a site unless it's already there or the grid is full. Returns whether it was added.
     /// With `tab`, the favorite owns that tab: it leaves the tab list and lives in the tile.
