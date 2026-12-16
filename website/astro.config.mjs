@@ -10,7 +10,7 @@ export default defineConfig({
   integrations: [
     starlight({
       title: 'Koru',
-      description: 'A fast, minimal browser for Mac, built on WebKit. Unfold the web.',
+      description: 'A quiet browser for Mac. Free, open source and built on WebKit.',
       logo: { src: './src/assets/icon.svg', replacesTitle: false },
       favicon: '/favicon.svg',
       social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/Saissaken/koru' }],

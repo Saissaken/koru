@@ -8,10 +8,9 @@ const brew = BREW.join('\n');
 ---
 
 <section id="download" class="section download">
-  <div class="download-card glass reveal">
+  <div class="download-card glass">
     <img class="download-icon" src={`${base}/favicon.svg`} alt="" width="96" height="96" />
-    <p class="eyebrow">Download</p>
-    <h2>Get Koru <span data-release-label>{latest.build}</span>.</h2>
+    <h2>Download <span data-release-label>Koru {latest.build}</span></h2>
     <p class="sub">Free for macOS 15.4 Sequoia or later. Koru updates itself.</p>
 
     <div class="download-grid">
@@ -32,7 +31,7 @@ const brew = BREW.join('\n');
 
     <p class="channels">
       <strong>Two channels.</strong> Nightly gets every build as soon as it's made. Stable gets the builds we've tested.
-      Pick one in Settings › Updates. <a href={`https://github.com/${REPO}/releases`} data-release-page>All releases on GitHub →</a>
+      Pick one in Settings › Updates. <a href={`https://github.com/${REPO}/releases`} data-release-page>All releases on GitHub</a>
     </p>
   </div>
 </section>
