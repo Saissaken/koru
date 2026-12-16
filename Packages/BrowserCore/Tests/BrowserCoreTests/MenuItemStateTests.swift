@@ -3,8 +3,12 @@ import Testing
 @testable import BrowserCore
 
 @Suite struct MenuItemStateTests {
-    func state(_ id: CommandID, _ arguments: [String: CommandValue] = [:], _ context: MenuContext) -> MenuItemState {
+    func state(_ id: CommandID, _ arguments: [String: CommandValue], _ context: MenuContext) -> MenuItemState {
         MenuItemState.state(for: CommandInvocation(id, arguments), in: context)
+    }
+
+    func state(_ id: CommandID, _ context: MenuContext) -> MenuItemState {
+        state(id, [:], context)
     }
 
     // MARK: Back and forward
