@@ -38,9 +38,11 @@ CommandDescriptor(
 
 ## Command bar (⌘T)
 
-Typing shows, in order: strong matches (a tab whose site or title starts with the text, or a
-command whose title does), then the address or web search, then other matches. Commands only
-appear once you type; one letter only matches the start of a title.
+Typing shows, in order: strong matches (a tab whose site or title starts with the text, a
+command whose title does, or a visited page whose site or title does), then the address or web
+search, then other matches: tabs, commands, then history (pages not open in a tab, ranked by
+match, visits and recency). Commands only appear once you type; one letter only matches the
+start of a title.
 
 A command with one required argument appears once per choice, for example
 **Work — Switch to Profile** or **Turn Off Dark Pages**. The choices come from
@@ -157,6 +159,8 @@ background too.
 | `favorites.toggle` | | Adds or removes the current site |
 | `favorites.list` | | Favorites as JSON (agents) |
 | `favorites.open` | `id` | Opens a favorite |
+| `history.search` | `query?`, `limit?` | Visited pages as JSON, best matches first (agents) |
+| `history.clear` | | Forgets every visited page of the profile (you only) |
 | `sidebar.toggle` | | Shows or hides the sidebar |
 | `sidebar.switchSide` | | Moves the sidebar left or right |
 | `split.open` | `id?` | Shows the current tab beside another (the last used by default) |
@@ -175,6 +179,7 @@ background too.
 | `features.toggle` | `feature`, `enabled?` | Turns a feature on or off |
 | `updates.check` | | Checks for updates |
 | `updates.channel` | `channel` | `stable` or `nightly` |
+| `updates.restart` | | Restarts now to finish a downloaded update (you only) |
 | `page.read` | `id?` | Title, address and visible text of a tab (agents) |
 | `page.find` | `text?`, `selector?`, `limit?`, `id?` | Elements to act on, each with a `ref` (agents) |
 | `page.click` | `ref?`, `selector?`, `text?`, `id?` | Clicks an element in a tab, even in the background (agents) |

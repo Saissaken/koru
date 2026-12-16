@@ -22,6 +22,9 @@ extension CommandID {
     public static let favoritesToggle: CommandID = "favorites.toggle"
     public static let favoritesList: CommandID = "favorites.list"
     public static let favoritesOpen: CommandID = "favorites.open"
+    // History
+    public static let historySearch: CommandID = "history.search"
+    public static let historyClear: CommandID = "history.clear"
     // Window
     public static let sidebarToggle: CommandID = "sidebar.toggle"
     public static let sidebarSwitchSide: CommandID = "sidebar.switchSide"
@@ -45,6 +48,7 @@ extension CommandID {
     // Updates
     public static let updatesCheck: CommandID = "updates.check"
     public static let updatesChannel: CommandID = "updates.channel"
+    public static let updatesRestart: CommandID = "updates.restart"
     // Page content, for agents
     public static let pageRead: CommandID = "page.read"
     public static let pageFind: CommandID = "page.find"
@@ -104,6 +108,14 @@ extension CommandCatalog {
         .init(.favoritesList, title: "List Favorites", summary: "Lists the favorites of the active profile.", symbol: "star", showsInCommandBar: false),
         .init(.favoritesOpen, title: "Open Favorite", summary: "Opens a favorite by id, or switches to its tab.",
               keywords: ["bookmark"], arguments: [.init("id", summary: "The favorite id.")], symbol: "star.fill"),
+        // History
+        .init(.historySearch, title: "Search History", summary: "Pages visited in the active profile, best matches first, as JSON. Empty text gives the most recent.",
+              keywords: ["visited", "recent"],
+              arguments: [.init("query", required: false, summary: "Text to look for in titles and addresses."),
+                          .init("limit", .integer, required: false, summary: "How many pages, up to 100. Default: 20.")],
+              symbol: "clock", showsInCommandBar: false),
+        .init(.historyClear, title: "Clear History", summary: "Forgets every page visited in the active profile.",
+              keywords: ["delete", "erase", "forget", "privacy"], symbol: "clock.badge.xmark", availableToAgents: false),
         // Window
         .init(.sidebarToggle, title: "Toggle Sidebar", summary: "Shows or hides the sidebar.", keywords: ["hide", "show", "focus"],
               symbol: "sidebar.left", availableToAgents: false),
@@ -152,6 +164,8 @@ extension CommandCatalog {
         .init(.updatesChannel, title: "Update Channel", summary: "Chooses stable releases or nightly builds.", keywords: ["nightly", "stable", "beta"],
               arguments: [.init("channel", summary: "stable or nightly.")], symbol: "arrow.triangle.branch", availableToAgents: false),
         // Page content
+        .init(.updatesRestart, title: "Restart to Update", summary: "Restarts Koru now to finish a downloaded update. Otherwise it's installed when you quit.",
+              keywords: ["update", "relaunch", "install"], symbol: "arrow.clockwise.circle", availableToAgents: false),
         .init(.pageRead, title: "Read Page", summary: "Returns a tab's title, address and visible text. Default: the agent's current tab.",
               arguments: [.init("id", required: false, summary: "The tab id.")], symbol: "doc.text", showsInCommandBar: false),
         .init(.pageFind, title: "Find on Page", summary: "Lists elements an agent can act on, with a ref for page_click, page_type and page_scroll. Without text or selector: the clickable and editable elements on screen.",
