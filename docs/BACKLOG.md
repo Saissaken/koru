@@ -255,6 +255,8 @@ together.
 - Website and docs at saissaken.github.io/koru (`website/`, Astro and Starlight): landing page,
   download and Homebrew, docs generated from FEATURES.md, COMMANDS.md and the command registry,
   release notes, benchmarks, FAQ and the Journal (RSS, social images, JSON-LD, llms.txt).
+- Found and recommended: an SEO check on every page in CI, structured data and social images on
+  every page, IndexNow after each deploy, and a weekly AI visibility benchmark ([GROWTH.md](GROWTH.md)).
 - Agents read pages cheaply and safely: `page.snapshot` outline with refs, `page.read` in slices
   (`maxChars`, `offset`), hidden text left out, page content marked untrusted, MCP tool hints.
 
