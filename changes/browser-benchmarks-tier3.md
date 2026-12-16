@@ -1,0 +1,1 @@
+- Improved: Once a month the benchmarks also cover 18 more browsers, AI browsers such as Comet and privacy forks such as LibreWolf among them.

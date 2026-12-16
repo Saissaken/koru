@@ -107,7 +107,7 @@ def webkit(name, app, cask, tier=1, **extra):
             "cask": cask, "tier": tier, **extra}
 
 
-# Tier 1: the browsers reviews compare. Tier 3 (AI browsers) comes later (see docs/BENCHMARKS.md).
+# Tier 1: the browsers reviews compare. See docs/BENCHMARKS.md.
 BROWSERS = {
     "koru": webkit("Koru", "Koru", None),
     "safari": {"name": "Safari", "app": "/Applications/Safari.app", "engine": "WebKit", "webkit": True,
@@ -135,6 +135,27 @@ BROWSERS = {
     "yab": webkit("YAB", "YAB", "yetanotherbrowser/tap/yab", tier=2),
     "phi": chromium("Phi", "Phi", "phibrowser/tap/phi", tier=2),
     "meridian": chromium("Meridian", "Meridian", "undermove/tap/meridian", tier=2),
+    # Tier 3: AI browsers, privacy forks and the rest. Monthly, they add two hours.
+    # Not here: Tor Browser (it never loads 127.0.0.1) and Brave Origin (paid on Mac).
+    "comet": chromium("Comet", "Comet", "comet", tier=3),
+    "browseros": chromium("BrowserOS", "BrowserOS", "browseros", tier=3),
+    "aside": chromium("Aside", "Aside", "aside", tier=3),
+    "strawberry": chromium("Strawberry", "Strawberry", "strawberry", tier=3),
+    "opera-gx": chromium("Opera GX", "Opera GX", "opera-gx", tier=3),
+    "opera-air": chromium("Opera Air", "Opera Air", "opera-air", tier=3),
+    "waterfox": gecko("Waterfox", "Waterfox", "waterfox", tier=3),
+    "librewolf": gecko("LibreWolf", "LibreWolf", "librewolf", tier=3),
+    "mullvad": gecko("Mullvad Browser", "Mullvad Browser", "mullvad-browser", tier=3),
+    "pale-moon": gecko("Pale Moon", "Pale Moon", "pale-moon", tier=3),
+    "glide": gecko("Glide", "Glide", "glide-browser", tier=3),
+    "ladybird": {"name": "Ladybird", "app": "/Applications/Ladybird.app", "engine": "LibWeb", "cask": "ladybird",
+                 "tier": 3},
+    "ungoogled-chromium": chromium("Ungoogled Chromium", "Chromium", "ungoogled-chromium", tier=3),
+    "wavebox": chromium("Wavebox", "Wavebox", "wavebox", tier=3),
+    "polypane": chromium("Polypane", "Polypane", "polypane", tier=3),
+    "yandex": chromium("Yandex", "Yandex", "yandex", tier=3),
+    "whale": chromium("Whale", "Whale", "naver-whale", tier=3),
+    "ulaa": chromium("Ulaa", "Ulaa", "ulaa", tier=3),
 }
 
 TABS = 40
