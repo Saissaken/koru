@@ -12,10 +12,11 @@
   that one host until Koru quits, in that profile only; a different certificate is refused again.
   The lock then shows an open padlock in red, "Opened despite an invalid certificate". Never
   offered when the handshake itself failed or the site wants a client certificate, and never for
-  sites that must use HTTPS: the whole top-level domains on the HSTS preload list (.app, .dev,
-  .bank...), the best-known sites on it (google.com, github.com, paypal.com and others, with their
-  subdomains) and any site that sent `Strict-Transport-Security` during this session. Agents can't
-  use it.
+  sites that must use HTTPS: every site on the HSTS preload list (Chromium's copy, refreshed
+  weekly into `App/hsts-preload.txt` by `hsts-preload.yml`), plus, built into the code, the
+  preloaded top-level domains (.app, .dev, .bank...) and best-known sites (google.com, github.com,
+  paypal.com and others, with their subdomains), and any site that sent
+  `Strict-Transport-Security` during this session. Agents can't use it.
 - The buttons talk to Koru only from Koru's own script world, added after its own error page
   loaded, so a website can't press them or fake them; only a real click counts, and Koru runs only
   what that error page offered.

@@ -30,6 +30,29 @@ import Testing
         }
     }
 
+    @Test func theFullPreloadListCounts() {
+        let list = HSTSPreloadList(text: """
+        # Generated from Chromium's list.
+        hsts-everywhere.example
+        =only-this.example
+
+        """)
+        #expect(list.count == 2)
+        #expect(list.contains("hsts-everywhere.example"))
+        #expect(list.contains("deep.sub.HSTS-everywhere.example."))
+        #expect(list.contains("only-this.example"))
+        #expect(!list.contains("sub.only-this.example"))
+        #expect(!list.contains("example"))
+
+        var exceptions = CertificateExceptions()
+        #expect(exceptions.offersVisitAnyway(host: "a.hsts-everywhere.example", problem: .expired))
+        exceptions.preload = list
+        #expect(!exceptions.offersVisitAnyway(host: "a.hsts-everywhere.example", problem: .expired))
+        #expect(!exceptions.accept(host: "only-this.example", certificate: certificate))
+        #expect(exceptions.offersVisitAnyway(host: "sub.only-this.example", problem: .expired))
+        #expect(!exceptions.offersVisitAnyway(host: "github.com", problem: .expired), "the built-in part still counts")
+    }
+
     @Test func acceptsOnlyThatCertificateForThatHost() {
         var exceptions = CertificateExceptions()
         #expect(exceptions.isEmpty)

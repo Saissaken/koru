@@ -19,6 +19,15 @@ final class CertificateExceptionStore {
     }
 
     var exceptions = CertificateExceptions()
+
+    /// Reads the full HSTS preload list the app carries (`App/hsts-preload.txt`), the first time a
+    /// certificate error needs it: about 150,000 names, so not on every connection.
+    func loadPreloadList() {
+        guard exceptions.preload == nil else { return }
+        let text = Bundle.main.url(forResource: "hsts-preload", withExtension: "txt")
+            .flatMap { try? String(contentsOf: $0, encoding: .utf8) } ?? ""
+        exceptions.preload = HSTSPreloadList(text: text)
+    }
 }
 
 /// Visit Anyway on a certificate error. Accepting a certificate is for that host and that exact
@@ -36,6 +45,7 @@ extension PageController {
     /// Whether the certificate error on screen may offer Visit Anyway.
     var offersVisitAnyway: Bool {
         guard let failure = certificateFailure, Self.fingerprint(of: failure.trust) != nil else { return false }
+        certificateExceptions.loadPreloadList()
         return certificateExceptions.exceptions.offersVisitAnyway(host: failure.url?.host, problem: failure.problem)
     }
 

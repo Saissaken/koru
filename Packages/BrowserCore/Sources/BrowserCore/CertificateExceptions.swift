@@ -11,8 +11,12 @@ public struct CertificateExceptions: Sendable, Equatable {
     private var accepted: [String: Set<Data>] = [:]
     /// host → whether its HSTS covers its subdomains too.
     private var strict: [String: Bool] = [:]
+    /// The full HSTS preload list, once loaded. The built-in part (`HSTSPreload`) always counts.
+    public var preload: HSTSPreloadList?
 
-    public init() {}
+    public init(preload: HSTSPreloadList? = nil) {
+        self.preload = preload
+    }
 
     /// Problems that "Visit Anyway" can get past: the certificate itself is wrong. A failed
     /// handshake or a client certificate isn't something accepting the site's certificate fixes.
@@ -65,7 +69,7 @@ public struct CertificateExceptions: Sendable, Equatable {
     /// parent domain with includeSubDomains).
     public func requiresHTTPS(_ host: String) -> Bool {
         guard let host = Self.normalized(host) else { return false }
-        if HSTSPreload.contains(host) { return true }
+        if HSTSPreload.contains(host) || preload?.contains(host) == true { return true }
         if strict[host] != nil { return true }
         var parent = Substring(host)
         while let dot = parent.firstIndex(of: ".") {
@@ -102,11 +106,44 @@ public struct CertificateExceptions: Sendable, Equatable {
     }
 }
 
-/// Sites that browsers only ever open over HTTPS, from the HSTS preload list
-/// (hstspreload.org). The whole list is about 150,000 names and changes daily; Koru carries the
-/// whole top-level domains on it and the best-known sites people sign in to, where a bad
-/// certificate almost always means an attack. Each entry covers its subdomains too, which is
-/// stricter than the list for a few of them, never looser.
+/// The whole HSTS preload list, as `scripts/hsts_preload.py` writes it from Chromium's copy every
+/// week: one host per line, `=host` for a host without its subdomains, `#` for comments.
+public struct HSTSPreloadList: Sendable, Equatable {
+    private var withSubdomains: Set<String> = []
+    private var exact: Set<String> = []
+
+    public init(text: String) {
+        for line in text.split(whereSeparator: \.isNewline) {
+            let entry = line.trimmingCharacters(in: .whitespaces)
+            if entry.isEmpty || entry.hasPrefix("#") { continue }
+            if entry.hasPrefix("=") {
+                if let host = CertificateExceptions.normalized(String(entry.dropFirst())) { exact.insert(host) }
+            } else if let host = CertificateExceptions.normalized(entry) {
+                withSubdomains.insert(host)
+            }
+        }
+    }
+
+    public var count: Int { withSubdomains.count + exact.count }
+
+    /// Whether `host` is on the list itself, or under a domain listed with its subdomains.
+    public func contains(_ host: String) -> Bool {
+        guard let host = CertificateExceptions.normalized(host) else { return false }
+        if exact.contains(host) { return true }
+        var candidate = Substring(host)
+        while true {
+            if withSubdomains.contains(String(candidate)) { return true }
+            guard let dot = candidate.firstIndex(of: ".") else { return false }
+            candidate = candidate[candidate.index(after: dot)...]
+        }
+    }
+}
+
+/// The part of the HSTS preload list (hstspreload.org) built into the code, so it holds even
+/// without the full list (`HSTSPreloadList`): the whole top-level domains on it and the
+/// best-known sites people sign in to, where a bad certificate almost always means an attack.
+/// Each entry covers its subdomains too, which is stricter than the list for a few of them,
+/// never looser.
 public enum HSTSPreload {
     /// Top-level domains preloaded as a whole by their registries (Google's, and fTLD's .bank and .insurance).
     static let topLevelDomains: Set<String> = [

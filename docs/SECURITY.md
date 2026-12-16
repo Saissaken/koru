@@ -157,8 +157,9 @@ only open web addresses (`SiteAddress.isAllowedForAgents`); `file:` and `data:` 
   (`site.visitAnyway`, not for agents) stores the SHA-256 of the refused leaf certificate for that
   host, in memory and per data store; the server-trust challenge accepts only that exact
   certificate on that host (`CertificateExceptions`, tested on Linux). Never offered for a failed
-  handshake, client certificates, the HSTS preload list Koru carries (`HSTSPreload`) or a host
-  that sent `Strict-Transport-Security` this session.
+  handshake, client certificates, the HSTS preload list (`App/hsts-preload.txt`, refreshed
+  weekly from Chromium by `hsts-preload.yml`, plus the built-in `HSTSPreload`) or a host that
+  sent `Strict-Transport-Security` this session.
 - Agents can only open `http`, `https` and `about:blank` (`SiteAddress.isAllowedForAgents`),
   never your files or `data:` pages.
 
