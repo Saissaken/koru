@@ -30,8 +30,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
+          persist-credentials: false
           fetch-depth: 0
       # gitleaks scans every branch by default, so one agent branch's test data failed every PR.
       # A pull request scans its own commits; main and the daily run scan main's whole history.
@@ -48,7 +49,7 @@ jobs:
             RANGE="origin/main..HEAD"
           fi
           echo "Scanning $RANGE"
-          docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.24.2 \
+          docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.24.2@sha256:b5918eb91b8d2473cec722f066abb4352e4ffdc4ec9f4283ec143aba9ec9ebc4 \
             git /repo --config /repo/.gitleaks.toml --redact --verbose --no-banner --log-opts="$RANGE"
 
   privacy:
@@ -56,11 +57,36 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       - name: Entitlements, contacted hosts, plain http, tracking SDKs, ATS
-        run: python3 scripts/privacy-check.py
+        run: python3 -I scripts/privacy-check.py
       - name: Everything in English (no Spanish in code, docs or test data)
         run: python3 -I scripts/english-check.py
+      # The merge bot and the release run these scripts on main: a name defined twice (a merge
+      # that kept both copies) or a name that doesn't exist breaks them only when they run.
+      - name: Repository scripts have no undefined or redefined names (pyflakes)
+        run: |
+          python3 -m pip install --quiet --no-deps --require-hashes -r .github/requirements/pyflakes.txt
+          python3 -m pyflakes $(git ls-files 'scripts/*.py' 'scripts/**/*.py')
+
+  bundled:
+    name: Bundled code rebuilds from its source
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      # autoconsent.js is built from a pinned npm package; the build is reproducible, so the
+      # committed file must be exactly what the script makes (SC-6).
+      - name: Rebuild Autoconsent and compare
+        run: |
+          bash scripts/update-autoconsent.sh
+          git status --porcelain -- Packages/BrowserKit/Sources/CookieBanners security/bundled-code.sha256
+          git diff --exit-code --stat -- Packages/BrowserKit/Sources/CookieBanners security/bundled-code.sha256 || {
+            echo "::error::The bundled Autoconsent differs from what scripts/update-autoconsent.sh builds."; exit 1; }
 
   dependencies:
     name: Dependency review
@@ -71,8 +97,10 @@ jobs:
       contents: read
       pull-requests: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/dependency-review-action@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/dependency-review-action@2031cfc080254a8a887f58cffee85186f0e49e48 # v4.9.0
         # Needs "Dependency graph" on in the repository's Settings › Code security. Until then it
         # reports instead of failing, so it doesn't block every PR.
         continue-on-error: true
@@ -88,11 +116,13 @@ jobs:
       contents: read
       security-events: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: github/codeql-action/init@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
         with:
           languages: actions
-      - uses: github/codeql-action/analyze@v4
+      - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
         with:
           category: actions
 
@@ -106,14 +136,16 @@ jobs:
       contents: read
       security-events: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       # Before CodeQL's init: after it, every process runs under its x86 tracer, and Homebrew
       # refuses to install under Rosetta in the ARM prefix.
       - name: Generate the project
         run: |
           HOMEBREW_NO_AUTO_UPDATE=1 brew install xcodegen
           xcodegen generate
-      - uses: github/codeql-action/init@v4
+      - uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
         with:
           languages: swift
           build-mode: manual
@@ -122,6 +154,6 @@ jobs:
           xcodebuild build -project Koru.xcodeproj -scheme Koru -configuration Debug \
             -destination 'platform=macOS' -derivedDataPath build -skipPackagePluginValidation \
             CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO | tail -5
-      - uses: github/codeql-action/analyze@v4
+      - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
         with:
           category: swift

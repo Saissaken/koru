@@ -1,0 +1,1 @@
+- Improved: Site icons are decoded in a separate sandboxed process with no network or file access, so a malicious icon can't reach your data.

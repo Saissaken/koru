@@ -1,0 +1,8 @@
+{
+  "name": "koru-walkthrough-promo",
+  "private": true,
+  "description": "Renders the promo cut's motion graphics (README.md). Installed with npm ci so every run gets the locked, hashed version.",
+  "dependencies": {
+    "playwright": "1.63.0"
+  }
+}

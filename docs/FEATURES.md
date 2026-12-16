@@ -75,7 +75,8 @@ changes never edit the same lines. Edit a section here only to change that featu
   plus ⇧⌘C to copy the page address, which shows "Link Copied" over the page, ⇧⌘R for reader
   mode and ⇧⌘2 for a screenshot.
 - Menus show each command's first key, and ⌘T shows it beside each command.
-- Agents and scripts: `shortcuts.list`, `shortcuts.set`, `shortcuts.remove`, `shortcuts.reset`
+- Agents and scripts: `shortcuts.list`, `shortcuts.set`, `shortcuts.remove`, `shortcuts.reset`.
+  A key runs its command as you, so agents can only change keys of commands they may run themselves
   ([COMMANDS.md](COMMANDS.md#keyboard-shortcuts)). Saved in `Shortcuts.json`, only what changed.
 
 ## Look
@@ -241,8 +242,9 @@ changes never edit the same lines. Edit a section here only to change that featu
   with an explanation otherwise. If the folder goes away, files go to Downloads.
 - "Ask where to save each file" (`settings.askWhereToSave`) opens a save panel for every download,
   starting in the download folder. Agents' downloads never ask.
-- Only the page itself can download: a hidden frame can't drop files on you. macOS quarantines
-  downloaded files, so Gatekeeper checks apps before they first open.
+- Only the page itself can download: a hidden frame can't drop files on you. Koru marks every
+  finished download as coming from the internet (the quarantine flag, with the site it came
+  from), so Gatekeeper checks apps, scripts and installers before they first open.
 - Like Safari: Finder shows where a finished file came from (Get Info › Where from; the web
   address without any user name or password; never for private browsing), the Dock's Downloads stack bounces, and the Koru
   icon in the Dock shows a progress bar while files download.
@@ -277,7 +279,6 @@ changes never edit the same lines. Edit a section here only to change that featu
   drag, and the trackpad taps lightly at each new place and when you drop.
 - The same from agents and the command line: `tabs.move`, `favorites.move`, `profiles.move`.
 - ⌃1…⌃9 follow the profiles' order.
-- Site icons are cached on disk.
 
 ## Profiles
 
@@ -665,6 +666,10 @@ changes never edit the same lines. Edit a section here only to change that featu
 - macOS delivers crash and hang diagnostics through MetricKit, usually the day after. Koru keeps
   the last 20 in its own container, with versions, the kind of failure and the call stack only:
   no addresses, titles, page content, file paths or profile names.
+- Freezes show up right away: while Koru is the active app, a background queue checks about once a
+  second that the main thread answers. One that takes half a second or more is kept as a report
+  like "Freeze 1.2 s after tabs.open" (at most 10 a launch, no call stack; macOS's own report with
+  the stack follows a day later), logged, and marked as a "Freeze" signpost for Instruments.
 - ⌘T **Show Crash Reports** (`diagnostics.list`) lists them. **Report a Crash**
   (`diagnostics.share`) opens a new GitHub issue filled in with one report, for you to read and
   submit; nothing is sent by itself. **Delete Crash Reports** (`diagnostics.clear`).
