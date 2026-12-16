@@ -139,14 +139,7 @@ changes never edit the same lines. Edit a section here only to change that featu
   macOS reports low memory, tabs unused for a minute sleep right away; when it's critical, every
   tab not on screen does (still sparing ones playing media). Turning hibernation off turns all of
   this off.
-- ⌘W closes, ⌘⇧T reopens, ⌃Tab and ⌘1–⌘9 switch.
-- ⌘1–⌘8 go to that tab in the sidebar, ⌘9 to the last one. ⌥⌘↓ and ⌥⌘↑ (or ⇧⌘] and ⇧⌘[)
-  go to the next and previous tab in the sidebar.
-- ⌃Tab switches in the order tabs were used, like ⌘Tab for apps: a quick tap goes back to the
-  tab before; holding ⌃, each Tab goes further back and a glass list in the middle of the page
-  shows the recent tabs with the pick highlighted; letting go of ⌃ switches, Escape stays.
-  ⌃⇧Tab walks the list the other way. The order is per profile, kept across restarts, and
-  closed tabs drop out (`tabs.recentNext`, `tabs.recentPrevious`).
+- ⌘W closes, ⌘⇧T reopens, ⌃Tab and ⌘1–⌘9 switch ([Tab keys](features/tab-keys.md)).
 - Each tab keeps its back and forward history across restarts, naps and ⌘⇧T, in one file a tab
   in the profile's `TabHistory/` folder (WebKit's own saved state, at most 512 KB a tab). Only
   tabs whose page changed are written, off the main thread, and a tab's file is read when its
