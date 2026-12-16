@@ -73,9 +73,12 @@ enum SmokeTest {
         model.openFavorite(model.favorites[0])
         try expect(model.tabs.selectedID == example.id && model.tabs.tabs.count == 2, "a favorite goes to its open tab instead of opening another")
 
+        // The window builds the visible tab's page on its next update; make sure it exists before measuring.
+        _ = model.selectedPage
         let awake = model.awakePageCount
         await model.hibernateIdleTabs(now: Date().addingTimeInterval(24 * 3600))
-        try expect(model.awakePageCount < awake && model.awakePageCount >= 1, "idle tabs go to sleep, the visible one stays awake")
+        let after = model.awakePageCount
+        try expect(after < awake && after >= 1, "idle tabs go to sleep, the visible one stays awake (\(awake) → \(after))")
         model.selectAdjacent(1)
         try await waitUntil("a sleeping tab wakes up when opened") { model.state(of: model.tabs.selectedID!)?.isLoading == false && model.state(of: model.tabs.selectedID!)?.url != nil }
 
