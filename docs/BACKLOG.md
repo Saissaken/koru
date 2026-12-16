@@ -106,7 +106,7 @@ together.
 | 29 | Security page in the docs: WebKit's per-site processes and sandbox, Koru's entitlements, what's next | Production readiness | In review (PR 28) |
 | 30 | Answer in the docs which browser Koru says it is, and why | Web compatibility | Done |
 | 31 | Confetti the first time Koru opens after an update; What's New redesigned (lines by kind, full width, build and date) and a Release Notes view with every build | Updates | In review |
-| 32 | Natural-language commands in ⌘T with Apple's on-device model ("close all YouTube tabs"), with a preview before anything that can't be undone (approved) | Command bar | In progress |
+| 32 | Natural-language commands in ⌘T with Apple's on-device model ("close all YouTube tabs"), with a preview before anything that can't be undone (approved) | Command bar | Done |
 
 ## Next
 
