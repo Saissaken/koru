@@ -12,7 +12,7 @@ extension BrowserModel {
         if let raw {
             id = try tabID(raw, in: session)
         } else {
-            id = source.isAgent ? try requireAgentFocus() : try requireSelected()
+            id = try source.agentID.map(requireAgentFocus) ?? requireSelected()
         }
         let page = session.page(for: id)
         // A page that is still loading has little text yet.

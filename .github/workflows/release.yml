@@ -61,9 +61,20 @@ jobs:
 
   build:
     if: ${{ !inputs.promote }}
+    # The update signing key is a secret of this environment, which only main can use.
+    environment: release
     runs-on: macos-26
     timeout-minutes: 30
     steps:
+      # Without the key a build can't reach anyone's Check for Updates: fail before publishing it.
+      - name: Update signing key is available
+        env:
+          SPARKLE_KEY: ${{ secrets.SPARKLE_ED_PRIVATE_KEY }}
+        run: |
+          if [[ -z "$SPARKLE_KEY" ]]; then
+            echo "::error::SPARKLE_ED_PRIVATE_KEY is missing from the release environment: this build would never reach the appcast."
+            exit 1
+          fi
       - uses: actions/checkout@v4
       - name: Release notes for this build
         run: |
@@ -138,15 +149,21 @@ jobs:
           SPARKLE_KEY: ${{ secrets.SPARKLE_ED_PRIVATE_KEY }}
           BUILD: ${{ github.run_number }}
         run: |
-          if [[ -z "$SPARKLE_KEY" ]]; then
-            echo "::warning::SPARKLE_ED_PRIVATE_KEY is not set; skipping the appcast."
-            exit 0
-          fi
           SIGN=$(find build/SourcePackages/artifacts -path '*Sparkle*/bin/sign_update' -type f | head -1)
           SIGNATURE=$(echo "$SPARKLE_KEY" | "$SIGN" --ed-key-file - -p Koru.zip)
           LENGTH=$(stat -f%z Koru.zip)
           URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/v${BUILD}/Koru.zip"
           scripts/publish-appcast.sh add "$BUILD" "$URL" "$LENGTH" "$SIGNATURE"
+      - name: The appcast lists this build
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILD: ${{ github.run_number }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/contents/appcast.xml?ref=appcast" --jq .content | base64 -d > appcast.xml
+          grep -q "<sparkle:version>$BUILD</sparkle:version>" appcast.xml || {
+            echo "::error::appcast.xml on the appcast branch doesn't list build $BUILD: Check for Updates won't offer it."; exit 1; }
+          grep -A12 "<sparkle:version>$BUILD</sparkle:version>" appcast.xml | grep -q 'sparkle:edSignature="[^"]' || {
+            echo "::error::Build $BUILD is in the appcast without a signature."; exit 1; }
       - name: Move the shipped notes under the build number
         env:
           BUILD: ${{ github.run_number }}

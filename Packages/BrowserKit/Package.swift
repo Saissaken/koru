@@ -26,7 +26,9 @@ let package = Package(
         // OnDeviceModel imports Foundation Models (macOS 26): weakly linked so Koru still runs on macOS 15.
         .target(name: "FeatureKit", dependencies: ["BrowserCore"], linkerSettings: [.unsafeFlags(["-Xlinker", "-weak_framework", "-Xlinker", "FoundationModels"])]),
         .target(name: "CommandLineSupport", dependencies: ["BrowserCore"]),
-        .target(name: "BrowserUI", dependencies: ["BrowserCore", "WebEngine", "FeatureKit", .product(name: "Sparkle", package: "Sparkle")]),
+        // Watched pages ask Foundation Models (macOS 26): weakly linked so Koru still runs on macOS 15.
+        .target(name: "BrowserUI", dependencies: ["BrowserCore", "WebEngine", "FeatureKit", .product(name: "Sparkle", package: "Sparkle")],
+                linkerSettings: [.unsafeFlags(["-Xlinker", "-weak_framework", "-Xlinker", "FoundationModels"])]),
 
         // Features: each one only knows FeatureKit.
         .target(name: "DarkPages", dependencies: ["FeatureKit", "BrowserCore"],
