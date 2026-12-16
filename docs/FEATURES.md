@@ -193,6 +193,10 @@ Every feature is also a set of [commands](COMMANDS.md).
   the app's folder and downloaded again when older than 4 days. Compiled rules are reused at launch.
 - ⌘T **Block or Allow Ads on This Site** (`adblock.toggleForSite`) turns blocking off for a site
   and its subdomains, for every profile, and reloads the page. `adblock.status` reports the state.
+- Hiding rules for every site are kept only when they name a class or an id (`##.ad`, `##div#banner`).
+  Others (`##a[href*="ads."]`, `##div > span`) would be tested against every element of every page on
+  each change, which made DOM-heavy pages about 30% slower; they still apply on the sites a list
+  names. Network blocking, which stops most ads, is unchanged.
 - Filters WebKit can't express (scriptlets, extended CSS, regex filters) are skipped. If WebKit
   refuses a rule, the part of the list holding it is dropped and the rest still blocks.
 
