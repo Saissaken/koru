@@ -288,6 +288,22 @@ private struct SettingsPaneView: View {
         case .websites:
             WebsitesSettingsSection(model: model)
             WebsiteDataSection(model: model)
+        case .extensions:
+            let providers = model.features.filter { $0.settingsPane == .extensions }
+            if providers.isEmpty {
+                Section { Text("Extensions aren't part of this build.").foregroundStyle(.secondary) }
+            }
+            ForEach(providers, id: \.id) { feature in
+                if model.isEnabled(feature) {
+                    feature.settingsView()
+                } else {
+                    Section {
+                        Button("Turn On Extensions") { model.setEnabled(feature, true) }
+                    } footer: {
+                        Footer("Extensions are off in Settings › Features.")
+                    }
+                }
+            }
         case .agents:
             AgentSettingsSection(model: model)
             SharedSignInsSection(model: model)
@@ -360,6 +376,7 @@ extension SettingsPane {
         case .websites: String(localized: "Websites")
         case .performance: String(localized: "Performance")
         case .features: String(localized: "Features")
+        case .extensions: String(localized: "Extensions")
         case .agents: String(localized: "Agents")
         case .updates: String(localized: "Updates")
         }
@@ -374,6 +391,7 @@ extension SettingsPane {
         case .websites: String(localized: "Choose which sites may use your camera, microphone, location and notifications, and clear what they stored.")
         case .performance: String(localized: "Let tabs you aren't using sleep to save memory and battery.")
         case .features: String(localized: "Turn optional parts of Koru on or off.")
+        case .extensions: String(localized: "Add Chrome extensions from the Chrome Web Store or from files.")
         case .agents: String(localized: "Let AI apps browse for you in the background, with your sign-ins.")
         case .updates: String(localized: "Choose which builds Koru installs and check for a new one.")
         }
@@ -389,6 +407,7 @@ extension SettingsPane {
         case "teal": .teal
         case "pink": .pink
         case "red": .red
+        case "mint": .mint
         default: .gray
         }
     }

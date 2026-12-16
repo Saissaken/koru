@@ -46,11 +46,12 @@ From [ARCHITECTURE_REVIEW.md](ARCHITECTURE_REVIEW.md) (plans in its section 4) a
 - **UX audit ([audits/UX_AUDIT.md](audits/UX_AUDIT.md)).** 40 findings ranked P0–P2. Next:
   Import and default browser inside the welcome tour once #55 and #36 land (UX-01), error page actions (UX-10), recently closed kept across
   launches (UX-11), Help menu and fuller menus (UX-17), fuzzy ⌘T ranking (UX-18).
-- **Localization pipeline (AR-04).** String Catalog, `defaultLocalization`, `bundle: .module`.
+- **Every language (AR-04, UX-08).** In progress: 11 languages; next RTL and long-text screenshots,
+  core messages, more languages. Plan in [LOCALIZATION.md](LOCALIZATION.md#plan).
 - **Small fixes that touch no busy files:** AR-07, AR-14, AR-15, AR-16, AR-20, AR-23, AR-24,
   AR-26, duplications D1-D5 and D13.
 - **Security:** commit `Package.resolved` to pin Sparkle; fuzz tests for the filter list and MCP
-  parsers ([SECURITY_CHECKS.md](SECURITY_CHECKS.md)).
+  parsers ([SECURITY_CHECKS.md](SECURITY_CHECKS.md)). Next in `IconDecoder`: screenshots' PDF.
 - **Privacy, from [audits/PRIVACY_AUDIT.md](audits/PRIVACY_AUDIT.md):** a smoke check that
   tracking prevention is on (PA-10); say in Settings › Agents that Cloudflare sees remote-agent
   traffic (PA-06). New features it suggests wait for a yes, in the audit's Proposals section.
@@ -60,7 +61,7 @@ From [ARCHITECTURE_REVIEW.md](ARCHITECTURE_REVIEW.md) (plans in its section 4) a
   scrolling smoothness, signposts in the real flows.
 - **Public benchmarks against every browser** (in progress): Speedometer 3.1, JetStream 3,
   MotionMark 1.3, memory with 40 tabs and energy impact, weekly in CI ([BENCHMARKS.md](BENCHMARKS.md)).
-  Tier 1 (13 browsers) runs now. Next: launch time, tier 2 Mac browsers, tier 3 AI browsers,
+  Tiers 1 and 2 (22 browsers) weekly, tier 3 (18 more) monthly, with launch time. Next:
   battery by hand on a real Mac laptop.
 - **Scorecard** ([SCORECARD.md](SCORECARD.md)): 41 measured objectives in 9 areas, run every
   Monday. Started: website on four screens, OpenSSF Scorecard, delivery and community numbers.
@@ -106,9 +107,14 @@ together.
 | 29 | Security page in the docs: WebKit's per-site processes and sandbox, Koru's entitlements, what's next | Production readiness | In review (PR 28) |
 | 30 | Answer in the docs which browser Koru says it is, and why | Web compatibility | Done |
 | 31 | Confetti the first time Koru opens after an update; What's New redesigned (lines by kind, full width, build and date) and a Release Notes view with every build | Updates | In review |
-| 32 | Natural-language commands in ⌘T with Apple's on-device model ("close all YouTube tabs"), with a preview before anything that can't be undone (approved) | Command bar | In progress |
+| 32 | Natural-language commands in ⌘T with Apple's on-device model ("close all YouTube tabs"), with a preview before anything that can't be undone (approved) | Command bar | Done |
 
 ## Next
+
+- **Security audit, what is still open** ([audits/SECURITY_AUDIT.md](audits/SECURITY_AUDIT.md)):
+  agents limited to their own tabs, page text marked as untrusted for agents, the Sparkle key
+  in a protected environment, a versioned cask with a checksum, HTTPS-first without silent
+  fallback, private favicons in memory, extension permissions asked at run time.
 
 - **Search by meaning in ⌘T** (approved 2026-12-16, in progress). ⌘T finds pages by what they're
   about, not only their words, from fingerprints made on the Mac by Apple's language models
@@ -129,8 +135,6 @@ together.
   `dev.responsive`), disable caches while the inspector is open, network log for agents.
 - **Crash reports in Settings › Privacy.** The list and Share button for what ⌘T already does
   (`diagnostics.*`, [SECURITY.md](../SECURITY.md#crash-reports)).
-- **Check the built app's entitlements in CI** against `security/entitlements.txt`
-  ([SECURITY.md](../SECURITY.md#sandbox-and-hardened-runtime)).
 - **Site permissions, the rest:** screen sharing, pop-ups and autoplay per site, in the same
   `permissions.set` command and Settings › Websites.
 - **Web compatibility fixes, from [audits/COMPAT_AUDIT.md](audits/COMPAT_AUDIT.md):** a
@@ -172,9 +176,7 @@ together.
     MCP (`agents.askAboutPage`). No API key, no AI inside Koru.
 11. **Picture in Picture on demand.** A shortcut and ⌘T command pop the playing video out
     (`media.pictureInPicture`). Never automatic.
-12. **Tab keys.** ⌘1–⌘8 go to that tab, ⌘9 to the last one; ⌃Tab and ⌃⇧Tab, or ⌥⌘↓ and ⌥⌘↑,
-    go to the next and previous tab. All of them configurable. No separate all-tabs view: ⌘T
-    already finds open tabs.
+12. **Tab keys.** Done: ⌘1–⌘9, ⌥⌘↓ / ⌥⌘↑ and ⌃Tab by recent use (see Done).
 16. **Live folders.** A sidebar folder that fills itself from GitHub (your pull requests, review
     requests, issues) or an RSS/Atom feed; new items get a dot. Checks every 30 minutes
     (`folders.createLive`, `folders.refresh`).
@@ -214,7 +216,12 @@ together.
 
 - Tab drag feedback with trackpad haptics (see [DESIGN.md](DESIGN.md)).
 
-- Chrome extensions (`WKWebExtensionController`).
+- Extensions, next: updates from the Chrome Web Store on their own, a developer-mode switch
+  before installing unsigned folders and zips, remembering allowed optional permissions across
+  launches, an "Add to Koru" button on
+  Web Store pages, per-site access (on click, on some sites), native messaging for password
+  managers (1Password, Bitwarden), keyboard shortcuts from `commands` in the manifest, and the
+  extension's menu items in a page's right-click menu.
 - Apple Passwords and passkeys. Needs an Apple Developer account and Apple's browser
   entitlement; blocked until then. Address and card autofill wait for this too: no password or card store
   of Koru's own.

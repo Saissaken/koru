@@ -7,6 +7,75 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 110
+_2026-12-16_
+
+## 109
+_2026-12-16_
+
+- New: Every download comes with a Sigstore signature, so you can check it was built by Koru's release workflow (see SECURITY.md).
+
+## 107
+_2026-12-16_
+
+## 106
+_2026-12-16_
+
+- Fixed: Homebrew now checks the download of Koru against the checksum of the stable build it installs.
+
+## 102
+_2026-12-16_
+
+## 101
+_2026-12-16_
+
+- Fixed: Agents can no longer give a keyboard shortcut to a command only you may run.
+- Fixed: Agents working in their own profile search that profile's history, not yours.
+- Fixed: The address bar keeps showing the page on screen until a new one actually arrives.
+- Improved: Koru asks before a page opens another app, like Zoom or VS Code.
+- Fixed: A page can no longer make a link to another site count as one you opened yourself.
+- Improved: Downloads are marked as coming from the internet, so macOS checks them before they open.
+- Improved: Koru ignores web pages that try to start an agent connection, and asks about one app at a time.
+
+## 100
+_2026-12-16_
+
+## 99
+_2026-12-16_
+
+- Improved: Once a month the benchmarks also cover 18 more browsers, AI browsers such as Comet and privacy forks such as LibreWolf among them.
+
+## 97
+_2026-12-16_
+
+- Improved: The weekly benchmarks add nine small Mac browsers, among them Nook, Zigzag, Crest and Ardia.
+- New: Chrome extensions. Install them from the Chrome Web Store, a folder, a .zip or a .crx, and use them from ⌘T. Settings › Extensions lists them.
+- Improved: Popular extensions (uBlock Origin Lite, 1Password, Bitwarden, Dark Reader, Grammarly and more) are checked on every build. docs/EXTENSIONS.md lists them.
+
+## 96
+_2026-12-16_
+
+- Improved: The weekly benchmarks add nine small Mac browsers, among them Nook, Zigzag, Crest and Ardia.
+- New: Chrome extensions. Install them from the Chrome Web Store, a folder, a .zip or a .crx, and use them from ⌘T. Settings › Extensions lists them.
+- Improved: Popular extensions (uBlock Origin Lite, 1Password, Bitwarden, Dark Reader, Grammarly and more) are checked on every build. docs/EXTENSIONS.md lists them.
+
+## 95
+_2026-12-16_
+
+- Improved: The weekly benchmarks also time how fast each browser starts.
+- New: Koru speaks your Mac's language: Spanish, Portuguese, French, German, Italian, Japanese, Chinese, Korean, Russian and Dutch, besides English.
+
+## 93
+_2026-12-16_
+
+- New: Koru speaks your Mac's language: Spanish, Portuguese, French, German, Italian, Japanese, Chinese, Korean, Russian and Dutch, besides English.
+
+## 91
+_2026-12-16_
+
+- New: Tell ⌘T what to do in your own words, like "close all YouTube tabs". Apple Intelligence works it out on your Mac and shows you first when something can't be undone.
+- New: ⌘T finds pages by what they're about, not just their words, with Apple's on-device models. Turn it off in Settings › General.
+
 ## 89
 _2026-12-16_
 

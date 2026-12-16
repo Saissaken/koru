@@ -85,3 +85,18 @@ import Testing
         #expect(broken.summary.contains("expired"))
     }
 }
+
+@Suite struct NavigationReissueTests {
+    let bank = URL(string: "https://bank.com/account/delete?confirm=1")!
+
+    @Test func aPageCantTurnItsCrossSiteNavigationIntoTheUsersOwn() {
+        #expect(!NavigationReissue.allowed(to: bank, from: URL(string: "https://evil.com/")!, startedByKoru: false))
+        #expect(!NavigationReissue.allowed(to: bank, from: URL(string: "http://bank.com/")!, startedByKoru: false), "another scheme is another site")
+    }
+
+    @Test func korusOwnLoadsAndSameSiteNavigationsMayBeLoadedAgain() {
+        #expect(NavigationReissue.allowed(to: bank, from: URL(string: "https://evil.com/")!, startedByKoru: true))
+        #expect(NavigationReissue.allowed(to: bank, from: URL(string: "https://www.bank.com/")!, startedByKoru: false))
+        #expect(!NavigationReissue.allowed(to: bank, from: nil, startedByKoru: false), "a pop-up a page opened acts for that page")
+    }
+}

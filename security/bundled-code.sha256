@@ -1,0 +1,4 @@
+# SHA-256 of bundled third-party code, written by scripts/update-autoconsent.sh.
+# scripts/privacy-check.py fails when a file no longer matches. Never edit by hand.
+c8c4450371cba7308b35416c950fe4ef2ba6cbb5e5d799badff98be172316c65  Packages/BrowserKit/Sources/CookieBanners/Resources/autoconsent.js
+e8f97aaa08d2cfb7c8556d160c7a008288993b2c6e91ca433117b5be9c1ae973  Packages/BrowserKit/Sources/CookieBanners/Resources/autoconsent-rules.json

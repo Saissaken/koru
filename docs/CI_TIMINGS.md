@@ -24,6 +24,17 @@ cache (7s); build 77 restored it (6s), found 25 changed files and still took 185
 SwiftCompile at 141s. Release builds compile whole modules, so one changed file recompiles its
 whole module and everything that imports it. Next: nightlies compile file by file.
 
+After PR 112 (nightlies compile file by file, from the cached build), build step times:
+
+| Build | Mode | Files changed since cached build | Build step | SwiftCompile |
+|---|---|---:|---:|---:|
+| 87 | whole-module, cached | 62 | 149s | 109s |
+| 88 | file by file, cached | 14 | 98s | 61s |
+| 89 | file by file, cached | 43 | 212s | 158s |
+
+File-by-file pays off when a nightly carries few changes. When a change touches a file many
+others depend on (a model type, a package manifest), most of the app compiles again either way.
+
 ## Where the time goes (baseline)
 
 - **Mac PR job (315s):** smoke test 148s, build 94s, app benchmarks 34s, ad-hoc signing and

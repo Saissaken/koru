@@ -14,7 +14,9 @@ public final class ProfileSession {
     /// A private session: nothing is read from or written to disk, site data lives in a
     /// non-persistent store, no history is kept and notifications are refused.
     public let isEphemeral: Bool
-    public var tabs: TabList
+    public var tabs: TabList {
+        didSet { onPagesChange?() }
+    }
     public private(set) var pageStates: [Tab.ID: PageState] = [:]
     public private(set) var library: ProfileLibrary {
         didSet { if library != oldValue, !isEphemeral { try? libraryStore.save(library) } }
@@ -63,6 +65,10 @@ public final class ProfileSession {
     @ObservationIgnored private var downloader: WKWebView?
     /// Opens a clicked link in another profile when a site rule says so. True if it did.
     @ObservationIgnored var routeLink: ((URL, Tab.ID) -> Bool)?
+    /// Lets features adjust a new page's configuration (extensions). Set by the model.
+    @ObservationIgnored var configurePage: ((WKWebViewConfiguration) -> Void)?
+    /// Tabs or pages changed, for features that follow tabs. Set by the model.
+    @ObservationIgnored var onPagesChange: (() -> Void)?
     /// Search by meaning for this profile's pages.
     @ObservationIgnored let semantic: SemanticIndexer
     /// A tab started or stopped making sound. Set by the model, for the media keys.
@@ -115,7 +121,9 @@ public final class ProfileSession {
     /// while off screen (see `WebEngine.makeConfiguration`).
     func page(for id: Tab.ID, forAgents: Bool = false) -> PageController {
         if let page = pages[id] { return page }
-        let page = PageController(configuration: WebEngine.makeConfiguration(dataStore: dataStore, userContentController: userContentController, forAgents: forAgents))
+        let configuration = WebEngine.makeConfiguration(dataStore: dataStore, userContentController: userContentController, forAgents: forAgents)
+        configurePage?(configuration)
+        let page = PageController(configuration: configuration)
         adopt(page, for: id)
         let url = tabs.tab(id)?.url
         if let saved = tabHistories.state(for: id) {
@@ -128,6 +136,7 @@ public final class ProfileSession {
 
     private func adopt(_ page: PageController, for id: Tab.ID) {
         pages[id] = page
+        onPagesChange?()
         page.onStateChange = { [weak self] state in
             guard let self else { return }
             changedPages.insert(id)
@@ -187,6 +196,7 @@ public final class ProfileSession {
             }
         }
         let navigated = previous?.url != state.url || previous?.title != state.title || previous?.isLoading != state.isLoading
+        if navigated { onPagesChange?() }
         if navigated, !isEphemeral, let url = state.url, !state.isLoading || !state.title.isEmpty {
             history.record(url, title: state.title)
             scheduleHistorySave()
@@ -480,6 +490,7 @@ public final class ProfileSession {
         }
         pageStates[id] = nil
         consoleLogs[id] = nil
+        onPagesChange?()
     }
 
     // MARK: Persistence

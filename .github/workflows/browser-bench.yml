@@ -17,7 +17,7 @@ on:
         type: boolean
         default: false
       browsers:
-        description: 'Browsers, comma-separated (empty: every tier 1 browser)'
+        description: 'Browsers, comma-separated (empty: tiers 1 and 2, or all three in the first week of a month)'
         default: ''
 
 concurrency:
@@ -35,15 +35,19 @@ jobs:
     outputs:
       browsers: ${{ steps.pick.outputs.browsers }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       - id: pick
         env:
           CHOSEN: ${{ inputs.browsers }}
         run: |
           if [ -n "$CHOSEN" ]; then
             LIST=$(python3 -I -c 'import json, sys; print(json.dumps([b.strip() for b in sys.argv[1].split(",") if b.strip()]))' "$CHOSEN")
+          elif [ "$(date -u +%d)" -le 7 ]; then
+            LIST=$(python3 -I scripts/browser-bench/bench.py list --tier 3)   # first Sunday of the month: everyone
           else
-            LIST=$(python3 -I scripts/browser-bench/bench.py list --tier 1)
+            LIST=$(python3 -I scripts/browser-bench/bench.py list --tier 2)
           fi
           echo "browsers=$LIST" >> "$GITHUB_OUTPUT"
 
@@ -61,7 +65,9 @@ jobs:
       QUICK: ${{ inputs.quick == true }}
       BROWSER: ${{ matrix.browser }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       # Koru from main, built like a stable release (whole-module optimization, the default of
       # build-release.sh). Nightlies compile file by file, and the last stable can be weeks old.
       - name: Build Koru from main like a stable release
@@ -82,7 +88,7 @@ jobs:
           if [ "$QUICK" = true ]; then ARGS=(--quick --tabs 10 --settle 20 --energy 30); fi
           python3 -I scripts/browser-bench/bench.py run --suites "$RUNNER_TEMP/suites" \
             --output "bench-$BROWSER.json" --browsers "$BROWSER" --screenshots screenshots "${ARGS[@]}"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
           name: bench-${{ matrix.browser }}
@@ -98,8 +104,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           pattern: bench-*
           path: reports
@@ -109,7 +117,7 @@ jobs:
           python3 -I scripts/browser-bench/bench.py merge reports/bench-*.json --output browser-bench.json
           python3 -I scripts/browser-bench/bench.py render browser-bench.json --site "$RUNNER_TEMP/site.json" > /dev/null
           sed -n '/<!-- results:start -->/,/<!-- results:end -->/p' docs/BENCHMARKS.md | grep -v '<!--' >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: browser-bench
           path: browser-bench.json
@@ -124,8 +132,9 @@ jobs:
       contents: write
       actions: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      # Keeps the token: this job pushes the results to main. Nothing third-party runs here.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: browser-bench
       - name: Commit the results

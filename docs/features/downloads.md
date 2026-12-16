@@ -27,8 +27,9 @@
   with an explanation otherwise. If the folder goes away, files go to Downloads.
 - "Ask where to save each file" (`settings.askWhereToSave`) opens a save panel for every download,
   starting in the download folder. Agents' downloads never ask.
-- Only the page itself can download: a hidden frame can't drop files on you. macOS quarantines
-  downloaded files, so Gatekeeper checks apps before they first open.
+- Only the page itself can download: a hidden frame can't drop files on you. Koru marks every
+  finished download as coming from the internet (the quarantine flag, with the site it came
+  from), so Gatekeeper checks apps, scripts and installers before they first open.
 - Like Safari: Finder shows where a finished file came from (Get Info › Where from; the web
   address without any user name or password; never for private browsing), the Dock's Downloads stack bounces, and the Koru
   icon in the Dock shows a progress bar while files download.

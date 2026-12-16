@@ -36,6 +36,7 @@ Dependency rule: each layer only knows the layers below it. **The core never imp
 | Package | Contents | Imports |
 |---|---|---|
 | `BrowserCore` | `Tab`, `TabList`, `AddressInput`, `SearchEngine`, `BrowserSettings`, `JSONFileStore`; `Profile`, `Favorite`, `Hibernation`, `CommandCatalog` (every command); later `Space`, `EventBus` | Foundation only |
+| `IconDecoding` | the protocol of the `IconDecoder` XPC service, which decodes site icons in its own sandbox (no network, no files) | BrowserCore, CoreGraphics |
 | `WebEngine` | `PageController` (wraps one `WKWebView`), one `WKWebsiteDataStore` per profile, script and content-rule injection, snapshots for hibernation | BrowserCore, WebKit |
 | `BrowserUI` | window, sidebar, address field, command bar, favorites grid, Settings | BrowserCore, WebEngine, AppKit, SwiftUI |
 | `FeatureKit` | the `BrowserFeature` protocol and the extension points (added with the first feature) | BrowserCore, WebEngine |
@@ -85,7 +86,10 @@ Today the protocol has `install(in:)` for scripts and content rules, `attach(to:
 `FeatureHost` (current address, reload, reinstall, a storage folder, running a script in the current
 page or in every loaded page, in the feature's world, a badge by the address), `commandIDs` plus `run(_:)` for the feature's
 commands, which are still declared in `BuiltInCommands.swift`, and `settingsToggles` for on/off
-choices shown under the feature in Settings, each one a command.
+choices shown under the feature in Settings, each one a command. A feature can also
+configure each new page (`configure(_:profileID:)`), follow a profile's tabs (`pagesDidChange(in:)`
+with `FeatureHost.pages(in:)`, `openTab`, `selectTab`, `closeTab`, `load`, `wake`), give ⌘T a
+choice per item (`commandChoices(for:)`) and fill a Settings pane (`settingsPane`, `settingsView()`).
 
 Features are registered in a single file, `App/Features.swift`. Removing a feature means deleting its line and its folder; the rest still builds. Every feature can be turned off in Settings. Turned off, it injects nothing and observes nothing.
 
@@ -99,7 +103,7 @@ Features are registered in a single file, `App/Features.swift`. Removing a featu
 | Cookie banners (built) | `install(in:)` adds Autoconsent in its own content world, with a message handler there |
 | Sites that always open in a profile (built, in the core: `SiteProfileRules` + `PageController.opensLinkElsewhere`) or space | `page.navigationPolicy` |
 | Spaces inside a profile | `sidebar.sections` + `storage` |
-| Chrome extensions | `WKWebExtensionController` (macOS 15.4+), its own feature |
+| Chrome extensions (built) | `configure(_:profileID:)` sets each page's `WKWebExtensionController` (one per profile); `pagesDidChange(in:)` and `FeatureHost.pages(in:)` keep its tabs current; `settingsPane` fills Settings › Extensions |
 | Agent profile + MCP | every command is an MCP tool ([COMMANDS.md](COMMANDS.md)); a profile flagged for agents |
 | Reader mode (built) | `commandIDs` + `FeatureHost.evaluateInCurrentPage` runs Readability in its own content world |
 | Per-site controls | `commands` + `storage` + `page.navigationPolicy` |
@@ -157,7 +161,7 @@ If a new feature fits no extension point, first add a small, generic point to `F
 - Before promoting, run the Walkthrough video workflow for `N` (`.github/workflows/walkthrough.yml`). It builds `vN`, records the app touring its main features (`-Walkthrough YES`, `Walkthrough.swift`) and attaches `Koru-N-walkthrough.mp4` (titles and chapters), a clean cut for editing and the chapter times to the release. A failed scene fails the run, so it doubles as the end to end test of the release. New features add a scene there.
 - Merging: the merge bot (`merge-bot.yml`, `scripts/merge_bot.py`) merges green, up-to-date PRs one at a time and starts the release; `stuck-work.yml` reports what isn't moving in a daily issue.
 - Homebrew casks live in `Casks/`.
-- Auto-update: Sparkle checks hourly and installs silently. One appcast (`appcast.xml` on the `appcast` branch, read from raw.githubusercontent.com, so it stays off the releases page) holds the latest builds; those not yet promoted carry the `nightly` channel; Settings picks the channel. Updates are EdDSA-signed in CI with the `SPARKLE_ED_PRIVATE_KEY` secret.
+- Auto-update: Sparkle checks hourly and installs silently. One appcast (`appcast.xml` on the `appcast` branch, read from raw.githubusercontent.com, so it stays off the releases page) holds the latest builds; those not yet promoted carry the `nightly` channel; Settings picks the channel. Updates are EdDSA-signed in CI with the `SPARKLE_ED_PRIVATE_KEY` secret, in `sign.yml` only (`scripts/sparkle_sign.py`).
 
 ## Repository layout
 

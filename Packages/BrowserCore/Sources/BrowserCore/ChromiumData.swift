@@ -20,11 +20,21 @@ public enum ChromiumData {
 
     // MARK: Profiles
 
-    /// The profiles listed in `Local State`, as (folder, name), in Chromium's order.
+    /// Whether a name from the other browser's files can be a profile folder: one plain folder
+    /// name inside its data folder. "../../Library/Keychains" or "/etc" never are, so a damaged or
+    /// planted `Local State` or sidebar file can't make Koru read files outside that folder.
+    public static func isProfileFolder(_ name: String) -> Bool {
+        guard !name.isEmpty, name.utf8.count <= 255, name != ".", name != ".." else { return false }
+        return !name.contains("/") && !name.contains("\\") && !name.contains(":")
+            && !name.unicodeScalars.contains { CharacterSet.controlCharacters.contains($0) }
+    }
+
+    /// The profiles listed in `Local State`, as (folder, name), in Chromium's order. Names that
+    /// aren't a plain folder name are left out.
     public static func profiles(localState data: Data) throws -> [(folder: String, name: String)] {
         let root = try object(data)
         let profile = root["profile"] as? [String: Any] ?? [:]
-        let cache = profile["info_cache"] as? [String: Any] ?? [:]
+        let cache = (profile["info_cache"] as? [String: Any] ?? [:]).filter { isProfileFolder($0.key) }
         var folders = (profile["profiles_order"] as? [String] ?? []).filter { cache[$0] != nil }
         for folder in cache.keys.sorted() where !folders.contains(folder) { folders.append(folder) }
         return folders.map { folder in

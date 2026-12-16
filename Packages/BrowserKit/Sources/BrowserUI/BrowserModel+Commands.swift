@@ -28,6 +28,7 @@ extension BrowserModel {
     @discardableResult
     public func run(_ invocation: CommandInvocation, from source: CommandSource = .user) async throws -> CommandResult {
         let descriptor = try commands.validate(invocation)
+        lastCommand = descriptor.id
         defer { pruneAgentTabs() }
         if let agentID = source.agentID {
             guard descriptor.availableToAgents else { throw CommandError.unavailable("Only the user can run \(descriptor.id).") }
@@ -99,13 +100,17 @@ extension BrowserModel {
         case .tabsReopen:
             reopenClosedTab()
         case .tabsNext:
-            selectAdjacent(1)
+            selectListedTab(offset: 1)
         case .tabsPrevious:
-            selectAdjacent(-1)
+            selectListedTab(offset: -1)
+        case .tabsRecentNext:
+            try switchToRecentTab(step: 1)
+        case .tabsRecentPrevious:
+            try switchToRecentTab(step: -1)
         case .tabsEditAddress:
             openCommandBar(.currentTab)
         case .tabsSelectPosition:
-            select(position: try position(invocation))
+            selectListedTab(position: try position(invocation))
         case .tabsMove:
             let id = try tabID(invocation.string("id"))
             moveTab(id, to: try index(invocation, count: tabs.tabs.count))
@@ -419,7 +424,7 @@ extension BrowserModel {
         case .watchRemove:
             watchChoices
         default:
-            []
+            features.first { $0.commandIDs.contains(descriptor.id) }?.commandChoices(for: descriptor.id) ?? []
         }
     }
 

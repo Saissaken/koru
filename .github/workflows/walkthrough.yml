@@ -17,8 +17,9 @@ on:
         required: false
         default: ''
 
+# Each job asks for what it needs: the record job builds and runs the app, so it can't write.
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: walkthrough
@@ -29,6 +30,8 @@ jobs:
     name: Record the walkthrough (macOS)
     runs-on: macos-26
     timeout-minutes: 40
+    permissions:
+      contents: read
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
@@ -44,12 +47,15 @@ jobs:
           [[ "$BUILD" =~ ^[0-9]+$ ]] || { echo "::error::Give a build number, like 59."; exit 1; }
           gh release view "v$BUILD" >/dev/null || { echo "::error::There is no release v$BUILD."; exit 1; }
           echo "build=$BUILD" >> "$GITHUB_OUTPUT"
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
+          persist-credentials: false
           ref: ${{ inputs.ref || format('v{0}', steps.pick.outputs.build) }}
       - name: Install XcodeGen and ffmpeg
         run: HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1 brew install xcodegen ffmpeg
       - name: Build
+        env:
+          BUILD: ${{ steps.pick.outputs.build }}
         run: |
           set -o pipefail
           xcodegen generate
@@ -58,7 +64,7 @@ jobs:
             | tee build.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true
           grep -q "BUILD SUCCEEDED" build.log || { tail -60 build.log; exit 1; }
           grep -q "Walkthrough" Packages/BrowserKit/Sources/BrowserUI/BrowserApplication.swift \
-            || { echo "::error::Build ${{ steps.pick.outputs.build }} is older than the walkthrough."; exit 1; }
+            || { echo "::error::Build $BUILD is older than the walkthrough."; exit 1; }
       - name: Set up the screen
         run: |
           # The runner's screen starts at 1024x768: ask for 1920x1080 when the display offers it.
@@ -99,14 +105,14 @@ jobs:
           echo "$START" > recording/start.txt
           echo "$RESULT" > recording/result.txt
       - name: Keep the recording for the next job
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: walkthrough-recording
           path: recording
           retention-days: 3
       - name: Upload the logs on failure
         if: failure()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: walkthrough-log
           path: |
@@ -125,21 +131,25 @@ jobs:
     needs: record
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    permissions:
+      contents: write  # puts the videos on the release
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
       BUILD: ${{ needs.record.outputs.build }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: walkthrough-recording
           path: recording
       - name: Install ffmpeg and the promo's tools
         run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-inter >/dev/null
-          python3 -m pip install --quiet numpy pillow
-          cd scripts/walkthrough/promo && npm install --no-save --silent playwright@1 && npx playwright install --with-deps chromium >/dev/null
+          # numpy and Pillow from apt: the scripts run with python3 -I, which skips pip's user site.
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-inter python3-numpy python3-pil >/dev/null
+          cd scripts/walkthrough/promo && npm ci --no-audit --no-fund --silent && npx playwright install --with-deps chromium >/dev/null
       - name: Titles, chapters and the final cuts
         run: |
           python3 -I scripts/walkthrough/titles.py recording/walkthrough.log "$(cat recording/start.txt)" out

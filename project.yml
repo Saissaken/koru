@@ -4,6 +4,9 @@ options:
   deploymentTarget:
     macOS: "15.4"
   createIntermediateGroups: true
+  # English is the source language. Translations live in App/*.xcstrings (docs/LOCALIZATION.md);
+  # macOS shows the language a person picked, per app or for the whole Mac.
+  developmentLanguage: en
 settings:
   base:
     SWIFT_VERSION: "6.0"
@@ -25,7 +28,8 @@ targets:
     platform: macOS
     sources:
       - path: App
-        excludes: [AppIcon.icon]
+        # IconDecoder is its own target, below.
+        excludes: [AppIcon.icon, IconDecoder]
       # The app icon, an Icon Composer file (see docs/BRAND.md). Xcode renders the
       # Liquid Glass icon for macOS 26+ and flat images for older systems from it.
       - path: App/AppIcon.icon
@@ -44,6 +48,8 @@ targets:
       - package: BrowserKit
         product: AdBlock
       - package: BrowserKit
+        product: Extensions
+      - package: BrowserKit
         product: Reader
       - package: BrowserKit
         product: CookieBanners
@@ -56,6 +62,10 @@ targets:
         copy:
           destination: wrapper
           subpath: Contents/Helpers
+      # Decodes site icons in its own sandbox, at Koru.app/Contents/XPCServices/IconDecoder.xpc.
+      - target: IconDecoder
+        embed: true
+        codeSign: true
     info:
       path: App/Info.plist
       properties:
@@ -128,6 +138,37 @@ targets:
         CODE_SIGN_IDENTITY: "-"
     scheme:
       testTargets: []
+  # Site icons come from any web server, so they're decoded here and not in the app: a sandboxed
+  # XPC service with no network, no files and nothing to steal (security/entitlements.txt).
+  IconDecoder:
+    type: xpc-service
+    platform: macOS
+    sources:
+      - path: App/IconDecoder
+    dependencies:
+      - package: BrowserKit
+        product: IconDecoding
+    info:
+      path: App/IconDecoder/Info.plist
+      properties:
+        CFBundleDisplayName: IconDecoder
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        XPCService:
+          ServiceType: Application
+    entitlements:
+      path: App/IconDecoder/IconDecoder.entitlements
+      properties:
+        # The sandbox and nothing else: no network, no files, no devices.
+        com.apple.security.app-sandbox: true
+    settings:
+      base:
+        PRODUCT_NAME: IconDecoder
+        PRODUCT_BUNDLE_IDENTIFIER: com.saissaken.koru.IconDecoder
+        ENABLE_HARDENED_RUNTIME: YES
+        CODE_SIGN_STYLE: Manual
+        CODE_SIGN_IDENTITY: "-"
+        SKIP_INSTALL: YES
   KoruCLI:
     type: tool
     platform: macOS

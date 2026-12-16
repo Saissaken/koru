@@ -40,6 +40,8 @@ public final class BrowserModel {
     /// Every command the app can run. The command bar, the menus and agents all go through it.
     @ObservationIgnored public private(set) var commands = CommandCatalog()
     @ObservationIgnored var commandHandlers: [CommandID: CommandHandler] = [:]
+    /// The last command that started, for freeze reports (see `MainThreadWatchdog`).
+    @ObservationIgnored var lastCommand: CommandID?
     /// What agents are doing, for the indicator and the Follow and Stop buttons.
     public internal(set) var agent = AgentActivity()
     /// Apps allowed to control Koru over MCP.
@@ -83,6 +85,13 @@ public final class BrowserModel {
     public internal(set) var featureCard: FeatureCard?
     /// What the toast's Undo button puts back. Nil when the toast has no Undo.
     @ObservationIgnored var toastUndo: UndoOnce?
+    /// ⌃Tab while ⌃ is held: the recent tabs and the one picked. Nil when no switch is going on.
+    public internal(set) var recentSwitch: RecentTabSwitch?
+    /// The recent-tabs list is on screen; it shows only if ⌃ stays down a moment, so a quick tap doesn't flash it.
+    public internal(set) var isRecentSwitchShown = false
+    /// The window holds ⌃ after a recent-tab key, so presses walk the list until it's let go.
+    @ObservationIgnored var holdsRecentSwitch = false
+    @ObservationIgnored var recentSwitchTask: Task<Void, Never>?
     /// Keyboard shortcuts: Koru's defaults with the user's changes.
     public internal(set) var shortcuts: Shortcuts {
         didSet {
@@ -136,6 +145,8 @@ public final class BrowserModel {
     @ObservationIgnored private let profilesStore: JSONFileStore<ProfileList>
     @ObservationIgnored private let settingsStore: JSONFileStore<BrowserSettings>
     @ObservationIgnored private var hibernationTask: Task<Void, Never>?
+    /// Profiles whose pages changed since features were last told.
+    @ObservationIgnored private var pendingPageChanges: Set<Profile.ID> = []
     /// Wakes hibernation when macOS reports memory pressure (warning, critical).
     @ObservationIgnored private var memoryPressureSources: [any DispatchSourceMemoryPressure] = []
 
@@ -279,6 +290,7 @@ public final class BrowserModel {
         }
         watchDownloads(of: session)
         connectRouting(session)
+        connectFeatures(session)
         session.semantic.isEnabled = { [weak self] in self?.settings.searchesByMeaning ?? false }
         session.semantic.start()
         watchMedia(of: session)
@@ -393,6 +405,7 @@ public final class BrowserModel {
         }
         watchDownloads(of: session)
         connectRouting(session)
+        connectFeatures(session)
         watchMedia(of: session)
         let enabled = enabledFeatures
         Task { await session.install(enabled) }
@@ -700,5 +713,74 @@ extension BrowserModel: FeatureHost {
         let url = directory.appendingPathComponent("Features", isDirectory: true).appendingPathComponent(featureID, isDirectory: true)
         try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
         return url
+    }
+
+    public var activeProfileID: Profile.ID { profiles.activeID }
+
+    public func pages(in profileID: Profile.ID) -> [FeaturePage] {
+        guard let session = sessions[profileID] else { return [] }
+        let selected = session.tabs.selectedID
+        return session.tabs.tabs.map { tab in
+            FeaturePage(id: tab.id, url: tab.url, title: tab.displayTitle, isSelected: tab.id == selected,
+                        isLoading: session.pageStates[tab.id]?.isLoading ?? false, webView: session.awakePage(tab.id)?.webView)
+        }
+    }
+
+    @discardableResult
+    public func openTab(_ url: URL, in profileID: Profile.ID, selected: Bool) -> FeaturePage? {
+        guard profiles.profile(profileID) != nil else { return nil }
+        let session = self.session(for: profileID)
+        let id: Tab.ID
+        if selected {
+            if profileID != profiles.activeID { switchProfile(to: profileID) }
+            id = session.tabs.open(Tab(url: url), after: session.tabs.selectedID)
+            session.scheduleSave()
+        } else {
+            id = session.openInBackground(url, after: session.tabs.selectedID)
+        }
+        _ = session.page(for: id)
+        return pages(in: profileID).first { $0.id == id }
+    }
+
+    public func selectTab(_ id: Tab.ID) {
+        guard let held = sessionHolding(id) else { return }
+        if held.profileID != profiles.activeID { switchProfile(to: held.profileID) }
+        held.session.tabs.select(id)
+        held.session.scheduleSave()
+    }
+
+    public func closeTab(_ id: Tab.ID) { sessionHolding(id)?.session.close(id) }
+
+    public func load(_ url: URL, inTab id: Tab.ID) { sessionHolding(id)?.session.load(url, in: id) }
+
+    public func wake(_ id: Tab.ID) -> WKWebView? { sessionHolding(id)?.session.page(for: id).webView }
+
+    private func sessionHolding(_ tab: Tab.ID) -> (profileID: Profile.ID, session: ProfileSession)? {
+        sessions.first { $0.value.tabs.tab(tab) != nil }.map { ($0.key, $0.value) }
+    }
+
+    /// Lets features configure the profile's new pages and follow its tabs.
+    func connectFeatures(_ session: ProfileSession) {
+        let profileID = session.profileID
+        session.configurePage = { [weak self] configuration in
+            guard let self else { return }
+            for feature in features where isEnabled(feature) { feature.configure(configuration, profileID: profileID) }
+        }
+        session.onPagesChange = { [weak self] in self?.notePagesChanged(in: profileID) }
+    }
+
+    /// Tells features once per turn of the run loop, however many changes came.
+    private func notePagesChanged(in profileID: Profile.ID) {
+        let first = pendingPageChanges.isEmpty
+        pendingPageChanges.insert(profileID)
+        guard first else { return }
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            let changed = pendingPageChanges
+            pendingPageChanges = []
+            for id in changed {
+                for feature in features where isEnabled(feature) { feature.pagesDidChange(in: id) }
+            }
+        }
     }
 }

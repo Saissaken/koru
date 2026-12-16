@@ -73,11 +73,12 @@ changes never edit the same lines. Edit a section here only to change that featu
   each favorite, each feature, each search engine.
 - One key runs one command. A key already in use asks before moving it. Keys macOS and the Edit
   menu use (⌘Q, ⌘C, ⌘V, ⌘Z…) can't be taken, and a key needs ⌘ or ⌃ (F1–F20 work alone).
-- Defaults are the usual Mac browser keys (⌘T, ⌘L, ⌘W, ⇧⌘T, ⌘R, ⌘[, ⌘], ⌃⇥, ⌘1–⌘9, ⌃1–⌃9…),
+- Defaults are the usual Mac browser keys (⌘T, ⌘L, ⌘W, ⇧⌘T, ⌘R, ⌘[, ⌘], ⌃⇥, ⌥⌘↓, ⌘1–⌘9, ⌃1–⌃9…),
   plus ⇧⌘C to copy the page address, which shows "Link Copied" over the page, ⇧⌘R for reader
   mode and ⇧⌘2 for a screenshot.
 - Menus show each command's first key, and ⌘T shows it beside each command.
-- Agents and scripts: `shortcuts.list`, `shortcuts.set`, `shortcuts.remove`, `shortcuts.reset`
+- Agents and scripts: `shortcuts.list`, `shortcuts.set`, `shortcuts.remove`, `shortcuts.reset`.
+  A key runs its command as you, so agents can only change keys of commands they may run themselves
   ([COMMANDS.md](COMMANDS.md#keyboard-shortcuts)). Saved in `Shortcuts.json`, only what changed.
 
 ## Look
@@ -193,7 +194,7 @@ changes never edit the same lines. Edit a section here only to change that featu
   macOS reports low memory, tabs unused for a minute sleep right away; when it's critical, every
   tab not on screen does (still sparing ones playing media). Turning hibernation off turns all of
   this off.
-- ⌘W closes, ⌘⇧T reopens, ⌃Tab and ⌘1–⌘9 switch. A middle click on a tab closes it too.
+- ⌘W closes, ⌘⇧T reopens, ⌃Tab and ⌘1–⌘9 switch ([Tab keys](features/tab-keys.md)).
 - The tab you switch to scrolls into view in the sidebar.
 - Clicking, closing and dragging tabs in the sidebar runs the same commands as the keyboard and
   agents (`tabs.select`, `tabs.close`, `tabs.move`); so do favorites and profiles.
@@ -263,7 +264,6 @@ changes never edit the same lines. Edit a section here only to change that featu
   drag, and the trackpad taps lightly at each new place and when you drop.
 - The same from agents and the command line: `tabs.move`, `favorites.move`, `profiles.move`.
 - ⌃1…⌃9 follow the profiles' order.
-- Site icons are cached on disk.
 
 ## Profiles
 
@@ -652,6 +652,10 @@ changes never edit the same lines. Edit a section here only to change that featu
 - macOS delivers crash and hang diagnostics through MetricKit, usually the day after. Koru keeps
   the last 20 in its own container, with versions, the kind of failure and the call stack only:
   no addresses, titles, page content, file paths or profile names.
+- Freezes show up right away: while Koru is the active app, a background queue checks about once a
+  second that the main thread answers. One that takes half a second or more is kept as a report
+  like "Freeze 1.2 s after tabs.open" (at most 10 a launch, no call stack; macOS's own report with
+  the stack follows a day later), logged, and marked as a "Freeze" signpost for Instruments.
 - ⌘T **Show Crash Reports** (`diagnostics.list`) lists them. **Report a Crash**
   (`diagnostics.share`) opens a new GitHub issue filled in with one report, for you to read and
   submit; nothing is sent by itself. **Delete Crash Reports** (`diagnostics.clear`).

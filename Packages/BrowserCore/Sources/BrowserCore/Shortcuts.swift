@@ -186,8 +186,10 @@ public struct Shortcuts: Hashable, Codable, Sendable {
             .init(.tabsReopen, [:], "cmd+shift+t"),
             .init(.tabsClose, [:], "cmd+w"),
             .init(.tabsCopyLink, [:], "shift+cmd+c"),
-            .init(.tabsNext, [:], "ctrl+tab", "shift+cmd+]"),
-            .init(.tabsPrevious, [:], "ctrl+shift+tab", "shift+cmd+["),
+            .init(.tabsNext, [:], "opt+cmd+down", "shift+cmd+]"),
+            .init(.tabsPrevious, [:], "opt+cmd+up", "shift+cmd+["),
+            .init(.tabsRecentNext, [:], "ctrl+tab"),
+            .init(.tabsRecentPrevious, [:], "ctrl+shift+tab"),
             .init(.favoritesToggle, [:], "cmd+d"),
             .init(.sidebarToggle, [:], "cmd+s"),
             .init(.downloadsShow, [:], "cmd+opt+l"),
@@ -368,5 +370,14 @@ extension Shortcuts {
         return (bindings + removed.map { ShortcutBinding($0, []) })
             .filter { seen.insert($0.invocation).inserted }
             .map { ShortcutInfo($0, in: self) }
+    }
+}
+
+extension CommandCatalog {
+    /// Whether an agent may add, remove or reset keys for this command. A key runs its command as
+    /// the user, so an agent may only touch keys of commands it could run itself; otherwise a
+    /// prompt-injected agent could bind ⌘T to `agents.shareSignIn` and wait for the user to press it.
+    public func agentMayChangeKeys(of target: CommandInvocation) -> Bool {
+        descriptor(target.id)?.availableToAgents == true
     }
 }
