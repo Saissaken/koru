@@ -157,7 +157,7 @@ private struct PageDots: View {
 // MARK: Pages
 
 /// A page's title and line, the same on every page.
-private struct PageText: View {
+private struct TourText: View {
     let title: LocalizedStringKey
     let message: LocalizedStringKey
 
@@ -219,7 +219,7 @@ private struct BringTabsPage: View {
                 .symbolEffect(.pulse, isActive: model.isImporting)
                 .frame(height: 70)
                 .accessibilityHidden(true)
-            PageText(title: "Bring your tabs",
+            TourText(title: "Bring your tabs",
                      message: "Spaces, pinned tabs, favorites, history and sign-ins come over as they are. Nothing leaves your Mac.")
             if model.isImporting {
                 HStack(spacing: 8) {
@@ -262,7 +262,7 @@ private struct CommandBarPage: View {
 
     var body: some View {
         VStack(spacing: 30) {
-            PageText(title: "One key for everything",
+            TourText(title: "One key for everything",
                      message: "Press \(keys) to open a page, search, find a tab, or run any command. Everything Koru does is in there.")
             VStack(spacing: 0) {
                 HStack(spacing: 10) {
@@ -323,7 +323,7 @@ private struct SidebarPage: View {
 
     var body: some View {
         VStack(spacing: 30) {
-            PageText(title: "Your tabs, on the side",
+            TourText(title: "Your tabs, on the side",
                      message: "Tabs live in the sidebar, so the page gets the whole window. Pick a side.")
             HStack(spacing: 20) {
                 ForEach([SidebarPosition.leading, .trailing], id: \.self) { side in
@@ -391,7 +391,7 @@ private struct CalmPage: View {
 
     var body: some View {
         VStack(spacing: 26) {
-            PageText(title: "Calmer pages",
+            TourText(title: "Calmer pages",
                      message: "Koru can quietly remove what gets between you and the page. Change these any time in Settings.")
             VStack(spacing: 0) {
                 ForEach(Array(model.features.enumerated()), id: \.element.id) { index, feature in
@@ -451,7 +451,7 @@ private struct AgentsPage: View {
                 .symbolEffect(.bounce, value: working)
                 .frame(height: 80)
                 .accessibilityHidden(true)
-            PageText(title: "Built for agents",
+            TourText(title: "Built for agents",
                      message: "Claude, ChatGPT and other AI apps can browse for you in a profile of their own while you watch, pause or take over. Connect them in Settings › Agents.")
         }
         .task {
@@ -469,7 +469,7 @@ private struct ReadyPage: View {
     var body: some View {
         VStack(spacing: 28) {
             KoruMark(size: 72)
-            PageText(title: "You're all set",
+            TourText(title: "You're all set",
                      message: "Pick a search engine and start. \"Welcome to Koru\" in \(keys) shows this tour again.")
             Picker("Search with", selection: $model.settings.searchEngine) {
                 ForEach(SearchEngine.builtIn, id: \.id) { engine in
