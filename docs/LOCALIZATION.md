@@ -29,11 +29,15 @@ adding or renaming a command; a Linux CI step fails when it is out of date.
 
 The macOS CI build compiles with `SWIFT_EMIT_LOC_STRINGS=YES`, runs `xcstringstool sync` on the
 catalog and `scripts/catalog-check.py` compares the result with what is committed. A new,
-changed or unused string fails the build. The fix is to download the run's `string-catalog`
-artifact and commit it as `App/Localizable.xcstrings`:
+changed or unused string fails the build. The fix is to commit the synced catalog as
+`App/Localizable.xcstrings`. It is the run's `string-catalog` artifact, and it is also printed
+in the job's log for agents that can't download artifacts:
 
 ```sh
 gh run download <run-id> -n string-catalog -D App
+# or
+gh api repos/Saissaken/koru/actions/jobs/<job-id>/logs \
+  | python3 -I scripts/catalog-check.py --from-log > App/Localizable.xcstrings
 ```
 
 Xcode does the same sync locally when you build.
