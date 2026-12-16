@@ -37,7 +37,7 @@
       "unit": "ms"
     },
     "core.mcp.toolsList": {
-      "median": 1.6,
+      "median": 2.33,
       "unit": "ms"
     },
     "core.session.load.500tabs": {

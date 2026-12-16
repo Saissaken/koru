@@ -74,12 +74,13 @@ public final class ProfileSession {
 
     // MARK: Pages
 
-    var selectedPage: PageController? { tabs.selectedID.map(page(for:)) }
+    var selectedPage: PageController? { tabs.selectedID.map { page(for: $0) } }
 
-    /// The live page for a tab, created (and loaded) on first use.
-    func page(for id: Tab.ID) -> PageController {
+    /// The live page for a tab, created (and loaded) on first use. `forAgents`: not throttled
+    /// while off screen (see `WebEngine.makeConfiguration`).
+    func page(for id: Tab.ID, forAgents: Bool = false) -> PageController {
         if let page = pages[id] { return page }
-        let page = PageController(configuration: WebEngine.makeConfiguration(dataStore: dataStore, userContentController: userContentController))
+        let page = PageController(configuration: WebEngine.makeConfiguration(dataStore: dataStore, userContentController: userContentController, forAgents: forAgents))
         adopt(page, for: id)
         let url = tabs.tab(id)?.url
         if let saved = tabHistories[id] {
@@ -167,7 +168,7 @@ public final class ProfileSession {
     /// Opens a tab without selecting it and starts loading it, for agents working in the background.
     func openInBackground(_ url: URL, after anchor: Tab.ID?) -> Tab.ID {
         let id = tabs.open(Tab(url: url), after: anchor ?? tabs.tabs.last?.id, selecting: false)
-        _ = page(for: id)
+        _ = page(for: id, forAgents: true)
         scheduleSave()
         return id
     }
