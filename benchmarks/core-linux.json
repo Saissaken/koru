@@ -17,7 +17,7 @@
       "unit": "ms"
     },
     "core.commandBar.keystroke.500tabs.100commands": {
-      "median": 459,
+      "median": 77.35,
       "unit": "ms"
     },
     "core.commandBar.open.500tabs": {

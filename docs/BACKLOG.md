@@ -17,8 +17,9 @@ From [ARCHITECTURE_REVIEW.md](ARCHITECTURE_REVIEW.md) (plans in its section 4) a
 - **Measure web content memory** (WebKit's processes) so hibernation's real saving shows; the app
   process alone goes from 152 to 144 MB when 19 of 20 tabs sleep. Then make hibernation off-main
   (about 300 ms for 20 tabs today).
-- **Faster typing in ⌘T.** Cache normalized tab and command text; target 4 ms a keystroke with
-  500 tabs (`core.commandBar.keystroke.500tabs`, now about 9 ms).
+- **Faster typing in ⌘T.** Done: tab, history and command text is folded once per open
+  (`CommandBarIndex`), about 1.8 ms a keystroke with 500 tabs on Linux CI (was 9 ms; budget 4 ms).
+  Left: stop scoring early once the top results can't change, if 5,000 history entries need it.
 - **Command specs (AR-01, AR-02, AR-03).** One spec per command with its own `run`; agent rules
   from the context, not a second switch. Then the missing commands (`page.stop`, profile rename
   and delete, revoke one agent). Start when no command PR is open.
@@ -33,6 +34,12 @@ From [ARCHITECTURE_REVIEW.md](ARCHITECTURE_REVIEW.md) (plans in its section 4) a
   AR-26, duplications D1-D5 and D13.
 - **Security:** commit `Package.resolved` to pin Sparkle; fuzz tests for the filter list and MCP
   parsers ([SECURITY_CHECKS.md](SECURITY_CHECKS.md)).
+- **Privacy, from [audits/PRIVACY_AUDIT.md](audits/PRIVACY_AUDIT.md):** done: tracking
+  parameters off links, Global Privacy Control, site icons without cookies or a shared cache,
+  clearing cookies and website data (PA-01 to 04). Next: a smoke check
+  that tracking prevention is on (PA-10); fingerprinting protection behind a setting (PA-05);
+  say in Settings › Agents that Cloudflare sees remote-agent traffic (PA-06); more search engines,
+  Brave Search, Kagi, Startpage, Ecosia (PA-11); WebRTC off per site (PA-12); a proxy per profile (PA-13).
 - **Split SmokeTest.swift by area** (one file per feature's checks), then lower the lint limits
   for file and type length back to 700 and 450.
 - **Benchmarks:** Release build for the app run, launch restoring 50 tabs, web content memory,
@@ -79,9 +86,9 @@ together.
 
 ## Next
 
-- **Gaps before 1.0**, from [FEATURE_GAPS.md](FEATURE_GAPS.md): find in page (⌘F), print and save as
-  PDF (⌘P), private window, error pages and certificate errors, HTTPS upgrade, view source and
-  Inspect Element commands, Make Default Browser, crash banner. Checklist: [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md).
+- **Gaps before 1.0**, from [FEATURE_GAPS.md](FEATURE_GAPS.md): certificate error "visit anyway", crash banner polish. Checklist: [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md).
+- **Developer tools, the rest:** responsive design mode (page at iPhone and iPad sizes,
+  `dev.responsive`), disable caches while the inspector is open, network log for agents.
 - **Crash reports in Settings › Privacy.** The list and Share button for what ⌘T already does
   (`diagnostics.*`, [SECURITY.md](../SECURITY.md#crash-reports)).
 - **Check the built app's entitlements in CI** against `security/entitlements.txt`
@@ -90,13 +97,8 @@ together.
   `permissions.set` command and Settings › Websites.
 
 1. **Basics every browser has**, from the 1.0 audit (FEATURE_GAPS.md):
-   - Find in page: ⌘F, ⌘G, ⌘⇧G (`page.findText`).
-   - Print and Save as PDF: ⌘P (`page.print`, `page.savePDF`).
-   - Private window: ⌘⇧N, no history, nothing saved (`windows.newPrivate`).
-   - HTTPS by default: upgrade `http://`, warn before falling back.
+   - HTTPS by default: warn before falling back to HTTP (the upgrade itself is done).
    - Certificate error page with "Visit Anyway" for this site and session.
-   - Make Koru the default browser (`app.makeDefault`).
-   - Inspect Element and View Source (`page.inspect`, `page.viewSource`).
    - Mute a tab, speaker icon in the sidebar (`tabs.mute`).
    - Zoom remembered per site (`site.zoom`).
    - Share the page: Mail, Messages, AirDrop (`page.share`).
@@ -169,6 +171,18 @@ together.
 
 ## Done
 
+- Develop menu: Show JavaScript Console (`dev.showConsole`), Empty Caches (`dev.emptyCaches`), user
+  agent for this site; `page.console` for agents.
+
+- HTTPS first with HTTP fallback (`settings.httpsUpgrade`).
+
+- Make Koru the default browser (`app.makeDefaultBrowser`, Settings › General) and Inspect Element
+  (`page.inspect`, ⌥⌘I, right-click).
+
+- Find in page (⌘F, ⌘G, ⌘⇧G) with the system find bar, print (⌘P) and Save as PDF:
+  `page.findText`, `page.findNext`, `page.findPrevious`, `page.print`, `page.savePDF`.
+- Private browsing (⌘⇧N): an in-memory session with its own data store, no history or saved
+  tabs, notifications refused, invisible to agents (`private.open`, `private.close`).
 - Dark pages: automatic darkening of light pages only (a setting), ⇧⌘D per site, remembered (`darkPages.toggleForSite`, `darkPages.resetSite`, `darkPages.auto`, `darkPages.status`).
 - Keyboard shortcuts for every command: Settings › Keyboard Shortcuts, `shortcuts.list`,
   `shortcuts.set`, `shortcuts.remove`, `shortcuts.reset`, `shortcuts.show`.

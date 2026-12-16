@@ -48,11 +48,11 @@ public final class DarkPagesFeature: BrowserFeature {
     }
 
     public func install(in controller: WKUserContentController) async {
-        guard let source else { return }
+        guard let scriptSource else { return }
         controller.removeScriptMessageHandler(forName: Self.messageName, contentWorld: Self.world)
         controller.add(listener, contentWorld: Self.world, name: Self.messageName)
         let script = WKUserScript(
-            source: "const KORU_DARK_CONFIG = \(config.json);\n" + source,
+            source: scriptSource,
             injectionTime: .atDocumentStart,
             forMainFrameOnly: true,
             in: Self.world
@@ -65,6 +65,9 @@ public final class DarkPagesFeature: BrowserFeature {
                        summary: String(localized: "While your Mac is in Dark Mode. Pages that are already dark stay as they are."),
                        isOn: { [weak self] in self?.settings.autoDarken ?? true })]
     }
+
+    /// Dark Reader and the decider, with today's choices.
+    private var scriptSource: String? { source.map { "const KORU_DARK_CONFIG = \(config.json);\n" + $0 } }
 
     private var config: DarkPagesPageConfig { DarkPagesPageConfig(settings: settings, detections: detections) }
     private var isOn: Bool { host?.isEnabled(featureID: id) ?? false }
@@ -171,8 +174,11 @@ public final class DarkPagesFeature: BrowserFeature {
     private func pushToPages() async {
         guard isOn else { return }
         host?.reinstallFeatures()
-        let script = "if (window.__koruDarkPages) window.__koruDarkPages.update(\(config.json)); return true"
-        _ = await host?.runInCurrentPage(script, in: Self.world)
+        let script = "if (!window.__koruDarkPages) return 'missing'; window.__koruDarkPages.update(\(config.json)); return 'ok'"
+        // A page loaded before the script was installed (at launch, or with the feature off) gets it now.
+        if await host?.runInCurrentPage(script, in: Self.world) == "missing", let source = scriptSource {
+            _ = await host?.runInCurrentPage(source, in: Self.world)
+        }
         host?.runInEveryPage(script, in: Self.world)
     }
 

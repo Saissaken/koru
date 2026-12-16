@@ -22,19 +22,59 @@ on:
         required: false
         default: ''
 
+# One release at a time, never cancelled: a running build finishes and publishes, and the newest
+# waiting one runs next (GitHub keeps only the latest pending run). Cancelling the running build
+# on every merge meant that while PRs kept merging, no nightly finished for over an hour.
 concurrency:
   group: release-${{ inputs.promote || 'build' }}
-  cancel-in-progress: ${{ !inputs.promote }}
+  cancel-in-progress: false
 
 permissions:
   contents: write
 
 jobs:
+  # There are only a few macOS runners. A nightly shouldn't queue behind pull request builds, so
+  # this cancels the ones still waiting for a runner; the merge bot starts their CI again once
+  # the nightly has its runner.
+  make-room:
+    if: ${{ !inputs.promote }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Cancel pull request builds waiting for a macOS runner
+        run: |
+          for status in queued in_progress; do
+            gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?status=$status&per_page=50" \
+              --jq '.workflow_runs[] | select(.head_branch != "main") | .id'
+          done | while read -r run; do
+            waiting=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/jobs" \
+              --jq '[.jobs[] | select(.name == "Build app (macOS)" and .status == "queued")] | length')
+            if [ "$waiting" != "0" ]; then
+              echo "Cancel CI run $run: its macOS build is still waiting for a runner."
+              gh api -X POST "repos/$GITHUB_REPOSITORY/actions/runs/$run/cancel" || true
+            fi
+          done
+
   build:
     if: ${{ !inputs.promote }}
+    # The update signing key is a secret of this environment, which only main can use.
+    environment: release
     runs-on: macos-26
     timeout-minutes: 30
     steps:
+      # Without the key a build can't reach anyone's Check for Updates: fail before publishing it.
+      - name: Update signing key is available
+        env:
+          SPARKLE_KEY: ${{ secrets.SPARKLE_ED_PRIVATE_KEY }}
+        run: |
+          if [[ -z "$SPARKLE_KEY" ]]; then
+            echo "::error::SPARKLE_ED_PRIVATE_KEY is missing from the release environment: this build would never reach the appcast."
+            exit 1
+          fi
       - uses: actions/checkout@v4
       - name: Release notes for this build
         run: |
@@ -109,15 +149,21 @@ jobs:
           SPARKLE_KEY: ${{ secrets.SPARKLE_ED_PRIVATE_KEY }}
           BUILD: ${{ github.run_number }}
         run: |
-          if [[ -z "$SPARKLE_KEY" ]]; then
-            echo "::warning::SPARKLE_ED_PRIVATE_KEY is not set; skipping the appcast."
-            exit 0
-          fi
           SIGN=$(find build/SourcePackages/artifacts -path '*Sparkle*/bin/sign_update' -type f | head -1)
           SIGNATURE=$(echo "$SPARKLE_KEY" | "$SIGN" --ed-key-file - -p Koru.zip)
           LENGTH=$(stat -f%z Koru.zip)
           URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/v${BUILD}/Koru.zip"
           scripts/publish-appcast.sh add "$BUILD" "$URL" "$LENGTH" "$SIGNATURE"
+      - name: The appcast lists this build
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILD: ${{ github.run_number }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/contents/appcast.xml?ref=appcast" --jq .content | base64 -d > appcast.xml
+          grep -q "<sparkle:version>$BUILD</sparkle:version>" appcast.xml || {
+            echo "::error::appcast.xml on the appcast branch doesn't list build $BUILD: Check for Updates won't offer it."; exit 1; }
+          grep -A12 "<sparkle:version>$BUILD</sparkle:version>" appcast.xml | grep -q 'sparkle:edSignature="[^"]' || {
+            echo "::error::Build $BUILD is in the appcast without a signature."; exit 1; }
       - name: Move the shipped notes under the build number
         env:
           BUILD: ${{ github.run_number }}

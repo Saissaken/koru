@@ -161,11 +161,26 @@ private struct SettingsPaneView: View {
             } footer: {
                 Footer("Used when what you type in the command bar isn't an address.")
             }
+            Section {
+                if model.isDefaultBrowser {
+                    Label("Koru is your default browser", systemImage: "checkmark.circle.fill")
+                        .foregroundStyle(.secondary)
+                } else {
+                    HStack {
+                        Text("Koru isn't your default browser")
+                        Spacer()
+                        Button("Make Default") { model.perform(CommandInvocation(.appMakeDefaultBrowser)) }
+                    }
+                }
+            } footer: {
+                Footer("Links from other apps open in your default browser. Also ⌘T \"Make Koru the Default Browser\".")
+            }
             BrowserIdentitySection(model: model)
 
             Section {
                 Toggle("Ask before quitting", isOn: $model.settings.confirmsQuit)
                 Toggle("Swipe between pages", isOn: $model.settings.swipesBetweenPages)
+                Toggle("Try HTTPS first for http:// addresses", isOn: $model.settings.upgradesToHTTPS)
             } footer: {
                 Footer("Swipe left or right with two fingers on the trackpad to go back or forward.")
             }
@@ -230,6 +245,7 @@ private struct SettingsPaneView: View {
             }
         case .websites:
             WebsitesSettingsSection(model: model)
+            WebsiteDataSection(model: model)
         case .agents:
             AgentSettingsSection(model: model)
             SharedSignInsSection(model: model)
@@ -292,7 +308,7 @@ extension SettingsPane {
         case .appearance: String(localized: "Place the sidebar and choose when it shows.")
         case .shortcuts: String(localized: "Give any command the keys you like, or take keys away.")
         case .profiles: String(localized: "Keep work and personal browsing apart, each with its own sign-ins and tabs.")
-        case .websites: String(localized: "Choose which sites may use your camera, microphone, location and notifications.")
+        case .websites: String(localized: "Choose which sites may use your camera, microphone, location and notifications, and clear what they stored.")
         case .performance: String(localized: "Let tabs you aren't using sleep to save memory and battery.")
         case .features: String(localized: "Turn optional parts of Koru on or off.")
         case .agents: String(localized: "Let AI apps browse for you in the background, with your sign-ins.")
