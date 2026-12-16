@@ -38,7 +38,7 @@ import Testing
         #expect(list.last == "#e\(HiddenElements.maxPerSite)")
     }
 
-    @Test func refusesSelectorsThatCouldBreakTheStyleSheet() {
+    @Test func refusesSelectorsThatCouldBreakTheStyleSheet() throws {
         for bad in ["", "   ", "a { color: red }", "#x}", "</style><script>", "a\nb", "#a /*", "#a */", "a[title=\"x", "a[title='x']:not(.b", "a)", "a\\{", String(repeating: "a", count: HiddenElements.maxSelectorLength + 1)] {
             #expect(throws: CommandError.self) { try HiddenElements.validated(bad) }
         }
