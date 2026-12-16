@@ -38,6 +38,7 @@ adds, because everything must work from the command bar and for agents
 - Every action is a command, in ⌘T ([COMMANDS.md](COMMANDS.md)).
 - MCP server, `koru` command line, Connect Claude / Claude Code / Codex, background agent
   tabs with Follow and Stop, `page.read`.
+- Split view: two tabs side by side (`split.open`, `split.close`, `split.swap`, `split.focusOther`).
 
 ## Not planned
 

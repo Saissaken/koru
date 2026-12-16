@@ -26,6 +26,17 @@ Every feature is also a set of [commands](COMMANDS.md).
   screen are kept awake. Sleeping tabs look dimmed in the sidebar.
 - ⌘W closes, ⌘⇧T reopens, ⌃Tab and ⌘1–⌘9 switch.
 
+## Split view
+
+- Two tabs side by side in the page area, each in its own rounded card.
+- ⌘\\ opens it with the tab you used last (or ⌘T → "Split View"). ⌥⌘\\ closes it. Click a side,
+  or press ⌃⌘\\ (`split.focusOther`), to focus it. Drag the gap between them to resize
+  (20–80 %). `split.swap` swaps the sides.
+- Selecting another tab shows it alone; selecting either split tab brings the split back.
+  Closing either tab ends the split.
+- Both visible tabs stay awake (no hibernation). The split is saved with the profile's tabs.
+- The split commands are user-only: agents can't change your screen.
+
 ## Favorites
 
 - A grid of up to 12 sites above the tabs, per profile. ⌘D adds or removes the current site.

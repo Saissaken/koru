@@ -41,6 +41,11 @@ enum MainMenu {
         main.addItem(submenu("View", [
             item("Toggle Sidebar", #selector(BrowserWindowController.toggleBrowserSidebar(_:)), "s"),
             .separator(),
+            item("Split View", #selector(BrowserWindowController.openSplitView(_:)), "\\"),
+            item("Close Split View", #selector(BrowserWindowController.closeSplitView(_:)), "\\", [.command, .option]),
+            item("Focus Other Side", #selector(BrowserWindowController.focusOtherSplitSide(_:)), "\\", [.command, .control]),
+            item("Swap Split Sides", #selector(BrowserWindowController.swapSplitView(_:))),
+            .separator(),
             item("Reload Page", #selector(BrowserWindowController.reloadPage(_:)), "r"),
             .separator(),
             item("Zoom In", #selector(BrowserWindowController.zoomInPage(_:)), "+"),
