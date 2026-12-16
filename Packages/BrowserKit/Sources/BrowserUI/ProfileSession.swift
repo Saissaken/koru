@@ -258,8 +258,6 @@ public final class ProfileSession {
     }
 
     var awakeCount: Int { pages.count }
-    /// The live page of a tab, without waking it.
-    func awakePage(_ id: Tab.ID) -> PageController? { pages[id] }
     func isAwake(_ id: Tab.ID) -> Bool { pages[id] != nil }
 
     // MARK: Permissions
