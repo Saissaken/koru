@@ -6,6 +6,7 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+- New: Sites that always open in a profile. On the site, ⌘T "Always Open Site in Profile", or Settings › Profiles.
 - New: Ad blocker, on by default. If a site breaks, ⌘T "Block or Allow Ads on This Site".
 - Improved: Settings look like System Settings, with a sidebar and search, and fit on any screen.
 - Fixed: Koru 0.1.0 could fail to open on some Macs.

@@ -22,7 +22,6 @@ adds, because everything must work from the command bar and for agents
 - Chrome extensions (`WKWebExtensionController`).
 - Apple Passwords and passkeys. Needs an Apple Developer account and Apple's browser
   entitlement; blocked until then.
-- Sites that always open in a given profile.
 - Cookie banner rejection, reader mode, per-site settings.
 - Ad blocker: count of blocked requests per page (needs a WebKit callback, or a script that counts).
 - Show the sidebar by pushing the pointer to the edge.
@@ -38,6 +37,7 @@ adds, because everything must work from the command bar and for agents
 - Release notes: `RELEASE_NOTES.md`, "What's New" in the app, GitHub release bodies.
 - Settings like System Settings: searchable sidebar of panes, scrolling form, `settings.open pane=…`.
 - Split view: two tabs side by side (`split.open`, `split.close`, `split.swap`, `split.focusOther`).
+- Sites that always open in a profile (`sites.setProfile`, `sites.clearProfile`, `sites.list`).
 
 ## Not planned
 

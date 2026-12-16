@@ -24,6 +24,9 @@ public final class PageController: NSObject {
     /// A page asked for a new tab (⌘-click, target=_blank, window.open).
     /// The handler must adopt the given controller as a new tab.
     public var onOpenNewPage: ((PageController, _ inBackground: Bool) -> Void)?
+    /// Asked before a clicked link opens. Returning true means the browser opened it somewhere
+    /// else, like another profile, and this page cancels it.
+    public var opensLinkElsewhere: ((URL) -> Bool)?
 
     private var observations: [NSKeyValueObservation] = []
     private var iconURL: URL?
@@ -135,6 +138,11 @@ public final class PageController: NSObject {
 
 extension PageController: WKNavigationDelegate {
     public func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction) async -> WKNavigationActionPolicy {
+        if navigationAction.navigationType == .linkActivated,
+           navigationAction.targetFrame?.isMainFrame ?? true,
+           let url = navigationAction.request.url, opensLinkElsewhere?(url) == true {
+            return .cancel
+        }
         // ⌘-click opens a background tab, ⌘⇧-click a foreground one, like Safari.
         if navigationAction.navigationType == .linkActivated, navigationAction.modifierFlags.contains(.command) {
             openInNewPage(navigationAction.request, inBackground: !navigationAction.modifierFlags.contains(.shift))
@@ -165,6 +173,11 @@ extension PageController: WKUIDelegate {
         windowFeatures: WKWindowFeatures
     ) -> WKWebView? {
         // Must return a web view built from `configuration` so popups keep `window.opener` (sign-in flows need it).
+        // Only clicked target=_blank links may go to another profile; scripted popups stay here.
+        if navigationAction.navigationType == .linkActivated,
+           let url = navigationAction.request.url, opensLinkElsewhere?(url) == true {
+            return nil
+        }
         guard let onOpenNewPage else { return nil }
         let page = PageController(configuration: configuration)
         onOpenNewPage(page, false)

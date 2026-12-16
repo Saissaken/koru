@@ -68,6 +68,7 @@ enum SmokeTest {
         try await checkSplit(model: model)
         try await checkFavoritesAndSleep(model: model)
         try await checkProfiles(model: model)
+        try await checkSiteRules(model: model)
     }
 
     private static func checkFeatures(model: BrowserModel) async throws {
@@ -303,6 +304,39 @@ enum SmokeTest {
 
         await model.deleteProfile(imported.id)
         try expect(model.profiles.profile(imported.id) == nil && model.profiles.profiles.count == 2, "deleting a profile removes it")
+    }
+
+    /// Sites that always open in one profile: typed or opened addresses, and clicked links.
+    private static func checkSiteRules(model: BrowserModel) async throws {
+        let before = model.activeProfile.id
+        model.switchProfile(position: 0)
+        let personal = model.activeProfile.id
+        guard let work = model.profiles.profiles.first(where: { $0.id != personal }) else { return try expect(false, "a second profile for site rules") }
+
+        try await model.run(CommandInvocation(.sitesSetProfile, ["profile": .string(work.name), "site": .string("www.example.org")]))
+        let list = try await model.run(CommandInvocation(.sitesList)).text
+        try expect(list.contains("\"example.org\"") && list.contains(work.id.uuidString), "sites.list shows the new rule")
+        model.openInNewTab(URL(string: "https://example.org/")!)
+        try expect(model.activeProfile.id == work.id && model.tabs.selected?.url?.host == "example.org", "a site with a rule opens in its profile")
+
+        model.switchProfile(to: personal)
+        model.go(to: "example.com")
+        try await waitUntil("example.com loads in the first profile") {
+            model.tabs.selected?.displayTitle == "Example Domain" && model.selectedPage?.state.isLoading == false
+        }
+        try expect(model.suggestions(for: "always open").contains { $0.id.hasPrefix("command:sites.setProfile") }, "⌘T offers Always Open Site in Profile")
+        try await model.run(CommandInvocation(.sitesSetProfile, ["profile": .string(work.id.uuidString), "site": .string("iana.org")]))
+        _ = try await model.selectedPage?.webView.evaluateJavaScript("document.querySelector('a').click(); true")
+        try await waitUntil("a clicked link to a site with a rule opens in its profile") {
+            model.activeProfile.id == work.id && model.tabs.selected?.url?.host?.hasSuffix("iana.org") == true
+        }
+        model.switchProfile(to: personal)
+        try expect(model.tabs.selected?.url?.host == "example.com", "the page with the link stays where it was")
+
+        try await model.run(CommandInvocation(.sitesClearProfile, ["site": .string("example.org")]))
+        try await model.run(CommandInvocation(.sitesClearProfile, ["site": .string("iana.org")]))
+        try expect(model.siteRules.rules.isEmpty, "sites.clearProfile removes rules")
+        model.switchProfile(to: before)
     }
 
     /// Types into the command bar and presses Enter on the first suggestion, as a person would.

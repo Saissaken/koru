@@ -93,7 +93,7 @@ Features are registered in a single file, `App/Features.swift`. Removing a featu
 | Ad blocking | `page.contentRules` |
 | Dark pages (built) | `install(in:)` adds Dark Reader in its own content world |
 | Cookie banner rejection | `page.userScripts` (Autoconsent) |
-| Sites that always open in a profile or space | `page.navigationPolicy` |
+| Sites that always open in a profile (built, in the core: `SiteProfileRules` + `PageController.opensLinkElsewhere`) or space | `page.navigationPolicy` |
 | Spaces inside a profile | `sidebar.sections` + `storage` |
 | Chrome extensions | `WKWebExtensionController` (macOS 15.4+), its own feature |
 | Agent profile + MCP | every command is an MCP tool ([COMMANDS.md](COMMANDS.md)); a profile flagged for agents |

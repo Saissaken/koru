@@ -25,6 +25,8 @@ public final class ProfileSession {
     @ObservationIgnored private let sessionStore: JSONFileStore<TabList>
     @ObservationIgnored private let libraryStore: JSONFileStore<ProfileLibrary>
     @ObservationIgnored private var saveTask: Task<Void, Never>?
+    /// Opens a clicked link in another profile when a site rule says so. True if it did.
+    @ObservationIgnored var routeLink: ((URL, Tab.ID) -> Bool)?
 
     init(profileID: Profile.ID, directory: URL, tabs initial: TabList? = nil, library initialLibrary: ProfileLibrary? = nil) {
         self.profileID = profileID
@@ -53,6 +55,7 @@ public final class ProfileSession {
     private func adopt(_ page: PageController, for id: Tab.ID) {
         pages[id] = page
         page.onStateChange = { [weak self] state in self?.pageDidChange(id, state) }
+        page.opensLinkElsewhere = { [weak self] url in self?.routeLink?(url, id) ?? false }
         page.onOpenNewPage = { [weak self] newPage, inBackground in
             guard let self else { return }
             let tab = Tab()

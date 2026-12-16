@@ -43,7 +43,7 @@ public enum SettingsPane: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .general: ["search engine", "google", "duckduckgo"]
         case .appearance: ["sidebar", "left", "right", "layout"]
-        case .profiles: ["profile", "work", "personal", "accounts", "sign-ins", "cookies"]
+        case .profiles: ["profile", "work", "personal", "accounts", "sign-ins", "cookies", "sites", "always open", "rules"]
         case .performance: ["sleep", "hibernate", "memory", "tabs", "battery"]
         case .features: ["extensions", "dark pages", "optional", "modules"]
         case .agents: ["ai", "mcp", "claude", "codex", "chatgpt", "connect", "revoke", "pause"]
