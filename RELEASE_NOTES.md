@@ -7,6 +7,14 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 128
+_2026-12-16_
+
+- Improved: In Light Mode, pages load faster: Dark pages only adds its script while a page can be dark, and it's a third of the size.
+- Improved: Error pages offer a way out besides Try Again: Go Back, a search for a site that wasn't found, or the site's certificate.
+- Improved: With no favorites yet, a dashed tile shows where to drag a tab, with the ⌘D key.
+- Improved: ⌘T finds things from a few letters in order, like "nt" for New Tab or "rct" for Reopen Closed Tab, and with nothing typed also shows the sites you visit most.
+
 ## 126
 _2026-12-16_
 
