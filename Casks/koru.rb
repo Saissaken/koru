@@ -1,8 +1,8 @@
 cask "koru" do
-  version :latest
-  sha256 :no_check
+  version "25"
+  sha256 "98d9f0165cd5f76379b98e8f549ef79cf1c85ed553bf23ec6214cff0ed244fcc"
 
-  url "https://github.com/Saissaken/koru/releases/latest/download/Koru.zip"
+  url "https://github.com/Saissaken/koru/releases/download/v#{version}/Koru.zip"
   name "Koru"
   desc "Fast, minimal browser for Mac built on WebKit"
   homepage "https://github.com/Saissaken/koru"

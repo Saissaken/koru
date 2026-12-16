@@ -22,9 +22,11 @@ import base64
 import json
 import os
 import re
-from datetime import datetime, timezone
+import shutil
 import subprocess
 import sys
+import tempfile
+from datetime import datetime, timezone
 
 REPO = os.environ["GITHUB_REPOSITORY"]
 DRY = os.environ.get("DRY_RUN") == "1"
@@ -39,10 +41,27 @@ OK = {"success", "skipped", "neutral"}
 # Workflows that check main. Merges made with the Actions token don't start them, so the bot
 # starts them after each batch; while one is red, nothing else merges.
 MAIN_CHECKS = ("release.yml", "ci.yml", "security.yml")
-# Lines that decide which updates every Mac trusts. A change to them never merges by itself:
-# with the bot merging anything green, a pull request could otherwise swap the update key.
-UPDATE_TRUST = ("SUPublicEDKey", "SUFeedURL", "SPARKLE_ED_PRIVATE_KEY")
-UPDATE_TRUST_FILES = ("project.yml", "App/Info.plist", ".github/workflows/release.yml")
+# What decides which updates every Mac trusts, and what guards it. A change to any of it never
+# merges by itself: with the bot merging anything green, a pull request could otherwise swap the
+# update key, point Sparkle at another feed or fork, or get a job into the `release` environment
+# that holds the signing key. The repository owner merges these by hand.
+UPDATE_TRUST_FILES = (
+    ".github/workflows/sign.yml",      # the only job with the signing key
+    "scripts/sparkle_sign.py",         # what that job runs
+    "scripts/publish-appcast.sh",      # writes the feed every install reads
+    "scripts/appcast.py",
+    "scripts/merge_bot.py",            # these rules
+    "scripts/privacy-check.py",        # the check that keeps the key in sign.yml
+    "App/Info.plist",
+    "Packages/BrowserKit/Sources/BrowserUI/Updater.swift",
+)
+# Lines that name the update key, the feed or Sparkle's checks, in any file.
+UPDATE_TRUST_WORDS = ("SUPublicEDKey", "SUFeedURL", "SPARKLE_ED_PRIVATE_KEY", "SURequireSignedFeed",
+                      "SUVerifyUpdateBeforeExtraction", "SUAllowsKeyRotationBeforeExtraction",
+                      "feedURLString", "setFeedURL", "sparkle_sign")
+# Files where any line that mentions Sparkle, an environment or a secret counts too.
+UPDATE_TRUST_SCOPED = ("Package.swift", "Package.resolved", "project.yml", ".github/workflows/")
+UPDATE_TRUST_SCOPED_WORDS = ("sparkle", "environment:", "secrets", "workflow_call", "uses: ./")
 
 
 def api(path, method="GET", **fields):
@@ -95,6 +114,25 @@ def release_waiting():
     return False
 
 
+_FILES = {}
+# GitHub lists at most 3000 files of a pull request.
+MAX_LISTED_FILES = 3000
+
+
+def pr_files(number):
+    """Every file the pull request changes, page by page (one page holds only 100)."""
+    if number not in _FILES:
+        files, page = [], 1
+        while True:
+            batch = api(f"pulls/{number}/files?per_page=100&page={page}") or []
+            files += batch
+            if len(batch) < 100:
+                break
+            page += 1
+        _FILES[number] = files
+    return _FILES[number]
+
+
 HOLD_MINUTES = 20
 
 
@@ -114,12 +152,43 @@ def hold_minutes(sha):
 
 
 def files_of(number):
-    return {f["filename"] for f in api(f"pulls/{number}/files?per_page=100")}
+    """Every path the pull request touches, renames under both names."""
+    return {name for f in pr_files(number) for name in names(f)}
 
 
 def changes_mac(number):
-    files = api(f"pulls/{number}/files?per_page=100")
-    return any(is_mac_path(f["filename"]) for f in files)
+    return any(is_mac_path(name) for f in pr_files(number) for name in names(f))
+
+
+def names(f):
+    """A renamed file counts under its old name too."""
+    return [f["filename"]] + ([f["previous_filename"]] if f.get("previous_filename") else [])
+
+
+def changes_update_trust(number, changed_files=None):
+    """The pull request touches what decides which updates every Mac trusts. Fails closed: a file
+    in scope whose diff GitHub doesn't show (too large, binary) counts as a change."""
+    files = pr_files(number)
+    if changed_files is not None and changed_files > len(files):
+        return True  # More files than GitHub lists: some are unseen.
+    for f in files:
+        paths = names(f)
+        if any(path in UPDATE_TRUST_FILES for path in paths):
+            return True
+        scoped = any(path.endswith(UPDATE_TRUST_SCOPED[:2]) or path.startswith(UPDATE_TRUST_SCOPED[2:]) for path in paths)
+        patch = f.get("patch")
+        if patch is None:
+            if scoped or f.get("status") in ("renamed", "removed"):
+                return True
+            continue
+        for line in patch.splitlines():
+            if line[:1] not in "+-" or line.startswith(("+++", "---")):
+                continue
+            if any(word in line for word in UPDATE_TRUST_WORDS):
+                return True
+            if scoped and any(word in line.lower() for word in UPDATE_TRUST_SCOPED_WORDS):
+                return True
+    return False
 
 
 def changes_update_trust(number):
@@ -139,7 +208,7 @@ def state(pr):
     full = api(f"pulls/{number}")
     if full["mergeable_state"] == "dirty":
         return "conflict"
-    if changes_update_trust(number):
+    if changes_update_trust(number, full.get("changed_files")):
         return "update-trust"  # Changes the update key or feed: never merged by the bot.
     runs = checks(sha)
     if not runs or any(status != "completed" for _, status, _ in runs):
@@ -163,25 +232,35 @@ def git(*args, check=True):
 
 
 def touches_core(number):
-    files = api(f"pulls/{number}/files?per_page=100")
-    return any(f["filename"].startswith("Packages/BrowserCore/") for f in files)
+    return any(name.startswith("Packages/BrowserCore/") for f in pr_files(number) for name in names(f))
+
+
+# The checks run on a batch come from main as this run started, copied before any pull request
+# is merged into the tree: code from a pull request never runs here with the bot's token.
+TRUSTED = tempfile.mkdtemp(prefix="merge-bot-checks-")
+for script in ("english-check.py", "privacy-check.py"):
+    shutil.copy(os.path.join("scripts", script), TRUSTED)
+# What the checks see of the environment: no token.
+CHECK_ENV = {key: value for key, value in os.environ.items()
+             if key not in ("GH_TOKEN", "GITHUB_TOKEN") and not key.startswith("ACTIONS_")}
 
 
 def gate_checks(core):
     """Runs the cheap checks on the working tree. Returns the names of those that failed."""
     failed = set()
-    for name, cmd in (("English check", ["python3", "-I", "scripts/english-check.py"]),
-                      ("Privacy check", ["python3", "scripts/privacy-check.py"])):
-        result = subprocess.run(cmd, capture_output=True, text=True)
+    for name, cmd in (("English check", ["python3", "-I", os.path.join(TRUSTED, "english-check.py")]),
+                      ("Privacy check", ["python3", "-I", os.path.join(TRUSTED, "privacy-check.py"), os.getcwd()])):
+        result = subprocess.run(cmd, capture_output=True, text=True, env=CHECK_ENV)
         if result.returncode != 0:
             print(f"  {name} failed:\n{(result.stdout + result.stderr)[-1500:]}")
             failed.add(name)
     if core:
         tree = os.getcwd()
+        # Pull request code runs here, so it gets no network and no token (the checkout keeps none).
         result = subprocess.run(
-            ["docker", "run", "--rm", "-v", f"{tree}:/src", "-w", "/src/Packages/BrowserCore", "swift:6.1",
-             "bash", "-c", "swift build --product koru && swift test --parallel"],
-            capture_output=True, text=True)
+            ["docker", "run", "--rm", "--network", "none", "-v", f"{tree}:/src", "-w", "/src/Packages/BrowserCore",
+             "swift:6.1", "bash", "-c", "swift build --product koru && swift test --parallel"],
+            capture_output=True, text=True, env=CHECK_ENV)
         if result.returncode != 0:
             print(f"  Core tests failed:\n{(result.stdout + result.stderr)[-3000:]}")
             failed.add("Core tests")
