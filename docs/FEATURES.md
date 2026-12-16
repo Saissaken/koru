@@ -185,6 +185,7 @@ Every feature is also a set of [commands](COMMANDS.md).
 - Files live in the app's folder under `Features/extensions/Packages/<id>/`, the list in
   `Features/extensions/Extensions.json`. Installing the same Web Store extension or file again
   updates it and keeps whether it's on.
+- Checked on every build: [EXTENSIONS.md](EXTENSIONS.md) lists them.
 - Not yet: automatic updates, native messaging (password managers' apps), extension keyboard
   shortcuts, context menu items. See the backlog.
 

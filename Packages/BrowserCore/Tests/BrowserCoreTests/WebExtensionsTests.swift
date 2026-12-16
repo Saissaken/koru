@@ -218,3 +218,20 @@ private func temporaryFolder() -> URL {
         #expect(try ExtensionInstaller.manifest(in: folder).name == "Test")
     }
 }
+
+@Suite struct SupportedExtensionsTests {
+    @Test func idsAreValidAndUnique() {
+        let ids = SupportedExtensions.tested.map(\.id)
+        #expect(ids.allSatisfy(ExtensionID.isValid))
+        #expect(Set(ids).count == ids.count)
+    }
+
+    /// docs/EXTENSIONS.md is what people read; it lists every extension CI checks.
+    @Test func docsListEveryTestedExtension() throws {
+        let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let docs = try String(contentsOf: repo.appendingPathComponent("docs/EXTENSIONS.md"), encoding: .utf8)
+        let missing = SupportedExtensions.tested.filter { !docs.contains($0.id) }.map(\.name)
+        #expect(missing.isEmpty, "Add these to docs/EXTENSIONS.md: \(missing)")
+    }
+}

@@ -14,6 +14,8 @@ final class ExtensionProfile: NSObject {
     private(set) var contexts: [String: WKWebExtensionContext] = [:]
     /// Why an extension didn't load, by id, for Settings and extensions.list.
     private(set) var loadErrors: [String: String] = [:]
+    /// What WebKit noted about an extension it still loaded, like a key it doesn't support.
+    private(set) var loadWarnings: [String: [String]] = [:]
     private var tabs: [UUID: ExtensionTab] = [:]
     private var selected: UUID?
     private var told: [UUID: Told] = [:]
@@ -62,6 +64,7 @@ final class ExtensionProfile: NSObject {
             try controller.load(context)
             contexts[installed.id] = context
             loadErrors[installed.id] = nil
+            loadWarnings[installed.id] = webExtension.errors.map(\.localizedDescription)
             if !windowOpened {
                 windowOpened = true
                 controller.didOpenWindow(window)

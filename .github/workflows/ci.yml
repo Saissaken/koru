@@ -144,6 +144,15 @@ jobs:
       - name: Smoke test (runs the real app)
         timeout-minutes: 5
         run: build/Build/Products/Debug/Koru.app/Contents/MacOS/Koru -SmokeTest YES
+      - name: Popular extensions (installs them from the Chrome Web Store)
+        timeout-minutes: 8
+        run: |
+          # The list is SupportedExtensions.tested; docs/EXTENSIONS.md shows it to people.
+          status=0
+          build/Build/Products/Debug/Koru.app/Contents/MacOS/Koru -ExtensionCheck YES > extensions.log 2>&1 || status=$?
+          cat extensions.log
+          { echo "### Popular extensions"; grep '^|' extensions.log; } >> "$GITHUB_STEP_SUMMARY" || true
+          exit $status
       - name: Benchmarks (runs the real app, compares with benchmarks/app-macos.json)
         timeout-minutes: 5
         run: |

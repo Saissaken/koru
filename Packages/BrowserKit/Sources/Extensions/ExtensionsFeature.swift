@@ -77,11 +77,13 @@ public final class ExtensionsFeature: BrowserFeature {
 
     private func refreshState() {
         var errors: [String: String] = [:]
+        var warnings: [String: [String]] = [:]
         var running: Set<String> = []
         var icons: [String: NSImage] = [:]
         var options: Set<String> = []
         for profile in profiles.values {
             errors.merge(profile.loadErrors) { first, _ in first }
+            warnings.merge(profile.loadWarnings) { first, _ in first }
             for (id, context) in profile.contexts {
                 running.insert(id)
                 if icons[id] == nil, let icon = context.webExtension.icon(for: NSSize(width: 32, height: 32)) { icons[id] = icon }
@@ -89,6 +91,7 @@ public final class ExtensionsFeature: BrowserFeature {
             }
         }
         state.loadErrors = errors
+        state.loadWarnings = warnings
         state.running = running
         state.icons = icons
         state.withOptions = options
@@ -99,7 +102,8 @@ public final class ExtensionsFeature: BrowserFeature {
     public func run(_ invocation: CommandInvocation) async throws -> CommandResult {
         switch invocation.id {
         case .extensionsList:
-            return try .json(state.installed.extensions.map { ExtensionInfo($0, running: state.running.contains($0.id), error: state.loadErrors[$0.id]) })
+            return try .json(state.installed.extensions.map { ExtensionInfo($0, running: state.running.contains($0.id), error: state.loadErrors[$0.id],
+                                                                         warnings: state.loadWarnings[$0.id] ?? []) })
         case .extensionsInstall:
             guard let source = try await chooseSource(invocation.string("source")) else { return CommandResult("Nothing was installed.") }
             let installed = try await install(from: source)
@@ -258,6 +262,10 @@ public final class ExtensionsFeature: BrowserFeature {
 
     /// Asks before an extension runs, with what it can reach, as Chrome does.
     private func confirm(_ installed: InstalledExtension, isUpdate: Bool) -> Bool {
+        #if DEBUG
+        // The extension check in CI installs without anyone to click.
+        if UserDefaults.standard.bool(forKey: "ExtensionCheck") { return true }
+        #endif
         let alert = NSAlert()
         alert.messageText = isUpdate ? String(localized: "Update “\(installed.name)”?") : String(localized: "Add “\(installed.name)”?")
         var details = [installed.accessSummary]
@@ -327,6 +335,7 @@ final class ExtensionsState {
     var installed = InstalledExtensions()
     var running: Set<String> = []
     var loadErrors: [String: String] = [:]
+    var loadWarnings: [String: [String]] = [:]
     var icons: [String: NSImage] = [:]
     var withOptions: Set<String> = []
     var busy = false
@@ -346,8 +355,10 @@ struct ExtensionInfo: Encodable {
     var permissions: [String]
     var hosts: [String]
     var error: String?
+    /// What WebKit noted while loading it, like an API it doesn't offer.
+    var warnings: [String]
 
-    init(_ installed: InstalledExtension, running: Bool, error: String?) {
+    init(_ installed: InstalledExtension, running: Bool, error: String?, warnings: [String]) {
         id = installed.id
         name = installed.name
         version = installed.version
@@ -362,6 +373,7 @@ struct ExtensionInfo: Encodable {
         permissions = installed.permissions
         hosts = installed.hosts
         self.error = error
+        self.warnings = warnings
     }
 }
 
