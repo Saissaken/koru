@@ -38,6 +38,7 @@ adds, because everything must work from the command bar and for agents
 ## Done
 
 - Liquid Glass: built with the macOS 26 SDK, glass command bar and cards, Settings back and forward.
+- Design guide ([DESIGN.md](DESIGN.md)) and how Arc, Dia, Zen and Safari do it ([research/BROWSERS.md](research/BROWSERS.md)).
 - Every action is a command, in ⌘T ([COMMANDS.md](COMMANDS.md)).
 - MCP server, `koru` command line, Connect Claude / Claude Code / Codex, background agent
   tabs with Follow and Stop, `page.read`.
