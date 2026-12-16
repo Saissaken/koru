@@ -8,6 +8,7 @@ struct TabRow: View {
     let state: PageState?
     let isSelected: Bool
     let isFavorite: Bool
+    var isAgentTab = false
     let select: () -> Void
     let close: () -> Void
     let toggleFavorite: () -> Void
@@ -22,6 +23,12 @@ struct TabRow: View {
                 // Sleeping tabs (no live page) are a little quieter.
                 .opacity(state == nil && !isSelected ? 0.65 : 1)
             Spacer(minLength: 0)
+            if isAgentTab && !hovering {
+                Image(systemName: "sparkles")
+                    .font(.system(size: 10))
+                    .foregroundStyle(.secondary)
+                    .help("Opened by an agent")
+            }
             if hovering || isSelected {
                 Button(action: close) {
                     Image(systemName: "xmark")

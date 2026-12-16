@@ -18,6 +18,7 @@ struct SidebarView: View {
                             state: model.state(of: tab.id),
                             isSelected: tab.id == model.tabs.selectedID,
                             isFavorite: model.isFavorite(tab.id),
+                            isAgentTab: model.agent.tabs.contains(tab.id),
                             select: { model.select(tab.id) },
                             close: { model.close(tab.id) },
                             toggleFavorite: {
@@ -33,6 +34,7 @@ struct SidebarView: View {
                 }
             }
             .scrollIndicators(.never)
+            AgentStatusBar(model: model)
             ProfileSwitcher(model: model)
         }
         .padding(.horizontal, 8)

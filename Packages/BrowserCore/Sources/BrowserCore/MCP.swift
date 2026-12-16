@@ -76,8 +76,11 @@ public struct MCPServer: Sendable {
     /// `tabs.open` is the tool `tabs_open`: MCP clients accept only letters, digits, `_` and `-`.
     public static func toolName(_ id: CommandID) -> String { id.rawValue.replacingOccurrences(of: ".", with: "_") }
 
+    /// Only commands agents may run become tools.
+    public var tools: [CommandDescriptor] { catalog.descriptors.filter(\.availableToAgents) }
+
     public func commandID(forTool name: String) -> CommandID? {
-        catalog.descriptors.first { Self.toolName($0.id) == name }?.id
+        tools.first { Self.toolName($0.id) == name }?.id
     }
 
     public func receive(_ data: Data) -> MCPAction {
@@ -102,7 +105,7 @@ public struct MCPServer: Sendable {
         case "ping":
             return .reply(result(id: id, .object([:])))
         case "tools/list":
-            return .reply(result(id: id, .object(["tools": .array(catalog.descriptors.map(tool))])))
+            return .reply(result(id: id, .object(["tools": .array(tools.map(tool))])))
         case "tools/call":
             guard let name = params?["name"]?.stringValue, let command = commandID(forTool: name) else {
                 return .reply(error(id: id, code: -32602, "Unknown tool: \(params?["name"]?.stringValue ?? "")"))

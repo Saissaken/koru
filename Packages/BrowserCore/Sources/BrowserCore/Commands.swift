@@ -50,6 +50,9 @@ public struct CommandDescriptor: Hashable, Codable, Sendable, Identifiable {
     public var symbol: String
     /// Shown in the command bar. Commands that only return data, like `tabs.list`, are for agents.
     public var showsInCommandBar: Bool
+    /// Offered to agents over MCP. Off for commands that would take over the user's screen or
+    /// change who controls the browser, like switching profile or resuming a paused agent.
+    public var availableToAgents: Bool
 
     public init(
         _ id: CommandID,
@@ -58,7 +61,8 @@ public struct CommandDescriptor: Hashable, Codable, Sendable, Identifiable {
         keywords: [String] = [],
         arguments: [CommandArgument] = [],
         symbol: String = "command",
-        showsInCommandBar: Bool = true
+        showsInCommandBar: Bool = true,
+        availableToAgents: Bool = true
     ) {
         self.id = id
         self.title = title
@@ -67,6 +71,7 @@ public struct CommandDescriptor: Hashable, Codable, Sendable, Identifiable {
         self.arguments = arguments
         self.symbol = symbol
         self.showsInCommandBar = showsInCommandBar
+        self.availableToAgents = availableToAgents
     }
 
     /// The one argument the command bar can fill from a list, like the profile to switch to.

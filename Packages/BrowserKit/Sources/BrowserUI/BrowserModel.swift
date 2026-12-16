@@ -26,6 +26,13 @@ public final class BrowserModel {
     /// Every command the app can run. The command bar, the menus and agents all go through it.
     @ObservationIgnored public private(set) var commands = CommandCatalog()
     @ObservationIgnored var commandHandlers: [CommandID: CommandHandler] = [:]
+    /// What agents are doing, for the indicator and the Follow and Stop buttons.
+    public internal(set) var agent = AgentActivity()
+    /// Apps allowed to control Koru over MCP.
+    public internal(set) var agentAccess: AgentAccess {
+        didSet { if agentAccess != oldValue { try? agentAccessStore.save(agentAccess) } }
+    }
+    @ObservationIgnored private let agentAccessStore: JSONFileStore<AgentAccess>
 
     @ObservationIgnored private var sessions: [Profile.ID: ProfileSession] = [:]
     @ObservationIgnored private let directory: URL
@@ -39,6 +46,8 @@ public final class BrowserModel {
         profilesStore = JSONFileStore(url: storageDirectory.appendingPathComponent("Profiles.json"))
         settingsStore = JSONFileStore(url: storageDirectory.appendingPathComponent("Settings.json"))
         settings = settingsStore.load() ?? BrowserSettings()
+        agentAccessStore = JSONFileStore(url: storageDirectory.appendingPathComponent("Agents.json"))
+        agentAccess = agentAccessStore.load() ?? AgentAccess()
         let loaded = profilesStore.load()
         profiles = loaded ?? ProfileList()
         if loaded == nil {
@@ -85,7 +94,8 @@ public final class BrowserModel {
         let minutes = settings.hibernateAfterMinutes
         let active = profiles.activeID
         for (id, session) in sessions {
-            await session.hibernateIdleTabs(after: minutes, keepSelected: id == active, now: now)
+            let agentTab = id == active ? agent.focus.map { Set([$0]) } ?? [] : []
+            await session.hibernateIdleTabs(after: minutes, keepSelected: id == active, protecting: agentTab, now: now)
         }
     }
 

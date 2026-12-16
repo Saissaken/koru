@@ -7,8 +7,8 @@ Every action in Koru is a **command**. A command is declared once, in
 | Surface | Who uses it | Status |
 |---|---|---|
 | Command bar (⌘T, ⌘L) | people | built |
-| MCP server | AI agents (Claude, Codex, ChatGPT, any MCP client) | next |
-| `koru` command line | scripts and terminals | next |
+| MCP server | AI agents (Claude, Claude Code, Codex, any MCP client) | built |
+| `koru` command line | scripts and terminals | built |
 
 **Rule:** a feature isn't done until everything it does is a command. Menus, shortcuts and
 buttons call commands too, so nothing is reachable only by clicking. A test fails if a command
@@ -46,34 +46,70 @@ A command with one required argument appears once per choice, for example
 **Work — Switch to Profile** or **Turn Off Dark Pages**. The choices come from
 `BrowserModel.commandEntries`.
 
-## MCP server (next)
+## MCP server
 
-Design, so agents get exactly what the command bar has:
+Every command that agents may run is an MCP tool. The tool name is the id with `_` for `.`
+(`tabs_open`), the input schema is `ArgumentSchema(descriptor)` and the result is the command's
+text. The protocol lives in `BrowserCore/MCP.swift` (pure, tested on Linux).
 
-1. Each command becomes an MCP tool. Tool name: the id with `_` for `.` (`tabs_open`).
-   The input schema is `ArgumentSchema(descriptor)`; the result is the command's text.
-2. Koru listens on `127.0.0.1` only. Nothing is reachable from the network.
-3. A client must pair once: Koru shows "Allow *client* to control Koru?" and, if allowed,
-   gives it a token. Revoking is one click in Settings.
-4. MCP clients start processes over stdio, so the `koru` command line (shipped inside the app)
-   doubles as the bridge: `koru mcp` speaks MCP on stdio and forwards to the running app.
-5. Commands run in the active profile. A dedicated agent profile comes later, so agents use
-   your sign-ins without touching your tabs.
+```
+Claude / Codex ──stdio──▶ koru mcp ──127.0.0.1:47821──▶ Koru.app ──▶ BrowserModel.run(_, from: .agent)
+```
 
-**Connect to Claude or Codex** will be a button in Settings and a command (`agents.connect`):
-it writes the client's MCP config after you confirm the file in a standard Open dialog.
+### Connecting an app
 
-## Command line (next)
+Settings › Agents, or ⌘T **Connect Claude** / **Connect Claude Code** / **Connect Codex**
+(`agents.connect`):
 
-`koru` lives at `Koru.app/Contents/Helpers/koru`. It talks to the running app over the same
-channel as MCP.
+| App | What Koru does |
+|---|---|
+| Claude (desktop) | Asks you to allow `~/Library/Application Support/Claude`, then adds `koru` to `claude_desktop_config.json` (a `.koru-backup` copy of the old file is kept). Restart Claude. |
+| Codex | Same with `~/.codex/config.toml`. |
+| Claude Code | Copies a `claude mcp add …` command; paste it in Terminal. |
+| ChatGPT | Not yet: ChatGPT only reaches MCP servers on the internet, and Koru stays on your Mac. |
+
+Each app gets its own token (256 random bits), stored by Koru in `Agents.json` and given to the
+app as `KORU_TOKEN`. Revoke one in Settings › Agents, or all with `agents.disconnect`.
+
+### Security
+
+- Koru listens only on `127.0.0.1`, and only while at least one app is connected.
+- The first line of every connection must carry a known token, compared in constant time.
+  Otherwise Koru answers with an error and closes it.
+- `koru pair` asks you, in Koru, to allow a new client; nothing is allowed silently.
+- Lines are capped at 4 MB.
+- Commands that take over your screen or change who's in control are not tools:
+  `availableToAgents: false` (switching profile, settings, resuming a stopped agent…).
+
+### Agents work beside you
+
+- An agent's `tabs.open` opens a **background tab**. Your selected tab never changes.
+- Without a tab id, agent commands act on the agent's own tab (`agents.status` shows it), not yours.
+- Agent tabs have a ✦ in the sidebar. While an agent works, a line above the profiles shows
+  **Follow** and **Stop**.
+- **Follow** (`agents.follow`) shows the agent's tab and keeps showing it as it moves.
+- **Stop** (`agents.stop`) refuses every agent command until you **Resume**.
+- Agents work in the active profile, with your sign-ins. A dedicated agent profile is in the
+  [backlog](BACKLOG.md).
+
+## Command line
+
+`koru` lives at `Koru.app/Contents/Helpers/koru`. Its source is
+`Packages/BrowserCore/Sources/koru` and builds on Linux too.
 
 ```sh
-koru list                                # every command and its arguments
+alias koru=/Applications/Koru.app/Contents/Helpers/koru
+koru pair                                # once: click Allow in Koru
+koru list                                # every tool and its arguments
+koru tabs.open example.com               # a bare value fills the only required argument
 koru tabs.open text=example.com newTab=true
 koru tabs.list                           # JSON
-koru mcp                                 # MCP over stdio, for agent clients
+koru mcp                                 # MCP over stdio, what agent apps run
 ```
+
+The token comes from `KORU_TOKEN`, or from `~/.config/koru/token` (written by `koru pair`,
+readable only by you). Commands run as an agent named "Terminal", so they work in the
+background too.
 
 ## Adding a command
 

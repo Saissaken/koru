@@ -32,7 +32,8 @@ import Testing
     @Test func listsEveryCommandAsATool() throws {
         let r = try reply(#"{"jsonrpc":"2.0","id":2,"method":"tools/list"}"#)
         guard case .array(let tools)? = r["result"]?["tools"] else { Issue.record("no tools"); return }
-        #expect(tools.count == CommandCatalog.builtIn.count)
+        #expect(tools.count == CommandCatalog.builtIn.filter(\.availableToAgents).count)
+        #expect(!tools.contains { $0["name"] == .string("agents_resume") }) // An agent can't undo the user's stop.
         let open = try #require(tools.first { $0["name"] == .string("tabs_open") })
         #expect(open["inputSchema"]?["type"] == .string("object"))
         #expect(open["inputSchema"]?["required"] == .array([.string("text")]))
@@ -49,6 +50,11 @@ import Testing
 
         let open = server.receive(Data(#"{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"tabs_open","arguments":{"text":"example.com","newTab":true}}}"#.utf8))
         #expect(open == .run(CommandInvocation(.tabsOpen, ["text": .string("example.com"), "newTab": .boolean(true)]), requestID: .number(4)))
+    }
+
+    @Test func userOnlyCommandsAreNotTools() throws {
+        let r = try reply(#"{"jsonrpc":"2.0","id":10,"method":"tools/call","params":{"name":"profiles_switch","arguments":{"profile":"Work"}}}"#)
+        #expect(r["error"]?["code"] == .number(-32602))
     }
 
     @Test func unknownToolAndMethodAreErrors() throws {

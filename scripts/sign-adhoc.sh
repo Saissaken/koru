@@ -25,5 +25,10 @@ while IFS= read -r -d '' item; do
 done < <(find "$APP/Contents/Frameworks" -depth -maxdepth 1 \
   \( -name '*.framework' -o -name '*.dylib' \) -print0 2>/dev/null)
 
+# Command line helpers, such as the koru MCP bridge.
+while IFS= read -r -d '' item; do
+  sign "$item"
+done < <(find "$APP/Contents/Helpers" -type f -perm -u+x -print0 2>/dev/null)
+
 sign "$APP"
 codesign --verify --deep --strict "$APP"
