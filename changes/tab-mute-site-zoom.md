@@ -1,2 +1,0 @@
-- New: Mute a tab with the speaker in its row, or "Mute Tab" in ⌘T and the tab's menu.
-- New: Each site remembers its zoom. Zoom in once and the site opens at that size in every tab.
