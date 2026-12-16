@@ -74,10 +74,13 @@ public final class BrowserApplication: NSObject, NSApplicationDelegate {
     }
 
     private func startUpdater(model: BrowserModel) {
-        updater = Updater(channel: { [weak model] in model?.settings.updateChannel ?? .stable }) { [weak model] version, restart in
-            model?.updateReady = version
-            model?.restartToUpdate = restart
-        }
+        updater = Updater(
+            channel: { [weak model] in model?.settings.updateChannel ?? .stable },
+            onReady: { [weak model] version, restart in
+                model?.updateReady = version
+                model?.restartToUpdate = restart
+            }
+        )
         lastChannel = model.settings.updateChannel
         observeChannel(model: model)
     }
