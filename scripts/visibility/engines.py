@@ -1,7 +1,7 @@
 """Answer engines the visibility benchmark asks, each with web search on, as a person would use them.
 
-Each engine runs only when its API key is set, and returns (text, cited URLs). The question goes
-in alone, with no system prompt, so the answer is what anyone asking it would get.
+Each engine runs only when its API key is set, and returns (text, cited URLs, model that
+answered). The question goes in alone, with no system prompt, so the answer is what anyone asking it would get.
 Models are pinned here; changing one is a new benchmark series (say so in the PR).
 """
 from __future__ import annotations
@@ -17,7 +17,9 @@ MODELS = {
     "claude": os.environ.get("VISIBILITY_CLAUDE_MODEL", "claude-opus-5-5"),
     "openai": os.environ.get("VISIBILITY_OPENAI_MODEL", "gpt-5"),
     "perplexity": os.environ.get("VISIBILITY_PERPLEXITY_MODEL", "sonar"),
-    "gemini": os.environ.get("VISIBILITY_GEMINI_MODEL", "gemini-2.5-flash"),
+    # The alias follows Google's current Flash model (free tier); the exact version answered is
+    # recorded with each answer, so a model change shows in the results.
+    "gemini": os.environ.get("VISIBILITY_GEMINI_MODEL", "gemini-flash-latest"),
 }
 KEYS = {
     "claude": "ANTHROPIC_API_KEY",
@@ -40,7 +42,7 @@ def _post(url: str, body: dict, headers: dict) -> dict:
         return json.load(response)
 
 
-def ask_claude(question: str) -> tuple[str, list[str]]:
+def ask_claude(question: str) -> tuple[str, list[str], str]:
     import anthropic  # Installed by the workflow; only needed when the key is set.
 
     client = anthropic.Anthropic()
@@ -69,10 +71,10 @@ def ask_claude(question: str) -> tuple[str, list[str]]:
         if response.stop_reason != "pause_turn":
             break
         messages = [*messages, {"role": "assistant", "content": response.content}]
-    return "".join(text), urls
+    return "".join(text), urls, response.model
 
 
-def ask_openai(question: str) -> tuple[str, list[str]]:
+def ask_openai(question: str) -> tuple[str, list[str], str]:
     data = _post(
         "https://api.openai.com/v1/responses",
         {"model": MODELS["openai"], "input": question, "tools": [{"type": "web_search"}]},
@@ -83,10 +85,10 @@ def ask_openai(question: str) -> tuple[str, list[str]]:
         for part in item.get("content", []) if item.get("type") == "message" else []:
             text.append(part.get("text", ""))
             urls += [a["url"] for a in part.get("annotations", []) if a.get("url")]
-    return "".join(text), urls
+    return "".join(text), urls, data.get("model", MODELS["openai"])
 
 
-def ask_perplexity(question: str) -> tuple[str, list[str]]:
+def ask_perplexity(question: str) -> tuple[str, list[str], str]:
     data = _post(
         "https://api.perplexity.ai/chat/completions",
         {"model": MODELS["perplexity"], "messages": [{"role": "user", "content": question}]},
@@ -94,10 +96,10 @@ def ask_perplexity(question: str) -> tuple[str, list[str]]:
     )
     text = data["choices"][0]["message"]["content"]
     urls = data.get("citations") or [r.get("url") for r in data.get("search_results", []) if r.get("url")]
-    return text, urls
+    return text, urls, data.get("model", MODELS["perplexity"])
 
 
-def ask_gemini(question: str) -> tuple[str, list[str]]:
+def ask_gemini(question: str) -> tuple[str, list[str], str]:
     model = MODELS["gemini"]
     data = _post(
         f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
@@ -109,7 +111,7 @@ def ask_gemini(question: str) -> tuple[str, list[str]]:
     # Grounding links are redirects; the title carries the cited site's domain.
     chunks = candidate.get("groundingMetadata", {}).get("groundingChunks", [])
     urls = [f"{c['web'].get('title', '')} {c['web'].get('uri', '')}" for c in chunks if c.get("web")]
-    return text, urls
+    return text, urls, data.get("modelVersion", model)
 
 
 ASK = {"claude": ask_claude, "openai": ask_openai, "perplexity": ask_perplexity, "gemini": ask_gemini}
