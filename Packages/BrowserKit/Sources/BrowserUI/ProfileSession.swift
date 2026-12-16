@@ -37,6 +37,13 @@ public final class ProfileSession {
     }
     @ObservationIgnored private let archiveStore: JSONFileStore<TabArchive>
     @ObservationIgnored let dataStore: WKWebsiteDataStore
+    /// Sign-ins of their own inside this profile; a tab names one with `containerID`.
+    public private(set) var containers: ContainerList {
+        didSet { if containers != oldValue, !isEphemeral { try? containersStore.save(containers) } }
+    }
+    @ObservationIgnored private let containersStore: JSONFileStore<ContainerList>
+    /// Each container's WebKit store, made on first use. A private window's live only in memory.
+    @ObservationIgnored private var containerStores: [TabContainer.ID: WKWebsiteDataStore] = [:]
     /// Shared by every page of the profile, so features apply to all of them.
     @ObservationIgnored let userContentController = WKUserContentController()
     @ObservationIgnored private let directory: URL
@@ -106,6 +113,7 @@ public final class ProfileSession {
         permissionsStore = JSONFileStore(url: directory.appendingPathComponent("Permissions.json"))
         zoomStore = JSONFileStore(url: directory.appendingPathComponent("Zoom.json"))
         archiveStore = JSONFileStore(url: directory.appendingPathComponent("Archive.json"), prettyPrinted: false)
+        containersStore = Self.containersStore(in: directory)
         if isEphemeral {
             history = BrowsingHistory()
             dataStore = WKWebsiteDataStore.nonPersistent()
@@ -114,6 +122,7 @@ public final class ProfileSession {
             permissions = SitePermissionStore()
             zooms = SiteZoomStore()
             tabArchive = TabArchive()
+            containers = ContainerList()
         } else {
             history = historyStore.load() ?? BrowsingHistory()
             dataStore = WKWebsiteDataStore(forIdentifier: profileID)
@@ -122,6 +131,7 @@ public final class ProfileSession {
             permissions = permissionsStore.load() ?? SitePermissionStore()
             zooms = zoomStore.load() ?? SiteZoomStore()
             tabArchive = archiveStore.load() ?? TabArchive()
+            containers = containersStore.load() ?? ContainerList()
             if initial != nil { scheduleSave() }
             if let initialLibrary { try? libraryStore.save(initialLibrary) }
         }
@@ -150,6 +160,9 @@ public final class ProfileSession {
         if let page = pages[id] { return page }
         let configuration = WebEngine.makeConfiguration(dataStore: dataStore, userContentController: userContentController, forAgents: forAgents)
         configurePage?(configuration)
+        // After the features: extensions start with the profile's own store, then a container's
+        // tab swaps in its store, so its sign-ins stay apart.
+        if let container = tabs.tab(id)?.containerID { configuration.websiteDataStore = dataStore(forContainer: container) }
         let page = PageController(configuration: configuration)
         adopt(page, for: id)
         let url = tabs.tab(id)?.url
@@ -192,7 +205,8 @@ public final class ProfileSession {
         page.onOpenNewPage = { [weak self] newPage, inBackground in
 
             guard let self else { return }
-            let tab = Tab()
+            // The new page shares the opener's configuration, so it keeps the opener's container.
+            let tab = Tab(containerID: tabs.tab(id)?.containerID)
             adopt(newPage, for: tab.id)
             newPage.onClose = { [weak self] in self?.closePopup(tab.id, returningTo: id) }
             let selecting = selectsOpenedPage?(tab.id, id) ?? true
@@ -242,6 +256,56 @@ public final class ProfileSession {
             history.record(url, title: state.title)
             scheduleHistorySave()
         }
+    }
+
+    // MARK: Containers
+
+    static func containersStore(in directory: URL) -> JSONFileStore<ContainerList> {
+        JSONFileStore(url: directory.appendingPathComponent("Containers.json"))
+    }
+
+    /// The WebKit store for a container's tabs, or the profile's own for nil. A tab whose container
+    /// was removed still gets a store of its own, never the profile's sign-ins.
+    func dataStore(forContainer id: TabContainer.ID?) -> WKWebsiteDataStore {
+        guard let id else { return dataStore }
+        if let store = containerStores[id] { return store }
+        let store = isEphemeral ? WKWebsiteDataStore.nonPersistent() : WKWebsiteDataStore(forIdentifier: id)
+        containerStores[id] = store
+        return store
+    }
+
+    /// The profile's store and every container's, for clearing website data.
+    var allDataStores: [WKWebsiteDataStore] {
+        [dataStore] + containers.containers.map { dataStore(forContainer: $0.id) }
+    }
+
+    /// The container `tabs.openInContainer` asked for, made now if it's new.
+    func resolveContainer(_ key: String?) -> (container: TabContainer, isNew: Bool) {
+        var list = containers
+        let resolved = list.resolve(key, base: String(localized: "Container"))
+        containers = list
+        return resolved
+    }
+
+    /// Opens a tab in a container, below the current one, and starts loading it.
+    func open(_ url: URL, inContainer container: TabContainer.ID) -> Tab.ID {
+        let id = tabs.open(Tab(url: url, containerID: container), after: tabs.selectedID)
+        _ = page(for: id)
+        scheduleSave()
+        return id
+    }
+
+    /// Forgets a container: closes its tabs and lets go of its store. Answers the closed tabs.
+    func removeContainer(_ id: TabContainer.ID) -> [Tab.ID] {
+        var list = containers
+        guard list.remove(id) != nil else { return [] }
+        containers = list
+        let closing = tabs.tabs.filter { $0.containerID == id }.map(\.id)
+        for tab in closing { _ = close(tab) }
+        // Closed tabs must not come back with ⇧⌘T into a store that is about to be deleted.
+        recentlyClosed.removeAll { $0.tab.containerID == id }
+        containerStores[id] = nil
+        return closing
     }
 
     /// The hidden web view `downloads.start` uses.

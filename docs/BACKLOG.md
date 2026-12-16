@@ -174,7 +174,7 @@ together.
 18. **Split view, more.** Up to four tabs; drag a tab to the edge of the page to split; drag the
     divider to resize (`split.add`, `split.resize`). Done.
 19. **Containers.** A tab can have its own sign-ins inside a profile, so two accounts on the same
-    site live side by side without a second profile (`tabs.openInContainer`, `containers.list`).
+    site live side by side without a second profile (`tabs.openInContainer`, `containers.list`). Done.
 20. **Select several tabs.** ⌘-click and ⇧-click in the sidebar, then close, move to a folder or
     move to another profile together (`tabs.select`, `tabs.closeSelected`, `tabs.moveSelected`). Done.
 21. **Hide an element.** Pick a banner, popup or box on a page and it stays hidden on that site;

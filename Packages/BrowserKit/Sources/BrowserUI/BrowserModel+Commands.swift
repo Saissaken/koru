@@ -128,6 +128,8 @@ extension BrowserModel {
             return try runFolderCommand(invocation)
         case .tabsCopyLink, .tabsDuplicate, .tabsCloseOthers, .tabsCloseBelow, .tabsRename, .favoritesToggle:
             return try runTabMenu(invocation, from: source)
+        case .tabsOpenInContainer, .containersList, .containersRemove:
+            return try await runContainerCommand(invocation)
         // Page
         case .pageReload: try requirePage().reload()
         case .pageBack: try requirePage().goBack()
@@ -406,6 +408,8 @@ extension BrowserModel {
             agentProfileChoices
         case .profilesSetColor:
             profileColorChoices
+        case .containersRemove:
+            containerChoices
         case .userAgentSet, .userAgentSetForSite:
             userAgentChoices(for: descriptor.id)
         case .agentsConnect:
@@ -534,7 +538,8 @@ extension BrowserModel {
             TabInfo(
                 id: tab.id, title: tab.displayTitle, url: tab.url,
                 isSelected: tab.id == tabs.selectedID, isAsleep: !session.isAwake(tab.id), lastActiveAt: tab.lastActiveAt,
-                isAgentTab: agent.tabs.contains(tab.id), isAgentFocus: agentFocus.contains(tab.id), folder: tab.folder
+                isAgentTab: agent.tabs.contains(tab.id), isAgentFocus: agentFocus.contains(tab.id), folder: tab.folder,
+                container: session.containers.container(tab.containerID)?.name
             )
         }
     }
@@ -561,6 +566,8 @@ struct TabInfo: Encodable {
     var isAgentFocus: Bool
     /// The sidebar folder it's in, like "Work". Nil at the top level.
     var folder: String?
+    /// The container whose sign-ins it uses (`tabs.openInContainer`). Nil: the profile's own.
+    var container: String?
 }
 
 struct ProfileInfo: Encodable {

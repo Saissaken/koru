@@ -398,11 +398,13 @@ public final class BrowserModel {
             session.cancelSave()
             session.discardAllPages()
         }
+        let containers = ProfileSession.containersStore(in: profileDirectory(id)).load()?.containers ?? []
         profiles.remove(id)
         siteRules.removeRules(for: id)
         sharedSignIns.removeSites(from: id)
         try? FileManager.default.removeItem(at: profileDirectory(id))
         try? await WKWebsiteDataStore.remove(forIdentifier: id)
+        for container in containers { try? await WKWebsiteDataStore.remove(forIdentifier: container.id) }
     }
 
     public func exportBackup(of id: Profile.ID) -> ProfileBackup? {

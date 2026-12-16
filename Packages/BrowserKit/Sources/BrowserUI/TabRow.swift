@@ -31,6 +31,8 @@ struct TabRow: View {
     var moveToFolder: (String?) -> Void = { _ in }
     /// Picked with ⌘-click or ⇧-click, with the other picked tabs.
     var picked = PickedTabs()
+    /// The container whose sign-ins the tab uses; nil for the profile's own.
+    var container: TabContainer?
     @State private var hovering = false
 
     var body: some View {
@@ -46,6 +48,7 @@ struct TabRow: View {
                     .opacity(state == nil && !isSelected ? 0.65 : 1)
             }
             Spacer(minLength: 0)
+            if let container { ContainerDot(container: container) }
             if isMuted || state?.isPlayingSound == true { speaker }
             if isAgentTab && !hovering {
                 Image(systemName: "sparkles")
@@ -201,6 +204,7 @@ struct TabRow: View {
         if state?.isLoading == true { parts.append(String(localized: "Loading")) }
         if state == nil { parts.append(String(localized: "Asleep")) }
         if isAgentTab { parts.append(String(localized: "Opened by an agent")) }
+        if let container { parts.append(String(localized: "In container \(container.name)")) }
         if picked.isPicked { parts.append(String(localized: "In the selection")) }
         if isMuted {
             parts.append(String(localized: "Muted"))
@@ -273,5 +277,18 @@ struct MiddleClickMonitor: NSViewRepresentable {
             action?()
             return true
         }
+    }
+}
+
+/// A dot of the container's color beside a tab that has sign-ins of its own.
+private struct ContainerDot: View {
+    let container: Container
+
+    var body: some View {
+        Circle()
+            .fill((container.color ?? .gray).color)
+            .frame(width: 7, height: 7)
+            .help(String(localized: "Container: \(container.name)"))
+            .accessibilityHidden(true)
     }
 }
