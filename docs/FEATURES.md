@@ -140,9 +140,48 @@ Every feature is also a set of [commands](COMMANDS.md).
   profile and switch to it. Searches, popups such as sign-in windows and agents' tabs stay where
   they are. Rules live in `SiteProfileRules.json`; deleting a profile drops its rules.
 
+## Import from Arc, Chrome and Safari
+
+- A card at the bottom of the sidebar offers it until you import or close it; ⌘T "Import from
+  Arc", "Import from Chrome", "Import from Safari" and the `import.*` commands do the same.
+- **Arc:** each space becomes a profile (or, with `spacesAs=folders`, one profile per Arc
+  profile with a folder per space). Pinned tabs keep their nested folders, which show as headers
+  in the tab list; open tabs come after them. Favorites (Arc's top grid) go to every profile made
+  from that Arc profile. History, bookmarks and sign-ins come from the Arc profile the space uses.
+- **Chrome:** each Chrome profile becomes a Koru profile with its history, bookmarks and
+  sign-ins. **Safari:** one profile with history, bookmarks, Reading List and sign-ins; Koru
+  needs Full Disk Access (it opens that page of System Settings when it's missing).
+- Sign-ins: Chrome and Arc encrypt cookies with a key in the login Keychain ("Arc Safe Storage").
+  macOS asks once whether Koru may read it; the key is used in memory for that import only. Cookies
+  go straight into the new profile's WebKit data store; results show counts, never values.
+- Only you can import: agents can't run `import.*` (they would trigger the Keychain prompt and
+  read every sign-in). Imported cookies are kept like the ones you make in Koru, in the
+  profile's WebKit data store, no longer under the other browser's Keychain key.
+- Koru reads those folders through a read-only sandbox exception limited to them
+  (`security/entitlements.txt`).
+- Bookmarks are searchable from ⌘T like history (`ProfileLibrary.bookmarks`, up to 20,000).
+  The other browser's files are copied before reading and never changed.
+- When Koru still has its one empty profile, the first imported profile takes its place.
+- Names already taken get the browser's name: "Work (Arc)".
+
 ## Dark pages
 
 - Optional feature, on by default (Settings › Features, `features.toggle`).
+- **Automatically darken light pages** (Settings › Features, under Dark pages; `darkPages.auto`, on
+  by default): while the Mac is in Dark Mode, a page whose background is light is drawn dark.
+  Pages that are already dark, or that switch to dark on their own, stay as they are. The page's
+  background is checked when it loads (five points of the screen, by luminance) and again after it
+  finishes, for pages drawn by scripts.
+- **Dark Mode for This Site** (⇧⌘D, View menu, ⌘T, `darkPages.toggleForSite`): switches the site you're
+  on to the opposite of what it shows now, and remembers it: always dark, or never darkened, whatever
+  the automatic setting and the Mac's appearance say. It covers subdomains; the most specific
+  site wins. The open page changes right away, with no reload (a page opened before Dark pages was on gets the script then), and so do other open tabs of the site.
+  `darkPages.resetSite` hands the site back to the automatic setting. The key can be changed in Settings › Keyboard Shortcuts; ⌥⌘D isn't the default because
+  macOS keeps it for showing and hiding the Dock.
+- Sites found light are remembered for 7 days, so the next visit is dark before the page paints,
+  without a white flash. The choices live in `Features/dark-pages/Settings.json`, what was found in
+  `Detected.json` (the last 1,000 sites).
+- `darkPages.status` tells agents whether the page is dark and why.
 - Runs Dark Reader (MIT, bundled with its license) in its own script world, so pages can't see it.
 
 ## Ad blocker
@@ -226,6 +265,35 @@ Every feature is also a set of [commands](COMMANDS.md).
 - Without an Apple Developer ID the app is signed ad-hoc; the release re-signs Sparkle the same
   way and launches the published zip before publishing it.
 
+## Find, print and save as PDF
+
+- ⌘F (Edit › Find, ⌘T **Find in Page**, `page.findText`) shows the system find bar at the top of
+  the page, which moves down to make room. WebKit searches and highlights as you type. ⌘G and ⌘⇧G
+  (`page.findNext`, `page.findPrevious`) go to the next and previous match; Esc or Done closes it.
+  `page.findText text=…` fills the bar and answers whether the page has the text, as JSON.
+- Agents use `page.findText` with text in their own tab: it selects and scrolls to the match and
+  shows no bar. Next and previous are for the find bar only.
+- ⌘P (File › Print…, `page.print`) opens the print panel as a sheet on the window. Its PDF menu
+  saves paged PDFs. People only: agents can't open panels.
+- File › Save as PDF… (`page.savePDF`) saves the whole page as one PDF, through a save panel that
+  starts in Downloads, or straight to `path`. Agents may save too, but only inside the Downloads
+  folder (a file name, or a path inside it; by default the page's title, never replacing a file):
+  a path from an agent could otherwise overwrite any file Koru can reach.
+## Feedback
+
+- ⌘T "Send Feedback" (also Help › Send Feedback…) opens a small sheet: pick **Bug**, **Idea** or
+  **Other**, write a title and what happened, and optionally attach a screenshot of the page in
+  front, previewed first.
+- "Continue on GitHub" opens the GitHub page already filled in, in a new tab, and you post it
+  there. A bug becomes an issue from the bug form; an idea goes to Discussions › Ideas, where
+  others can vote; anything else to Discussions › General.
+- Koru adds only its version and channel and the macOS version. Never the page's address, the
+  profile or anything about you. There's no server and nothing is sent until you post it.
+- An address can't carry a picture, so the screenshot goes on the clipboard and the form asks
+  you to paste it with ⌘V. Very long text is cut to fit an address.
+- `app.feedback` with `text` skips the sheet. Agents get the filled-in address as JSON and
+  nothing opens on screen.
+
 ## Site information (the lock)
 
 - The lock before the address shows the site's information; a click no longer opens the
@@ -263,6 +331,43 @@ Every feature is also a set of [commands](COMMANDS.md).
   need service worker push, which WebKit doesn't offer to other apps. See [FEATURE_GAPS.md](FEATURE_GAPS.md).
 - The first site you allow makes macOS ask once whether Koru may show notifications.
 
+## Private browsing
+
+- Private works like a temporary profile: hover the profile icons at the foot of the sidebar and an
+  eye icon appears next to them; click it, or press ⌘⇧N (File › New Private Window, ⌘T **New Private
+  Window**, `private.open`), and the window turns private. The sidebar is tinted and a **Private** badge takes the place of the profile icons.
+- A private window has its own in-memory website data store (`WKWebsiteDataStore.nonPersistent()`):
+  cookies, sign-ins and site data from your profiles aren't there, and its own never reach them.
+- Nothing is written to disk: no Session.json, no history, no Permissions.json, no site icons (they
+  are fetched without cookies or cache and kept in memory). Downloads work and save to your
+  Downloads folder, but they are never written to the downloads list on disk. Permission
+  choices last until you leave. Sites can't show notifications. Favorites, profile switching and the
+  ad blocker's per-site switch are refused, since they would write the private site into a profile.
+- Agents never see it: `tabs.list`, `page.read` and the rest keep working in the profiles behind it,
+  and `history.search` and `permissions.list` answer from the active profile. Follow doesn't leave
+  the private window. Private browsing isn't a profile and isn't in Profiles.json.
+- **Close** on the badge, ⌘T **Close Private Window** (`private.close`), ⌘W with no tab left or closing
+  the window discards every private tab, cookie and permission and shows your profile again.
+  Quitting discards it too: a private window is never restored.
+- Why a mode of the main window rather than a second window: Koru has one window and one model,
+  and the window shows one session. Swapping that session for a temporary one reuses the sidebar,
+  command bar, split view and features unchanged; a second window would need multi-window support
+  first. Your profile's tabs are waiting, untouched, when you leave.
+
+## Default browser and developer tools
+
+- Settings › General shows whether Koru is the default browser, with **Make Default**
+  (`app.makeDefaultBrowser`, also in the Koru menu). macOS asks to confirm.
+- The Web Inspector is WebKit's own, the same as Safari's: Elements, Console, Sources with the
+  debugger, Network, Timelines, Storage, Graphics, Layers and Audit. Chrome's DevTools only work
+  with Chrome's engine.
+- Right-click › **Inspect Element**, Develop › Inspect Element (⌥⌘I) or ⌘T (`page.inspect`) opens it;
+  Develop › Show JavaScript Console (⌥⌘C, `dev.showConsole`) opens it at the console.
+- Develop menu: user agent for this site (`userAgent.setForSite`), Empty Caches (⌥⌘E,
+  `dev.emptyCaches`), Reload Page.
+- Agents read a tab's console with `page.console`: the latest 300 lines and uncaught errors per tab,
+  in memory only, filtered by level. Pages that log more than 100 lines a second are cut short.
+
 ## Web compatibility
 
 - Koru presents as the Safari of this Mac (read from Safari, else from the macOS version), so
@@ -277,9 +382,42 @@ Every feature is also a set of [commands](COMMANDS.md).
   stops and says so. A tab in the background whose process ends goes to sleep instead and reloads
   when opened, so heavy sites aren't asked for the page again and again. Links to other apps (mailto:, zoommtg:...) open those apps.
 
+## HTTPS first
+
+- An `http://` address Koru loads (typed, from ⌘T, a restored tab, an agent's `tabs.open`) is tried
+  over HTTPS first, as Safari and Chrome do. If no secure connection can be made (nothing answers,
+  or nothing speaks TLS), the page loads over HTTP and that site stays on HTTP until Koru quits. An
+  HTTPS address that redirects back to HTTP counts the same. A certificate error is shown, never
+  silently downgraded. Private windows keep their own list and forget it when they close.
+- Links and redirects a page starts are left as the page sent them: Koru re-issuing them would make
+  them the browser's own requests, with SameSite=Strict cookies.
+- Local names and addresses (localhost, `.local`, `192.168…`, single-word names) and ports other
+  than 80 load as they are. Going back and forward doesn't upgrade.
+- On by default: Settings › General or `settings.httpsUpgrade`.
+
 ## Privacy and security
 
 - How the app is protected, and what's missing: [SECURITY.md](SECURITY.md).
 
 - App Sandbox and hardened runtime. No telemetry, no account, no server of our own.
 - Pages can't open windows without a click; non-web content isn't displayed.
+- What Koru promises, and how to check it: [PRIVACY.md](PRIVACY.md); the full review:
+  [audits/PRIVACY_AUDIT.md](audits/PRIVACY_AUDIT.md).
+- Tracking parameters come off every address before it loads: ad click ids (`fbclid`, `gclid`,
+  `msclkid` and others, [LinkTracking.swift](../Packages/BrowserCore/Sources/BrowserCore/LinkTracking.swift))
+  and campaign tags (`utm_*`). Back and forward keep what was there.
+- Global Privacy Control (`Sec-GPC: 1`, `navigator.globalPrivacyControl`) on macOS 27 and later.
+- Site icons load with Safari's user agent, without cookies and without a shared cache. Icons
+  from a private window stay in memory. History › Clear forgets them too.
+- ⌘T **Clear Cookies and Website Data** (`privacy.clearWebsiteData`, optional `site`) signs you
+  out and forgets what sites stored in the active profile; open pages of those sites reload.
+  Also in Settings › Websites › Website Data, with Clear History. Other profiles keep theirs.
+
+## Crash reports
+
+- macOS delivers crash and hang diagnostics through MetricKit, usually the day after. Koru keeps
+  the last 20 in its own container, with versions, the kind of failure and the call stack only:
+  no addresses, titles, page content, file paths or profile names.
+- ⌘T **Show Crash Reports** (`diagnostics.list`) lists them. **Report a Crash**
+  (`diagnostics.share`) opens a new GitHub issue filled in with one report, for you to read and
+  submit; nothing is sent by itself. **Delete Crash Reports** (`diagnostics.clear`).

@@ -34,7 +34,7 @@ enum CoreBenchmarks {
             let host = hosts[i % hosts.count]
             let tab = Tab(
                 url: URL(string: "https://\(host)/path/\(i)?q=item\(i)"),
-                title: "Página \(i) · \(host) — Résumé of issue #\(i * 7)",
+                title: "Page \(i) · \(host) — Résumé of issue #\(i * 7)",
                 lastActiveAt: start.addingTimeInterval(Double(i))
             )
             _ = list.open(tab, at: start.addingTimeInterval(Double(i)))
@@ -42,7 +42,21 @@ enum CoreBenchmarks {
         return list
     }
 
-    static let catalogEntries = CommandCatalog().entries { descriptor in
+    /// A fixed catalog of 100 commands, so adding a feature's commands doesn't read as a regression.
+    /// The real catalog's size shows in the app benchmarks.
+    static let catalog = CommandCatalog((0..<100).map { i in
+        CommandDescriptor(
+            CommandID(rawValue: "bench\(i / 10).command\(i)"),
+            title: "Benchmark Command \(i) \(hosts[i % hosts.count])",
+            summary: "A command used only to time the catalog.",
+            keywords: ["bench", "group\(i / 10)", "item\(i)"],
+            arguments: i.isMultiple(of: 3)
+                ? [.init("id", summary: "An id."), .init("enabled", .boolean, required: false, summary: "On or off.")]
+                : [.init("text", required: false, summary: "Some text.")]
+        )
+    })
+
+    static let catalogEntries = catalog.entries { descriptor in
         (0..<5).map { CommandChoice(.string("choice\($0)"), title: "\(descriptor.title) option \($0)") }
     }
 
@@ -55,10 +69,12 @@ enum CoreBenchmarks {
             CoreBenchmark(name: "core.commandBar.open.500tabs", iterations: 50) {
                 _ = CommandBarSearch.suggestions(for: "", tabs: list.tabs, excluding: list.selectedID, commands: catalogEntries)
             },
-            CoreBenchmark(name: "core.commandBar.keystroke.500tabs", iterations: 10) {
-                // One sample is a whole phrase typed a letter at a time; budgets are per phrase.
+            CoreBenchmark(name: "core.commandBar.keystroke.500tabs.100commands", iterations: 10) {
+                // One sample is a whole phrase typed a letter at a time; budgets are per phrase. Like the app,
+                // the text is folded once when typing starts, then each keystroke reuses it.
+                let index = CommandBarIndex(tabs: list.tabs, excluding: list.selectedID, commands: catalogEntries)
                 for end in phrase.indices {
-                    _ = CommandBarSearch.suggestions(for: String(phrase[...end]), tabs: list.tabs, excluding: list.selectedID, commands: catalogEntries)
+                    _ = CommandBarSearch.suggestions(for: String(phrase[...end]), in: index)
                 }
             },
             CoreBenchmark(name: "core.addressInput.resolve.1000", iterations: 30) {
@@ -135,18 +151,17 @@ enum CoreBenchmarks {
     // MARK: Commands: every ⌘T line, MCP call and CLI call goes through these.
 
     static var commands: [CoreBenchmark] {
-        let catalog = CommandCatalog()
         let invocations = catalog.descriptors.filter { $0.arguments.allSatisfy { !$0.isRequired } }.map { CommandInvocation($0.id) }
         let server = MCPServer(catalog: catalog)
         let listTools = Data(#"{"jsonrpc":"2.0","id":1,"method":"tools/list"}"#.utf8)
         return [
-            CoreBenchmark(name: "core.commands.validate.1000", iterations: 30) {
-                for i in 0..<1000 { _ = try? catalog.validate(invocations[i % invocations.count]) }
+            CoreBenchmark(name: "core.commands.validate.10000", iterations: 30) {
+                for i in 0..<10_000 { _ = try? catalog.validate(invocations[i % invocations.count]) }
             },
-            CoreBenchmark(name: "core.commands.entries", iterations: 50) {
+            CoreBenchmark(name: "core.commands.entries.100", iterations: 50) {
                 _ = catalog.entries { descriptor in [CommandChoice(.string("a"), title: descriptor.title)] }
             },
-            CoreBenchmark(name: "core.mcp.toolsList", iterations: 50) { _ = server.receive(listTools) },
+            CoreBenchmark(name: "core.mcp.toolsList.100", iterations: 50) { _ = server.receive(listTools) },
         ]
     }
 }

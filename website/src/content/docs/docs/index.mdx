@@ -1,0 +1,58 @@
+---
+title: Introduction
+description: Koru is a fast, minimal browser for Mac, built in Swift on the WebKit that ships with macOS. No account, no telemetry, open source.
+---
+
+import { Card, CardGrid, LinkCard } from '@astrojs/starlight/components';
+
+Koru is a browser for Mac. It is written in Swift and draws pages with WebKit, the engine
+that ships with macOS and that Safari uses. Tabs live in a sidebar you can hide, and the page
+takes the rest of the window.
+
+Every action is a command. You run them from the command bar (⌘T), from the keyboard, from
+the `koru` command line, or let an AI agent run them over MCP, in tabs of its own.
+
+Koru is early work, built in the open. A new build ships most days.
+
+## What Koru stands for
+
+<CardGrid>
+  <Card title="Native" icon="laptop">
+    Made like a Mac app: Swift, AppKit and SwiftUI, Liquid Glass on macOS 26 and later. No
+    Chromium, no Electron.
+  </Card>
+  <Card title="Minimal" icon="document">
+    The page is the app. Nothing on screen that doesn't need to be. Hide the sidebar with ⌘S.
+  </Card>
+  <Card title="Fast" icon="rocket">
+    Quick to open and light with many tabs. Tabs you don't use go to sleep, and every main flow
+    has a [benchmark](/koru/docs/benchmarks/) that CI checks.
+  </Card>
+  <Card title="Engineered" icon="setting">
+    Swift 6 with strict concurrency. Every action is a [command](/koru/docs/commands/), and
+    agents can use the same list you do.
+  </Card>
+  <Card title="Yours" icon="padlock">
+    No account, no telemetry, no server of our own. Open source under the Apache 2.0 license.
+  </Card>
+</CardGrid>
+
+## Start here
+
+<CardGrid>
+  <LinkCard title="Install" description="Download Koru or install it with Homebrew. Requirements and update channels." href="/koru/docs/install/" />
+  <LinkCard title="Import from Arc, Chrome or Safari" description="Bring your sites over, and what import will do when it ships." href="/koru/docs/import/" />
+  <LinkCard title="Features" description="What Koru does today and how each part works." href="/koru/docs/features/window-and-sidebar/" />
+  <LinkCard title="Commands" description="How commands work, the full list and the keyboard shortcuts." href="/koru/docs/commands/" />
+  <LinkCard title="Agents and MCP" description="Connect Claude, Claude Code, Codex or ChatGPT. Agents work beside you, in their own tabs." href="/koru/docs/commands/agents/" />
+  <LinkCard title="FAQ" description="Extensions, DRM, passwords, privacy and how Koru compares with Arc." href="/koru/docs/faq/" />
+</CardGrid>
+
+## The project
+
+<CardGrid>
+  <LinkCard title="Release notes" description="What changed in each build." href="/koru/docs/changelog/" />
+  <LinkCard title="Roadmap" description="What is being built now and what comes next." href="/koru/docs/roadmap/" />
+  <LinkCard title="Privacy and security" description="How Koru protects you, and what is still missing." href="/koru/docs/security/" />
+  <LinkCard title="Source on GitHub" description="Code, issues and releases." href="https://github.com/Saissaken/koru" />
+</CardGrid>

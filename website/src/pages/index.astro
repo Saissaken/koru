@@ -1,0 +1,294 @@
+---
+import { getCollection } from 'astro:content';
+import Site from '../layouts/Site.astro';
+import Download from '../components/Download.astro';
+import commands from '../data/commands.json';
+import releases from '../data/releases.json';
+import benchmarks from '../data/benchmarks.json';
+import { latestReleases } from '../lib/release';
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const { latest } = await latestReleases();
+const metric = (id: string) => benchmarks.metrics.find((m) => m.id === id);
+const fmt = (m?: { median: number; unit: string }) =>
+  !m ? '—' : m.unit === 'ms' && m.median >= 1000 ? `${(m.median / 1000).toFixed(1)} s` : `${m.median < 10 ? m.median : Math.round(m.median)} ${m.unit}`;
+const speed = [
+  { id: 'app.launch.toWindow', label: 'From click to window' },
+  { id: 'app.commandBar.open', label: '⌘T opens' },
+  { id: 'app.tab.switch', label: 'Switch tab' },
+  { id: 'app.memory.launch', label: 'Memory after launch' },
+].map((s) => ({ ...s, value: fmt(metric(s.id)) }));
+
+const posts = (await getCollection('journal', (p) => !p.data.draft))
+  .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf())
+  .slice(0, 3);
+
+const notes = releases.slice(0, 3);
+const inline = (text: string) =>
+  text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+
+const faq = [
+  { q: 'What is Koru?', a: 'A free, open-source web browser for Mac, built on WebKit, the engine inside Safari. The page fills the window, tabs live in a sidebar, and every action is a command you can run from ⌘T, from a script or from an AI agent.' },
+  { q: 'Is Koru free?', a: 'Yes. Koru is free and open source. There is no account, no subscription and no telemetry.' },
+  { q: 'Which Macs does it run on?', a: 'Macs with macOS 15.4 Sequoia or later. On macOS 26 and later it uses Liquid Glass.' },
+  { q: 'Can AI agents use Koru?', a: 'Yes. Koru is an MCP server. Claude, Claude Code, Codex and ChatGPT can connect from Settings › Agents and work in their own profile, in the background, without taking over your window.' },
+  { q: 'Does it work with Netflix and Spotify?', a: 'Koru plays protected media with Apple FairPlay through WebKit. Many services work; some, like Netflix, may refuse browsers other than Safari. The docs list what we have tested.' },
+];
+
+const agentCount = commands.filter((c) => c.agents).length;
+const sample = ['tabs.open', 'split.open', 'profiles.switch', 'page.read', 'adblock.toggleForSite', 'tabs.list']
+  .map((id) => commands.find((c) => c.id === id))
+  .filter(Boolean);
+
+const jsonLd = [
+  {
+    '@context': 'https://schema.org', '@type': 'SoftwareApplication', name: 'Koru',
+    applicationCategory: 'BrowserApplication', operatingSystem: 'macOS 15.4 or later',
+    description: 'A fast, minimal web browser for Mac, built on WebKit. Free and open source.',
+    softwareVersion: latest.build, downloadUrl: latest.download,
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+    url: new URL(`${base}/`, Astro.site).href,
+    license: 'https://github.com/Saissaken/koru/blob/main/LICENSE',
+  },
+  {
+    '@context': 'https://schema.org', '@type': 'FAQPage',
+    mainEntity: faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
+  },
+];
+---
+
+<Site
+  title="Koru — a fast, minimal browser for Mac"
+  description="Koru is a free, open-source browser for Mac, built on WebKit. The page fills the window, every action is a command, and AI agents work beside you."
+  jsonLd={jsonLd}
+>
+  <section class="hero">
+    <div class="aurora" aria-hidden="true"><span></span><span></span><span></span></div>
+    <div class="hero-copy reveal">
+      <a class="pill" href={`${base}/docs/changelog/`}>
+        <span class="dot"></span> <span data-release-label>Koru {latest.build}</span> is out <span class="arrow">→</span>
+      </a>
+      <h1>Unfold the web.</h1>
+      <p class="lede">
+        A fast, minimal browser for Mac. Built on WebKit, made for people{' '}<span class="nowrap">and their agents.</span>
+      </p>
+      <div class="cta-row">
+        <a class="button primary" href={latest.download} data-release-download>
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M16.37 12.6c-.02-2.24 1.83-3.32 1.91-3.37-1.04-1.52-2.66-1.73-3.24-1.75-1.38-.14-2.69.81-3.39.81-.7 0-1.78-.79-2.92-.77-1.5.02-2.89.87-3.66 2.21-1.56 2.71-.4 6.72 1.12 8.92.74 1.07 1.63 2.28 2.79 2.24 1.12-.05 1.54-.72 2.89-.72 1.35 0 1.73.72 2.91.7 1.2-.02 1.96-1.09 2.7-2.17.85-1.24 1.2-2.45 1.22-2.51-.03-.01-2.33-.9-2.33-3.59zM14.15 6.02c.62-.75 1.03-1.78.92-2.82-.89.04-1.97.59-2.6 1.34-.57.66-1.07 1.71-.94 2.73.99.08 2-.5 2.62-1.25z"/></svg>
+          Download for Mac
+        </a>
+        <a class="button ghost" href={`${base}/docs/`}>Read the docs</a>
+      </div>
+      <p class="meta">Free and open source · macOS 15.4 or later · <span data-release-label>Koru {latest.build}</span></p>
+    </div>
+
+    <div class="window-stage reveal" style="--delay: 120ms">
+      <div class="window" role="img" aria-label="Koru's window: tabs in a sidebar, the page filling the rest, and the command bar open.">
+        <aside class="w-sidebar">
+          <div class="w-lights"><i></i><i></i><i></i></div>
+          <div class="w-address">koru.app</div>
+          <div class="w-favs"><b style="--c:#34C38F"></b><b style="--c:#5B8CFF"></b><b style="--c:#FF7A59"></b><b style="--c:#F4C74F"></b><b style="--c:#B28CFF"></b><b style="--c:#2FD08F"></b></div>
+          <ul class="w-tabs">
+            <li class="active"><i style="--c:#34C38F"></i>Unfold the web</li>
+            <li><i style="--c:#5B8CFF"></i>Design review</li>
+            <li><i style="--c:#FF7A59"></i>Inbox (3)</li>
+            <li class="asleep"><i style="--c:#B28CFF"></i>Flight to Lisbon</li>
+            <li class="asleep"><i style="--c:#F4C74F"></i>Weekly notes</li>
+          </ul>
+          <div class="w-profile"><span>Personal</span><span class="muted">Work</span><span class="muted">Agents</span></div>
+        </aside>
+        <div class="w-page">
+          <div class="w-page-inner">
+            <div class="w-line w-60"></div>
+            <div class="w-line w-40"></div>
+            <div class="w-block"></div>
+            <div class="w-line w-80"></div>
+            <div class="w-line w-70"></div>
+          </div>
+          <div class="w-bar glass">
+            <div class="w-bar-input">split<span class="caret"></span></div>
+            <ul>
+              <li class="sel"><span class="sym">◫</span> Split View <kbd>⌘\</kbd></li>
+              <li><span class="sym">↗</span> Design review <span class="muted">Tab</span></li>
+              <li><span class="sym">⌕</span> Search Google for “split” <kbd>↩</kbd></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="pillars" aria-label="What makes Koru different">
+    <div class="pillar reveal"><h2>The page is the app.</h2><p>No toolbar, no title bar. Tabs live in a sidebar you can hide. The page gets the rest.</p></div>
+    <div class="pillar reveal" style="--delay: 80ms"><h2>Made for Mac.</h2><p>Swift and WebKit, with Liquid Glass on macOS 26. Native from the window to the menus.</p></div>
+    <div class="pillar reveal" style="--delay: 160ms"><h2>Yours.</h2><p>No account. No telemetry. Every line of code is open on GitHub.</p></div>
+  </section>
+
+  <section id="features" class="section">
+    <header class="section-head reveal">
+      <p class="eyebrow">Features</p>
+      <h2>Everything you need. Nothing on screen you don't.</h2>
+    </header>
+    <div class="bento">
+      <article class="card span-2 reveal">
+        <div class="card-copy">
+          <h3>⌘T does everything</h3>
+          <p>Open a site, find a tab, search your history or run any of Koru's {commands.length} commands. Type a few letters and press Return.</p>
+          <a href={`${base}/docs/features/command-bar/`}>The command bar →</a>
+        </div>
+        <div class="keys" aria-hidden="true"><kbd>⌘</kbd><kbd>T</kbd></div>
+      </article>
+      <article class="card reveal" style="--delay: 60ms">
+        <h3>Profiles</h3>
+        <p>Personal and work, each with its own sign-ins, cookies and history. Switch in a keystroke.</p>
+        <a href={`${base}/docs/features/profiles/`}>Profiles →</a>
+      </article>
+      <article class="card reveal">
+        <h3>Split view</h3>
+        <p>Two tabs side by side with ⌘\. Drag the gap to resize, swap the sides, focus either one.</p>
+        <a href={`${base}/docs/features/split-view/`}>Split view →</a>
+      </article>
+      <article class="card reveal" style="--delay: 60ms">
+        <h3>Tabs that sleep</h3>
+        <p>Tabs you haven't used in a while go to sleep and give back their memory. They wake when you return.</p>
+        <a href={`${base}/docs/features/tabs-and-hibernation/`}>Hibernation →</a>
+      </article>
+      <article class="card reveal" style="--delay: 120ms">
+        <h3>Ads and cookie banners, gone</h3>
+        <p>A native ad blocker built on WebKit's content rules, and cookie banners rejected for you.</p>
+        <a href={`${base}/docs/features/ad-blocker/`}>Ad blocker →</a>
+      </article>
+      <article class="card span-2 agents reveal">
+        <div class="card-copy">
+          <h3>Agents work beside you</h3>
+          <p>Koru is an MCP server. Connect Claude, Claude Code, Codex or ChatGPT in one click. They browse in their own profile, in the background, with {agentCount} tools, and never take over your window.</p>
+          <a href={`${base}/docs/commands/agents/`}>Agents and MCP →</a>
+        </div>
+        <pre class="term" aria-label="Example"><code><span class="muted">$</span> koru tabs.open text=koru.app
+<span class="ok">Opened koru.app</span>
+<span class="muted">$</span> koru page.read
+<span class="muted">{'{'} "title": "Koru", "text": "Unfold…" {'}'}</span></code></pre>
+      </article>
+      <article class="card reveal" style="--delay: 60ms">
+        <h3>Dark pages</h3>
+        <p>Turn bright sites dark, everywhere or one site at a time.</p>
+        <a href={`${base}/docs/features/dark-pages/`}>Dark pages →</a>
+      </article>
+    </div>
+  </section>
+
+  <section class="section commands">
+    <header class="section-head reveal">
+      <p class="eyebrow">Everything is a command</p>
+      <h2>One list. For you, your scripts and your agents.</h2>
+      <p class="sub">Every action in Koru is declared once. The command bar, the menus, keyboard shortcuts, the <code>koru</code> command line and MCP all run the same {commands.length} commands. Nothing is reachable only by clicking.</p>
+    </header>
+    <ul class="cmd-grid reveal">
+      {sample.map((c) => (
+        <li>
+          <code>{c!.id}</code>
+          <strong>{c!.title}</strong>
+          <span>{c!.summary}</span>
+        </li>
+      ))}
+    </ul>
+    <p class="center reveal"><a class="button ghost" href={`${base}/docs/commands/reference/`}>All {commands.length} commands</a></p>
+  </section>
+
+  <section class="section speed">
+    <header class="section-head reveal">
+      <p class="eyebrow">Measured, not promised</p>
+      <h2>Fast, and we check it on every change.</h2>
+      <p class="sub">CI runs Koru's benchmarks on every pull request and fails when something gets slower. These are the current baselines on GitHub's Mac runners.</p>
+    </header>
+    <dl class="stats reveal">
+      {speed.map((s) => <div><dt>{s.label}</dt><dd>{s.value}</dd></div>)}
+    </dl>
+    <p class="center note reveal">Head-to-head numbers against Safari, Chrome, Zen and Dia are on the way. <a href={`${base}/docs/benchmarks/`}>See every benchmark →</a></p>
+  </section>
+
+  <section class="section privacy">
+    <div class="privacy-card glass reveal">
+      <div>
+        <p class="eyebrow">Privacy</p>
+        <h2>Nothing leaves your Mac that you didn't send.</h2>
+        <p class="sub">Koru has no account and no analytics. It talks only to the sites you visit, your search engine, its update feed and filter lists. CI checks every change for new hosts, trackers and secrets.</p>
+        <a href={`${base}/docs/security/`}>How we keep it that way →</a>
+      </div>
+      <ul class="checks">
+        <li>No account</li>
+        <li>No telemetry</li>
+        <li>Crash reports stay on your Mac</li>
+        <li>Open source, Apache 2.0</li>
+        <li>Sandboxed app</li>
+      </ul>
+    </div>
+  </section>
+
+  <Download latest={latest} />
+
+  <section class="section notes">
+    <header class="section-head reveal">
+      <p class="eyebrow">Release notes</p>
+      <h2>New builds, often.</h2>
+      <p class="sub">Every change to Koru ships as a numbered build. Nightly gets each one; Stable gets the ones we've tested.</p>
+    </header>
+    <div class="timeline reveal">
+      {notes.map((n) => (
+        <article>
+          <h3>Koru {n.build}</h3>
+          <ul>
+            {n.items.map((i) => <li><span class={`kind ${i.kind}`}>{i.kind}</span><span set:html={inline(i.text)} /></li>)}
+          </ul>
+        </article>
+      ))}
+    </div>
+    <p class="center reveal"><a class="button ghost" href={`${base}/docs/changelog/`}>All release notes</a></p>
+  </section>
+
+  {posts.length > 0 && (
+    <section class="section journal">
+      <header class="section-head reveal">
+        <p class="eyebrow">Journal</p>
+        <h2>How we build Koru, and how it compares.</h2>
+      </header>
+      <div class="posts">
+        {posts.map((p) => (
+          <a class="post-card card reveal" href={`${base}/journal/${p.id}/`}>
+            <time datetime={p.data.date.toISOString()}>{p.data.date.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' })}</time>
+            <h3>{p.data.title}</h3>
+            <p>{p.data.description}</p>
+          </a>
+        ))}
+      </div>
+    </section>
+  )}
+
+  <section class="section faq" id="faq">
+    <header class="section-head reveal">
+      <p class="eyebrow">FAQ</p>
+      <h2>Questions, answered.</h2>
+    </header>
+    <div class="faq-list reveal">
+      {faq.map((f) => (
+        <details>
+          <summary>{f.q}</summary>
+          <p>{f.a}</p>
+        </details>
+      ))}
+    </div>
+    <p class="center reveal"><a href={`${base}/docs/faq/`}>More questions →</a></p>
+  </section>
+
+  <script>
+    // Fade sections in as they scroll into view. Without JavaScript, everything shows.
+    const items = document.querySelectorAll('.reveal');
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches && 'IntersectionObserver' in window) {
+      document.documentElement.classList.add('js-reveal');
+      const io = new IntersectionObserver((entries) => {
+        for (const e of entries) if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
+      }, { rootMargin: '0px 0px -8% 0px' });
+      items.forEach((el) => io.observe(el));
+    }
+  </script>
+</Site>

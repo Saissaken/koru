@@ -16,28 +16,16 @@
       "median": 16.8835,
       "unit": "ms"
     },
-    "core.commandBar.keystroke.500tabs": {
-      "median": 323.4458,
+    "core.commandBar.keystroke.500tabs.100commands": {
+      "median": 77.35,
       "unit": "ms"
     },
     "core.commandBar.open.500tabs": {
       "median": 0.0525,
       "unit": "ms"
     },
-    "core.commands.entries": {
-      "median": 0.0161,
-      "unit": "ms"
-    },
-    "core.commands.validate.1000": {
-      "median": 0.3334,
-      "unit": "ms"
-    },
     "core.hibernation.pick.500tabs": {
       "median": 0.0357,
-      "unit": "ms"
-    },
-    "core.mcp.toolsList": {
-      "median": 2.33,
       "unit": "ms"
     },
     "core.session.load.500tabs": {

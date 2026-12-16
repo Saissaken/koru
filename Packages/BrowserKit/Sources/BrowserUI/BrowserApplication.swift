@@ -12,6 +12,7 @@ public final class BrowserApplication: NSObject, NSApplicationDelegate {
     private var updater: Updater?
     private var agentServer: AgentServer?
     private var remoteAgentServer: RemoteAgentServer?
+    private var crashReporter: CrashReporter?
     private var lastChannel: UpdateChannel?
     /// Links handed over while Koru starts: AppKit delivers them before `applicationDidFinishLaunching`.
     private var launchURLs: [URL] = []
@@ -46,6 +47,9 @@ public final class BrowserApplication: NSObject, NSApplicationDelegate {
         MainMenu.apply(model.shortcuts, to: NSApp.mainMenu)
         model.shortcutsDidChange = { MainMenu.apply($0, to: NSApp.mainMenu) }
         registerCommands(model: model)
+        let crashReporter = CrashReporter(directory: storage)
+        crashReporter.registerCommands(on: model)
+        self.crashReporter = crashReporter
         model.loadReleaseNotes(Self.bundledReleaseNotes, version: Self.version, channel: Self.channel)
         showMainWindow()
         for url in launchURLs { model.openInNewTab(url) }
@@ -58,6 +62,7 @@ public final class BrowserApplication: NSObject, NSApplicationDelegate {
         if SmokeTest.isRequested { SmokeTest.run(model: model, agentServer: agentServer); return }
         #endif
         startUpdater(model: model)
+        model.offerImport()
         agentServer.update()
         observeAgentAccess(model: model)
     }

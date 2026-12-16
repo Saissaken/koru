@@ -44,6 +44,8 @@ public final class PageController: NSObject {
     /// The page asked for the camera, the microphone or your location. Answers whether to allow it.
     /// Without a handler everything is refused.
     public var onPermissionRequest: ((PermissionRequest) async -> Bool)?
+    /// An http:// load sent over HTTPS, until the answer arrives; see `HTTPSUpgrade`.
+    private var pendingUpgrade: (original: URL, secure: URL)?
     /// The page started a download (a link with `download`, an attachment, a file it can't show).
     public var onDownload: ((WKDownload) -> Void)?
     /// Asked before a clicked link opens. Returning true means the browser opened it somewhere
@@ -80,10 +82,27 @@ public final class PageController: NSObject {
 
     public func load(_ url: URL) {
         certificateFailure = nil
+        pendingUpgrade = nil
         if url.isFileURL {
             webView.loadFileURL(url, allowingReadAccessTo: url.deletingLastPathComponent())
+        } else if WebEngine.upgradesToHTTPS, let secure = HTTPSUpgrade.upgraded(url, skipping: fallbackHosts) {
+            // HTTPS first, only for loads Koru starts; handleLoadFailure falls back to HTTP.
+            pendingUpgrade = (original: url, secure: secure)
+            webView.load(URLRequest(url: secure))
         } else {
             webView.load(URLRequest(url: url))
+        }
+    }
+
+    /// Sites found without HTTPS, kept apart for private windows so they leave nothing behind.
+    private var fallbackHosts: Set<String> {
+        get { webView.configuration.websiteDataStore.isPersistent ? WebEngine.httpFallbackHosts : WebEngine.privateHTTPFallbackHosts }
+        set {
+            if webView.configuration.websiteDataStore.isPersistent {
+                WebEngine.httpFallbackHosts = newValue
+            } else {
+                WebEngine.privateHTTPFallbackHosts = newValue
+            }
         }
     }
 
@@ -132,6 +151,17 @@ public final class PageController: NSObject {
         if !afterCommit { noteCertificateFailure(error) }
         let error = error as NSError
         guard !afterCommit else { return }
+        if let upgrade = pendingUpgrade {
+            pendingUpgrade = nil
+            let failing = (error.userInfo[NSURLErrorFailingURLErrorKey] as? URL)?.host?.lowercased()
+            if error.domain == NSURLErrorDomain, HTTPSUpgrade.fallsBack(afterErrorCode: error.code),
+               failing == nil || failing == upgrade.secure.host?.lowercased(),
+               let host = upgrade.original.host?.lowercased() {
+                fallbackHosts.insert(host)
+                webView.load(URLRequest(url: upgrade.original))
+                return
+            }
+        }
         guard let kind = PageFailure(domain: error.domain, code: error.code) else { return }
         let url = (error.userInfo[NSURLErrorFailingURLErrorKey] as? URL)
             ?? (error.userInfo[NSURLErrorFailingURLStringErrorKey] as? String).flatMap(URL.init(string:))
@@ -212,11 +242,11 @@ public final class PageController: NSObject {
         }
     }
 
-    /// Runs a script in the page's own world and returns its result as text. For page features
+    /// Runs a script in the page's own world, or another one, and returns its result as text. For page features
     /// like notifications, which must talk to the page's scripts, and for tests.
-    public func pageValue(_ script: String, arguments: [String: String] = [:]) async -> String? {
+    public func pageValue(_ script: String, arguments: [String: String] = [:], in world: WKContentWorld = .page) async -> String? {
         await withCheckedContinuation { (continuation: CheckedContinuation<String?, Never>) in
-            webView.callAsyncJavaScript(script, arguments: arguments, in: nil, in: .page) { result in
+            webView.callAsyncJavaScript(script, arguments: arguments, in: nil, in: world) { result in
                 MainActor.assumeIsolated {
                     switch result {
                     case .success(let value): continuation.resume(returning: value is NSNull ? nil : "\(value)")
@@ -381,6 +411,34 @@ public final class PageController: NSObject {
         }
     }
 
+    /// Opens the Web Inspector. WebKit offers it only through its inspector object, which isn't
+    /// public on macOS; the context menu's "Inspect Element" is the fallback.
+    public func showInspector() throws { try inspector(perform: "show") }
+
+    /// Opens the Web Inspector at its console.
+    public func showConsole() throws { try inspector(perform: "showConsole") }
+
+    private func inspector(perform action: String) throws {
+        let inspectorSelector = NSSelectorFromString("_inspector")
+        guard webView.responds(to: inspectorSelector),
+              let inspector = webView.perform(inspectorSelector)?.takeUnretainedValue() as? NSObject else {
+            throw InspectorError.unavailable
+        }
+        let selector = NSSelectorFromString(action)
+        if inspector.responds(to: selector) {
+            inspector.perform(selector)
+        } else if inspector.responds(to: NSSelectorFromString("show")) {
+            inspector.perform(NSSelectorFromString("show"))
+        } else {
+            throw InspectorError.unavailable
+        }
+    }
+
+    public enum InspectorError: Error, LocalizedError {
+        case unavailable
+        public var errorDescription: String? { "Right-click the page and choose Inspect Element." }
+    }
+
     public func goBack() { webView.goBack() }
     public func goForward() { webView.goForward() }
     public func stopLoading() { webView.stopLoading() }
@@ -486,6 +544,20 @@ extension PageController: WKNavigationDelegate {
             if navigationAction.navigationType == .linkActivated { NSWorkspace.shared.open(url) }
             return .cancel
         }
+        // The upgraded address redirected back to HTTP: the site has no working HTTPS, so stop trying it.
+        if let upgrade = pendingUpgrade, url.scheme?.lowercased() == "http",
+           let host = url.host?.lowercased(), host == upgrade.original.host?.lowercased() {
+            fallbackHosts.insert(host)
+            pendingUpgrade = nil
+        }
+        // Tracking parameters (fbclid, gclid, utm_...) come off before the page loads.
+        if (navigationAction.request.httpMethod ?? "GET") == "GET", navigationAction.navigationType != .backForward,
+           let clean = LinkTracking.stripped(url) {
+            var request = navigationAction.request
+            request.url = clean
+            webView.load(request)
+            return .cancel
+        }
         // Present as the browser chosen for this site. The user agent is part of the request,
         // so a fresh load restarts with the new one; moves in history keep their place.
         let agent = WebEngine.customUserAgent(for: url)
@@ -503,6 +575,7 @@ extension PageController: WKNavigationDelegate {
 
     public func webView(_ webView: WKWebView, decidePolicyFor navigationResponse: WKNavigationResponse) async -> WKNavigationResponsePolicy {
         if navigationResponse.isForMainFrame {
+            pendingUpgrade = nil
             mainFrameStatus = (navigationResponse.response as? HTTPURLResponse)?.statusCode
         }
         let attachment = (navigationResponse.response as? HTTPURLResponse)?

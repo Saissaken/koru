@@ -18,12 +18,16 @@ public final class BrowserModel {
             try? settingsStore.save(settings)
             if settings.features != oldValue.features { applyFeatures() }
             WebEngine.userAgentRules = settings.userAgents
+            WebEngine.upgradesToHTTPS = settings.upgradesToHTTPS
         }
     }
     /// Every optional feature the app was built with, on or off.
     @ObservationIgnored public let features: [any BrowserFeature]
     /// The command bar, when it's open.
     public internal(set) var commandBar: CommandBarState?
+    /// The command bar's folded text, built on the first typed key after it opens and reused while it stays open.
+    @ObservationIgnored private var commandBarIndex: CommandBarIndex?
+    @ObservationIgnored private var commandBarIndexProfile: Profile.ID?
     /// Every command the app can run. The command bar, the menus and agents all go through it.
     @ObservationIgnored public private(set) var commands = CommandCatalog()
     @ObservationIgnored var commandHandlers: [CommandID: CommandHandler] = [:]
@@ -72,6 +76,11 @@ public final class BrowserModel {
     }
     @ObservationIgnored private let sharedSignInsStore: JSONFileStore<SharedSignIns>
 
+    /// Browsers offered for import in the sidebar (Arc first) until you import or close the card.
+    public internal(set) var importOffer: [ImportSourceInfo] = []
+    /// An import is running; the card shows progress.
+    public internal(set) var isImporting = false
+
     /// Every download, newest first, for the panel and `downloads.list`.
     public internal(set) var downloads = DownloadList()
     /// The downloads panel is on screen.
@@ -79,8 +88,13 @@ public final class BrowserModel {
     @ObservationIgnored let downloadManager: DownloadManager
     @ObservationIgnored let downloadsStore: JSONFileStore<DownloadList>
     @ObservationIgnored var savedDownloadsKey: [String] = []
+    /// Downloads started in a private window: listed until Koru quits, never written to Downloads.json.
+    @ObservationIgnored var privateDownloads: Set<Download.ID> = []
 
     @ObservationIgnored private var sessions: [Profile.ID: ProfileSession] = [:]
+    /// The private session the window shows instead of the active profile, while browsing privately.
+    /// Never in `sessions`, so agents, saving and Profiles.json never reach it. See BrowserModel+Private.swift.
+    var privateSession: ProfileSession?
     @ObservationIgnored let directory: URL
     @ObservationIgnored private let profilesStore: JSONFileStore<ProfileList>
     @ObservationIgnored private let settingsStore: JSONFileStore<BrowserSettings>
@@ -95,6 +109,7 @@ public final class BrowserModel {
         let loadedSettings = settingsStore.load() ?? BrowserSettings()
         settings = loadedSettings
         WebEngine.userAgentRules = loadedSettings.userAgents
+        WebEngine.upgradesToHTTPS = loadedSettings.upgradesToHTTPS
 
         agentAccessStore = JSONFileStore(url: storageDirectory.appendingPathComponent("Agents.json"))
         agentAccess = agentAccessStore.load() ?? AgentAccess()
@@ -133,12 +148,12 @@ public final class BrowserModel {
         settings.features[feature.id] = on
     }
 
-    private var enabledFeatures: [any BrowserFeature] { features.filter { isEnabled($0) } }
+    var enabledFeatures: [any BrowserFeature] { features.filter { isEnabled($0) } }
 
     /// Reinstalls the features that are on into every open profile.
     func applyFeatures() {
         let enabled = enabledFeatures
-        for session in sessions.values {
+        for session in Array(sessions.values) + (privateSession.map { [$0] } ?? []) {
             Task { await session.install(enabled) }
         }
     }
@@ -185,7 +200,8 @@ public final class BrowserModel {
 
     public var activeProfile: Profile { profiles.active }
 
-    var session: ProfileSession { session(for: profiles.activeID) }
+    /// The session on screen: the private one while browsing privately, else the active profile's.
+    var session: ProfileSession { privateSession ?? session(for: profiles.activeID) }
 
     /// Where agents' commands run: the agent profile from Settings › Agents, or the active one.
     var agentSession: ProfileSession { session(for: profiles.agentWorkspaceID) }
@@ -213,16 +229,19 @@ public final class BrowserModel {
     // MARK: Profiles
 
     public func switchProfile(to id: Profile.ID) {
+        guard !isPrivate else { return }
         commandBar = nil
         profiles.activate(id)
     }
 
     public func switchProfile(position: Int) {
+        guard !isPrivate else { return }
         commandBar = nil
         profiles.activate(position: position)
     }
 
     public func addProfile() {
+        guard !isPrivate else { return }
         commandBar = nil
         profiles.add(Profile(name: profiles.suggestedName(base: String(localized: "Profile")), symbol: Profile.symbols[profiles.profiles.count % Profile.symbols.count]))
         if tabs.isEmpty { openCommandBar(.newTab) }
@@ -281,6 +300,7 @@ public final class BrowserModel {
     /// Adds the backup as a new profile and switches to it.
     @discardableResult
     public func importBackup(_ data: Data) throws -> Profile {
+        guard !isPrivate else { throw CommandError.unavailable(PrivateBrowsing.refusal) }
         let backup = try ProfileBackup.decode(data)
         let (profile, tabs, library) = backup.importable(existingNames: Set(profiles.profiles.map(\.name)))
         let session = ProfileSession(profileID: profile.id, directory: profileDirectory(profile.id), tabs: tabs, library: library)
@@ -297,6 +317,14 @@ public final class BrowserModel {
         profiles.add(profile)
         return profile
     }
+
+    // MARK: Importing from other browsers
+
+    /// The folder where a profile keeps its files, for an import to write them first.
+    func filesDirectory(of id: Profile.ID) -> URL { profileDirectory(id) }
+
+    /// Adds a profile whose files an import already wrote, without switching to it.
+    func addImportedProfile(_ profile: Profile) { profiles.add(profile, activate: false) }
 
     // MARK: Favorites
 
@@ -404,14 +432,44 @@ public final class BrowserModel {
 
     public func openCommandBar(_ mode: CommandBarState.Mode) {
         let text = mode == .currentTab ? (tabs.selected?.url?.absoluteString ?? "") : ""
+        commandBarIndex = nil
         commandBar = CommandBarState(mode: tabs.isEmpty ? .newTab : mode, initialText: text)
     }
 
-    public func dismissCommandBar() { commandBar = nil }
+    public func dismissCommandBar() {
+        commandBar = nil
+        commandBarIndex = nil
+    }
 
     public func suggestions(for text: String) -> [CommandSuggestion] {
-        CommandBarSearch.suggestions(for: text, tabs: tabs.tabs, excluding: tabs.selectedID, commands: commandEntries,
-                                      history: session.history)
+        let tabList = tabs
+        // Nothing typed lists recent tabs: nothing to fold.
+        if text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            return CommandBarSearch.suggestions(for: text, tabs: tabList.tabs, excluding: tabList.selectedID)
+        }
+        // Without the bar open (agents, the smoke test) there's no typing to reuse the folded text for.
+        guard commandBar != nil else {
+            return CommandBarSearch.suggestions(for: text, tabs: tabList.tabs, excluding: tabList.selectedID, commands: commandEntries,
+                                                history: session.history)
+        }
+        return CommandBarSearch.suggestions(for: text, in: currentCommandBarIndex())
+    }
+
+    /// Folds tab, history and command text once per open of the bar. Tabs or history that change
+    /// while it's open (a title arriving) are folded again; the commands are kept.
+    private func currentCommandBarIndex() -> CommandBarIndex {
+        let tabList = tabs
+        let history = session.history
+        let index: CommandBarIndex
+        if let cached = commandBarIndex, commandBarIndexProfile == profiles.activeID {
+            if cached.isCurrent(tabs: tabList.tabs, excluding: tabList.selectedID, history: history) { return cached }
+            index = cached.updating(tabs: tabList.tabs, excluding: tabList.selectedID, history: history)
+        } else {
+            index = CommandBarIndex(tabs: tabList.tabs, excluding: tabList.selectedID, commands: commandEntries, history: history)
+        }
+        commandBarIndex = index
+        commandBarIndexProfile = profiles.activeID
+        return index
     }
 
     public func perform(_ suggestion: CommandSuggestion) {
@@ -462,11 +520,22 @@ extension BrowserModel: FeatureHost {
         features.first { $0.id == featureID }.map { isEnabled($0) } ?? false
     }
 
-    public var currentURL: URL? { tabs.selected?.url }
+    /// Nil while private, so features never remember a private page's site.
+    public var currentURL: URL? { isPrivate ? nil : tabs.selected?.url }
 
     public func reloadCurrentPage() { selectedPage?.reload() }
 
     public func reinstallFeatures() { applyFeatures() }
+
+    public func runInCurrentPage(_ script: String, in world: WKContentWorld) async -> String? {
+        await selectedPage?.pageValue(script, in: world)
+    }
+
+    public func runInEveryPage(_ script: String, in world: WKContentWorld) {
+        for page in sessions.values.flatMap(\.awakePages) {
+            Task { _ = await page.pageValue(script, in: world) }
+        }
+    }
 
     public func storageDirectory(featureID: String) -> URL {
         let url = directory.appendingPathComponent("Features", isDirectory: true).appendingPathComponent(featureID, isDirectory: true)

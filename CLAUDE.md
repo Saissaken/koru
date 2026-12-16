@@ -7,6 +7,7 @@ Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) first.
 - `BrowserCore` imports only Foundation. Logic goes there, with tests, so it runs on Linux.
 - `WebEngine` wraps WebKit. `BrowserUI` is AppKit and SwiftUI. Features never import each other.
 - Swift 6 language mode, strict concurrency. UI and WebKit code is `@MainActor`.
+- **Everything in English**: code, comments, docs, commits, PR titles and test data. Translations live only in String Catalogs; `scripts/english-check.py` fails CI otherwise.
 - UI strings in English through `String(localized:)` / `LocalizedStringKey`; translations come from a String Catalog.
 - No new third-party dependency without a reason written in the PR.
 - **Everything is a command.** Every action is declared once in `BrowserCore` (`BuiltInCommands.swift`) and runs through `BrowserModel.run(_:)`. The command bar, menus, MCP and the `koru` CLI all use it. Nothing may be reachable only by clicking. See [docs/COMMANDS.md](docs/COMMANDS.md).
@@ -19,8 +20,9 @@ Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) first.
 - **The merge bot merges.** `.github/workflows/merge-bot.yml` runs after every CI run and every
   15 minutes. It squash-merges every open PR that merges cleanly and whose checks are green on its
   own head (the macOS build too when Mac code changed), oldest first, then starts one release for
-  the batch. It doesn't re-test branches on top of main; main's release build is the integration
-  test, and the bot stops merging while it's red. Nobody has to be awake. Don't merge by hand.
+  the batch. It doesn't re-test branches on top of main: after each batch it runs CI, the security
+  checks and the release on main, and while any of them is red it merges only PRs labeled
+  `fix-main`. Nobody has to be awake. Don't merge by hand.
 - To keep a PR out: mark it draft or add the `hold` label. A PR that conflicts or fails is
   skipped until its author fixes it (for a conflict: merge main).
 - **Stuck work** (`stuck-work.yml`, every 6 hours): one issue lists PRs open more than two hours,
