@@ -86,8 +86,9 @@ jobs:
             grep -v -E "^\s*(cd |export |/Applications/Xcode|builtin-|CompileSwift|SwiftDriver|Ld |CodeSign|ProcessInfoPlistFile|CopySwiftLibs)" build.log | tail -60
             exit 1
           fi
+      # About 3 minutes now that it covers site security and extensions; most of it waits on the network.
       - name: Smoke test (runs the real app)
-        timeout-minutes: 3
+        timeout-minutes: 5
         run: build/Build/Products/Debug/Koru.app/Contents/MacOS/Koru -SmokeTest YES
       - name: Ad-hoc signing and launch (same steps as the release)
         run: |
