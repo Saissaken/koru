@@ -45,11 +45,12 @@ public struct ReleaseNotes: Equatable, Sendable {
 
     public func section(_ title: String) -> Section? { sections.first { $0.title == title } }
 
-    /// What this build brings: Unreleased for nightly builds, then the build's own version.
-    public func current(version: String, isNightly: Bool) -> [Item] {
+    /// What this build brings: its own section (the release moves the lines it ships under the
+    /// build number), then anything still under Unreleased, as in a local build.
+    public func current(version: String) -> [Item] {
         var items: [Item] = []
-        if isNightly, let unreleased = sections.first(where: \.isUnreleased) { items += unreleased.items }
         if let own = section(version) { items += own.items }
+        if let unreleased = sections.first(where: \.isUnreleased) { items += unreleased.items }
         return items
     }
 

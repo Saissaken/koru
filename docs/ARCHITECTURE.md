@@ -93,7 +93,7 @@ Features are registered in a single file, `App/Features.swift`. Removing a featu
 | Ad blocking | `page.contentRules` |
 | Dark pages (built) | `install(in:)` adds Dark Reader in its own content world |
 | Cookie banner rejection | `page.userScripts` (Autoconsent) |
-| Sites that always open in a profile or space | `page.navigationPolicy` |
+| Sites that always open in a profile (built, in the core: `SiteProfileRules` + `PageController.opensLinkElsewhere`) or space | `page.navigationPolicy` |
 | Spaces inside a profile | `sidebar.sections` + `storage` |
 | Chrome extensions | `WKWebExtensionController` (macOS 15.4+), its own feature |
 | Agent profile + MCP | every command is an MCP tool ([COMMANDS.md](COMMANDS.md)); a profile flagged for agents |
@@ -140,9 +140,11 @@ If a new feature fits no extension point, first add a small, generic point to `F
 
 - `Packages/BrowserCore`: `swift test`, on Linux or Mac.
 - Pull requests: Linux core tests, plus a macOS build and a smoke test that drives the running app (`-SmokeTest YES`, Debug only) when Mac code changes.
-- Every merge to `main` publishes the `nightly` release. A `v*` tag publishes a stable release.
+- Versions are build numbers: the Release workflow's run number is both `CFBundleShortVersionString` and `CFBundleVersion`.
+- Every merge to `main` publishes release `vN` ("Koru N") as a prerelease on the nightly channel and moves the `RELEASE_NOTES.md` lines it shipped under `## N` (a bot commit). The latest 10 nightly-only releases are kept.
+- Stable: run the Release workflow with `promote: N`. It marks `vN` as the latest release, writes its notes (everything since the previous stable) and takes the nightly channel off its appcast item. Nothing is rebuilt.
 - Homebrew casks live in `Casks/`.
-- Auto-update: Sparkle checks hourly and installs silently. One appcast (asset of the `updates` release) holds stable items and a single nightly item tagged with the `nightly` channel; Settings picks the channel. Updates are EdDSA-signed in CI with the `SPARKLE_ED_PRIVATE_KEY` secret.
+- Auto-update: Sparkle checks hourly and installs silently. One appcast (`appcast.xml` on the `appcast` branch, read from raw.githubusercontent.com, so it stays off the releases page) holds the latest builds; those not yet promoted carry the `nightly` channel; Settings picks the channel. Updates are EdDSA-signed in CI with the `SPARKLE_ED_PRIVATE_KEY` secret.
 
 ## Repository layout
 

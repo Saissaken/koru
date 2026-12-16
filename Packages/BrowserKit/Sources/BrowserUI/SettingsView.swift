@@ -195,6 +195,7 @@ private struct SettingsPaneView: View {
                     Button("Import…") { model.perform(CommandInvocation(.profilesImport)) }
                 }
             }
+            SiteRulesSection(model: model)
         case .performance:
             Section {
                 Picker("Put unused tabs to sleep", selection: $model.settings.hibernateAfterMinutes) {
@@ -233,7 +234,7 @@ private struct SettingsPaneView: View {
                     Button("Check for Updates") { model.perform(CommandInvocation(.updatesCheck)) }
                 }
             } footer: {
-                Footer("Nightly builds come from every change. Stable ones are tested releases.")
+                Footer("Every build has one number. Nightly gets each build as soon as it's made; Stable gets the builds we pick after testing them.")
             }
         }
     }
@@ -242,7 +243,9 @@ private struct SettingsPaneView: View {
         let info = Bundle.main.infoDictionary
         let short = info?["CFBundleShortVersionString"] as? String ?? "–"
         let build = info?["CFBundleVersion"] as? String
-        return build.map { "\(short) (\($0))" } ?? short
+        // Releases have one number. Older ones had a version and a build.
+        guard let build, build != short else { return short }
+        return "\(short) (\(build))"
     }
 }
 
