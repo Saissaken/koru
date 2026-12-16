@@ -169,4 +169,6 @@ background too.
 | `app.whatsNew` | | Shows this version's release notes |
 | `adblock.toggleForSite` | `site?`, `enabled?` | Blocks or allows ads on a site; default the current one |
 | `adblock.status` | | Lists, rule count, current site and allowed sites (agents) |
+| `cookieBanners.toggleForSite` | `site?`, `enabled?` | Rejects or leaves cookie banners on a site; default the current one |
+| `cookieBanners.status` | | Recent banners, current site and skipped sites (agents) |
 | `commands.list` | | Every command with its argument schema (agents) |

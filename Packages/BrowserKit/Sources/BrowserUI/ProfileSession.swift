@@ -157,6 +157,7 @@ public final class ProfileSession {
     func install(_ features: [any BrowserFeature]) async {
         userContentController.removeAllUserScripts()
         userContentController.removeAllContentRuleLists()
+        userContentController.removeAllScriptMessageHandlers()
         for feature in features { await feature.install(in: userContentController) }
     }
 

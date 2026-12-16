@@ -59,6 +59,9 @@ extension CommandID {
     // Ad blocker
     public static let adblockToggleForSite: CommandID = "adblock.toggleForSite"
     public static let adblockStatus: CommandID = "adblock.status"
+    // Cookie banners
+    public static let cookieBannersToggleForSite: CommandID = "cookieBanners.toggleForSite"
+    public static let cookieBannersStatus: CommandID = "cookieBanners.status"
     // Help
     public static let commandsList: CommandID = "commands.list"
 }
@@ -173,6 +176,16 @@ extension CommandCatalog {
               symbol: "shield.lefthalf.filled", availableToAgents: false),
         .init(.adblockStatus, title: "Ad Blocker Status", summary: "Whether ads are blocked, on the current site and overall, with the lists and the allowed sites.",
               keywords: ["adblock", "ads"], symbol: "shield", showsInCommandBar: false),
+        // Cookie banners
+        .init(.cookieBannersToggleForSite, title: "Reject or Allow Cookie Banners on This Site",
+              summary: "Turns cookie banner rejection off or on for a site. Default: the current site, the opposite of now.",
+              keywords: ["cookies", "consent", "gdpr", "banner", "popup", "reject", "broken"],
+              arguments: [.init("site", required: false, summary: "A site like example.com. Default: the current page's site."),
+                          .init("enabled", .boolean, required: false, summary: "Reject cookie banners on it. Default: the opposite of now.")],
+              symbol: "hand.raised", availableToAgents: false),
+        .init(.cookieBannersStatus, title: "Cookie Banner Status",
+              summary: "Whether cookie banners are rejected, on the current site and overall, with recent banners and the skipped sites.",
+              keywords: ["cookies", "consent"], symbol: "hand.raised.fill", showsInCommandBar: false),
         // Help
         .init(.commandsList, title: "List Commands", summary: "Lists every command with its arguments.", symbol: "command",
               showsInCommandBar: false),

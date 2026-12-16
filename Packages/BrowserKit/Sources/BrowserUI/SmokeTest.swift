@@ -64,6 +64,7 @@ enum SmokeTest {
 
         try await checkFeatures(model: model)
         try await checkAdBlock(model: model)
+        try await checkCookieBanners(model: model)
         try await checkCommands(model: model)
         try await checkSplit(model: model)
         try await checkFavoritesAndSleep(model: model)
@@ -73,10 +74,11 @@ enum SmokeTest {
     private static func checkFeatures(model: BrowserModel) async throws {
         guard let dark = model.features.first(where: { $0.id == "dark-pages" }) else { return try expect(false, "dark pages is built in") }
         try await waitUntil("enabled features install their scripts") { model.installedScriptCount > 0 }
+        let installed = model.installedScriptCount
         model.setEnabled(dark, false)
-        try await waitUntil("turning a feature off removes its scripts") { model.installedScriptCount == 0 }
+        try await waitUntil("turning a feature off removes its scripts") { model.installedScriptCount == installed - 1 }
         model.setEnabled(dark, true)
-        try await waitUntil("turning it back on reinstalls them") { model.installedScriptCount > 0 }
+        try await waitUntil("turning it back on reinstalls them") { model.installedScriptCount == installed }
     }
 
     /// Downloads EasyList and EasyPrivacy, has WebKit compile them, and turns blocking off and on for a site.
@@ -109,6 +111,90 @@ enum SmokeTest {
         let after = try await status()
         try expect(after.allowedSites.isEmpty && after.state == "ready", "running it again blocks ads there again")
         try expect(model.suggestions(for: "ads").contains { $0.id.hasPrefix("command:adblock.toggleForSite") }, "⌘T finds the ad blocker")
+    }
+
+    /// Serves a page with a Cookiebot banner on 127.0.0.1: Autoconsent finds it through Cookiebot's page API
+    /// (a snippet Koru runs in the page) and clicks Decline. Then a site is skipped and rejected again.
+    private static func checkCookieBanners(model: BrowserModel) async throws {
+        struct Entry: Decodable {
+            var site: String
+            var cmp: String
+            var outcome: String
+        }
+        struct Status: Decodable {
+            var isEnabled: Bool
+            var engine: String
+            var recent: [Entry]
+            var skippedSites: [String]
+        }
+        func status() async throws -> Status {
+            try JSONDecoder().decode(Status.self, from: Data(try await model.run(CommandInvocation(.cookieBannersStatus)).text.utf8))
+        }
+        try expect(model.features.contains { $0.id == "cookie-banners" }, "cookie banner rejection is built in")
+        let initial = try await status()
+        try expect(initial.isEnabled && initial.engine.hasPrefix("DuckDuckGo Autoconsent"), "it's on by default, with Autoconsent bundled (\(initial.engine))")
+
+        let server = try LocalPage(html: cookieBannerPage)
+        defer { server.stop() }
+        try await waitUntil("the test page is served", timeout: .seconds(5)) { server.port != nil }
+        let count = model.tabs.tabs.count
+        try await model.run(CommandInvocation(.tabsOpen, ["text": .string("http://127.0.0.1:\(server.port ?? 0)/"), "newTab": .boolean(true)]))
+        guard let tab = model.tabs.selectedID else { return try expect(false, "the test page opens in a tab") }
+        let deadline = ContinuousClock.now + .seconds(20)
+        var current = try await status()
+        while !current.recent.contains(where: { $0.outcome == "rejected" }), ContinuousClock.now < deadline {
+            try await Task.sleep(for: .milliseconds(300))
+            current = try await status()
+        }
+        let seen = current.recent.map { "\($0.site) \($0.cmp) \($0.outcome)" }
+        try expect(current.recent.contains { $0.site == "127.0.0.1" && $0.cmp == "Cybotcookiebot" && $0.outcome == "rejected" },
+                   "a Cookiebot banner is rejected (\(seen))")
+        let page = try await model.run(CommandInvocation(.pageRead, ["id": .string(tab.uuidString)])).text
+        try expect(page.contains("Declined"), "Decline was clicked in the page")
+        try await model.run(CommandInvocation(.tabsClose, ["id": .string(tab.uuidString)]))
+        try expect(model.tabs.tabs.count == count, "the test page closes")
+
+        try await model.run(CommandInvocation(.cookieBannersToggleForSite, ["site": .string("www.example.com"), "enabled": .boolean(false)]))
+        let skipped = try await status().skippedSites
+        try expect(skipped == ["example.com"], "cookieBanners.toggleForSite leaves a site alone")
+        try await model.run(CommandInvocation(.cookieBannersToggleForSite, ["site": .string("example.com")]))
+        let after = try await status().skippedSites
+        try expect(after.isEmpty, "running it again rejects banners there again")
+        try expect(model.suggestions(for: "cookie banners").contains { $0.id.hasPrefix("command:cookieBanners.toggleForSite") }, "⌘T finds cookie banners")
+    }
+
+    /// Cookiebot's page API, as far as Autoconsent's rule uses it, and its dialog.
+    private static let cookieBannerPage = """
+    <!doctype html><html><head><title>Cookie banner test</title><script>
+    window.Cookiebot = { hasResponse: false, dialog: { visible: true }, declined: false };
+    </script></head><body><p id="state">Waiting</p>
+    <div id="CybotCookiebotDialog" style="position:fixed;bottom:0;left:0;right:0;height:120px;background:#eee">
+    We use cookies <button id="CybotCookiebotDialogBodyButtonDecline" onclick="Cookiebot.declined = true; Cookiebot.hasResponse = true; Cookiebot.dialog.visible = false; document.getElementById('CybotCookiebotDialog').remove(); document.getElementById('state').textContent = 'Declined'">Decline</button>
+    </div></body></html>
+    """
+
+    /// A one-page HTTP server on 127.0.0.1, for pages the smoke test needs to control.
+    final class LocalPage {
+        private let listener: NWListener
+
+        init(html: String) throws {
+            let parameters = NWParameters.tcp
+            parameters.requiredLocalEndpoint = NWEndpoint.hostPort(host: "127.0.0.1", port: .any)
+            listener = try NWListener(using: parameters)
+            let body = Data(html.utf8)
+            let response = Data("HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: \(body.count)\r\nConnection: close\r\n\r\n".utf8) + body
+            listener.newConnectionHandler = { connection in
+                connection.start(queue: .main)
+                connection.receive(minimumIncompleteLength: 1, maximumLength: 65536) { _, _, _, _ in
+                    connection.send(content: response, completion: .contentProcessed { _ in connection.cancel() })
+                }
+            }
+            listener.start(queue: .main)
+        }
+
+        var port: UInt16? { listener.port.map(\.rawValue) }
+
+        func stop() { listener.cancel() }
     }
 
     /// The same commands agents use over MCP, and the command bar running them.
