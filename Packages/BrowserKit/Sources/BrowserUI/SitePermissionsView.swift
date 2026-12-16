@@ -41,14 +41,14 @@ struct WebsitesSettingsSection: View {
     }
 
     @ViewBuilder private var sections: some View {
-        if let site = model.currentSite {
+        if let site = model.currentPermissionSite {
             Section {
                 SitePermissionsList(model: model, host: site)
             } header: {
                 Text("Current Website: \(site)")
             }
         }
-        let sites = model.sitePermissions.siteNames.filter { $0 != model.currentSite }
+        let sites = model.sitePermissions.siteNames.filter { $0 != model.currentPermissionSite }
         Section {
             if sites.isEmpty {
                 Text("No other website has asked yet.").foregroundStyle(.secondary)

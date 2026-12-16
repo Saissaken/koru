@@ -285,7 +285,7 @@ enum SmokeTest {
         guard let tab = model.tabs.selectedID, tab != before else { return try expect(false, "a tab for permissions") }
         let page = model.page(for: tab)
         try await waitUntil("example.com loads for permissions") { page.state.title == "Example Domain" && !page.state.isLoading }
-        try expect(model.currentSite == "example.com", "the current site is example.com (\(model.currentSite ?? "none"))")
+        try expect(model.currentPermissionSite == "example.com", "the current site is example.com (\(model.currentPermissionSite ?? "none"))")
         let polyfill = await page.pageValue("return typeof Notification + ' ' + Notification.permission")
         try expect(polyfill == "function default", "pages get Notification, asking by default (\(polyfill ?? "nil"))")
 
