@@ -29,10 +29,14 @@ public final class BrowserApplication: NSObject, NSApplicationDelegate {
 
     public func applicationDidFinishLaunching(_ notification: Notification) {
         var storage = Self.storageDirectory()
+        var downloadsFolder: URL?
         #if DEBUG
-        if SmokeTest.isRequested { storage = SmokeTest.storageDirectory() }
+        if SmokeTest.isRequested {
+            storage = SmokeTest.storageDirectory()
+            downloadsFolder = storage.appendingPathComponent("Downloads", isDirectory: true)
+        }
         #endif
-        let model = BrowserModel(storageDirectory: storage, features: features)
+        let model = BrowserModel(storageDirectory: storage, features: features, downloadsFolder: downloadsFolder)
         self.model = model
         NSApp.mainMenu = MainMenu.make(appName: Self.appName)
         registerCommands(model: model)

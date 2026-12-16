@@ -27,6 +27,8 @@ public final class PageController: NSObject {
     /// A page asked for a new tab (⌘-click, target=_blank, window.open).
     /// The handler must adopt the given controller as a new tab.
     public var onOpenNewPage: ((PageController, _ inBackground: Bool) -> Void)?
+    /// The page started a download (a link with `download`, an attachment, a file it can't show).
+    public var onDownload: ((WKDownload) -> Void)?
 
     private var observations: [NSKeyValueObservation] = []
     private var iconURL: URL?
@@ -379,6 +381,7 @@ extension PageController: WKNavigationDelegate {
             openInNewPage(navigationAction.request, inBackground: !navigationAction.modifierFlags.contains(.shift))
             return .cancel
         }
+        if navigationAction.shouldPerformDownload { return onDownload == nil ? .cancel : .download }
         guard navigationAction.targetFrame?.isMainFrame ?? true, let url = navigationAction.request.url else { return .allow }
         // Links to other apps open those apps, instead of an error. Only when the person clicked.
         if let scheme = url.scheme?.lowercased(), !webSchemes.contains(scheme) {
@@ -404,8 +407,19 @@ extension PageController: WKNavigationDelegate {
         if navigationResponse.isForMainFrame {
             mainFrameStatus = (navigationResponse.response as? HTTPURLResponse)?.statusCode
         }
-        // Downloads arrive in a later step; until then, refuse what we can't show instead of failing silently.
-        return navigationResponse.canShowMIMEType ? .allow : .cancel
+        let attachment = (navigationResponse.response as? HTTPURLResponse)?
+            .value(forHTTPHeaderField: "Content-Disposition")?.lowercased().hasPrefix("attachment") == true
+        guard attachment || !navigationResponse.canShowMIMEType else { return .allow }
+        // Only the page itself downloads; a hidden frame can't drop files on you.
+        return navigationResponse.isForMainFrame && onDownload != nil ? .download : .cancel
+    }
+
+    public func webView(_ webView: WKWebView, navigationAction: WKNavigationAction, didBecome download: WKDownload) {
+        onDownload?(download)
+    }
+
+    public func webView(_ webView: WKWebView, navigationResponse: WKNavigationResponse, didBecome download: WKDownload) {
+        onDownload?(download)
     }
 
     public func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {

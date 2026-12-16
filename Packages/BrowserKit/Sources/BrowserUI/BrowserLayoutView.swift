@@ -29,6 +29,7 @@ final class BrowserLayoutView: NSView {
     /// The tab shown in each card, so a click on a card can select it.
     private var shownTabs: [Tab.ID?] = [nil, nil]
     private var clickMonitor: Any?
+    private let downloadsPanel: NSHostingView<DownloadsPanel>
     private var layoutConstraints: [NSLayoutConstraint] = []
 
     init(model: BrowserModel, chrome: WindowChrome) {
@@ -36,6 +37,7 @@ final class BrowserLayoutView: NSView {
         self.chrome = chrome
         sidebar = NSHostingView(rootView: SidebarView(model: model, chrome: chrome))
         commandBar = NSHostingView(rootView: CommandBarOverlay(model: model))
+        downloadsPanel = NSHostingView(rootView: DownloadsPanel(model: model))
         super.init(frame: .zero)
 
         background.material = .sidebar
@@ -59,7 +61,7 @@ final class BrowserLayoutView: NSView {
         peekBackground.alphaValue = 0
 
         // The sidebar is above the page so it can float over it when it peeks.
-        for view in [background, card, peekBackground, sidebar, commandBar] as [NSView] {
+        for view in [background, card, peekBackground, sidebar, downloadsPanel, commandBar] as [NSView] {
             view.translatesAutoresizingMaskIntoConstraints = false
             addSubview(view)
         }
@@ -81,6 +83,9 @@ final class BrowserLayoutView: NSView {
             commandBar.trailingAnchor.constraint(equalTo: trailingAnchor),
             commandBar.topAnchor.constraint(equalTo: topAnchor),
             commandBar.bottomAnchor.constraint(equalTo: bottomAnchor),
+            // Downloads in the top corner, where Safari puts them.
+            downloadsPanel.trailingAnchor.constraint(equalTo: card.trailingAnchor, constant: -14),
+            downloadsPanel.topAnchor.constraint(equalTo: card.topAnchor, constant: 14),
         ])
         track()
     }
@@ -95,6 +100,7 @@ final class BrowserLayoutView: NSView {
             showPages(model.tabs)
             applySwipe(model.settings.swipesBetweenPages)
             showCommandBar(model.commandBar != nil)
+            downloadsPanel.isHidden = !model.isShowingDownloads
         } onChange: {
             Task { @MainActor [weak self] in self?.track() }
         }

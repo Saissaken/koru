@@ -201,4 +201,11 @@ background too.
 | `userAgent.status` | | Which browser sites see: user agent for the current site, default, per-site choices (agents) |
 | `userAgent.set` | `identity` | Presents as `safari`, `chrome`, `firefox` or `edge` on every site |
 | `userAgent.setForSite` | `identity`, `site?` | Presents as a browser on one site; `default` removes the choice |
+| `downloads.show` | | Shows or hides the downloads panel (⌥⌘L) |
+| `downloads.list` | | Downloads with ids, files, progress and state (agents) |
+| `downloads.start` | `url` | Downloads an address to the Downloads folder; in ⌘T, the current page |
+| `downloads.open` | `id` | Opens a finished download |
+| `downloads.reveal` | `id` | Shows a download in Finder |
+| `downloads.cancel` | `id` | Stops a download in progress |
+| `downloads.clear` | | Removes ended downloads from the list; files stay |
 | `commands.list` | | Every command with its argument schema (agents) |
