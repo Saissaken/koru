@@ -50,9 +50,7 @@ together.
 - **Site permissions, the rest:** screen sharing, pop-ups and autoplay per site, in the same
   `permissions.set` command and Settings › Websites.
 
-3. **Page tools in iframes and shadow DOM.** `page.find`, `page.click`, `page.type` and
-   `page.scroll` reach only the main frame today.
-4. **Basics every browser has**, from the 1.0 audit (FEATURE_GAPS.md):
+1. **Basics every browser has**, from the 1.0 audit (FEATURE_GAPS.md):
    - Find in page: ⌘F, ⌘G, ⌘⇧G (`page.findText`).
    - Print and Save as PDF: ⌘P (`page.print`, `page.savePDF`).
    - Private window: ⌘⇧N, no history, nothing saved (`windows.newPrivate`).
@@ -73,27 +71,27 @@ together.
    - WebRTC IP protection, so a VPN doesn't leak your address; "Allow for This Site".
    - No "Visit Anyway" on certificate errors for sites on the HSTS preload list.
    - Help › Report a Problem: a local report you read before sending.
-5. **Archive.** Tabs unused for 12 hours, a day or a week (Settings) close by themselves and go
+2. **Archive.** Tabs unused for 12 hours, a day or a week (Settings) close by themselves and go
    to an Archive section at the bottom of the sidebar: one click brings a tab back, and ⌘T finds
    archived tabs too (`tabs.archive`, `tabs.restoreArchived`, `settings.archiveAfter`).
-6. **Folders in the sidebar.** Collapsible folders of tabs; drag tabs in and out
+3. **Folders in the sidebar.** Collapsible folders of tabs; drag tabs in and out
    (`folders.create`, `folders.rename`, `folders.delete`, `tabs.moveToFolder`).
-7. **Search shortcuts in ⌘T.** "yt cats" searches YouTube, "gh koru" GitHub. Common ones built
+4. **Search shortcuts in ⌘T.** "yt cats" searches YouTube, "gh koru" GitHub. Common ones built
    in; add, edit or remove your own in Settings (`searchShortcuts.add`, `searchShortcuts.remove`).
-8. **Import from Arc, Chrome and Safari.** Favorites, history and cookies, so you stay signed in;
+5. **Import from Arc, Chrome and Safari.** Favorites, history and cookies, so you stay signed in;
    macOS asks before Koru reads another browser's data (`import.fromBrowser`).
-9. **Screenshots.** ⇧⌘2: an area, one element, or the whole page (even what's scrolled off), to
+6. **Screenshots.** ⇧⌘2: an area, one element, or the whole page (even what's scrolled off), to
    the clipboard (`page.capture`).
-10. **Profile colors.** Each profile tints the sidebar glass with its own color (`profiles.setColor`).
-11. **Clean links.** Remove tracking parameters (utm_*, fbclid, gclid…) when opening and
+7. **Profile colors.** Each profile tints the sidebar glass with its own color (`profiles.setColor`).
+8. **Clean links.** Remove tracking parameters (utm_*, fbclid, gclid…) when opening and
     copying links; off per site (`site.cleanLinks`).
-12. **Quiet permission prompts.** A site asking for notifications or location without a click
+9. **Quiet permission prompts.** A site asking for notifications or location without a click
     shows a small icon in the address field instead of a prompt.
-13. **Ask Claude about this page.** ⌘T sends the current tab to your connected Claude through
+10. **Ask Claude about this page.** ⌘T sends the current tab to your connected Claude through
     MCP (`agents.askAboutPage`). No API key, no AI inside Koru.
-14. **Picture in Picture on demand.** A shortcut and ⌘T command pop the playing video out
+11. **Picture in Picture on demand.** A shortcut and ⌘T command pop the playing video out
     (`media.pictureInPicture`). Never automatic.
-15. **Tab keys.** ⌘1–⌘8 go to that tab, ⌘9 to the last one; ⌃Tab and ⌃⇧Tab, or ⌥⌘↓ and ⌥⌘↑,
+12. **Tab keys.** ⌘1–⌘8 go to that tab, ⌘9 to the last one; ⌃Tab and ⌃⇧Tab, or ⌥⌘↓ and ⌥⌘↑,
     go to the next and previous tab. All of them configurable. No separate all-tabs view: ⌘T
     already finds open tabs.
 
@@ -106,7 +104,6 @@ together.
   entitlement; blocked until then.
 - Reader mode. (Cookie banner rejection: PR 23. Per-site settings: PR 28 and 29.)
 - Ad blocker: count of blocked requests per page (needs a WebKit callback, or a script that counts).
-- Trusted (native) input events for page tools, for sites that check `isTrusted`.
 - ⌘T **Copy Screenshot of Page** for users, built on `page.screenshot`.
 - Downloads: resume a failed download, ask where to save, a setting for the folder.
 
@@ -139,6 +136,8 @@ together.
   by itself (`agents.connect client=chatgpt`, `agents.remoteStop`, `agents.remoteStatus`).
 - Agent profile sign-ins: chosen sites' cookies copied from your profile into the agent profile
   (`agents.shareSignIn`, `agents.unshareSignIn`, `agents.sharedSignIns`, `agents.syncSignIns`).
+- Page tools in iframes (cross-origin too) and open shadow DOM, with real mouse and text input
+  where WebKit takes it (`trusted`).
 
 ## Not planned
 

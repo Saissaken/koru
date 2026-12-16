@@ -1,0 +1,1 @@
+- Improved: Agents can click and type inside iframes, like cookie banners, and inside web components, with real clicks and typing where the page allows.

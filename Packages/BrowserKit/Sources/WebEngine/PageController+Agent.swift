@@ -1,0 +1,306 @@
+import AppKit
+import BrowserCore
+import WebKit
+
+/// A frame of a page that said hello in the agents' script world.
+struct AgentFrame {
+    let number: Int
+    let info: WKFrameInfo
+}
+
+/// Hears each frame's hello (`PageFrames.helloScript`) and tells its page. One for the app, since a
+/// user content controller is shared by a profile's pages.
+@MainActor
+final class AgentFrameListener: NSObject, WKScriptMessageHandler {
+    static let shared = AgentFrameListener()
+    let pages = NSMapTable<WKWebView, PageController>.weakToWeakObjects()
+
+    func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard let webView = message.webView, let page = pages.object(forKey: webView) else { return }
+        page.frameSaidHello(message.frameInfo)
+    }
+}
+
+/// Agents' page tools across the page's frames, with real input where WebKit takes it.
+/// The page itself is frame 0; every other frame, cross-origin ones too, runs the same script on
+/// its own, and `PageFrames` combines what they answer.
+extension PageController {
+    static let maxAgentFrames = 64
+
+    /// Lets agents' tools reach every frame of the pages that use `controller`. Call it again after
+    /// removing all user scripts.
+    public static func installAgentTools(in controller: WKUserContentController) {
+        controller.removeScriptMessageHandler(forName: PageFrames.messageName, contentWorld: agentWorld)
+        controller.add(AgentFrameListener.shared, contentWorld: agentWorld, name: PageFrames.messageName)
+        controller.addUserScript(WKUserScript(source: PageFrames.helloScript, injectionTime: .atDocumentStart, forMainFrameOnly: false, in: agentWorld))
+    }
+
+    /// Whether a user script is the agents' own, not a feature's.
+    public static func isAgentScript(_ script: WKUserScript) -> Bool { script.source == PageFrames.helloScript }
+
+    func frameSaidHello(_ info: WKFrameInfo) {
+        guard !info.isMainFrame else { return }
+        agentFrames.append(AgentFrame(number: nextAgentFrame, info: info))
+        nextAgentFrame += 1
+        if agentFrames.count > Self.maxAgentFrames { agentFrames.removeFirst(agentFrames.count - Self.maxAgentFrames) }
+    }
+
+    private func forgetFrame(_ number: Int) {
+        agentFrames.removeAll { $0.number == number }
+    }
+
+    // MARK: Running the script
+
+    /// Runs the agents' script in frame `number`. A frame WebKit can't reach any more is forgotten.
+    private func runStep(_ input: String, in number: Int, timeout: Duration = .seconds(15)) async throws -> String {
+        guard number != 0 else { return try await runAgentScript(PageAction.script, input: input, timeout: timeout) }
+        guard let frame = agentFrames.first(where: { $0.number == number }) else { throw AgentError.frameGone }
+        do {
+            return try await runAgentScript(PageAction.script, input: input, in: frame.info, timeout: timeout)
+        } catch let error as AgentError {
+            throw error
+        } catch {
+            forgetFrame(number)
+            throw error
+        }
+    }
+
+    /// Every frame's answer to one input, by frame number. A frame reached twice answers once;
+    /// frames that don't answer within a few seconds are left out.
+    func everyFrame(_ input: String) async -> [Int: JSONValue] {
+        let numbers = [0] + agentFrames.map(\.number)
+        var answers: [Int: JSONValue] = [:]
+        await withTaskGroup(of: (Int, JSONValue?).self) { group in
+            for number in numbers {
+                group.addTask { @MainActor in
+                    let raw = try? await self.runStep(input, in: number, timeout: number == 0 ? .seconds(15) : .seconds(3))
+                    return (number, raw.flatMap(PageAction.answer))
+                }
+            }
+            for await (number, answer) in group {
+                if let answer { answers[number] = answer }
+            }
+        }
+        for number in PageFrames.duplicates(in: answers) {
+            answers[number] = nil
+            forgetFrame(number)
+        }
+        return answers
+    }
+
+    /// Where an action happens: a frame, and the element's ref there (nil: the frame finds the target itself).
+    struct Spot {
+        var frame: Int
+        var element: String?
+    }
+
+    /// Runs one step in the spot's frame and reads its details. Errors name the agent's refs, like `f2:e5`.
+    private func step(_ input: String, at spot: Spot) async throws -> [String: JSONValue] {
+        let raw: String
+        do {
+            raw = try await runStep(input, in: spot.frame)
+        } catch let error where spot.frame != 0 && (error as? AgentError) != .timedOut {
+            throw CommandError.unavailable(Self.gone(spot))
+        }
+        do {
+            return try PageAction.details(from: raw)
+        } catch CommandError.unavailable(let reason) where spot.frame != 0 {
+            guard let element = spot.element else { throw CommandError.unavailable(reason) }
+            throw CommandError.unavailable(reason.replacingOccurrences(of: "Ref \(element) ", with: "Ref \(PageRef(frame: spot.frame, element: element)) "))
+        }
+    }
+
+    private static func gone(_ spot: Spot) -> String {
+        guard let element = spot.element else { return "That frame is gone; the page changed. Run page_find again." }
+        return "Ref \(PageRef(frame: spot.frame, element: element)) is gone; the page changed. Run page_find again."
+    }
+
+    /// The frame and element a target points at. Without a ref, every frame looks and the best match wins.
+    private func locate(_ target: PageTarget) async throws -> Spot {
+        if let text = target.ref {
+            guard let ref = PageRef(text) else { throw CommandError.invalidValue("ref (like e12 or f2:e12)", text) }
+            let spot = Spot(frame: ref.frame, element: ref.element)
+            guard ref.frame == 0 || agentFrames.contains(where: { $0.number == ref.frame }) else { throw CommandError.unavailable(Self.gone(spot)) }
+            return spot
+        }
+        guard !agentFrames.isEmpty else { return Spot(frame: 0) }
+        let answers = await everyFrame(PageAction.locateInput(target))
+        let merged = try PageFrames.mergeFind(answers, limit: 1)
+        // Nothing anywhere: the page itself says so.
+        guard let ref = PageFrames.first(in: merged) else { return Spot(frame: 0) }
+        return Spot(frame: ref.frame, element: ref.element)
+    }
+
+    /// The frame that has the focus, for typing without a target.
+    private func focusedSpot() async -> Spot {
+        guard !agentFrames.isEmpty else { return Spot(frame: 0) }
+        let layouts = PageFrames.layouts(await everyFrame(PageAction.layoutInput))
+        return Spot(frame: PageFrames.focusedFrame(in: layouts))
+    }
+
+    /// The answer as the agent sees it: refs and boxes that work from the page itself.
+    private func finished(_ details: [String: JSONValue], at spot: Spot) async -> [String: JSONValue] {
+        guard spot.frame != 0 else { return PageFrames.adjust(details, frame: 0, layouts: [:]) }
+        let layouts = PageFrames.layouts(await everyFrame(PageAction.layoutInput))
+        return PageFrames.adjust(details, frame: spot.frame, layouts: layouts)
+    }
+
+    // MARK: Actions
+
+    /// Does what an agent asked, in whichever frame holds the element, and answers the details.
+    public func perform(_ action: PageAction) async throws -> [String: JSONValue] {
+        switch action {
+        case .find(_, _, let limit):
+            let answers = await everyFrame(action.input)
+            guard case .object(let details) = try PageFrames.mergeFind(answers, limit: limit) else { return [:] }
+            return details
+        case .click(let target, let trusted):
+            return try await click(action, target, trusted: trusted)
+        case .type(let text, let target, _, let submit, let trusted):
+            return try await type(action, text: text, target: target, submit: submit, trusted: trusted)
+        case .scroll(let direction, _, let target):
+            return try await scroll(action, direction: direction, target: target)
+        }
+    }
+
+    /// A real click when the element is what's on top at its middle, else events made in the page.
+    private func click(_ action: PageAction, _ target: PageTarget, trusted: Bool) async throws -> [String: JSONValue] {
+        var spot = try await locate(target)
+        if trusted, webView.magnification == 1 {
+            let lent = lendWindow()
+            defer { giveBack(lent) }
+            if lent != nil { try? await Task.sleep(for: .milliseconds(50)) }
+            var details = try await step(action.input(element: spot.element, step: .prepare), at: spot)
+            if let ref = details["clicked"]?["ref"]?.stringValue { spot.element = ref }
+            if details["hit"] == .bool(true), let point = PagePoint(details["point"]) {
+                if await pressNatively(at: point, in: spot.frame, token: details["token"]?.stringValue) {
+                    details["trusted"] = .bool(true)
+                    return await finished(details, at: spot)
+                }
+            }
+        }
+        var details = try await step(action.input(element: spot.element), at: spot)
+        if trusted { details["trusted"] = .bool(false) }
+        return await finished(details, at: spot)
+    }
+
+    /// Types with the Mac's text input after the page focused and selected the field, then checks
+    /// the field holds what it should; if not, the page sets it. Return is a real key press too.
+    private func type(_ action: PageAction, text: String, target: PageTarget?, submit: Bool, trusted: Bool) async throws -> [String: JSONValue] {
+        var spot: Spot
+        if let target { spot = try await locate(target) } else { spot = await focusedSpot() }
+        if trusted, !text.isEmpty {
+            let lent = lendWindow()
+            defer { giveBack(lent) }
+            if lent != nil { try? await Task.sleep(for: .milliseconds(50)) }
+            let prepared = try await step(action.input(element: spot.element, step: .prepare), at: spot)
+            // A list box: the option is chosen already.
+            guard prepared["ready"] == .bool(true), let element = prepared["ref"]?.stringValue else { return await finished(prepared, at: spot) }
+            spot.element = element
+            insertNatively(text)
+            let details = try await step(action.input(element: element, step: .finish), at: spot)
+            if submit {
+                var pressed = false
+                if details["trusted"] == .bool(true), pressReturn() {
+                    pressed = await confirm(in: spot.frame, token: details["token"]?.stringValue)
+                }
+                if !pressed { _ = try await step(PageAction.submitInput(element: element), at: spot) }
+            }
+            return await finished(details, at: spot)
+        }
+        var details = try await step(action.input(element: spot.element), at: spot)
+        if trusted { details["trusted"] = .bool(false) }
+        return await finished(details, at: spot)
+    }
+
+    private func scroll(_ action: PageAction, direction: ScrollDirection?, target: PageTarget?) async throws -> [String: JSONValue] {
+        var spot = Spot(frame: 0)
+        if let target { spot = try await locate(target) }
+        let details = try await step(action.input(element: spot.element), at: spot)
+        if spot.frame != 0, direction == nil, let center = PagePoint(centerOf: details["scrolledTo"]?["box"]) {
+            // Bring the frame's element into the page's own view too.
+            let layouts = PageFrames.layouts(await everyFrame(PageAction.layoutInput))
+            _ = await reveal(center, from: spot.frame, in: layouts)
+        }
+        return await finished(details, at: spot)
+    }
+
+    // MARK: Real input
+
+    /// Scrolls each frame around `frame` until `point` (in the frame's viewport) shows, and answers
+    /// where it is in the main viewport. Nil when something covers it or Koru can't tell.
+    private func reveal(_ point: PagePoint, from frame: Int, in layouts: [Int: PageFrameLayout]) async -> PagePoint? {
+        guard let path = layouts[frame]?.path else { return nil }
+        var point = point
+        for depth in path.indices.reversed() {
+            guard let parent = PageFrames.frame(at: Array(path[..<depth]), in: layouts),
+                  let raw = try? await runStep(PageAction.revealInput(child: path[depth], point: point), in: parent),
+                  let details = try? PageAction.details(from: raw), details["hit"] == .bool(true),
+                  let next = PagePoint(details["point"]) else { return nil }
+            point = next
+        }
+        return point
+    }
+
+    /// Mouse events straight to the web view: no window comes forward and the pointer doesn't
+    /// move. True once the element saw them.
+    private func pressNatively(at point: PagePoint, in frame: Int, token: String?) async -> Bool {
+        var point = point
+        if frame != 0 {
+            let layouts = PageFrames.layouts(await everyFrame(PageAction.layoutInput))
+            guard let shown = await reveal(point, from: frame, in: layouts) else { return false }
+            point = shown
+        }
+        let size = webView.bounds.size
+        guard let window = webView.window,
+              let local = PageFrames.viewPoint(point, zoom: Double(webView.pageZoom), width: Double(size.width), height: Double(size.height)) else { return false }
+        let y = webView.isFlipped ? local.y : Double(size.height) - local.y
+        let location = webView.convert(CGPoint(x: local.x, y: y), to: nil)
+        let types: [NSEvent.EventType] = [.mouseMoved, .leftMouseDown, .leftMouseUp]
+        for type in types {
+            guard let event = NSEvent.mouseEvent(
+                with: type, location: location, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                windowNumber: window.windowNumber, context: nil, eventNumber: 0,
+                clickCount: type == .mouseMoved ? 0 : 1, pressure: type == .leftMouseDown ? 1 : 0
+            ) else { return false }
+            switch type {
+            case .mouseMoved: webView.mouseMoved(with: event)
+            case .leftMouseDown: webView.mouseDown(with: event)
+            default: webView.mouseUp(with: event)
+            }
+        }
+        return await confirm(in: frame, token: token)
+    }
+
+    /// Text into whatever the page focused, as the keyboard or an input method would send it.
+    private func insertNatively(_ text: String) {
+        guard let input = (webView as NSView) as? any NSTextInputClient else { return }
+        input.insertText(text, replacementRange: NSRange(location: NSNotFound, length: 0))
+    }
+
+    /// Return, as a key press sent straight to the web view.
+    private func pressReturn() -> Bool {
+        guard let window = webView.window else { return false }
+        let types: [NSEvent.EventType] = [.keyDown, .keyUp]
+        for type in types {
+            guard let event = NSEvent.keyEvent(
+                with: type, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                windowNumber: window.windowNumber, context: nil, characters: "\r", charactersIgnoringModifiers: "\r",
+                isARepeat: false, keyCode: 36
+            ) else { return false }
+            if type == .keyDown { webView.keyDown(with: event) } else { webView.keyUp(with: event) }
+        }
+        return true
+    }
+
+    /// Waits up to half a second for the watched element to see the real input. A frame that went
+    /// away or moved to another page took the input somewhere: that counts.
+    private func confirm(in frame: Int, token: String?) async -> Bool {
+        for _ in 0..<10 {
+            try? await Task.sleep(for: .milliseconds(50))
+            guard let raw = try? await runStep(PageAction.confirmInput(token: token), in: frame, timeout: .seconds(2)) else { return true }
+            if PageAction.answer(raw)?["seen"] == .bool(true) { return true }
+        }
+        return false
+    }
+}
