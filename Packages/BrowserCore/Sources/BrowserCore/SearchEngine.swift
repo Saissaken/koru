@@ -15,11 +15,12 @@ public struct SearchEngine: Codable, Sendable, Hashable, Identifiable {
     }
 
     public func url(for query: String) -> URL? {
-        var components = URLComponents(string: baseURL)
-        components?.queryItems = [URLQueryItem(name: queryParameter, value: query)]
+        guard var components = URLComponents(string: baseURL) else { return nil }
+        components.queryItems = [URLQueryItem(name: queryParameter, value: query)]
         // "+" is a space in query strings: encode it so "c++" survives.
-        components?.percentEncodedQuery = components?.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B")
-        return components?.url
+        let encoded = components.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B")
+        components.percentEncodedQuery = encoded
+        return components.url
     }
 
     public static let google = SearchEngine(id: "google", name: "Google", baseURL: "https://www.google.com/search")
