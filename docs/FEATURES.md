@@ -154,6 +154,11 @@ Every feature is also a set of [commands](COMMANDS.md).
 - Sign-ins: Chrome and Arc encrypt cookies with a key in the login Keychain ("Arc Safe Storage").
   macOS asks once whether Koru may read it; the key is used in memory for that import only. Cookies
   go straight into the new profile's WebKit data store; results show counts, never values.
+- Only you can import: agents can't run `import.*` (they would trigger the Keychain prompt and
+  read every sign-in). Imported cookies are kept like the ones you make in Koru, in the
+  profile's WebKit data store, no longer under the other browser's Keychain key.
+- Koru reads those folders through a read-only sandbox exception limited to them
+  (`security/entitlements.txt`).
 - Bookmarks are searchable from ⌘T like history (`ProfileLibrary.bookmarks`, up to 20,000).
   The other browser's files are copied before reading and never changed.
 - When Koru still has its one empty profile, the first imported profile takes its place.

@@ -92,6 +92,15 @@ struct SQLiteSnapshot {
         try? FileManager.default.removeItem(at: folder)
     }
 
+    /// Deletes copies left behind by an import that didn't finish (a crash, a quit).
+    static func removeLeftovers() {
+        let temp = FileManager.default.temporaryDirectory
+        let items = (try? FileManager.default.contentsOfDirectory(at: temp, includingPropertiesForKeys: nil)) ?? []
+        for item in items where item.lastPathComponent.hasPrefix("import-") {
+            try? FileManager.default.removeItem(at: item)
+        }
+    }
+
     /// Opens a copy of `file`, runs `body` and always deletes the copy.
     static func reading<T>(_ file: URL, _ body: (SQLiteSnapshot) throws -> T) throws -> T {
         var snapshot = try SQLiteSnapshot(copying: file)

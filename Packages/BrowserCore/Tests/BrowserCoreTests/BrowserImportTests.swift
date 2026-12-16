@@ -283,6 +283,13 @@ import Testing
         #expect(roundTrip.folder == "Work")
     }
 
+    /// Imports read the Keychain and other browsers' sign-ins: only the person may start one.
+    @Test func importsAreForThePersonOnly() {
+        for id in [CommandID.importSources, .importArc, .importChrome, .importSafari] {
+            #expect(CommandCatalog.builtIn.first { $0.id == id }?.availableToAgents == false)
+        }
+    }
+
     @Test func offerShowsFoundBrowsersUntilImportedOrDismissed() {
         let sources = [ImportSourceInfo(source: .arc, found: true, readable: true, spaces: 2),
                        ImportSourceInfo(source: .chrome, found: false, readable: false),

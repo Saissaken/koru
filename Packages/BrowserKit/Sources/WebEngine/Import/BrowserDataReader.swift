@@ -34,6 +34,9 @@ public enum BrowserDataReader {
 
     static func exists(_ url: URL) -> Bool { FileManager.default.fileExists(atPath: url.path) }
 
+    /// Deletes database copies an unfinished import left in the temporary folder.
+    public static func removeLeftovers() { SQLiteSnapshot.removeLeftovers() }
+
     // MARK: Finding browsers
 
     /// Every browser Koru knows, whether it's here, and what it holds.

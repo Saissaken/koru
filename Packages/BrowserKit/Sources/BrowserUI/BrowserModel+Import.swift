@@ -39,6 +39,7 @@ extension BrowserModel {
 
     /// Called at launch: offers the browsers found on this Mac until you import or close the card.
     public func offerImport() {
+        Task.detached(priority: .utility) { BrowserDataReader.removeLeftovers() }
         let state = importOfferStore.load() ?? ImportOfferState()
         guard !state.dismissed else { return }
         Task {
