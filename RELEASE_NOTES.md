@@ -7,6 +7,11 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 93
+_2026-12-16_
+
+- New: Koru speaks your Mac's language: Spanish, Portuguese, French, German, Italian, Japanese, Chinese, Korean, Russian and Dutch, besides English.
+
 ## 91
 _2026-12-16_
 
