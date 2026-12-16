@@ -1,0 +1,108 @@
+name: Scorecard
+
+# Koru's objectives, measured the same way every week (docs/SCORECARD.md): the live website on
+# four screens (Lighthouse on every page, axe), the website's own layout and SEO checks, OpenSSF
+# Scorecard, the benchmarks main already has, this week's AI visibility, and delivery and
+# community numbers from the GitHub API. Results go to scorecard/ on the `metrics` branch
+# (README.md, latest.json, history.jsonl), so main gets no commits from it.
+#
+# Pull requests that change the scorecard run it on three pages and publish nothing.
+on:
+  schedule:
+    - cron: '17 13 * * 1'    # Mondays, after Sunday's browser benchmarks and Monday's visibility run
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'scripts/scorecard/**'
+      - '.github/workflows/scorecard.yml'
+
+permissions:
+  contents: write  # Pushes results to the metrics branch.
+  actions: read
+  security-events: read
+
+concurrency:
+  group: scorecard-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  measure:
+    name: Measure
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      SITE: https://saissaken.github.io/koru/
+      GH_TOKEN: ${{ github.token }}
+      PREVIEW: ${{ github.event_name == 'pull_request' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            website/package-lock.json
+            scripts/scorecard/package-lock.json
+      - name: Website's layout and SEO checks
+        working-directory: website
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+          npx playwright install --with-deps chromium
+          node scripts/layout-check.mjs --json "$RUNNER_TEMP/layout.json" || true
+          node scripts/seo-check.mjs --json "$RUNNER_TEMP/seo.json" > /dev/null || true
+      - name: Live website on iPhone, iPad, MacBook and desktop
+        continue-on-error: true
+        working-directory: scripts/scorecard
+        run: |
+          npm ci --no-audit --no-fund
+          # The runner's Chrome, so this Playwright needs no browser download.
+          export CHROME_PATH=$(command -v google-chrome)
+          if [ "$PREVIEW" = true ]; then PAGES=3; else PAGES=1000; fi
+          node site.mjs "$SITE" --pages "$PAGES" --out "$RUNNER_TEMP/site.json"
+      - name: OpenSSF Scorecard
+        if: ${{ github.event_name != 'pull_request' }}
+        continue-on-error: true
+        run: |
+          docker run --rm -e GITHUB_AUTH_TOKEN="$GH_TOKEN" gcr.io/openssf/scorecard:stable \
+            --repo="github.com/$GITHUB_REPOSITORY" --format=json > "$RUNNER_TEMP/ossf.json"
+      - name: Check out the metrics branch
+        run: |
+          git fetch origin metrics || true
+          if git rev-parse -q --verify origin/metrics >/dev/null; then
+            git worktree add metrics origin/metrics
+          else
+            git worktree add --detach metrics
+            git -C metrics checkout --orphan metrics
+            git -C metrics rm -rfq .
+          fi
+      - name: Score
+        run: |
+          OUT=metrics/scorecard
+          if [ "$PREVIEW" = true ]; then
+            OUT="$RUNNER_TEMP/preview"; mkdir -p "$OUT"
+            cp metrics/scorecard/history.jsonl "$OUT/" 2>/dev/null || true
+          fi
+          mkdir -p "$OUT"
+          python3 scripts/scorecard/score.py --site "$RUNNER_TEMP/site.json" \
+            --layout "$RUNNER_TEMP/layout.json" --seo "$RUNNER_TEMP/seo.json" \
+            --visibility metrics/visibility/history.jsonl --ossf "$RUNNER_TEMP/ossf.json" \
+            --history "$OUT/history.jsonl" --out "$OUT/latest.json" --markdown "$OUT/README.md" \
+            > /dev/null
+          cat "$OUT/README.md" >> "$GITHUB_STEP_SUMMARY"
+      - name: Save results
+        if: ${{ github.event_name != 'pull_request' }}
+        working-directory: metrics
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A scorecard
+          git commit -qm "Scorecard $(date -u +%F)" || exit 0
+          # Other workflows write their own folders here; take theirs and retry if one just pushed.
+          for attempt in 1 2 3; do
+            git push origin HEAD:metrics && exit 0
+            git pull -q --rebase origin metrics
+          done
+          exit 1

@@ -49,6 +49,10 @@ From [ARCHITECTURE_REVIEW.md](ARCHITECTURE_REVIEW.md) (plans in its section 4) a
 - **Public benchmarks against Safari, Chrome, Zen and Dia** (in progress): Speedometer 3.1, JetStream 3,
   MotionMark 1.3, memory with 40 tabs and energy impact, weekly in CI ([BENCHMARKS.md](BENCHMARKS.md)).
   Next: battery results by hand on a real Mac laptop.
+- **Scorecard** ([SCORECARD.md](SCORECARD.md)): 41 measured objectives in 9 areas, run every
+  Monday. Started: website on four screens, OpenSSF Scorecard, delivery and community numbers.
+  Next: Search Console clicks, `robots.txt` at the site's root, a weekly session that works the
+  Chase next list once the first version's features are in.
 
 ## Now
 

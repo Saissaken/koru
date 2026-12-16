@@ -43,6 +43,8 @@ Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) first.
 - **Security and privacy.** Secret scan, privacy check (`scripts/privacy-check.py`), dependency review and
   CodeQL run on every change and daily ([docs/SECURITY_CHECKS.md](docs/SECURITY_CHECKS.md)). A new entitlement or
   contacted host needs its line, with a reason, in `security/`.
+- **Scorecard.** Every area has measured objectives in `scripts/scorecard/objectives.json`, scored
+  weekly by `scorecard.yml` ([docs/SCORECARD.md](docs/SCORECARD.md)). Targets move only in a PR of their own.
 - **Architecture reviews** every 10 merged PRs or before a stable release:
   [docs/ARCHITECTURE_REVIEW.md](docs/ARCHITECTURE_REVIEW.md).
 - CI builds the app on macOS only when `App/`, `Packages/` or `project.yml` change. Keep macOS runs purposeful: each one takes several minutes.
