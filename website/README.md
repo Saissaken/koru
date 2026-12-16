@@ -29,8 +29,10 @@ every build and writes them (they are in `.gitignore`; edit the sources):
 Written by hand: the landing page (`src/pages/index.astro`), the intro, install, import and FAQ
 pages (`src/content/docs/docs/`), and the Journal (`src/content/journal/`).
 
-The download button reads the latest build from GitHub Releases when the site is built, and
-again in the visitor's browser, so a new nightly shows without a rebuild.
+The download button reads the latest build from GitHub Releases when the site is built. Pages
+rebuilds the site after every release, so a new nightly shows within minutes. (The page used to
+ask GitHub again in the visitor's browser; GitHub's anonymous rate limit turned that into console
+errors, so it doesn't any more.)
 
 ## Writing for the Journal
 
