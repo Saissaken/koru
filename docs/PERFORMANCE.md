@@ -98,7 +98,7 @@ The same command works with an app report from the `performance-app` artifact. I
 
 App runs on macOS 26 CI runners, Debug build (baseline from the third run): typing in ⌘T 2.7 ms a
 keystroke with 30 tabs, tab switch 17 ms, ⌘T open 19 ms, profile switch 36 ms, page load 64 ms,
-wake a tab 460 ms, 27.5 MB at launch. Runners differ by up to 2× (`app.calibration` 28 to 52 ms).
+wake a tab 460 ms, 47 MB a second after launch. Runners differ by up to 2× (`app.calibration` 28 to 52 ms).
 
 - **Typing in ⌘T** costs about 9 ms a keystroke with 500 tabs (`core.commandBar.keystroke.500tabs`
   is 229 ms for 25 keystrokes on Linux CI). Every keystroke re-folds every tab's title, host and

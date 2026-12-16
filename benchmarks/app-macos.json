@@ -42,7 +42,7 @@
       "unit": "MB"
     },
     "app.memory.launch": {
-      "median": 27.5,
+      "median": 47.1,
       "tolerance": 1.6,
       "unit": "MB"
     },
