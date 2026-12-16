@@ -4,7 +4,7 @@ import Security
 import WebKit
 
 /// The site's certificate and refused loads, for the lock in the address pill and the site popover.
-/// WebKit's default handling already refuses invalid certificates; Koru never offers a way around it.
+/// WebKit's default handling refuses invalid certificates; Visit Anyway is in PageController+CertificateExceptions.swift.
 extension PageController {
     /// The trust the system evaluated for the page: the open one, or the one refused for its certificate.
     public var serverTrust: SecTrust? {

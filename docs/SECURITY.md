@@ -151,10 +151,14 @@ only open web addresses (`SiteAddress.isAllowedForAgents`); `file:` and `data:` 
 - A click on the lock opens the site popover (`site.info`): connection, certificate subject,
   issuer and expiry from `serverTrust`, the system `SFCertificatePanel` (`site.certificate`),
   the site's cookie count in this profile and "Clear Site Data" (`site.clearData`).
-- Certificate errors: Koru implements no authentication-challenge handler, so WebKit's default
-  handling refuses invalid certificates. `didFailProvisionalNavigation` records the
-  `NSURLErrorServerCertificate*` code and the refused trust, so the popover can explain it and
-  show the certificate. There is no "proceed anyway".
+- Certificate errors: WebKit's default handling refuses invalid certificates.
+  `didFailProvisionalNavigation` records the `NSURLErrorServerCertificate*` code and the refused
+  trust, so the popover can explain it and show the certificate. Visit Anyway
+  (`site.visitAnyway`, not for agents) stores the SHA-256 of the refused leaf certificate for that
+  host, in memory and per data store; the server-trust challenge accepts only that exact
+  certificate on that host (`CertificateExceptions`, tested on Linux). Never offered for a failed
+  handshake, client certificates, the HSTS preload list Koru carries (`HSTSPreload`) or a host
+  that sent `Strict-Transport-Security` this session.
 - Agents can only open `http`, `https` and `about:blank` (`SiteAddress.isAllowedForAgents`),
   never your files or `data:` pages.
 

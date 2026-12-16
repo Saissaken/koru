@@ -341,6 +341,9 @@ extension BrowserModel {
             return try await showSiteInfo(for: try invocation.string("id").map(tabID) ?? requireSelected())
         case .siteCertificate:
             try showCertificate()
+        case .siteVisitAnyway:
+            guard let page = selectedPage else { throw CommandError.unavailable("No page is open.") }
+            try page.visitAnyway()
         case .siteClearData:
             return CommandResult(try await clearSiteData())
         // Search by meaning

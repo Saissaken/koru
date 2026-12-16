@@ -144,6 +144,10 @@ import Testing
         #expect(PageFailure.insecureConnection.actions(for: url, canGoBack: true, hasCertificate: true) == [.goBack, .showCertificate])
         #expect(PageFailure.insecureConnection.actions(for: url, canGoBack: false, hasCertificate: false).isEmpty)
         #expect(PageFailure.crashed.actions(for: url, canGoBack: true, hasCertificate: true).isEmpty)
+        #expect(PageFailure.insecureConnection.actions(for: url, canGoBack: true, hasCertificate: true, canVisitAnyway: true)
+            == [.goBack, .showCertificate, .visitAnyway])
+        #expect(PageFailure.insecureConnection.actions(for: url, canGoBack: false, hasCertificate: false, canVisitAnyway: true).isEmpty)
+        #expect(PageFailure.offline.actions(for: url, canGoBack: false, hasCertificate: true, canVisitAnyway: true).isEmpty)
     }
 
     @Test func errorPageActionsRunCommands() {
@@ -153,7 +157,8 @@ import Testing
         #expect(search?.id == CommandID.tabsOpen)
         #expect(search?.string("text") == "https://duckduckgo.com/?q=exampel.com")
         let known = Set(CommandCatalog.builtIn.map(\.id))
-        for action in [ErrorPageAction.goBack, .showCertificate, .search("a")] {
+        #expect(ErrorPageAction.visitAnyway.invocation(searchEngine: .google) == CommandInvocation(.siteVisitAnyway))
+        for action in [ErrorPageAction.goBack, .showCertificate, .search("a"), .visitAnyway] {
             let id = action.invocation(searchEngine: .google)?.id
             #expect(id.map { known.contains($0) } == true)
         }

@@ -183,6 +183,7 @@ extension CommandID {
     // Site security
     public static let siteInfo: CommandID = "site.info"
     public static let siteCertificate: CommandID = "site.certificate"
+    public static let siteVisitAnyway: CommandID = "site.visitAnyway"
     public static let siteClearData: CommandID = "site.clearData"
     public static let siteZoom: CommandID = "site.zoom"
     // Cookie banners
@@ -746,6 +747,10 @@ extension CommandCatalog {
               arguments: [.init("id", required: false, summary: "The tab id. Default: the current tab.")], symbol: "lock"),
         .init(.siteCertificate, title: "Show Certificate", summary: "Shows the current site's certificate in the system certificate viewer.",
               keywords: ["certificate", "ssl", "tls", "lock", "padlock", "issuer"], symbol: "checkmark.seal", availableToAgents: false),
+        .init(.siteVisitAnyway, title: "Visit Site Anyway",
+              summary: "Opens the current site although its certificate isn't valid, for this certificate and until Koru quits. Never for sites that must use HTTPS (HSTS).",
+              keywords: ["certificate", "ssl", "tls", "proceed", "unsafe", "self-signed", "expired", "continue"],
+              symbol: "exclamationmark.shield", availableToAgents: false),
         .init(.siteClearData, title: "Clear Site Data", summary: "Deletes the current site's cookies and stored data in this profile, then reloads it. Signs you out of the site.",
               keywords: ["cookies", "delete", "storage", "sign out", "reset", "forget"], symbol: "trash", availableToAgents: false, isDestructive: true),
         .init(.siteZoom, title: "Zoom for This Site", summary: "Sets how big the current site's pages show, in percent, in every tab and next time. 100 forgets it. Zoom In and Zoom Out remember it too.",

@@ -433,10 +433,6 @@ the docs test read both.
 | `shortcuts.set` | `command`, `key`, `arguments?`, `takeOver?` | Adds a key to a command; `takeOver` moves it from another command. Agents: no `arguments`, no `takeOver` |
 | `shortcuts.remove` | `command`, `key?`, `arguments?` | Removes one key, or all of a command's keys |
 | `shortcuts.reset` | `command?`, `arguments?` | Default keys again for one command, or for all (all: the user only) |
-| `site.info` | `id?` | Connection security, certificate and cookie count of a tab's site; shows the site popover |
-| `site.certificate` | | Shows the current site's certificate in the system viewer |
-| `site.clearData` | | Deletes the current site's cookies and data in this profile, then reloads |
-| `site.zoom` | `level` | The current site's zoom in percent, in every tab and next time; 100 forgets it (you only) |
 | `cookieBanners.toggleForSite` | `site?`, `enabled?` | Rejects or leaves cookie banners on a site; default the current one |
 | `cookieBanners.status` | | Recent banners, current site and skipped sites (agents) |
 | `search.meaning` | `enabled?` | Whether ⌘T also finds pages by meaning; toggles without `enabled`. Off deletes the index |

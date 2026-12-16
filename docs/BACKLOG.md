@@ -129,7 +129,7 @@ together.
   icon to move it there (`tabs.moveToProfile`); drag a favorite down into the list to remove it;
   ⌘-click Back or Forward opens it in a new tab and ⌘-click Reload duplicates; middle-click a tab
   closes it; tabs animate when they close; hovering a favorite shows its title sooner.
-- **Gaps before 1.0**, from [FEATURE_GAPS.md](FEATURE_GAPS.md): certificate error "visit anyway", crash banner polish. Checklist: [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md).
+- **Gaps before 1.0**, from [FEATURE_GAPS.md](FEATURE_GAPS.md): crash banner polish. Checklist: [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md).
 - **Site permissions, the rest:** screen sharing, pop-ups and autoplay per site, in the same
   `permissions.set` command and Settings › Websites.
 - **Web compatibility fixes, from [audits/COMPAT_AUDIT.md](audits/COMPAT_AUDIT.md):** a
@@ -139,14 +139,14 @@ together.
 
 1. **Basics every browser has**, from the 1.0 audit (FEATURE_GAPS.md):
    - HTTPS by default: warn before falling back to HTTP (the upgrade itself is done).
-   - Certificate error page with "Visit Anyway" for this site and session.
+   - Certificate error page with "Visit Anyway" for this site and session (`site.visitAnyway`). Done.
    - Spelling and Grammar items in the Edit menu.
    - VoiceOver and Full Keyboard Access audit of the sidebar and the command bar.
    - Recently closed tabs as a list in ⌘T, not only ⌘⇧T (`tabs.recentlyClosed`). Done.
    - Rename a tab (`tabs.rename`).
    - Block autoplay with sound, with an exception per site (`site.autoplay`).
    - WebRTC IP protection, so a VPN doesn't leak your address; "Allow for This Site".
-   - No "Visit Anyway" on certificate errors for sites on the HSTS preload list.
+   - No "Visit Anyway" on certificate errors for sites on the HSTS preload list. Done.
    - Help › Send Feedback: bugs to GitHub Issues, ideas to Discussions (`app.feedback`). Done.
 2. **Archive.** Tabs unused for 12 hours, a day or a week (Settings) close by themselves and go
    to an Archive section at the bottom of the sidebar: one click brings a tab back, and ⌘T finds

@@ -202,7 +202,7 @@ extension ConnectionSecurity {
         switch self {
         case .secure, .local, .noPage: .secondary
         case .mixedContent, .notSecure, .writtenByPage: .orange
-        case .certificateError: .red
+        case .certificateError, .certificateBypassed: .red
         }
     }
 
@@ -212,6 +212,7 @@ extension ConnectionSecurity {
         case .mixedContent: "Connection is partly secure"
         case .notSecure: "Connection is not secure"
         case .certificateError: "Certificate isn't valid"
+        case .certificateBypassed: "Opened despite an invalid certificate"
         case .local: "Page on this Mac or network"
         case .writtenByPage: "Page without an address"
         case .noPage: "No page"
@@ -224,6 +225,7 @@ extension ConnectionSecurity {
         case .mixedContent: "Some images or scripts on this page came over plain HTTP and could be changed on the way."
         case .notSecure: "Anyone on your network could see or change this page. Don't enter passwords or card numbers."
         case .certificateError: "Koru didn't open this site, so nothing was sent to it."
+        case .certificateBypassed: "You chose Visit Anyway until Koru quits. Someone may be reading or changing this page. Don't enter passwords or card numbers."
         case .local: "This page doesn't come from the internet."
         case .writtenByPage: "Another page wrote this one, so Koru can't tell who made it. Don't enter passwords or card numbers here."
         case .noPage: "Open a site to see its information."
