@@ -70,8 +70,10 @@ struct CommandBarView: View {
             focused = true
         }
         .task {
-            // Select the prefilled address so typing replaces it, as in Safari and Arc.
+            // The field can only take focus once the bar is in the window: ask again after it is.
             try? await Task.sleep(for: .milliseconds(30))
+            focused = true
+            // Select the prefilled address so typing replaces it, as in Safari and Arc.
             if !state.initialText.isEmpty { NSApp.sendAction(#selector(NSText.selectAll(_:)), to: nil, from: nil) }
         }
         .onChange(of: text) { _, _ in selection = 0 }
@@ -123,6 +125,7 @@ private struct SuggestionRow: View {
         case .open: "globe"
         case .search: "magnifyingglass"
         case .switchToTab: "square.on.square"
+        case .history: "clock"
         case .command(let entry): entry.descriptor.symbol
         }
     }
@@ -132,6 +135,7 @@ private struct SuggestionRow: View {
         case .open(let url): url.absoluteString
         case .search(let query): query
         case .switchToTab(_, let title, let url): title.isEmpty ? (url?.absoluteString ?? "") : title
+        case .history(let url, let title): title.isEmpty ? url.absoluteString : title
         case .command(let entry): entry.choiceTitle ?? String(localized: String.LocalizationValue(entry.descriptor.title))
         }
     }
@@ -139,6 +143,7 @@ private struct SuggestionRow: View {
     private var subtitle: String? {
         switch suggestion {
         case .switchToTab(_, _, let url): url?.host
+        case .history(let url, _): url.host
         case .command(let entry) where entry.choiceTitle != nil: String(localized: String.LocalizationValue(entry.descriptor.title))
         default: nil
         }
@@ -149,6 +154,7 @@ private struct SuggestionRow: View {
         case .open: String(localized: "Open")
         case .search: String(localized: "Search \(searchEngine)")
         case .switchToTab: String(localized: "Switch to Tab")
+        case .history: String(localized: "Open")
         case .command: String(localized: "Run")
         }
     }

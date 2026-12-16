@@ -24,14 +24,12 @@ final class BrowserLayoutView: NSView {
     /// The tab shown in each card, so a click on a card can select it.
     private var shownTabs: [Tab.ID?] = [nil, nil]
     private var clickMonitor: Any?
-    private let whatsNew: NSHostingView<WhatsNewCard>
     private var layoutConstraints: [NSLayoutConstraint] = []
 
     init(model: BrowserModel) {
         self.model = model
         sidebar = NSHostingView(rootView: SidebarView(model: model))
         commandBar = NSHostingView(rootView: CommandBarOverlay(model: model))
-        whatsNew = NSHostingView(rootView: WhatsNewCard(model: model))
         super.init(frame: .zero)
 
         background.material = .sidebar
@@ -42,7 +40,7 @@ final class BrowserLayoutView: NSView {
 
         sidebar.sizingOptions = []
         commandBar.sizingOptions = []
-        for view in [background, sidebar, card, whatsNew, commandBar] as [NSView] {
+        for view in [background, sidebar, card, commandBar] as [NSView] {
             view.translatesAutoresizingMaskIntoConstraints = false
             addSubview(view)
         }
@@ -60,9 +58,6 @@ final class BrowserLayoutView: NSView {
             commandBar.trailingAnchor.constraint(equalTo: trailingAnchor),
             commandBar.topAnchor.constraint(equalTo: topAnchor),
             commandBar.bottomAnchor.constraint(equalTo: bottomAnchor),
-            // A small card in the page's corner, above the page and below the command bar.
-            whatsNew.trailingAnchor.constraint(equalTo: card.trailingAnchor, constant: -14),
-            whatsNew.bottomAnchor.constraint(equalTo: card.bottomAnchor, constant: -14),
         ])
         track()
     }
@@ -76,7 +71,6 @@ final class BrowserLayoutView: NSView {
             applyLayout(settings: model.settings)
             showPages(model.tabs)
             showCommandBar(model.commandBar != nil)
-            whatsNew.isHidden = model.whatsNew.isEmpty
         } onChange: {
             Task { @MainActor [weak self] in self?.track() }
         }
@@ -166,7 +160,12 @@ final class BrowserLayoutView: NSView {
     private func showCommandBar(_ open: Bool) {
         guard commandBar.isHidden == open else { return }
         commandBar.isHidden = !open
-        if !open, let webView = focusedWebView { window?.makeFirstResponder(webView) }
+        if open {
+            // Take the keyboard from the page, so the search field can have it as soon as it appears.
+            window?.makeFirstResponder(commandBar)
+        } else if let webView = focusedWebView {
+            window?.makeFirstResponder(webView)
+        }
     }
 
     private func embed(_ view: NSView, in container: NSView) {
