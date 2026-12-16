@@ -33,10 +33,17 @@ struct AddressPill: View {
             }
             .buttonStyle(.plain)
             .help(url?.absoluteString ?? "")
+            let popUps = model.blockedPopUps
+            if !popUps.isEmpty {
+                BlockedPopUpButton(model: model, popUps: popUps)
+                    .padding(.trailing, model.waitingPermissionRequest == nil ? 6 : 0)
+                    .transition(.tile)
+            }
             if let waiting = model.waitingPermissionRequest {
                 QuietPermissionButton(model: model, request: waiting).padding(.trailing, 6)
             }
         }
+        .motion(Motion.quick, value: model.blockedPopUps.isEmpty)
         .font(.system(size: 13))
         .frame(height: 32)
         .controlGlass(in: RoundedRectangle(cornerRadius: CornerRadius.row, style: .continuous), fallback: .primary.opacity(hovering ? 0.09 : 0.05))
@@ -89,5 +96,50 @@ private struct QuietPermissionButton: View {
         isLocation
             ? String(localized: "\(request.site) wants to use your location. Click to choose.")
             : String(localized: "\(request.site) wants to send you notifications. Click to choose.")
+    }
+}
+
+/// The page tried to open a pop-up without a click and Koru kept it closed: this icon by the
+/// address lists them, newest first, each with Open (`permissions.openBlockedPopUp`), and can
+/// allow the site's pop-ups from now on (`permissions.set popups`).
+private struct BlockedPopUpButton: View {
+    let model: BrowserModel
+    let popUps: [URL]
+
+    var body: some View {
+        Menu {
+            Section(String(localized: "Pop-up blocked")) {
+                ForEach(popUps, id: \.self) { url in
+                    Button(String(localized: "Open \(AddressDisplay.text(for: url))")) {
+                        model.perform(CommandInvocation(.permissionsOpenBlockedPopUp, ["url": .string(url.absoluteString)]))
+                    }
+                }
+            }
+            if let site = model.currentPermissionSite {
+                Divider()
+                Button(String(localized: "Always Allow Pop-ups on \(site)")) {
+                    model.perform(CommandInvocation(.permissionsSet, [
+                        "permission": .string(SitePermission.popups.rawValue), "decision": .string("allow"), "site": .string(site),
+                    ]))
+                }
+            }
+        } label: {
+            Image(systemName: "macwindow.badge.plus")
+                .font(.system(size: 11))
+                .foregroundStyle(.secondary)
+                .frame(width: 22, height: 22)
+                .contentShape(Rectangle())
+        }
+        .menuStyle(.borderlessButton)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .help(label)
+        .accessibilityLabel(label)
+    }
+
+    private var label: String {
+        popUps.count == 1
+            ? String(localized: "Pop-up blocked. Click to open it.")
+            : String(localized: "\(popUps.count) pop-ups blocked. Click to open one.")
     }
 }

@@ -129,9 +129,8 @@ together.
   ⌘-click Back or Forward opens it in a new tab and ⌘-click Reload duplicates; middle-click a tab
   closes it; tabs animate when they close; hovering a favorite shows its title sooner.
 - **Gaps before 1.0**, from [FEATURE_GAPS.md](FEATURE_GAPS.md): crash banner polish. Checklist: [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md).
-- **Web compatibility fixes, from [audits/COMPAT_AUDIT.md](audits/COMPAT_AUDIT.md):** a
-  "Pop-up blocked" notice with Open; client
-  certificates; open-panel `accept` filters; a weekly report-only sweep of about 30 public sites on
+- **Web compatibility fixes, from [audits/COMPAT_AUDIT.md](audits/COMPAT_AUDIT.md):**
+  client certificates; a weekly report-only sweep of about 30 public sites on
   the CI Mac. Passkeys wait for the Developer ID.
 
 1. **Basics every browser has**, from the 1.0 audit (FEATURE_GAPS.md):

@@ -74,6 +74,8 @@ public final class ProfileSession {
     @ObservationIgnored private var unsavedDenials: Set<String> = []
     /// Location and notification requests made without a click, waiting behind the address icon.
     @ObservationIgnored let quietRequests = QuietPermissionRequests()
+    /// Pop-ups pages tried to open without a click, for the icon by the address. In memory only.
+    private(set) var blockedPopUps = BlockedPopUpList()
     /// Gives pages `Notification`; see WebNotifications.swift.
     @ObservationIgnored let notifications = NotificationBridge()
     /// Copies pages' console lines into `consoleLogs`, for `page.console`.
@@ -146,6 +148,7 @@ public final class ProfileSession {
         semantic.history = { [weak self] in self?.history ?? BrowsingHistory() }
         PageController.installPageSignals(in: userContentController)
         PageController.installErrorActions(in: userContentController)
+        PageController.installPopUpWatch(in: userContentController)
     }
 
     func clearConsole(_ id: Tab.ID) { consoleLogs[id] = nil }
@@ -201,6 +204,10 @@ public final class ProfileSession {
             semantic.pageLoaded(page)
         }
         page.onClose = { [weak self] in self?.close(id) }
+        page.onPopUpBlocked = { [weak self, weak page] url in
+            guard let self, let page else { return }
+            blockedPopUps.add(url, tab: id, pageSite: SitePermissionStore.site(of: page.webView.url))
+        }
         page.onErrorAction = { [weak self] action in self?.onErrorAction?(action, id) }
         page.onOpenNewPage = { [weak self] newPage, inBackground in
 
@@ -233,6 +240,7 @@ public final class ProfileSession {
         if site != SitePermissionStore.site(of: previous?.url) {
             pages[id]?.zoom = zooms.zoom(for: site)
             quietRequests.leave(id, to: site)
+            if blockedPopUps.entries.contains(where: { $0.tab == id }) { blockedPopUps.leave(id, to: site) }
         }
         let wasPlaying = previous?.isPlayingSound ?? false
         if state.isPlayingSound != wasPlaying { onSoundChange?(id, state.isPlayingSound) }
@@ -663,6 +671,11 @@ public final class ProfileSession {
         pages.first { $0.value.webView === webView }?.key
     }
 
+    /// Takes a blocked pop-up out of the list, to open it: the newest when `url` is nil.
+    func takeBlockedPopUp(_ url: URL?, in tab: Tab.ID) -> URL? {
+        blockedPopUps.take(url, in: tab)
+    }
+
     /// The live page of a tab, without waking a sleeping one.
     func awakePage(_ id: Tab.ID) -> PageController? { pages[id] }
 
@@ -700,6 +713,7 @@ public final class ProfileSession {
         PageController.installAgentTools(in: userContentController)
         PageController.installPageSignals(in: userContentController)
         PageController.installErrorActions(in: userContentController)
+        PageController.installPopUpWatch(in: userContentController)
     }
 
     /// Scripts features installed, not counting Koru's own notifications and console scripts or the one agents' page tools use.
@@ -707,6 +721,7 @@ public final class ProfileSession {
         let own: Set<String> = [NotificationBridge.userScript.source, ConsoleBridge.userScript.source]
         return userContentController.userScripts.filter {
             !own.contains($0.source) && !PageController.isAgentScript($0) && !PageController.isPageSignalScript($0)
+                && !PageController.isPopUpWatchScript($0)
                 && !$0.source.contains(SessionStorageSnapshot.restoreMarker)
         }.count
     }
@@ -726,6 +741,7 @@ public final class ProfileSession {
         pageStates[id] = nil
         consoleLogs[id] = nil
         quietRequests.leave(id, to: nil)
+        if blockedPopUps.entries.contains(where: { $0.tab == id }) { blockedPopUps.leave(id, to: nil) }
         onPagesChange?()
     }
 

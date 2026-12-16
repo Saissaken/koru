@@ -67,7 +67,7 @@ Not automated, and why:
 | Area | Safari 27 | Chrome | Koru | Sev | Fix | Notes |
 |---|---|---|---|---|---|---|
 | Sign-in popups (OAuth) | Yes | Yes | Yes | — | — | Fixed (C1). Popups open as a tab; Chrome opens a small window. |
-| Popup blocked notice | Yes | Yes | **No** | P1 | Koru | `javaScriptCanOpenWindowsAutomatically = false` drops scripted popups that come too late after a click (common after an async `fetch`). Nothing tells you. Needs a "Pop-up blocked: Open" banner and a per-site allow (backlog: site permissions). |
+| Popup blocked notice | Yes | Yes | Yes | — | — | Fixed. A page-world wrapper on `window.open` reports calls that got no window; an icon by the address offers Open and "Always Allow Pop-ups" (`permissions.openBlockedPopUp`). |
 | HTTP Basic/Digest/NTLM sign-in | Yes | Yes | Yes | — | — | Fixed (C3). Saving these passwords to the Keychain is not done. |
 | Client certificates (smart cards, some banks, government, corporate SSO) | Yes | Yes | **Unknown** | P2 | Koru | `performDefaultHandling` may not offer Keychain identities. Needs a test with a client-cert site, then an identity picker (`SFChooseIdentityPanel`). |
 | Passkeys and security keys (WebAuthn) | Yes | Yes | **No** | P0 | Apple | Fails with `AuthorizationError 1004` without `com.apple.developer.web-browser.public-key-credential`. Only a paid team's Account Holder can request it. Most sites fall back to a password. |
@@ -77,7 +77,7 @@ Not automated, and why:
 | Offline Google Docs/Gmail | No | Yes | No | P2 | WebKit | Google offers offline mode only in Chrome and Edge. |
 | PWA install ("Add to Dock") | Yes | Yes | **No** | P2 | — | No API to reuse Safari's. Orion builds its own launcher apps. Decided against for Koru (December 2026): sites stay tabs and favorites. |
 | Downloads | Yes | Yes | Yes | — | — | `download` links, attachments, unknown types. Blob and data URLs go through `shouldPerformDownload`. |
-| File uploads | Yes | Yes | Yes | P2 | Koru | `runOpenPanelWith` handles multiple files and folders. The `accept` filter isn't passed to the panel (WKOpenPanelParameters has no public types), so all files show. |
+| File uploads | Yes | Yes | Yes | — | — | `runOpenPanelWith` handles multiple files and folders, and passes the `accept` types to the panel through WebKit's `_acceptedMIMETypes` and `_acceptedFileExtensions`, like Safari. |
 | Drag and drop of files | Yes | Yes | Yes | — | — | WKWebView handles drops on inputs and drop zones. |
 | PDF viewer | Yes | Yes | Yes | P2 | Koru | WebKit shows PDFs inline with its own controls. ⌘P prints it and Save as PDF saves it. |
 | ⌘P print and Save as PDF | Yes | Yes | Yes | — | — | `page.print`, `page.savePDF`. |
@@ -148,14 +148,14 @@ including Safari's own limits. Sites from the top-100 lists (Similarweb and Clou
 
 Compatibility fixes, in priority order. They are also in [BACKLOG.md](../BACKLOG.md).
 
-1. **"Pop-up blocked" notice** with Open, part of site permissions. (P1, M)
+1. **"Pop-up blocked" notice** with Open, part of site permissions. (P1, M) Done.
 2. **Passkeys**: blocked until there is a Developer ID and Apple grants the entitlement. Until
    then, tell the person why when WebAuthn fails. (P0)
 3. **Client certificates**: test first, then add an identity picker. (P2, M)
 4. **Weekly top-site sweep** on the CI Mac, report only. It loads about 30 public pages without
    signing in and records errors, web process crashes and load time, so we learn when a site
    starts blocking WebKit. (P2, M)
-5. **Pass `accept` filters to the open panel** where WebKit exposes them. (P2, S)
+5. **Pass `accept` filters to the open panel** where WebKit exposes them. (P2, S) Done.
 
 Link-tracking parameters are already planned ("Clean links" in the backlog).
 

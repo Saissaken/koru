@@ -39,6 +39,8 @@ extension BrowserModel {
             let enabled = invocation.boolean("enabled") ?? !session.permissions.allowsJavaScript(on: site)
             setPermission(.javascript, enabled ? .allow : .deny, for: site)
             return CommandResult(enabled ? "JavaScript is on for \(site)." : "JavaScript is off for \(site).")
+        case .permissionsOpenBlockedPopUp:
+            return try openBlockedPopUp(invocation)
         default:
             throw CommandError.unavailable("\(invocation.id) isn't available here.")
         }

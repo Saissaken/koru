@@ -171,6 +171,7 @@ extension CommandID {
     public static let permissionsSet: CommandID = "permissions.set"
     public static let permissionsReset: CommandID = "permissions.reset"
     public static let permissionsReviewRequest: CommandID = "permissions.reviewRequest"
+    public static let permissionsOpenBlockedPopUp: CommandID = "permissions.openBlockedPopUp"
     // Web compatibility
     public static let userAgentStatus: CommandID = "userAgent.status"
     public static let userAgentSet: CommandID = "userAgent.set"
@@ -830,6 +831,11 @@ extension CommandCatalog {
               summary: "Asks you about the request waiting by the address: a site that wanted your location or to send notifications without a click.",
               keywords: ["permissions", "notifications", "location", "quiet", "blocked", "allow"],
               symbol: "bell.badge", availableToAgents: false),
+        .init(.permissionsOpenBlockedPopUp, title: "Open Blocked Pop-up",
+              summary: "Opens in a new tab a pop-up the page on screen tried to open without a click. Default: the newest one.",
+              keywords: ["pop-up", "popup", "blocked", "window", "open"],
+              arguments: [.init("url", required: false, summary: "The address of one of the tab's blocked pop-ups. Default: the newest.")],
+              symbol: "macwindow.badge.plus", availableToAgents: false),
         // Web compatibility
         .init(.userAgentStatus, title: "Browser Identity", summary: "Which browser Koru tells sites it is: the user agent for the current site, the default and each site's choice.",
               keywords: ["user agent", "safari", "chrome", "firefox", "compatibility"], symbol: "person.text.rectangle", showsInCommandBar: false),

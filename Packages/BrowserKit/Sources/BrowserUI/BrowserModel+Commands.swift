@@ -286,7 +286,7 @@ extension BrowserModel {
             await syncSignIns()
             return try .json(agentStatus)
         // Site permissions
-        case .permissionsList, .permissionsSet, .permissionsReset, .siteJavaScript:
+        case .permissionsList, .permissionsSet, .permissionsReset, .siteJavaScript, .permissionsOpenBlockedPopUp:
             return try runPermissionCommand(invocation)
         case .permissionsReviewRequest:
             return try await reviewPermissionRequest()
@@ -427,6 +427,8 @@ extension BrowserModel {
             downloadChoices(for: descriptor.id)
         case .permissionsSet:
             permissionChoices
+        case .permissionsOpenBlockedPopUp:
+            blockedPopUpChoices
         case .siteZoom:
             siteZoomChoices
         case .pageGoToHistory:
