@@ -72,7 +72,7 @@ def anchor(text, scene, clean, crop):
     'change(keys0.end+1)+0.3': the first frame after that where the window visibly changes
     (a page painting, a panel opening).
 
-    Log times are shifted by the scene's measured lag (see lag()), so they point at the picture.
+    Log times are shifted by the recording's lag (tour_lag()), so they point at the picture.
     """
     text = text.replace(" ", "")
     match = re.fullmatch(r"change\((.+)\)([+-][\d.]+)?", text)
@@ -86,17 +86,24 @@ def anchor(text, scene, clean, crop):
         sys.exit(f"Can't read the anchor {text!r}: use hero0, hero1-0.5, keys0.end+0.8, t12.4 or change(...)")
     kind, index, edge, shift = match.group(1), int(match.group(2)), match.group(3) or "start", float(match.group(4) or 0)
     if kind == "hero":
-        when = scene["heroes"][index]["time"]
-        return when + lag_at(scene, when) + shift
+        return scene["heroes"][index]["time"] + scene["lag"] + shift
     begin, end = scene["keys"][index]
-    return (end if edge == "end" else begin) + scene["lags"][index] + shift
+    return (end if edge == "end" else begin) + scene["lag"] + shift
 
 
-def lag_at(scene, when):
-    """The lag measured at the latest typing before `when` (the first typing if none is)."""
-    lags = scene["lags"] or [0.0]
-    before = [i for i, (begin, _) in enumerate(scene["keys"]) if begin <= when + 0.5]
-    return lags[before[-1]] if before else lags[0]
+def tour_lag(clean, crop, chapters):
+    """How late the picture is behind the app's log, for the whole recording.
+
+    The recorder starts a moment before its first frame is written, so log times are early by
+    a second or two, the same all along. The first letter typed in the tour is the one moment
+    both see sharply: it opens the list of suggestions under the bar.
+    """
+    if not chapters.get("keys"):
+        return 0.0
+    begin = chapters["keys"][0][0]
+    change = window_changes(clean, crop, begin, 5, top_only=True)
+    hits = np.nonzero((change > 0.3) & (change < 6))[0]
+    return (hits[0] + 1) / FPS if len(hits) else 0.0
 
 
 def window_changes(clean, crop, start, length, top_only=False):
@@ -116,25 +123,6 @@ def first_change(clean, crop, after, threshold=5.0):
     if not len(hits):
         sys.exit(f"Nothing changes on screen in the 8 s after {after:.2f}")
     return after + (hits[0] + 1) / FPS
-
-
-def lag(clean, crop, span):
-    """How late the picture is behind the app's log around one burst of typing.
-
-    The recorder delivers frames unevenly, so log times can be a few seconds early, and by more
-    as the tour goes on. Typing is the one thing both see: slide the logged typing over the
-    picture until it covers the most small changes (letters appearing).
-    """
-    begin, end = span
-    change = window_changes(clean, crop, begin, end - begin + 6, top_only=True)
-    letters = (change > 0.004) & (change < 2.0)
-    length = int((end - begin) * FPS)
-    best, shift = -1, 0
-    for offset in range(0, len(letters) - length):
-        count = int(letters[offset : offset + length].sum())
-        if count > best:
-            best, shift = count, offset
-    return shift / FPS
 
 
 def scene_with_keys(chapters, title):
@@ -218,14 +206,15 @@ def main():
     rest_w, rest_h = crop[0] * fit, crop[1] * fit
     rest_x, rest_y = (W - rest_w) / 2, BOX_CY - rest_h / 2
 
+    delay = beats["lag"] if "lag" in beats else tour_lag(args.clean, crop, chapters)
+    print(f"The picture is {delay:.2f} s behind the log")
     scenes = {}
 
     def scene_named(title):
-        """A scene of the tour with the lag measured at each burst of its typing."""
+        """A scene of the tour, with the recording's lag."""
         if title not in scenes:
             scene = scene_with_keys(chapters, title)
-            scene["lags"] = [lag(args.clean, crop, span) for span in scene["keys"]]
-            print(f"{title}: the picture is {', '.join(f'{v:.2f}' for v in scene['lags']) or '0'} s behind the log")
+            scene["lag"] = delay
             scenes[title] = scene
         return scenes[title]
 
@@ -298,7 +287,7 @@ def main():
             events.append(dict(cue, at=clip["at"] + (cue["at"] if cue["at"] >= 0 else clip["length"] + cue["at"])))
         if clip["spec"].get("keys") is not None:
             scene, index = clip["scene"], clip["spec"]["keys"]
-            begin, end = (v + scene["lags"][index] for v in scene["keys"][index])
+            begin, end = (v + scene["lag"] for v in scene["keys"][index])
             for i, when in enumerate(key_times(args.clean, crop, begin, end)):
                 local = (when - clip["start"]) / clip["speed"]
                 if 0 <= local <= clip["length"]:

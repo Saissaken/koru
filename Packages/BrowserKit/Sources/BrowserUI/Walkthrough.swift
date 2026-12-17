@@ -28,6 +28,7 @@ enum Walkthrough {
     static func run(model: BrowserModel) {
         Task { @MainActor in
             fitWindowToScreen()
+            quietFundraisingBanners(model)
             try? await pause(2)
             var failed: [String] = []
             for scene in scenes {
@@ -297,6 +298,25 @@ enum Walkthrough {
         let lines = model.suggestions(for: text)
         guard let line = lines.first(where: wanted) else { return try SmokeTest.expect(false, "⌘T offers what \(text) asks for") }
         model.perform(line)
+    }
+
+    /// Wikipedia's seasonal fundraising banner covers half the page in the films. While the tour
+    /// runs, the page on screen hides it (a style rule, so a banner added later stays hidden too).
+    static func quietFundraisingBanners(_ model: BrowserModel) {
+        let hide = """
+            if (location.hostname.endsWith('wikipedia.org') && !document.getElementById('koru-walkthrough-quiet')) {
+              const style = document.createElement('style');
+              style.id = 'koru-walkthrough-quiet';
+              style.textContent = '#siteNotice, #centralNotice, .frb, .cn-fundraising { display: none !important; }';
+              (document.head || document.documentElement).appendChild(style);
+            }
+            """
+        Task { @MainActor in
+            while true {
+                _ = try? await model.selectedPage?.webView.evaluateJavaScript(hide)
+                try? await pause(0.1)
+            }
+        }
     }
 
     static func open(_ model: BrowserModel, _ address: String) async throws {
