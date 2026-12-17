@@ -7,6 +7,12 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 202
+_2026-12-17_
+
+- New: Agents answer a page's alert, confirm and prompt in their background tabs (`page.dialog`) instead of the page getting a silent Cancel.
+- Fixed: A file chooser opened in a background agent tab no longer shows a panel over the whole app.
+
 ## 201
 _2026-12-17_
 
