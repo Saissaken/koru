@@ -1,1 +1,0 @@
-- New: ⌘T learns each site's search. Search once with a site's own search box, then type its name in ⌘T and press Tab to search it there: "amazon", Tab, "desk lamp".

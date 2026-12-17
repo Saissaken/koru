@@ -51,7 +51,7 @@ SUITES = {
         "root": "",
         "entry": "index.html?startAutomatically",
         "quick": "&iterationCount=1",
-        "timeout": 30 * 60,
+        "timeout": 10 * 60,
         "better": "higher",
     },
     "jetstream": {
@@ -61,7 +61,7 @@ SUITES = {
         "root": "",
         "entry": "index.html?startAutomatically=true",
         "quick": "&testIterationCount=2&testWorstCaseCount=1",
-        "timeout": 40 * 60,
+        "timeout": 15 * 60,
         "better": "higher",
         # JetStream's own server sends these; some workloads need SharedArrayBuffer.
         "headers": {"Cross-Origin-Opener-Policy": "same-origin", "Cross-Origin-Embedder-Policy": "require-corp"},
@@ -73,7 +73,7 @@ SUITES = {
         "root": "MotionMark",
         "entry": "index.html",
         "quick": "",
-        "timeout": 30 * 60,
+        "timeout": 15 * 60,
         "better": "higher",
     },
 }
@@ -267,9 +267,16 @@ class Server:
         spec = SUITES[suite]
         return f"http://127.0.0.1:{self.port}/{suite}/{spec['entry']}{spec['quick'] if quick else ''}"
 
-    def wait(self, suite, timeout):
-        deadline = time.monotonic() + timeout
+    def wait(self, suite, timeout, nudge=None):
+        """The suite's result, or an error after timeout. If the page hasn't been asked for after
+        3 minutes, nudge() runs once (it hands the address to the browser again)."""
+        start = time.monotonic()
+        deadline = start + timeout
         while time.monotonic() < deadline:
+            if nudge and time.monotonic() - start > 180 and not self.requests.get(suite):
+                say("  the page wasn't requested after 3 minutes; opening it again")
+                nudge()
+                nudge = None
             try:
                 result = self.results.get(timeout=5)
             except queue.Empty:
@@ -362,9 +369,14 @@ class Browser:
 
     def fresh_state(self):
         if self.spec.get("fresh") == "container":
+            # Empty the app's data, but keep its sandbox container: macOS won't start a sandboxed
+            # app again in the same session once its container folder is gone.
             bundle = self.info().get("bundleId")
             if bundle:
-                shutil.rmtree(pathlib.Path.home() / "Library/Containers" / bundle, ignore_errors=True)
+                library = pathlib.Path.home() / "Library/Containers" / bundle / "Data/Library"
+                for folder in ("Application Support", "WebKit", "Caches", "Cookies", "HTTPStorages",
+                               "Saved Application State"):
+                    shutil.rmtree(library / folder, ignore_errors=True)
                 shutil.rmtree(pathlib.Path.home() / "Library/Application Support" / bundle, ignore_errors=True)
             for folder in self.spec.get("data", []):
                 shutil.rmtree(pathlib.Path.home() / folder, ignore_errors=True)
@@ -624,8 +636,10 @@ def run(args):
                     browser.launch(server.hello("warm"))
                     browser.settle()
                     server.drain()
-                browser.launch(server.url(suite, args.quick), fresh=not args.warm)
-                result = server.wait(suite, SUITES[suite]["timeout"] // (3 if args.quick else 1))
+                url = server.url(suite, args.quick)
+                browser.launch(url, fresh=not args.warm)
+                result = server.wait(suite, SUITES[suite]["timeout"] // (3 if args.quick else 1),
+                                     nudge=lambda: browser.open(url))
             except subprocess.CalledProcessError as error:
                 result = {"error": f"couldn't start: {error}"}
             if "error" in result and args.screenshots:

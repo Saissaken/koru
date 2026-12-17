@@ -28,7 +28,9 @@
   setInterval(() => {
     const visible = document.visibilityState;
     const button = document.getElementById("start-button");
+    const section = document.querySelector("section.selected, main > section:not([hidden])");
     const text = (button ? `start ${button.disabled ? "disabled" : "enabled"}; ` : "") +
+      (section ? `section ${section.id}; ` : "") +
       (document.body && document.body.innerText || "").replace(/\s+/g, " ").trim().slice(0, 120);
     fetch("/__koru-bench/result", { method: "POST", body: JSON.stringify({ suite,
       progress: `${Math.round((Date.now() - started) / 1000)} s, ${location.hash || "no hash"}, ${visible}, "${text}"` }) }).catch(() => {});
@@ -82,7 +84,8 @@
         const button = document.getElementById("start-button");
         const waited = Date.now() - started > 60000;
         if (!window.benchmarkController || (!waited && (!button || button.disabled))) return false;
-        window.benchmarkController.startBenchmark();
+        Promise.resolve(window.benchmarkController.startBenchmark())
+          .catch(error => post({ error: "MotionMark didn't start: " + String(error && error.stack || error) }));
         every(2000, () => {
           const results = window.benchmarkRunnerClient && window.benchmarkRunnerClient.results;
           if (!results || !results._results) return false;

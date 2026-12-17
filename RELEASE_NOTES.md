@@ -7,6 +7,12 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 175
+_2026-12-17_
+
+- New: Clean Up, at the end of the pinned tabs' line, closes every tab below it. ⌘Z brings them back.
+- New: ⌘T learns each site's search. Search once with a site's own search box, then type its name in ⌘T and press Tab to search it there: "amazon", Tab, "desk lamp".
+
 ## 174
 _2026-12-17_
 
