@@ -85,7 +85,7 @@ together.
 | 34 | Clean Up: one click closes every tab that isn't pinned, with Undo (`tabs.cleanUp`). After 33 | Tabs | Planned |
 | 35 | Opening a page that's already open goes to that tab; a command closes duplicates (`tabs.closeDuplicates`) | Tabs | Planned |
 | 36 | ⌥⌘V pastes and opens (`tabs.pasteAndGo`); double-click the sidebar's empty space for a new tab | Sidebar | Planned |
-| 37 | ⌘T completes the address as you type ("wiki" → wikipedia.org, selected), like Safari | Command bar | Planned |
+| 37 | ⌘T completes the address as you type ("wiki" → wikipedia.org, selected), like Safari | Command bar | Done |
 | 38 | ⌘T learns each site's search: type "amazon", press Tab, search Amazon; nothing to set up | Command bar | Planned |
 | 39 | Drag the sidebar's edge narrow and it folds to icons; narrower still hides it | Sidebar | Planned |
 | 40 | Drop links, text or files on the sidebar to open them as tabs | Sidebar | Planned |
