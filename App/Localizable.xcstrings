@@ -16477,6 +16477,9 @@
         }
       }
     },
+    "Link hints" : {
+
+    },
     "Links from other apps open in your default browser. Also ⌘T \"Make Koru the Default Browser\"." : {
       "localizations" : {
         "de" : {
@@ -19715,6 +19718,9 @@
           }
         }
       }
+    },
+    "Nothing to Click Here" : {
+
     },
     "Notifications" : {
       "localizations" : {
@@ -36593,6 +36599,9 @@
 
     },
     "↩" : {
+
+    },
+    "⌘J puts letters on every link and button; type them to click without the mouse." : {
 
     },
     "⌘Q asks first, so a slip doesn't close Koru. Quitting from the Dock or for an update never asks." : {
