@@ -14,7 +14,7 @@ struct HostNameTests {
     @Test func neverLeavesABareTopLevelName() {
         #expect(HostName.withoutWWW("www.com") == "www.com")
         #expect(HostName.withoutWWW("www.") == "www.")
-        #expect(HostName.withoutWWW("") == "")
+        #expect(HostName.withoutWWW("").isEmpty)
     }
 
     @Test func commandBarFindsHostsWithWWWInTheMiddle() {
