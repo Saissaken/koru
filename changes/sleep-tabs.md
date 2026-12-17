@@ -1,1 +1,0 @@
-- New: Put a tab to sleep now, or every other tab, from its right-click menu or ⌘T, to free memory right away.

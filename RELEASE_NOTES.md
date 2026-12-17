@@ -7,6 +7,11 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 173
+_2026-12-17_
+
+- New: Put a tab to sleep now, or every other tab, from its right-click menu or ⌘T, to free memory right away.
+
 ## 172
 _2026-12-17_
 
