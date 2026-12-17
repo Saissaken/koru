@@ -7,6 +7,11 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 174
+_2026-12-17_
+
+- New: Clean Up, at the end of the pinned tabs' line, closes every tab below it. ⌘Z brings them back.
+
 ## 173
 _2026-12-17_
 
