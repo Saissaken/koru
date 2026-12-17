@@ -116,6 +116,7 @@ extension CommandID {
     public static let settingsSwipeNavigation: CommandID = "settings.swipeNavigation"
     public static let settingsHTTPSUpgrade: CommandID = "settings.httpsUpgrade"
     public static let settingsHandoff: CommandID = "settings.handoff"
+    public static let settingsSidebarPageColor: CommandID = "settings.sidebarPageColor"
     public static let settingsFingerprintingProtection: CommandID = "settings.fingerprintingProtection"
     // Search shortcuts: "yt cats" in ⌘T
     public static let searchShortcutsAdd: CommandID = "searchShortcuts.add"
@@ -650,6 +651,11 @@ extension CommandCatalog {
               keywords: ["swipe", "gesture", "trackpad", "back", "forward"],
               arguments: [.init("enabled", .boolean, required: false, summary: "On or off. Default: the opposite of now.")],
               symbol: "hand.draw", availableToAgents: false),
+        .init(.settingsSidebarPageColor, title: "Sidebar in the Page's Color",
+              summary: "Whether the sidebar takes the color of the page in front (its theme color) instead of the profile's. Never in private windows.",
+              keywords: ["theme color", "tint", "sidebar color", "page color", "appearance"],
+              arguments: [.init("enabled", .boolean, required: false, summary: "On or off. Default: the opposite of now.")],
+              symbol: "paintpalette", availableToAgents: false),
         .init(.settingsHandoff, title: "Handoff to iPhone and iPad",
               summary: "Whether the current tab shows up on your iPhone and iPad, to open there. Never for private windows.",
               keywords: ["handoff", "continuity", "iphone", "ipad", "send tab", "other device"],
