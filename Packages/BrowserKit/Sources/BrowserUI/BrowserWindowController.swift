@@ -180,6 +180,7 @@ public final class BrowserWindowController: NSWindowController, NSWindowDelegate
     }
     @objc public func reopenClosedTab(_ sender: Any?) { run(.tabsReopen) }
     @objc public func pasteAndGo(_ sender: Any?) { run(.tabsPasteAndGo) }
+    @objc public func fillFromContacts(_ sender: Any?) { run(.autofillFromContacts) }
     @objc public func focusAddressBar(_ sender: Any?) { run(.tabsEditAddress) }
     @objc public func toggleBrowserSidebar(_ sender: Any?) { run(.sidebarToggle) }
     @objc public func reloadPage(_ sender: Any?) { run(.pageReload) }

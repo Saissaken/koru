@@ -1,0 +1,1 @@
+- New: Fill a form with your own Contacts card: Edit › Fill Form from My Card. Nothing is stored.

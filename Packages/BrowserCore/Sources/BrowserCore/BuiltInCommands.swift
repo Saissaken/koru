@@ -65,6 +65,8 @@ extension CommandID {
     public static let devResponsive: CommandID = "dev.responsive"
     public static let devMode: CommandID = "dev.mode"
     public static let pageNetwork: CommandID = "page.network"
+    // Forms
+    public static let autofillFromContacts: CommandID = "autofill.fromContacts"
     // Back and forward history
     public static let pageHistory: CommandID = "page.history"
     public static let pageGoToHistory: CommandID = "page.goToHistory"
@@ -502,6 +504,11 @@ extension CommandCatalog {
               keywords: ["back", "forward", "history", "earlier", "previous page"],
               arguments: [.init("offset", .integer, summary: "Steps from the current page, from page.history: negative goes back, positive forward.")],
               symbol: "clock.arrow.circlepath"),
+        // Forms
+        .init(.autofillFromContacts, title: "Fill Form from My Card",
+              summary: "Fills the form you're on with your card from Contacts: name, email, phone, company and address. Only empty fields; nothing is stored.",
+              keywords: ["autofill", "form", "contacts", "address", "name", "email", "phone", "me card", "fill in"],
+              symbol: "person.text.rectangle", availableToAgents: false),
         // Media
         .init(.mediaPlayPause, title: "Play or Pause Media",
               summary: "Pauses or resumes the tab that played sound last, even when it isn't in front, like the media keys.",

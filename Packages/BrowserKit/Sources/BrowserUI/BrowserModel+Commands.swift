@@ -242,6 +242,8 @@ extension BrowserModel {
             return try setResponsive(invocation)
         case .devMode:
             return setDeveloperMode(invocation)
+        case .autofillFromContacts:
+            return try await fillFromContacts()
         case .pageNetwork:
             return try await readNetwork(invocation, in: try invocation.string("id").map(tabID) ?? requireSelected(), of: session)
         case .pageConsole:
