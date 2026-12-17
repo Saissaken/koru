@@ -1,0 +1,1 @@
+- New: Library (⌘Y): history grouped by day, part of the day and site, plus downloads, archived and recently closed tabs in one window.

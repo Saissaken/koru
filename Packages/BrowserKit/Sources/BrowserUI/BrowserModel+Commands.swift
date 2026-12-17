@@ -107,6 +107,8 @@ extension BrowserModel {
             return try runPinCommand(invocation)
         case .tabsCloseDuplicates:
             return try closeDuplicateTabs()
+        case .libraryShow:
+            return try runLibraryCommand(invocation)
         case .tabsReopen:
             if let raw = invocation.string("id") { session.reopenClosedTab(try closedTabID(raw, in: session)) } else { reopenClosedTab() }
         case .tabsRecentlyClosed:

@@ -192,6 +192,7 @@ public struct Shortcuts: Hashable, Codable, Sendable {
             .init(.tabsRecentNext, [:], "ctrl+tab"),
             .init(.tabsRecentPrevious, [:], "ctrl+shift+tab"),
             .init(.favoritesToggle, [:], "cmd+d"),
+            .init(.libraryShow, [:], "cmd+y"),
             .init(.sidebarToggle, [:], "cmd+s"),
             .init(.downloadsShow, [:], "cmd+opt+l"),
             .init(.splitOpen, [:], "cmd+\\"),
