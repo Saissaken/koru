@@ -24,7 +24,9 @@ Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) first.
   checks and the release on main, and while any of them is red it merges only PRs labeled
   `fix-main`. Nobody has to be awake. Don't merge by hand.
 - To keep a PR out: mark it draft or add the `hold` label. A PR that conflicts or fails is
-  skipped until its author fixes it (for a conflict: merge main).
+  skipped until its author fixes it (for a conflict: merge main). A draft that is green and
+  idle for 30 minutes gets a comment from the bot; a CI run started by hand comments its result
+  on the PR. Watch the PR to hear both.
 - **Stuck work** (`stuck-work.yml`, every 6 hours): one issue lists PRs open more than two hours,
   failing or conflicting PRs, backlog Now rows still Planned with nobody on them, and how fast
   PRs went from opened to merged in the last 7 days.
