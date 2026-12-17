@@ -21114,7 +21114,13 @@
     "Picture in Picture closed." : {
 
     },
+    "Pin Tab" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
     "Pink" : {
+
+    },
+    "Pinned Tabs" : {
 
     },
     "Place the sidebar and choose when it shows." : {
@@ -30020,6 +30026,9 @@
     "Tab muted." : {
 
     },
+    "Tab pinned. Closing it takes it back to this page." : {
+
+    },
     "Tab unmuted." : {
 
     },
@@ -33067,6 +33076,9 @@
     },
     "Unmute Tab" : {
 
+    },
+    "Unpin Tab" : {
+      "comment" : "A command's name in menus and the command bar."
     },
     "Untitled" : {
 
