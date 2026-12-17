@@ -86,13 +86,13 @@ public struct TabArchive: Codable, Sendable, Equatable {
     }
 
     /// The tabs unused long enough to archive, in tab order. Tabs on screen and `protected` ones
-    /// (favorites' own tabs, tabs playing sound, agents' tabs) stay.
+    /// (favorites' own tabs, tabs playing sound, agents' tabs) stay, and so do pinned tabs.
     public static func tabsToArchive(in list: TabList, after: ArchiveAfter, protected: Set<Tab.ID> = [], now: Date = Date()) -> [Tab.ID] {
         guard let interval = after.interval else { return [] }
         let cutoff = now.addingTimeInterval(-interval)
         let onScreen = Set(list.visibleIDs)
         return list.tabs
-            .filter { $0.lastActiveAt < cutoff && !onScreen.contains($0.id) && !protected.contains($0.id) }
+            .filter { $0.lastActiveAt < cutoff && !$0.isPinned && !onScreen.contains($0.id) && !protected.contains($0.id) }
             .map(\.id)
     }
 

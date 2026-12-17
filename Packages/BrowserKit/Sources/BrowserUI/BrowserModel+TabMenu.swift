@@ -21,12 +21,12 @@ extension BrowserModel {
         case .tabsDuplicate:
             return try duplicateTab(id)
         case .tabsCloseOthers:
-            let others = TabMenu.others(than: id, in: sidebarTabIDs)
+            let others = TabMenu.others(than: id, in: unpinnedSidebarTabIDs)
             guard !others.isEmpty else { throw CommandError.unavailable("There are no other tabs.") }
             select(id)
             return closeTabs(others)
         case .tabsCloseBelow:
-            let below = TabMenu.below(id, in: sidebarTabIDs)
+            let below = TabMenu.below(id, in: unpinnedSidebarTabIDs)
             guard !below.isEmpty else { throw CommandError.unavailable("No tabs are below this one.") }
             return closeTabs(below)
         case .tabsRename:
@@ -83,6 +83,8 @@ extension BrowserModel {
         for id in ids {
             // A card about this tab has nothing left to show: stop its work too.
             if let card = featureCard, card.tabID == id { card.onClose?() }
+            // A pinned tab stays, back on its page.
+            if session.leavePinned(id) { continue }
             if session.close(id) { closed.append(id) }
         }
         if !closed.isEmpty, let undoManager {

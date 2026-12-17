@@ -117,8 +117,13 @@ struct TabRow: View {
         }
         // Split view shows the current tab beside this one.
         if !isSelected { Button("Open in Split View") { command(.splitOpen) } }
-        Button("New Folder with Tab") { command(.foldersCreate) }
-        if tab.folder != nil { Button("Remove from Folder") { moveToFolder(nil) } }
+        if tab.isPinned {
+            Button("Unpin Tab") { command(.tabsUnpin) }
+        } else {
+            if tab.url != nil { Button("Pin Tab") { command(.tabsPin) } }
+            Button("New Folder with Tab") { command(.foldersCreate) }
+            if tab.folder != nil { Button("Remove from Folder") { moveToFolder(nil) } }
+        }
     }
 
     private var isMuted: Bool { state?.isMuted == true }
@@ -145,7 +150,14 @@ struct TabRow: View {
         Button("Duplicate Tab") { command(.tabsDuplicate) }
             .disabled(tab.url == nil)
         Button("Rename Tab…") { command(.tabsRename) }
-        folderMenu
+        // Pinned tabs sit above the line, in no folder.
+        if tab.isPinned {
+            Button("Unpin Tab") { command(.tabsUnpin) }
+        } else {
+            Button("Pin Tab") { command(.tabsPin) }
+                .disabled(tab.url == nil)
+            folderMenu
+        }
         Divider()
         // Split view shows the current tab beside this one.
         Button("Open in Split View") { command(.splitOpen) }

@@ -101,6 +101,8 @@ extension BrowserModel {
             return try runTabSelection(invocation)
         case .tabsClose:
             close(try invocation.string("id").map(tabID) ?? requireSelected(), undoable: !source.isAgent)
+        case .tabsPin, .tabsUnpin:
+            return try runPinCommand(invocation)
         case .tabsReopen:
             if let raw = invocation.string("id") { session.reopenClosedTab(try closedTabID(raw, in: session)) } else { reopenClosedTab() }
         case .tabsRecentlyClosed:

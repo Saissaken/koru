@@ -181,7 +181,8 @@ public struct ProfileLibrary: Codable, Sendable, Equatable {
             return tab == list.selectedID && favorite.hasWandered(open.url) ? .goHome(tab) : .select(tab)
         }
         let owned = Set(favorites.compactMap(\.tabID))
-        let candidates = list.tabs.filter { favorite.matches($0.url) && !owned.contains($0.id) }
+        // A pinned tab keeps its place above the line.
+        let candidates = list.tabs.filter { favorite.matches($0.url) && !owned.contains($0.id) && !$0.isPinned }
         if let open = candidates.max(by: { $0.lastActiveAt < $1.lastActiveAt }) { return .adopt(open.id) }
         return .open(favorite.url)
     }
