@@ -7,6 +7,27 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 199
+_2026-12-17_
+
+- Fixed: Agents can no longer reach your tabs, downloads or watched pages through the AI, download and watch commands.
+- Fixed: ⌘T finds a site even when "www." appears inside its address, like mail.www.example.com.
+- New: Links from other apps can open in the profile you pick for each app, like Slack in Work (⌘T "Always Open Links from App in Profile" or Settings › Profiles).
+
+## 197
+_2026-12-17_
+
+- Fixed: ⌘T finds a site even when "www." appears inside its address, like mail.www.example.com.
+- Improved: Text across the sidebar, command bar, downloads and popovers uses the system text styles, and nothing is smaller than 10 points.
+
+## 196
+_2026-12-17_
+
+- New: Import from Orion: history, bookmarks, Reading List and sign-ins.
+- Fixed: Sites stop offering passkeys that can't work in Koru yet and show your password sign-in first. If one asks anyway, Koru says why.
+- Fixed: Sites that ask for a certificate from your Mac (smart cards, some banks and company sign-ins) let you pick one from the Keychain.
+- Improved: Text across the sidebar, command bar, downloads and popovers uses the system text styles, and nothing is smaller than 10 points.
+
 ## 195
 _2026-12-17_
 

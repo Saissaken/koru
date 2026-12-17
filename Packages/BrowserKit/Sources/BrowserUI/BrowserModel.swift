@@ -149,6 +149,8 @@ public final class BrowserModel {
     @ObservationIgnored let pageWatcher: PageWatcher
     /// Downloads started in a private window: listed until Koru quits, never written to Downloads.json.
     @ObservationIgnored var privateDownloads: Set<Download.ID> = []
+    /// Downloads agents started: the only ones agents may list, cancel or resume.
+    @ObservationIgnored var agentDownloads: Set<Download.ID> = []
 
     @ObservationIgnored private(set) var sessions: [Profile.ID: ProfileSession] = [:]
     /// Every profile opened since launch. See BrowserModel+Media.swift.
@@ -613,8 +615,9 @@ public final class BrowserModel {
     }
 
     /// Opens a new tab, in the profile a site rule names if there is one.
-    public func openInNewTab(_ url: URL) {
-        if openInRuleProfile(url) { return }
+    /// `app`: the bundle id of the app that handed the link over, for its profile rule.
+    public func openInNewTab(_ url: URL, fromApp app: String? = nil) {
+        if openInRuleProfile(url, app: app) { return }
         session.open(url, inNewTab: true)
     }
 

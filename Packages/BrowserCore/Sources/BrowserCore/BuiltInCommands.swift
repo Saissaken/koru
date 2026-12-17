@@ -108,10 +108,6 @@ extension CommandID {
     public static let profilesSetColor: CommandID = "profiles.setColor"
     public static let profilesNext: CommandID = "profiles.next"
     public static let profilesPrevious: CommandID = "profiles.previous"
-    // Sites that always open in a profile
-    public static let sitesSetProfile: CommandID = "sites.setProfile"
-    public static let sitesClearProfile: CommandID = "sites.clearProfile"
-    public static let sitesList: CommandID = "sites.list"
     // Settings
     public static let settingsOpen: CommandID = "settings.open"
     public static let settingsSearchEngine: CommandID = "settings.searchEngine"
@@ -184,6 +180,7 @@ extension CommandID {
     public static let permissionsSet: CommandID = "permissions.set"
     public static let permissionsReset: CommandID = "permissions.reset"
     public static let permissionsReviewRequest: CommandID = "permissions.reviewRequest"
+    public static let permissionsAnswerRequest: CommandID = "permissions.answerRequest"
     public static let permissionsOpenBlockedPopUp: CommandID = "permissions.openBlockedPopUp"
     // Web compatibility
     public static let userAgentStatus: CommandID = "userAgent.status"
@@ -289,7 +286,10 @@ extension CommandID {
 
 extension CommandCatalog {
     /// The commands the browser ships with. Features add their own on top.
-    public static let builtIn: [CommandDescriptor] = [
+    /// Every command. Areas with a file of their own add their list at the end.
+    public static let builtIn: [CommandDescriptor] = core + siteRuleCommands
+
+    private static let core: [CommandDescriptor] = [
         // Tabs
         .init(.tabsNew, title: "New Tab", summary: "Opens a new tab with an address or a search. Without text, opens the command bar.",
               keywords: ["open", "add"], arguments: [.init("text", required: false, summary: "An address or words to search for.")], symbol: "plus"),
@@ -391,7 +391,7 @@ extension CommandCatalog {
               keywords: ["container", "account", "sign in", "second account", "isolate", "cookies", "session"],
               arguments: [.init("text", required: false, summary: "An address or a search. Default: the current tab's page."),
                           .init("container", required: false, summary: "A container's id or name, or new. A name nobody has yet makes that container. Default: new.")],
-              symbol: "square.stack.3d.up"),
+              symbol: "square.stack.3d.up", availableToAgents: false),
         .init(.containersList, title: "List Containers", summary: "The active profile's containers, each with its id, name, color and how many tabs use it.",
               keywords: ["container", "accounts"], symbol: "square.stack.3d.up", showsInCommandBar: false),
         .init(.containersRemove, title: "Remove Container", summary: "Closes a container's tabs and deletes its cookies and website data. The rest of the profile keeps its sign-ins.",
@@ -603,7 +603,7 @@ extension CommandCatalog {
         .init(.profilesMove, title: "Move Profile", summary: "Moves a profile, by id or name, to a position counted from 0; ⌃1…⌃9 follow. In the sidebar, drag it.",
               keywords: ["reorder", "drag", "order"],
               arguments: [.init("profile", summary: "The profile id or name."), .init("index", .integer, summary: "The new position, from 0.")],
-              symbol: "arrow.left.arrow.right", showsInCommandBar: false),
+              symbol: "arrow.left.arrow.right", showsInCommandBar: false, availableToAgents: false),
         .init(.profilesSetColor, title: "Profile Color", summary: "Tints the sidebar with a color while a profile is on screen, or none to remove it. Default: the active profile.",
               keywords: ["color", "colour", "tint", "theme", "glass"],
               arguments: [.init("color", summary: "blue, purple, pink, red, orange, yellow, green, mint, teal, indigo, brown, gray or none."),
@@ -613,20 +613,6 @@ extension CommandCatalog {
               keywords: ["space", "swipe", "right"], symbol: "chevron.right", availableToAgents: false),
         .init(.profilesPrevious, title: "Previous Profile", summary: "Switches to the profile before the active one (⌥⌘←). In the sidebar, swipe right with two fingers.",
               keywords: ["space", "swipe", "left"], symbol: "chevron.left", availableToAgents: false),
-        // Sites that always open in a profile
-        .init(.sitesSetProfile, title: "Always Open Site in Profile",
-              summary: "Makes a site, and its subdomains, always open in a profile, from links, typed addresses and other apps. Default: the current site.",
-              keywords: ["always open", "rule", "route", "work", "personal", "site", "domain"],
-              arguments: [.init("profile", summary: "The profile id or name."),
-                          .init("site", required: false, summary: "A site like example.com. Default: the current page's site.")],
-              symbol: "arrow.triangle.turn.up.right.diamond", availableToAgents: false),
-        .init(.sitesClearProfile, title: "Stop Always Opening Site in Profile",
-              summary: "Removes a site's profile rule, so it opens wherever you are. Default: the current site.",
-              keywords: ["always open", "rule", "remove", "forget"],
-              arguments: [.init("site", required: false, summary: "A site like example.com. Default: the current page's site.")],
-              symbol: "arrow.uturn.left.circle", availableToAgents: false),
-        .init(.sitesList, title: "List Site Rules", summary: "Lists the sites that always open in a profile, with the profile's id and name.",
-              symbol: "list.bullet.indent", showsInCommandBar: false),
         // Settings
         .init(.settingsOpen, title: "Settings", summary: "Opens Settings, optionally at one pane.", keywords: ["preferences", "options"],
               arguments: [.init("pane", required: false, summary: "general, appearance, shortcuts, profiles, websites, privacy, performance, features, extensions, agents or updates.")],
@@ -897,6 +883,12 @@ extension CommandCatalog {
               summary: "Asks you about the request waiting by the address: a site that wanted your location or to send notifications without a click.",
               keywords: ["permissions", "notifications", "location", "quiet", "blocked", "allow"],
               symbol: "bell.badge", availableToAgents: false),
+        .init(.permissionsAnswerRequest, title: "Answer Permission Request",
+              summary: "Answers the question a site is asking in the current tab, like Allow or Don't Allow in it.",
+              keywords: ["permissions", "allow", "deny", "camera", "microphone", "location", "notifications"],
+              arguments: [.init("allow", .boolean, summary: "true allows, false doesn't."),
+                          .init("remember", .boolean, required: false, summary: "Remember the choice for this website. Default true.")],
+              symbol: "hand.raised", showsInCommandBar: false, availableToAgents: false),
         .init(.permissionsOpenBlockedPopUp, title: "Open Blocked Pop-up",
               summary: "Opens in a new tab a pop-up the page on screen tried to open without a click. Default: the newest one.",
               keywords: ["pop-up", "popup", "blocked", "window", "open"],
@@ -934,7 +926,7 @@ extension CommandCatalog {
         .init(.downloadsCancel, title: "Cancel Download", summary: "Stops a download in progress.", keywords: ["stop", "abort"],
               arguments: [.init("id", summary: "The download id from downloads.list.")], symbol: "xmark.circle", isDestructive: true),
         .init(.downloadsClear, title: "Clear Downloads", summary: "Removes finished, failed and cancelled downloads from the list. Files stay.",
-              keywords: ["downloads", "remove", "empty"], symbol: "trash", isDestructive: true),
+              keywords: ["downloads", "remove", "empty"], symbol: "trash", availableToAgents: false, isDestructive: true),
         // Reader mode
         .init(.readerToggle, title: "Reader Mode", summary: "Shows the current page as a clean, readable article, or the original page again.",
               keywords: ["read", "article", "clean", "reader"], symbol: "doc.plaintext", availableToAgents: false),

@@ -343,7 +343,9 @@ the docs test read both.
 | `profiles.previous` | | Switches to the previous profile (⌥⌘←, or swipe right with two fingers on the sidebar) |
 | `sites.setProfile` | `profile`, `site?` | A site (and its subdomains) always opens in a profile; default the current site |
 | `sites.clearProfile` | `site?` | Removes a site's profile rule; default the current site |
-| `sites.list` | | Site → profile rules as JSON (agents) |
+| `sites.setProfileForApp` | `profile`, `app?` | Links from an app (name or bundle id) always open in a profile; default the app that sent the last link |
+| `sites.clearProfileForApp` | `app` | Removes an app's profile rule |
+| `sites.list` | | Site and app → profile rules as JSON (agents) |
 | `settings.open` | `pane?` | Opens Settings, optionally at `general`, `appearance`, `profiles`, `websites`, `privacy`, `performance`, `features`, `extensions`, `agents` or `updates` |
 | `settings.searchEngine` | `engine` | `google`, `duckduckgo`, `brave`, `kagi`, `startpage` or `ecosia` |
 | `settings.hibernation` | `minutes` | Minutes before tabs sleep: 0, 5, 15, 30, 60 |
@@ -407,7 +409,7 @@ the docs test read both.
 | `userAgent.setForSite` | `identity`, `site?` | Presents as a browser on one site; `default` removes the choice |
 | `downloads.show` | | Shows or hides the downloads panel (⌥⌘L) |
 | `downloads.hide` | | Closes the downloads panel (its close button, Esc) |
-| `downloads.list` | | Downloads with ids, files, progress, time left and state (agents) |
+| `downloads.list` | | Downloads with ids, files, progress, time left and state; agents see only the ones they started |
 | `downloads.start` | `url` | Downloads an address to the Downloads folder; in ⌘T, the current page |
 | `downloads.open` | `id` | Opens a finished download |
 | `downloads.reveal` | `id` | Shows a download in Finder |
@@ -421,7 +423,7 @@ the docs test read both.
 | `settings.askWhereToSave` | `enabled?` | Whether each download asks where to save; toggles without `enabled` |
 | `toast.undo` | | Puts back what was just cleared or closed, while the Undo toast shows (⌘Z works longer) |
 | `watch.add` | `condition?`, `url?`, `everyMinutes?` | Checks a page in the background and notifies you when the condition is met ("price below 80", "back in stock") or, without one, when it changes; in ⌘T, "Watch This Page for Changes" or type "watch price drops" |
-| `watch.list` | | Watched pages with their condition, last and next check, and whether it was met (agents) |
+| `watch.list` | | Watched pages with their condition, last and next check, and whether it was met; agents see, check and remove only the ones agents added |
 | `watch.remove` | `id` | Stops watching a page; ⌘T lists "Stop Watching …" for each |
 | `watch.check` | | Checks every watched page now and answers what it found |
 | `shortcuts.show` | | Opens Settings › Keyboard Shortcuts |

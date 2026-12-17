@@ -13,9 +13,10 @@ public enum UserActivation {
     }
 }
 
-/// Requests for location or notifications made without a click, waiting behind an icon by the
-/// address of their tab. Each waits until you review it, change the site's choice, or the tab
-/// leaves the site or closes; then it gets an answer.
+/// Site requests waiting for an answer in their tab. Location or notifications asked without a
+/// click wait behind an icon by the address; the rest, and those you review, prompt: the tab shows
+/// its question while it's on screen, and only that tab waits. Each gets its answer when you
+/// answer it, change the site's choice, or the tab leaves the site or closes.
 public struct QuietPermissionQueue: Equatable, Sendable {
     public struct Entry: Equatable, Sendable, Identifiable {
         public let id: UUID
@@ -23,31 +24,41 @@ public struct QuietPermissionQueue: Equatable, Sendable {
         public var request: PermissionRequest
         /// The site of the page on screen when it asked; leaving it answers no.
         public var pageSite: String?
+        /// Shows its question in the tab, not just the icon by the address.
+        public var prompts = false
     }
 
-    /// At most this many wait per tab; more are refused at once, so a page can't pile them up.
+    /// At most this many quiet requests, and this many prompts, wait per tab; more are refused at
+    /// once, so a page can't pile them up.
     public static let limitPerTab = 4
 
     public private(set) var entries: [Entry] = []
 
     public init() {}
 
-    /// Puts a request in line, or joins the one already waiting for the same thing.
-    /// Nil when the tab already has too many waiting: refuse it.
-    public mutating func add(_ request: PermissionRequest, tab: Tab.ID, pageSite: String?) -> Entry.ID? {
+    /// Puts a request in line, or joins the one already waiting for the same thing; `prompting`
+    /// brings that one's question up. Nil when the tab already has too many waiting: refuse it.
+    public mutating func add(_ request: PermissionRequest, tab: Tab.ID, pageSite: String?, prompting: Bool = false) -> Entry.ID? {
         let mine = entries.filter { $0.tab == tab }
         if let same = mine.first(where: { $0.request.site == request.site && $0.request.permissions == request.permissions }) {
+            if prompting, let index = entries.firstIndex(where: { $0.id == same.id }) { entries[index].prompts = true }
             return same.id
         }
-        guard mine.count < Self.limitPerTab else { return nil }
-        let entry = Entry(id: UUID(), tab: tab, request: request, pageSite: pageSite)
+        // Quiet requests and prompts count apart: a pile of one never refuses the other.
+        guard mine.filter({ $0.prompts == prompting }).count < Self.limitPerTab else { return nil }
+        let entry = Entry(id: UUID(), tab: tab, request: request, pageSite: pageSite, prompts: prompting)
         entries.append(entry)
         return entry.id
     }
 
-    /// The latest request waiting in a tab: the one its icon shows.
+    /// The latest quiet request waiting in a tab: the one its icon shows.
     public func waiting(in tab: Tab.ID) -> Entry? {
-        entries.last { $0.tab == tab }
+        entries.last { $0.tab == tab && !$0.prompts }
+    }
+
+    /// The question a tab shows: its oldest prompt, so they come one at a time, in order.
+    public func prompt(in tab: Tab.ID) -> Entry? {
+        entries.first { $0.tab == tab && $0.prompts }
     }
 
     public mutating func remove(_ id: Entry.ID) -> Entry? {
