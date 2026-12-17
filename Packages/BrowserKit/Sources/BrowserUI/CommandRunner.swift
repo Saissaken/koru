@@ -25,6 +25,7 @@ extension BrowserModel {
             profileCommands, siteRuleCommands, settingCommands, searchShortcutCommands,
             tabSelectionCommands, pinnedTabCommands, libraryCommands, archiveCommands, sleepCommands, folderCommands,
             tabMenuCommands, containerCommands, soundAndZoomCommands, mediaCommands, splitCommands, agentControlCommands,
+            tabCommands, pageCommands, libraryItemCommands,
         ]
     }
 
