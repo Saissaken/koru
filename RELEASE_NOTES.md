@@ -7,6 +7,11 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 218
+_2026-12-17_
+
+- New: A setting to make full-screen videos fill only the page, keeping the window and sidebar (Settings › Features).
+
 ## 217
 _2026-12-17_
 
