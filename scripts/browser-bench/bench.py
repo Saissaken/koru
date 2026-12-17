@@ -29,6 +29,7 @@ import platform
 import plistlib
 import queue
 import re
+import shlex
 import shutil
 import signal
 import statistics
@@ -312,8 +313,9 @@ def processes():
 
 
 class Browser:
-    def __init__(self, browser_id, app=None):
+    def __init__(self, browser_id, app=None, extra_args=()):
         self.id = browser_id
+        self.extra_args = list(extra_args)
         self.spec = BROWSERS[browser_id]
         self.app = app or self.spec["app"]
         if not pathlib.Path(self.app).exists() and self.spec.get("cask"):
@@ -381,12 +383,24 @@ class Browser:
             command = ["open", "-n", "-a", self.app, "--args", *args, url]
         else:
             # Ignore saved windows, so a relaunch never reopens the last run's page.
-            command = ["open", "-a", self.app, url, "--args", "-ApplePersistenceIgnoreState", "YES"]
+            command = ["open", "-a", self.app, url, "--args", "-ApplePersistenceIgnoreState", "YES", *self.extra_args]
         subprocess.run(command, check=True)
 
     def open(self, url):
         """Opens another tab in the running browser, the way clicking a link in another app does."""
         subprocess.run(["open", "-a", self.app, url], check=False)
+
+    def settle(self, limit=120, quiet=0.5, window=5):
+        """Waits until the browser's processes use less than `quiet` CPU seconds in `window`
+        seconds: first-launch work (Koru downloads and compiles its blocking lists) is over."""
+        deadline = time.monotonic() + limit
+        while time.monotonic() < deadline:
+            pids = self.pids()
+            start = cpu_seconds(pids)
+            time.sleep(window)
+            if pids and cpu_seconds(pids) - start < quiet:
+                return True
+        return False
 
     def quit(self, keep=False):
         main = [pid for pid, command in processes().items() if self.is_main(command)]
@@ -572,6 +586,7 @@ def machine():
 
 def run(args):
     suites_dir = pathlib.Path(args.suites)
+    koru_args = shlex.split(args.koru_args)
     chosen = [b.strip() for b in args.browsers.split(",") if b.strip()]
     urls = [line.strip() for line in (HERE / "tabs.txt").read_text().splitlines()
             if line.strip() and not line.startswith("#")][: args.tabs]
@@ -589,9 +604,12 @@ def run(args):
     }
     tests = [t for t in args.tests.split(",") if t]
     for browser_id in chosen:
-        browser = Browser(browser_id, args.koru_app if browser_id == "koru" else None)
+        koru = browser_id == "koru"
+        browser = Browser(browser_id, args.koru_app if koru else None, koru_args if koru else ())
         entry = {"id": browser_id, "name": browser.name, "engine": browser.spec["engine"], **browser.info(),
                  "results": {}}
+        if koru and koru_args:
+            entry["args"] = koru_args
         report["browsers"].append(entry)
         if not browser.installed():
             entry["error"] = "not installed"
@@ -601,7 +619,12 @@ def run(args):
             say(f"{browser.name}: {SUITES[suite]['title']}")
             server.drain()
             try:
-                browser.launch(server.url(suite, args.quick))
+                if args.warm:
+                    # As people use a browser: not its first minute, when it sets itself up.
+                    browser.launch(server.hello("warm"))
+                    browser.settle()
+                    server.drain()
+                browser.launch(server.url(suite, args.quick), fresh=not args.warm)
                 result = server.wait(suite, SUITES[suite]["timeout"] // (3 if args.quick else 1))
             except subprocess.CalledProcessError as error:
                 result = {"error": f"couldn't start: {error}"}
@@ -757,6 +780,9 @@ def main():
     p.add_argument("--browsers", default=",".join(BROWSERS))
     p.add_argument("--tests", default="speedometer,jetstream,motionmark,launch,memory")
     p.add_argument("--koru-app", default=None, help="path to Koru.app (default /Applications/Koru.app)")
+    p.add_argument("--koru-args", default="", help="extra launch arguments for Koru, e.g. '-SkipPageScripts adblock'")
+    p.add_argument("--warm", action="store_true",
+                   help="start each browser once and wait until it's idle before a suite, then run it with that profile")
     p.add_argument("--quick", action="store_true", help="fewer iterations, to check the setup")
     p.add_argument("--screenshots", default=None, help="folder for a screenshot of each test that fails")
     p.add_argument("--tabs", type=int, default=TABS)

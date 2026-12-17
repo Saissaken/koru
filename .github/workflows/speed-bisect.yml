@@ -1,0 +1,123 @@
+name: Speed bisect
+
+# What Koru's page scripts cost on Speedometer 3.1. Koru is built once (Release, like a stable),
+# then each job runs Speedometer with one set of scripts left out (`-SkipPageScripts`, see
+# Packages/BrowserKit/Sources/BrowserUI/PageScriptSkips.swift), and Safari on the same runner as
+# the control, so the ratio Koru/Safari doesn't depend on how fast that runner is.
+# Both start once and settle before the suite (`--warm`): first-launch work isn't what people feel.
+#
+# Runs when a pull request gets the `speed-bisect` label, or by hand. Never on its own: each job
+# holds a macOS runner for about 15 minutes. At most 3 at a time, so a release still finds one.
+# See docs/PERFORMANCE.md, "Work inside pages".
+on:
+  pull_request:
+    types: [labeled]
+  workflow_dispatch:
+    inputs:
+      variants:
+        description: 'Variants, comma-separated: none, all, koru, or a feature id (empty: the usual set)'
+        default: ''
+
+concurrency:
+  group: speed-bisect-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    name: Pick variants
+    if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'speed-bisect'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      variants: ${{ steps.pick.outputs.variants }}
+    steps:
+      - id: pick
+        env:
+          CHOSEN: ${{ inputs.variants }}
+        run: |
+          # "none": every script on, as people get Koru. "all": every script off: what WebKit
+          # alone does in this app. The rest: one feature (or Koru's own scripts) off.
+          DEFAULT="none,all,koru,adblock,cookie-banners,webrtc-protection,hide-elements,dark-pages"
+          python3 -I -c 'import json, sys; print("variants=" + json.dumps([v.strip() for v in (sys.argv[1] or sys.argv[2]).split(",") if v.strip()]))' \
+            "$CHOSEN" "$DEFAULT" >> "$GITHUB_OUTPUT"
+
+  build:
+    name: Build Koru
+    needs: plan
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Build like a stable release
+        run: |
+          HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1 brew install xcodegen
+          xcodegen generate
+          scripts/build-release.sh 0 arm64
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: koru-app
+          path: Koru.zip
+          retention-days: 1
+
+  run:
+    name: skip ${{ matrix.variant }}
+    needs: [plan, build]
+    runs-on: macos-26
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        variant: ${{ fromJSON(needs.plan.outputs.variants) }}
+    env:
+      VARIANT: ${{ matrix.variant }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: koru-app
+      - name: Install Koru
+        run: |
+          ditto -x -k Koru.zip /Applications
+          xattr -cr /Applications/Koru.app
+      - name: Fetch the suites
+        run: python3 -I scripts/browser-bench/bench.py fetch --suites "$RUNNER_TEMP/suites"
+      - name: Speedometer, Safari and Koru
+        run: |
+          ARGS=()
+          if [ "$VARIANT" != none ]; then ARGS=(--koru-args "-SkipPageScripts $VARIANT"); fi
+          python3 -I scripts/browser-bench/bench.py run --suites "$RUNNER_TEMP/suites" --tests speedometer --warm \
+            --browsers safari,koru --output "bisect-$VARIANT.json" --screenshots screenshots "${ARGS[@]}"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: bisect-${{ matrix.variant }}
+          path: |
+            bisect-${{ matrix.variant }}.json
+            screenshots
+          if-no-files-found: ignore
+
+  summary:
+    name: Results
+    needs: run
+    if: always() && needs.run.result != 'cancelled' && needs.run.result != 'skipped'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          pattern: bisect-*
+          path: reports
+          merge-multiple: true
+      - name: Table
+        run: python3 -I scripts/browser-bench/bisect_summary.py reports | tee -a "$GITHUB_STEP_SUMMARY"

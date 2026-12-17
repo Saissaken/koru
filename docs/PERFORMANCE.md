@@ -111,6 +111,12 @@ The same command works with an app report from the `performance-app` artifact. I
 3. Change one thing. Run the benchmark again and compare.
 4. Keep the change only if the median moves past noise. Update the baseline in the same PR.
 
+**Speedometer gap with Safari.** Same WebKit, so any gap is what Koru adds to pages. The
+`speed-bisect` label on a pull request (or Actions › Speed bisect) builds that branch and runs
+Speedometer 3.1 once per variant, each with one feature's page scripts left out
+(`-SkipPageScripts <feature id>`, `koru` for Koru's own, `all`), next to Safari on the same runner.
+The summary table ranks what each one costs as a share of Safari's score.
+
 ## Known hot spots (first measurements, 2026-12)
 
 App runs on macOS 26 CI runners, Debug build (baseline from the third run): typing in ⌘T 2.7 ms a
