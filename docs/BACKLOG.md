@@ -75,7 +75,7 @@ together.
 
 | # | What | Area | Status |
 |---|------|------|--------|
-| 0 | **Import from Arc before it shuts down (2026-12-22)**: spaces, pinned tabs with folders, open tabs, favorites, history, bookmarks and sign-ins; Chrome and Safari too. First-run card, ⌘T and `import.*` commands | Import | In review |
+| 0 | **Import from Arc before it shuts down (2026-12-22)**: spaces, pinned tabs with folders, open tabs, favorites, history, bookmarks and sign-ins; Chrome and Safari too. First-run card, ⌘T and `import.*` commands | Import | Done |
 | 21 | Clicking the lock shows the connection, the certificate and the site's permissions and settings | Site info | In review (PR 28) |
 | 22 | Clicking the lock must not select the whole page | Site info | In review (PR 28) |
 | 24 | Everything looks like current macOS: System Settings layout, Liquid Glass materials, SF Symbols in colored tiles, checked against Apple's own screenshots | Design | Started |
