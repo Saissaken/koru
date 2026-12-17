@@ -333,7 +333,7 @@ extension BrowserModel {
             }
         case .importFromBrowser:
             // The browsers without a command of their own; one that isn't here says so.
-            [ImportSource.dia, .brave, .edge, .vivaldi].map {
+            [ImportSource.dia, .brave, .edge, .vivaldi, .firefox, .zen].map {
                 CommandChoice(.string($0.rawValue), title: String(localized: "Import from \($0.displayName)"))
             }
         case .settingsSearchEngine:

@@ -1,13 +1,13 @@
 import Foundation
 
 // Moving from another browser: Arc (it shuts down on 2026-12-22), Chrome and the other Chromium
-// browsers (Dia, Brave, Edge, Vivaldi), and Safari.
+// browsers (Dia, Brave, Edge, Vivaldi), Firefox and Zen, and Safari.
 // The Mac side reads the files and the Keychain; everything here is pure, so the rules
 // that decide what lands where run in tests on Linux.
 
 /// A browser Koru can import from.
 public enum ImportSource: String, CaseIterable, Codable, Sendable {
-    case arc, chrome, safari, dia, brave, edge, vivaldi
+    case arc, chrome, safari, dia, brave, edge, vivaldi, firefox, zen
 
     public var displayName: String {
         switch self {
@@ -18,11 +18,17 @@ public enum ImportSource: String, CaseIterable, Codable, Sendable {
         case .brave: "Brave"
         case .edge: "Microsoft Edge"
         case .vivaldi: "Vivaldi"
+        case .firefox: "Firefox"
+        case .zen: "Zen"
         }
     }
 
     /// Built on Chromium: profiles in `Local State`, bookmarks, history and cookies in the same files.
-    public var isChromium: Bool { self != .safari }
+    public var isChromium: Bool { self != .safari && !isFirefox }
+
+    /// Built on Firefox: profiles in `profiles.ini`, history and bookmarks in `places.sqlite`,
+    /// cookies in plain text in `cookies.sqlite`.
+    public var isFirefox: Bool { self == .firefox || self == .zen }
 
     /// Chromium browsers keep the key to their cookies in the login Keychain. When the account
     /// isn't found, the reader tries the service alone.
@@ -30,7 +36,7 @@ public enum ImportSource: String, CaseIterable, Codable, Sendable {
         switch self {
         case .arc: "Arc Safe Storage"
         case .chrome: "Chrome Safe Storage"
-        case .safari: nil
+        case .safari, .firefox, .zen: nil
         case .dia: "Dia Safe Storage"
         case .brave: "Brave Safe Storage"
         case .edge: "Microsoft Edge Safe Storage"
@@ -42,7 +48,7 @@ public enum ImportSource: String, CaseIterable, Codable, Sendable {
         switch self {
         case .arc: "Arc"
         case .chrome: "Chrome"
-        case .safari: nil
+        case .safari, .firefox, .zen: nil
         case .dia: "Dia"
         case .brave: "Brave"
         case .edge: "Microsoft Edge"
@@ -60,6 +66,8 @@ public enum ImportSource: String, CaseIterable, Codable, Sendable {
         case .brave: "Library/Application Support/BraveSoftware/Brave-Browser"
         case .edge: "Library/Application Support/Microsoft Edge"
         case .vivaldi: "Library/Application Support/Vivaldi"
+        case .firefox: "Library/Application Support/Firefox"
+        case .zen: "Library/Application Support/zen"
         }
     }
 
