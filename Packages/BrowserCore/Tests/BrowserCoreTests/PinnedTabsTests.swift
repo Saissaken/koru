@@ -17,8 +17,10 @@ import Testing
 
     @Test func pinningKeepsThePageAndPutsTheTabLastAmongThePinned() {
         var (list, tabs) = list()
-        #expect(list.pin(tabs[2].id))
-        #expect(list.pin(tabs[3].id))
+        let pinnedC = list.pin(tabs[2].id)
+        #expect(pinnedC)
+        let pinnedD = list.pin(tabs[3].id)
+        #expect(pinnedD)
         #expect(list.pinnedTabs.map(\.id) == [tabs[2].id, tabs[3].id])
         #expect(list.tabs.map(\.id) == [tabs[2].id, tabs[3].id, tabs[0].id, tabs[1].id])
         #expect(list.tab(tabs[2].id)?.pinnedURL == URL(string: "https://c.example/"))
@@ -48,8 +50,10 @@ import Testing
         var list = TabList()
         let blank = Tab()
         list.open(blank)
-        #expect(!list.pin(blank.id))
-        #expect(!list.pin(UUID()))
+        let pinnedBlank = list.pin(blank.id)
+        #expect(!pinnedBlank)
+        let pinnedMissing = list.pin(UUID())
+        #expect(!pinnedMissing)
         #expect(list.pinnedTabs.isEmpty)
     }
 
@@ -57,10 +61,12 @@ import Testing
         var (list, tabs) = list()
         list.pin(tabs[2].id)
         list.pin(tabs[3].id)
-        #expect(list.unpin(tabs[3].id))
+        let unpinned = list.unpin(tabs[3].id)
+        #expect(unpinned)
         #expect(list.tab(tabs[3].id)?.isPinned == false)
         #expect(list.tabs.map(\.id) == [tabs[2].id, tabs[3].id, tabs[0].id, tabs[1].id])
-        #expect(!list.unpin(tabs[0].id))
+        let unpinnedTwice = list.unpin(tabs[0].id)
+        #expect(!unpinnedTwice)
     }
 
     @Test func closingAPinnedTabSelectsTheTabUsedBeforeAndGoesBackToItsPage() {
@@ -70,13 +76,15 @@ import Testing
         list.select(tabs[3].id)
         list.update(tabs[3].id) { $0.url = URL(string: "https://d.example/somewhere/else") }
         #expect(list.tab(tabs[3].id)?.hasLeftPinnedPage == true)
-        #expect(list.leavePinned(tabs[3].id) == URL(string: "https://d.example/"))
+        let page = list.leavePinned(tabs[3].id)
+        #expect(page == URL(string: "https://d.example/"))
         #expect(list.selectedID == tabs[1].id)
         #expect(list.tab(tabs[3].id)?.url == URL(string: "https://d.example/"))
         #expect(list.tab(tabs[3].id)?.displayTitle == "d.example")
         #expect(list.tab(tabs[3].id)?.hasLeftPinnedPage == false)
         #expect(list.tabs.count == 4)
-        #expect(list.leavePinned(tabs[0].id) == nil)
+        let notPinned = list.leavePinned(tabs[0].id)
+        #expect(notPinned == nil)
     }
 
     @Test func closingAPinnedTabInASplitEndsTheSplit() {
@@ -84,7 +92,7 @@ import Testing
         list.pin(tabs[3].id)
         list.openSplit(with: tabs[0].id)
         #expect(list.split != nil)
-        list.leavePinned(tabs[3].id)
+        _ = list.leavePinned(tabs[3].id)
         #expect(list.split == nil)
     }
 
