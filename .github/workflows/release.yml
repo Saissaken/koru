@@ -100,7 +100,7 @@ jobs:
           OLD=$(cat build/.koru-commit 2>/dev/null || true)
           if [[ -n "$OLD" ]] && git fetch -q --depth 1 origin "$OLD" 2>/dev/null; then
             git ls-files -z | xargs -0 touch -h -t 202001010000
-            git diff --name-only "$OLD" HEAD | while IFS= read -r f; do [[ -e "$f" ]] && touch "$f"; done
+            git diff --name-only "$OLD" HEAD | while IFS= read -r f; do if [[ -e "$f" ]]; then touch "$f"; fi; done
             echo "Incremental build from $OLD: $(git diff --name-only "$OLD" HEAD | wc -l | tr -d ' ') files changed."
           else
             echo "No usable cached build: building everything."
