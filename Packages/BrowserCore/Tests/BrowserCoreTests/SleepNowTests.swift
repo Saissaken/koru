@@ -25,7 +25,8 @@ import Testing
 
     @Test func othersSparesTheWholeSplit() {
         var (tabs, a, b, c) = list()
-        #expect(tabs.openSplit(with: a, at: now))
+        let opened = tabs.openSplit(with: a, at: now)
+        #expect(opened)
         #expect(SleepNow.others(than: c, in: tabs, awake: [a, b, c]) == [b])
     }
 
@@ -47,7 +48,8 @@ import Testing
 
     @Test func aTabInTheSplitOnScreenEndsTheSplit() {
         var (tabs, a, _, c) = list()
-        #expect(tabs.openSplit(with: a, at: now))
+        let opened = tabs.openSplit(with: a, at: now)
+        #expect(opened)
         // c is selected: the partner fills the window.
         #expect(SleepNow.before(sleeping: c, in: tabs) == .leaveSplit(show: a))
         // a is the partner: the selected tab stays.
