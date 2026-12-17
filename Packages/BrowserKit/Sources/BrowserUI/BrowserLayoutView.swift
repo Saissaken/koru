@@ -429,10 +429,10 @@ final class BrowserLayoutView: NSView {
 
     private var focusedWebView: NSView? { hostedWebViews[card.focusedCard] }
 
-    /// The page in front shows an element full screen, like a video: the site chip stays away.
+    /// A page on screen shows an element full screen, like a video: the site chip stays away.
+    /// Every card, not just the focused one, so a tab switch the layout hasn't caught up with yet still counts.
     private var isPlayingFullScreenVideo: Bool {
-        guard let webView = focusedWebView as? WKWebView else { return false }
-        return webView.fullscreenState != .notInFullscreen
+        hostedWebViews.contains { ($0 as? WKWebView).map { $0.fullscreenState != .notInFullscreen } ?? false }
     }
 
     /// The two-finger swipe back and forward, on the pages on screen (and set again whenever they change).

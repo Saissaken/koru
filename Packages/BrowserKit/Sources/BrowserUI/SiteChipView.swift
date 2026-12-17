@@ -39,21 +39,25 @@ struct SiteChipView: View {
     /// Whether the page in front plays a video full screen, where the chip never shows.
     let isFullScreenVideo: @MainActor () -> Bool
 
+    /// The tab in front and its site: one value, so a tab switch to another site shows the chip once.
+    private struct Front: Equatable {
+        var tab: Tab.ID?
+        var site: SiteChip.Site?
+    }
+
     var body: some View {
-        let label = currentLabel
+        let security = model.selectedConnectionSecurity
+        let front = Front(tab: model.tabs.selectedID, site: SiteChip.site(for: currentURL, security: security))
         ZStack {
-            if presence.isShown, let label {
-                chip(label: label, security: model.selectedConnectionSecurity)
+            if presence.isShown, let site = front.site {
+                chip(label: site.label, security: security)
                     .transition(.card(from: .top))
             }
         }
         .padding(4)
         .motion(Motion.standard, value: presence.isShown)
-        .onChange(of: label) { old, new in
-            show(label: new, previous: old, trigger: .navigation)
-        }
-        .onChange(of: model.tabs.selectedID) {
-            show(label: label, previous: nil, trigger: .tabSwitch)
+        .onChange(of: front) { old, new in
+            show(new.site, previous: old.site, trigger: old.tab == new.tab ? .navigation : .tabSwitch, security: security)
         }
         // The pill says it once the sidebar is back; a toast takes the same spot.
         .onChange(of: model.settings.isSidebarVisible) { _, visible in
@@ -64,23 +68,22 @@ struct SiteChipView: View {
         }
     }
 
-    /// The site of the page in front, the same address the lock judges.
-    private var currentLabel: String? {
+    /// The address of the page in front, the same one the lock judges.
+    private var currentURL: URL? {
         let state = model.tabs.selectedID.flatMap(model.state(of:))
-        return SiteChip.label(for: state?.certificateProblemURL ?? state?.url ?? model.tabs.selected?.url)
+        return state?.certificateProblemURL ?? state?.url ?? model.tabs.selected?.url
     }
 
-    private func show(label: String?, previous: String?, trigger: SiteChip.Trigger) {
-        let shows = SiteChip.shows(label: label, previous: previous, trigger: trigger,
+    private func show(_ site: SiteChip.Site?, previous: SiteChip.Site?, trigger: SiteChip.Trigger, security: ConnectionSecurity) {
+        let shows = SiteChip.shows(site: site, previous: previous, trigger: trigger,
                                    sidebarVisible: model.settings.isSidebarVisible,
                                    fullScreenVideo: isFullScreenVideo())
-        guard shows, model.toast == nil, let label else {
-            if trigger == .tabSwitch || label == nil { presence.hide() }
+        guard shows, model.toast == nil, let site else {
+            if trigger == .tabSwitch || site == nil { presence.hide() }
             return
         }
         presence.show()
-        let security = model.selectedConnectionSecurity
-        let spoken = security.isWarning ? String(localized: "\(label), not secure") : label
+        let spoken = site.isWarning ? String(localized: "\(site.label), not secure") : site.label
         NSAccessibility.post(element: NSApp as Any, notification: .announcementRequested,
                              userInfo: [.announcement: spoken, .priority: NSAccessibilityPriorityLevel.medium.rawValue])
     }
