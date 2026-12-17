@@ -7,6 +7,11 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 203
+_2026-12-17_
+
+- New: The sidebar can take the color of the page in front (Settings › Appearance › "Sidebar in the page's color"). Off by default.
+
 ## 202
 _2026-12-17_
 
