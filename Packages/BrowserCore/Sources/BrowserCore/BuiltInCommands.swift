@@ -72,9 +72,6 @@ extension CommandID {
     public static let mediaPlayPause: CommandID = "media.playPause"
     public static let mediaShowPlaying: CommandID = "media.showPlaying"
     public static let mediaPictureInPicture: CommandID = "media.pictureInPicture"
-    public static let mediaSpeedUp: CommandID = "media.speedUp"
-    public static let mediaSlowDown: CommandID = "media.slowDown"
-    public static let mediaResetSpeed: CommandID = "media.resetSpeed"
     // Favorites
     public static let favoritesToggle: CommandID = "favorites.toggle"
     public static let favoritesList: CommandID = "favorites.list"
@@ -292,7 +289,7 @@ extension CommandID {
 extension CommandCatalog {
     /// The commands the browser ships with. Features add their own on top.
     /// Every command. Areas with a file of their own add their list at the end.
-    public static let builtIn: [CommandDescriptor] = core + siteRuleCommands + linkHintCommands + profileLockCommands + taskManagerCommands
+    public static let builtIn: [CommandDescriptor] = core + siteRuleCommands + linkHintCommands + profileLockCommands + taskManagerCommands + videoSpeedCommands
 
     private static let core: [CommandDescriptor] = [
         // Tabs
@@ -523,18 +520,6 @@ extension CommandCatalog {
               summary: "Pops the current tab's video out into a floating window that stays on top, or puts it back. With no video in front, the tab that played sound last.",
               keywords: ["pip", "video", "float", "floating", "pop out", "mini player", "window", "watch"],
               symbol: "pip", availableToAgents: false),
-        .init(.mediaSpeedUp, title: "Speed Up Video",
-              summary: "Plays the video you're watching faster, one step at a time up to 3×, and shows the speed for a moment. With no video in front, the tab that played sound last.",
-              keywords: ["faster", "playback rate", "speed", "video", "podcast", "1.5x", "2x"],
-              symbol: "hare", availableToAgents: false),
-        .init(.mediaSlowDown, title: "Slow Down Video",
-              summary: "Plays the video you're watching slower, one step at a time down to 0.25×, and shows the speed for a moment.",
-              keywords: ["slower", "playback rate", "speed", "video", "0.5x"],
-              symbol: "tortoise", availableToAgents: false),
-        .init(.mediaResetSpeed, title: "Normal Video Speed",
-              summary: "Plays the video you're watching at normal speed (1×) again.",
-              keywords: ["reset speed", "normal speed", "1x", "playback rate", "video"],
-              symbol: "gauge.with.dots.needle.50percent", availableToAgents: false),
         // Favorites
         .init(.favoritesToggle, title: "Add or Remove Favorite", summary: "Adds a tab's site to favorites, or removes it: the tab id, or the current tab.",
               keywords: ["bookmark", "pin", "star"], arguments: [.init("id", required: false, summary: "The tab id. Default: the current tab.")], symbol: "star", availableToAgents: false),
