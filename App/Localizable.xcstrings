@@ -1000,6 +1000,12 @@
         }
       }
     },
+    "%lld console errors" : {
+
+    },
+    "%lld console errors. Show the console." : {
+
+    },
     "%lld cookies" : {
       "localizations" : {
         "de" : {
@@ -8991,6 +8997,9 @@
         }
       }
     },
+    "Connect this Mac to Wi-Fi to open the page on your phone." : {
+
+    },
     "Connected apps use Koru over MCP and work in their own tabs without taking yours. In the active profile they use your sign-ins; in a profile of their own they never see your tabs or cookies. Only this Mac can connect, except ChatGPT while you have it connected." : {
       "localizations" : {
         "de" : {
@@ -10657,6 +10666,18 @@
           }
         }
       }
+    },
+    "Developer Mode for Localhost" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Developer mode is off." : {
+
+    },
+    "Developer mode is on for pages on this Mac." : {
+
+    },
+    "Device sizes" : {
+
     },
     "Disable Caches" : {
       "comment" : "A command's name in menus and the command bar."
@@ -13003,6 +13024,9 @@
       }
     },
     "Full Page" : {
+
+    },
+    "Full Window" : {
 
     },
     "General" : {
@@ -20274,6 +20298,9 @@
     "Open in Split View" : {
 
     },
+    "Open on your phone" : {
+
+    },
     "Open the Library from a browser window to see its pages." : {
 
     },
@@ -22444,6 +22471,9 @@
       }
     },
     "Putting it together…" : {
+
+    },
+    "QR code for %@" : {
 
     },
     "Questions, thanks or anything else, in GitHub Discussions." : {
@@ -24963,6 +24993,9 @@
           }
         }
       }
+    },
+    "Scan with your phone's camera on the same Wi-Fi. The dev server must listen on the network, not only on localhost." : {
+
     },
     "Screen Sharing" : {
 
