@@ -62,4 +62,4 @@ Honest gaps, tracked in [BACKLOG.md](BACKLOG.md):
 - Remote agents (ChatGPT) reach Koru through a Cloudflare tunnel you start; Cloudflare can see
   that traffic. Local agents (Claude Code, Codex) reach Koru on your Mac, with no tunnel; what they
   read still goes to their own provider, like any agent.
-- Google is the default search engine; DuckDuckGo is one setting away.
+- Google is the default search engine; DuckDuckGo, Brave Search, Kagi, Startpage and Ecosia are one setting away.

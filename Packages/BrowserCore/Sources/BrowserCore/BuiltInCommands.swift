@@ -627,8 +627,8 @@ extension CommandCatalog {
         .init(.settingsOpen, title: "Settings", summary: "Opens Settings, optionally at one pane.", keywords: ["preferences", "options"],
               arguments: [.init("pane", required: false, summary: "general, appearance, shortcuts, profiles, websites, privacy, performance, features, extensions, agents or updates.")],
               symbol: "gearshape", availableToAgents: false),
-        .init(.settingsSearchEngine, title: "Search With", summary: "Chooses the search engine.", keywords: ["search engine", "google", "duckduckgo"],
-              arguments: [.init("engine", summary: "google or duckduckgo.")], symbol: "magnifyingglass", availableToAgents: false),
+        .init(.settingsSearchEngine, title: "Search With", summary: "Chooses the search engine.", keywords: ["search engine", "google", "duckduckgo", "brave", "kagi", "startpage", "ecosia"],
+              arguments: [.init("engine", summary: "google, duckduckgo, brave, kagi, startpage or ecosia.")], symbol: "magnifyingglass", availableToAgents: false),
         // Search shortcuts
         .init(.searchShortcutsAdd, title: "Add Search Shortcut",
               summary: "Adds a keyword that searches one site from the command bar, like \"yt cats\" for YouTube, or changes the one with that keyword. Without arguments it opens Settings, where the shortcuts are.",

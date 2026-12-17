@@ -26,7 +26,7 @@ contact the Chrome Web Store). Their parts are reviewed below as "arrives with #
 | PA-08 | Low | `security/allowed-hosts.txt` said Koru fetches Google search suggestions. It doesn't: nothing is sent while you type. | Fixed in this PR |
 | PA-09 | Low | Tracking prevention (ITP) is on only because Info.plist lacks `NSCrossWebsiteTrackingUsageDescription`; on macOS adding that key turns it off for the whole app. Nothing checked it. | Fixed in this PR (privacy check fails on it) |
 | PA-10 | Low | Nothing checked at runtime that tracking prevention is really on. | Fixed: the smoke test (area `trackingPrevention`) reads it from the profile's and a private data store (WebKit SPI, debug builds only) |
-| PA-11 | Low | Default search engine is Google. Brave, DuckDuckGo and Firefox's private mode default to a private engine. | Proposal P-2 |
+| PA-11 | Low | Default search engine is Google. Brave, DuckDuckGo and Firefox's private mode default to a private engine. | Partly fixed: DuckDuckGo, Brave Search, Kagi, Startpage and Ecosia in Settings › General (P-2); Google stays the default |
 | PA-12 | Low | WebRTC follows WebKit: no local IP until a site gets camera or microphone, but the public IP is visible to any page through STUN, as in every browser. Since WebRTC IP protection, every connection is relay-only unless you allow the site. | Fixed: WebRTC IP protection |
 | PA-13 | Low | DNS goes through the system resolver. Koru has no DNS-over-HTTPS of its own; WebKit has no API for it. | Documented; proposal P-4 |
 | PA-14 | Info | Update checks go to `raw.githubusercontent.com` every hour with the app's version in the user agent. GitHub sees your IP and Koru version 24 times a day. No system profile is sent (`SUEnableSystemProfiling` is unset). | Documented |
@@ -45,7 +45,7 @@ yours. `scripts/privacy-check.py` fails the build when code names a host that is
 | Release notes link | `github.com` | only when you open it | | `BrowserModel+WhatsNew.swift`; the notes shown in the sidebar are bundled, not fetched |
 | Filter lists | `easylist.to` (EasyList, EasyPrivacy) | first launch, then every 4 days, while the ad blocker is on (default on) | IP, user agent `Koru` | `AdBlockFeature.swift` |
 | Site icons | the site you opened | once per site, cached on disk | Before PR "Tracking protection": CFNetwork user agent, shared cache. After: Safari's user agent, no cookies, no shared cache, nothing kept from private windows | `FaviconStore.swift` |
-| Search | the engine you chose (Google by default, or DuckDuckGo) | only when you press Return | the query, as a normal page load | `SearchEngine.swift` |
+| Search | the engine you chose (Google by default, or DuckDuckGo, Brave Search, Kagi, Startpage, Ecosia) | only when you press Return | the query, as a normal page load | `SearchEngine.swift` |
 | Search shortcuts | the site of the keyword you typed ("yt cats": YouTube) | only when you press Return | the query, as a normal page load | `SearchShortcuts.swift` |
 | Safe Browsing | Apple's Safe Browsing service (through WebKit) | while pages load | hash prefixes of addresses, as Safari does (**not verified** which provider macOS uses for third-party apps) | `isFraudulentWebsiteWarningEnabled` in `WebEngine.swift` |
 | Crash reports | none | never by itself | Reports stay on the Mac. "Report" opens a GitHub issue form filled with the redacted report, which you read and send yourself. | `CrashReports.swift`, `CrashReporter.swift` |
@@ -110,7 +110,7 @@ New features this audit suggests. None is in the backlog until the owner says ye
 | ID | Proposal | For | Cost |
 |---|---|---|---|
 | P-1 | Fingerprinting protection (canvas and audio noise, WebKit's advanced protection), as a setting | PA-05 | Private API; some sites may break |
-| P-2 | More private search engines: Brave Search, Kagi, Startpage, Ecosia | PA-11 | Small |
+| P-2 | More private search engines: Brave Search, Kagi, Startpage, Ecosia | PA-11 | Done |
 | P-3 | Turn off WebRTC per site, so a VPN can't leak your address | PA-12 | Done: WebRTC IP protection |
 | P-4 | A proxy per profile (SOCKS or HTTP), for example work traffic through the office | PA-13 | Medium, macOS 14+ API |
 
