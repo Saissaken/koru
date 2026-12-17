@@ -12,8 +12,8 @@ final class SidebarEdgeHandle: NSView {
     var onDrag: ((CGFloat) -> Void)?
     var onEnd: (() -> Void)?
     var onReset: (() -> Void)?
-    /// The sidebar is on the left, so dragging right makes it wider.
-    var leadingSide = true
+    /// The sidebar is on the left of the window, so dragging right makes it wider.
+    var sidebarOnLeft = true
 
     override func resetCursorRects() {
         addCursorRect(bounds, cursor: .resizeLeftRight)
@@ -26,7 +26,7 @@ final class SidebarEdgeHandle: NSView {
     override func mouseDragged(with event: NSEvent) {
         guard let container = superview else { return }
         let x = container.convert(event.locationInWindow, from: nil).x
-        onDrag?(leadingSide ? x : container.bounds.width - x)
+        onDrag?(sidebarOnLeft ? x : container.bounds.width - x)
     }
 
     override func mouseUp(with event: NSEvent) { onEnd?() }

@@ -18,7 +18,7 @@ changes never edit the same lines. Edit a section here only to change that featu
 - Below it: the address, favorites, **New Tab** (always visible, above the list), the tabs and the
   profile switcher.
 - ⌘S shows or hides it (`sidebar.toggle`). Settings › Appearance puts it on the left or right
-  (`sidebar.switchSide`). With the sidebar hidden, the window buttons hide too; push the pointer
+  (`sidebar.switchSide`; in right-to-left languages see [right-to-left](features/right-to-left.md)). With the sidebar hidden, the window buttons hide too; push the pointer
   to that edge and rest there a moment (150 ms; never while a mouse button is held) and the
   sidebar, with the buttons, floats over the page with a shadow. It goes away when you move well
   past it, leave the window, press Esc or click the page.

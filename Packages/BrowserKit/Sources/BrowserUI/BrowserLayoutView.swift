@@ -291,7 +291,7 @@ final class BrowserLayoutView: NSView {
     private func showPermissionPrompt() {
         let settings = model.settings
         if settings.isSidebarVisible, !settings.sidebarShowsIcons, let pill = chrome.addressAnchor, pill.window != nil {
-            let edge: NSRectEdge = settings.sidebarPosition == .leading ? .maxX : .minX
+            let edge: NSRectEdge = sidebarSide == .left ? .maxX : .minX
             permissionPopover.show(model.permissionPrompt, at: .init(view: pill, rect: pill.bounds, edge: edge))
         } else {
             permissionPopover.show(model.permissionPrompt, at: .init(view: promptAnchor, rect: promptAnchor.bounds, edge: .minY))
@@ -308,7 +308,7 @@ final class BrowserLayoutView: NSView {
         sidebarWidthConstraint?.constant = width
         profileSwipe.width = Double(width)
         edgeHandle.isHidden = !visible
-        edgeHandle.leadingSide = leading
+        edgeHandle.sidebarOnLeft = sidebarSide == .left
         let constraints = sidebarConstraints(visible: visible, shown: shown, leading: leading, width: width)
         // While the edge is dragged, the layout follows the pointer on this frame, with no animation.
         if window == nil || liveWidth != nil {
@@ -589,8 +589,12 @@ final class BrowserLayoutView: NSView {
     private func distanceFromSidebarEdge(_ locationInWindow: NSPoint) -> CGFloat {
         let point = convert(locationInWindow, from: nil)
         guard point.y >= bounds.minY, point.y <= bounds.maxY else { return -1 }
-        return model.settings.sidebarPosition == .leading ? point.x : bounds.width - point.x
+        return sidebarSide == .left ? point.x : bounds.width - point.x
     }
+
+    /// The side of the window the sidebar is on. Leading and trailing constraints already flip
+    /// for a right-to-left language; anything measured in points from the left asks this.
+    var sidebarSide: ScreenSide { model.settings.sidebarPosition.side(in: readingDirection) }
 
     /// The sidebar peeks after the pointer rests at the edge for 150 ms, so passing by on the way
     /// to the Dock or another window doesn't open it, and never while a mouse button is held

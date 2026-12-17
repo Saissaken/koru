@@ -124,6 +124,7 @@ private struct SettingsPaneIcon: View {
 private struct SettingsPaneView: View {
     @Bindable var model: BrowserModel
     let pane: SettingsPane
+    @Environment(\.layoutDirection) private var layoutDirection
 
     var body: some View {
         Form {
@@ -230,8 +231,10 @@ private struct SettingsPaneView: View {
                     get: { model.settings.sidebarPosition },
                     set: { if $0 != model.settings.sidebarPosition { model.perform(CommandInvocation(.sidebarSwitchSide)) } }
                 )) {
-                    Text("Left").tag(SidebarPosition.leading)
-                    Text("Right").tag(SidebarPosition.trailing)
+                    // The segments mirror in a right-to-left language, so each says the side it puts the sidebar on.
+                    ForEach(SidebarPosition.allCases, id: \.self) { position in
+                        Text(position.side(in: ReadingDirection(layoutDirection)).name).tag(position)
+                    }
                 }
                 .pickerStyle(.segmented)
                 Toggle("Show sidebar", isOn: Binding(
