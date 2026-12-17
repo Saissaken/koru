@@ -27320,6 +27320,12 @@
     "Sidebar as Icons" : {
       "comment" : "A command's name in menus and the command bar."
     },
+    "Sidebar in the Page's Color" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Sidebar in the page's color" : {
+
+    },
     "Sidebar on the left" : {
 
     },
@@ -31459,6 +31465,9 @@
           }
         }
       }
+    },
+    "The sidebar takes the color the page in front asks for, when it names one. Otherwise, and in private windows, it shows the profile's color." : {
+
     },
     "The site asks for a user name and password." : {
       "localizations" : {
