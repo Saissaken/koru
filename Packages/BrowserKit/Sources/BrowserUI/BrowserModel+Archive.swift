@@ -53,3 +53,9 @@ extension ArchiveAfter {
         }
     }
 }
+
+extension BrowserModel {
+    static let archiveCommands = [
+        CommandRunner([.tabsArchive, .tabsRestoreArchived, .settingsArchiveAfter]) { model, invocation, _ in try model.runArchiveCommand(invocation) },
+    ]
+}
