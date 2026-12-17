@@ -23,6 +23,13 @@ enum Motion {
 
     /// The duration AppKit animations use for the same moves: the sidebar sliding in and out.
     static var appKitDuration: TimeInterval { reducesMotion ? 0 : 0.22 }
+
+    /// `quick`'s length for AppKit moves, like a split's divider moved from the keyboard. Nothing
+    /// moves with Reduce Motion: it's 0.
+    static var appKitQuickDuration: TimeInterval { reducesMotion ? 0 : 0.2 }
+
+    /// `fade`'s length for AppKit: things that only appear or disappear, with or without Reduce Motion.
+    static let appKitFadeDuration: TimeInterval = 0.15
 }
 
 extension AnyTransition {
