@@ -5191,6 +5191,9 @@
         }
       }
     },
+    "Bring over your %@ profiles with their history, bookmarks and sign-ins." : {
+
+    },
     "Bring over your Chrome profiles with their history, bookmarks and sign-ins." : {
       "localizations" : {
         "de" : {
@@ -13932,6 +13935,9 @@
           }
         }
       }
+    },
+    "Import from Another Browser" : {
+      "comment" : "A command's name in menus and the command bar."
     },
     "Import from Arc" : {
       "comment" : "A command's name in menus and the command bar.",
