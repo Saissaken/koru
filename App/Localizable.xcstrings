@@ -7183,6 +7183,9 @@
     "Claude, ChatGPT and other AI apps can browse for you in a profile of their own while you watch, pause or take over. Connect them in Settings › Agents." : {
 
     },
+    "Clean Links" : {
+
+    },
     "Clear" : {
       "localizations" : {
         "de" : {
@@ -14954,6 +14957,9 @@
     },
     "JavaScript" : {
 
+    },
+    "Keep or Remove Tracking in Links to This Site" : {
+      "comment" : "A command's name in menus and the command bar."
     },
     "Keep work and personal browsing apart, each with its own sign-ins and tabs." : {
       "localizations" : {
