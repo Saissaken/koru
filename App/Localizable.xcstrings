@@ -1193,6 +1193,19 @@
     "%lld tabs" : {
 
     },
+    "%lld tabs asleep." : {
+
+    },
+    "%lld tabs asleep. %lld stay awake: playing media or holding text you typed." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld tabs asleep. %2$lld stay awake: playing media or holding text you typed."
+          }
+        }
+      }
+    },
     "1 cookie" : {
       "localizations" : {
         "de" : {
@@ -19117,6 +19130,9 @@
         }
       }
     },
+    "No other tab is awake." : {
+
+    },
     "No other website has asked yet." : {
       "localizations" : {
         "de" : {
@@ -27652,6 +27668,12 @@
     "Skip" : {
 
     },
+    "Sleep Other Tabs" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Sleep Tab" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
     "Sleep Tabs After" : {
       "comment" : "A command's name in menus and the command bar.",
       "localizations" : {
@@ -30023,6 +30045,9 @@
     "Tab archived. ⌘T finds it." : {
 
     },
+    "Tab is asleep. It reloads when you open it." : {
+
+    },
     "Tab muted." : {
 
     },
@@ -31667,6 +31692,9 @@
       }
     },
     "The tab in front shows up on your iPhone and iPad, to open there. Private windows never do." : {
+
+    },
+    "The tab is already asleep." : {
 
     },
     "Thinking…" : {
