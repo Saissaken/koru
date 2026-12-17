@@ -231,6 +231,9 @@
         }
       }
     },
+    "%@ asks for a certificate" : {
+
+    },
     "%@ at %@." : {
       "localizations" : {
         "en" : {
@@ -7019,6 +7022,9 @@
         }
       }
     },
+    "Choose the certificate that identifies you to this website. It is sent only to this website, until Koru quits." : {
+
+    },
     "Choose the folder Koru saves downloads in." : {
 
     },
@@ -11010,6 +11016,9 @@
           }
         }
       }
+    },
+    "Don't Send" : {
+
     },
     "Don't ask again" : {
       "localizations" : {
@@ -20758,6 +20767,9 @@
 
     },
     "Pages you visit show here." : {
+
+    },
+    "Passkeys and security keys don't work in Koru yet. Sign in with your password or another way the site offers." : {
 
     },
     "Password" : {
@@ -33331,6 +33343,9 @@
       }
     },
     "Unmute Tab" : {
+
+    },
+    "Unnamed Certificate" : {
 
     },
     "Unpin Tab" : {
