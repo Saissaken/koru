@@ -3864,6 +3864,9 @@
     "Answer Copied" : {
 
     },
+    "Answer Permission Request" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
     "Anyone on your network could see or change this page. Don't enter passwords or card numbers." : {
       "localizations" : {
         "de" : {

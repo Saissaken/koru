@@ -10,6 +10,7 @@ extension SmokeTest {
         "cpuWatch": { try await checkCPUWatch(model: $0) },
         "trackingPrevention": { try await checkTrackingPrevention(model: $0) },
         "fingerprinting": { try await checkFingerprinting(model: $0) },
+        "agentDialogs": { try await checkAgentDialogs(model: $0) },
     ]
 
     static func run(model: BrowserModel, agentServer: AgentServer) {
@@ -32,6 +33,7 @@ extension SmokeTest {
                 try await checkOnboarding(model: model)
                 try await checkReleaseNotesLook(model: model)
                 try await checkPageTools(model: model)
+                try await checkAgentDialogs(model: model)
                 try await checkFindAndPDF(model: model)
                 try await checkPrivate(model: model)
                 try await checkHTTPSUpgrade(model: model)

@@ -24,12 +24,20 @@ public struct PageInterruptions: Sendable, Equatable {
         case refuse
         /// Show it; from the second one on, with a "Don't show more dialogs" box.
         case show(offersToBlock: Bool)
+        /// Keep the page waiting for the agent working in it to answer (`AgentDialog`).
+        case holdForAgent
     }
 
-    /// A page wants to show a dialog. Pages that aren't on screen never do: their dialog would
-    /// block the whole app over another tab.
-    public mutating func dialog(isOnScreen: Bool) -> DialogOutcome {
-        guard isOnScreen, !dialogsBlocked else { return .refuse }
+    /// A page wants to show a dialog. Pages that aren't on screen never show one: their dialog
+    /// would block the whole app over another tab. An agent working in such a page answers it
+    /// instead, up to `AgentDialog.maxPerSite` of them.
+    public mutating func dialog(isOnScreen: Bool, agentIsWorking: Bool = false) -> DialogOutcome {
+        guard !dialogsBlocked else { return .refuse }
+        guard isOnScreen else {
+            guard agentIsWorking, dialogsShown < AgentDialog.maxPerSite else { return .refuse }
+            dialogsShown += 1
+            return .holdForAgent
+        }
         dialogsShown += 1
         return .show(offersToBlock: dialogsShown > 1)
     }

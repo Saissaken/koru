@@ -81,6 +81,9 @@ extension BrowserModel {
         case .pageConsole:
             let id = try invocation.string("id").map { try agentTab($0, in: session) } ?? requireAgentFocus(agentID)
             return try readConsole(invocation, in: id, of: session)
+        case .pageDialog:
+            let id = try invocation.string("id").map { try agentTab($0, in: session) } ?? requireAgentFocus(agentID)
+            return try runPageDialog(invocation, in: id, of: session)
         case .pageNetwork:
             let id = try invocation.string("id").map { try agentTab($0, in: session) } ?? requireAgentFocus(agentID)
             return try await readNetwork(invocation, in: id, of: session)

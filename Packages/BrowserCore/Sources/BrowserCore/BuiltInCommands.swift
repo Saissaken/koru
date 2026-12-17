@@ -143,6 +143,7 @@ extension CommandID {
     public static let pageScreenshot: CommandID = "page.screenshot"
     public static let pageWait: CommandID = "page.wait"
     public static let pagePress: CommandID = "page.press"
+    public static let pageDialog: CommandID = "page.dialog"
     // Agents
     public static let agentsStatus: CommandID = "agents.status"
     public static let agentsFollow: CommandID = "agents.follow"
@@ -746,6 +747,12 @@ extension CommandCatalog {
                           .init("text", required: false, summary: "Words the element shows or is labeled with, like ref."),
                           .init("id", required: false, summary: "The tab id. Default: the agent's current tab.")],
               symbol: "command", showsInCommandBar: false),
+        .init(.pageDialog, title: "Answer Page Dialog",
+              summary: "The alert, confirm or prompt the agent's tab waits for, as JSON (null when none), or answers it. The page waits up to 60 seconds, then gets Cancel.",
+              arguments: [.init("answer", required: false, summary: "accept (OK) or dismiss (Cancel). Without it, only says what is waiting."),
+                          .init("text", required: false, summary: "A prompt's answer, with answer=accept. Default: what the prompt suggests."),
+                          .init("id", required: false, summary: "The tab id. Default: the agent's current tab.")],
+              symbol: "exclamationmark.bubble", showsInCommandBar: false),
         // Agents
         .init(.agentsStatus, title: "Agent Status", summary: "Whether an agent is working, paused or followed, and its tabs.",
               symbol: "sparkles", showsInCommandBar: false),

@@ -1,0 +1,58 @@
+{
+  "scene": "One bar for everything",
+  "card": { "keys": ["⌘", "T"], "title": "One bar for everything." },
+  "clips": [
+    {
+      "scene": "Start with ⌘T",
+      "from": "keys0.start-1.4", "to": "keys0.end+0.6", "keys": 0,
+      "camera": [[0.15, "commandBar"]],
+      "pill": "Type an *address*", "pillAt": 1.0
+    },
+    {
+      "scene": "Start with ⌘T",
+      "from": "change(keys0.end+1)+0.05", "to": "change(keys0.end+1)+0.3", "hold": 1.0,
+      "camera": [[0.0, "page", 0]],
+      "sounds": [{ "at": 0.1, "sound": "chime", "gain": 0.25 }]
+    },
+    {
+      "from": "keys0.start-0.9", "to": "keys0.end+0.6", "keys": 0, "hold": 0.9,
+      "camera": [[0.0, "commandBar", 0.7]],
+      "pill": "Search a site: *wiki*, *yt*, *gh*", "pillAt": 0.75
+    },
+    {
+      "from": "hero1-0.3", "length": 0.6, "hold": 0.8,
+      "camera": [[0.0, "page", 0]]
+    },
+    {
+      "from": "keys1.start-0.8", "to": "keys1.end+0.6", "keys": 1, "hold": 1.4,
+      "camera": [[0.0, "commandBar", 0.7]],
+      "pill": "Change a setting by its *name*", "pillAt": 0.6
+    },
+    {
+      "from": "change(keys1.end+0.8)-0.4", "length": 1.6, "hold": 0.6,
+      "camera": [[0.0, "page", 0]],
+      "sounds": [{ "at": 0.4, "sound": "air", "length": 0.6, "gain": 0.3 }]
+    },
+    {
+      "from": "keys2.start-0.8", "to": "keys2.end+0.6", "keys": 2, "hold": 0.5,
+      "camera": [[0.0, "commandBar", 0.7]],
+      "pill": "Every action is a *command*", "pillAt": 0.7
+    },
+    {
+      "from": "change(keys2.end+0.8)-0.4", "length": 1.6, "hold": 0.6,
+      "camera": [[0.0, "window", 0]],
+      "sounds": [{ "at": 0.4, "sound": "tap", "gain": 0.4 }]
+    },
+    {
+      "from": "keys3.start-0.8", "to": "keys3.end+1.2", "keys": 3,
+      "camera": [[0.0, "commandBar", 0.7]],
+      "pill": "Find a page by *what it's about*", "pillAt": 0.8
+    },
+    {
+      "from": "change(keys3.end+1.5)+0.1", "length": 0.4, "hold": 1.6,
+      "camera": [[0.0, "page", 0]],
+      "sounds": [{ "at": 0.1, "sound": "chime", "pitch": 2, "gain": 0.3 }]
+    }
+  ],
+  "outro": "A quiet browser for Mac."
+}

@@ -45,6 +45,7 @@ history.search            agent-profile  the agent profile's history (IPC-4)
 page.back                 own-tabs       agent's focused tab
 page.click                own-tabs       agentTab
 page.console              own-tabs       agentTab
+page.dialog               own-tabs       agentTab; answers only dialogs of the agent's tabs
 page.find                 own-tabs       agentTab
 page.findText             own-tabs       agentTab
 page.forward              own-tabs       agent's focused tab
