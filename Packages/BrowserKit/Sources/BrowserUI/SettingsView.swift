@@ -337,6 +337,7 @@ private struct SettingsPaneView: View {
                     Footer("This version of macOS doesn't offer fingerprinting protection.")
                 }
             }
+            ProfileLockSection(model: model)
             CrashReportsSection(model: model)
         case .extensions:
             let providers = model.features.filter { $0.settingsPane == .extensions }

@@ -56,6 +56,7 @@ public final class BrowserApplication: NSObject, NSApplicationDelegate {
         crashReporter.registerCommands(on: model)
         self.crashReporter = crashReporter
         model.loadReleaseNotes(Self.bundledReleaseNotes, version: Self.version, channel: Self.channel)
+        model.startProfileLocks()
         showMainWindow()
         handoff = HandoffPublisher(model: model)
         for link in launchURLs { model.openInNewTab(link.url, fromApp: link.app) }
@@ -251,7 +252,8 @@ public final class BrowserApplication: NSObject, NSApplicationDelegate {
     @objc func showSettings(_ sender: Any?) { openSettings(at: nil) }
 
     private func openSettings(at pane: SettingsPane?) {
-        guard let model else { return }
+        // Settings shows the profile's sites and sign-ins: not while it's locked.
+        guard let model, !model.isLocked else { return }
         NSApp.activate()
         let controller = settingsController ?? SettingsWindowController(model: model)
         settingsController = controller

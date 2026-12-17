@@ -140,6 +140,11 @@ public final class BrowserModel {
     @ObservationIgnored var savedDownloadsKey: [String] = []
     /// The screenshot picker over the page, while it's open, in the mode it's in.
     public internal(set) var screenshotPicker: ScreenshotMode?
+    /// Profiles and the private window covered until Touch ID unlocks them (`BrowserModel+ProfileLock`).
+    public internal(set) var lockedTargets: Set<ProfileLock.Target> = []
+    /// When Koru or the Mac went away, to lock what locks by itself on the way back.
+    @ObservationIgnored var awaySince: Date?
+    @ObservationIgnored var lockObservers: [NSObjectProtocol] = []
 
     /// Numbers features show by a tab's address, by tab and feature.
     public internal(set) var pageBadges: [Tab.ID: [String: PageBadge]] = [:]

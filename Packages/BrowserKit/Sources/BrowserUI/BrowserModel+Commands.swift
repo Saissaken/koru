@@ -30,6 +30,10 @@ extension BrowserModel {
         let descriptor = try commands.validate(invocation)
         lastCommand = descriptor.id
         defer { pruneAgentTabs() }
+        // While the window is locked, agents wait and the user can only unlock or leave.
+        if isLocked, source.agentID != nil || !ProfileLock.allowedWhileLocked.contains(descriptor.id) {
+            throw CommandError.unavailable(source.agentID != nil ? "The user locked Koru. Try again later." : "Unlock first with the button on the window.")
+        }
         if let agentID = source.agentID {
             guard descriptor.availableToAgents else { throw CommandError.unavailable("Only the user can run \(descriptor.id).") }
             guard !agent.isPaused else { throw CommandError.unavailable("The user paused agents. Wait until they resume, then try again.") }
@@ -261,6 +265,10 @@ extension BrowserModel {
             }
         case .sitesClearProfileForApp:
             siteRules.apps.map { CommandChoice(.string($0.bundleID), title: String(localized: "Stop Opening Links from \($0.name) in a Profile"), keywords: [$0.name]) }
+        case .settingsLockAfter:
+            ProfileLock.afterChoices.filter { $0 != settings.lockAfterMinutes }.map {
+                CommandChoice(.integer($0), title: String(localized: "Lock After \($0) Minutes"))
+            }
         case .favoritesOpen, .favoritesRemove, .favoritesResetToSaved:
             favorites.map { CommandChoice(.string($0.id.uuidString), title: $0.title, keywords: [$0.url.host ?? ""]) }
         case .featuresToggle:
