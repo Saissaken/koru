@@ -1,9 +1,9 @@
 import Foundation
 
-/// What a page may do to interrupt you by itself: JavaScript dialogs (`alert`, `confirm`) and
-/// downloads it starts without being asked. One per tab, kept while the tab stays on the same
-/// site, so `for (;;) alert()` or a reload loop can't lock the window, and a page can't drop
-/// hundreds of files in Downloads.
+/// What a page may do to interrupt you by itself: JavaScript dialogs (`alert`, `confirm`,
+/// `prompt`) and downloads it starts without being asked. One per tab, kept while the tab stays
+/// on the same site, so `for (;;) alert()` or a reload loop can't lock the window, and a page
+/// can't drop hundreds of files in Downloads.
 public struct PageInterruptions: Sendable, Equatable {
     /// Downloads a page may start before Koru asks "Allow … to download several files?".
     public static let downloadsWithoutAsking = 1
