@@ -83,7 +83,7 @@ together.
 | 46 | Fill forms from your own Contacts card: name, email, phone, address; nothing stored, no cards (`autofill.fromContacts`) | Forms | Planned |
 | 51 | Import from Orion. After 50 | Import | Done |
 | 52 | Links from other apps open in the profile you pick for that app: Slack in Work, WhatsApp in Personal, like Arc's Air Traffic Control (`sites.setProfileForApp`) | Profiles | Done |
-| 53 | Video speed from the keyboard and ⌘T: faster, slower, back to 1×, shown for a second (`media.speedUp`, `media.slowDown`, `media.resetSpeed`) | Media | Planned |
+| 53 | Video speed from the keyboard and ⌘T: faster, slower, back to 1×, shown for a second (`media.speedUp`, `media.slowDown`, `media.resetSpeed`) | Media | Done |
 | 54 | Click links without the mouse: a shortcut puts letters on every link and button, type them to click, like Vimium (`page.linkHints`) | Navigation | Done |
 | 55 | Lock a profile or private windows with Touch ID; after a while away the page stays covered until you unlock (`profiles.lock`) | Privacy | Done |
 | 56 | Sidebar tinted with the page's own color (`theme-color`), as a setting; off keeps the profile color (`settings.sidebarPageColor`) | Sidebar | Done |
