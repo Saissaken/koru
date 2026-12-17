@@ -75,36 +75,22 @@ together.
 
 | # | What | Area | Status |
 |---|------|------|--------|
-| 0 | **Import from Arc before it shuts down (2026-12-22)**: spaces, pinned tabs with folders, open tabs, favorites, history, bookmarks and sign-ins; Chrome and Safari too. First-run card, ⌘T and `import.*` commands | Import | Done |
 | 21 | Clicking the lock shows the connection, the certificate and the site's permissions and settings | Site info | In review (PR 28) |
 | 22 | Clicking the lock must not select the whole page | Site info | In review (PR 28) |
 | 24 | Everything looks like current macOS: System Settings layout, Liquid Glass materials, SF Symbols in colored tiles, checked against Apple's own screenshots | Design | Started |
 | 29 | Security page in the docs: WebKit's per-site processes and sandbox, Koru's entitlements, what's next | Production readiness | In review (PR 28) |
 | 31 | Confetti the first time Koru opens after an update; What's New redesigned (lines by kind, full width, build and date) and a Release Notes view with every build | Updates | In review |
-| 33 | Pinned tabs, as in Arc: drag a tab above the line and it stays; never archived; ⌘W takes it back to its saved page (`tabs.pin`, `tabs.unpin`) | Tabs | Done |
-| 34 | Clean Up: one click closes every tab that isn't pinned, with Undo (`tabs.cleanUp`). After 33 | Tabs | Done |
-| 35 | Opening a page that's already open goes to that tab; a command closes duplicates (`tabs.closeDuplicates`) | Tabs | Done |
-| 36 | ⌥⌘V pastes and opens (`tabs.pasteAndGo`); double-click the sidebar's empty space for a new tab | Sidebar | Done |
-| 37 | ⌘T completes the address as you type ("wiki" → wikipedia.org, selected), like Safari | Command bar | Done |
-| 38 | ⌘T learns each site's search: type "amazon", press Tab, search Amazon; nothing to set up | Command bar | Done |
-| 39 | Drag the sidebar's edge narrow and it folds to icons; narrower still hides it | Sidebar | Done |
-| 40 | Drop links, text or files on the sidebar to open them as tabs | Sidebar | Done |
 | 41 | ⌥-click a tab opens it in split view next to the current one | Split view | Planned |
 | 42 | Full-screen video can fill only the page, keeping the window and sidebar (a setting) | Media | Planned |
-| 43 | Sleep a tab now, or every other tab (`tabs.sleep`, `tabs.sleepOthers`) | Hibernation | Done |
-| 44 | A background tab burning CPU shows a notice and sleeps after 2 minutes. After 43 | Hibernation | Done |
 | 45 | Go back to the previous version when an update goes wrong, data kept (`updates.rollback`) | Updates | Planned |
 | 46 | Fill forms from your own Contacts card: name, email, phone, address; nothing stored, no cards (`autofill.fromContacts`) | Forms | Planned |
-| 47 | Library: history grouped by time of day and site, downloads, archive and closed tabs in one panel (`library.show`) | Library | Done |
-| 48 | Developer mode for localhost: full address, colored border, console errors, device sizes, a QR code for your phone (`dev.mode`) | Developer | Done |
-| 49 | Import from Chromium browsers: Dia, Brave, Edge, Vivaldi (`import.fromBrowser`) | Import | Done |
-| 50 | Import from Firefox and Zen. After 49 | Import | Done |
 | 51 | Import from Orion. After 50 | Import | Planned |
 | 52 | Links from other apps open in the profile you pick for that app: Slack in Work, WhatsApp in Personal, like Arc's Air Traffic Control (`sites.setProfileForApp`) | Profiles | Planned |
 | 53 | Video speed from the keyboard and ⌘T: faster, slower, back to 1×, shown for a second (`media.speedUp`, `media.slowDown`, `media.resetSpeed`) | Media | Planned |
 | 54 | Click links without the mouse: a shortcut puts letters on every link and button, type them to click, like Vimium (`page.linkHints`) | Navigation | Planned |
 | 55 | Lock a profile or private windows with Touch ID; after a while away the page stays covered until you unlock (`profiles.lock`) | Privacy | Planned |
 | 56 | Sidebar tinted with the page's own color (`theme-color`), as a setting; off keeps the profile color (`settings.sidebarPageColor`) | Sidebar | Planned |
+| 57 | Task manager: every tab with its memory and CPU; close or sleep the heavy ones from there or ⌘T (`tabs.taskManager`). After 43 | Hibernation | Planned |
 
 ## Next
 
