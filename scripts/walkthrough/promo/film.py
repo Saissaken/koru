@@ -307,7 +307,7 @@ def main():
                 local = (when - clip["start"]) / clip["speed"]
                 if 0 <= local <= clip["length"]:
                     events.append({"at": clip["at"] + local, "sound": "key", "pitch": float(np.random.default_rng(i).uniform(-1.5, 1.5)),
-                                   "gain": 0.5 * float(np.random.default_rng(i + 99).uniform(0.8, 1.0)), "pan": 0.1})
+                                   "gain": 0.4 * float(np.random.default_rng(i + 99).uniform(0.85, 1.0)), "pan": 0.08})
     # The window arrives and leaves with a breath of air that peaks at its fastest moment.
     events.append({"at": enter_at - 0.15, "sound": "air", "length": 0.75, "gain": 0.5})
     events.append({"at": enter_at + 0.42, "sound": "tap", "gain": 0.35})
@@ -316,7 +316,7 @@ def main():
             events.append({"at": at - 0.05, "sound": "air", "length": length, "gain": 0.22})
     outro_at = clips_end + 0.3   # after the window has gone: one thing at a time
     timeline["outro"] = {"at": outro_at + 0.15, "line": beats.get("outro", "A quiet browser for Mac.")}
-    events.append({"at": outro_at, "sound": "bloom", "gain": 0.55})
+    events.append({"at": outro_at, "sound": "air", "length": 1.2, "gain": 0.35})
     events.append({"at": outro_at + 0.2, "sound": "chime", "pitch": 0, "gain": 0.28})
     total = outro_at + beats.get("outroHold", 2.8)
 
@@ -442,7 +442,7 @@ def main():
     encoder.stdin.close()
     encoder.wait()
 
-    cues = {"duration": total + 0.5, "beat_from": total + 10, "end": total - 1.2, "music": 0.5, "sub": 0.1, "duck": 3, "room": 0.9,
+    cues = {"duration": total + 0.5, "beat_from": total + 10, "end": total - 1.2, "music": 0.55, "sub": 0.0, "music_highpass": 170, "duck": 3, "room": 1.1,
             "events": sorted(events, key=lambda e: e["at"])}
     with open(f"{work}/cues.json", "w", encoding="utf-8") as handle:
         json.dump(cues, handle, indent=1)
