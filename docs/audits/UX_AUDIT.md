@@ -126,4 +126,6 @@ CI renders the main screens on every macOS build (`-UXScreenshots <folder>`, in
 run, tabs, the command bar empty and with results, the error page, Settings panes, each in Light
 and Dark. Look at them when a PR changes the UI, and add a state when you add a screen.
 The pictures are drawn from the window's views, so Liquid Glass shows as its fallback material;
-check glass on a real Mac.
+check glass on a real Mac. The real screen captures (glass, popovers and panels included) are
+also in the job log as small JPEGs between `BEGIN-UXSHOT <name>` and `END-UXSHOT`, base64, for
+anyone who can't download artifacts.
