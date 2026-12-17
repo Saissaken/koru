@@ -20771,6 +20771,9 @@
         }
       }
     },
+    "Paste and Go" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
     "Paste it in Terminal and press Return. Claude Code will then see Koru's tools." : {
       "localizations" : {
         "de" : {
@@ -30713,6 +30716,9 @@
           }
         }
       }
+    },
+    "The clipboard has no address or text to open." : {
+
     },
     "The connector address is copied. In ChatGPT, turn on Developer mode and add a custom MCP server (connector) with this address and No authentication.\n\nAnyone with this address can control Koru as an agent, in the agent profile, until you disconnect it. It turns off by itself after an hour, or when you quit Koru." : {
       "localizations" : {
