@@ -76,38 +76,30 @@ together.
 | # | What | Area | Status |
 |---|------|------|--------|
 | 0 | **Import from Arc before it shuts down (2026-12-22)**: spaces, pinned tabs with folders, open tabs, favorites, history, bookmarks and sign-ins; Chrome and Safari too. First-run card, ⌘T and `import.*` commands | Import | In review |
-| 1 | ⌘T puts the cursor in the search field | Command bar | Done |
-| 2 | ⌘T finds any page from history without retyping it | Command bar | Done |
-| 3 | Updates download and install by themselves; never a dialog, never a restart on their own; "Restart to Update" in the sidebar | Updates | Done |
-| 4 | What's New appears in the sidebar, not over the page; the sidebar is how Koru talks to you | Updates | Done |
-| 5 | No title bar: traffic lights on the same row as sidebar toggle, back, forward, reload, like Arc; the page uses all the height | Window | Done |
-| 6 | No black band at the top in full screen | Window | Done |
-| 7 | A visible button to show and hide the sidebar; with it hidden, the traffic lights hide too and come back on hover at the edge (as in Arc) | Window | Done |
-| 8 | Dragging inside the sidebar never moves the window (only its empty top strip does) | Window | Done |
-| 9 | Reorder tabs by dragging | Drag and drop | Done |
-| 10 | Reorder favorites by dragging | Drag and drop | Done |
-| 11 | Reorder profiles by dragging | Drag and drop | Done |
-| 12 | Haptic feedback on the trackpad while dragging and when items snap into place | Drag and drop | Done |
-| 13 | New-tab button above the tab list, always visible while the list scrolls | Sidebar | Done |
-| 14 | Clicking a favorite goes to its tab; it never adds a duplicate tab | Sidebar | Done |
-| 15 | Confirm ⌘Q when tabs are open, with a setting to turn it off | Safety | Done |
-| 16 | Setting to turn off swipe back and forward | Safety | Done |
-| 17 | Back and forward history of each tab survives a restart | Web compatibility | Done |
-| 18 | A current user agent: Safari's current version, not the one WebKit reports (sites called Koru "Safari 18.4, outdated") | Web compatibility | Done |
-| 19 | Present as another browser (latest Chrome, Firefox, Edge, Safari), generated automatically, for everything or per site; `site.userAgent` | Web compatibility | Done |
-| 20 | Pages that fail show an error page with the reason and Try Again, never a blank page (seen on whatismytools.com); a web process crash reloads with a notice | Web compatibility | Done |
 | 21 | Clicking the lock shows the connection, the certificate and the site's permissions and settings | Site info | In review (PR 28) |
 | 22 | Clicking the lock must not select the whole page | Site info | In review (PR 28) |
-| 23 | Site permissions like other browsers: camera, microphone, location, notifications, screen sharing, pop-ups, autoplay; ask, remember per site, change later | Site info | Done |
 | 24 | Everything looks like current macOS: System Settings layout, Liquid Glass materials, SF Symbols in colored tiles, checked against Apple's own screenshots | Design | Started |
-| 25 | Design guide in the repo (`docs/DESIGN.md`): spacing, materials, motion, haptics, so every feature looks and feels the same | Design | Done |
-| 26 | How Arc, Dia, Zen and Safari handle the window, the sidebar and these features: written down before building | Design | Done |
-| 27 | Modern web features audit: push notifications, downloads, print, find in page, picture in picture, file uploads, WebAuthn, clipboard, full screen video, DRM; what works, what's missing | Production readiness | Done |
-| 28 | What a complete browser needs before a public 1.0, as a checklist in `docs/RELEASE_CHECKLIST.md` | Production readiness | Done |
 | 29 | Security page in the docs: WebKit's per-site processes and sandbox, Koru's entitlements, what's next | Production readiness | In review (PR 28) |
-| 30 | Answer in the docs which browser Koru says it is, and why | Web compatibility | Done |
 | 31 | Confetti the first time Koru opens after an update; What's New redesigned (lines by kind, full width, build and date) and a Release Notes view with every build | Updates | In review |
-| 32 | Natural-language commands in ⌘T with Apple's on-device model ("close all YouTube tabs"), with a preview before anything that can't be undone (approved) | Command bar | Done |
+| 33 | Pinned tabs, as in Arc: drag a tab above the line and it stays; never archived; ⌘W takes it back to its saved page (`tabs.pin`, `tabs.unpin`) | Tabs | Planned |
+| 34 | Clean Up: one click closes every tab that isn't pinned, with Undo (`tabs.cleanUp`). After 33 | Tabs | Planned |
+| 35 | Opening a page that's already open goes to that tab; a command closes duplicates (`tabs.closeDuplicates`) | Tabs | Planned |
+| 36 | ⌥⌘V pastes and opens (`tabs.pasteAndGo`); double-click the sidebar's empty space for a new tab | Sidebar | Planned |
+| 37 | ⌘T completes the address as you type ("wiki" → wikipedia.org, selected), like Safari | Command bar | Planned |
+| 38 | ⌘T learns each site's search: type "amazon", press Tab, search Amazon; nothing to set up | Command bar | Planned |
+| 39 | Drag the sidebar's edge narrow and it folds to icons; narrower still hides it | Sidebar | Planned |
+| 40 | Drop links, text or files on the sidebar to open them as tabs | Sidebar | Planned |
+| 41 | ⌥-click a tab opens it in split view next to the current one | Split view | Planned |
+| 42 | Full-screen video can fill only the page, keeping the window and sidebar (a setting) | Media | Planned |
+| 43 | Sleep a tab now, or every other tab (`tabs.sleep`, `tabs.sleepOthers`) | Hibernation | Planned |
+| 44 | A background tab burning CPU shows a notice and sleeps after 2 minutes. After 43 | Hibernation | Planned |
+| 45 | Go back to the previous version when an update goes wrong, data kept (`updates.rollback`) | Updates | Planned |
+| 46 | Fill forms from your own Contacts card: name, email, phone, address; nothing stored, no cards (`autofill.fromContacts`) | Forms | Planned |
+| 47 | Library: history grouped by time of day and site, downloads, archive and closed tabs in one panel (`library.show`) | Library | Planned |
+| 48 | Developer mode for localhost: full address, colored border, console errors, device sizes, a QR code for your phone (`dev.mode`) | Developer | Planned |
+| 49 | Import from Chromium browsers: Dia, Brave, Edge, Vivaldi (`import.fromBrowser`) | Import | Planned |
+| 50 | Import from Firefox and Zen. After 49 | Import | Planned |
+| 51 | Import from Orion. After 50 | Import | Planned |
 
 ## Next
 
@@ -133,24 +125,6 @@ together.
   client certificates; a weekly report-only sweep of about 30 public sites on
   the CI Mac. Passkeys wait for the Developer ID.
 
-1. **Basics every browser has**, from the 1.0 audit (FEATURE_GAPS.md):
-   - HTTPS by default: warn before falling back to HTTP (`site.continueOverHTTP`). Done.
-   - Certificate error page with "Visit Anyway" for this site and session (`site.visitAnyway`). Done.
-   - Spelling and Grammar items in the Edit menu (`spelling.*`). Done.
-   - VoiceOver and Full Keyboard Access audit of the sidebar and the command bar. Done.
-   - Recently closed tabs as a list in ⌘T, not only ⌘⇧T (`tabs.recentlyClosed`). Done.
-   - Rename a tab (`tabs.rename`). Done.
-   - Block autoplay with sound, with an exception per site (`permissions.set autoplay`). Done.
-   - WebRTC IP protection, so a VPN doesn't leak your address; "Allow for This Site" (`webRTC.allowForSite`). Done.
-   - No "Visit Anyway" on certificate errors for sites on the HSTS preload list. Done.
-   - Help › Send Feedback: bugs to GitHub Issues, ideas to Discussions (`app.feedback`). Done.
-2. **Archive.** Tabs unused for 12 hours, a day or a week (Settings) close by themselves and go
-   to an Archive section at the bottom of the sidebar: one click brings a tab back, and ⌘T finds
-   archived tabs too (`tabs.archive`, `tabs.restoreArchived`, `settings.archiveAfter`). Done.
-3. **Folders in the sidebar.** Collapsible folders of tabs; drag tabs in and out
-   (`folders.create`, `folders.rename`, `folders.delete`, `tabs.moveToFolder`). In review.
-4. **Search shortcuts in ⌘T.** "yt cats" searches YouTube, "gh koru" GitHub. Common ones built
-   in; add, edit or remove your own in Settings (`searchShortcuts.add`, `searchShortcuts.remove`). Done.
 5. **Import from Arc, Chrome and Safari.** Favorites, history and cookies, so you stay signed in;
    macOS asks before Koru reads another browser's data (`import.fromBrowser`).
 6. **Screenshots.** ⇧⌘2: an area, one element, or the whole page (even what's scrolled off), to
@@ -168,35 +142,14 @@ together.
 16. **Live folders.** A sidebar folder that fills itself from GitHub (your pull requests, review
     requests, issues) or an RSS/Atom feed; new items get a dot. Checks every 30 minutes
     (`folders.createLive`, `folders.refresh`).
-17. **Favorites go home.** Clicking a favorite whose tab has wandered off takes it back to the
-    page you saved; a command resets it too (`favorites.resetToSaved`). Done.
-18. **Split view, more.** Up to four tabs; drag a tab to the edge of the page to split; drag the
-    divider to resize (`split.add`, `split.resize`). Done.
-19. **Containers.** A tab can have its own sign-ins inside a profile, so two accounts on the same
-    site live side by side without a second profile (`tabs.openInContainer`, `containers.list`). Done.
-20. **Select several tabs.** ⌘-click and ⇧-click in the sidebar, then close, move to a folder or
-    move to another profile together (`tabs.select`, `tabs.closeSelected`, `tabs.moveSelected`). Done.
-21. **Hide an element.** Pick a banner, popup or box on a page and it stays hidden on that site;
-    undo from the lock (`page.hideElement`, `site.hiddenElements`, `site.unhideAll`). In review.
-22. **JavaScript per site.** Turn JavaScript off for one site from the lock or ⌘T
-    (`site.javascript`). Done.
-23. **Handoff.** The current tab shows up on your iPhone and iPad to open there, never from a
-    private window (`settings.handoff`). Done.
-24. **Folders inside folders.** Nest folders at any depth in the sidebar, by dragging
-    (`folders.moveToFolder`). Done, with dropping a tab on a folder's header.
 25. **Watch a page.** "Tell me when the price drops": Koru checks a page in the background and
     sends a notification when a plain-language condition is met; rules for prices, stock and text,
     Apple's on-device model for the rest (`watch.add`, `watch.list`, `watch.remove`, `watch.check`).
     In review. Next: show the watched pages in Settings, and keep checking while Koru is closed.
 
-- **Quiet polish** (accepted one by one; [FEATURES.md](FEATURES.md) when each ships):
-  - Undo instead of "Are you sure?": closing several tabs, Clean Up, clearing downloads or
-    deleting a folder happens at once, with an Undo toast for 5 seconds.
+- **Quiet polish, the rest** (accepted one by one; [FEATURES.md](FEATURES.md) when each ships):
   - A background tab's `alert()` or `confirm()` waits until you go back to it, with a dot on the tab.
   - Closing a tab with unsent text: Undo brings it back with the text, if WebKit allows it reliably.
-  - Media keys and Now Playing control the tab that played last, not the front one.
-  - Press and hold (or right-click) Back or Forward to list that tab's history.
-  - Hovering a link shows its address at the bottom of the page, after a short delay, without flicker.
 
 - **Brand, the rest:** website and Homebrew page with the icon and "A quiet browser for Mac.", onboarding
   in the brand colours, a dark-appearance tweak to the icon once it's checked on a real Mac.
