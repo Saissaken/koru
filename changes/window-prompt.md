@@ -1,1 +1,0 @@
-- Fixed: Pages that ask for text with `prompt()` now show a field to type in, instead of getting no answer.

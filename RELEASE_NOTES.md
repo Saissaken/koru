@@ -7,6 +7,11 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 211
+_2026-12-17_
+
+- Fixed: Pages that ask for text with `prompt()` now show a field to type in, instead of getting no answer.
+
 ## 210
 _2026-12-17_
 
