@@ -109,6 +109,8 @@ extension BrowserModel {
             openCommandBar(.recentlyClosed)
         case .tabsArchive, .tabsRestoreArchived, .settingsArchiveAfter:
             return try runArchiveCommand(invocation)
+        case .tabsSleep, .tabsSleepOthers:
+            return try await runSleepCommand(invocation, from: source)
         case .tabsNext:
             selectListedTab(offset: 1)
         case .tabsPrevious:

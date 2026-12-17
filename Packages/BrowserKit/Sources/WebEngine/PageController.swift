@@ -327,14 +327,22 @@ public final class PageController: NSObject {
 
     /// Runs a script in the page's own world, or another one, and returns its result as text. For page features
     /// like notifications, which must talk to the page's scripts, and for tests.
-    public func pageValue(_ script: String, arguments: [String: String] = [:], in world: WKContentWorld = .page) async -> String? {
+    /// - Parameter timeout: how long to wait for a page that may be stuck; no answer in time is nil.
+    public func pageValue(_ script: String, arguments: [String: String] = [:], in world: WKContentWorld = .page, timeout: Duration? = nil) async -> String? {
         await withCheckedContinuation { (continuation: CheckedContinuation<String?, Never>) in
+            let answer = PageAnswer(continuation)
             webView.callAsyncJavaScript(script, arguments: arguments, in: nil, in: world) { result in
                 MainActor.assumeIsolated {
                     switch result {
-                    case .success(let value): continuation.resume(returning: value is NSNull ? nil : "\(value)")
-                    case .failure: continuation.resume(returning: nil)
+                    case .success(let value): answer.give(value is NSNull ? nil : "\(value)")
+                    case .failure: answer.give(nil)
                     }
+                }
+            }
+            if let timeout {
+                Task { @MainActor in
+                    try? await Task.sleep(for: timeout)
+                    answer.give(nil)
                 }
             }
         }
@@ -708,6 +716,10 @@ public final class PageController: NSObject {
         onStateChange?(next)
     }
 
+    /// How long the questions asked before a tab sleeps wait: a stuck page, the kind you'd most
+    /// want asleep, never answers, and counts as idle with nothing to keep.
+    static let sleepQuestionTimeout: Duration = .seconds(2)
+
     /// Whether the page is doing something you'd notice if it went to sleep.
     public func isBusy() async -> Bool {
         if webView.cameraCaptureState == .active || webView.microphoneCaptureState == .active { return true }
@@ -717,13 +729,13 @@ public final class PageController: NSObject {
 
     /// A field holds text you typed and haven't sent; sleeping would lose it.
     public func hasUnsavedInput() async -> Bool {
-        let value = await pageValue(HibernationGuards.unsavedInputScript, in: .defaultClient)
+        let value = await pageValue(HibernationGuards.unsavedInputScript, in: .defaultClient, timeout: Self.sleepQuestionTimeout)
         return value == "1" || value == "true"
     }
 
     /// The main frame's `sessionStorage`, to give back when the tab wakes.
     public func sessionStorageSnapshot() async -> SessionStorageSnapshot? {
-        await pageValue(SessionStorageSnapshot.readScript, in: .defaultClient).flatMap(SessionStorageSnapshot.parse)
+        await pageValue(SessionStorageSnapshot.readScript, in: .defaultClient, timeout: Self.sleepQuestionTimeout).flatMap(SessionStorageSnapshot.parse)
     }
 
     /// Finds the largest declared icon, in an isolated world so the page can't interfere.
@@ -1155,6 +1167,19 @@ private final class Once<T: Sendable> {
 
     func finish(_ result: Result<T, any Error>) {
         continuation?.resume(with: result)
+        continuation = nil
+    }
+}
+
+/// Hands a page's answer to the one waiting for it once: the answer or the timeout, whichever comes first.
+@MainActor
+private final class PageAnswer {
+    private var continuation: CheckedContinuation<String?, Never>?
+
+    init(_ continuation: CheckedContinuation<String?, Never>) { self.continuation = continuation }
+
+    func give(_ value: String?) {
+        continuation?.resume(returning: value)
         continuation = nil
     }
 }

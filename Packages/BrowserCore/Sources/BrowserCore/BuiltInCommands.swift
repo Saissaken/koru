@@ -40,6 +40,9 @@ extension CommandID {
     public static let tabsArchive: CommandID = "tabs.archive"
     public static let tabsRestoreArchived: CommandID = "tabs.restoreArchived"
     public static let settingsArchiveAfter: CommandID = "settings.archiveAfter"
+    // Sleep on demand
+    public static let tabsSleep: CommandID = "tabs.sleep"
+    public static let tabsSleepOthers: CommandID = "tabs.sleepOthers"
     // Tab keys
     public static let tabsRecentNext: CommandID = "tabs.recentNext"
     public static let tabsRecentPrevious: CommandID = "tabs.recentPrevious"
@@ -309,6 +312,16 @@ extension CommandCatalog {
               keywords: ["archive", "restore", "unarchive", "old tabs", "closed"],
               arguments: [.init("id", required: false, summary: "An archived tab's id. Default: show the Archive.")],
               symbol: "archivebox.fill", availableToAgents: false),
+        .init(.tabsSleep, title: "Sleep Tab",
+              summary: "Puts a tab to sleep now to free its memory; it reloads when you open it. The tab on screen first hands over to the one used last. Default: the current tab.",
+              keywords: ["hibernate", "unload", "discard", "free memory", "suspend"],
+              arguments: [.init("id", required: false, summary: "The tab id. Default: the current tab.")],
+              symbol: "moon.zzz", availableToAgents: false),
+        .init(.tabsSleepOthers, title: "Sleep Other Tabs",
+              summary: "Puts every other tab to sleep now. Tabs on screen, playing media, holding text you typed or used by agents stay awake.",
+              keywords: ["hibernate", "unload", "discard", "free memory", "suspend", "all tabs"],
+              arguments: [.init("id", required: false, summary: "The tab to keep awake. Default: the current tab.")],
+              symbol: "moon.zzz.fill", availableToAgents: false),
         .init(.tabsNext, title: "Next Tab", summary: "Switches to the tab below.", symbol: "chevron.down", availableToAgents: false),
         .init(.tabsPrevious, title: "Previous Tab", summary: "Switches to the tab above.", symbol: "chevron.up", availableToAgents: false),
         .init(.tabsCopyLink, title: "Copy Link", summary: "Copies a tab's address: the tab id, or the current tab.", keywords: ["url", "share"],
