@@ -107,3 +107,13 @@ extension BrowserModel {
                                         choices: { choices[$0.id] ?? [] })
     }
 }
+
+extension BrowserModel {
+    static let askCommands = [
+        CommandRunner([.commandBarAsk]) { model, invocation, _ in try await model.ask(invocation.string("text") ?? "") },
+        CommandRunner([.settingsNaturalLanguage]) { model, invocation, _ in
+            model.settings.naturalLanguageCommands = invocation.boolean("enabled") ?? !model.settings.naturalLanguageCommands
+            return CommandResult(model.settings.naturalLanguageCommands ? "⌘T offers to do what a sentence asks." : "Natural-language commands are off.")
+        },
+    ]
+}
