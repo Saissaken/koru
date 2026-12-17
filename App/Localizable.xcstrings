@@ -3864,6 +3864,9 @@
     "Answer Copied" : {
 
     },
+    "Answer Page Dialog" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
     "Answer Permission Request" : {
       "comment" : "A command's name in menus and the command bar."
     },
