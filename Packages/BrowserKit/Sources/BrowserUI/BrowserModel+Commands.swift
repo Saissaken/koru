@@ -198,7 +198,7 @@ extension BrowserModel {
         case .sitesSetProfile, .sitesClearProfile, .sitesList, .sitesSetProfileForApp, .sitesClearProfileForApp:
             return try runSiteRuleCommand(invocation)
         // Settings
-        case .settingsSearchEngine, .settingsHibernation, .settingsConfirmQuit, .settingsSwipeNavigation, .settingsHandoff,
+        case .settingsSearchEngine, .settingsHibernation, .settingsConfirmQuit, .settingsSwipeNavigation, .settingsHandoff, .settingsSidebarPageColor,
              .settingsHTTPSUpgrade, .settingsFingerprintingProtection, .onboardingShow, .featuresList, .featuresToggle, .updatesChannel:
             return try runSettingCommand(invocation)
         case .searchShortcutsAdd, .searchShortcutsRemove, .searchShortcutsList:

@@ -32,6 +32,8 @@ public struct PageState: Equatable, Sendable {
     public var isPlayingSound = false
     /// The tab was muted: whatever it plays, you don't hear it.
     public var isMuted = false
+    /// The page's `theme-color`, if it names one.
+    public var themeColor: PageColor?
 }
 
 /// Owns one WKWebView: one tab. Knows nothing about tabs or windows.
@@ -697,7 +699,14 @@ public final class PageController: NSObject {
             webView.observe(\.canGoBack) { _, _ in MainActor.assumeIsolated(refresh) },
             webView.observe(\.canGoForward) { _, _ in MainActor.assumeIsolated(refresh) },
             webView.observe(\.hasOnlySecureContent) { _, _ in MainActor.assumeIsolated(refresh) },
+            webView.observe(\.themeColor) { _, _ in MainActor.assumeIsolated(refresh) },
         ]
+    }
+
+    /// An AppKit color as sRGB components; nil for patterns and other colors without them.
+    static func pageColor(_ color: NSColor) -> PageColor? {
+        guard let rgb = color.usingColorSpace(.sRGB) else { return nil }
+        return PageColor(red: rgb.redComponent, green: rgb.greenComponent, blue: rgb.blueComponent, alpha: rgb.alphaComponent)
     }
 
     private func refreshState() {
@@ -719,7 +728,8 @@ public final class PageController: NSObject {
             certificateBypassed: certificateBypassed,
             failure: failure?.kind.identifier,
             isPlayingSound: playingSound,
-            isMuted: muted
+            isMuted: muted,
+            themeColor: webView.themeColor.flatMap(Self.pageColor)
         )
         guard next != state else { return }
         state = next

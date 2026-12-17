@@ -241,6 +241,14 @@ private struct SettingsPaneView: View {
             } footer: {
                 Footer("Show or hide it any time with ⌘S.")
             }
+            Section {
+                Toggle("Sidebar in the page's color", isOn: Binding(
+                    get: { model.settings.sidebarUsesPageColor },
+                    set: { model.perform(CommandInvocation(.settingsSidebarPageColor, ["enabled": .boolean($0)])) }
+                ))
+            } footer: {
+                Footer("The sidebar takes the color the page in front asks for, when it names one. Otherwise, and in private windows, it shows the profile's color.")
+            }
         case .shortcuts:
             ShortcutsSettings(model: model)
         case .profiles:

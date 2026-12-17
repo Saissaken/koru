@@ -21,7 +21,7 @@ struct SidebarView: View {
     var body: some View {
         if model.settings.sidebarShowsIcons {
             IconSidebar(model: model, topRowHeight: chrome.topRowHeight)
-                .background { SidebarTint(color: model.isPrivate ? .indigo : model.activeProfile.color?.color, isPrivate: model.isPrivate) }
+                .background { SidebarTint(tint: model.sidebarColor, isPrivate: model.isPrivate) }
         } else {
             fullSidebar
         }
@@ -56,7 +56,7 @@ struct SidebarView: View {
             )
         }
         // Private browsing tints the sidebar, so it's clear at a glance; otherwise the profile's color does.
-        .background { SidebarTint(color: model.isPrivate ? .indigo : model.activeProfile.color?.color, isPrivate: model.isPrivate) }
+        .background { SidebarTint(tint: model.sidebarColor, isPrivate: model.isPrivate) }
         .motion(Motion.standard, value: model.whatsNew)
         .motion(Motion.standard, value: model.updateReady)
         .motion(Motion.standard, value: model.importOffer)
@@ -444,17 +444,25 @@ struct NewTabRow: View {
 /// The wash of color behind the sidebar's glass: the profile's color, or indigo while private.
 /// Light enough that text keeps its contrast; a little stronger in dark mode, where color reads weaker.
 private struct SidebarTint: View {
-    let color: Color?
+    let tint: BrowserModel.SidebarColor
     let isPrivate: Bool
     @Environment(\.colorScheme) private var colorScheme
+
+    private var color: Color? { tint.color }
+
+    private var opacity: Double {
+        if isPrivate { return 0.1 }
+        if tint.isPageColor { return colorScheme == .dark ? 0.4 : 0.32 }
+        return colorScheme == .dark ? 0.16 : 0.12
+    }
 
     var body: some View {
         // Always there, clear without a color, so switching profiles fades from one color to the next.
         Rectangle()
-            .fill((color ?? .clear).opacity(isPrivate ? 0.1 : (colorScheme == .dark ? 0.16 : 0.12)))
+            .fill((color ?? .clear).opacity(opacity))
             .ignoresSafeArea()
             .allowsHitTesting(false)
             .accessibilityHidden(true)
-            .motion(Motion.standard, value: color)
+            .motion(Motion.standard, value: tint)
     }
 }

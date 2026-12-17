@@ -26,6 +26,9 @@ extension BrowserModel {
         case .settingsHandoff:
             settings.handsOffPages = invocation.boolean("enabled") ?? !settings.handsOffPages
             return CommandResult(settings.handsOffPages ? "The current tab shows up on your iPhone and iPad." : "Handoff is off.")
+        case .settingsSidebarPageColor:
+            settings.sidebarUsesPageColor = invocation.boolean("enabled") ?? !settings.sidebarUsesPageColor
+            return CommandResult(settings.sidebarUsesPageColor ? "The sidebar takes the color of the page in front." : "The sidebar shows the profile's color.")
         case .settingsHTTPSUpgrade:
             settings.upgradesToHTTPS = invocation.boolean("enabled") ?? !settings.upgradesToHTTPS
             return CommandResult(settings.upgradesToHTTPS ? "http:// addresses try HTTPS first." : "http:// addresses load as they are.")
