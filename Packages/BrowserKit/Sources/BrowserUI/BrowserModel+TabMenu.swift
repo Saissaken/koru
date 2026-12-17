@@ -79,21 +79,20 @@ extension BrowserModel {
     func closeTabs(_ ids: [Tab.ID]) -> CommandResult {
         let session = session
         let selected = tabs.selectedID
-        var closed: [Tab.ID] = []
+        var closed: [ClosedTab] = []
         for id in ids {
             // A card about this tab has nothing left to show: stop its work too.
             if let card = featureCard, card.tabID == id { card.onClose?() }
             // A pinned tab stays, back on its page.
             if session.leavePinned(id) { continue }
-            if session.close(id) { closed.append(id) }
+            if let tab = session.closeRemembering(id) { closed.append(tab) }
         }
         if !closed.isEmpty, let undoManager {
             undoManager.registerUndo(withTarget: session) { target in
                 MainActor.assumeIsolated {
-                    // Last closed first, so each tab finds the one that was above it.
-                    for id in closed.reversed() { target.reopenClosedTab(id) }
+                    // Every tab comes back, even past the 25 that ⇧⌘T keeps.
+                    target.restoreClosed(closed)
                     if let selected { target.tabs.select(selected) }
-                    target.scheduleSave()
                 }
             }
             undoManager.setActionName(String(localized: "Close Tabs"))

@@ -9,3 +9,5 @@
 - Drag pinned tabs to reorder them; drag one below the line, or use Unpin Tab (`tabs.unpin`),
   and it's an everyday tab again, first in the list.
 - Pinned tabs are one flat list: pinning a tab takes it out of its folder.
+- Clean Up, at the end of the line, closes every tab below it in one step (`tabs.cleanUp`, also
+  in ⌘T). Pinned tabs, favorites and the tabs agents work in stay; ⌘Z brings the rest back.

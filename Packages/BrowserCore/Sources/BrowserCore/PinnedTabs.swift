@@ -16,6 +16,12 @@ extension TabList {
     /// The pinned tabs, in the sidebar's order.
     public var pinnedTabs: [Tab] { tabs.filter(\.isPinned) }
 
+    /// What Clean Up (`tabs.cleanUp`) closes: every tab of `listed` below the line, folders' tabs
+    /// too, except `kept` ones (tabs an agent is working in).
+    public static func cleanUpIDs(in listed: [Tab], keeping kept: Set<Tab.ID> = []) -> [Tab.ID] {
+        listed.filter { !$0.isPinned && !kept.contains($0.id) }.map(\.id)
+    }
+
     /// Pins a tab on the page it shows now, as the pinned tabs' last, or at `position` among them.
     /// Pinning a pinned tab moves it and keeps its page. It leaves its folder: the pinned tabs are
     /// one flat list. False when there's no such tab or it has no page yet.

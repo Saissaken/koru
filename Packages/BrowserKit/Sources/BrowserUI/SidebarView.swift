@@ -110,7 +110,8 @@ struct SidebarView: View {
                     }
                     .transition(.row)
             }
-            PinLine(isTargeted: pinDrop.isTargeted, isEmpty: pinned.isEmpty)
+            PinLine(isTargeted: pinDrop.isTargeted, isEmpty: pinned.isEmpty,
+                    cleanUp: hasEveryday ? { withAnimation(Motion.resolved(Motion.standard)) { run(.tabsCleanUp) } } : nil)
         }
         .background {
             if pinDrop.isTargeted && !pinned.isEmpty {

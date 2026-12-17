@@ -11,8 +11,9 @@ extension BrowserModel {
     /// The rows below the line, top to bottom: folders grouped, collapsed folders' tabs left out.
     var unpinnedSidebarTabIDs: [Tab.ID] { tabs.sidebarLayout(for: unpinnedTabs).tabs.map(\.id) }
 
-    /// `tabs.pin` and `tabs.unpin`.
+    /// `tabs.pin`, `tabs.unpin` and `tabs.cleanUp`.
     func runPinCommand(_ invocation: CommandInvocation) throws -> CommandResult {
+        if invocation.id == .tabsCleanUp { return try cleanUp() }
         let id = try invocation.string("id").map(tabID) ?? requireSelected()
         switch invocation.id {
         case .tabsPin:
@@ -26,5 +27,13 @@ extension BrowserModel {
             break
         }
         return CommandResult()
+    }
+
+    /// Clean Up, like Arc's: closes every tab below the line as one step, so ⌘Z brings them all back.
+    /// Pinned tabs, favorites' tabs and the tabs agents work in stay.
+    private func cleanUp() throws -> CommandResult {
+        let closing = TabList.cleanUpIDs(in: listedTabs, keeping: agent.tabs.union(agent.sharedTabs).union(agent.focusedTabs))
+        guard !closing.isEmpty else { throw CommandError.unavailable("There are no tabs to clean up.") }
+        return closeTabs(closing)
     }
 }

@@ -121,6 +121,15 @@ import Testing
         #expect(library.opening(library.favorites[0].id, in: list) == .open(URL(string: "https://a.example/")!))
     }
 
+    @Test func cleanUpClosesEveryTabBelowTheLineButKeptOnes() {
+        var (list, tabs) = list()
+        list.pin(tabs[0].id)
+        list.update(tabs[2].id) { $0.folder = "Work" }
+        #expect(TabList.cleanUpIDs(in: list.tabs) == [tabs[1].id, tabs[2].id, tabs[3].id])
+        #expect(TabList.cleanUpIDs(in: list.tabs, keeping: [tabs[3].id]) == [tabs[1].id, tabs[2].id])
+        #expect(TabList.cleanUpIDs(in: list.pinnedTabs).isEmpty)
+    }
+
     @Test func aPinStaysAcrossASave() throws {
         var (list, tabs) = list()
         list.pin(tabs[1].id)

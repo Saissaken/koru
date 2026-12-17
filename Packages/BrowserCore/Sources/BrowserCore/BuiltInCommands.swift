@@ -22,6 +22,7 @@ extension CommandID {
     public static let tabsRename: CommandID = "tabs.rename"
     public static let tabsPin: CommandID = "tabs.pin"
     public static let tabsUnpin: CommandID = "tabs.unpin"
+    public static let tabsCleanUp: CommandID = "tabs.cleanUp"
     // Containers
     public static let tabsOpenInContainer: CommandID = "tabs.openInContainer"
     public static let containersList: CommandID = "containers.list"
@@ -366,6 +367,10 @@ extension CommandCatalog {
               keywords: ["unpin", "pinned", "remove pin"],
               arguments: [.init("id", required: false, summary: "The tab id. Default: the current tab.")],
               symbol: "pin.slash", availableToAgents: false),
+        .init(.tabsCleanUp, title: "Clean Up Tabs",
+              summary: "Closes every tab below the line, keeping pinned tabs, favorites and the tabs agents work in. ⌘Z brings them back.",
+              keywords: ["clear", "close all", "close unpinned", "tidy", "declutter", "arc"],
+              symbol: "sparkles", availableToAgents: false, isDestructive: true),
         // Containers
         .init(.tabsOpenInContainer, title: "Open in New Container",
               summary: "Opens a page in a tab with sign-ins of its own, apart from the rest of the profile, so a second account of the same site fits beside the first. Default: the current page in a new container.",
