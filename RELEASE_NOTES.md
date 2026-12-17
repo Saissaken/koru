@@ -7,6 +7,13 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 199
+_2026-12-17_
+
+- Fixed: Agents can no longer reach your tabs, downloads or watched pages through the AI, download and watch commands.
+- Fixed: ⌘T finds a site even when "www." appears inside its address, like mail.www.example.com.
+- New: Links from other apps can open in the profile you pick for each app, like Slack in Work (⌘T "Always Open Links from App in Profile" or Settings › Profiles).
+
 ## 197
 _2026-12-17_
 
