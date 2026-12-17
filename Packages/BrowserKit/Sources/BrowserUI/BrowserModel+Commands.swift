@@ -95,6 +95,11 @@ extension BrowserModel {
             }
         case .tabsOpen:
             try openText(invocation.string("text") ?? "", inNewTab: invocation.boolean("newTab") ?? false)
+        case .tabsPasteAndGo:
+            guard let text = PasteAndGo.text(from: NSPasteboard.general.string(forType: .string)) else {
+                throw CommandError.unavailable(String(localized: "The clipboard has no address or text to open."))
+            }
+            try openText(text, inNewTab: true)
         case .tabsList:
             return try .json(tabInfos(of: session))
         case .tabsSelect, .tabsCloseSelected, .tabsMoveSelected:

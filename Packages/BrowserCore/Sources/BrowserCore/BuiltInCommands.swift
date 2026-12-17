@@ -8,6 +8,7 @@ extension CommandID {
     public static let tabsSelect: CommandID = "tabs.select"
     public static let tabsClose: CommandID = "tabs.close"
     public static let tabsReopen: CommandID = "tabs.reopen"
+    public static let tabsPasteAndGo: CommandID = "tabs.pasteAndGo"
     public static let tabsRecentlyClosed: CommandID = "tabs.recentlyClosed"
     public static let tabsNext: CommandID = "tabs.next"
     public static let tabsPrevious: CommandID = "tabs.previous"
@@ -285,6 +286,8 @@ extension CommandCatalog {
         // Tabs
         .init(.tabsNew, title: "New Tab", summary: "Opens a new tab with an address or a search. Without text, opens the command bar.",
               keywords: ["open", "add"], arguments: [.init("text", required: false, summary: "An address or words to search for.")], symbol: "plus"),
+        .init(.tabsPasteAndGo, title: "Paste and Go", summary: "Opens the address on the clipboard in a new tab, or searches its text.",
+              keywords: ["clipboard", "paste", "open", "url"], symbol: "doc.on.clipboard", availableToAgents: false),
         .init(.tabsOpen, title: "Open", summary: "Opens an address or a search in the current tab, or in a new one.",
               keywords: ["go", "navigate", "url"],
               arguments: [.init("text", summary: "An address or words to search for."),
