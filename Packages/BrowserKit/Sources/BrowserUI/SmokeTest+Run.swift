@@ -11,6 +11,7 @@ extension SmokeTest {
         "trackingPrevention": { try await checkTrackingPrevention(model: $0) },
         "fingerprinting": { try await checkFingerprinting(model: $0) },
         "agentDialogs": { try await checkAgentDialogs(model: $0) },
+        "backgroundDialogs": { try await checkBackgroundDialogs(model: $0) },
         "fullScreenInPage": { try await checkFullScreenInPage(model: $0) },
     ]
 
@@ -35,6 +36,7 @@ extension SmokeTest {
                 try await checkReleaseNotesLook(model: model)
                 try await checkPageTools(model: model)
                 try await checkAgentDialogs(model: model)
+                try await checkBackgroundDialogs(model: model)
                 try await checkFindAndPDF(model: model)
                 try await checkPrivate(model: model)
                 try await checkHTTPSUpgrade(model: model)

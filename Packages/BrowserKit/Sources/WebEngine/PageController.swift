@@ -34,6 +34,9 @@ public struct PageState: Equatable, Sendable {
     public var isMuted = false
     /// The page's `theme-color`, if it names one.
     public var themeColor: PageColor?
+    /// The page opened an `alert()`, `confirm()` or `prompt()` while its tab was off screen. It
+    /// waits, with a dot on the tab, until you go back to the tab.
+    public var hasWaitingDialog = false
 }
 
 /// Owns one WKWebView: one tab. Knows nothing about tabs or windows.
@@ -121,6 +124,8 @@ public final class PageController: NSObject {
     /// PageController+Dialogs.swift.
     public internal(set) var agentDialog: AgentDialog?
     var agentDialogAnswer: CheckedContinuation<AgentDialogAnswer, Never>?
+    /// Dialogs of a page off screen, waiting until it's shown. Each learns whether it may show.
+    var waitingDialogs: [CheckedContinuation<Bool, Never>] = []
     var agentDialogNumber = 0
     /// Agents' scripts running now, by key. A dialog stops them: the page can't answer until it's gone.
     var stopAgentScripts: [UUID: @MainActor (any Error) -> Void] = [:]
@@ -696,7 +701,8 @@ public final class PageController: NSObject {
             failure: failure?.kind.identifier,
             isPlayingSound: playingSound,
             isMuted: muted,
-            themeColor: webView.themeColor.flatMap { PageColor($0) }
+            themeColor: webView.themeColor.flatMap { PageColor($0) },
+            hasWaitingDialog: !waitingDialogs.isEmpty
         )
         guard next != state else { return }
         state = next

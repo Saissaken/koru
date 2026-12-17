@@ -31,6 +31,7 @@ struct FavoritesGrid: View {
                         isCurrent: model.isShowing(favorite),
                         isOpen: tab != nil,
                         isLoading: tab.flatMap { model.state(of: $0.id) }?.isLoading == true,
+                        hasWaitingDialog: tab.flatMap { model.state(of: $0.id) }?.hasWaitingDialog == true,
                         open: { run(.favoritesOpen, favorite) },
                         remove: { run(.favoritesRemove, favorite) }
                     )
@@ -103,6 +104,7 @@ private struct FavoriteTile: View {
     /// Its tab is open (awake or asleep): a dot under the icon, like an app running in the Dock.
     let isOpen: Bool
     let isLoading: Bool
+    let hasWaitingDialog: Bool
     let open: () -> Void
     let remove: () -> Void
     @State private var hovering = false
@@ -166,6 +168,7 @@ private struct FavoriteTile: View {
     }
 
     private var accessibilityState: String {
+        if hasWaitingDialog { return String(localized: "Has a message") }
         if isLoading { return String(localized: "Loading") }
         return isOpen ? String(localized: "Open") : ""
     }
