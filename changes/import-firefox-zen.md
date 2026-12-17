@@ -1,1 +1,1 @@
-New: Import from Firefox and Zen: profiles, history, bookmarks and sign-ins (⌘T "Import from Firefox").
+- New: Import from Firefox and Zen: each profile with its history, bookmarks and sign-ins.

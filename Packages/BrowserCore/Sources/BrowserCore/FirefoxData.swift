@@ -109,8 +109,8 @@ public enum FirefoxData {
 
     /// A row of `moz_cookies`. `expiry` is in seconds in older profiles and milliseconds in newer
     /// ones; `sameSite` is Firefox's number: 0 none, 1 lax, 2 strict. No expiry: a session cookie.
-    public static func cookie(host: String, name: String, value: String, path: String, expiry: Int64,
-                              isSecure: Bool, isHTTPOnly: Bool, sameSite: Int) -> ImportedCookie {
+    public static func cookie(host: String, name: String, value: String, path: String = "/", expiry: Int64 = 0,
+                              isSecure: Bool = false, isHTTPOnly: Bool = false, sameSite: Int = 0) -> ImportedCookie {
         let same: ImportedCookie.SameSite? = switch sameSite {
         case 0: ImportedCookie.SameSite.none
         case 1: .lax
