@@ -10,17 +10,20 @@ struct AddressPill: View {
 
     var body: some View {
         let url = model.tabs.selected?.url
+        // Developer mode: a page served from this Mac shows its whole address, port and all.
+        let developer = model.isDeveloperPage(model.tabs.selectedID)
         HStack(spacing: 0) {
             if url != nil {
                 SiteSecurityButton(model: model).padding(.leading, 4)
             }
             Button { model.perform(CommandInvocation(.tabsEditAddress)) } label: {
                 HStack(spacing: 6) {
-                    Text(display(url) ?? String(localized: "Search or enter address"))
+                    Text((developer ? url.map(DeveloperMode.address) : display(url)) ?? String(localized: "Search or enter address"))
                         .foregroundStyle(url == nil ? .secondary : .primary)
                         .lineLimit(1)
-                        // From the start: the end of a host is the part a site can't choose.
-                        .truncationMode(.head)
+                        // From the start: the end of a host is the part a site can't choose. A local
+                        // page keeps its host and port, the point of showing it whole.
+                        .truncationMode(developer ? .tail : .head)
                     Spacer(minLength: 0)
                     ForEach(Array(model.selectedPageBadges.enumerated()), id: \.offset) { _, badge in
                         BadgeLabel(badge: badge)
@@ -33,6 +36,9 @@ struct AddressPill: View {
             }
             .buttonStyle(.plain)
             .help(url?.absoluteString ?? "")
+            if developer {
+                DeveloperModeBar(model: model).padding(.trailing, 6)
+            }
             let popUps = model.blockedPopUps
             if !popUps.isEmpty {
                 BlockedPopUpButton(model: model, popUps: popUps)

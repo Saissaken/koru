@@ -63,6 +63,7 @@ extension CommandID {
     public static let devEmptyCaches: CommandID = "dev.emptyCaches"
     public static let devDisableCaches: CommandID = "dev.disableCaches"
     public static let devResponsive: CommandID = "dev.responsive"
+    public static let devMode: CommandID = "dev.mode"
     public static let pageNetwork: CommandID = "page.network"
     // Back and forward history
     public static let pageHistory: CommandID = "page.history"
@@ -470,6 +471,11 @@ extension CommandCatalog {
               keywords: ["cache", "developer", "fresh", "stale", "no cache", "inspector"],
               arguments: [.init("on", .boolean, required: false, summary: "true turns caches off, false back on. Default: the other way.")],
               symbol: "arrow.triangle.2.circlepath", availableToAgents: false),
+        .init(.devMode, title: "Developer Mode for Localhost",
+              summary: "Turns developer mode on or off: pages served from this Mac (localhost) show their full address, a colored border, their console errors, device sizes and a QR code for your phone.",
+              keywords: ["developer", "localhost", "dev server", "qr", "phone", "local"],
+              arguments: [.init("on", .boolean, required: false, summary: "true or false; without it, switches.")],
+              symbol: "hammer.circle", availableToAgents: false),
         .init(.devResponsive, title: "Responsive Design Mode",
               summary: "Shows the current page at an iPhone or iPad size, centered; iPhones also get mobile pages. Without arguments, it switches iPhone size on or off.",
               keywords: ["responsive", "mobile", "iphone", "ipad", "device", "viewport", "screen size", "developer"],

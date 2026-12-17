@@ -87,6 +87,9 @@ public final class ProfileSession {
     @ObservationIgnored let console = ConsoleBridge()
     /// Each tab's latest console lines, in memory only.
     @ObservationIgnored private(set) var consoleLogs: [Tab.ID: ConsoleLog] = [:]
+    /// Console errors since each tab's page last started loading, for developer mode's count by
+    /// the address: a reload after a fix starts again at 0. Observed, unlike the log.
+    private(set) var consoleErrorCounts: [Tab.ID: Int] = [:]
     @ObservationIgnored private var historySaveTask: Task<Void, Never>?
     /// Asked when a page opens another (target=_blank, window.open): whether to show the new tab.
     /// The model keeps agents' popups in the background.
@@ -151,6 +154,7 @@ public final class ProfileSession {
         console.onEntry = { [weak self] entry, webView in
             guard let self, let tab = tabID(of: webView) else { return }
             consoleLogs[tab, default: ConsoleLog()].record(entry)
+            if entry.level == .error { consoleErrorCounts[tab, default: 0] += 1 }
         }
         PageController.installAgentTools(in: userContentController)
         semantic.history = { [weak self] in self?.history ?? BrowsingHistory() }
@@ -159,7 +163,10 @@ public final class ProfileSession {
         PageController.installPopUpWatch(in: userContentController)
     }
 
-    func clearConsole(_ id: Tab.ID) { consoleLogs[id] = nil }
+    func clearConsole(_ id: Tab.ID) {
+        consoleLogs[id] = nil
+        consoleErrorCounts[id] = nil
+    }
 
     // MARK: Pages
 
@@ -250,6 +257,8 @@ public final class ProfileSession {
         }
         let previous = pageStates[id]
         if previous != state { pageStates[id] = state }
+        // A load or reload starts the console error count again.
+        if state.isLoading, previous?.isLoading != true, consoleErrorCounts[id] != nil { consoleErrorCounts[id] = nil }
         // A new site opens at the zoom it was left at.
         let site = SitePermissionStore.site(of: state.url)
         if site != SitePermissionStore.site(of: previous?.url) {
@@ -835,7 +844,7 @@ public final class ProfileSession {
             page.webView.removeFromSuperview()
         }
         pageStates[id] = nil
-        consoleLogs[id] = nil
+        clearConsole(id)
         quietRequests.leave(id, to: nil)
         if blockedPopUps.entries.contains(where: { $0.tab == id }) { blockedPopUps.leave(id, to: nil) }
         onPagesChange?()

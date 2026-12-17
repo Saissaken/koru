@@ -240,6 +240,8 @@ extension BrowserModel {
             return await disableCaches(invocation)
         case .devResponsive:
             return try setResponsive(invocation)
+        case .devMode:
+            return setDeveloperMode(invocation)
         case .pageNetwork:
             return try await readNetwork(invocation, in: try invocation.string("id").map(tabID) ?? requireSelected(), of: session)
         case .pageConsole:
