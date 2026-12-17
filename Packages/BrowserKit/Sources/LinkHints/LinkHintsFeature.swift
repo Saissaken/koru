@@ -19,6 +19,8 @@ public final class LinkHintsFeature: BrowserFeature {
     private weak var host: (any FeatureHost)?
     /// The tab the hints show in, so switching tabs takes them away.
     private var hintTab: UUID?
+    /// Counts runs, so a run that ends because a newer one replaced its hints leaves `hintTab` alone.
+    private var runCount = 0
 
     private lazy var engine: String? = Bundle.module.url(forResource: "link-hints", withExtension: "js")
         .flatMap { try? String(contentsOf: $0, encoding: .utf8) }
@@ -41,10 +43,12 @@ public final class LinkHintsFeature: BrowserFeature {
         let newTab = invocation.boolean("newTab") ?? false
         let script = "const api = globalThis.__koruLinkHints; if (!api) return null; return await api.show(\(LinkHints.labelSetsJSON), \(newTab));"
         // No timeout: the hints wait for the person, until a hint, Esc, a click, another tab or another page.
+        runCount += 1
+        let thisRun = runCount
         hintTab = selectedTab
         let raw = await host.runInCurrentPage(script, in: Self.world)
-        hintTab = nil
-        guard let raw else { return CommandResult() }
+        if runCount == thisRun { hintTab = nil }
+        // Nil: the page went away, or it was open before the feature was turned on.
         switch try LinkHints.Answer(raw) {
         case .clicked, .cancelled:
             return CommandResult()

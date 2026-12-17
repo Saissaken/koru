@@ -13,7 +13,12 @@
 
   let session = null;
 
-  const isTyping = (el) => el.matches('input:not([type=button]):not([type=submit]):not([type=checkbox]):not([type=radio]):not([type=reset]), textarea, select, [contenteditable=""], [contenteditable=true]');
+  // Fields you type in get the focus; everything else, image and file inputs too, gets a click.
+  const TEXT_INPUTS = ['text', 'search', 'email', 'url', 'tel', 'password', 'number', ''];
+  const isTyping = (el) => (el.tagName === 'INPUT' && TEXT_INPUTS.includes((el.getAttribute('type') || '').toLowerCase()))
+    || el.matches('textarea, select, [contenteditable=""], [contenteditable=true]');
+  // Only a link swallows what's inside it: a clickable box ([onclick], [tabindex]…) doesn't.
+  const LINK = 'a[href], area[href], [role=link]';
 
   // Visible, in the viewport, enabled and not covered by something else at its center.
   const visibleRect = (el) => {
@@ -24,23 +29,35 @@
       if (rect.bottom <= 0 || rect.right <= 0 || rect.top >= innerHeight || rect.left >= innerWidth) continue;
       const x = Math.min(Math.max(rect.left + 2, 0), innerWidth - 1);
       const y = Math.min(Math.max(rect.top + rect.height / 2, 0), innerHeight - 1);
-      const top = document.elementFromPoint(x, y);
+      const root = el.getRootNode();
+      const top = (root.elementFromPoint ? root : document).elementFromPoint(x, y);
       if (top && (top === el || el.contains(top) || top.contains(el))) return rect;
     }
     return null;
   };
 
+  // The document and every open shadow root in it, so web components' buttons count too.
+  const roots = () => {
+    const all = [document];
+    for (let i = 0; i < all.length; i++) {
+      for (const el of all[i].querySelectorAll('*')) if (el.shadowRoot) all.push(el.shadowRoot);
+    }
+    return all;
+  };
+
   const targets = (max) => {
     const found = [];
     const seen = new Set();
-    for (const el of document.querySelectorAll(CLICKABLE)) {
-      if (found.length >= max) break;
-      // A link inside a link-like box gets one hint: the outermost.
-      if (seen.has(el)) continue;
-      const rect = visibleRect(el);
-      if (!rect) continue;
-      el.querySelectorAll(CLICKABLE).forEach((inner) => seen.add(inner));
-      found.push({ el, rect });
+    for (const root of roots()) {
+      for (const el of root.querySelectorAll(CLICKABLE)) {
+        if (found.length >= max) return found;
+        // Something clickable inside a link gets no hint of its own: the link has one.
+        if (seen.has(el)) continue;
+        const rect = visibleRect(el);
+        if (!rect) continue;
+        if (el.matches(LINK)) el.querySelectorAll(CLICKABLE).forEach((inner) => seen.add(inner));
+        found.push({ el, rect });
+      }
     }
     return found;
   };
@@ -50,14 +67,15 @@
     const { resolve, host } = session;
     session = null;
     host.remove();
-    removeEventListener('keydown', onKey, true);
-    removeEventListener('scroll', cancel, true);
+    removeEventListener('scroll', onScroll, true);
     removeEventListener('mousedown', cancel, true);
     removeEventListener('resize', cancel, true);
     resolve(JSON.stringify(answer));
   };
 
   const cancel = () => finish({ result: 'cancelled' });
+  // Only the page scrolling moves the labels off their targets; a carousel scrolling doesn't.
+  const onScroll = (event) => { if (event.target === document || event.target === document.scrollingElement) cancel(); };
 
   const activate = (el) => {
     const link = el.closest('a[href], area[href]');
@@ -128,11 +146,13 @@
     document.documentElement.append(host);
     session = { resolve, host, hints, typed: '', newTab: !!newTab };
     render();
-    addEventListener('keydown', onKey, true);
-    addEventListener('scroll', cancel, true);
+    addEventListener('scroll', onScroll, true);
     addEventListener('mousedown', cancel, true);
     addEventListener('resize', cancel, true);
   });
 
+  // Listening from the start, not from show(), puts this ahead of the page's own key listeners
+  // that come later, so typing a label doesn't also run the page's shortcuts. Idle until show().
+  addEventListener('keydown', onKey, true);
   globalThis.__koruLinkHints = { show, cancel };
 })();
