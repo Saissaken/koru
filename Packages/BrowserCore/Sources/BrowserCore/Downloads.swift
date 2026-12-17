@@ -23,10 +23,13 @@ public struct Download: Identifiable, Hashable, Codable, Sendable {
     public var finishedAt: Date?
     /// Why it failed, in a few words.
     public var error: String?
+    /// The profile it was downloaded in, so Retry uses the same sign-ins. Nil for downloads from before.
+    public var profileID: UUID?
 
     public init(id: UUID = UUID(), fileName: String, sourceURL: URL? = nil, fileURL: URL? = nil, state: State = .downloading,
-                receivedBytes: Int64 = 0, totalBytes: Int64? = nil, startedAt: Date = Date()) {
+                receivedBytes: Int64 = 0, totalBytes: Int64? = nil, startedAt: Date = Date(), profileID: UUID? = nil) {
         self.id = id
+        self.profileID = profileID
         self.fileName = fileName
         self.sourceURL = sourceURL
         self.fileURL = fileURL
