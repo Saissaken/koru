@@ -33,6 +33,19 @@ import Testing
         #expect(UpdateRollback.stillSkipped(nil, running: "183") == nil)
     }
 
+    @Test func copiesOncePerBuild() {
+        #expect(UpdateRollback.needsCopy(running: "182", kept: kept))
+        #expect(!UpdateRollback.needsCopy(running: "181", kept: kept))
+        #expect(UpdateRollback.needsCopy(running: "181", kept: nil))
+    }
+
+    @Test func readsTheProcessToWaitFor() {
+        #expect(UpdateRollback.replacedProcess(in: ["Koru", "--koru-replaces", "4242"]) == 4242)
+        #expect(UpdateRollback.replacedProcess(in: ["Koru", "--koru-replaces"]) == nil)
+        #expect(UpdateRollback.replacedProcess(in: ["Koru", "--koru-replaces", "0"]) == nil)
+        #expect(UpdateRollback.replacedProcess(in: ["Koru"]) == nil)
+    }
+
     @Test func keptVersionRoundTrips() throws {
         let data = try JSONEncoder().encode(kept)
         let decoded = try JSONDecoder().decode(UpdateRollback.KeptVersion.self, from: data)

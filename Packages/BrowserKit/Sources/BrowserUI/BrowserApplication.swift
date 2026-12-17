@@ -25,6 +25,7 @@ public final class BrowserApplication: NSObject, NSApplicationDelegate {
     }
 
     public static func run(features: [any BrowserFeature] = []) {
+        AppRollback.waitForReplacedProcess()
         let app = NSApplication.shared
         let delegate = BrowserApplication(features: features)
         app.delegate = delegate

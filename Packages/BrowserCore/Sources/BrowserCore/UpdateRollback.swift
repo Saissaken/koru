@@ -45,6 +45,22 @@ public enum UpdateRollback {
         return left
     }
 
+    /// The kept copy is taken once per build: when an update is ready and the copy isn't of the
+    /// build that's running yet.
+    public static func needsCopy(running: String, kept: KeptVersion?) -> Bool {
+        kept?.build != running
+    }
+
+    /// The argument the version put back gets: the process id of the one going away, which it
+    /// waits for before it opens your profiles, so the two never share them.
+    public static let waitArgument = "--koru-replaces"
+
+    /// The process id after `waitArgument`, if there is one.
+    public static func replacedProcess(in arguments: [String]) -> Int32? {
+        guard let index = arguments.firstIndex(of: waitArgument), index + 1 < arguments.count else { return nil }
+        return Int32(arguments[index + 1]).flatMap { $0 > 0 ? $0 : nil }
+    }
+
     /// Compares builds part by part as numbers: `9` is older than `10`, `181` than `181.1`.
     public static func isOlder(_ build: String, than other: String) -> Bool {
         let lhs = parts(build)

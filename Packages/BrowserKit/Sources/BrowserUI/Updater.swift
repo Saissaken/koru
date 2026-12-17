@@ -53,8 +53,11 @@ final class Updater: NSObject, SPUUpdaterDelegate {
         let install = InstallNow(immediateInstallHandler)
         let version = item.displayVersionString
         MainActor.assumeIsolated {
-            AppRollback.keepRunningVersion()
-            onReady(version) { install.run() }
+            // "Restart to Update" shows once the copy to go back to is kept.
+            Task { @MainActor in
+                await AppRollback.keepRunningVersion()
+                onReady(version) { install.run() }
+            }
         }
         return true
     }

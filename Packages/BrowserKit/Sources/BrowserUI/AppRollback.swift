@@ -1,5 +1,6 @@
 import AppKit
 import BrowserCore
+import Darwin
 import Foundation
 
 /// `updates.rollback`: keeps a copy of Koru before each update installs, and puts it back when
@@ -32,58 +33,109 @@ enum AppRollback {
         if UpdateRollback.stillSkipped(left, running: running.build) == nil { defaults.removeObject(forKey: skippedBuildKey) }
     }
 
-    /// Copies the running app before an update replaces it. The description is written last,
-    /// so a copy cut short is never offered.
-    static func keepRunningVersion() {
+    /// The version put back waits here until the one it replaces has quit, so they never share
+    /// your profiles. Gives up after 10 seconds.
+    static func waitForReplacedProcess() {
+        guard let pid = UpdateRollback.replacedProcess(in: ProcessInfo.processInfo.arguments) else { return }
+        let deadline = Date.now.addingTimeInterval(10)
+        while kill(pid, 0) == 0, Date.now < deadline { usleep(50_000) }
+    }
+
+    /// Copies the running app before an update replaces it, once per build. The copy is made
+    /// beside the kept one and swapped in when complete, so a copy cut short never replaces it.
+    static func keepRunningVersion() async {
+        guard UpdateRollback.needsCopy(running: running.build, kept: kept) else { return }
         let source = Bundle.main.bundleURL
         let folder = folder
         let infoFile = infoFile
         let kept = UpdateRollback.KeptVersion(build: running.build, version: running.version, keptAt: .now)
-        Task.detached(priority: .utility) {
+        await Task.detached(priority: .utility) {
             let files = FileManager.default
-            let copy = folder.appendingPathComponent(source.lastPathComponent)
+            let fresh = folder.deletingLastPathComponent().appendingPathComponent(".\(folder.lastPathComponent).new", isDirectory: true)
             do {
+                try? files.removeItem(at: fresh)
+                try files.createDirectory(at: fresh, withIntermediateDirectories: true)
+                try files.copyItem(at: source, to: fresh.appendingPathComponent(source.lastPathComponent))
                 try? files.removeItem(at: infoFile)
                 try? files.removeItem(at: folder)
-                try files.createDirectory(at: folder, withIntermediateDirectories: true)
-                try files.copyItem(at: source, to: copy)
+                try files.moveItem(at: fresh, to: folder)
                 try JSONEncoder().encode(kept).write(to: infoFile, options: .atomic)
             } catch {
-                try? files.removeItem(at: folder)
+                try? files.removeItem(at: fresh)
             }
-        }
+        }.value
     }
 
-    /// Puts the kept copy where Koru is, then opens it. macOS asks once for the folder, since
-    /// Koru can't change its own folder otherwise.
+    /// Puts the kept copy where Koru is, then opens it and quits this one. macOS asks once for
+    /// the folder, since Koru can't change it otherwise.
     static func goBack(model: BrowserModel, window: NSWindow?) async throws -> CommandResult {
-        guard let target = UpdateRollback.target(running: running.build, kept: kept) else {
-            throw CommandError.unavailable(String(localized: "No earlier version is kept on this Mac. Koru keeps one from the next update on."))
+        let none = String(localized: "No earlier version is kept on this Mac. Koru keeps one from the next update on.")
+        guard let target = UpdateRollback.target(running: running.build, kept: kept) else { throw CommandError.unavailable(none) }
+        // Sparkle would install it over the version put back as this one quits.
+        guard model.restartToUpdate == nil else {
+            throw CommandError.unavailable(String(localized: "A newer update is ready. Restart to Update first; if it goes wrong too, go back from there."))
         }
         let app = Bundle.main.bundleURL.resolvingSymlinksInPath()
         let copy = folder.appendingPathComponent(app.lastPathComponent)
-        guard FileManager.default.fileExists(atPath: copy.path) else {
-            throw CommandError.unavailable(String(localized: "No earlier version is kept on this Mac. Koru keeps one from the next update on."))
-        }
-        guard let granted = await askForFolder(app.deletingLastPathComponent(), version: target.version, window: window) else {
+        guard FileManager.default.fileExists(atPath: copy.path) else { throw CommandError.unavailable(none) }
+        let parent = app.deletingLastPathComponent()
+        guard let granted = await askForFolder(parent, version: target.version, window: window) else {
             return CommandResult(String(localized: "Koru stayed on this version."))
         }
         defer { granted.stopAccessingSecurityScopedResource() }
-        let staged = app.deletingLastPathComponent().appendingPathComponent(".\(app.lastPathComponent).previous")
+        let left = parent.appendingPathComponent(".\(app.lastPathComponent).left")
         do {
-            try? FileManager.default.removeItem(at: staged)
-            try FileManager.default.copyItem(at: copy, to: staged)
-            _ = try FileManager.default.replaceItemAt(app, withItemAt: staged)
+            try swap(app, with: copy, keeping: left)
         } catch {
-            try? FileManager.default.removeItem(at: staged)
             throw CommandError.unavailable(String(localized: "Koru couldn't go back: \(error.localizedDescription)"))
         }
+        model.saveNow()
+        do {
+            try await open(app)
+        } catch {
+            // The version put back won't open: put this one back and stay.
+            try? FileManager.default.removeItem(at: app)
+            try? FileManager.default.moveItem(at: left, to: app)
+            throw CommandError.unavailable(String(localized: "Koru couldn't open the earlier version, so it stayed on this one: \(error.localizedDescription)"))
+        }
         UserDefaults.standard.set(running.build, forKey: skippedBuildKey)
+        try? FileManager.default.removeItem(at: left)
         try? FileManager.default.removeItem(at: infoFile)
         try? FileManager.default.removeItem(at: folder)
-        model.saveNow()
-        relaunch(app)
-        return CommandResult(String(localized: "Going back to Koru \(target.version)…"))
+        // Quits without the quit dialog or anything else that would save over the version now
+        // starting; it waits for this process to end before it opens your profiles.
+        exit(0)
+    }
+
+    /// Moves the running app aside to `left` and puts a copy of the kept one in its place.
+    private static func swap(_ app: URL, with copy: URL, keeping left: URL) throws {
+        let files = FileManager.default
+        let staged = app.deletingLastPathComponent().appendingPathComponent(".\(app.lastPathComponent).previous")
+        try? files.removeItem(at: staged)
+        try? files.removeItem(at: left)
+        try files.copyItem(at: copy, to: staged)
+        // The copy was made by Koru; it's the same signed app, so it opens without the warning
+        // for downloaded apps.
+        var values = URLResourceValues()
+        values.quarantineProperties = nil
+        var stagedURL = staged
+        try? stagedURL.setResourceValues(values)
+        do {
+            try files.moveItem(at: app, to: left)
+            try files.moveItem(at: staged, to: app)
+        } catch {
+            if !files.fileExists(atPath: app.path) { try? files.moveItem(at: left, to: app) }
+            try? files.removeItem(at: staged)
+            throw error
+        }
+    }
+
+    /// Opens the version now in place as a new process, told to wait for this one.
+    private static func open(_ app: URL) async throws {
+        let configuration = NSWorkspace.OpenConfiguration()
+        configuration.createsNewApplicationInstance = true
+        configuration.arguments = [UpdateRollback.waitArgument, String(ProcessInfo.processInfo.processIdentifier)]
+        _ = try await NSWorkspace.shared.openApplication(at: app, configuration: configuration)
     }
 
     /// The folder Koru is in, chosen in an open panel: the only way a sandboxed app may write there.
@@ -100,14 +152,5 @@ enum AppRollback {
               chosen.resolvingSymlinksInPath().path == folder.resolvingSymlinksInPath().path else { return nil }
         _ = chosen.startAccessingSecurityScopedResource()
         return chosen
-    }
-
-    /// Opens the app that's now in place, then quits this one.
-    private static func relaunch(_ app: URL) {
-        let configuration = NSWorkspace.OpenConfiguration()
-        configuration.createsNewApplicationInstance = true
-        NSWorkspace.shared.openApplication(at: app, configuration: configuration) { _, _ in
-            Task { @MainActor in NSApp.terminate(nil) }
-        }
     }
 }
