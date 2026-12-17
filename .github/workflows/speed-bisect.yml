@@ -15,7 +15,7 @@ on:
   workflow_dispatch:
     inputs:
       variants:
-        description: 'Variants, comma-separated: none, all, koru, or a feature id (empty: the usual set)'
+        description: 'Variants, comma-separated: none, all, koru, koru-signals, or a feature id (empty: the usual set)'
         default: ''
 
 concurrency:
@@ -37,7 +37,12 @@ jobs:
       - id: pick
         env:
           CHOSEN: ${{ inputs.variants }}
+          PR_BODY: ${{ github.event.pull_request.body }}
         run: |
+          # On a pull request, a line "Speed variants: koru-signals, koru-agent" in its description picks them.
+          if [ -z "$CHOSEN" ]; then
+            CHOSEN=$(printf '%s\n' "$PR_BODY" | sed -n 's/^Speed variants: *\([a-z, -]*\).*$/\1/p' | head -1)
+          fi
           # "none": every script on, as people get Koru. "all": every script off: what WebKit
           # alone does in this app. The rest: one feature (or Koru's own scripts) off.
           DEFAULT="none,all,koru,adblock,cookie-banners,webrtc-protection,hide-elements,dark-pages"

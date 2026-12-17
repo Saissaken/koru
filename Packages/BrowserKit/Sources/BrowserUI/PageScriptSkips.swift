@@ -4,8 +4,9 @@ import Foundation
 /// page benchmark (Speedometer) can measure what each one costs. `scripts/browser-bench/bench.py`
 /// passes it; `.github/workflows/speed-bisect.yml` runs one variant per job (docs/PERFORMANCE.md).
 ///
-/// Names: a feature's id (its scripts, handlers and rule lists), `koru` (Koru's own page scripts:
-/// console, notifications, agents' frames, page signals, pop-up watch) and `all`. Nobody sets this in normal use: it's the same as turning features off.
+/// Names: a feature's id (its scripts, handlers and rule lists), `koru` (all of Koru's own page
+/// scripts) or one of them (`koru-console`, `koru-notifications`, `koru-agent`, `koru-signals`,
+/// `koru-popups`), and `all`. Nobody sets this in normal use: it's the same as turning features off.
 enum PageScriptSkips {
     static let argument = "SkipPageScripts"
 
@@ -18,5 +19,10 @@ enum PageScriptSkips {
 
     static func skips(_ name: String, in skipped: Set<String> = current) -> Bool {
         skipped.contains("all") || skipped.contains(name)
+    }
+
+    /// One of Koru's own page scripts, by its short name (`console`, `signals`…).
+    static func skipsOwn(_ name: String, in skipped: Set<String> = current) -> Bool {
+        skips("koru", in: skipped) || skipped.contains("koru-" + name)
     }
 }
