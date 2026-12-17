@@ -19,9 +19,9 @@ extension BrowserModel {
     }
 
     func runPageWatch(_ invocation: CommandInvocation, from source: CommandSource) async throws -> CommandResult {
-        // Agents see, check and remove only the watches of their own profile.
-        let agentProfile = source.isAgent ? profiles.agentWorkspaceID : nil
-        let mine = { (watch: PageWatch) in agentProfile.map { watch.profileID == $0 } ?? true }
+        // Agents see, check and remove only the watches agents added, never the user's.
+        let isAgent = source.isAgent
+        let mine = { (watch: PageWatch) in !isAgent || watch.addedByAgent == true }
         switch invocation.id {
         case .watchAdd:
             return try await addWatch(invocation, from: source)
@@ -36,7 +36,7 @@ extension BrowserModel {
             return CommandResult(String(localized: "Stopped watching \(removed.url.absoluteString)."))
         case .watchCheck:
             guard pageWatcher.list.active.contains(where: mine) else { throw CommandError.unavailable("No page is being watched.") }
-            let results = await pageWatcher.checkDue(everything: true, in: agentProfile)
+            let results = await pageWatcher.checkDue(everything: true, where: mine)
             if !source.isAgent { showToast(String(localized: "Checked Watched Pages"), symbol: "bell.badge") }
             return try .json(results)
         default:
@@ -71,7 +71,8 @@ extension BrowserModel {
             if let page = workspace.awakePage(current.id) { baseline = PageWatchText.normalized(await page.visibleText(limit: 100_000)) }
         }
         let watch = PageWatch(url: url, title: title, profileID: profileID, condition: invocation.string("condition"),
-                              everyMinutes: invocation.integer("everyMinutes") ?? PageWatch.defaultMinutes, baseline: baseline)
+                              everyMinutes: invocation.integer("everyMinutes") ?? PageWatch.defaultMinutes, baseline: baseline,
+                              addedByAgent: source.isAgent)
         guard pageWatcher.add(watch) else {
             throw CommandError.unavailable("Koru watches at most \(PageWatchList.maxWatches) pages. Stop watching one first.")
         }

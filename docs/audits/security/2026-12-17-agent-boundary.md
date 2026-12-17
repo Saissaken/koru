@@ -8,7 +8,7 @@ command agents may run, read against its handler.
 |---|---|---|
 | AGT-9 (High) | `ai.summarize`, `ai.translate` and `ai.ask` took any tab id and never checked it was the agent's. Ids leak through `tabs.recentlyClosed` plus `tabs.reopen` (same id) or a tab the user shared and then unshared, so an agent could read any signed-in tab. | `pageContent` refuses agents a tab they may not use. |
 | AGT-10 (Medium) | `tabs.openInContainer` ran as the user: a tab in the user's profile with a container's sign-ins, `file:` and `data:` addresses, and the user's current address when no text was given. | User-only. |
-| AGT-11 (Medium) | `watch.list`, `watch.check` and `watch.remove` covered every profile; `watch.check` loaded each watched page with its profile's sign-ins and returned what changed. | Agents see, check and remove only their own profile's watches. |
+| AGT-11 (Medium) | `watch.list`, `watch.check` and `watch.remove` covered every profile; `watch.check` loaded each watched page with its profile's sign-ins and returned what changed. | Agents see, check and remove only the watches agents added (`PageWatch.addedByAgent`). |
 | AGT-12 (Medium) | `downloads.list`, `cancel`, `resume` and `clear` covered every download, private-window ones included (addresses and paths). | Agents list, cancel and resume only the downloads they started; `downloads.clear` is user-only. |
 | AGT-13 (Low) | `profiles.move` reordered the user's profiles. | User-only. |
 
