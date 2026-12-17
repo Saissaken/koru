@@ -66,7 +66,7 @@ extension BrowserModel {
         case .arc: CommandInvocation(.importArc)
         case .chrome: CommandInvocation(.importChrome)
         case .safari: CommandInvocation(.importSafari)
-        case .dia, .brave, .edge, .vivaldi: CommandInvocation(.importFromBrowser, ["browser": .string(source.rawValue)])
+        case .dia, .brave, .edge, .vivaldi, .firefox, .zen: CommandInvocation(.importFromBrowser, ["browser": .string(source.rawValue)])
         }
         Task {
             do {

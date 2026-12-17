@@ -1131,9 +1131,9 @@ extension CommandCatalog {
               arguments: [.init("signIns", .boolean, required: false, summary: "Also bring over sign-ins (cookies). Default true.")],
               symbol: "square.and.arrow.down", availableToAgents: false),
         .init(.importFromBrowser, title: "Import from Another Browser",
-              summary: "Brings over each profile of Dia, Brave, Edge, Vivaldi or any browser import.sources lists, as Koru profiles with history, bookmarks and sign-ins. macOS asks once to let Koru read its sign-ins.",
-              keywords: ["import", "migrate", "dia", "brave", "edge", "vivaldi", "chromium", "bookmarks", "cookies"],
-              arguments: [.init("browser", summary: "dia, brave, edge, vivaldi, chrome, arc or safari."),
+              summary: "Brings over each profile of Dia, Brave, Edge, Vivaldi, Firefox, Zen or any browser import.sources lists, as Koru profiles with history, bookmarks and sign-ins. For Chromium browsers macOS asks once to let Koru read their sign-ins.",
+              keywords: ["import", "migrate", "dia", "brave", "edge", "vivaldi", "firefox", "zen", "chromium", "bookmarks", "cookies"],
+              arguments: [.init("browser", summary: "dia, brave, edge, vivaldi, firefox, zen, chrome, arc or safari."),
                           .init("signIns", .boolean, required: false, summary: "Also bring over sign-ins (cookies). Default true.")],
               symbol: "square.and.arrow.down", availableToAgents: false),
         // Help
