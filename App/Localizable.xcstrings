@@ -26735,6 +26735,9 @@
         }
       }
     },
+    "Show Names" : {
+
+    },
     "Show Sidebar" : {
 
     },
@@ -27103,6 +27106,9 @@
     "Sidebar Width" : {
 
     },
+    "Sidebar as Icons" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
     "Sidebar on the left" : {
 
     },
@@ -27178,6 +27184,12 @@
           }
         }
       }
+    },
+    "Sidebar shows icons." : {
+
+    },
+    "Sidebar shows names." : {
+
     },
     "Sidebar width: %lld points." : {
 
