@@ -6,23 +6,24 @@ import Foundation
 ///
 /// Names: a feature's id (its scripts, handlers and rule lists), `koru` (all of Koru's own page
 /// scripts) or one of them (`koru-console`, `koru-notifications`, `koru-agent`, `koru-signals`,
-/// `koru-popups`), and `all`. Nobody sets this in normal use: it's the same as turning features off.
-enum PageScriptSkips {
-    static let argument = "SkipPageScripts"
+/// `koru-popups`), and `all`. Two WebKit settings Koru turns on can be left off the same way:
+/// `developer-extras` (Inspect Element) and `near-60fps` (pages draw near 60 fps). Nobody sets this in normal use: it's the same as turning features off.
+public enum PageScriptSkips {
+    public static let argument = "SkipPageScripts"
 
     /// What this launch leaves out, from the argument.
-    static let current: Set<String> = parse(UserDefaults.standard.string(forKey: argument))
+    public static let current: Set<String> = parse(UserDefaults.standard.string(forKey: argument))
 
-    static func parse(_ value: String?) -> Set<String> {
+    public static func parse(_ value: String?) -> Set<String> {
         Set((value ?? "").split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces).lowercased() }.filter { !$0.isEmpty })
     }
 
-    static func skips(_ name: String, in skipped: Set<String> = current) -> Bool {
+    public static func skips(_ name: String, in skipped: Set<String> = current) -> Bool {
         skipped.contains("all") || skipped.contains(name)
     }
 
     /// One of Koru's own page scripts, by its short name (`console`, `signals`…).
-    static func skipsOwn(_ name: String, in skipped: Set<String> = current) -> Bool {
+    public static func skipsOwn(_ name: String, in skipped: Set<String> = current) -> Bool {
         skips("koru", in: skipped) || skipped.contains("koru-" + name)
     }
 }

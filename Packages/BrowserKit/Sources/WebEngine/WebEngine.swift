@@ -58,11 +58,11 @@ public enum WebEngine {
         configuration.preferences.javaScriptCanOpenWindowsAutomatically = false
         // "Inspect Element" in the page's context menu. WebKit has no public switch for it on macOS;
         // the preference key is the one Safari's Develop menu turns on. Guarded so a missing key is ignored.
-        if configuration.preferences.responds(to: NSSelectorFromString("_setDeveloperExtrasEnabled:")) {
+        if configuration.preferences.responds(to: NSSelectorFromString("_setDeveloperExtrasEnabled:")), !PageScriptSkips.skips("developer-extras") {
             configuration.preferences.setValue(true, forKey: "developerExtrasEnabled")
         }
         enableGlobalPrivacyControl(configuration.defaultWebpagePreferences)
-        preferRenderingNear60FPS(configuration.preferences)
+        if !PageScriptSkips.skips("near-60fps") { preferRenderingNear60FPS(configuration.preferences) }
         if forAgents { configuration.preferences.inactiveSchedulingPolicy = WKPreferences.InactiveSchedulingPolicy.none }
         return configuration
     }
