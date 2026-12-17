@@ -5,8 +5,27 @@ import Foundation
 public struct TabList: Codable, Sendable, Equatable {
     public private(set) var tabs: [Tab]
     public private(set) var selectedID: Tab.ID?
-    /// Two tabs shown side by side. On screen whenever one of them is selected.
+    /// Two to four tabs shown side by side. On screen whenever one of them is selected.
     public private(set) var split: TabSplit?
+    /// The sidebar's folders in order, with whether each is collapsed. A folder a tab names but
+    /// this list doesn't (an older save, an import) is shown too, open (`TabFolders.swift`).
+    public internal(set) var folders: [TabFolder] = []
+    /// A tab opened in front from the selected one. Closing it before using another tab goes
+    /// back to the tab that opened it, like Chrome and Firefox. Not saved.
+    private var returnTarget: (child: Tab.ID, opener: Tab.ID)?
+    /// Tabs from the most recently selected, for ⌃Tab. Closed tabs drop out.
+    private var recentIDs: [Tab.ID] = []
+    /// Tabs and folders the saved file had but this version couldn't read, so the caller can keep
+    /// a copy of that file before saving over it. Not saved, not compared.
+    public private(set) var unreadableOnLoad = 0
+
+    private enum CodingKeys: String, CodingKey { case tabs, selectedID, split, recentIDs, folders }
+
+    public static func == (lhs: TabList, rhs: TabList) -> Bool {
+        lhs.tabs == rhs.tabs && lhs.selectedID == rhs.selectedID && lhs.split == rhs.split && lhs.recentIDs == rhs.recentIDs
+            && lhs.folders == rhs.folders
+            && lhs.returnTarget?.child == rhs.returnTarget?.child && lhs.returnTarget?.opener == rhs.returnTarget?.opener
+    }
 
     public init(tabs: [Tab] = [], selectedID: Tab.ID? = nil) {
         self.tabs = tabs
@@ -16,11 +35,18 @@ public struct TabList: Codable, Sendable, Equatable {
 
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
-        tabs = try container.decodeIfPresent([Tab].self, forKey: .tabs) ?? []
+        // One tab that can't be read is dropped, never the whole session.
+        let savedTabs = try container.decodeIfPresent(LossyArray<Tab>.self, forKey: .tabs)
+        tabs = savedTabs?.elements ?? []
         selectedID = try container.decodeIfPresent(Tab.ID.self, forKey: .selectedID)
-        split = try container.decodeIfPresent(TabSplit.self, forKey: .split)
+        // A split that no longer makes sense is dropped, not the whole list.
+        split = try? container.decodeIfPresent(TabSplit.self, forKey: .split)
+        recentIDs = try container.decodeIfPresent([Tab.ID].self, forKey: .recentIDs) ?? []
+        let savedFolders = try container.decodeIfPresent(LossyArray<TabFolder>.self, forKey: .folders)
+        folders = savedFolders?.elements ?? []
+        unreadableOnLoad = (savedTabs?.skipped ?? 0) + (savedFolders?.skipped ?? 0)
         normalizeSelection()
-        if let split, tab(split.leading) == nil || tab(split.trailing) == nil || split.leading == split.trailing {
+        if let split, split.ids.contains(where: { tab($0) == nil }) {
             self.split = nil
         }
     }
@@ -40,39 +66,102 @@ public struct TabList: Codable, Sendable, Equatable {
         return tab.id
     }
 
+    /// Opens a tab from a link in `opener`'s page. Several links from one page keep the order
+    /// they were opened in, right below it: 1, 2, 3, not 3, 2, 1.
+    @discardableResult
+    public mutating func open(_ tab: Tab, openedBy opener: Tab.ID, selecting: Bool = true, at date: Date = Date()) -> Tab.ID {
+        guard let anchor = index(of: opener) else { return open(tab, selecting: selecting, at: date) }
+        var tab = tab
+        tab.openerID = opener
+        var position = anchor + 1
+        while position < tabs.endIndex, tabs[position].openerID == opener { position += 1 }
+        let wasSelected = selectedID == opener
+        tabs.insert(tab, at: position)
+        if selecting || selectedID == nil { select(tab.id, at: date) }
+        if selecting, wasSelected { returnTarget = (tab.id, opener) }
+        return tab.id
+    }
+
+    /// Puts a closed tab back where it was: after the tab that was above it, or at its old position.
+    @discardableResult
+    public mutating func restore(_ closed: ClosedTab, at date: Date = Date()) -> Tab.ID {
+        let position = closed.previousID.flatMap(index(of:)).map { $0 + 1 } ?? min(max(closed.index, 0), tabs.endIndex)
+        tabs.insert(closed.tab, at: position)
+        select(closed.tab.id, at: date)
+        return closed.tab.id
+    }
+
     public mutating func select(_ id: Tab.ID, at date: Date = Date()) {
         guard let i = index(of: id) else { return }
+        if returnTarget?.child != id { returnTarget = nil }
         selectedID = id
         tabs[i].lastActiveAt = date
+        recentIDs.removeAll { $0 == id }
+        recentIDs.insert(id, at: 0)
     }
 
-    /// Selects the tab `offset` positions away, wrapping around (⌃Tab / ⌃⇧Tab).
-    public mutating func selectAdjacent(offset: Int, at date: Date = Date()) {
-        guard !tabs.isEmpty else { return }
-        let current = selectedID.flatMap(index(of:)) ?? 0
-        let count = tabs.count
-        let next = ((current + offset) % count + count) % count
-        select(tabs[next].id, at: date)
+    /// Every tab from the most recently used: the selected one, the ones selected before it,
+    /// then tabs never selected (opened in the background), newest first.
+    public var recentlyUsedIDs: [Tab.ID] {
+        var result = selectedID.map { [$0] } ?? []
+        let open = Set(tabs.map(\.id))
+        var placed = Set(result)
+        for id in recentIDs where open.contains(id) && !placed.contains(id) {
+            placed.insert(id)
+            result.append(id)
+        }
+        let rest = tabs.filter { !placed.contains($0.id) }.sorted { $0.lastActiveAt > $1.lastActiveAt }
+        return result + rest.map(\.id)
     }
 
-    /// Selects by 0-based position. Like Safari and Chrome, ⌘9 means "last tab".
-    public mutating func select(position: Int, at date: Date = Date()) {
-        guard !tabs.isEmpty else { return }
-        let i = position >= 8 ? tabs.count - 1 : position
-        guard tabs.indices.contains(i) else { return }
-        select(tabs[i].id, at: date)
+    /// Selects the tab `offset` positions away in `order` (default: every tab), wrapping around
+    /// (⌥⌘↓ / ⌥⌘↑). When the selected tab isn't in `order`, goes to its first or last tab.
+    public mutating func selectAdjacent(offset: Int, in order: [Tab.ID]? = nil, at date: Date = Date()) {
+        let ids = order ?? tabs.map(\.id)
+        guard !ids.isEmpty else { return }
+        let count = ids.count
+        let next: Int
+        if let current = selectedID.flatMap({ ids.firstIndex(of: $0) }) {
+            next = ((current + offset) % count + count) % count
+        } else {
+            next = offset > 0 ? 0 : count - 1
+        }
+        select(ids[next], at: date)
     }
 
-    /// Removes a tab. If it was selected, the most recently used remaining tab gets selected.
+    /// Selects by 0-based position in `order` (default: every tab). Like Safari and Chrome, ⌘9 means "last tab".
+    public mutating func select(position: Int, in order: [Tab.ID]? = nil, at date: Date = Date()) {
+        let ids = order ?? tabs.map(\.id)
+        guard !ids.isEmpty else { return }
+        let i = position >= 8 ? ids.count - 1 : position
+        guard ids.indices.contains(i) else { return }
+        select(ids[i], at: date)
+    }
+
+    /// Removes a tab. If it was selected, the tab that opened it gets selected when you went
+    /// straight from that tab to this one; otherwise the most recently used remaining tab.
     @discardableResult
-    public mutating func close(_ id: Tab.ID) -> Tab? {
+    public mutating func close(_ id: Tab.ID, at date: Date = Date()) -> Tab? {
         guard let i = index(of: id) else { return nil }
         let removed = tabs.remove(at: i)
-        if split?.contains(id) == true { split = nil }
+        recentIDs.removeAll { $0 == id }
+        if split?.contains(id) == true { split = split?.removing(id) }
         if selectedID == id {
-            selectedID = tabs.max { $0.lastActiveAt < $1.lastActiveAt }?.id
+            if let target = returnTarget, target.child == id, tab(target.opener) != nil {
+                select(target.opener, at: date)
+            } else {
+                selectedID = tabs.max { $0.lastActiveAt < $1.lastActiveAt }?.id
+            }
         }
+        if returnTarget?.child == id || returnTarget?.opener == id { returnTarget = nil }
         return removed
+    }
+
+    /// Removes a tab and remembers where it was, for ⌘⇧T.
+    public mutating func closeRemembering(_ id: Tab.ID, at date: Date = Date()) -> ClosedTab? {
+        guard let i = index(of: id) else { return nil }
+        let previousID = i > 0 ? tabs[i - 1].id : nil
+        return close(id, at: date).map { ClosedTab(tab: $0, index: i, previousID: previousID) }
     }
 
     public mutating func move(_ id: Tab.ID, to destination: Int) {
@@ -103,23 +192,43 @@ public struct TabList: Codable, Sendable, Equatable {
         return split
     }
 
-    /// The tabs on screen, left to right: one, or two in a split.
+    /// The tabs on screen, left to right: one, or two to four in a split.
     public var visibleIDs: [Tab.ID] {
-        if let visibleSplit { return [visibleSplit.leading, visibleSplit.trailing] }
+        if let visibleSplit { return visibleSplit.ids }
         return selectedID.map { [$0] } ?? []
     }
 
     /// The tab to put beside the selected one when none is named: the one used most recently.
     public var splitCandidate: Tab.ID? {
-        tabs.filter { $0.id != selectedID }.max { $0.lastActiveAt < $1.lastActiveAt }?.id
+        let shown = Set(visibleIDs)
+        return tabs.filter { !shown.contains($0.id) }.max { $0.lastActiveAt < $1.lastActiveAt }?.id
     }
 
     /// Shows the selected tab on the left and `other` on the right. Replaces any earlier split.
     /// Returns false when there is no second tab.
     @discardableResult
     public mutating func openSplit(with other: Tab.ID? = nil, fraction: Double = 0.5, at date: Date = Date()) -> Bool {
-        guard let selectedID, let other = other ?? splitCandidate, other != selectedID, let i = index(of: other) else { return false }
+        guard let selectedID else { return false }
+        let other = other ?? tabs.filter { $0.id != selectedID }.max { $0.lastActiveAt < $1.lastActiveAt }?.id
+        guard let other, other != selectedID, let i = index(of: other) else { return false }
         split = TabSplit(leading: selectedID, trailing: other, fraction: fraction)
+        tabs[i].lastActiveAt = date
+        return true
+    }
+
+    /// Adds `other` (default: the tab used last that isn't on screen) to the split on screen, at
+    /// `position` (0 is the left edge; default: the right). Without a split on screen, starts one
+    /// with the selected tab. False when the split already has four tabs or there is no such tab.
+    @discardableResult
+    public mutating func addToSplit(_ other: Tab.ID? = nil, position: Int? = nil, at date: Date = Date()) -> Bool {
+        guard let selectedID, let other = other ?? splitCandidate, other != selectedID, let i = index(of: other) else { return false }
+        if var current = visibleSplit {
+            guard current.insert(other, at: position) else { return false }
+            split = current
+        } else {
+            let ids = position == 0 ? [other, selectedID] : [selectedID, other]
+            split = TabSplit(ids: ids)
+        }
         tabs[i].lastActiveAt = date
         return true
     }
@@ -127,16 +236,25 @@ public struct TabList: Codable, Sendable, Equatable {
     /// Ends the split; the selected tab fills the page again.
     public mutating func closeSplit() { split = nil }
 
-    /// Swaps the two sides.
+    /// Shows the split's tabs in the opposite order.
     public mutating func swapSplit() {
-        guard let old = split else { return }
-        split = TabSplit(leading: old.trailing, trailing: old.leading, fraction: 1 - old.fraction)
+        split = split?.reversed()
     }
 
-    /// Moves the divider. `fraction` is the left side's share of the width.
+    /// Moves the first divider. `fraction` is the left tab's share of the width.
     public mutating func resizeSplit(to fraction: Double) {
-        split?.fraction = TabSplit.clamp(fraction)
+        split?.moveDivider(1, to: fraction)
     }
+
+    /// Moves divider `divider` (1 is between the first two tabs) to `position` across the page,
+    /// 0 to 1. False when the split has no such divider.
+    @discardableResult
+    public mutating func resizeSplit(divider: Int, to position: Double) -> Bool {
+        split?.moveDivider(divider, to: position) ?? false
+    }
+
+    /// Every tab of the split the same width.
+    public mutating func equalizeSplit() { split?.equalize() }
 
     private mutating func normalizeSelection() {
         if let id = selectedID, tab(id) != nil { return }
@@ -144,29 +262,16 @@ public struct TabList: Codable, Sendable, Equatable {
     }
 }
 
-/// Two tabs side by side.
-public struct TabSplit: Codable, Sendable, Equatable {
-    public static let fractionRange: ClosedRange<Double> = 0.2...0.8
+/// A closed tab and where it sat, so reopening puts it back in place.
+public struct ClosedTab: Codable, Sendable, Equatable {
+    public var tab: Tab
+    public var index: Int
+    /// The tab right above it when it closed.
+    public var previousID: Tab.ID?
 
-    public var leading: Tab.ID
-    public var trailing: Tab.ID
-    /// The left side's share of the width.
-    public var fraction: Double
-
-    public init(leading: Tab.ID, trailing: Tab.ID, fraction: Double = 0.5) {
-        self.leading = leading
-        self.trailing = trailing
-        self.fraction = Self.clamp(fraction)
-    }
-
-    public func contains(_ id: Tab.ID) -> Bool { id == leading || id == trailing }
-
-    /// The tab on the other side of `id`, if `id` is in the split.
-    public func other(than id: Tab.ID) -> Tab.ID? {
-        id == leading ? trailing : id == trailing ? leading : nil
-    }
-
-    static func clamp(_ fraction: Double) -> Double {
-        fraction.isFinite ? min(max(fraction, fractionRange.lowerBound), fractionRange.upperBound) : 0.5
+    public init(tab: Tab, index: Int, previousID: Tab.ID?) {
+        self.tab = tab
+        self.index = index
+        self.previousID = previousID
     }
 }

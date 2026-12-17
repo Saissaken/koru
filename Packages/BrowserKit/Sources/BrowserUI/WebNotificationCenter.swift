@@ -12,12 +12,17 @@ final class WebNotificationCenter: NSObject {
 
     /// A notification was clicked: show this tab and tell its page.
     var onClick: ((_ profile: Profile.ID, _ tab: Tab.ID, _ id: String) -> Void)?
+    /// A watched page's notification was clicked: open the page.
+    var onOpenWatched: ((_ profile: Profile.ID, _ url: URL) -> Void)?
     /// Off in the smoke test, which can't answer macOS's own question. Posted ones are kept in `posted`.
     var deliversToSystem = true
     private(set) var posted: [WebNotification] = []
 
-    /// Page notification id → the identifier macOS knows it by (site + tag, or the id).
+    /// Site and page notification id → the identifier macOS knows it by (`PageBridge.notificationIdentifier`).
     private var identifiers: [String: String] = [:]
+    /// Keys of `identifiers`, oldest first, so a page posting endlessly can't grow it without end.
+    private var identifierOrder: [String] = []
+    private static let maxIdentifiers = 500
     private var isDelegateSet = false
 
     private var center: UNUserNotificationCenter {
@@ -32,7 +37,7 @@ final class WebNotificationCenter: NSObject {
     /// Asks macOS once to let Koru show notifications. Called when a person allows a site.
     func requestAuthorization() {
         guard deliversToSystem else { return }
-        center.requestAuthorization(options: [.alert, .sound, .badge]) { _, _ in }
+        center.requestAuthorization(options: [.alert, .sound]) { _, _ in }
     }
 
     func post(_ notification: WebNotification, profile: Profile.ID, tab: Tab.ID) {
@@ -46,16 +51,43 @@ final class WebNotificationCenter: NSObject {
         content.threadIdentifier = notification.site
         if !notification.isSilent { content.sound = .default }
         content.userInfo = ["profile": profile.uuidString, "tab": tab.uuidString, "id": notification.id]
-        let identifier = notification.tag.isEmpty ? notification.id : "\(notification.site) \(notification.tag)"
-        identifiers[notification.id] = identifier
+        let identifier = PageBridge.notificationIdentifier(site: notification.site, tag: notification.tag, id: notification.id)
+        let key = Self.key(site: notification.site, id: notification.id)
+        if identifiers.updateValue(identifier, forKey: key) == nil { identifierOrder.append(key) }
+        if identifierOrder.count > Self.maxIdentifiers {
+            let oldest = identifierOrder.removeFirst()
+            identifiers[oldest] = nil
+        }
         center.add(UNNotificationRequest(identifier: identifier, content: content, trigger: nil)) { _ in }
     }
 
-    func remove(_ id: String) {
-        guard let identifier = identifiers.removeValue(forKey: id), deliversToSystem else { return }
+    /// Tells you a watched page met its condition. Clicking it opens the page.
+    func postWatch(_ watch: PageWatch, body: String) {
+        guard deliversToSystem else { return }
+        let content = UNMutableNotificationContent()
+        // The title is the page's own: no direction or invisible characters in Notification Center.
+        let title = PageBridge.displayText(watch.title, limit: 200)
+        content.title = title.isEmpty ? (watch.url.host ?? watch.url.absoluteString) : title
+        content.subtitle = watch.condition ?? String(localized: "Watched Page")
+        content.body = body
+        content.threadIdentifier = "watch \(watch.id.uuidString)"
+        content.sound = .default
+        content.userInfo = ["profile": watch.profileID.uuidString, "watchURL": watch.url.absoluteString]
+        let identifier = "watch \(watch.id.uuidString) \(Date().timeIntervalSince1970)"
+        center.add(UNNotificationRequest(identifier: identifier, content: content, trigger: nil)) { _ in }
+    }
+
+    /// Withdraws a notification the site showed. Another site's id finds nothing.
+    func remove(_ id: String, site: String) {
+        let key = Self.key(site: site, id: id)
+        guard let identifier = identifiers.removeValue(forKey: key) else { return }
+        identifierOrder.removeAll { $0 == key }
+        guard deliversToSystem else { return }
         center.removeDeliveredNotifications(withIdentifiers: [identifier])
         center.removePendingNotificationRequests(withIdentifiers: [identifier])
     }
+
+    private static func key(site: String, id: String) -> String { "\(site) \(id)" }
 
     /// Whether macOS lets Koru show notifications, for Settings.
     func systemAllows() async -> Bool? {
@@ -80,6 +112,12 @@ extension WebNotificationCenter: UNUserNotificationCenterDelegate {
 
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
         let info = response.notification.request.content.userInfo
+        if response.actionIdentifier == UNNotificationDefaultActionIdentifier,
+           let profile = (info["profile"] as? String).flatMap(UUID.init(uuidString:)),
+           let url = (info["watchURL"] as? String).flatMap(URL.init(string:)) {
+            await MainActor.run { WebNotificationCenter.shared.onOpenWatched?(profile, url) }
+            return
+        }
         guard response.actionIdentifier == UNNotificationDefaultActionIdentifier,
               let profile = (info["profile"] as? String).flatMap(UUID.init(uuidString:)),
               let tab = (info["tab"] as? String).flatMap(UUID.init(uuidString:)),

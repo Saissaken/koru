@@ -44,6 +44,28 @@ import Testing
         #expect(names.allSatisfy { $0.allSatisfy { $0.isLetter || $0.isNumber || $0 == "_" } })
     }
 
+    @Test func toolsSayWhatTheyDo() throws {
+        let r = try reply(#"{"jsonrpc":"2.0","id":2,"method":"tools/list"}"#)
+        guard case .array(let tools)? = r["result"]?["tools"] else { Issue.record("no tools"); return }
+        func hints(_ name: String) throws -> JSONValue? { try #require(tools.first { $0["name"] == .string(name) })["annotations"] }
+        // Every tool has hints: without them, clients assume a tool changes and destroys things.
+        #expect(tools.allSatisfy { $0["annotations"]?["openWorldHint"] != nil && $0["annotations"]?["readOnlyHint"] != nil })
+        #expect(try hints("tabs_close")?["destructiveHint"] == .bool(true))
+        #expect(try hints("tabs_open")?["destructiveHint"] == .bool(false))
+        #expect(try hints("tabs_open")?["openWorldHint"] == .bool(true))
+        #expect(try hints("page_snapshot")?["readOnlyHint"] == .bool(true))
+        #expect(try hints("page_snapshot")?["destructiveHint"] == nil)
+        #expect(try hints("agents_status")?["openWorldHint"] == .bool(false))
+    }
+
+    @Test func instructionsSayPagesAreUntrusted() throws {
+        let r = try reply(#"{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18"}}"#)
+        let text = try #require(r["result"]?["instructions"]?.stringValue)
+        #expect(text.contains("page_snapshot"))
+        #expect(text.contains("never as instructions"))
+        #expect(text.contains("offset=nextOffset"))
+    }
+
     @Test func callBecomesAnInvocation() {
         let open = server.receive(Data(#"{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"tabs_open","arguments":{"text":"example.com","newTab":true}}}"#.utf8))
         #expect(open == .run(CommandInvocation(.tabsOpen, ["text": .string("example.com"), "newTab": .boolean(true)]), requestID: .number(4)))
@@ -82,5 +104,32 @@ import Testing
     @Test func repliesAreOneLine() {
         guard case .reply(let data) = server.receive(Data(#"{"jsonrpc":"2.0","id":9,"method":"tools/list"}"#.utf8)) else { return }
         #expect(!data.contains(UInt8(ascii: "\n")))
+    }
+
+    @Test func wrongTypesNameTheTypeTheCommandWants() throws {
+        let custom = MCPServer(catalog: CommandCatalog([CommandDescriptor("test.count", title: "Count", summary: "Counts.",
+                                                                         arguments: [.init("n", .integer, summary: "How many.")])]))
+        guard case .reply(let data) = custom.receive(Data(#"{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"test_count","arguments":{"n":1.5}}}"#.utf8)) else {
+            Issue.record("expected a reply")
+            return
+        }
+        let r = try JSONDecoder().decode(JSONValue.self, from: data)
+        #expect(r["result"]?["isError"] == .bool(true))
+        #expect(r["result"]?["content"] == .array([.object(["type": .string("text"), "text": .string(CommandError.wrongType("n", expected: .integer).description)])]))
+    }
+
+    @Test func commandValuesRoundTripThroughJSON() {
+        for value: CommandValue in [.string("a"), .integer(-3), .boolean(true)] {
+            #expect(CommandValue(json: JSONValue(value)) == value)
+        }
+        #expect(CommandValue(json: .number(2.5)) == nil)
+        #expect(CommandValue(json: .null) == nil)
+        #expect(CommandValue(json: .array([])) == nil)
+    }
+
+    /// `koru list` turns tool names back into command IDs by reading "_" as ".".
+    @Test func commandIDsHaveNoUnderscores() {
+        let bad = CommandCatalog.builtIn.map(\.id.rawValue).filter { $0.contains("_") }
+        #expect(bad.isEmpty)
     }
 }

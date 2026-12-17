@@ -184,24 +184,48 @@ public struct Shortcuts: Hashable, Codable, Sendable {
             .init(.tabsNew, [:], "cmd+t"),
             .init(.tabsEditAddress, [:], "cmd+l"),
             .init(.tabsReopen, [:], "cmd+shift+t"),
+            .init(.tabsPasteAndGo, [:], "opt+cmd+v"),
             .init(.tabsClose, [:], "cmd+w"),
             .init(.tabsCopyLink, [:], "shift+cmd+c"),
-            .init(.tabsNext, [:], "ctrl+tab", "shift+cmd+]"),
-            .init(.tabsPrevious, [:], "ctrl+shift+tab", "shift+cmd+["),
+            .init(.tabsNext, [:], "opt+cmd+down", "shift+cmd+]"),
+            .init(.tabsPrevious, [:], "opt+cmd+up", "shift+cmd+["),
+            .init(.tabsRecentNext, [:], "ctrl+tab"),
+            .init(.tabsRecentPrevious, [:], "ctrl+shift+tab"),
             .init(.favoritesToggle, [:], "cmd+d"),
+            .init(.libraryShow, [:], "cmd+y"),
             .init(.sidebarToggle, [:], "cmd+s"),
             .init(.downloadsShow, [:], "cmd+opt+l"),
             .init(.splitOpen, [:], "cmd+\\"),
             .init(.splitClose, [:], "cmd+opt+\\"),
             .init(.splitFocusOther, [:], "ctrl+cmd+\\"),
+            .init(.splitResize, ["by": .integer(-5)], "ctrl+opt+cmd+left"),
+            .init(.splitResize, ["by": .integer(5)], "ctrl+opt+cmd+right"),
             .init(.pageReload, [:], "cmd+r"),
+            .init(.pageLinkHints, [:], "cmd+j"),
+            .init(.pageLinkHints, ["newTab": .boolean(true)], "shift+cmd+j"),
+            .init(.readerToggle, [:], "shift+cmd+r"),
+            .init(.mediaPictureInPicture, [:], "ctrl+cmd+p"),
+            .init(.screenshotCapture, [:], "shift+cmd+2"),
             .init(.pageBack, [:], "cmd+["),
             .init(.pageForward, [:], "cmd+]"),
             .init(.pageZoomIn, [:], "cmd+=", "shift+cmd+="),
             .init(.pageZoomOut, [:], "cmd+-"),
             .init(.pageActualSize, [:], "cmd+0"),
             .init(.profilesNew, [:], "opt+shift+cmd+n"),
+            .init(.profilesNext, [:], "opt+cmd+right"),
+            .init(.profilesPrevious, [:], "opt+cmd+left"),
             .init(.settingsOpen, [:], "cmd+,"),
+            .init(.privateOpen, [:], "shift+cmd+n"),
+            .init(.pagePrint, [:], "cmd+p"),
+            .init(.pageFindText, [:], "cmd+f"),
+            .init(.pageFindNext, [:], "cmd+g"),
+            .init(.pageFindPrevious, [:], "shift+cmd+g"),
+            .init(.spellingShowPanel, [:], "shift+cmd+;"),
+            .init(.spellingCheckNow, [:], "cmd+;"),
+            .init(.pageInspect, [:], "opt+cmd+i"),
+            .init(.devShowConsole, [:], "opt+cmd+c"),
+            .init(.devEmptyCaches, [:], "opt+cmd+e"),
+            .init(.devResponsive, [:], "opt+cmd+r"),
             .init(.darkPagesToggleForSite, [:], "shift+cmd+d"),
         ]
         for n in 1...9 {
@@ -229,11 +253,15 @@ public struct Shortcuts: Hashable, Codable, Sendable {
     public var bindings: [ShortcutBinding] {
         var result: [ShortcutBinding] = []
         var placed = Set<CommandInvocation>()
+        // A key the user gave a command stays theirs when a later build makes it another's default.
+        let taken = Set(changed.flatMap(\.chords))
         for binding in Self.defaults {
             if let mine = changed.first(where: { $0.invocation == binding.invocation }) {
                 if !mine.chords.isEmpty { result.append(mine) }
             } else {
-                result.append(binding)
+                var binding = binding
+                binding.chords.removeAll { taken.contains($0) }
+                if !binding.chords.isEmpty { result.append(binding) }
             }
             placed.insert(binding.invocation)
         }
@@ -243,7 +271,8 @@ public struct Shortcuts: Hashable, Codable, Sendable {
 
     public func chords(for invocation: CommandInvocation) -> [KeyChord] {
         if let mine = changed.first(where: { $0.invocation == invocation }) { return mine.chords }
-        return Self.defaults.first { $0.invocation == invocation }?.chords ?? []
+        let taken = Set(changed.flatMap(\.chords))
+        return (Self.defaults.first { $0.invocation == invocation }?.chords ?? []).filter { !taken.contains($0) }
     }
 
     public static func defaultChords(for invocation: CommandInvocation) -> [KeyChord] {
@@ -356,5 +385,37 @@ extension Shortcuts {
         return (bindings + removed.map { ShortcutBinding($0, []) })
             .filter { seen.insert($0.invocation).inserted }
             .map { ShortcutInfo($0, in: self) }
+    }
+}
+
+extension CommandCatalog {
+    /// Whether an agent may add, remove or reset keys for this command. A key runs its command as
+    /// the user, so an agent may only touch keys of commands it could run itself; otherwise a
+    /// prompt-injected agent could bind ⌘T to `agents.shareSignIn` and wait for the user to press it.
+    public func agentMayChangeKeys(of target: CommandInvocation) -> Bool {
+        descriptor(target.id)?.availableToAgents == true
+    }
+
+    /// Why an agent may not run this `shortcuts.set`, `shortcuts.remove` or `shortcuts.reset`;
+    /// nil when it may. A key runs its command as the user, with the user's rules, so an agent's
+    /// key carries no arguments: `tabs.new text=file:///…` or `data:` would open what agents may
+    /// not open themselves. It takes no key from another command (a silent takeover of ⌘T would
+    /// run the agent's choice on the user's next press), and it can't reset every key at once.
+    public func agentShortcutRefusal(_ invocation: CommandInvocation) -> String? {
+        let keyCommands: Set<CommandID> = [.shortcutsSet, .shortcutsRemove, .shortcutsReset]
+        guard keyCommands.contains(invocation.id) else { return nil }
+        guard let raw = invocation.string("command") else {
+            return invocation.id == .shortcutsReset ? "Only the user can reset every shortcut." : nil
+        }
+        let target: CommandInvocation
+        do {
+            target = try CommandInvocation(CommandID(rawValue: raw), argumentsJSON: invocation.string("arguments"))
+        } catch {
+            return "\(error)"
+        }
+        guard agentMayChangeKeys(of: target) else { return "Only the user can change the keys of \(raw)." }
+        guard target.arguments.isEmpty else { return "Only the user can give a key to a command with arguments." }
+        if invocation.boolean("takeOver") == true { return "Only the user can take a key from another command." }
+        return nil
     }
 }

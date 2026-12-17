@@ -2,7 +2,7 @@
 
 # Koru
 
-**Unfold the web.** A fast, light, minimal browser for Mac. Native Swift on the WebKit that ships with macOS.
+**A quiet browser for Mac.** Fast, light and minimal. Native Swift on the WebKit that ships with macOS.
 
 > Early work in progress.
 
@@ -15,6 +15,7 @@
 - **Private.** No account, no telemetry.
 - **Small core, optional features.** See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 - **Brand.** Name, icon, colours and voice: [docs/BRAND.md](docs/BRAND.md).
+- **Measured in the open.** Speedometer, JetStream, MotionMark, memory and energy against Safari, Chrome, Firefox, Edge, Brave, Arc, Dia, Zen and more, every week: [docs/BENCHMARKS.md](docs/BENCHMARKS.md).
 - **Everything from the keyboard or an agent.** Every action is a command in ⌘T, and soon over MCP and the `koru` command line. See [docs/COMMANDS.md](docs/COMMANDS.md), [docs/FEATURES.md](docs/FEATURES.md) and [docs/BACKLOG.md](docs/BACKLOG.md).
 
 ## Install
@@ -29,7 +30,7 @@ Koru then updates itself. Every build has one number (Koru 21, Koru 22…). Pick
 
 ## Build
 
-Requires macOS 15.4+, Xcode 16.3+ and [XcodeGen](https://github.com/yonaskolb/XcodeGen).
+Stable builds run on Apple silicon and Intel Macs; nightlies on Apple silicon only. Building requires macOS 15.4+, Xcode 16.3+ and [XcodeGen](https://github.com/yonaskolb/XcodeGen).
 
 ```sh
 brew install xcodegen
@@ -51,8 +52,9 @@ cd Packages/BrowserCore && swift test
 | ⌘L | Address bar |
 | ⌘W / ⌘⇧T | Close tab / reopen it |
 | ⌘S | Show or hide the sidebar |
-| ⌃Tab, ⌘1…⌘9 | Switch tabs |
+| ⌃Tab, ⌥⌘↓ ⌥⌘↑, ⌘1…⌘9 | Switch tabs: recent, next and previous, by position |
 | ⌘[ ⌘] ⌘R | Back, forward, reload |
+| ⌘⇧R | Reader mode |
 
 ## License
 

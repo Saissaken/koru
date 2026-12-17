@@ -17,7 +17,7 @@ extension BrowserModel {
             return try .json(session.permissions.infos)
         case .permissionsSet:
             let key = invocation.string("permission") ?? ""
-            guard let permission = SitePermission(rawValue: key.lowercased()) else { throw CommandError.invalidValue("permission", key) }
+            guard let permission = SitePermissionStore.permission(named: key) else { throw CommandError.invalidValue("permission", key) }
             let site = try permissionSite(invocation.string("site"))
             let decision: PermissionDecision
             if let text = invocation.string("decision") {
@@ -26,15 +26,78 @@ extension BrowserModel {
             } else {
                 decision = session.permissions.toggled(permission, for: site)
             }
-            session.setPermission(permission, decision, for: site)
+            setPermission(permission, decision, for: site)
             return try .json(SitePermissionInfo(site: site, permissions: info(for: site)))
         case .permissionsReset:
             let site = try permissionSite(invocation.string("site"))
+            let hadBlockedJavaScript = !session.permissions.allowsJavaScript(on: site)
             session.resetPermissions(for: site)
+            if hadBlockedJavaScript { reloadIfShowing(site) }
             return CommandResult("\(site) will ask again.")
+        case .siteJavaScript:
+            let site = try permissionSite(invocation.string("site"))
+            let enabled = invocation.boolean("enabled") ?? !session.permissions.allowsJavaScript(on: site)
+            setPermission(.javascript, enabled ? .allow : .deny, for: site)
+            return CommandResult(enabled ? "JavaScript is on for \(site)." : "JavaScript is off for \(site).")
+        case .siteCleanLinks:
+            let site = try permissionSite(invocation.string("site"))
+            let enabled = invocation.boolean("enabled") ?? !session.permissions.cleansLinks(on: site)
+            setPermission(.cleanLinks, enabled ? .allow : .deny, for: site)
+            return CommandResult(enabled
+                ? "Links to \(site) lose their tracking parameters."
+                : "Links to \(site) keep their tracking parameters.")
+        case .permissionsOpenBlockedPopUp:
+            return try openBlockedPopUp(invocation)
         default:
             throw CommandError.unavailable("\(invocation.id) isn't available here.")
         }
+    }
+
+    /// Remembers a choice. A JavaScript choice reloads the page on screen when it's that site's,
+    /// since it counts from the next load and a half-run page is worse than either.
+    private func setPermission(_ permission: SitePermission, _ decision: PermissionDecision, for site: String) {
+        let allowedJavaScript = session.permissions.allowsJavaScript(on: site)
+        session.setPermission(permission, decision, for: site)
+        if permission == .javascript, session.permissions.allowsJavaScript(on: site) != allowedJavaScript {
+            reloadIfShowing(site)
+        }
+    }
+
+    private func reloadIfShowing(_ site: String) {
+        guard currentPermissionSite == site else { return }
+        selectedPage?.reload()
+    }
+
+    /// The request waiting quietly in the tab on screen, for the icon by the address.
+    public var waitingPermissionRequest: PermissionRequest? {
+        tabs.selectedID.flatMap { session.quietRequests.waiting(in: $0)?.request }
+    }
+
+    /// The question on screen, in a popover by the address (`PermissionPopover`): the selected
+    /// tab's first, then another pane's of the split.
+    var permissionPrompt: QuietPermissionQueue.Entry? {
+        let shown = (tabs.selectedID.map { [$0] } ?? []) + tabs.visibleIDs
+        for tab in shown { if let entry = session.quietRequests.prompt(in: tab) { return entry } }
+        return nil
+    }
+
+    /// `permissions.reviewRequest`: the question for the request behind the address icon.
+    func reviewPermissionRequest() async throws -> CommandResult {
+        guard let tab = tabs.selectedID, let entry = session.quietRequests.waiting(in: tab) else {
+            throw CommandError.unavailable("No site is waiting for an answer in this tab.")
+        }
+        let allowed = await session.review(entry)
+        return CommandResult(allowed ? "\(entry.request.site) is allowed." : "\(entry.request.site) isn't allowed.")
+    }
+
+    /// `permissions.answerRequest`: Allow or Don't Allow in the question on screen.
+    func answerPermissionRequest(_ invocation: CommandInvocation) throws -> CommandResult {
+        guard let allow = invocation.boolean("allow") else { throw CommandError.missingArgument("allow") }
+        let answer = PermissionPrompt.Answer(allow: allow, remember: invocation.boolean("remember") ?? true)
+        guard let tab = permissionPrompt?.tab, let request = session.answerPrompt(in: tab, answer) else {
+            throw CommandError.unavailable("No site is asking in this tab.")
+        }
+        return CommandResult(allow ? "\(request.site) is allowed." : "\(request.site) isn't allowed.")
     }
 
     /// ⌘T entries for `permissions.set` on the current site: "Allow Camera on example.com"…
@@ -92,6 +155,21 @@ extension SitePermission {
         case .microphone: String(localized: "Microphone")
         case .location: String(localized: "Location")
         case .notifications: String(localized: "Notifications")
+        case .screenSharing: String(localized: "Screen Sharing")
+        case .popups: String(localized: "Pop-ups")
+        case .autoplay: String(localized: "Autoplay")
+        case .javascript: String(localized: "JavaScript")
+        case .cleanLinks: String(localized: "Clean Links")
         }
     }
+}
+
+extension BrowserModel {
+    static let permissionCommands = [
+        CommandRunner([.permissionsList, .permissionsSet, .permissionsReset, .siteJavaScript, .siteCleanLinks, .permissionsOpenBlockedPopUp]) { model, invocation, _ in
+            try model.runPermissionCommand(invocation)
+        },
+        CommandRunner([.permissionsReviewRequest]) { model, _, _ in try await model.reviewPermissionRequest() },
+        CommandRunner([.permissionsAnswerRequest]) { model, invocation, _ in try model.answerPermissionRequest(invocation) },
+    ]
 }

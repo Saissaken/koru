@@ -8,17 +8,37 @@ public struct Tab: Identifiable, Hashable, Codable, Sendable {
     public var lastActiveAt: Date
     /// The folder it's filed under in the sidebar, like "Work / Docs". Nil at the top level.
     public var folder: String?
+    /// The tab whose page opened this one (a link or `window.open`). Keeps a page's links together.
+    public var openerID: UUID?
+    /// The name the person gave the tab (`tabs.rename`). Wins over the page's title; nil keeps it.
+    public var customTitle: String?
+    /// The container whose sign-ins it uses (`tabs.openInContainer`). Nil: the profile's own.
+    public var containerID: UUID?
+    /// The page a pinned tab keeps (`tabs.pin`): it sits above the line, is never archived, and
+    /// closing it takes it back here. Nil for a tab that isn't pinned.
+    public var pinnedURL: URL?
 
-    public init(id: UUID = UUID(), url: URL? = nil, title: String = "", lastActiveAt: Date = Date(), folder: String? = nil) {
+    public init(
+        id: UUID = UUID(), url: URL? = nil, title: String = "", lastActiveAt: Date = Date(), folder: String? = nil, openerID: UUID? = nil,
+        customTitle: String? = nil, containerID: UUID? = nil, pinnedURL: URL? = nil
+    ) {
         self.id = id
         self.url = url
         self.title = title
         self.lastActiveAt = lastActiveAt
         self.folder = folder
+        self.openerID = openerID
+        self.customTitle = TabMenu.tabName(customTitle)
+        self.containerID = containerID
+        self.pinnedURL = pinnedURL
     }
 
-    /// Title to show, falling back to the host. Empty for a blank tab.
+    public var isPinned: Bool { pinnedURL != nil }
+
+    /// Title to show: the name the person gave it, else the page's title, else the host.
+    /// Empty for a blank tab.
     public var displayTitle: String {
+        if let customTitle = TabMenu.tabName(customTitle) { return customTitle }
         let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
         if !trimmed.isEmpty { return trimmed }
         return url?.host ?? ""

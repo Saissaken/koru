@@ -1,14 +1,16 @@
 # Every entitlement the app asks macOS for, and why. scripts/privacy-check.py fails the build
 # when project.yml asks for one that isn't here. Adding a line needs a reason in the PR.
-com.apple.security.app-sandbox                      # the app runs sandboxed
+com.apple.security.app-sandbox                      # the app runs sandboxed; the IconDecoder XPC service asks for this alone (no network, no files)
 com.apple.security.network.client                   # loading web pages
 com.apple.security.cs.disable-library-validation    # Sparkle loads without a Developer ID (remove once signed)
 com.apple.security.network.server                   # the MCP server for agents, on 127.0.0.1 only
 com.apple.security.files.user-selected.read-write   # uploads, profile export and import
 com.apple.security.files.downloads.read-write       # saving downloads
+com.apple.security.files.bookmarks.app-scope        # the download folder chosen in Settings stays allowed across launches
 com.apple.security.device.camera                    # sites you allow can use the camera
 com.apple.security.device.audio-input               # sites you allow can use the microphone
 com.apple.security.personal-information.location    # sites you allow can use your location
 com.apple.security.print                            # printing pages
+com.apple.security.smartcard                        # certificates on smart cards, for sites that ask for a certificate from this Mac
 com.apple.security.temporary-exception.mach-lookup.global-name  # Sparkle installer XPC services (-spks, -spki)
-com.apple.security.temporary-exception.files.home-relative-path.read-only  # import from Arc, Chrome, Safari: reads only their data folders
+com.apple.security.temporary-exception.files.home-relative-path.read-only  # import from Arc, Chrome, Dia, Brave, Edge, Vivaldi, Firefox, Zen, Orion, Safari: reads only their data folders

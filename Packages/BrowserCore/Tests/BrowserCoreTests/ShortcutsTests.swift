@@ -162,7 +162,26 @@ import Testing
         #expect(try JSONDecoder().decode(Shortcuts.self, from: Data("{}".utf8)) == Shortcuts())
     }
 
-    @Test func shortcutsPaneIsFound() {
+    @Test func agentsCantGiveKeysToUserOnlyCommands() {
+        let catalog = CommandCatalog()
+        // A key runs as the user: binding one would let an agent run what it may not.
+        for id: CommandID in [.agentsShareSignIn, .permissionsSet, .profilesSwitch, .downloadsOpen, .updatesChannel] {
+            #expect(catalog.descriptor(id)?.availableToAgents == false)
+            #expect(!catalog.agentMayChangeKeys(of: CommandInvocation(id)), "\(id)")
+        }
+        #expect(catalog.agentMayChangeKeys(of: CommandInvocation(.tabsCopyLink)))
+        #expect(!catalog.agentMayChangeKeys(of: CommandInvocation("no.suchCommand")))
+    }
+
+    @Test func aKeyTheUserGaveStaysTheirsWhenItBecomesADefault() throws {
+        let chord = try #require(KeyChord(parsing: "cmd+y"))
+        let shortcuts = Shortcuts(changed: [ShortcutBinding(CommandInvocation(.splitOpen), [chord])])
+        #expect(shortcuts.invocation(for: chord) == CommandInvocation(.splitOpen))
+        #expect(shortcuts.chords(for: CommandInvocation(.libraryShow)).isEmpty)
+        #expect(Shortcuts().invocation(for: chord) == CommandInvocation(.libraryShow))
+    }
+
+        @Test func shortcutsPaneIsFound() {
         #expect(SettingsPane.matching("hotkeys") == [.shortcuts])
         #expect(SettingsPane.matching("keyboard shortcuts") == [.shortcuts])
     }

@@ -10,6 +10,18 @@ import Testing
         #expect(!favorite.matches(nil))
     }
 
+    @Test func favoriteSitesAnswerLikeIsFavorite() throws {
+        var library = ProfileLibrary()
+        library.addFavorite(url: try #require(URL(string: "https://www.github.com/")), title: "GitHub")
+        let sites = library.favoriteSites
+        for text in ["https://github.com/a", "http://www.github.com", "https://gist.github.com/", "https://example.com/"] {
+            let url = URL(string: text)
+            #expect(sites.contains(url) == library.isFavorite(url), "\(text)")
+        }
+        #expect(sites.contains(URL(string: "https://github.com/swift")))
+        #expect(!sites.contains(nil))
+    }
+
     @Test func addSkipsDuplicatesAndRespectsLimit() {
         var library = ProfileLibrary()
         let first = library.addFavorite(url: URL(string: "https://a.com")!, title: "A")
@@ -70,5 +82,32 @@ import Testing
     @Test func zeroMinutesTurnsItOff() {
         let (tabs, ids) = list()
         #expect(Hibernation.tabsToHibernate(in: tabs, awake: Set(ids), after: 0, now: now).isEmpty)
+    }
+
+    @Test func memoryWarningSleepsTabsIdleForAMinute() {
+        var tabs = TabList()
+        let idle = tabs.open(Tab(), at: now.addingTimeInterval(-120))
+        let fresh = tabs.open(Tab(), at: now.addingTimeInterval(-10))
+        _ = tabs.open(Tab(), at: now)
+        let awake = Set(tabs.tabs.map(\.id))
+        #expect(Hibernation.tabsToHibernate(in: tabs, awake: awake, after: 15, now: now).isEmpty)
+        #expect(Hibernation.tabsToHibernate(in: tabs, awake: awake, after: 15, pressure: .warning, now: now) == [idle])
+        #expect(Hibernation.tabsToHibernate(in: tabs, awake: awake, after: 15, pressure: .critical, now: now) == [idle, fresh])
+    }
+
+    @Test func criticalPressureStillSparesProtectedAndOnScreenTabs() {
+        let (tabs, ids) = list()
+        let result = Hibernation.tabsToHibernate(in: tabs, awake: Set(ids), protected: [ids[2]], after: 15, pressure: .critical, now: now)
+        #expect(result == [ids[0], ids[1]])
+        #expect(Hibernation.tabsToHibernate(in: tabs, awake: Set(ids), after: 0, pressure: .critical, now: now).isEmpty)
+    }
+
+    @Test func tooManyAwakeTabsSleepLeastRecentlyUsedFirst() {
+        var tabs = TabList()
+        var ids: [Tab.ID] = []
+        for minute in 0..<6 { ids.append(tabs.open(Tab(), at: now.addingTimeInterval(-Double(6 - minute) * 60))) }
+        // Oldest first: ids[0] used 6 minutes ago, ids[5] (selected) a minute ago.
+        let result = Hibernation.tabsToHibernate(in: tabs, awake: Set(ids), protected: [ids[0]], after: 15, maxAwake: 3, now: now)
+        #expect(result == [ids[1], ids[2], ids[3]])
     }
 }

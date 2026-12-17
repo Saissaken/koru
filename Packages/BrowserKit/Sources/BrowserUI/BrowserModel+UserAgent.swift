@@ -92,3 +92,9 @@ extension BrowserModel {
         }
     }
 }
+
+extension BrowserModel {
+    static let userAgentCommands = [
+        CommandRunner([.userAgentStatus, .userAgentSet, .userAgentSetForSite]) { model, invocation, _ in try await model.runUserAgent(invocation) },
+    ]
+}

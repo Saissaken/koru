@@ -1,0 +1,67 @@
+name: Sign update
+
+# The only job that sees the update signing key. release.yml calls it with the zip its macOS
+# job built; it runs nothing from the build: no Swift packages, no Xcode, no Homebrew, only
+# scripts/sparkle_sign.py (standard library) and OpenSSL to check the result a second way.
+# The merge bot never merges a change to this file or to sparkle_sign.py by itself, and
+# scripts/privacy-check.py fails any other job that uses the `release` environment.
+on:
+  workflow_call:
+    inputs:
+      artifact:
+        description: 'Name of the artifact with Koru.zip'
+        type: string
+        required: true
+    outputs:
+      signature:
+        description: 'EdDSA signature of Koru.zip, base64'
+        value: ${{ jobs.sign.outputs.signature }}
+      sha256:
+        description: 'SHA-256 of the zip that was signed'
+        value: ${{ jobs.sign.outputs.sha256 }}
+
+permissions: {}
+
+jobs:
+  sign:
+    # The update signing key is a secret of this environment, which only main can use.
+    environment: release
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read  # reads sparkle_sign.py and project.yml
+    outputs:
+      signature: ${{ steps.sign.outputs.signature }}
+      sha256: ${{ steps.sign.outputs.sha256 }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/sparkle_sign.py
+            project.yml
+          sparse-checkout-cone-mode: false
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: ${{ inputs.artifact }}
+          path: archive
+      - name: Sign Koru.zip
+        id: sign
+        env:
+          SPARKLE_KEY: ${{ secrets.SPARKLE_ED_PRIVATE_KEY }}
+        run: |
+          if [[ -z "$SPARKLE_KEY" ]]; then
+            echo "::error::SPARKLE_ED_PRIVATE_KEY is missing from the release environment: this build would never reach the appcast."
+            exit 1
+          fi
+          # Fails unless the key belongs to SUPublicEDKey and the signature verifies.
+          SIGNATURE=$(python3 -I scripts/sparkle_sign.py sign archive/Koru.zip project.yml)
+          unset SPARKLE_KEY
+          # A second, independent check with OpenSSL, against the key every install trusts.
+          PUBLIC=$(sed -n 's/^[[:space:]]*SUPublicEDKey:[[:space:]]*\([A-Za-z0-9+/=]*\)[[:space:]]*$/\1/p' project.yml)
+          { printf '\x30\x2a\x30\x05\x06\x03\x2b\x65\x70\x03\x21\x00'; echo "$PUBLIC" | base64 -d; } > public.der
+          echo "$SIGNATURE" | base64 -d > signature.bin
+          openssl pkeyutl -verify -pubin -keyform DER -inkey public.der -rawin \
+            -in archive/Koru.zip -sigfile signature.bin
+          echo "signature=$SIGNATURE" >> "$GITHUB_OUTPUT"
+          echo "sha256=$(sha256sum archive/Koru.zip | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"

@@ -2,9 +2,11 @@
 import AppKit
 import BrowserCore
 import Darwin
+import FeatureKit
 import Foundation
 import Network
 import os
+import WebKit
 
 /// Launch with `-Benchmark YES` to time the main flows of docs/PERFORMANCE.md in the real app,
 /// then exit with 0, or 1 when a flow got slower than `-BenchmarkBaseline`.
@@ -65,9 +67,13 @@ enum PerformanceRun {
         defer { site.stop() }
         try await measurePageLoads(model, site, recorder)
         try await measureCommandBar(model, site, recorder)
+        try await measureNewTabCost(model, site, recorder)
         try await measureTabSwitch(model, recorder)
         try await measureMemoryAndHibernation(model, site, recorder)
         try await measureProfileSwitch(model, site, recorder)
+        try await measurePageOverhead(model, site, recorder)
+        await SemanticEval.measure(recorder)
+        await measureAsk(model, recorder)
         return PerformanceReport(suite: "app", metrics: recorder.metrics, environment: environment())
     }
 
@@ -125,6 +131,39 @@ enum PerformanceRun {
         }
         model.dismissCommandBar()
         recorder.record("app.commandBar.keystroke", keystrokes)
+    }
+
+    /// New tab with a page, then the same with every feature off, with each feature off in turn,
+    /// and with the sidebar hidden.
+    /// The differences say what features and the sidebar add to every new tab (docs/PERFORMANCE.md).
+    private static func measureNewTabCost(_ model: BrowserModel, _ site: LocalSite, _ recorder: Recorder) async throws {
+        recorder.record("app.tab.new.toLoaded", try await openAndClose(model, site, from: 300))
+
+        let variants = featureVariants(model)
+        for (index, variant) in variants.enumerated() where !variant.suffix.isEmpty {
+            model.session.install(variant.features)
+            recorder.record("app.tab.new.toLoaded\(variant.suffix)", try await openAndClose(model, site, from: 400 + index * 10))
+        }
+        model.session.install(variants[0].features)
+
+        model.settings.isSidebarVisible = false
+        await settle()
+        recorder.record("app.tab.new.toLoaded.sidebarHidden", try await openAndClose(model, site, from: 340))
+        model.settings.isSidebarVisible = true
+        await settle()
+    }
+
+    /// Ten new tabs, each timed until its page loads, closed again so later flows see the same tabs.
+    private static func openAndClose(_ model: BrowserModel, _ site: LocalSite, from first: Int) async throws -> [Double] {
+        var samples: [Double] = []
+        var opened: [Tab.ID] = []
+        for number in first..<first + 10 {
+            samples.append(try await time("tab.new") { try await openTab(model, site, number) })
+            if let id = model.tabs.selectedID { opened.append(id) }
+        }
+        for id in opened { model.close(id) }
+        await settle()
+        return samples
     }
 
     /// Switch tab: between two loaded tabs, until the frame is drawn.
@@ -209,6 +248,59 @@ enum PerformanceRun {
         let start = clock.now
         try await body()
         return (clock.now - start).milliseconds
+    }
+
+    /// What Koru adds inside pages, where Speedometer and JetStream run: DOM and style work, plain
+    /// JavaScript, and a page with 20 iframes (scripts that run in every frame pay 21 times). Each is
+    /// measured with every feature on, every feature off, and each feature off in turn, in new tabs,
+    /// since scripts and rule lists apply from the next load. Same WebKit as Safari, so any gap
+    /// between the variants is Koru's own cost (docs/audits/PERFORMANCE_AUDIT.md).
+    private static func measurePageOverhead(_ model: BrowserModel, _ site: LocalSite, _ recorder: Recorder) async throws {
+        let variants = featureVariants(model)
+        for (index, variant) in variants.enumerated() {
+            model.session.install(variant.features)
+            var dom: [Double] = []
+            var script: [Double] = []
+            var frames: [Double] = []
+            for round in 0..<3 {
+                let number = 600 + index * 10 + round
+                try await openTab(model, site, number)
+                dom.append(try await runInPage(model, LocalSite.domWorkload))
+                script.append(try await runInPage(model, LocalSite.scriptWorkload))
+                model.close(try selectedTab(model))
+                frames.append(try await time("page.frames") {
+                    try await model.run(CommandInvocation(.tabsOpen, ["text": .string(site.framesURL(number).absoluteString), "newTab": .boolean(true)]))
+                    try await waitForPage(model, title: LocalSite.framesTitle(number))
+                })
+                model.close(try selectedTab(model))
+                await settle()
+            }
+            recorder.record("app.page.dom\(variant.suffix)", dom)
+            recorder.record("app.page.script\(variant.suffix)", script)
+            recorder.record("app.page.frames20.toLoaded\(variant.suffix)", frames)
+        }
+        model.session.install(variants[0].features)
+    }
+
+    /// The features that are on (no suffix), none (`.featuresOff`), and each one off in turn
+    /// (`.without.<id>`): the gaps between a flow's variants are what features cost it.
+    private static func featureVariants(_ model: BrowserModel) -> [(suffix: String, features: [any BrowserFeature])] {
+        let enabled = model.features.filter { model.isEnabled($0) }
+        return [("", enabled), (".featuresOff", [])]
+            + enabled.map { feature in (".without.\(feature.id)", enabled.filter { $0.id != feature.id }) }
+    }
+
+    private static func selectedTab(_ model: BrowserModel) throws -> Tab.ID {
+        guard let id = model.tabs.selectedID else { throw Failure("a selected tab") }
+        return id
+    }
+
+    /// Runs a workload in the selected page and returns the milliseconds it reports.
+    private static func runInPage(_ model: BrowserModel, _ source: String) async throws -> Double {
+        guard let webView = model.session.selectedPage?.webView else { throw Failure("a page to run the workload in") }
+        let value = try await webView.callAsyncJavaScript(source, arguments: [:], in: nil, contentWorld: .page)
+        guard let elapsed = value as? Double else { throw Failure("the workload reports its time") }
+        return elapsed
     }
 
     /// Lets SwiftUI and AppKit apply the change and draw it: one run loop turn, a display, another turn.
@@ -332,6 +424,47 @@ final class LocalSite {
 
     func url(_ number: Int) -> URL { URL(string: "http://127.0.0.1:\(port)/page/\(number)")! }
 
+    /// A page holding 20 iframes of small pages, like an article with ads and embeds.
+    func framesURL(_ number: Int) -> URL { URL(string: "http://127.0.0.1:\(port)/frames/\(number)")! }
+    nonisolated static func framesTitle(_ number: Int) -> String { "Bench frames \(number)" }
+
+    /// DOM and style work like Speedometer's: build 500 rows with classes and links, force style
+    /// and layout, empty the list, 20 times. Returns milliseconds.
+    nonisolated static let domWorkload = """
+        const root = document.createElement('div');
+        document.body.appendChild(root);
+        const start = performance.now();
+        for (let round = 0; round < 20; round++) {
+            const rows = document.createDocumentFragment();
+            for (let i = 0; i < 500; i++) {
+                const row = document.createElement('div');
+                row.className = 'item row-' + (i % 7) + ' card';
+                row.innerHTML = '<span class="title">Item ' + i + '</span> <a href="#item-' + i + '">open</a>';
+                rows.appendChild(row);
+            }
+            root.appendChild(rows);
+            void root.offsetHeight;
+            root.textContent = '';
+            void root.offsetHeight;
+        }
+        root.remove();
+        return performance.now() - start;
+        """
+
+    /// Plain JavaScript like JetStream's: objects, arrays, strings and math, no DOM. Returns milliseconds.
+    nonisolated static let scriptWorkload = """
+        const start = performance.now();
+        let total = 0;
+        for (let round = 0; round < 40; round++) {
+            const items = [];
+            for (let i = 0; i < 5000; i++) items.push({ id: i, name: 'item' + i, value: Math.sqrt(i * round + 1) });
+            items.sort((a, b) => b.value - a.value);
+            total += items.reduce((sum, item) => sum + item.name.length + item.value, 0);
+        }
+        if (total < 0) throw new Error('unreachable');
+        return performance.now() - start;
+        """
+
     func stop() { listener.cancel() }
 
     static func start() async throws -> LocalSite {
@@ -369,6 +502,8 @@ final class LocalSite {
         // "GET /page/7 HTTP/1.1"
         let path = request.split(separator: " ").dropFirst().first.map(String.init) ?? "/"
         let number = path.split(separator: "/").last.flatMap { Int($0) } ?? 0
+        if path.hasPrefix("/frames/") { return html(framesPage(number)) }
+        if path.hasPrefix("/small/") { return html("<!doctype html><title>Frame \(number)</title><p>Embedded content \(number)</p>") }
         let paragraph = "<p>Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore "
             + "et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris.</p>\n"
         let body = """
@@ -378,6 +513,16 @@ final class LocalSite {
             \(String(repeating: paragraph, count: 450))
             </body></html>
             """
+        return html(body)
+    }
+
+    private nonisolated static func framesPage(_ number: Int) -> String {
+        let frames = (0..<20).map { "<iframe src=\"/small/\(number * 100 + $0)\" width=\"300\" height=\"100\"></iframe>" }
+        return "<!doctype html><html><head><meta charset=\"utf-8\"><title>\(framesTitle(number))</title></head><body>"
+            + frames.joined(separator: "\n") + "</body></html>"
+    }
+
+    private nonisolated static func html(_ body: String) -> Data {
         let bytes = Data(body.utf8)
         let head = "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: \(bytes.count)\r\n"
             + "Cache-Control: no-store\r\nConnection: close\r\n\r\n"

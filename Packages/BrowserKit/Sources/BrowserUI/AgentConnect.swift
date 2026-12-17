@@ -74,7 +74,7 @@ enum AgentConnect {
         try updated.write(to: file, atomically: true, encoding: .utf8)
         await inform(
             String(localized: "\(kind.displayName) is connected"),
-            String(localized: "Quit and reopen \(kind.displayName) to see Koru's tools. Agents work in their own tabs; use Follow Agent or Stop Agent in ⌘T at any time."),
+            String(localized: "Quit and reopen \(kind.displayName) to see Koru's tools. Agents work in their own tabs; use Follow Agent or Pause Agents in \(model.commandBarKeys) at any time."),
             window: window
         )
         return CommandResult("Connected \(kind.displayName).")

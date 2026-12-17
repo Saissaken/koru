@@ -16,7 +16,7 @@ import Testing
     var history: BrowsingHistory {
         var history = BrowsingHistory()
         for i in 0..<30 {
-            let url = URL(string: i.isMultiple(of: 3) ? "https://github.com/path/\(i)" : "https://docs.swift.org/página/\(i)")!
+            let url = URL(string: i.isMultiple(of: 3) ? "https://github.com/path/\(i)" : "https://docs.swift.org/página/\(i)")! // english-check: ignore (non-ASCII path)
             history.record(url, title: i.isMultiple(of: 2) ? "Swift Concurrency \(i)" : "Pull requests · Koru", at: Self.start.addingTimeInterval(Double(i * 60)))
         }
         return history
@@ -34,10 +34,17 @@ import Testing
         phrases.flatMap { phrase in phrase.indices.map { String(phrase[...$0]) } }
     }
 
+    // The reference only knows prefixes and substrings; where it finds nothing, a fuzzy match
+    // (`FuzzyMatchTests`) may still score, always below every substring match.
     @Test func pageScoresMatchFoldingEachTime() {
         for query in Self.queries {
             for tab in tabs {
-                #expect(CommandBarSearch.score(tab, query: query) == reference(title: tab.displayTitle, url: tab.url, query: query))
+                let score = CommandBarSearch.score(tab, query: query)
+                if let expected = reference(title: tab.displayTitle, url: tab.url, query: query) {
+                    #expect(score == expected, "\(query)")
+                } else {
+                    #expect(score.map { (1...Fuzzy.pageCeiling).contains($0) } ?? true, "\(query)")
+                }
             }
         }
     }
@@ -45,7 +52,12 @@ import Testing
     @Test func commandScoresMatchFoldingEachTime() {
         for query in Self.queries {
             for entry in commands {
-                #expect(CommandBarSearch.score(entry, query: query) == reference(entry, query: query))
+                let score = CommandBarSearch.score(entry, query: query)
+                if let expected = reference(entry, query: query) {
+                    #expect(score == expected, "\(query)")
+                } else {
+                    #expect(score.map { (1...Fuzzy.commandCeiling).contains($0) || $0 == Fuzzy.commandAcronymScore } ?? true, "\(query)")
+                }
             }
         }
     }
@@ -76,7 +88,7 @@ import Testing
         #expect(!index.isCurrent(tabs: tabs, excluding: tabs[1].id, history: history))
 
         var renamed = tabs
-        renamed[3].title = "Señal Nueva"
+        renamed[3].title = "Señal Nueva" // english-check: ignore (diacritics fold to "senal")
         #expect(!index.isCurrent(tabs: renamed, excluding: tabs[0].id, history: history))
         let updated = index.updating(tabs: renamed, excluding: tabs[0].id, history: history)
         #expect(updated.isCurrent(tabs: renamed, excluding: tabs[0].id, history: history))
@@ -98,7 +110,7 @@ import Testing
         let q = fold(query)
         guard !q.isEmpty else { return nil }
         let folded = fold(title)
-        let host = fold(url?.host ?? "").replacingOccurrences(of: "www.", with: "")
+        let host = HostName.withoutWWW(fold(url?.host ?? ""))
         let anyWord = folded.split { !$0.isLetter && !$0.isNumber }.contains { $0.hasPrefix(q) }
         return firstScore([
             (host.hasPrefix(q), 120), (folded.hasPrefix(q), 110), (anyWord, 90),

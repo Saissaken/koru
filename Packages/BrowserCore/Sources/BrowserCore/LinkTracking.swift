@@ -36,4 +36,11 @@ public enum LinkTracking {
         parts.percentEncodedQueryItems = kept.isEmpty ? nil : kept
         return parts.url
     }
+
+    /// The address without its tracking parameters, unless its site is set to keep them
+    /// (`site.cleanLinks`): `decision` gives the site's `.cleanLinks` choice. Nil when nothing changes.
+    public static func stripped(_ url: URL, decision: (_ site: String) -> PermissionDecision) -> URL? {
+        guard let site = SitePermissionStore.site(of: url), SitePolicy.cleansLinks(decision(site)) else { return nil }
+        return stripped(url)
+    }
 }

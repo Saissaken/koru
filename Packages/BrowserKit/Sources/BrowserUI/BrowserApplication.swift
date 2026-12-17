@@ -13,7 +13,10 @@ public final class BrowserApplication: NSObject, NSApplicationDelegate {
     private var agentServer: AgentServer?
     private var remoteAgentServer: RemoteAgentServer?
     private var crashReporter: CrashReporter?
+    private var handoff: HandoffPublisher?
     private var lastChannel: UpdateChannel?
+    /// Links handed over while Koru starts: AppKit delivers them before `applicationDidFinishLaunching`.
+    private var launchURLs: [(url: URL, app: String?)] = []
 
     private let features: [any BrowserFeature]
 
@@ -33,13 +36,17 @@ public final class BrowserApplication: NSObject, NSApplicationDelegate {
         var storage = Self.storageDirectory()
         var downloadsFolder: URL?
         #if DEBUG
-        if SmokeTest.isRequested {
+        if SmokeTest.isRequested || ExtensionCheck.isRequested {
             storage = SmokeTest.storageDirectory()
             downloadsFolder = storage.appendingPathComponent("Downloads", isDirectory: true)
         }
         #endif
         let model = BrowserModel(storageDirectory: storage, features: features, downloadsFolder: downloadsFolder)
         self.model = model
+        #if DEBUG
+        // Test and benchmark runs start from a clean install, but not in the welcome tour.
+        if SmokeTest.isRequested && !UXScreenshots.isRequested { model.settings.hasCompletedOnboarding = true }
+        #endif
         remoteAgentServer = RemoteAgentServer(model: model)
         NSApp.mainMenu = MainMenu.make(appName: Self.appName)
         MainMenu.apply(model.shortcuts, to: NSApp.mainMenu)
@@ -49,12 +56,20 @@ public final class BrowserApplication: NSObject, NSApplicationDelegate {
         crashReporter.registerCommands(on: model)
         self.crashReporter = crashReporter
         model.loadReleaseNotes(Self.bundledReleaseNotes, version: Self.version, channel: Self.channel)
+        model.startProfileLocks()
         showMainWindow()
+        handoff = HandoffPublisher(model: model)
+        for link in launchURLs { model.openInNewTab(link.url, fromApp: link.app) }
+        launchURLs = []
         NSApp.activate()
         let agentServer = AgentServer(model: model)
         self.agentServer = agentServer
         #if DEBUG
         if PerformanceRun.isRequested { PerformanceRun.run(model: model); return }
+        if ExtensionCheck.isRequested { ExtensionCheck.run(model: model); return }
+        if SiteSweepRun.isRequested { SiteSweepRun.run(model: model); return }
+        if Walkthrough.isRequested { Walkthrough.run(model: model); return }
+        if UXScreenshots.isRequested { UXScreenshots.run(model: model); return }
         if SmokeTest.isRequested { SmokeTest.run(model: model, agentServer: agentServer); return }
         #endif
         startUpdater(model: model)
@@ -75,10 +90,14 @@ public final class BrowserApplication: NSObject, NSApplicationDelegate {
     public func applicationSupportsSecureRestorableState(_ app: NSApplication) -> Bool { true }
 
     /// Opens links when the app is the default browser or another app hands one over.
+    /// Links from an app with a profile rule open in that profile.
     public func application(_ application: NSApplication, open urls: [URL]) {
+        let source = LinkSource.ofCurrentEvent()
+        if let source { LinkSource.last = source }
+        guard model != nil else { launchURLs += urls.map { ($0, source?.bundleID) }; return }
         showMainWindow()
         for url in urls {
-            model?.openInNewTab(url)
+            model?.openInNewTab(url, fromApp: source?.bundleID)
         }
     }
 
@@ -136,10 +155,58 @@ public final class BrowserApplication: NSObject, NSApplicationDelegate {
         alert.showsSuppressionButton = true
         alert.suppressionButton?.title = String(localized: "Don't ask again")
         NSApp.activate()
+        // ⌘Q again quits, as in Safari. Return stays on Quit (a button holds one key, so it's a monitor).
+        let monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
+            guard event.modifierFlags.intersection(.deviceIndependentFlagsMask) == .command,
+                  event.charactersIgnoringModifiers?.lowercased() == "q" else { return event }
+            MainActor.assumeIsolated { NSApp.stopModal(withCode: .alertFirstButtonReturn) }
+            return nil
+        }
         let response = alert.runModal()
+        if let monitor { NSEvent.removeMonitor(monitor) }
         guard response == .alertFirstButtonReturn else { return }
         if alert.suppressionButton?.state == .on { model.settings.confirmsQuit = false }
         NSApp.terminate(sender)
+    }
+
+    /// The standard About panel, with the one build number instead of "41 (41)".
+    @objc func showAboutPanel(_ sender: Any?) {
+        NSApp.activate()
+        NSApp.orderFrontStandardAboutPanel(options: [
+            .applicationVersion: Self.version,
+            .version: "",
+        ])
+    }
+
+    // MARK: Dock menu
+
+    /// Right-clicking the Dock icon: New Tab and a line per profile, the active one checked.
+    public func applicationDockMenu(_ sender: NSApplication) -> NSMenu? {
+        guard let model else { return nil }
+        let menu = NSMenu()
+        menu.addItem(dockItem(String(localized: "New Tab"), CommandInvocation(.tabsNew)))
+        menu.addItem(.separator())
+        for profile in model.profiles.profiles {
+            let item = dockItem(profile.name, CommandInvocation(.profilesSwitch, ["profile": .string(profile.id.uuidString)]))
+            item.state = profile.id == model.profiles.activeID ? .on : .off
+            menu.addItem(item)
+        }
+        return menu
+    }
+
+    private func dockItem(_ title: String, _ invocation: CommandInvocation) -> NSMenuItem {
+        let item = NSMenuItem(title: title, action: #selector(runDockItem(_:)), keyEquivalent: "")
+        item.target = self
+        item.representedObject = invocation
+        return item
+    }
+
+    /// Runs a Dock menu item's command, as menu bar items do, with the window in front.
+    @objc private func runDockItem(_ sender: NSMenuItem) {
+        guard let invocation = sender.representedObject as? CommandInvocation else { return }
+        showMainWindow()
+        NSApp.activate()
+        model?.perform(invocation)
     }
 
     /// Commands that need the app rather than the model.
@@ -185,7 +252,8 @@ public final class BrowserApplication: NSObject, NSApplicationDelegate {
     @objc func showSettings(_ sender: Any?) { openSettings(at: nil) }
 
     private func openSettings(at pane: SettingsPane?) {
-        guard let model else { return }
+        // Settings shows the profile's sites and sign-ins: not while it's locked.
+        guard let model, !model.isLocked else { return }
         NSApp.activate()
         let controller = settingsController ?? SettingsWindowController(model: model)
         settingsController = controller
