@@ -96,7 +96,7 @@ together.
 | 45 | Go back to the previous version when an update goes wrong, data kept (`updates.rollback`) | Updates | Planned |
 | 46 | Fill forms from your own Contacts card: name, email, phone, address; nothing stored, no cards (`autofill.fromContacts`) | Forms | Planned |
 | 47 | Library: history grouped by time of day and site, downloads, archive and closed tabs in one panel (`library.show`) | Library | Done |
-| 48 | Developer mode for localhost: full address, colored border, console errors, device sizes, a QR code for your phone (`dev.mode`) | Developer | Planned |
+| 48 | Developer mode for localhost: full address, colored border, console errors, device sizes, a QR code for your phone (`dev.mode`) | Developer | Done |
 | 49 | Import from Chromium browsers: Dia, Brave, Edge, Vivaldi (`import.fromBrowser`) | Import | Planned |
 | 50 | Import from Firefox and Zen. After 49 | Import | Planned |
 | 51 | Import from Orion. After 50 | Import | Planned |
