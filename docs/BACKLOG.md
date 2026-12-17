@@ -89,7 +89,7 @@ together.
 | 38 | ⌘T learns each site's search: type "amazon", press Tab, search Amazon; nothing to set up | Command bar | Done |
 | 39 | Drag the sidebar's edge narrow and it folds to icons; narrower still hides it | Sidebar | Planned |
 | 40 | Drop links, text or files on the sidebar to open them as tabs | Sidebar | Planned |
-| 41 | ⌥-click a tab opens it in split view next to the current one | Split view | Planned |
+| 41 | ⌥-click a tab opens it in split view next to the current one | Split view | Done |
 | 42 | Full-screen video can fill only the page, keeping the window and sidebar (a setting) | Media | Planned |
 | 43 | Sleep a tab now, or every other tab (`tabs.sleep`, `tabs.sleepOthers`) | Hibernation | Done |
 | 44 | A background tab burning CPU shows a notice and sleeps after 2 minutes. After 43 | Hibernation | Done |
