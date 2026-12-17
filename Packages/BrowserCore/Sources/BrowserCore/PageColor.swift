@@ -17,10 +17,19 @@ public struct PageColor: Equatable, Hashable, Sendable {
         self.alpha = clamp(alpha)
     }
 
+    /// How light the color looks, 0 (black) to 1 (white): WCAG's relative luminance.
+    public var luminance: Double {
+        func linear(_ value: Double) -> Double { value <= 0.04045 ? value / 12.92 : pow((value + 0.055) / 1.055, 2.4) }
+        return 0.2126 * linear(red) + 0.7152 * linear(green) + 0.0722 * linear(blue)
+    }
+
     /// The color the sidebar takes: the page's, when the setting is on, the window isn't private
-    /// and the page names a color you can see. Nil keeps the profile's color.
-    public static func sidebar(page: PageColor?, enabled: Bool, isPrivate: Bool) -> PageColor? {
+    /// and the page names a color you can see. Nil keeps the profile's color. A near-black page
+    /// color in light mode, or a near-white one in dark mode, would dim the sidebar's text, so it
+    /// is left out too.
+    public static func sidebar(page: PageColor?, enabled: Bool, isPrivate: Bool, isDark: Bool) -> PageColor? {
         guard enabled, !isPrivate, let page, page.alpha >= 0.5 else { return nil }
+        if isDark ? page.luminance > 0.8 : page.luminance < 0.05 { return nil }
         return page
     }
 }

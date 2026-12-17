@@ -21,7 +21,7 @@ struct SidebarView: View {
     var body: some View {
         if model.settings.sidebarShowsIcons {
             IconSidebar(model: model, topRowHeight: chrome.topRowHeight)
-                .background { SidebarTint(tint: model.sidebarColor, isPrivate: model.isPrivate) }
+                .background { SidebarTint(model: model) }
         } else {
             fullSidebar
         }
@@ -56,7 +56,7 @@ struct SidebarView: View {
             )
         }
         // Private browsing tints the sidebar, so it's clear at a glance; otherwise the profile's color does.
-        .background { SidebarTint(tint: model.sidebarColor, isPrivate: model.isPrivate) }
+        .background { SidebarTint(model: model) }
         .motion(Motion.standard, value: model.whatsNew)
         .motion(Motion.standard, value: model.updateReady)
         .motion(Motion.standard, value: model.importOffer)
@@ -444,15 +444,17 @@ struct NewTabRow: View {
 /// The wash of color behind the sidebar's glass: the profile's color, or indigo while private.
 /// Light enough that text keeps its contrast; a little stronger in dark mode, where color reads weaker.
 private struct SidebarTint: View {
-    let tint: BrowserModel.SidebarColor
-    let isPrivate: Bool
+    /// Read here, not in the sidebar's body, so a change of page color redraws only the tint.
+    let model: BrowserModel
     @Environment(\.colorScheme) private var colorScheme
 
+    private var tint: BrowserModel.SidebarColor { model.sidebarColor(isDark: colorScheme == .dark) }
+    private var isPrivate: Bool { model.isPrivate }
     private var color: Color? { tint.color }
 
     private var opacity: Double {
         if isPrivate { return 0.1 }
-        if tint.isPageColor { return colorScheme == .dark ? 0.4 : 0.32 }
+        if tint.isPageColor { return colorScheme == .dark ? 0.3 : 0.24 }
         return colorScheme == .dark ? 0.16 : 0.12
     }
 

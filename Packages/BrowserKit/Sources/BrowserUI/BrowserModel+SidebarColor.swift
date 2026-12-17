@@ -10,10 +10,11 @@ extension BrowserModel {
         var isPageColor = false
     }
 
-    var sidebarColor: SidebarColor {
+    /// Reads the page's state only with the setting on, so that, off, page loads don't redraw the tint.
+    func sidebarColor(isDark: Bool) -> SidebarColor {
         if isPrivate { return SidebarColor(color: .indigo) }
-        let page = tabs.selected.flatMap { state(of: $0.id)?.themeColor }
-        if let pageColor = PageColor.sidebar(page: page, enabled: settings.sidebarUsesPageColor, isPrivate: isPrivate) {
+        let page = settings.sidebarUsesPageColor ? tabs.selected.flatMap { state(of: $0.id)?.themeColor } : nil
+        if let pageColor = PageColor.sidebar(page: page, enabled: settings.sidebarUsesPageColor, isPrivate: isPrivate, isDark: isDark) {
             return SidebarColor(color: Color(.sRGB, red: pageColor.red, green: pageColor.green, blue: pageColor.blue), isPageColor: true)
         }
         return SidebarColor(color: activeProfile.color?.color)
