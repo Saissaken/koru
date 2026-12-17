@@ -22,7 +22,7 @@ struct UpdateReadyBar: View {
                         .foregroundStyle(.secondary)
                         .monospacedDigit()
                 }
-                .font(.system(size: 12))
+                .font(.callout)
                 .padding(.horizontal, 8)
                 .frame(height: 28)
                 .controlGlass(in: RoundedRectangle(cornerRadius: CornerRadius.row, style: .continuous), fallback: .primary.opacity(0.06))

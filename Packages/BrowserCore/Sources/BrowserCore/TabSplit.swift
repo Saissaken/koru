@@ -48,6 +48,32 @@ public struct TabSplit: Codable, Sendable, Equatable {
         return widths[..<divider].reduce(0, +)
     }
 
+    /// The divider a keyboard resize moves for the tab at `index`: its right edge, or its left
+    /// edge for the last tab. Nil for an index outside the split.
+    public func divider(besideTabAt index: Int) -> Int? {
+        guard ids.indices.contains(index) else { return nil }
+        return min(index + 1, ids.count - 1)
+    }
+
+    /// Where divider `divider` would make the two tabs beside it the same width: the middle of the
+    /// page with two tabs.
+    public func balancedPosition(ofDivider divider: Int) -> Double? {
+        guard (1..<ids.count).contains(divider) else { return nil }
+        let left = widths[..<(divider - 1)].reduce(0, +)
+        return left + (widths[divider - 1] + widths[divider]) / 2
+    }
+
+    /// True when moving divider `divider` to `target` reaches or passes its balanced position from
+    /// one side: where a drag gives a haptic tick. Moving away from that place doesn't count.
+    public func reachesBalance(movingDivider divider: Int, to target: Double) -> Bool {
+        guard let from = position(ofDivider: divider), let mark = balancedPosition(ofDivider: divider) else { return false }
+        var moved = self
+        guard moved.moveDivider(divider, to: target), let to = moved.position(ofDivider: divider) else { return false }
+        let tolerance = 1e-9
+        if abs(from - mark) < tolerance { return false }
+        return from < mark ? to >= mark - tolerance : to <= mark + tolerance
+    }
+
     // MARK: Changing it
 
     /// Puts `id` at `index` (default: on the right). It gets an even share; the others shrink in step.

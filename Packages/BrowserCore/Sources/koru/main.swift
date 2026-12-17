@@ -36,7 +36,9 @@ func storedToken() -> String? {
 /// the other writes; they share only the socket, which is safe.
 final class Bridge: @unchecked Sendable {
     let fd: Int32
-    private var buffer = Data()
+    private var framer = AgentBridge.LineFramer()
+    /// Lines already read that nobody asked for yet.
+    private var lines: [Data] = []
 
     init() {
         #if canImport(Darwin)
@@ -73,16 +75,12 @@ final class Bridge: @unchecked Sendable {
     /// The next line, or nil when Koru closes the connection.
     func readLine() -> Data? {
         var chunk = [UInt8](repeating: 0, count: 65536)
-        while true {
-            if let newline = buffer.firstIndex(of: UInt8(ascii: "\n")) {
-                let line = Data(buffer[buffer.startIndex..<newline])
-                buffer = Data(buffer[buffer.index(after: newline)...])
-                return line
-            }
+        while lines.isEmpty {
             let n = read(fd, &chunk, chunk.count)
             if n <= 0 { return nil }
-            buffer.append(contentsOf: chunk[0..<n])
+            lines = framer.append(Data(chunk[0..<n]))
         }
+        return lines.removeFirst()
     }
 
     func hello(_ hello: AgentBridge.Hello) -> AgentBridge.Reply {
@@ -145,7 +143,10 @@ func pair() -> Never {
     guard reply.ok, let token = reply.token else { fail("koru: \(reply.error ?? "Not allowed.")") }
     do {
         try FileManager.default.createDirectory(at: Paths.tokenFile.deletingLastPathComponent(), withIntermediateDirectories: true)
-        FileManager.default.createFile(atPath: Paths.tokenFile.path, contents: Data(token.utf8), attributes: [.posixPermissions: 0o600])
+        guard FileManager.default.createFile(atPath: Paths.tokenFile.path, contents: Data(token.utf8),
+                                             attributes: [.posixPermissions: 0o600]) else {
+            fail("koru: can't save the token at \(Paths.tokenFile.path).")
+        }
     }
     catch { fail("koru: can't save the token: \(error)") }
     print("Paired. Try: koru tabs.list")
@@ -156,6 +157,7 @@ func list() -> Never {
     let response = Bridge.authenticated().request("tools/list", .object([:]))
     guard case .array(let tools)? = response["result"]?["tools"] else { fail("koru: unexpected answer from Koru.") }
     for tool in tools {
+        // Tool names stand for command IDs with "." as "_"; IDs never contain "_" (a core test checks).
         let name = (tool["name"]?.stringValue ?? "").replacingOccurrences(of: "_", with: ".")
         var args: [String] = []
         if case .object(let properties)? = tool["inputSchema"]?["properties"] {
@@ -171,14 +173,7 @@ func list() -> Never {
 func run(_ args: [String]) -> Never {
     let invocation: CommandInvocation
     do { invocation = try CommandLineInput.invocation(args) } catch { fail("koru: \(error)") }
-    var params: [String: JSONValue] = [:]
-    for (key, value) in invocation.arguments {
-        switch value {
-        case .string(let s): params[key] = .string(s)
-        case .integer(let i): params[key] = .number(Double(i))
-        case .boolean(let b): params[key] = .bool(b)
-        }
-    }
+    let params = invocation.arguments.mapValues { JSONValue($0) }
     let response = Bridge.authenticated().request("tools/call", .object([
         "name": .string(MCPServer.toolName(invocation.id)), "arguments": .object(params),
     ]))

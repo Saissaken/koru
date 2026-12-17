@@ -27,7 +27,7 @@ struct ArchiveSection: View {
                     if archived.count > Self.shownCount {
                         Button("Show All") { model.perform(CommandInvocation(.tabsRestoreArchived)) }
                             .buttonStyle(.plain)
-                            .font(.system(size: 12))
+                            .font(.callout)
                             .foregroundStyle(.secondary)
                             .padding(.horizontal, 8)
                             .frame(height: 26)
@@ -50,7 +50,7 @@ struct ArchiveSection: View {
                     .font(.system(size: 10, weight: .semibold))
                     .rotationEffect(.degrees(isOpen ? 90 : 0))
             }
-            .font(.system(size: 12, weight: .medium))
+            .font(.callout.weight(.medium))
             .foregroundStyle(.secondary)
             .padding(.horizontal, 8)
             .frame(height: 28)
@@ -60,7 +60,7 @@ struct ArchiveSection: View {
         .buttonStyle(.plain)
         .accessibilityLabel(Text("Archive, \(count) tabs"))
         .accessibilityValue(isOpen ? Text("Expanded") : Text("Collapsed"))
-        .help(Text("Tabs you haven't used for a while. ⌘T finds them too."))
+        .help(Text("Tabs you haven't used for a while. Find them in \(model.commandBarKeys) too."))
         .onHover { hovering = $0 }
         .motion(Motion.quick, value: hovering)
     }
@@ -82,7 +82,7 @@ private struct ArchivedTabRow: View {
                     .truncationMode(.tail)
                 Spacer(minLength: 0)
             }
-            .font(.system(size: 13))
+            .font(.body)
             .foregroundStyle(.secondary)
             .padding(.horizontal, 8)
             .frame(height: 28)

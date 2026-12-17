@@ -94,6 +94,19 @@ public final class FaviconStore {
         try? FileManager.default.removeItem(at: directory)
     }
 
+    /// Forgets these pages' sites' icons, in memory and on disk, except sites still among `kept`
+    /// (icons are kept per site): part of the history was cleared.
+    public func forget(_ pageURLs: [URL], keeping kept: [URL]) {
+        let hosts = Set(pageURLs.compactMap { Self.host(of: $0) }).subtracting(kept.compactMap { Self.host(of: $0) })
+        guard !hosts.isEmpty else { return }
+        for host in hosts {
+            images[host] = nil
+            attempted.remove(host)
+            try? FileManager.default.removeItem(at: file(for: host))
+        }
+        version += 1
+    }
+
     nonisolated private static func makeImage(_ pixels: IconPixels) -> NSImage? {
         guard let cgImage = pixels.cgImage else { return nil }
         return NSImage(cgImage: cgImage, size: NSSize(width: pixels.width, height: pixels.height))
@@ -116,7 +129,7 @@ public final class FaviconStore {
 
     static func host(of url: URL?) -> String? {
         guard let host = url?.host?.lowercased(), !host.isEmpty else { return nil }
-        return host.hasPrefix("www.") ? String(host.dropFirst(4)) : host
+        return HostName.withoutWWW(host)
     }
 }
 

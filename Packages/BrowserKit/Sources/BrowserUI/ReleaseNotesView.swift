@@ -65,9 +65,9 @@ struct ReleaseNotesView: View {
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text("Release Notes")
-                    .font(.system(size: 17, weight: .semibold))
+                    .font(.title2.weight(.semibold))
                 Text("You're on Koru \(model.version)")
-                    .font(.system(size: 12))
+                    .font(.callout)
                     .foregroundStyle(.secondary)
                     .monospacedDigit()
             }
@@ -78,7 +78,7 @@ struct ReleaseNotesView: View {
                     model.isReleaseNotesShown = false
                 }
                 .buttonStyle(.link)
-                .font(.system(size: 12))
+                .font(.callout)
             }
             CloseButton(size: 22) { model.isReleaseNotesShown = false }
                 .keyboardShortcut(.cancelAction)
@@ -97,11 +97,11 @@ private struct ReleaseSection: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text("Koru \(release.title)")
-                    .font(.system(size: 15, weight: .semibold))
+                    .font(.title3.weight(.semibold))
                     .monospacedDigit()
                 if isCurrent {
                     Text("Installed")
-                        .font(.system(size: 10, weight: .semibold))
+                        .font(.caption.weight(.semibold))
                         .padding(.horizontal, 6)
                         .padding(.vertical, 2)
                         .foregroundStyle(Color.accentColor)
@@ -110,7 +110,7 @@ private struct ReleaseSection: View {
                 Spacer(minLength: 0)
                 if let day = ReleaseNoteStyle.date(release.date) {
                     Text(day, format: .dateTime.month(.abbreviated).day().year())
-                        .font(.system(size: 12))
+                        .font(.callout)
                         .foregroundStyle(.secondary)
                 }
             }

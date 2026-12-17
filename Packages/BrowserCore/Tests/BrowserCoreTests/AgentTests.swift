@@ -48,6 +48,14 @@ import Testing
         #expect(catalog.descriptor(.agentsUnshareTab)?.availableToAgents == false)
     }
 
+    /// Zoom and favorites are the user's choice: agents don't see them as tools at all.
+    @Test func zoomAndFavoritesAreNotAgentTools() {
+        let catalog = CommandCatalog()
+        for id: CommandID in [.pageZoomIn, .pageZoomOut, .pageActualSize, .favoritesToggle] {
+            #expect(catalog.descriptor(id)?.availableToAgents == false, "\(id)")
+        }
+    }
+
     @Test func eachConnectionHasItsOwnTab() {
         var activity = AgentActivity()
         let now = Date(timeIntervalSince1970: 1000)

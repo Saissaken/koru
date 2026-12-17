@@ -7,6 +7,166 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 213
+_2026-12-17_
+
+## 212
+_2026-12-17_
+
+- New: Lock a profile or private windows with Touch ID: after a while away the window stays covered until you unlock it (Settings › Privacy).
+- Fixed: Pages that ask for text with `prompt()` now show a field to type in, instead of getting no answer.
+
+## 211
+_2026-12-17_
+
+- Fixed: Pages that ask for text with `prompt()` now show a field to type in, instead of getting no answer.
+
+## 210
+_2026-12-17_
+
+- Fixed: An address Koru isn't allowed to open, such as one on a blocked port, shows Koru's error page instead of a blank tab.
+
+## 209
+_2026-12-17_
+
+- Fixed: An address Koru isn't allowed to open, such as one on a blocked port, shows Koru's error page instead of a blank tab.
+
+## 207
+_2026-12-17_
+
+- New: Click links without the mouse: ⌘J puts letters on every link and button, type them to click (⇧⌘J opens in a new tab).
+
+## 206
+_2026-12-17_
+
+- New: Click links without the mouse: ⌘J puts letters on every link and button, type them to click (⇧⌘J opens in a new tab).
+
+## 205
+_2026-12-17_
+
+- Fixed: a page in a background tab can no longer open a file picker or a question over the whole app.
+- Improved: after you refuse to connect an app, Koru doesn't ask again for a minute.
+- Fixed: In Arabic, Hebrew and other right-to-left languages, the sidebar starts on the right, and peeking, resizing it and split view follow the reading direction.
+- Fixed: a damaged tab in a saved session no longer loses every other tab, and a damaged profile list brings back your profiles instead of starting over.
+- New: The sidebar can take the color of the page in front (Settings › Appearance › "Sidebar in the page's color"). Off by default.
+
+## 203
+_2026-12-17_
+
+- New: The sidebar can take the color of the page in front (Settings › Appearance › "Sidebar in the page's color"). Off by default.
+
+## 202
+_2026-12-17_
+
+- New: Agents answer a page's alert, confirm and prompt in their background tabs (`page.dialog`) instead of the page getting a silent Cancel.
+- Fixed: A file chooser opened in a background agent tab no longer shows a panel over the whole app.
+
+## 201
+_2026-12-17_
+
+- New: Agents answer a page's alert, confirm and prompt in their background tabs (`page.dialog`) instead of the page getting a silent Cancel.
+- Fixed: A file chooser opened in a background agent tab no longer shows a panel over the whole app.
+
+## 200
+_2026-12-17_
+
+- Improved: A site asking for your camera, microphone, location or notifications asks in a popover by the address instead of blocking the whole window. Other tabs keep working; Esc and Return don't allow.
+
+## 199
+_2026-12-17_
+
+- Fixed: Agents can no longer reach your tabs, downloads or watched pages through the AI, download and watch commands.
+- Fixed: ⌘T finds a site even when "www." appears inside its address, like mail.www.example.com.
+- New: Links from other apps can open in the profile you pick for each app, like Slack in Work (⌘T "Always Open Links from App in Profile" or Settings › Profiles).
+
+## 197
+_2026-12-17_
+
+- Fixed: ⌘T finds a site even when "www." appears inside its address, like mail.www.example.com.
+- Improved: Text across the sidebar, command bar, downloads and popovers uses the system text styles, and nothing is smaller than 10 points.
+
+## 196
+_2026-12-17_
+
+- New: Import from Orion: history, bookmarks, Reading List and sign-ins.
+- Fixed: Sites stop offering passkeys that can't work in Koru yet and show your password sign-in first. If one asks anyway, Koru says why.
+- Fixed: Sites that ask for a certificate from your Mac (smart cards, some banks and company sign-ins) let you pick one from the Keychain.
+- Improved: Text across the sidebar, command bar, downloads and popovers uses the system text styles, and nothing is smaller than 10 points.
+
+## 195
+_2026-12-17_
+
+- New: Fingerprinting protection, off by default. Settings › Privacy turns on Safari's protection that adds noise to what sites read to tell your Mac apart. Some sites may break.
+- New: Import from Orion: history, bookmarks, Reading List and sign-ins.
+- Fixed: Sites stop offering passkeys that can't work in Koru yet and show your password sign-in first. If one asks anyway, Koru says why.
+- Fixed: Sites that ask for a certificate from your Mac (smart cards, some banks and company sign-ins) let you pick one from the Keychain.
+- Improved: Settings › Agents says that Cloudflare can see what ChatGPT reads in Koru while remote access is on.
+- New: Brave Search, Kagi, Startpage and Ecosia as search engines, in Settings › General or with Search With in ⌘T.
+
+## 193
+_2026-12-17_
+
+- Improved: Clear History… asks first and can clear just the last hour, today, or today and yesterday.
+- Improved: Revoking or disconnecting an agent asks first; ⌘T › Revoke Agent revokes one app.
+- Fixed: Adding a 13th favorite now says the grid is full instead of doing nothing.
+- Fixed: Settings › Agents fits a narrow window: the Connect buttons become one menu.
+- Improved: A page that reloads after it stopped working now says so.
+- New: Downloads show the time left ("12 MB of 40 MB · 2 min left"), and a finished file drags out of the panel to Finder or any app.
+- New: A small progress ring in the sidebar shows a running download while the panel is closed; click it to open the panel.
+- Improved: A failed download has a Retry button, and retrying uses the profile it was downloaded in.
+- New: Fingerprinting protection, off by default. Settings › Privacy turns on Safari's protection that adds noise to what sites read to tell your Mac apart. Some sites may break.
+- Improved: Settings › Agents says that Cloudflare can see what ChatGPT reads in Koru while remote access is on.
+- New: Brave Search, Kagi, Startpage and Ecosia as search engines, in Settings › General or with Search With in ⌘T.
+- New: With the sidebar hidden, the site's name and lock show at the top of the page for a moment when you go to another site or switch tabs. Click it for the site's information.
+
+## 192
+_2026-12-17_
+
+- Improved: Clear History… asks first and can clear just the last hour, today, or today and yesterday.
+- Improved: Revoking or disconnecting an agent asks first; ⌘T › Revoke Agent revokes one app.
+- Fixed: Adding a 13th favorite now says the grid is full instead of doing nothing.
+- Fixed: Settings › Agents fits a narrow window: the Connect buttons become one menu.
+- Improved: A page that reloads after it stopped working now says so.
+- New: Downloads show the time left ("12 MB of 40 MB · 2 min left"), and a finished file drags out of the panel to Finder or any app.
+- New: A small progress ring in the sidebar shows a running download while the panel is closed; click it to open the panel.
+- Improved: A failed download has a Retry button, and retrying uses the profile it was downloaded in.
+- Improved: The sidebar shows the active profile's name, and "+" asks for a name before making a new profile.
+- Fixed: ⇧⌘T and Recently Closed in ⌘T remember your closed tabs after Koru restarts or updates.
+- New: With the sidebar hidden, the site's name and lock show at the top of the page for a moment when you go to another site or switch tabs. Click it for the site's information.
+
+## 188
+_2026-12-17_
+
+- Improved: The sidebar shows the active profile's name, and "+" asks for a name before making a new profile.
+- Fixed: ⇧⌘T and Recently Closed in ⌘T remember your closed tabs after Koru restarts or updates.
+- Improved: Split view shows a grip when you hover a divider, ticks on the trackpad when two tabs reach the same width, and slides into place when resized from the keyboard.
+
+## 186
+_2026-12-17_
+
+- Improved: Split view shows a grip when you hover a divider, ticks on the trackpad when two tabs reach the same width, and slides into place when resized from the keyboard.
+
+## 185
+_2026-12-17_
+
+- New: Import from Firefox and Zen: each profile with its history, bookmarks and sign-ins.
+
+## 184
+_2026-12-17_
+
+- New: Import from Dia, Brave, Microsoft Edge and Vivaldi: each profile with its history, bookmarks and sign-ins.
+
+## 183
+_2026-12-17_
+
+- New: Developer mode for localhost: pages served from your Mac get an orange border, their full address, a count of console errors, device sizes and a QR code to open them on your phone.
+- New: Library (⌘Y): history grouped by day, part of the day and site, plus downloads, archived and recently closed tabs in one window.
+
+## 182
+_2026-12-17_
+
+- New: Library (⌘Y): history grouped by day, part of the day and site, plus downloads, archived and recently closed tabs in one window.
+
 ## 181
 _2026-12-17_
 

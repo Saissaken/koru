@@ -32,6 +32,8 @@ public struct PageState: Equatable, Sendable {
     public var isPlayingSound = false
     /// The tab was muted: whatever it plays, you don't hear it.
     public var isMuted = false
+    /// The page's `theme-color`, if it names one.
+    public var themeColor: PageColor?
 }
 
 /// Owns one WKWebView: one tab. Knows nothing about tabs or windows.
@@ -57,6 +59,8 @@ public final class PageController: NSObject {
     public var siteDecision: ((SitePermission, _ site: String) -> PermissionDecision)?
     /// An http:// load sent over HTTPS, until the answer arrives; see `HTTPSUpgrade`.
     private var pendingUpgrade: (original: URL, secure: URL)?
+    /// WebKit's privacy policy given to the last main-frame load; see `hasFingerprintingProtection`.
+    var lastPrivacyPolicy: UInt?
     /// The page started a download (a link with `download`, an attachment, a file it can't show).
     public var onDownload: ((WKDownload) -> Void)?
     /// The page closed itself (`window.close()` in a popup). The owner closes its tab.
@@ -74,8 +78,12 @@ public final class PageController: NSObject {
         didSet { refreshState() }
     }
     /// What the error page on screen stands for, so Reload tries the real address again.
-    private var failure: (kind: PageFailure, url: URL?)?
-    private var errorNavigation: WKNavigation?
+    var failure: (kind: PageFailure, url: URL?)?
+    var errorNavigation: WKNavigation?
+    /// The page shown for `failure`, kept to show it again at a stand-in if its address is refused.
+    var errorPageHTML = ""
+    /// The `ErrorPageAddress` stand-in Koru is loading its error page at; no other load may go there.
+    var errorPageStandIn: URL?
     /// The page on screen came over a certificate accepted with Visit Anyway. Set when it commits.
     var certificateBypassed = false
     /// What the error page on screen offers besides Try Again; a click runs nothing else.
@@ -94,7 +102,7 @@ public final class PageController: NSObject {
     /// One "Open in another app?" question at a time.
     private var isAskingToOpenApp = false
     /// Dialogs and downloads the page started by itself; see `PageInterruptions`.
-    private var interruptions = PageInterruptions()
+    var interruptions = PageInterruptions()
     /// One "download several files?" question at a time; other downloads wait for its answer.
     private var downloadQuestion: Task<Bool, Never>?
     /// The main-frame navigation allowed last was Koru's own load.
@@ -104,18 +112,31 @@ public final class PageController: NSObject {
     private var allowedLoads = 0
     private var provisionalLoads: [ObjectIdentifier: Int] = [:]
     private var crashes = CrashPolicy()
+    /// Times this page's web content process ended, for the top-site sweep's report.
+    public private(set) var webProcessTerminations = 0
     /// The page's frames that agents' tools can reach, numbered from 1 as they appear (0 is the page itself).
     var agentFrames: [AgentFrame] = []
     var nextAgentFrame = 1
+    /// The `alert`, `confirm` or `prompt` the page waits on for an agent's answer; see
+    /// PageController+Dialogs.swift.
+    public internal(set) var agentDialog: AgentDialog?
+    var agentDialogAnswer: CheckedContinuation<AgentDialogAnswer, Never>?
+    var agentDialogNumber = 0
+    /// Agents' scripts running now, by key. A dialog stops them: the page can't answer until it's gone.
+    var stopAgentScripts: [UUID: @MainActor (any Error) -> Void] = [:]
     /// The page tried to open a pop-up and got none (no click just before, or the site is set to
     /// Block). See PageController+PopUps.swift.
     public var onPopUpBlocked: ((URL) -> Void)?
+    /// The page asked for a passkey or security key and it failed. See PageController+Passkeys.swift.
+    public var onPasskeyFailure: (() -> Void)?
     /// When this page last got a new window, so a `noopener` window isn't taken for a blocked one.
     var lastOpenedWindow: Date?
     /// The pointer moved onto a link (its address) or off every link (nil). See PageController+Signals.swift.
     public var onLinkHover: ((URL?) -> Void)?
     /// A search sent with the page's own search box, so ⌘T can learn the site's search.
     public var onSearchSubmit: ((SearchFormSubmission) -> Void)?
+    /// A page on screen reloaded by itself because its web process ended, so the UI can say why.
+    public var onReloadAfterCrash: (() -> Void)?
     /// Whether the page makes sound, and the frame that played last, so Play can resume it there.
     var playingSound = false { didSet { if playingSound != oldValue { refreshState() } } }
     var soundFrame: WKFrameInfo?
@@ -145,6 +166,8 @@ public final class PageController: NSObject {
     }
 
     public func load(_ url: URL) {
+        // A page that waits for an agent's answer can't leave; going elsewhere answers Cancel.
+        answerAgentDialog(.dismiss)
         certificateFailure = nil
         koruLoad = url
         pendingUpgrade = nil
@@ -185,6 +208,7 @@ public final class PageController: NSObject {
 
     /// Reloads the page. On an error page, tries the address that failed.
     public func reload() {
+        answerAgentDialog(.dismiss)
         if let failure, let url = failure.url {
             load(url)
         } else if webView.url == nil, let url = state.url {
@@ -213,28 +237,6 @@ public final class PageController: NSObject {
 
     // MARK: Errors
 
-    /// Shows Koru's own page for a failure, keeping the failed address in the address bar.
-    public func showError(_ kind: PageFailure, for url: URL?) {
-        let text = Self.text(for: kind)
-        errorActions = kind.actions(for: url, canGoBack: errorPageCanGoBack(for: url), hasCertificate: serverTrust != nil,
-                                    canVisitAnyway: offersVisitAnyway)
-        let buttons = errorActions.map { ErrorPageButton($0, title: Self.buttonTitle(for: $0)) }
-        let html = ErrorPage.html(text, url: url, symbol: kind.symbol, retriesWhenOnline: kind.retriesWhenOnline, buttons: buttons)
-        failure = (kind, url)
-        guard let pageURL = url ?? URL(string: "about:blank"),
-              let response = HTTPURLResponse(url: pageURL, statusCode: 200, httpVersion: "HTTP/1.1",
-                                             headerFields: ["Content-Type": "text/html; charset=utf-8"]) else { return }
-        errorNavigation = webView.loadSimulatedRequest(URLRequest(url: pageURL), response: response, responseData: Data(html.utf8))
-        refreshState()
-    }
-
-    /// A button of the error page on screen was clicked: runs it only if that page offered it.
-    func errorActionClicked(_ identifier: String) {
-        guard failure != nil, errorNavigation == nil,
-              let action = errorActions.first(where: { $0.identifier == identifier }) else { return }
-        onErrorAction?(action)
-    }
-
     /// A load failed. Before anything showed, Koru shows why; a page already on screen stays as it is.
     private func handleLoadFailure(_ error: any Error, afterCommit: Bool) {
         if !afterCommit { noteCertificateFailure(error) }
@@ -255,6 +257,12 @@ public final class PageController: NSObject {
         let url = (error.userInfo[NSURLErrorFailingURLErrorKey] as? URL)
             ?? (error.userInfo[NSURLErrorFailingURLStringErrorKey] as? String).flatMap(URL.init(string:))
             ?? webView.url
+        // Back, Forward or a restored tab went to an error page's stand-in, which never resolves:
+        // that error page again.
+        if let url, let failed = ErrorPageAddress.failedAddress(behind: url) {
+            showError(.badAddress, for: failed)
+            return
+        }
         showError(kind, for: url)
     }
 
@@ -274,56 +282,6 @@ public final class PageController: NSObject {
                 guard let self, case .success(let value) = result, value as? Bool == true, self.webView.url == url else { return }
                 self.showError(.httpStatus(status), for: url)
             }
-        }
-    }
-
-    private static func text(for kind: PageFailure) -> ErrorPageText {
-        let retry = String(localized: "Try Again")
-        switch kind {
-        case .offline:
-            return ErrorPageText(title: String(localized: "You're Offline"),
-                                 message: String(localized: "Your Mac isn't connected to the internet. Koru will try again when it's back online."),
-                                 retry: retry)
-        case .hostNotFound:
-            return ErrorPageText(title: String(localized: "Can't Find This Site"),
-                                 message: String(localized: "The address may be misspelled, or the site may no longer exist."),
-                                 retry: retry)
-        case .cannotConnect:
-            return ErrorPageText(title: String(localized: "Can't Connect to This Site"),
-                                 message: String(localized: "The site isn't answering. It may be down, or a firewall may be blocking it."),
-                                 retry: retry)
-        case .timedOut:
-            return ErrorPageText(title: String(localized: "The Site Took Too Long"),
-                                 message: String(localized: "The site didn't answer in time. It may be busy; try again in a moment."),
-                                 retry: retry)
-        case .insecureConnection:
-            return ErrorPageText(title: String(localized: "This Connection Isn't Private"),
-                                 message: String(localized: "The site's certificate isn't valid, so someone could read or change what you send. Koru stopped loading it."),
-                                 retry: retry)
-        case .httpsUnavailable:
-            return ErrorPageText(title: String(localized: "This Site Doesn't Offer a Secure Connection"),
-                                 message: String(localized: "Koru tried HTTPS first, but the site doesn't support it. Over HTTP, anyone on your network could read or change what you see and send."),
-                                 retry: retry)
-        case .badAddress:
-            return ErrorPageText(title: String(localized: "Koru Can't Open This Address"),
-                                 message: String(localized: "The address isn't valid, or it points to something Koru can't show."),
-                                 retry: retry)
-        case .tooManyRedirects:
-            return ErrorPageText(title: String(localized: "This Page Keeps Redirecting"),
-                                 message: String(localized: "The site sends Koru in a loop. Clearing the site's cookies may fix it."),
-                                 retry: retry)
-        case .httpStatus(let status):
-            return ErrorPageText(title: String(localized: "The Site Answered with an Error"),
-                                 message: String(localized: "The server sent error \(status) and nothing to show. The page may have moved, or the site may be having trouble."),
-                                 retry: retry)
-        case .crashed:
-            return ErrorPageText(title: String(localized: "This Page Stopped Working"),
-                                 message: String(localized: "It closed unexpectedly more than once, so Koru stopped reloading it. The rest of Koru is fine."),
-                                 retry: String(localized: "Reload"))
-        case .other(let code):
-            return ErrorPageText(title: String(localized: "Koru Can't Open This Page"),
-                                 message: String(localized: "Something went wrong while loading it (error \(code))."),
-                                 retry: retry)
         }
     }
 
@@ -404,7 +362,12 @@ public final class PageController: NSObject {
     /// the JSON string it answers. Gives up after `timeout`, so a page that never answers can't
     /// hold an agent forever.
     public func runAgentScript(_ script: String, input: String, in frame: WKFrameInfo? = nil, timeout: Duration = .seconds(15)) async throws -> String {
+        // The page's scripts wait for its dialog; nothing would answer until the agent does.
+        if let agentDialog { throw CommandError.unavailable(agentDialog.blockingReason) }
         let once = Once<String>(timeout: timeout, AgentError.timedOut)
+        let key = UUID()
+        stopAgentScripts[key] = { once.finish(.failure($0)) }
+        defer { stopAgentScripts[key] = nil }
         return try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<String, any Error>) in
             once.start(continuation)
             webView.callAsyncJavaScript(script, arguments: ["input": input], in: frame, in: Self.agentWorld) { result in
@@ -445,12 +408,22 @@ public final class PageController: NSObject {
         let frame: CGRect
     }
 
+    /// The window lent to a tab that isn't on screen. Nobody sees it, so nothing may wait in it
+    /// for a person: no dialog, no sheet.
+    final class BorrowedWindow: NSWindow {}
+
+    /// Whether a person can see the page: it is in one of Koru's windows, not a borrowed one.
+    var isOnScreen: Bool {
+        guard let window = webView.window else { return false }
+        return !(window is BorrowedWindow)
+    }
+
     /// A tab that isn't on screen has no window. Lends it one that is never shown, so it can draw
     /// and take events. Nil when the tab has a window of its own.
     func lendWindow() -> LentWindow? {
         guard webView.window == nil else { return nil }
         let frame = webView.frame
-        let window = NSWindow(contentRect: NSRect(x: -20_000, y: -20_000, width: frame.width, height: frame.height),
+        let window = BorrowedWindow(contentRect: NSRect(x: -20_000, y: -20_000, width: frame.width, height: frame.height),
                               styleMask: .borderless, backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
         window.isExcludedFromWindowsMenu = true
@@ -474,6 +447,8 @@ public final class PageController: NSObject {
     /// Works for tabs in the background: a tab that isn't on screen is lent a window that is
     /// never shown, just for the picture.
     public func screenshotJPEG(maxWidth: CGFloat = 1280, quality: Double = 0.75) async throws -> Screenshot {
+        // WebKit doesn't draw a page that waits for a dialog; say why instead of timing out.
+        if let agentDialog { throw CommandError.unavailable(agentDialog.blockingReason) }
         let configuration = WKSnapshotConfiguration()
         if webView.bounds.width > maxWidth { configuration.snapshotWidth = NSNumber(value: Double(maxWidth)) }
         let lent = await lendWindowIfNeeded()
@@ -666,9 +641,10 @@ public final class PageController: NSObject {
         public var errorDescription: String? { "Right-click the page and choose Inspect Element." }
     }
 
-    public func goBack() { webView.goBack() }
-    public func goForward() { webView.goForward() }
-    public func stopLoading() { webView.stopLoading() }
+    public func goBack() { answerAgentDialog(.dismiss); webView.goBack() }
+    public func goForward() { answerAgentDialog(.dismiss); webView.goForward() }
+    /// Also when the tab closes or sleeps: a dialog that waits for an agent gets Cancel.
+    public func stopLoading() { answerAgentDialog(.dismiss); webView.stopLoading() }
 
     /// How big the page shows: 1 is 100%. Koru keeps it per site (`SiteZoomStore`).
     public var zoom: Double {
@@ -689,16 +665,22 @@ public final class PageController: NSObject {
             webView.observe(\.canGoBack) { _, _ in MainActor.assumeIsolated(refresh) },
             webView.observe(\.canGoForward) { _, _ in MainActor.assumeIsolated(refresh) },
             webView.observe(\.hasOnlySecureContent) { _, _ in MainActor.assumeIsolated(refresh) },
+            webView.observe(\.themeColor) { _, _ in MainActor.assumeIsolated(refresh) },
         ]
     }
 
-    private func refreshState() {
+    func refreshState() {
         // While a new page hasn't arrived, the address stays the one on screen. A tab with nothing
         // on screen yet (a popup) shows only an address Koru asked for itself, never the one a page
         // asked for: its opener can write into the blank popup while that load hangs.
-        if !loadIsPending { committedURL = webView.url }
+        // An error page at a stand-in address shows the address that failed.
+        let shownURL = webView.url.map { url in
+            if let failed = failure?.url, url == ErrorPageAddress.standIn(for: failed) { return failed }
+            return ErrorPageAddress.shown(url)
+        }
+        if !loadIsPending { committedURL = shownURL }
         let next = PageState(
-            url: loadIsPending ? (committedURL ?? koruLoad) : webView.url,
+            url: loadIsPending ? (committedURL ?? koruLoad) : shownURL,
             title: webView.title ?? "",
             isLoading: webView.isLoading,
             progress: webView.estimatedProgress,
@@ -711,7 +693,8 @@ public final class PageController: NSObject {
             certificateBypassed: certificateBypassed,
             failure: failure?.kind.identifier,
             isPlayingSound: playingSound,
-            isMuted: muted
+            isMuted: muted,
+            themeColor: webView.themeColor.flatMap { PageColor($0) }
         )
         guard next != state else { return }
         state = next
@@ -775,7 +758,8 @@ public final class PageController: NSObject {
 private let webSchemes: Set<String> = ["http", "https", "file", "about", "blob", "data", "javascript"]
 
 extension PageController: WKNavigationDelegate {
-    /// Every load passes here. The page that loads gets its site's pop-up and autoplay rules.
+    /// Every load passes here. The page that loads gets its site's pop-up and autoplay rules, and
+    /// fingerprinting protection when it's on.
     public func webView(
         _ webView: WKWebView,
         decidePolicyFor navigationAction: WKNavigationAction,
@@ -784,6 +768,7 @@ extension PageController: WKNavigationDelegate {
         let policy = await navigationPolicy(for: navigationAction, in: webView)
         if policy == .allow, navigationAction.targetFrame?.isMainFrame ?? true {
             applySitePolicies(to: preferences, for: navigationAction.request.url)
+            lastPrivacyPolicy = WebEngine.applyFingerprintingProtection(to: preferences)
         }
         return (policy, preferences)
     }
@@ -808,6 +793,11 @@ extension PageController: WKNavigationDelegate {
             return await mayDownload(startedByKoru: navigationAction.request.url == koruLoad) ? .download : .cancel
         }
         guard navigationAction.targetFrame?.isMainFrame ?? true, let url = navigationAction.request.url else { return .allow }
+        // WebKit never connects to these ports, and shows a blank page instead of failing: say why.
+        if ErrorPageAddress.isRefused(url) {
+            Task { @MainActor [weak self] in self?.showError(.badAddress, for: url) }
+            return .cancel
+        }
         // Links to other apps open those apps, instead of an error. Only when the person clicked.
         if let scheme = url.scheme?.lowercased(), !webSchemes.contains(scheme) {
             if navigationAction.navigationType == .linkActivated { askToOpenApp(url) }
@@ -866,6 +856,8 @@ extension PageController: WKNavigationDelegate {
         if navigationResponse.isForMainFrame {
             pendingUpgrade = nil
             mainFrameStatus = (navigationResponse.response as? HTTPURLResponse)?.statusCode
+            // Only Koru's own error page arrives from a stand-in, never a server answering for it.
+            if let url = navigationResponse.response.url, ErrorPageAddress.isStandIn(url), errorPageStandIn == nil { return .cancel }
             noteStrictTransportSecurity(navigationResponse.response)
         }
         let attachment = (navigationResponse.response as? HTTPURLResponse)?
@@ -924,11 +916,19 @@ extension PageController: WKNavigationDelegate {
         agentFrames.removeAll()
         if let navigation { provisionalLoads[ObjectIdentifier(navigation)] = nil }
         loadIsPending = false
+        errorPageStandIn = nil
         interruptions.pageDidCommit(host: webView.url?.host, startedByKoru: koruLoad != nil)
         koruLoad = nil
         if navigation !== errorNavigation { certificateBypassed = pageUsesAcceptedCertificate() }
         refreshState()
         guard navigation !== errorNavigation else { return }
+        if let url = webView.url, let failed = ErrorPageAddress.failedAddress(behind: url) {
+            // Back or Forward brought a stand-in error page back from WebKit's cache: still that error.
+            failure = (.badAddress, failed)
+            errorActions = PageFailure.badAddress.actions(for: failed, canGoBack: errorPageCanGoBack(for: failed), hasCertificate: false)
+            refreshState()
+            return
+        }
         if failure != nil {
             failure = nil
             errorActions = []
@@ -954,6 +954,7 @@ extension PageController: WKNavigationDelegate {
         // doesn't end the wait: otherwise the newer, still pending address would show.
         let startedUnder = navigation.flatMap { provisionalLoads.removeValue(forKey: ObjectIdentifier($0)) }
         if startedUnder == nil || startedUnder == allowedLoads { loadIsPending = false }
+        if navigation === errorNavigation { return errorPageFailed(error) }
         handleLoadFailure(error, afterCommit: false)
     }
 
@@ -962,10 +963,12 @@ extension PageController: WKNavigationDelegate {
     }
 
     /// The page's web process ended (a crash, or macOS reclaiming memory). A tab that isn't on
-    /// screen goes to sleep instead, and reloads when you open it. One on screen reloads quietly,
-    /// unless it keeps crashing: then Koru says so. Reloading without a limit used to hammer
-    /// heavy sites with requests until they rate-limited the browser.
+    /// screen goes to sleep instead, and reloads when you open it. One on screen reloads, and
+    /// `onReloadAfterCrash` lets a toast say why, unless it keeps crashing: then its error page
+    /// says so. Reloading without a limit used to hammer heavy sites with requests until they
+    /// rate-limited the browser.
     public func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        webProcessTerminations += 1
         if webView.window == nil, let onBackgroundTermination {
             onBackgroundTermination()
             return
@@ -973,6 +976,7 @@ extension PageController: WKNavigationDelegate {
         let url = failure?.url ?? webView.url ?? state.url
         if crashes.shouldReload() {
             if failure != nil, let url { load(url) } else { webView.reload() }
+            if webView.window != nil { onReloadAfterCrash?() }
         } else {
             showError(.crashed, for: url)
         }
@@ -1018,40 +1022,24 @@ extension PageController: WKUIDelegate {
         onClose?()
     }
 
+    // alert, confirm and prompt: PageController+Dialogs.swift.
     public func webView(_ webView: WKWebView, runJavaScriptAlertPanelWithMessage message: String, initiatedByFrame frame: WKFrameInfo) async {
-        guard let alert = dialog(message, from: frame) else { return }
-        _ = await presentDialog(alert)
+        await pageAlert(message, from: frame)
     }
 
     public func webView(_ webView: WKWebView, runJavaScriptConfirmPanelWithMessage message: String, initiatedByFrame frame: WKFrameInfo) async -> Bool {
-        guard let alert = dialog(message, from: frame) else { return false }
-        alert.addButton(withTitle: String(localized: "OK"))
-        alert.addButton(withTitle: String(localized: "Cancel"))
-        return await presentDialog(alert) == .alertFirstButtonReturn
+        await pageConfirm(message, from: frame)
     }
 
-    /// A page's `alert` or `confirm`, or nil when it isn't shown: a tab that isn't on screen would
-    /// put it in front of the whole app, and a page whose dialogs the person blocked stays quiet.
-    private func dialog(_ message: String, from frame: WKFrameInfo) -> NSAlert? {
-        guard case .show(let offersToBlock) = interruptions.dialog(isOnScreen: webView.window != nil) else { return nil }
-        let alert = NSAlert()
-        let host = frame.securityOrigin.host
-        alert.messageText = host.isEmpty ? String(localized: "An embedded page") : AddressDisplay.asciiHost(host)
-        alert.informativeText = String(message.prefix(2_000))
-        if offersToBlock {
-            alert.showsSuppressionButton = true
-            alert.suppressionButton?.title = String(localized: "Don't show more dialogs from this page")
-        }
-        return alert
-    }
-
-    private func presentDialog(_ alert: NSAlert) async -> NSApplication.ModalResponse {
-        let response = await present(alert, in: webView)
-        if alert.showsSuppressionButton, alert.suppressionButton?.state == .on { interruptions.blockDialogs() }
-        return response
+    public func webView(_ webView: WKWebView, runJavaScriptTextInputPanelWithPrompt prompt: String, defaultText: String?,
+                        initiatedByFrame frame: WKFrameInfo) async -> String? {
+        await pagePrompt(prompt, defaultText: defaultText, from: frame)
     }
 
     public func webView(_ webView: WKWebView, runOpenPanelWith parameters: WKOpenPanelParameters, initiatedByFrame frame: WKFrameInfo) async -> [URL]? {
+        // A tab nobody sees (an agent's, or one in a borrowed window) would put a panel in front
+        // of the whole app, or in a window nobody can reach. Agents can't choose files.
+        guard isOnScreen else { return nil }
         let panel = NSOpenPanel()
         panel.allowsMultipleSelection = parameters.allowsMultipleSelection
         panel.canChooseDirectories = parameters.allowsDirectories
@@ -1059,12 +1047,8 @@ extension PageController: WKUIDelegate {
         if !parameters.allowsDirectories, let types = Self.acceptedTypes(of: parameters) {
             panel.allowedContentTypes = types
         }
-        let response: NSApplication.ModalResponse
-        if let window = webView.window {
-            response = await panel.beginSheetModal(for: window)
-        } else {
-            response = panel.runModal()
-        }
+        guard let window = webView.window else { return nil }
+        let response = await panel.beginSheetModal(for: window)
         return response == .OK ? panel.urls : nil
     }
 
@@ -1138,11 +1122,11 @@ extension PageController: WKUIDelegate {
         }
     }
 
-    private func present(_ alert: NSAlert, in webView: WKWebView) async -> NSApplication.ModalResponse {
-        if let window = webView.window {
-            return await alert.beginSheetModal(for: window)
-        }
-        return alert.runModal()
+    func present(_ alert: NSAlert, in webView: WKWebView) async -> NSApplication.ModalResponse {
+        // Only as a sheet on the page's own window: a background page's question is declined,
+        // never shown app-modal over whatever the user is doing.
+        guard let window = webView.window else { return .abort }
+        return await alert.beginSheetModal(for: window)
     }
 }
 

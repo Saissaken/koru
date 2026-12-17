@@ -16,7 +16,7 @@ extension BrowserModel {
             return try runProfileEdit(invocation)
         case .profilesNew:
             addProfile()
-            if let name = invocation.string("name"), !name.isEmpty {
+            if let name = ProfileList.cleanedName(invocation.string("name")) {
                 updateProfile(profiles.activeID) { $0.name = name }
             }
             return try .json(profileInfo(activeProfile))
@@ -103,4 +103,10 @@ extension ProfileColor {
         case .gray: String(localized: "Gray")
         }
     }
+}
+
+extension BrowserModel {
+    static let profileCommands = [
+        CommandRunner([.profilesList, .profilesSwitch, .profilesMove, .profilesSetColor, .profilesNew, .profilesSwitchPosition, .profilesNext, .profilesPrevious]) { model, invocation, _ in try model.runProfileCommand(invocation) },
+    ]
 }

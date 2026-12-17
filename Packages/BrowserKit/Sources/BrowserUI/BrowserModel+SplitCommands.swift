@@ -48,12 +48,20 @@ extension BrowserModel {
         let position = invocation.integer("position")
         let by = invocation.integer("by")
         guard position != nil || by != nil else { return equalizeSplit() }
-        // The focused tab's right edge, or its left edge when it's the last tab.
-        let divider = invocation.integer("divider") ?? min(focused + 1, split.count - 1)
+        let divider = invocation.integer("divider") ?? split.divider(besideTabAt: focused) ?? 1
         guard let current = split.position(ofDivider: divider) else {
             throw CommandError.invalidValue("divider", "\(divider): 1 to \(split.count - 1)")
         }
         let target = position.map { Double($0) / 100 } ?? current + Double(by ?? 0) / 100
         resizeSplit(divider: divider, to: target)
     }
+}
+
+extension BrowserModel {
+    static let splitCommands = [
+        CommandRunner([.splitOpen, .splitAdd, .splitClose, .splitSwap, .splitFocusOther, .splitResize]) { model, invocation, _ in
+            try model.runSplit(invocation)
+            return CommandResult()
+        },
+    ]
 }

@@ -176,13 +176,10 @@ struct SidebarPreview: View {
                             .lineLimit(1)
                         Spacer(minLength: 0)
                     }
-                    .font(.system(size: 13))
+                    .font(.body)
                     .padding(.horizontal, 8)
                     .frame(height: 32)
-                    .background(
-                        RoundedRectangle(cornerRadius: 8, style: .continuous)
-                            .fill(tab.id == preview.selectedTab ? AnyShapeStyle(.background.opacity(0.85)) : AnyShapeStyle(.clear))
-                    )
+                    .background { RowHighlight(isSelected: tab.id == preview.selectedTab) }
                 }
             }
         }

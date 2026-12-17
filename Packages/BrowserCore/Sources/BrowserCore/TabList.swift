@@ -15,6 +15,9 @@ public struct TabList: Codable, Sendable, Equatable {
     private var returnTarget: (child: Tab.ID, opener: Tab.ID)?
     /// Tabs from the most recently selected, for ⌃Tab. Closed tabs drop out.
     private var recentIDs: [Tab.ID] = []
+    /// Tabs and folders the saved file had but this version couldn't read, so the caller can keep
+    /// a copy of that file before saving over it. Not saved, not compared.
+    public private(set) var unreadableOnLoad = 0
 
     private enum CodingKeys: String, CodingKey { case tabs, selectedID, split, recentIDs, folders }
 
@@ -32,12 +35,16 @@ public struct TabList: Codable, Sendable, Equatable {
 
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
-        tabs = try container.decodeIfPresent([Tab].self, forKey: .tabs) ?? []
+        // One tab that can't be read is dropped, never the whole session.
+        let savedTabs = try container.decodeIfPresent(LossyArray<Tab>.self, forKey: .tabs)
+        tabs = savedTabs?.elements ?? []
         selectedID = try container.decodeIfPresent(Tab.ID.self, forKey: .selectedID)
         // A split that no longer makes sense is dropped, not the whole list.
         split = try? container.decodeIfPresent(TabSplit.self, forKey: .split)
         recentIDs = try container.decodeIfPresent([Tab.ID].self, forKey: .recentIDs) ?? []
-        folders = try container.decodeIfPresent([TabFolder].self, forKey: .folders) ?? []
+        let savedFolders = try container.decodeIfPresent(LossyArray<TabFolder>.self, forKey: .folders)
+        folders = savedFolders?.elements ?? []
+        unreadableOnLoad = (savedTabs?.skipped ?? 0) + (savedFolders?.skipped ?? 0)
         normalizeSelection()
         if let split, split.ids.contains(where: { tab($0) == nil }) {
             self.split = nil
@@ -256,7 +263,7 @@ public struct TabList: Codable, Sendable, Equatable {
 }
 
 /// A closed tab and where it sat, so reopening puts it back in place.
-public struct ClosedTab: Sendable, Equatable {
+public struct ClosedTab: Codable, Sendable, Equatable {
     public var tab: Tab
     public var index: Int
     /// The tab right above it when it closed.

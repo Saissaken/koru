@@ -11,6 +11,9 @@
   card by 5 % (`split.resize`). Double-click a gap, or run `split.resize` without a place, to
   give every card the same width. A card never gets narrower than 20 % beside one other card,
   10 % in four.
+- Hovering a gap shows a small grip in it. While dragging, a Force Touch trackpad ticks when the
+  two cards beside the gap reach the same width (the middle, with two cards). Widths changed from
+  the keyboard or evened out slide into place (no sliding with Reduce Motion).
 - Right-click a tab › Open in Split View shows it beside the current one, replacing a split.
 - Selecting another tab shows it alone; selecting a split tab brings the split back. Closing a
   tab of the split gives its width to its neighbor; with one tab left, the split ends.

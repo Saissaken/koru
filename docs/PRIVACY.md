@@ -57,8 +57,11 @@ Also, through WebKit like Safari: Apple's Safe Browsing check of addresses (hash
 Honest gaps, tracked in [BACKLOG.md](BACKLOG.md):
 
 - Global Privacy Control needs macOS 27; on older macOS it isn't sent.
-- No fingerprinting noise (canvas, audio). Koru looks like this Mac's Safari, which helps it blend in.
+- Fingerprinting protection (canvas and audio noise) is off by default, as it can break some sites:
+  turn it on in Settings › Privacy or with `settings.fingerprintingProtection`. Koru looks like this
+  Mac's Safari, which helps it blend in either way.
 - No DNS-over-HTTPS of its own; DNS goes through macOS.
 - Remote agents (ChatGPT) reach Koru through a Cloudflare tunnel you start; Cloudflare can see
-  that traffic. Local agents (Claude Code, Codex) never leave your Mac.
-- Google is the default search engine; DuckDuckGo is one setting away.
+  that traffic. Local agents (Claude Code, Codex) reach Koru on your Mac, with no tunnel; what they
+  read still goes to their own provider, like any agent.
+- Google is the default search engine; DuckDuckGo, Brave Search, Kagi, Startpage and Ecosia are one setting away.

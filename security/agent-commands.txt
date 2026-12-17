@@ -1,0 +1,93 @@
+# Every command agents (MCP, the koru CLI as an agent, the ChatGPT tunnel) may run, its scope and
+# why that is safe. A prompt-injected agent will try every one of them, so each line says what an
+# agent reaches. CommandAgentScopeTests fails when a command open to agents isn't listed here, or
+# when a line names a command that is user-only or gone. A new agent command needs its line in
+# the same PR; anything that touches the user's tabs, data or settings stays user-only
+# (`availableToAgents: false`).
+#
+# Scopes:
+#   own-tabs       only the agent's tabs and tabs the user shared (agentTab / agent.mayUse)
+#   agent-owned    only things agents created (their downloads, their watches)
+#   agent-profile  the agent profile's data, which is the active profile unless Settings › Agents picks another
+#   app            no user data: Koru's own information, lists of commands and features
+#   site-setting   a per-site display preference; harmless to change, undone with the same command
+#
+# command                 scope          why
+adblock.status            app            whether the blocker is on and its counts
+agents.sharedSignIns      agent-profile  lists sites the user chose to share
+agents.status             app            agent connection state
+agents.syncSignIns        agent-profile  copies only the sites the user chose to share
+ai.ask                    own-tabs       pageContent refuses other tabs (AGT-9)
+ai.status                 app            whether the on-device model is ready
+ai.stop                   app            stops the running on-device request
+ai.summarize              own-tabs       pageContent refuses other tabs (AGT-9)
+ai.translate              own-tabs       pageContent refuses other tabs (AGT-9)
+app.feedback              app            returns a filled-in address; nothing opens
+app.releaseNotes          app            Koru's release notes, not on screen
+app.whatsNew              app            Koru's release notes, not on screen
+commands.list             app            the command catalog
+containers.list           agent-profile  container names and tab counts, no addresses
+cookieBanners.status      app            counts for the agent's page
+darkPages.auto            site-setting   dark pages preference
+darkPages.resetSite       site-setting   one site's dark pages preference
+darkPages.status          site-setting   reads the preference
+darkPages.toggleForSite   site-setting   without site it uses the selected tab (open, Low)
+downloads.cancel          agent-owned    only downloads agents started (AGT-12)
+downloads.list            agent-owned    only downloads agents started (AGT-12)
+downloads.resume          agent-owned    only downloads agents started (AGT-12)
+downloads.start           agent-profile  http(s) only, into Downloads, with the agent profile's sign-ins
+extensions.list           app            installed extensions, no data
+favorites.list            agent-profile  the agent profile's favorites
+favorites.move            agent-profile  reorders the agent profile's favorites
+favorites.open            own-tabs       opens in a new agent tab
+features.list             app            the feature catalog
+history.search            agent-profile  the agent profile's history (IPC-4)
+page.back                 own-tabs       agent's focused tab
+page.click                own-tabs       agentTab
+page.console              own-tabs       agentTab
+page.dialog               own-tabs       agentTab; answers only dialogs of the agent's tabs
+page.find                 own-tabs       agentTab
+page.findText             own-tabs       agentTab
+page.forward              own-tabs       agent's focused tab
+page.goToHistory          own-tabs       agent's focused tab
+page.history              own-tabs       agentTab
+page.network              own-tabs       agentTab
+page.press                own-tabs       agentTab
+page.read                 own-tabs       agentTab
+page.reload               own-tabs       agent's focused tab
+page.savePDF              own-tabs       agentTab; writes inside Downloads only, never replaces
+page.screenshot           own-tabs       agentTab
+page.scroll               own-tabs       agentTab
+page.snapshot             own-tabs       agentTab
+page.type                 own-tabs       agentTab
+page.wait                 own-tabs       agentTab
+permissions.list          agent-profile  the agent profile's grants (AGT-6)
+profiles.list             app            profile names, which one agents use
+screenshot.capture        own-tabs       agentTab, no picker
+screenshot.copyPage       own-tabs       agentTab
+search.meaningStatus      app            whether meaning search is ready
+searchShortcuts.list      app            search shortcuts
+shortcuts.list            app            key bindings
+shortcuts.remove          app            only keys of agent commands, no takeover (AGT-1, IPC2-1)
+shortcuts.reset           app            only keys of agent commands; never all at once (IPC2-1)
+shortcuts.set             app            only keys of agent commands, no arguments (AGT-1, IPC2-1)
+site.hiddenElements       site-setting   without site it uses the selected tab (open, Low)
+site.info                 own-tabs       agentTab
+sites.list                app            site → profile rules, no history
+tabs.close                own-tabs       agentTab; a pinned tab stays
+tabs.copyLink             own-tabs       agentTab; returns the address, no pasteboard
+tabs.duplicate            own-tabs       agentTab; copy opens as an agent tab
+tabs.list                 own-tabs       filtered by agent.mayUse
+tabs.move                 own-tabs       agentTab
+tabs.new                  own-tabs       http, https and about:blank only, in the background
+tabs.open                 own-tabs       same as tabs.new, or in the agent's focused tab
+tabs.recentlyClosed       agent-profile  closed tabs of the agent profile
+tabs.rename               own-tabs       only tabs the agent opened
+tabs.reopen               agent-profile  reopens in the agent profile; the tab stays unshared
+tabs.select               own-tabs       agentTab; focus moves only when the user follows
+userAgent.status          app            the user agent for the agent's page
+watch.add                 agent-owned    http(s) only, in the agent profile, marked addedByAgent
+watch.check               agent-owned    only watches agents added (AGT-11)
+watch.list                agent-owned    only watches agents added (AGT-11)
+watch.remove              agent-owned    only watches agents added (AGT-11)
+webRTC.status             app            the WebRTC setting

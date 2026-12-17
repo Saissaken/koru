@@ -50,7 +50,7 @@ struct SiteRulesSection: View {
         } header: {
             Text("Sites that always open in a profile")
         } footer: {
-            Text("Links, typed addresses and links from other apps open in that profile, subdomains too. Or use ⌘T “Always Open Site in Profile” on the site.")
+            Text("Links, typed addresses and links from other apps open in that profile, subdomains too. Or use “Always Open Site in Profile” in \(model.commandBarKeys) on the site.")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
         }

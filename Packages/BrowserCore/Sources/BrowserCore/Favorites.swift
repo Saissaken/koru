@@ -39,7 +39,7 @@ public struct Favorite: Identifiable, Hashable, Codable, Sendable {
 
     static func siteKey(_ url: URL) -> String? {
         guard let host = url.host?.lowercased() else { return nil }
-        return host.hasPrefix("www.") ? String(host.dropFirst(4)) : host
+        return HostName.withoutWWW(host)
     }
 }
 
@@ -109,6 +109,10 @@ public struct ProfileLibrary: Codable, Sendable, Equatable {
     }
 
     public func isFavorite(_ url: URL?) -> Bool { favorites.contains { $0.matches(url) } }
+
+    /// The grid holds `maxFavorites`; adding another needs one removed first.
+    public var isFavoritesFull: Bool { favorites.count >= Self.maxFavorites }
+    public static let favoritesFullMessage = "Favorites are full: they hold \(maxFavorites). Remove one to add this site."
 
     /// The favorites' sites, for checking many tabs at once (every sidebar row): one hash lookup
     /// per tab instead of a scan of the tabs and the favorites.

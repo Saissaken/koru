@@ -26,9 +26,17 @@ extension BrowserModel {
         case .settingsHandoff:
             settings.handsOffPages = invocation.boolean("enabled") ?? !settings.handsOffPages
             return CommandResult(settings.handsOffPages ? "The current tab shows up on your iPhone and iPad." : "Handoff is off.")
+        case .settingsSidebarPageColor:
+            settings.sidebarUsesPageColor = invocation.boolean("enabled") ?? !settings.sidebarUsesPageColor
+            return CommandResult(settings.sidebarUsesPageColor ? "The sidebar takes the color of the page in front." : "The sidebar shows the profile's color.")
         case .settingsHTTPSUpgrade:
             settings.upgradesToHTTPS = invocation.boolean("enabled") ?? !settings.upgradesToHTTPS
             return CommandResult(settings.upgradesToHTTPS ? "http:// addresses try HTTPS first." : "http:// addresses load as they are.")
+        case .settingsFingerprintingProtection:
+            settings.protectsFromFingerprinting = invocation.boolean("enabled") ?? !settings.protectsFromFingerprinting
+            return CommandResult(settings.protectsFromFingerprinting
+                ? "Fingerprinting protection is on from the next page you load. Some sites may break."
+                : "Fingerprinting protection is off from the next page you load.")
         case .onboardingShow:
             showOnboarding()
         case .featuresList:
@@ -46,4 +54,10 @@ extension BrowserModel {
         }
         return CommandResult()
     }
+}
+
+extension BrowserModel {
+    static let settingCommands = [
+        CommandRunner([.settingsSearchEngine, .settingsHibernation, .settingsConfirmQuit, .settingsSwipeNavigation, .settingsHandoff, .settingsSidebarPageColor, .settingsHTTPSUpgrade, .settingsFingerprintingProtection, .onboardingShow, .featuresList, .featuresToggle, .updatesChannel]) { model, invocation, _ in try model.runSettingCommand(invocation) },
+    ]
 }

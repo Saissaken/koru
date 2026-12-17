@@ -198,6 +198,7 @@ extension PageController {
             return .number((seconds * 10).rounded() / 10)
         }
         while true {
+            if let agentDialog { throw CommandError.unavailable(agentDialog.blockingReason) }
             if wait.isSettle {
                 if !state.isLoading, state.url != nil,
                    let raw = try? await runStep(wait.probeInput, in: 0, timeout: .seconds(3)),
