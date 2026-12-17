@@ -1,0 +1,1 @@
+- Fixed: ⌘T finds a site even when "www." appears inside its address, like mail.www.example.com.

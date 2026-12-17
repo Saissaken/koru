@@ -39,7 +39,7 @@ public struct Favorite: Identifiable, Hashable, Codable, Sendable {
 
     static func siteKey(_ url: URL) -> String? {
         guard let host = url.host?.lowercased() else { return nil }
-        return host.hasPrefix("www.") ? String(host.dropFirst(4)) : host
+        return HostName.withoutWWW(host)
     }
 }
 
