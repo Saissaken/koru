@@ -7,6 +7,12 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 177
+_2026-12-17_
+
+- New: A tab that keeps the processor busy in the background gets a notice, and goes to sleep 2 minutes later if it keeps on.
+- New: ⌘T learns each site's search. Search once with a site's own search box, then type its name in ⌘T and press Tab to search it there: "amazon", Tab, "desk lamp".
+
 ## 175
 _2026-12-17_
 
