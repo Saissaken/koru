@@ -27,6 +27,8 @@ import Testing
                               "b": ["title": "B", "type": "bookmark", "url": "https://b.example/"]])
         #expect(try OrionData.bookmarks(plist: data).map(\.title) == ["A", "B"])
         #expect(throws: (any Error).self) { try OrionData.bookmarks(plist: Data("nope".utf8)) }
+        let list: [[String: Any]] = (0..<12).map { ["title": "\($0)", "url": "https://site\($0).example/"] }
+        #expect(try OrionData.bookmarks(plist: plist(list)).map(\.title) == (0..<12).map { "\($0)" })
     }
 
     @Test func readingListUrlsMayBeNested() throws {

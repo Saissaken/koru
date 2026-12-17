@@ -22,7 +22,12 @@ public enum OrionData {
         if let dictionary = root as? [String: Any] {
             items = dictionary.compactMap { key, value in (value as? [String: Any]).map { (string($0["id"]) ?? key, $0) } }
         } else if let list = root as? [[String: Any]] {
-            items = list.enumerated().map { (string($0.element["id"]) ?? String($0.offset), $0.element) }
+            // A list is in order already: an item without an index keeps its place.
+            items = list.enumerated().map { offset, item in
+                var item = item
+                if !["index", "position", "order"].contains(where: { item[$0] != nil }) { item["index"] = offset }
+                return (string(item["id"]) ?? String(offset), item)
+            }
         } else {
             throw SafariData.ParseError.notBookmarks
         }
