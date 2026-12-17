@@ -136,7 +136,8 @@ struct CommandBarView: View {
         .onChange(of: text) { _, new in
             if !new.isEmpty { clearedText = nil }
             selection = 0
-            rank(completeAddress(new) ?? new)
+            // Results stay those of what was typed, with the filled-in site first; its echo changes nothing.
+            if let full = completeAddress(new) { rank(new, completedTo: full) } else if new != autofill.filled { rank(new) }
             model.commandBarTextChanged(new)
             // Typing something else goes back to the results.
             if let request = model.assistant.request, new.trimmingCharacters(in: .whitespacesAndNewlines) != request {
@@ -225,10 +226,17 @@ struct CommandBarView: View {
         editor.setSelectedRange(NSRange(location: end, length: (rest as NSString).length))
     }
 
-    private func rank(_ text: String) {
-        guard text != rankedText else { return }
-        rankedText = text
-        ranked = model.suggestions(for: text)
+    private func rank(_ text: String, completedTo full: String? = nil) {
+        let key = full.map { "\(text)\u{0}\($0)" } ?? text
+        guard key != rankedText else { return }
+        rankedText = key
+        var found = model.suggestions(for: text)
+        if let full, case .url(let url)? = AddressInput.resolve(full) {
+            // The typed text's own address row gives way, and so does the same page from history.
+            found.removeAll { if case .open = $0 { true } else if case .history(let page, _) = $0 { page == url } else { false } }
+            found.insert(.open(url), at: 0)
+        }
+        ranked = found
     }
 
     /// Asks for pages related by meaning once typing pauses, and slides them in under the rest.

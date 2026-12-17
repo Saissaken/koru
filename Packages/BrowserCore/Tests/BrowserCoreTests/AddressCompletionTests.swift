@@ -30,7 +30,9 @@ import Testing
         ("local", "localhost:3000"),
         ("192.1", "192.168.0.1"),
         ("github.com/a", "github.com/apple/swift"),
-        ("github.com/", "github.com/saissaken/koru"),
+        ("github.com/", "github.com/Saissaken/koru"),
+        ("GitHub.com/sai", "GitHub.com/saissaken/koru"),
+        ("localhost:3000/a", "localhost:3000/admin"),
     ])
     func completes(typed: String, expected: String) {
         #expect(completion.completion(for: typed) == expected)
@@ -39,6 +41,18 @@ import Testing
     @Test(arguments: ["", "wikipedia.org", "co.uk", "how to tie", "zzz", ".com", "168.0", "github.com/x"])
     func leavesAlone(typed: String) {
         #expect(completion.completion(for: typed) == nil)
+    }
+
+    @Test func onlyWhatOpensAgainAsVisited() {
+        let sites = AddressCompletion(history: [
+            Self.page("http://routerlogin.net/setup", visits: 9),
+            Self.page("http://nas:5000/", visits: 9),
+            Self.page("http://intranet/", visits: 9),
+        ])
+        #expect(sites.completion(for: "rou") == nil)
+        #expect(sites.completion(for: "routerlogin.net/") == nil)
+        #expect(sites.completion(for: "na") == nil)
+        #expect(sites.completion(for: "intr") == nil)
     }
 
     @Test func mostVisitedSiteWins() {

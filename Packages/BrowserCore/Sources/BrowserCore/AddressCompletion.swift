@@ -7,8 +7,10 @@ import Foundation
 public struct AddressCompletion: Sendable {
     /// A site ("wikipedia.org") or a page ("github.com/apple/swift") that typing can complete to.
     struct Candidate: Sendable {
-        /// Lowercased, without the scheme or "www.".
+        /// Without the scheme or "www."; a page's path keeps its case.
         let text: String
+        /// `text` lowercased, to match what's typed.
+        let key: String
         let visits: Int
         let lastVisitedAt: Date
     }
@@ -20,13 +22,23 @@ public struct AddressCompletion: Sendable {
     public init(history: [HistoryEntry] = [], openPages: [URL] = []) {
         var sites: [String: Candidate] = [:]
         var pages: [String: Candidate] = [:]
+        var opens: [String: Bool] = [:]
         let visited = history.map { ($0.url, $0.visitCount, $0.lastVisitedAt) } + openPages.map { ($0, 1, Date.distantPast) }
         for (url, visits, date) in visited {
-            guard let site = Self.site(of: url) else { continue }
-            for name in Self.siteNames(site) { Self.add(name, visits, date, to: &sites) }
-            let page = AddressInput.display(url).lowercased()
-            let trimmed = page.hasPrefix("www.") ? String(page.dropFirst(4)) : page
-            if trimmed.count > site.count { Self.add(trimmed, visits, date, to: &pages) }
+            guard let site = Self.site(of: url), let scheme = url.scheme?.lowercased() else { continue }
+            // Only what Return opens again as it was visited: "nas:5000" would search, and a site
+            // visited over http would open with https.
+            let names = Self.siteNames(site).filter { name in
+                let key = scheme + "://" + name
+                if let known = opens[key] { return known }
+                let reopens = Self.opens(name, as: scheme)
+                opens[key] = reopens
+                return reopens
+            }
+            guard names.first == site else { continue }
+            for name in names { Self.add(name, name, visits, date, to: &sites) }
+            let path = url.path(percentEncoded: true)
+            if path.count > 1 { Self.add(site + path, site + path.lowercased(), visits, date, to: &pages) }
         }
         self.sites = Self.ranked(sites)
         self.pages = Self.ranked(pages)
@@ -40,7 +52,7 @@ public struct AddressCompletion: Sendable {
         for prefix in ["https://", "http://", "www."] where rest.hasPrefix(prefix) { rest = rest.dropFirst(prefix.count) }
         guard !rest.isEmpty, !rest.hasPrefix(".") else { return nil }
         let candidates = rest.contains("/") ? pages : sites
-        guard let match = candidates.first(where: { $0.text.count > rest.count && $0.text.hasPrefix(rest) }) else { return nil }
+        guard let match = candidates.first(where: { $0.key.count > rest.count && $0.key.hasPrefix(rest) }) else { return nil }
         return typed + match.text.dropFirst(rest.count)
     }
 
@@ -50,6 +62,12 @@ public struct AddressCompletion: Sendable {
               var host = url.host?.lowercased(), !host.isEmpty else { return nil }
         if host.hasPrefix("www.") { host = String(host.dropFirst(4)) }
         return url.port.map { "\(host):\($0)" } ?? host
+    }
+
+    /// True when typing `name` opens it again with this scheme (`AddressInput.resolve`).
+    static func opens(_ name: String, as scheme: String) -> Bool {
+        guard case .url(let url)? = AddressInput.resolve(name) else { return false }
+        return url.scheme?.lowercased() == scheme && site(of: url) == name
     }
 
     /// The site and the sites it belongs to, so "wiki" finds en.wikipedia.org as wikipedia.org.
@@ -73,17 +91,19 @@ public struct AddressCompletion: Sendable {
         tld.prefix(while: { $0 != ":" }).count == 2 && secondLevels.contains(label)
     }
 
-    private static func add(_ text: String, _ visits: Int, _ date: Date, to table: inout [String: Candidate]) {
-        let known = table[text]
-        table[text] = Candidate(text: text, visits: (known?.visits ?? 0) + visits,
-                                lastVisitedAt: max(known?.lastVisitedAt ?? .distantPast, date))
+    private static func add(_ text: String, _ key: String, _ visits: Int, _ date: Date, to table: inout [String: Candidate]) {
+        // A path that lowercases to another length can't be filled in letter for letter.
+        guard key.count == text.count else { return }
+        let known = table[key]
+        table[key] = Candidate(text: known?.text ?? text, key: key, visits: (known?.visits ?? 0) + visits,
+                               lastVisitedAt: max(known?.lastVisitedAt ?? .distantPast, date))
     }
 
     private static func ranked(_ table: [String: Candidate]) -> [Candidate] {
         table.values.sorted { a, b in
             if a.visits != b.visits { return a.visits > b.visits }
             if a.lastVisitedAt != b.lastVisitedAt { return a.lastVisitedAt > b.lastVisitedAt }
-            return a.text < b.text
+            return a.key < b.key
         }
     }
 }
@@ -93,7 +113,8 @@ public struct AddressCompletion: Sendable {
 public struct AddressAutofill: Sendable, Equatable {
     /// What was typed, without the part filled in.
     public private(set) var typed: String
-    private var filled: String?
+    /// The whole text of the last fill-in, until something else is typed.
+    public private(set) var filled: String?
 
     /// - Parameter text: what the field opened with, like the current page's address.
     public init(text: String = "") {
