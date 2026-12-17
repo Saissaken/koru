@@ -105,6 +105,8 @@ extension BrowserModel {
             close(try invocation.string("id").map(tabID) ?? requireSelected(), undoable: !source.isAgent)
         case .tabsPin, .tabsUnpin, .tabsCleanUp:
             return try runPinCommand(invocation)
+        case .tabsCloseDuplicates:
+            return try closeDuplicateTabs()
         case .tabsReopen:
             if let raw = invocation.string("id") { session.reopenClosedTab(try closedTabID(raw, in: session)) } else { reopenClosedTab() }
         case .tabsRecentlyClosed:
@@ -395,6 +397,8 @@ extension BrowserModel {
             throw CommandError.invalidValue("address or search", text)
         }
         commandBar = nil
+        // A page that's already open: go to its tab instead of opening it twice.
+        if inNewTab, selectOpenTab(showing: url) { return }
         if inNewTab { openInNewTab(url) } else { go(to: text) }
     }
 

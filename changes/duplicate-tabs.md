@@ -1,0 +1,1 @@
+- New: Opening a page that's already open goes to its tab, and Close Duplicate Tabs in ⌘T keeps one tab of each page.
