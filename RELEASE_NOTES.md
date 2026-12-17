@@ -7,6 +7,14 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 172
+_2026-12-17_
+
+- New: ⌘T completes the address as you type, like Safari: "wiki" fills in wikipedia.org, selected, so Return opens it and typing on replaces it.
+- Fixed: Opening a page from ⌘T no longer flashes "No Open Tabs" before it loads.
+- Fixed: Agents can type into search fields that the page replaces when focused, like Wikipedia's.
+- New: Pinned tabs, like Arc. Drag a tab above the line to keep it there; ⌘W takes it back to its page instead of closing it, and it's never archived.
+
 ## 170
 _2026-12-17_
 
