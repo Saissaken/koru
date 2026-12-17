@@ -7,6 +7,11 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 206
+_2026-12-17_
+
+- New: Click links without the mouse: ⌘J puts letters on every link and button, type them to click (⇧⌘J opens in a new tab).
+
 ## 205
 _2026-12-17_
 

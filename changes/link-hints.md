@@ -1,1 +1,0 @@
-- New: Click links without the mouse: ⌘J puts letters on every link and button, type them to click (⇧⌘J opens in a new tab).
