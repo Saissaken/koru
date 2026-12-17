@@ -57,6 +57,9 @@ struct CommandBarView: View {
     @State private var clearedText: String?
     /// Bumped when the arrows move the selection, so the list scrolls to it (hover doesn't scroll).
     @State private var scrollRequest = 0
+    /// Safari's inline completion: what was typed, and the sites it can complete to (built as the bar opens).
+    @State private var autofill = AddressAutofill()
+    @State private var completion: AddressCompletion?
     @FocusState private var focused: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Namespace private var highlight
@@ -112,6 +115,7 @@ struct CommandBarView: View {
         .motion(Motion.panel, value: model.assistant.phase)
         .onAppear {
             text = state.initialText
+            autofill = AddressAutofill(text: state.initialText)
             // The first results come in with the bar, not as a second step that grows it.
             var still = Transaction()
             still.disablesAnimations = true
@@ -125,10 +129,14 @@ struct CommandBarView: View {
             // Select the prefilled address so typing replaces it, as in Safari and Arc.
             if !state.initialText.isEmpty { NSApp.sendAction(#selector(NSText.selectAll(_:)), to: nil, from: nil) }
         }
+        .task {
+            guard state.mode == .newTab || state.mode == .currentTab else { return }
+            completion = await model.addressCompletion()
+        }
         .onChange(of: text) { _, new in
             if !new.isEmpty { clearedText = nil }
             selection = 0
-            rank(new)
+            rank(completeAddress(new) ?? new)
             model.commandBarTextChanged(new)
             // Typing something else goes back to the results.
             if let request = model.assistant.request, new.trimmingCharacters(in: .whitespacesAndNewlines) != request {
@@ -189,6 +197,32 @@ struct CommandBarView: View {
     private var listHeight: CGFloat {
         let rows = items.reduce(CGFloat(0)) { $0 + SuggestionRow.height(of: $1) }
         return rows + Self.rowSpacing * CGFloat(max(items.count - 1, 0)) + Self.listPadding * 2
+    }
+
+    /// Typing at the end fills in the rest of a visited site, selected, as Safari does: Return
+    /// opens it, typing on replaces it, Delete removes it. Returns the text the field will show.
+    private func completeAddress(_ new: String) -> String? {
+        // Not built yet (a key in the first moments) or not an address bar: no fill-in, but what was typed still counts.
+        guard let full = autofill.textChanged(new, completion: completion ?? AddressCompletion()) else { return nil }
+        // After this change reaches the field editor, so the fill-in lands after it.
+        Task { fillIn(full, after: new) }
+        return full
+    }
+
+    private func fillIn(_ full: String, after typed: String) {
+        let end = (typed as NSString).length
+        let editor = NSApp.keyWindow?.firstResponder as? NSTextView
+        // Typed on already: the newer text has its own fill-in coming.
+        if let editor, editor.string != typed { return }
+        guard let editor, !editor.hasMarkedText(), editor.selectedRange() == NSRange(location: end, length: 0) else {
+            // An input method is composing, or the cursor isn't at the end: leave the field as it is.
+            autofill.cancelFill()
+            rank(text)
+            return
+        }
+        let rest = String(full.dropFirst(typed.count))
+        editor.insertText(rest, replacementRange: NSRange(location: end, length: 0))
+        editor.setSelectedRange(NSRange(location: end, length: (rest as NSString).length))
     }
 
     private func rank(_ text: String) {

@@ -619,6 +619,14 @@ public final class BrowserModel {
         commandBarIndex = nil
     }
 
+    /// Sites typing in ⌘T completes to: this window's history and open tabs. Built off the main
+    /// thread when the bar opens, so neither opening it nor the first key waits for it.
+    public func addressCompletion() async -> AddressCompletion {
+        let history = session.history.entries
+        let open = tabs.tabs.compactMap(\.url)
+        return await Task.detached(priority: .userInitiated) { AddressCompletion(history: history, openPages: open) }.value
+    }
+
     /// The command bar's field, as typed, so a dismissed ⌘T can keep it.
     public func commandBarTextChanged(_ text: String) { commandBarText = text }
 

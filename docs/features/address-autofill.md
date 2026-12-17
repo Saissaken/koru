@@ -1,0 +1,12 @@
+## Address completion in ⌘T
+
+- Typing in ⌘T fills in the rest of a site you've been to, like Safari: "wiki" shows
+  wikipedia.org with "pedia.org" selected. Return opens it, typing on replaces the selected part,
+  Delete removes it.
+- Sites come from your history and open tabs, the most visited first. A site you visit through a
+  subdomain counts for the site too, so en.wikipedia.org completes "wiki" as wikipedia.org.
+- Type a "/" and it completes a page instead: "github.com/a" fills in the page you visit most there.
+- It only fills in while you type at the end: never after deleting, while an input method is
+  composing, or with the cursor in the middle. A space ends it, so "wiki cats" still uses the
+  `wiki` search shortcut and sentences stay searches.
+- Everything stays on the Mac: it uses only your history and tabs and contacts nothing.
