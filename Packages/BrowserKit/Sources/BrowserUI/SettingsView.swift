@@ -374,6 +374,11 @@ private struct SettingsPaneView: View {
                         Button("Check for Updates") { model.perform(CommandInvocation(.updatesCheck)) }
                     }
                 }
+                if let previous = AppRollback.goBackVersion {
+                    LabeledContent("Previous Version") {
+                        Button("Go Back to Koru \(previous)") { model.perform(CommandInvocation(.updatesRollback)) }
+                    }
+                }
             } footer: {
                 Footer("Nightly gets every build. Stable gets builds we've tested.")
             }

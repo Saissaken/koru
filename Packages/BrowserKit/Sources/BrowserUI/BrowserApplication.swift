@@ -25,6 +25,7 @@ public final class BrowserApplication: NSObject, NSApplicationDelegate {
     }
 
     public static func run(features: [any BrowserFeature] = []) {
+        AppRollback.waitForReplacedProcess()
         let app = NSApplication.shared
         let delegate = BrowserApplication(features: features)
         app.delegate = delegate
@@ -239,6 +240,10 @@ public final class BrowserApplication: NSObject, NSApplicationDelegate {
             model.saveNow()
             restart()
             return CommandResult()
+        }
+        model.handle(.updatesRollback) { [weak self, weak model] _ in
+            guard let model else { throw CommandError.unavailable("Koru isn't ready yet.") }
+            return try await AppRollback.goBack(model: model, window: self?.windowController?.window)
         }
     }
 
