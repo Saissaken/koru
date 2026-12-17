@@ -41,7 +41,7 @@ public struct HistoryDay: Sendable, Equatable, Identifiable {
 extension BrowsingHistory {
     /// The pages matching `query` (all for an empty one), grouped by day, part of day and site,
     /// latest first. At most `limit` pages, the most recent.
-    public func grouped(matching query: String = "", limit: Int = 1000, calendar: Calendar = .current) -> [HistoryDay] {
+    public func grouped(matching query: String = "", limit: Int = BrowsingHistory.maxEntries, calendar: Calendar = .current) -> [HistoryDay] {
         let text = query.trimmingCharacters(in: .whitespacesAndNewlines)
         let matches = text.isEmpty ? entries : entries.filter { entry in
             entry.title.range(of: text, options: [.caseInsensitive, .diacriticInsensitive]) != nil

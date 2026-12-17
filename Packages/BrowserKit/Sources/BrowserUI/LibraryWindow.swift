@@ -24,6 +24,26 @@ final class LibraryState {
     weak var model: BrowserModel?
     var section = LibrarySection.history
     var query = ""
+    @ObservationIgnored private var cache: (key: String, days: [HistoryDay])?
+
+    /// The history grouped for the search, worked out again only when a visit or the search changes.
+    func days(of history: BrowsingHistory) -> [HistoryDay] {
+        let first = history.entries.first
+        let key = [String(history.entries.count), first?.url.absoluteString ?? "", first?.title ?? "",
+                   String(first?.lastVisitedAt.timeIntervalSince1970 ?? 0), query].joined(separator: "\n")
+        if let cache, cache.key == key { return cache.days }
+        let days = history.grouped(matching: query)
+        cache = (key, days)
+        return days
+    }
+
+    /// Runs a row's command in the window it speaks for, and brings that window forward to show it.
+    func run(_ invocation: CommandInvocation) {
+        guard let model else { return }
+        model.perform(invocation)
+        let window = NSApp.windows.first { ($0.windowController as? BrowserWindowController)?.model === model }
+        window?.makeKeyAndOrderFront(nil)
+    }
 }
 
 /// One Library window for the app. It shows the profile of the browser window that opened it.
@@ -82,7 +102,10 @@ struct LibraryView: View {
             if let model = state.model {
                 content(model)
             } else {
-                Spacer()
+                // The window it spoke for closed.
+                Text("Open the Library from a browser window to see its pages.")
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
         .accessibilityElement(children: .contain)
@@ -92,7 +115,7 @@ struct LibraryView: View {
     @ViewBuilder private func content(_ model: BrowserModel) -> some View {
         switch state.section {
         case .history:
-            LibraryHistory(model: model, query: state.query)
+            LibraryHistory(state: state, model: model)
         case .downloads:
             LibraryList(isEmpty: model.downloads.items.isEmpty, empty: "No downloads yet.") {
                 ForEach(model.downloads.items) { item in DownloadRow(item: item, model: model) }
@@ -100,14 +123,14 @@ struct LibraryView: View {
         case .archive:
             LibraryList(isEmpty: model.archivedTabs.isEmpty, empty: "Tabs you don't use for a while are archived here.") {
                 ForEach(model.archivedTabs) { tab in
-                    LibraryRow(title: tab.displayTitle, url: tab.url) { model.perform(CommandInvocation(.tabsRestoreArchived, ["id": .string(tab.id.uuidString)])) }
+                    LibraryRow(title: tab.displayTitle, url: tab.url, keepsOnDisk: !model.isPrivate) { state.run(CommandInvocation(.tabsRestoreArchived, ["id": .string(tab.id.uuidString)])) }
                 }
             }
         case .closed:
             let closed = model.session.recentlyClosedTabs
             LibraryList(isEmpty: closed.isEmpty, empty: "Tabs you close show here until you quit.") {
                 ForEach(closed) { tab in
-                    LibraryRow(title: tab.displayTitle, url: tab.url, keepsOnDisk: !model.isPrivate) { model.perform(CommandInvocation(.tabsReopen, ["id": .string(tab.id.uuidString)])) }
+                    LibraryRow(title: tab.displayTitle, url: tab.url, keepsOnDisk: !model.isPrivate) { state.run(CommandInvocation(.tabsReopen, ["id": .string(tab.id.uuidString)])) }
                 }
             }
         }
@@ -116,11 +139,12 @@ struct LibraryView: View {
 
 /// History by day, part of the day and site. A site with several pages folds them under it.
 private struct LibraryHistory: View {
+    let state: LibraryState
     let model: BrowserModel
-    let query: String
 
     var body: some View {
-        let days = model.session.history.grouped(matching: query)
+        let query = state.query
+        let days = state.days(of: model.session.history)
         LibraryList(isEmpty: days.isEmpty, empty: query.isEmpty ? "Pages you visit show here." : "No pages match.") {
             ForEach(days) { day in
                 Text(day.day, format: .dateTime.weekday(.wide).month(.wide).day())
@@ -152,7 +176,7 @@ private struct LibraryHistory: View {
     }
 
     private func open(_ url: URL) {
-        model.perform(CommandInvocation(.tabsOpen, ["text": .string(url.absoluteString), "newTab": .boolean(true)]))
+        state.run(CommandInvocation(.tabsOpen, ["text": .string(url.absoluteString), "newTab": .boolean(true)]))
     }
 }
 
