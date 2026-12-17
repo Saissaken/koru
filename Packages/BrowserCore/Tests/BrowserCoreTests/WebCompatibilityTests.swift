@@ -102,6 +102,11 @@ import Testing
         #expect(ErrorPageAddress.loadsAt(URL(string: "http://127.0.0.1:65530/")!))
         #expect(ErrorPageAddress.loadsAt(URL(string: "https://koru-smoke-test.invalid/")!))
         #expect(ErrorPageAddress.loadsAt(URL(string: "http://localhost:8080/app")!))
+        #expect(ErrorPageAddress.isRefused(URL(string: "http://127.0.0.1:9/")!))
+        #expect(ErrorPageAddress.isRefused(URL(string: "https://example.com:6667/")!))
+        #expect(!ErrorPageAddress.isRefused(URL(string: "http://127.0.0.1:65530/")!))
+        #expect(!ErrorPageAddress.isRefused(URL(string: "https://example.com/")!))
+        #expect(!ErrorPageAddress.isRefused(URL(string: "ftp://example.com:21/")!))
     }
 
     @Test func aStandInShowsTheAddressThatFailed() {

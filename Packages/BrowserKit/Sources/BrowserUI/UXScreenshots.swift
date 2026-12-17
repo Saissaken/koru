@@ -56,7 +56,6 @@ enum UXScreenshots {
         if let tab = model.tabs.selectedID {
             let state = model.state(of: tab)
             SmokeTest.say("UXSTATE 05 failure=\(state?.failure ?? "nil") url=\(state?.url?.absoluteString ?? "nil") title=\(state?.title ?? "") loading=\(state?.isLoading ?? false)")
-            for line in model.page(for: tab).loadTrail { SmokeTest.say("UXTRAIL \(line)") }
         }
         await open(model, "http://127.0.0.1:65530/")
         await shoot("05b-error-page-refused-connection", suffix)

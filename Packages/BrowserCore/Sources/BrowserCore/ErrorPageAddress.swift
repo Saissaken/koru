@@ -2,20 +2,28 @@ import Foundation
 
 /// Where Koru's error page loads. Normally at the address that failed, so the address bar, Reload
 /// and history keep it. WebKit refuses some addresses outright, though (the ports the Fetch
-/// standard calls bad, like `http://127.0.0.1:9/`), and an error page loaded there fails the same
-/// way, which used to leave the tab blank. Those get the page at a stand-in address instead: a
-/// host that never resolves (RFC 2606), its own origin that no page can reach, carrying the
-/// address that failed so Koru still shows that one.
+/// standard calls bad, like `http://127.0.0.1:9/`): it shows a blank page for them and reports no
+/// failure, and it refuses an error page there too. That used to leave the tab blank. Koru stops
+/// those loads itself and shows the error page at a stand-in address: a host that never resolves
+/// (RFC 2606), its own origin that no page can reach, carrying the address that failed so Koru
+/// still shows that one.
 public enum ErrorPageAddress {
     static let standInHost = "error-page.koru.invalid"
     static let addressItem = "address"
 
+    /// An http or https address WebKit never connects to, because of its port. WebKit doesn't
+    /// report those as failures: it shows a blank page instead, so Koru stops them first.
+    public static func isRefused(_ url: URL) -> Bool {
+        guard let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https",
+              url.host?.isEmpty == false, let port = url.port else { return false }
+        return port <= 0 || port >= 65535 || badPorts.contains(port)
+    }
+
     /// Whether the error page can load at the address that failed.
     public static func loadsAt(_ url: URL) -> Bool {
         guard let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https",
-              url.host?.isEmpty == false, !isStandIn(url) else { return false }
-        guard let port = url.port else { return true }
-        return port > 0 && port < 65535 && !badPorts.contains(port)
+              url.host?.isEmpty == false else { return false }
+        return !isRefused(url) && !isStandIn(url)
     }
 
     /// The address the error page for `failed` loads at when it can't load at `failed` itself.
