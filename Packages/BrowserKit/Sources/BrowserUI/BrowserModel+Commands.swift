@@ -96,10 +96,7 @@ extension BrowserModel {
         case .tabsOpen:
             try openText(invocation.string("text") ?? "", inNewTab: invocation.boolean("newTab") ?? false)
         case .tabsPasteAndGo:
-            guard let text = PasteAndGo.text(from: NSPasteboard.general.string(forType: .string)) else {
-                throw CommandError.unavailable(String(localized: "The clipboard has no address or text to open."))
-            }
-            try openText(text, inNewTab: true)
+            try pasteAndGo()
         case .tabsList:
             return try .json(tabInfos(of: session))
         case .tabsSelect, .tabsCloseSelected, .tabsMoveSelected:
@@ -377,6 +374,20 @@ extension BrowserModel {
         let position = invocation.integer("position") ?? 0
         guard (1...9).contains(position) else { throw CommandError.invalidValue("position", String(position)) }
         return position - 1
+    }
+
+    /// ⌥⌘V: the clipboard's web address in a new tab, or its text searched. Searched even when it
+    /// reads like another address: a page may have put data: or file: text there.
+    private func pasteAndGo() throws {
+        let url: URL?
+        switch PasteAndGo.target(from: NSPasteboard.general.string(forType: .string)) {
+        case .url(let address)?: url = address
+        case .search(let query)?: url = settings.searchEngine.url(for: query)
+        case nil: url = nil
+        }
+        guard let url else { throw CommandError.unavailable(String(localized: "The clipboard has no address or text to open.")) }
+        commandBar = nil
+        openInNewTab(url)
     }
 
     private func openText(_ text: String, inNewTab: Bool) throws {
