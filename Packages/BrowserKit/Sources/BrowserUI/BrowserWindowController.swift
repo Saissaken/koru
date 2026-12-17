@@ -199,6 +199,9 @@ public final class BrowserWindowController: NSWindowController, NSWindowDelegate
     @objc public func reloadPage(_ sender: Any?) { run(.pageReload) }
     @objc public func toggleReaderMode(_ sender: Any?) { run(.readerToggle) }
     @objc public func togglePictureInPicture(_ sender: Any?) { run(.mediaPictureInPicture) }
+    @objc public func speedUpVideo(_ sender: Any?) { run(.mediaSpeedUp) }
+    @objc public func slowDownVideo(_ sender: Any?) { run(.mediaSlowDown) }
+    @objc public func resetVideoSpeed(_ sender: Any?) { run(.mediaResetSpeed) }
     @objc public func goBackPage(_ sender: Any?) { run(.pageBack) }
     @objc public func goForwardPage(_ sender: Any?) { run(.pageForward) }
     @objc public func zoomInPage(_ sender: Any?) { run(.pageZoomIn) }
