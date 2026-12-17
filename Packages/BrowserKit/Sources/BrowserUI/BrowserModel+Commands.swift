@@ -91,21 +91,7 @@ extension BrowserModel {
 
     private func runBuiltIn(_ invocation: CommandInvocation, from source: CommandSource) async throws -> CommandResult {
         switch invocation.id {
-        // Window
-        case .sidebarToggle:
-            settings.isSidebarVisible.toggle()
-        case .sidebarSwitchSide:
-            settings.sidebarPosition = settings.sidebarPosition == .leading ? .trailing : .leading
-        case .sidebarSetWidth: return setSidebarWidth(invocation)
-        case .sidebarShowIcons: return showSidebarIcons(invocation)
-        // App
-        case .appWhatsNew:
-            return showWhatsNew()
-        case .appReleaseNotes:
-            return showReleaseNotes()
-        // Mac integration and developer tools
-        case .appMakeDefaultBrowser:
-            return try await makeDefaultBrowser()
+        // Developer tools
         case .pageInspect:
             try requirePage().showInspector()
         case .devShowConsole:
@@ -124,25 +110,6 @@ extension BrowserModel {
             return try readConsole(invocation, in: try invocation.string("id").map(tabID) ?? requireSelected(), of: session)
         case .pageDialog:
             return try runPageDialog(invocation, in: try invocation.string("id").map(tabID) ?? requireSelected(), of: session)
-        // Screenshots
-        case .screenshotCapture, .screenshotCopyPage:
-            let id = try invocation.string("id").map(tabID) ?? requireSelected()
-            return try await runScreenshot(invocation, in: session, tab: id, canPick: invocation.string("id") == nil)
-        // Undo
-        case .toastUndo:
-            try undoFromToast()
-        // Keyboard shortcuts
-        case .shortcutsShow:
-            return try await run(CommandInvocation(.settingsOpen, ["pane": .string(SettingsPane.shortcuts.rawValue)]))
-        // Ask
-        case .commandBarAsk:
-            return try await ask(invocation.string("text") ?? "")
-        case .settingsNaturalLanguage:
-            settings.naturalLanguageCommands = invocation.boolean("enabled") ?? !settings.naturalLanguageCommands
-            return CommandResult(settings.naturalLanguageCommands ? "⌘T offers to do what a sentence asks." : "Natural-language commands are off.")
-        // Help
-        case .commandsList:
-            return try .json(commands.descriptors.map(CommandInfo.init))
         default:
             throw CommandError.unavailable("\(invocation.id) isn't available here.")
         }
@@ -381,21 +348,5 @@ struct CommandInfo: Encodable {
         title = descriptor.title
         summary = descriptor.summary
         arguments = ArgumentSchema(descriptor)
-    }
-}
-
-extension BrowserModel {
-    /// `sidebar.setWidth`: the width in points, or the default without one.
-    func showSidebarIcons(_ invocation: CommandInvocation) -> CommandResult {
-        settings.sidebarShowsIcons = invocation.boolean("on") ?? !settings.sidebarShowsIcons
-        if settings.sidebarShowsIcons { settings.isSidebarVisible = true }
-        return CommandResult(settings.sidebarShowsIcons ? String(localized: "Sidebar shows icons.") : String(localized: "Sidebar shows names."))
-    }
-
-    func setSidebarWidth(_ invocation: CommandInvocation) -> CommandResult {
-        // A width unfolds a sidebar showing icons.
-        settings.sidebarShowsIcons = false
-        settings.sidebarWidth = invocation.integer("width").map(Double.init) ?? BrowserSettings.defaultSidebarWidth
-        return CommandResult(String(localized: "Sidebar width: \(Int(settings.sidebarWidth)) points."))
     }
 }
