@@ -73,6 +73,7 @@ import Testing
         #expect(list.leavePinned(tabs[3].id) == URL(string: "https://d.example/"))
         #expect(list.selectedID == tabs[1].id)
         #expect(list.tab(tabs[3].id)?.url == URL(string: "https://d.example/"))
+        #expect(list.tab(tabs[3].id)?.displayTitle == "d.example")
         #expect(list.tab(tabs[3].id)?.hasLeftPinnedPage == false)
         #expect(list.tabs.count == 4)
         #expect(list.leavePinned(tabs[0].id) == nil)
@@ -103,6 +104,13 @@ import Testing
         let archived = TabArchive.tabsToArchive(in: list, after: .day, now: now)
         #expect(!archived.contains(tabs[0].id))
         #expect(archived.contains(tabs[1].id))
+    }
+
+    @Test func aFavoriteNeverTakesOverAPinnedTab() {
+        var (list, tabs) = list()
+        list.pin(tabs[0].id)
+        let library = ProfileLibrary(favorites: [Favorite(url: URL(string: "https://a.example/")!, title: "A")])
+        #expect(library.opening(library.favorites[0].id, in: list) == .open(URL(string: "https://a.example/")!))
     }
 
     @Test func aPinStaysAcrossASave() throws {

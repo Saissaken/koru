@@ -21,6 +21,7 @@ extension BrowserModel {
         switch invocation.id {
         case .tabsArchive:
             let id = try invocation.string("id").map(tabID) ?? requireSelected()
+            guard tabs.tab(id)?.isPinned != true else { throw CommandError.unavailable("Pinned tabs aren't archived. Unpin it first.") }
             session.archive(id)
             return CommandResult(String(localized: "Tab archived. ⌘T finds it."))
         case .tabsRestoreArchived:

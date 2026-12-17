@@ -53,7 +53,11 @@ extension TabList {
         if selectedID == id, let previous = recentlyUsedIDs.first(where: { $0 != id }) {
             select(previous, at: date)
         }
-        update(id) { $0.url = page }
+        // The title of the page it wandered to goes; the site's name shows until the page loads.
+        update(id) {
+            $0.url = page
+            $0.title = ""
+        }
         return page
     }
 }

@@ -204,7 +204,7 @@ public final class ProfileSession {
             semantic.pageLoaded(page)
         }
         page.onClose = { [weak self] in
-            guard let self, !leavePinned(id) else { return }
+            guard let self, !leavePinned(id, reloadingIfShown: false) else { return }
             close(id)
         }
         page.onPopUpBlocked = { [weak self, weak page] url in
@@ -451,11 +451,14 @@ public final class ProfileSession {
     /// Closing a pinned tab: it stays in its place, back on the page it was pinned on, and the tab
     /// used before it comes forward. Its page is let go, so it loads fresh, without the Back list,
     /// when you click it, like Arc. False when the tab isn't pinned: close it as usual.
-    func leavePinned(_ id: Tab.ID) -> Bool {
+    /// `reloadingIfShown` false: a page closing itself, which must not reload in a loop.
+    func leavePinned(_ id: Tab.ID, reloadingIfShown: Bool = true) -> Bool {
+        guard tabs.tab(id)?.isPinned == true else { return false }
+        if !reloadingIfShown, tabs.visibleIDs.contains(id), tabs.tabs.count == 1 { return true }
         guard let page = tabs.leavePinned(id) else { return false }
         if tabs.visibleIDs.contains(id) {
             // The only tab: nothing else to show, so it just goes back to its page.
-            load(page, in: id)
+            if reloadingIfShown { load(page, in: id) }
             return true
         }
         discardPage(id)
@@ -524,7 +527,8 @@ public final class ProfileSession {
 
     func addFavorite(_ id: Tab.ID) {
         guard !isEphemeral, let tab = tabs.tab(id), let url = tab.url else { return }
-        library.addFavorite(url: url, title: tab.displayTitle, tab: id)
+        // A favorite holds its tab in its tile: the tab leaves the pinned tabs.
+        if library.addFavorite(url: url, title: tab.displayTitle, tab: id) { tabs.unpin(id) }
     }
 
     func removeFavorite(_ id: Favorite.ID) { library.removeFavorite(id) }

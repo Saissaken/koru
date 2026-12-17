@@ -28,7 +28,8 @@ extension BrowserModel {
             return try .json(tabInfos(of: session).first { $0.id == id })
         case .tabsClose:
             let id = try invocation.string("id").map { try agentTab($0, in: session) } ?? requireAgentFocus(agentID)
-            session.close(id)
+            // The person pinned it: it stays, back on its page.
+            if !session.leavePinned(id) { session.close(id) }
         case .tabsReopen:
             if let raw = invocation.string("id") { session.reopenClosedTab(try closedTabID(raw, in: session)) } else { session.reopenClosedTab() }
         case .tabsRecentlyClosed:

@@ -522,6 +522,8 @@ public final class BrowserModel {
         if renamingTabID == id { renamingTabID = nil }
         // A card about this tab has nothing left to show: stop its work too.
         if let card = featureCard, card.tabID == id { card.onClose?() }
+        // A pinned tab stays: closing it takes it back to its page (docs/features/pinned-tabs.md).
+        if session.leavePinned(id) { return }
         guard session.close(id), undoable, let undoManager else { return }
         undoManager.registerUndo(withTarget: session) { target in
             MainActor.assumeIsolated { target.reopenClosedTab(id) }
@@ -827,7 +829,10 @@ extension BrowserModel: FeatureHost {
         held.session.scheduleSave()
     }
 
-    public func closeTab(_ id: Tab.ID) { sessionHolding(id)?.session.close(id) }
+    public func closeTab(_ id: Tab.ID) {
+        guard let session = sessionHolding(id)?.session, !session.leavePinned(id) else { return }
+        session.close(id)
+    }
 
     public func load(_ url: URL, inTab id: Tab.ID) { sessionHolding(id)?.session.load(url, in: id) }
 
