@@ -30,7 +30,15 @@ extension BrowserModel {
             throw CommandError.unavailable("\(invocation.id) isn't a page tool.")
         }
         let before = page.state.url
-        var details = try await page.perform(action)
+        let dialogWaited = page.agentDialog != nil
+        var details: [String: JSONValue]
+        do {
+            details = try await page.perform(action)
+        } catch where !dialogWaited && page.agentDialog != nil {
+            // The action opened a dialog, which stopped the page before it could answer. It
+            // happened; the answer says what waits (`describe` adds `dialog`).
+            details = ["note": .string("The page opened a dialog and waits for it: answer with page.dialog.")]
+        }
 
         if action.mayNavigate {
             // Give a click or a submit a moment to start loading, then let it finish.
@@ -50,7 +58,21 @@ extension BrowserModel {
         details["title"] = .string(state.title)
         details["url"] = state.url.map { JSONValue.string($0.absoluteString) } ?? JSONValue.null
         details["isLoading"] = .bool(state.isLoading)
+        if let dialog = page.agentDialog { details["dialog"] = dialog.json }
         return details
+    }
+
+    /// `page.dialog`: what the tab's page waits for, as JSON, or the agent's answer to it.
+    func runPageDialog(_ invocation: CommandInvocation, in id: Tab.ID, of session: ProfileSession? = nil) throws -> CommandResult {
+        let session = session ?? self.session
+        let answer = try AgentDialogAnswer(invocation)
+        // A sleeping tab waits for nothing; don't wake it to say so.
+        let page = session.isAwake(id) ? session.page(for: id) : nil
+        guard let answer else { return try .json(PageDialogReport(tab: id, dialog: page?.agentDialog?.json ?? .null)) }
+        guard let page, let dialog = page.agentDialog else { throw CommandError.unavailable("The page doesn't wait for a dialog.") }
+        page.answerAgentDialog(answer)
+        let said = answer.confirmed ? "accept" : "dismiss"
+        return try .json(PageDialogReport(tab: id, dialog: .null, answered: "\(dialog.kind.rawValue): \(said)"))
     }
 
     /// Waits up to ten seconds for a page that is still loading.
@@ -75,4 +97,12 @@ struct PageShot: Encodable {
     var url: URL?
     var width: Int
     var height: Int
+}
+
+/// `page.dialog`'s answer.
+struct PageDialogReport: Encodable {
+    var tab: UUID
+    /// What waits, or null.
+    var dialog: JSONValue
+    var answered: String?
 }
