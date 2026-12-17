@@ -59,8 +59,6 @@ extension BrowserModel {
             return try runHistory(invocation, on: session.page(for: id))
         case .pageGoToHistory:
             return try runHistory(invocation, on: agentPage(agentID))
-        case .pageZoomIn, .pageZoomOut, .pageActualSize:
-            throw CommandError.unavailable("Zoom is the user's choice.")
         case .pageRead, .pageSnapshot:
             let id = try invocation.string("id").map { try agentTab($0, in: session) } ?? requireAgentFocus(agentID)
             return try await readPage(invocation, in: id, of: session)
@@ -104,8 +102,6 @@ extension BrowserModel {
             }
             session.moveFavorite(favorite.id, to: try index(invocation, count: session.library.favorites.count))
             return try .json(session.library.favorites)
-        case .favoritesToggle:
-            throw CommandError.unavailable("Favorites are the user's choice.")
         case .appWhatsNew:
             return showWhatsNew(onScreen: false)
         case .appReleaseNotes:

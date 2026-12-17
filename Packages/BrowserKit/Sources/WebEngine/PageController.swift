@@ -1072,13 +1072,9 @@ extension PageController: WKUIDelegate {
         if !parameters.allowsDirectories, let types = Self.acceptedTypes(of: parameters) {
             panel.allowedContentTypes = types
         }
-        let response: NSApplication.ModalResponse
-        if let window = webView.window {
-            response = await panel.beginSheetModal(for: window)
-        } else {
-            response = panel.runModal()
-        }
-        return response == .OK ? panel.urls : nil
+        // A page nobody is looking at (an agent's background tab) never gets to block the whole app.
+        guard let window = webView.window else { return nil }
+        return await panel.beginSheetModal(for: window) == .OK ? panel.urls : nil
     }
 
     // MARK: Permissions
@@ -1152,10 +1148,10 @@ extension PageController: WKUIDelegate {
     }
 
     private func present(_ alert: NSAlert, in webView: WKWebView) async -> NSApplication.ModalResponse {
-        if let window = webView.window {
-            return await alert.beginSheetModal(for: window)
-        }
-        return alert.runModal()
+        // Only as a sheet on the page's own window: a background page's question is declined,
+        // never shown app-modal over whatever the user is doing.
+        guard let window = webView.window else { return .abort }
+        return await alert.beginSheetModal(for: window)
     }
 }
 
