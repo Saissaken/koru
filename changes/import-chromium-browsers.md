@@ -1,0 +1,1 @@
+- New: Import from Dia, Brave, Microsoft Edge and Vivaldi: each profile with its history, bookmarks and sign-ins.

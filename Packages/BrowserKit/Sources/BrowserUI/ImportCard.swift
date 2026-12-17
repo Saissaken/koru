@@ -40,7 +40,8 @@ struct ImportCard: View {
                     .controlSize(.small)
                 if !others.isEmpty {
                     HStack(spacing: 10) {
-                        ForEach(others, id: \.source) { other in
+                        // Room for three in the sidebar; ⌘T imports from the rest.
+                        ForEach(others.prefix(3), id: \.source) { other in
                             Button(other.source.displayName) { model.importFromCard(other.source) }
                                 .buttonStyle(.link)
                                 .font(.system(size: 12))
@@ -63,6 +64,8 @@ struct ImportCard: View {
             String(localized: "Bring over your Chrome profiles with their history, bookmarks and sign-ins.")
         case .safari:
             String(localized: "Bring over Safari's history, bookmarks and sign-ins. Koru needs Full Disk Access for this.")
+        case .dia, .brave, .edge, .vivaldi:
+            String(localized: "Bring over your \(info.source.displayName) profiles with their history, bookmarks and sign-ins.")
         }
     }
 }
