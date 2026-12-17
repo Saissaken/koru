@@ -9,8 +9,7 @@ struct SiteSecurityButton: View {
     @State private var hovering = false
 
     var body: some View {
-        let security = model.tabs.selectedID.flatMap(model.state(of:))?.security
-            ?? ConnectionSecurity.evaluate(url: model.tabs.selected?.url, hasOnlySecureContent: true, certificateProblem: nil)
+        let security = model.selectedConnectionSecurity
         Button {
             model.perform(CommandInvocation(.siteInfo))
         } label: {
