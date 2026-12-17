@@ -7,7 +7,7 @@ name: Speed bisect
 # Both start once and settle before the suite (`--warm`): first-launch work isn't what people feel.
 #
 # Runs when a pull request gets the `speed-bisect` label, or by hand. Never on its own: each job
-# holds a macOS runner for about 15 minutes. At most 3 at a time, so a release still finds one.
+# holds a macOS runner for about 35 minutes. At most 4 at a time, so a release still finds one.
 # See docs/PERFORMANCE.md, "Work inside pages".
 on:
   pull_request:
@@ -41,10 +41,10 @@ jobs:
         run: |
           # On a pull request, a line "Speed variants: koru-signals, koru-agent" in its description picks them.
           if [ -z "$CHOSEN" ]; then
-            CHOSEN=$(printf '%s\n' "$PR_BODY" | sed -n 's/^Speed variants: *\([a-z, -]*\).*$/\1/p' | head -1)
+            CHOSEN=$(printf '%s\n' "$PR_BODY" | sed -n 's/^Speed variants: *\([a-z, +-]*\).*$/\1/p' | head -1)
           fi
           # "none": every script on, as people get Koru. "all": every script off: what WebKit
-          # alone does in this app. The rest: one feature (or Koru's own scripts) off.
+          # alone does in this app. The rest: one feature (or Koru's own scripts) off; "a+b" for both.
           DEFAULT="none,all,koru,adblock,cookie-banners,webrtc-protection,hide-elements,dark-pages"
           python3 -I -c 'import json, sys; print("variants=" + json.dumps([v.strip() for v in (sys.argv[1] or sys.argv[2]).split(",") if v.strip()]))' \
             "$CHOSEN" "$DEFAULT" >> "$GITHUB_OUTPUT"
@@ -73,10 +73,10 @@ jobs:
     name: skip ${{ matrix.variant }}
     needs: [plan, build]
     runs-on: macos-26
-    timeout-minutes: 60
+    timeout-minutes: 90
     strategy:
       fail-fast: false
-      max-parallel: 3
+      max-parallel: 4
       matrix:
         variant: ${{ fromJSON(needs.plan.outputs.variants) }}
     env:
@@ -94,18 +94,22 @@ jobs:
           xattr -cr /Applications/Koru.app
       - name: Fetch the suites
         run: python3 -I scripts/browser-bench/bench.py fetch --suites "$RUNNER_TEMP/suites"
-      - name: Speedometer, Safari and Koru
+      # Three pairs, Safari then Koru: one run varies by 10-20% on these runners; the summary
+      # takes the median of the three Koru/Safari ratios.
+      - name: Speedometer, Safari and Koru, three times
         run: |
           ARGS=()
-          if [ "$VARIANT" != none ]; then ARGS=(--koru-args "-SkipPageScripts $VARIANT"); fi
-          python3 -I scripts/browser-bench/bench.py run --suites "$RUNNER_TEMP/suites" --tests speedometer --warm \
-            --browsers safari,koru --output "bisect-$VARIANT.json" --screenshots screenshots "${ARGS[@]}"
+          if [ "$VARIANT" != none ]; then ARGS=(--koru-args "-SkipPageScripts ${VARIANT//+/,}"); fi
+          for round in 1 2 3; do
+            python3 -I scripts/browser-bench/bench.py run --suites "$RUNNER_TEMP/suites" --tests speedometer --warm \
+              --browsers safari,koru --output "bisect-$VARIANT@$round.json" --screenshots screenshots "${ARGS[@]}"
+          done
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
           name: bisect-${{ matrix.variant }}
           path: |
-            bisect-${{ matrix.variant }}.json
+            bisect-${{ matrix.variant }}@*.json
             screenshots
           if-no-files-found: ignore
 
