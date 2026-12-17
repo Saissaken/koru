@@ -30,6 +30,13 @@ import Testing
         #expect(list.suggestedName() == "Profile 3")
     }
 
+    @Test func typedNameIsCleaned() {
+        #expect(ProfileList.cleanedName("  Work \n") == "Work")
+        #expect(ProfileList.cleanedName("Side project") == "Side project")
+        #expect(ProfileList.cleanedName(" \n ") == nil)
+        #expect(ProfileList.cleanedName(nil) == nil)
+    }
+
     @Test func blankNameGetsReplaced() {
         var list = ProfileList()
         let id = list.activeID
