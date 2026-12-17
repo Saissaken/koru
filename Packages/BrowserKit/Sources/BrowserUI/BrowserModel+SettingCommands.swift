@@ -29,6 +29,11 @@ extension BrowserModel {
         case .settingsHTTPSUpgrade:
             settings.upgradesToHTTPS = invocation.boolean("enabled") ?? !settings.upgradesToHTTPS
             return CommandResult(settings.upgradesToHTTPS ? "http:// addresses try HTTPS first." : "http:// addresses load as they are.")
+        case .settingsFingerprintingProtection:
+            settings.protectsFromFingerprinting = invocation.boolean("enabled") ?? !settings.protectsFromFingerprinting
+            return CommandResult(settings.protectsFromFingerprinting
+                ? "Fingerprinting protection is on from the next page you load. Some sites may break."
+                : "Fingerprinting protection is off from the next page you load.")
         case .onboardingShow:
             showOnboarding()
         case .featuresList:

@@ -178,9 +178,7 @@ extension BrowserModel {
             let limit = min(max(invocation.integer("limit") ?? 20, 1), 100)
             return try .json(session.history.search(invocation.string("query") ?? "", limit: limit))
         case .historyClear:
-            session.clearHistory()
-            FaviconStore.shared.clear()
-            return CommandResult(String(localized: "History cleared."))
+            return try clearHistory(invocation)
         case .privacyClearWebsiteData:
             return try await clearWebsiteData(site: invocation.string("site"))
         // Window
@@ -201,7 +199,7 @@ extension BrowserModel {
             return try runSiteRuleCommand(invocation)
         // Settings
         case .settingsSearchEngine, .settingsHibernation, .settingsConfirmQuit, .settingsSwipeNavigation, .settingsHandoff,
-             .settingsHTTPSUpgrade, .onboardingShow, .featuresList, .featuresToggle, .updatesChannel:
+             .settingsHTTPSUpgrade, .settingsFingerprintingProtection, .onboardingShow, .featuresList, .featuresToggle, .updatesChannel:
             return try runSettingCommand(invocation)
         case .searchShortcutsAdd, .searchShortcutsRemove, .searchShortcutsList:
             return try await runSearchShortcut(invocation, from: source)
@@ -213,7 +211,7 @@ extension BrowserModel {
             return try await runPageTool(invocation, in: try invocation.string("id").map(tabID) ?? requireSelected())
         // Agents
         case .agentsStatus, .agentsFollow, .agentsStop, .agentsResume, .agentsShareTab, .agentsUnshareTab,
-             .agentsDisconnect, .agentsRemoteStop, .agentsRemoteStatus, .agentsProfile:
+             .agentsDisconnect, .agentsRevoke, .agentsRemoteStop, .agentsRemoteStatus, .agentsProfile:
             return try await runAgentControl(invocation)
         // Site permissions
         case .permissionsList, .permissionsSet, .permissionsReset, .siteJavaScript, .siteCleanLinks, .permissionsOpenBlockedPopUp:
@@ -333,7 +331,7 @@ extension BrowserModel {
             }
         case .importFromBrowser:
             // The browsers without a command of their own; one that isn't here says so.
-            [ImportSource.dia, .brave, .edge, .vivaldi].map {
+            [ImportSource.dia, .brave, .edge, .vivaldi, .firefox, .zen, .orion].map {
                 CommandChoice(.string($0.rawValue), title: String(localized: "Import from \($0.displayName)"))
             }
         case .settingsSearchEngine:
@@ -353,6 +351,8 @@ extension BrowserModel {
             containerChoices
         case .userAgentSet, .userAgentSetForSite:
             userAgentChoices(for: descriptor.id)
+        case .agentsRevoke:
+            agentAccess.clients.map { CommandChoice(.string($0.id.uuidString), title: String(localized: "Revoke \($0.name)"), keywords: [$0.name]) }
         case .agentsConnect:
 
             AgentClientKind.allCases.map { CommandChoice(.string($0.rawValue), title: String(localized: "Connect \($0.displayName)")) }

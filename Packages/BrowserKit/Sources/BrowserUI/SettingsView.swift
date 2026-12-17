@@ -1,6 +1,7 @@
 import BrowserCore
 import FeatureKit
 import SwiftUI
+import WebEngine
 
 /// Which pane Settings shows and what its search field holds. Kept by the window so
 /// `settings.open` can jump to a pane while the window is open.
@@ -311,6 +312,19 @@ private struct SettingsPaneView: View {
             WebsitesSettingsSection(model: model)
             WebsiteDataSection(model: model)
         case .privacy:
+            Section {
+                Toggle("Protect from fingerprinting", isOn: Binding(
+                    get: { model.settings.protectsFromFingerprinting },
+                    set: { model.perform(CommandInvocation(.settingsFingerprintingProtection, ["enabled": .boolean($0)])) }
+                ))
+                .disabled(!WebEngine.offersFingerprintingProtection)
+            } footer: {
+                if WebEngine.offersFingerprintingProtection {
+                    Footer("Adds noise to what sites read to tell your Mac apart, like Safari's private browsing. Some sites may break, like drawing apps, captchas and sign-ins: turn it off if one misbehaves. Applies to pages you load next.")
+                } else {
+                    Footer("This version of macOS doesn't offer fingerprinting protection.")
+                }
+            }
             CrashReportsSection(model: model)
         case .extensions:
             let providers = model.features.filter { $0.settingsPane == .extensions }
@@ -414,7 +428,7 @@ extension SettingsPane {
         case .shortcuts: String(localized: "Give any command the keys you like, or take keys away.")
         case .profiles: String(localized: "Keep work and personal browsing apart, each with its own sign-ins and tabs.")
         case .websites: String(localized: "Choose which sites may use your camera, microphone, location and notifications, and clear what they stored.")
-        case .privacy: String(localized: "See the crash reports kept on this Mac, and share one if you want to.")
+        case .privacy: String(localized: "Protect from fingerprinting, and see the crash reports kept on this Mac.")
         case .performance: String(localized: "Let tabs you aren't using sleep to save memory and battery.")
         case .features: String(localized: "Turn optional parts of Koru on or off.")
         case .extensions: String(localized: "Add Chrome extensions from the Chrome Web Store or from files.")
@@ -569,19 +583,19 @@ private struct AgentSettingsSection: View {
 
     var body: some View {
         Section {
-            HStack {
-                ForEach(AgentClientKind.allCases, id: \.self) { kind in
-                    Button(String(localized: "Connect \(kind.displayName)")) {
-                        model.perform(CommandInvocation(.agentsConnect, ["client": .string(kind.rawValue)]))
-                    }
-                }
+            // Four buttons in a row overflow a narrow Settings window: then one Connect menu.
+            ViewThatFits(in: .horizontal) {
+                HStack { connectButtons }
+                Menu("Connect an App") { connectButtons }.fixedSize()
             }
             ForEach(model.agentAccess.clients) { client in
                 HStack {
                     Image(systemName: "sparkles").foregroundStyle(.secondary)
                     Text(client.name)
                     Spacer()
-                    Button("Revoke", role: .destructive) { model.revokeAgent(client.id) }
+                    Button("Revoke…", role: .destructive) {
+                        model.confirmThenPerform(CommandInvocation(.agentsRevoke, ["client": .string(client.id.uuidString)]))
+                    }
                 }
             }
             if model.remoteAccess.isOn {
@@ -608,6 +622,14 @@ private struct AgentSettingsSection: View {
             Text("Connected apps work in their own tabs and never take yours. In the active profile they use your sign-ins; in a profile of their own they see none of your tabs or cookies.")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
+        }
+    }
+
+    @ViewBuilder private var connectButtons: some View {
+        ForEach(AgentClientKind.allCases, id: \.self) { kind in
+            Button(String(localized: "Connect \(kind.displayName)")) {
+                model.perform(CommandInvocation(.agentsConnect, ["client": .string(kind.rawValue)]))
+            }
         }
     }
 }
@@ -658,7 +680,7 @@ private struct RemoteAccessRow: View {
                         model.perform(CommandInvocation(.agentsConnect, ["client": .string(AgentClientKind.chatGPT.rawValue)]))
                     }
                 }
-                Button("Disconnect", role: .destructive) { model.perform(CommandInvocation(.agentsRemoteStop)) }
+                Button("Disconnect…", role: .destructive) { model.confirmThenPerform(CommandInvocation(.agentsRemoteStop)) }
             }
             if let url = model.remoteAccess.connectorURL {
                 Text(url.absoluteString)
@@ -674,6 +696,9 @@ private struct RemoteAccessRow: View {
             Text("Anyone with this address can control Koru as an agent, in the agent profile, until you disconnect it.")
                 .font(.footnote)
                 .foregroundStyle(.orange)
+            Text("The connection goes through Cloudflare's tunnel, so Cloudflare can see what ChatGPT reads and does in Koru, including page text.")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
             if let end = model.remoteAccess.expiresAt {
                 Text("Turns off at \(end.formatted(date: .omitted, time: .shortened)), or when you quit Koru.")
                     .font(.footnote)

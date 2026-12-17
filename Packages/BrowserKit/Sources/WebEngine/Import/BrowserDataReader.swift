@@ -59,6 +59,10 @@ public enum BrowserDataReader {
                 return ImportSourceInfo(source: source, found: false, readable: false)
             }
             return ImportSourceInfo(source: source, found: true, readable: true, profiles: chromiumProfiles(source).count)
+        case .firefox, .zen:
+            return firefoxInfo(source)
+        case .orion:
+            return orionInfo()
         case .safari:
             let folder = url(source.dataFolder)
             guard exists(folder) else { return ImportSourceInfo(source: source, found: false, readable: false) }
@@ -75,6 +79,8 @@ public enum BrowserDataReader {
         switch source {
         case .arc: return try readArc()
         case .chrome, .dia, .brave, .edge, .vivaldi: return try readChromium(source)
+        case .firefox, .zen: return try readFirefox(source)
+        case .orion: return try readOrion()
         case .safari: return try readSafari()
         }
     }
@@ -175,6 +181,10 @@ public enum BrowserDataReader {
     /// the Keychain once, so macOS asks the person once. Expired cookies are left out.
     public static func cookies(_ source: ImportSource, folders: [String], now: Date = Date()) throws -> [String: [ImportedCookie]] {
         switch source {
+        case .firefox, .zen:
+            return firefoxCookies(source, folders: folders, now: now)
+        case .orion:
+            return try orionCookies(folders: folders, now: now)
         case .safari:
             let candidates = ["Library/Containers/com.apple.Safari/Data/Library/Cookies/Cookies.binarycookies",
                               "Library/Cookies/Cookies.binarycookies"].map(url)

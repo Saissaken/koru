@@ -15,13 +15,14 @@ extension BrowserModel {
             if session.isEphemeral { privateDownloads.insert(id) }
             // Agents download in the background, like everything they do, and never get a save panel.
             let byAgent = agent.tabs.contains(tab)
-            downloadManager.adopt(download, id: id, attended: !byAgent)
+            downloadManager.adopt(download, id: id, attended: !byAgent, profileID: session.profileID)
             if !byAgent { isShowingDownloads = true }
         }
     }
 
     func downloadsDidChange(_ list: DownloadList) {
         downloads = list
+        downloadSpeed.record(list)
         DockProgress.shared.show(list.combinedProgress)
         let kept = DownloadList(items: list.items.filter { !privateDownloads.contains($0.id) })
         // Progress changes many times a second; the file only needs to know names and states.
@@ -42,7 +43,7 @@ extension BrowserModel {
         case .downloadsHide:
             isShowingDownloads = false
         case .downloadsList:
-            return try .json(downloads.items.map(DownloadInfo.init))
+            return try .json(downloads.items.map { DownloadInfo($0, secondsLeft: downloadSpeed.timeLeft(for: $0, at: Date())) })
         case .downloadsStart:
             let text = invocation.string("url") ?? ""
             guard let url = URL(string: text), let scheme = url.scheme?.lowercased(), ["http", "https"].contains(scheme) else {
@@ -53,7 +54,7 @@ extension BrowserModel {
             let newID = UUID()
             if from.isEphemeral { privateDownloads.insert(newID) }
             if byAgent { agentDownloads.insert(newID) }
-            guard let id = await downloadManager.start(url, using: from.downloadWebView, id: newID, attended: showPanel) else {
+            guard let id = await downloadManager.start(url, using: from.downloadWebView, id: newID, attended: showPanel, profileID: from.profileID) else {
                 throw CommandError.unavailable("The download didn't start.")
             }
             if showPanel { isShowingDownloads = true }
@@ -90,8 +91,9 @@ extension BrowserModel {
             let item = try download(invocation.string("id"))
             guard item.canResume else { throw CommandError.unavailable("\(item.fileName) isn't stopped.") }
             let continues = downloadManager.hasResumeData(item.id)
+            let from = try retrySession(for: item, agentSession: profileSession)
             commandBar = nil
-            guard await downloadManager.resume(item.id, using: (profileSession ?? session).downloadWebView, attended: showPanel) else {
+            guard await downloadManager.resume(item.id, using: from.downloadWebView, attended: showPanel) else {
                 throw CommandError.unavailable("\(item.fileName) can't start again: Koru has nothing to resume from and no web address to download it from.")
             }
             if showPanel { isShowingDownloads = true }
@@ -231,6 +233,22 @@ extension BrowserModel {
         return NSHomeDirectory()
     }
 
+    /// Where a retry runs: the profile the file was downloaded in, so the same sign-ins apply; for an agent,
+    /// its own profile. A private download only ever starts again in the private window, never with a
+    /// profile's cookies, and never for an agent.
+    private func retrySession(for item: Download, agentSession: ProfileSession?) throws -> ProfileSession {
+        if privateDownloads.contains(item.id) {
+            guard agentSession == nil else { throw CommandError.unavailable("\(item.fileName) was downloaded in a private window.") }
+            guard let privateSession else {
+                throw CommandError.unavailable("\(item.fileName) was downloaded in a private window that's now closed.")
+            }
+            return privateSession
+        }
+        if let agentSession { return agentSession }
+        if let id = item.profileID, profiles.profile(id) != nil { return session(for: id) }
+        return session(for: profiles.activeID)
+    }
+
     private func download(_ raw: String?) throws -> Download {
         guard let raw, let id = UUID(uuidString: raw), let item = downloads.item(id) else {
             throw CommandError.invalidValue("download id", raw ?? "")
@@ -248,13 +266,15 @@ struct DownloadInfo: Encodable {
     var receivedBytes: Int64
     var totalBytes: Int64?
     var fraction: Double?
+    /// While running with a known size and speed: an estimate, rounded.
+    var secondsLeft: Double?
     /// Failed or cancelled: `downloads.resume` starts it again.
     var canResume: Bool
     var path: String?
     var sourceURL: URL?
     var startedAt: Date
 
-    init(_ item: Download) {
+    init(_ item: Download, secondsLeft: TimeInterval? = nil) {
         id = item.id
         fileName = item.fileName
         state = item.state.rawValue
@@ -262,6 +282,7 @@ struct DownloadInfo: Encodable {
         receivedBytes = item.receivedBytes
         totalBytes = item.totalBytes
         fraction = item.fraction
+        self.secondsLeft = secondsLeft
         canResume = item.canResume
         path = item.fileURL?.path
         sourceURL = item.sourceURL

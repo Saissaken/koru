@@ -120,7 +120,7 @@ targets:
         com.apple.security.device.audio-input: true
         com.apple.security.personal-information.location: true
         com.apple.security.print: true
-        # Import from Arc, Chrome and Safari: read-only, only their data folders. Safari's are also
+        # Import from other browsers: read-only, only their data folders. Safari's are also
         # behind Full Disk Access, which the person grants in System Settings.
         com.apple.security.temporary-exception.files.home-relative-path.read-only:
           - /Library/Application Support/Arc/
@@ -129,6 +129,10 @@ targets:
           - /Library/Application Support/BraveSoftware/Brave-Browser/
           - /Library/Application Support/Microsoft Edge/
           - /Library/Application Support/Vivaldi/
+          - /Library/Application Support/Firefox/
+          - /Library/Application Support/zen/
+          - /Library/Application Support/Orion/Defaults/
+          - /Library/HTTPStorages/com.kagi.kagimacOS.binarycookies
           - /Library/Safari/
           - /Library/Containers/com.apple.Safari/Data/Library/Cookies/
           - /Library/Cookies/

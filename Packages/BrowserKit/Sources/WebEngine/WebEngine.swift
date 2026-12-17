@@ -20,6 +20,8 @@ public enum WebEngine {
     public static var userAgentRules = UserAgentRules()
     /// Try `http://` addresses over HTTPS first. Mirrors the setting.
     public static var upgradesToHTTPS = true
+    /// WebKit's fingerprinting protection on pages that start loading. Mirrors the setting.
+    public static var protectsFromFingerprinting = false
     /// Sites whose HTTPS failed: they load over HTTP until Koru quits. Private windows keep their own.
     static var httpFallbackHosts: Set<String> = []
     static var privateHTTPFallbackHosts: Set<String> = []
@@ -62,6 +64,7 @@ public enum WebEngine {
             configuration.preferences.setValue(true, forKey: "developerExtrasEnabled")
         }
         enableGlobalPrivacyControl(configuration.defaultWebpagePreferences)
+        applyFingerprintingProtection(to: configuration.defaultWebpagePreferences)
         preferRenderingNear60FPS(configuration.preferences)
         if forAgents { configuration.preferences.inactiveSchedulingPolicy = WKPreferences.InactiveSchedulingPolicy.none }
         return configuration

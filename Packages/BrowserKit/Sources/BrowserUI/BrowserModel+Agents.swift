@@ -118,7 +118,8 @@ extension BrowserModel {
         case .downloadsStart:
             return try await runDownloads(invocation, in: agentSession, byAgent: true)
         case .downloadsList:
-            return try .json(downloads.items.filter { agentDownloads.contains($0.id) }.map(DownloadInfo.init))
+            return try .json(downloads.items.filter { agentDownloads.contains($0.id) }
+                .map { DownloadInfo($0, secondsLeft: downloadSpeed.timeLeft(for: $0, at: Date())) })
         case .downloadsCancel, .downloadsResume:
             guard let raw = invocation.string("id"), let id = UUID(uuidString: raw), agentDownloads.contains(id) else {
                 throw CommandError.unavailable("Agents can only use the downloads they started.")

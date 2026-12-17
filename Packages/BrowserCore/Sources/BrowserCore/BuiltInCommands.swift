@@ -120,6 +120,7 @@ extension CommandID {
     public static let settingsSwipeNavigation: CommandID = "settings.swipeNavigation"
     public static let settingsHTTPSUpgrade: CommandID = "settings.httpsUpgrade"
     public static let settingsHandoff: CommandID = "settings.handoff"
+    public static let settingsFingerprintingProtection: CommandID = "settings.fingerprintingProtection"
     // Search shortcuts: "yt cats" in ⌘T
     public static let searchShortcutsAdd: CommandID = "searchShortcuts.add"
     public static let searchShortcutsRemove: CommandID = "searchShortcuts.remove"
@@ -153,6 +154,7 @@ extension CommandID {
     public static let agentsResume: CommandID = "agents.resume"
     public static let agentsConnect: CommandID = "agents.connect"
     public static let agentsDisconnect: CommandID = "agents.disconnect"
+    public static let agentsRevoke: CommandID = "agents.revoke"
     public static let agentsProfile: CommandID = "agents.profile"
     public static let agentsRemoteStop: CommandID = "agents.remoteStop"
     public static let agentsRemoteStatus: CommandID = "agents.remoteStatus"
@@ -540,8 +542,10 @@ extension CommandCatalog {
               arguments: [.init("query", required: false, summary: "Text to look for in titles and addresses."),
                           .init("limit", .integer, required: false, summary: "How many pages, up to 100. Default: 20.")],
               symbol: "clock", showsInCommandBar: false),
-        .init(.historyClear, title: "Clear History", summary: "Forgets every page visited in the active profile.",
-              keywords: ["delete", "erase", "forget", "privacy"], symbol: "clock.badge.xmark", availableToAgents: false, isDestructive: true),
+        .init(.historyClear, title: "Clear History", summary: "Forgets the pages visited in the active profile: in the last hour, today, today and yesterday, or all of them.",
+              keywords: ["delete", "erase", "forget", "privacy"],
+              arguments: [.init("range", required: false, summary: "lastHour, today, todayAndYesterday or all. Default: all.")],
+              symbol: "clock.badge.xmark", availableToAgents: false, isDestructive: true),
         // Privacy
         .init(.privacyClearWebsiteData, title: "Clear Cookies and Website Data",
               summary: "Signs you out and forgets what sites stored in the active profile: cookies, storage, cache. One site, or all.",
@@ -627,8 +631,8 @@ extension CommandCatalog {
         .init(.settingsOpen, title: "Settings", summary: "Opens Settings, optionally at one pane.", keywords: ["preferences", "options"],
               arguments: [.init("pane", required: false, summary: "general, appearance, shortcuts, profiles, websites, privacy, performance, features, extensions, agents or updates.")],
               symbol: "gearshape", availableToAgents: false),
-        .init(.settingsSearchEngine, title: "Search With", summary: "Chooses the search engine.", keywords: ["search engine", "google", "duckduckgo"],
-              arguments: [.init("engine", summary: "google or duckduckgo.")], symbol: "magnifyingglass", availableToAgents: false),
+        .init(.settingsSearchEngine, title: "Search With", summary: "Chooses the search engine.", keywords: ["search engine", "google", "duckduckgo", "brave", "kagi", "startpage", "ecosia"],
+              arguments: [.init("engine", summary: "google, duckduckgo, brave, kagi, startpage or ecosia.")], symbol: "magnifyingglass", availableToAgents: false),
         // Search shortcuts
         .init(.searchShortcutsAdd, title: "Add Search Shortcut",
               summary: "Adds a keyword that searches one site from the command bar, like \"yt cats\" for YouTube, or changes the one with that keyword. Without arguments it opens Settings, where the shortcuts are.",
@@ -668,6 +672,11 @@ extension CommandCatalog {
               keywords: ["https", "http", "secure", "encrypted", "upgrade", "https only"],
               arguments: [.init("enabled", .boolean, required: false, summary: "On or off. Default: the opposite of now.")],
               symbol: "lock.shield", availableToAgents: false),
+        .init(.settingsFingerprintingProtection, title: "Fingerprinting Protection",
+              summary: "Whether pages get WebKit's fingerprinting protection, which adds noise to what sites read to tell your Mac apart. Some sites may break.",
+              keywords: ["fingerprint", "fingerprinting", "tracking", "privacy", "canvas", "noise", "anti-tracking"],
+              arguments: [.init("enabled", .boolean, required: false, summary: "On or off. Default: the opposite of now.")],
+              symbol: "hand.raised", availableToAgents: false),
         // Welcome
         .init(.onboardingShow, title: "Welcome to Koru", summary: "Shows the welcome tour again: what Koru does, and the choices that make it yours.",
               keywords: ["onboarding", "tour", "setup", "intro", "getting started", "help"], symbol: "sparkles", availableToAgents: false),
@@ -765,6 +774,10 @@ extension CommandCatalog {
               arguments: [.init("client", summary: "claudeDesktop, claudeCode, codex or chatgpt.")], symbol: "link.badge.plus", availableToAgents: false),
         .init(.agentsDisconnect, title: "Disconnect Agents", summary: "Revokes every agent's access and turns the MCP server off.",
               keywords: ["revoke", "mcp", "ai"], symbol: "link.badge.minus", availableToAgents: false, isDestructive: true),
+        .init(.agentsRevoke, title: "Revoke Agent", summary: "Revokes one connected app's access, by its name or id, like Claude Code. The others stay connected.",
+              keywords: ["revoke", "disconnect", "remove", "mcp", "ai"],
+              arguments: [.init("client", summary: "The app's name or id, as Settings › Agents lists it.")],
+              symbol: "link.badge.minus", availableToAgents: false, isDestructive: true),
         .init(.agentsProfile, title: "Agent Profile", summary: "Chooses the profile agents work in, so they never touch your tabs: a profile id or name, new for a new one, or active for the one on screen.",
               keywords: ["agent", "ai", "profile", "mcp", "separate"],
               arguments: [.init("profile", summary: "A profile id or name, new, or active.")], symbol: "sparkles", availableToAgents: false),
@@ -943,7 +956,7 @@ extension CommandCatalog {
               arguments: [.init("id", required: false, summary: "The tab id. Default: the current tab (an agent's own tab for agents).")],
               symbol: "doc.on.clipboard"),
         // Downloads: resume, and where files go
-        .init(.downloadsResume, title: "Resume Download", summary: "Starts a failed or cancelled download again, from where it stopped when possible, otherwise from the start.",
+        .init(.downloadsResume, title: "Resume Download", summary: "Starts a failed or cancelled download again (Retry), in the profile it was downloaded in, from where it stopped when possible, otherwise from the start.",
               keywords: ["retry", "restart", "continue", "again"],
               arguments: [.init("id", summary: "The download id from downloads.list.")], symbol: "arrow.clockwise.circle"),
         .init(.settingsDownloadFolder, title: "Download Folder…", summary: "Chooses the folder downloads are saved in. Without a path, asks with a folder panel.",
@@ -1131,9 +1144,9 @@ extension CommandCatalog {
               arguments: [.init("signIns", .boolean, required: false, summary: "Also bring over sign-ins (cookies). Default true.")],
               symbol: "square.and.arrow.down", availableToAgents: false),
         .init(.importFromBrowser, title: "Import from Another Browser",
-              summary: "Brings over each profile of Dia, Brave, Edge, Vivaldi or any browser import.sources lists, as Koru profiles with history, bookmarks and sign-ins. macOS asks once to let Koru read its sign-ins.",
-              keywords: ["import", "migrate", "dia", "brave", "edge", "vivaldi", "chromium", "bookmarks", "cookies"],
-              arguments: [.init("browser", summary: "dia, brave, edge, vivaldi, chrome, arc or safari."),
+              summary: "Brings over each profile of Dia, Brave, Edge, Vivaldi, Firefox, Zen, Orion or any browser import.sources lists, as Koru profiles with history, bookmarks and sign-ins. For Chromium browsers macOS asks once to let Koru read their sign-ins.",
+              keywords: ["import", "migrate", "dia", "brave", "edge", "vivaldi", "firefox", "zen", "orion", "chromium", "bookmarks", "cookies"],
+              arguments: [.init("browser", summary: "dia, brave, edge, vivaldi, firefox, zen, orion, chrome, arc or safari."),
                           .init("signIns", .boolean, required: false, summary: "Also bring over sign-ins (cookies). Default true.")],
               symbol: "square.and.arrow.down", availableToAgents: false),
         // Help

@@ -57,6 +57,8 @@ public final class PageController: NSObject {
     public var siteDecision: ((SitePermission, _ site: String) -> PermissionDecision)?
     /// An http:// load sent over HTTPS, until the answer arrives; see `HTTPSUpgrade`.
     private var pendingUpgrade: (original: URL, secure: URL)?
+    /// WebKit's privacy policy given to the last main-frame load; see `hasFingerprintingProtection`.
+    var lastPrivacyPolicy: UInt?
     /// The page started a download (a link with `download`, an attachment, a file it can't show).
     public var onDownload: ((WKDownload) -> Void)?
     /// The page closed itself (`window.close()` in a popup). The owner closes its tab.
@@ -116,6 +118,8 @@ public final class PageController: NSObject {
     public var onLinkHover: ((URL?) -> Void)?
     /// A search sent with the page's own search box, so ⌘T can learn the site's search.
     public var onSearchSubmit: ((SearchFormSubmission) -> Void)?
+    /// A page on screen reloaded by itself because its web process ended, so the UI can say why.
+    public var onReloadAfterCrash: (() -> Void)?
     /// Whether the page makes sound, and the frame that played last, so Play can resume it there.
     var playingSound = false { didSet { if playingSound != oldValue { refreshState() } } }
     var soundFrame: WKFrameInfo?
@@ -775,7 +779,8 @@ public final class PageController: NSObject {
 private let webSchemes: Set<String> = ["http", "https", "file", "about", "blob", "data", "javascript"]
 
 extension PageController: WKNavigationDelegate {
-    /// Every load passes here. The page that loads gets its site's pop-up and autoplay rules.
+    /// Every load passes here. The page that loads gets its site's pop-up and autoplay rules, and
+    /// fingerprinting protection when it's on.
     public func webView(
         _ webView: WKWebView,
         decidePolicyFor navigationAction: WKNavigationAction,
@@ -784,6 +789,7 @@ extension PageController: WKNavigationDelegate {
         let policy = await navigationPolicy(for: navigationAction, in: webView)
         if policy == .allow, navigationAction.targetFrame?.isMainFrame ?? true {
             applySitePolicies(to: preferences, for: navigationAction.request.url)
+            lastPrivacyPolicy = WebEngine.applyFingerprintingProtection(to: preferences)
         }
         return (policy, preferences)
     }
@@ -962,9 +968,10 @@ extension PageController: WKNavigationDelegate {
     }
 
     /// The page's web process ended (a crash, or macOS reclaiming memory). A tab that isn't on
-    /// screen goes to sleep instead, and reloads when you open it. One on screen reloads quietly,
-    /// unless it keeps crashing: then Koru says so. Reloading without a limit used to hammer
-    /// heavy sites with requests until they rate-limited the browser.
+    /// screen goes to sleep instead, and reloads when you open it. One on screen reloads, and
+    /// `onReloadAfterCrash` lets a toast say why, unless it keeps crashing: then its error page
+    /// says so. Reloading without a limit used to hammer heavy sites with requests until they
+    /// rate-limited the browser.
     public func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
         if webView.window == nil, let onBackgroundTermination {
             onBackgroundTermination()
@@ -973,6 +980,7 @@ extension PageController: WKNavigationDelegate {
         let url = failure?.url ?? webView.url ?? state.url
         if crashes.shouldReload() {
             if failure != nil, let url { load(url) } else { webView.reload() }
+            if webView.window != nil { onReloadAfterCrash?() }
         } else {
             showError(.crashed, for: url)
         }

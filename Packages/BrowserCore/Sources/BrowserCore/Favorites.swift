@@ -110,6 +110,10 @@ public struct ProfileLibrary: Codable, Sendable, Equatable {
 
     public func isFavorite(_ url: URL?) -> Bool { favorites.contains { $0.matches(url) } }
 
+    /// The grid holds `maxFavorites`; adding another needs one removed first.
+    public var isFavoritesFull: Bool { favorites.count >= Self.maxFavorites }
+    public static let favoritesFullMessage = "Favorites are full: they hold \(maxFavorites). Remove one to add this site."
+
     /// The favorites' sites, for checking many tabs at once (every sidebar row): one hash lookup
     /// per tab instead of a scan of the tabs and the favorites.
     public var favoriteSites: FavoriteSites { FavoriteSites(keys: Set(favorites.compactMap { Favorite.siteKey($0.url) })) }

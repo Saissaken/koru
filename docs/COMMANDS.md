@@ -90,7 +90,7 @@ Settings › Agents, or ⌘T **Connect Claude** / **Connect Claude Code** / **Co
 | ChatGPT | Copies a `cloudflared tunnel …` command; paste it in Terminal. Koru then copies the connector address; add it in ChatGPT (Developer mode, custom MCP server, No authentication). See [ChatGPT](#chatgpt). |
 
 Each app gets its own token (256 random bits), stored by Koru in `Agents.json` and given to the
-app as `KORU_TOKEN`. Revoke one in Settings › Agents, or all with `agents.disconnect`.
+app as `KORU_TOKEN`. Revoke one in Settings › Agents or with `agents.revoke`, or all with `agents.disconnect`.
 
 ### ChatGPT
 
@@ -326,7 +326,7 @@ the docs test read both.
 | `page.history` | `id?` | A tab's earlier and later pages as JSON, nearest first, with their offsets |
 | `page.goToHistory` | `offset` | Jumps several pages back (negative) or forward; hold or right-click Back and Forward for the list |
 | `history.search` | `query?`, `limit?` | Visited pages as JSON, best matches first (agents) |
-| `history.clear` | | Forgets every visited page of the profile (you only) |
+| `history.clear` | `range?` | Forgets the profile's visited pages: `lastHour`, `today`, `todayAndYesterday` or `all` (default); the menu and ⌘T ask first (you only) |
 | `privacy.clearWebsiteData` | `site?` | Clears cookies, storage and cache of the profile, or of one site (you only) |
 | `sidebar.toggle` | | Shows or hides the sidebar |
 | `sidebar.switchSide` | | Moves the sidebar left or right |
@@ -345,7 +345,7 @@ the docs test read both.
 | `sites.clearProfile` | `site?` | Removes a site's profile rule; default the current site |
 | `sites.list` | | Site → profile rules as JSON (agents) |
 | `settings.open` | `pane?` | Opens Settings, optionally at `general`, `appearance`, `profiles`, `websites`, `privacy`, `performance`, `features`, `extensions`, `agents` or `updates` |
-| `settings.searchEngine` | `engine` | `google` or `duckduckgo` |
+| `settings.searchEngine` | `engine` | `google`, `duckduckgo`, `brave`, `kagi`, `startpage` or `ecosia` |
 | `settings.hibernation` | `minutes` | Minutes before tabs sleep: 0, 5, 15, 30, 60 |
 | `settings.confirmQuit` | `enabled?` | Whether ⌘Q asks before quitting; toggles without `enabled` |
 | `settings.swipeNavigation` | `enabled?` | Whether a two-finger swipe goes back and forward; toggles without `enabled` |
@@ -375,6 +375,7 @@ the docs test read both.
 | `agents.resume` | | Lets agents run again |
 | `agents.connect` | `client` | Connects `claudeDesktop`, `claudeCode`, `codex` or `chatgpt` (through a tunnel, for an hour) |
 | `agents.disconnect` | | Revokes every agent and turns MCP off |
+| `agents.revoke` | `client` | Revokes one connected app by name or id; Settings › Agents asks first |
 | `agents.profile` | `profile` | Where agents work: a profile id or name, `new` or `active` |
 | `agents.remoteStop` | | Turns off ChatGPT's access; its address stops working at once |
 | `agents.remoteStatus` | | Copies ChatGPT's connector address; whether it's on, the address and when it turns off, as JSON |
@@ -406,7 +407,7 @@ the docs test read both.
 | `userAgent.setForSite` | `identity`, `site?` | Presents as a browser on one site; `default` removes the choice |
 | `downloads.show` | | Shows or hides the downloads panel (⌥⌘L) |
 | `downloads.hide` | | Closes the downloads panel (its close button, Esc) |
-| `downloads.list` | | Downloads with ids, files, progress and state; agents see only the ones they started |
+| `downloads.list` | | Downloads with ids, files, progress, time left and state; agents see only the ones they started |
 | `downloads.start` | `url` | Downloads an address to the Downloads folder; in ⌘T, the current page |
 | `downloads.open` | `id` | Opens a finished download |
 | `downloads.reveal` | `id` | Shows a download in Finder |
@@ -415,7 +416,7 @@ the docs test read both.
 | `reader.toggle` | | Shows the page as a clean article, or the original again (⇧⌘R) |
 | `screenshot.capture` | `mode?`, `selector?`, `x?`, `y?`, `width?`, `height?`, `id?` | PNG to the clipboard (⇧⌘2): without `mode`, drag over an area or click an element; `area` (a rectangle in CSS pixels, or what's on screen), `element` (a CSS `selector`) or `page` |
 | `screenshot.copyPage` | `id?` | PNG of the whole scrolling page to the clipboard |
-| `downloads.resume` | `id` | Starts a failed or cancelled download again, from where it stopped when possible |
+| `downloads.resume` | `id` | Starts a failed or cancelled download again (Retry), in the profile it came from, from where it stopped when possible |
 | `settings.downloadFolder` | `path?` | The folder downloads go to; without `path`, a folder panel. A typed path must be one Koru may write to |
 | `settings.askWhereToSave` | `enabled?` | Whether each download asks where to save; toggles without `enabled` |
 | `toast.undo` | | Puts back what was just cleared or closed, while the Undo toast shows (⌘Z works longer) |
@@ -445,7 +446,7 @@ the docs test read both.
 | `import.arc` | `spacesAs?`, `signIns?` | Arc's spaces as profiles (or `spacesAs=folders`), pinned tabs with folders, open tabs, favorites, history, bookmarks and sign-ins (you only) |
 | `import.arcFolders` | `signIns?` | Same as `import.arc spacesAs=folders`: one profile per Arc profile, a folder per space (you only) |
 | `import.chrome` | `signIns?` | Each Chrome profile as a Koru profile with history, bookmarks and sign-ins (you only) |
-| `import.fromBrowser` | `browser`, `signIns?` | Dia, Brave, Edge or Vivaldi (or any `import.sources` id) like `import.chrome` (you only) |
+| `import.fromBrowser` | `browser`, `signIns?` | Dia, Brave, Edge, Vivaldi, Firefox, Zen or Orion (or any `import.sources` id) like `import.chrome` (you only) |
 | `import.safari` | `signIns?` | Safari's history, bookmarks, Reading List and sign-ins as a profile; needs Full Disk Access (you only) |
 | `commands.list` | | Every command with its argument schema (agents) |
 | `page.findText` | `text?`, `id?` | Shows the find bar (⌘F); with `text`, answers whether the page has it (agents: in their tab, no find bar) |
