@@ -16,54 +16,12 @@ enum SmokeTest {
         UserDefaults.standard.bool(forKey: "SmokeTest") || PerformanceRun.isRequested || UXScreenshots.isRequested || Walkthrough.isRequested
     }
 
-    /// Areas `-SmokeOnly` can run alone. Each starts from any state and closes what it opens.
-    private static let areas: [String: @MainActor (BrowserModel) async throws -> Void] = [
-        "cpuWatch": { try await checkCPUWatch(model: $0) }
-    ]
-
     static func storageDirectory() -> URL {
         FileManager.default.temporaryDirectory.appendingPathComponent("SmokeTest-\(UUID().uuidString)", isDirectory: true)
     }
 
-    static func run(model: BrowserModel, agentServer: AgentServer) {
-        Task { @MainActor in
-            do {
-                // One area alone, to check it on a Mac without the whole run: `-SmokeOnly cpuWatch`.
-                if let only = UserDefaults.standard.string(forKey: "SmokeOnly") {
-                    guard let area = areas[only] else { throw Failure(description: "no smoke area named \(only)") }
-                    try await area(model)
-                    say("SMOKE OK")
-                    exit(0)
-                }
-                try await check(model: model)
-                try await checkWindowChrome(model: model)
-                try await checkAgents(model: model, server: agentServer)
-                try await checkAgentProfile(model: model)
-                try checkWhatsNew(model: model)
-                try await checkOnboarding(model: model)
-                try await checkReleaseNotesLook(model: model)
-                try await checkPageTools(model: model)
-                try await checkFindAndPDF(model: model)
-                try await checkPrivate(model: model)
-                try await checkHTTPSUpgrade(model: model)
-                try await checkDeveloper(model: model)
-                try await checkHostilePage(model: model)
-                try await checkSiteSecurity(model: model)
-                try await checkWebCompatibility(model: model)
-                try await checkWebPlatform(model: model)
-                try await checkAssistant(model: model)
-                try await checkCPUWatch(model: model)
-                say("SMOKE OK")
-                exit(0)
-            } catch {
-                say("SMOKE FAILED: \(error)")
-                exit(1)
-            }
-        }
-    }
-
     /// The lock: HTTPS is secure with a certificate, HTTP warns, a bad certificate is refused and named.
-    private static func checkSiteSecurity(model: BrowserModel) async throws {
+    static func checkSiteSecurity(model: BrowserModel) async throws {
         func info() async throws -> SiteInfo {
             let text = try await model.run(CommandInvocation(.siteInfo)).text
             let decoder = JSONDecoder()
@@ -134,7 +92,7 @@ enum SmokeTest {
         let description: String
     }
 
-    private static func check(model: BrowserModel) async throws {
+    static func check(model: BrowserModel) async throws {
         try expect(model.tabs.isEmpty && model.commandBar?.mode == .newTab, "first launch opens the command bar, no blank tab")
 
         try perform(model, "example.com", expecting: "open")
@@ -190,7 +148,7 @@ enum SmokeTest {
 
     /// No title bar: the window buttons sit in the sidebar's top row on either side, only that row
     /// drags the window, and the quit and swipe settings are commands.
-    private static func checkWindowChrome(model: BrowserModel) async throws {
+    static func checkWindowChrome(model: BrowserModel) async throws {
         guard let controller = NSApp.windows.lazy.compactMap({ $0.windowController as? BrowserWindowController }).first,
               let window = controller.window else { return try expect(false, "the browser window is open") }
         try expect(!window.isMovableByWindowBackground, "dragging in the sidebar doesn't move the window")
@@ -617,7 +575,7 @@ enum SmokeTest {
     }
 
     /// Agents work in the background, can be followed and stopped, and reach Koru over the local socket.
-    private static func checkAgents(model: BrowserModel, server: AgentServer) async throws {
+    static func checkAgents(model: BrowserModel, server: AgentServer) async throws {
         let agent = CommandSource.agent("Smoke")
         let userTab = model.tabs.selectedID
         let count = model.tabs.tabs.count
@@ -671,7 +629,7 @@ enum SmokeTest {
     }
 
     /// With a profile of their own, agents never see or touch the user's tabs; Follow goes there.
-    private static func checkAgentProfile(model: BrowserModel) async throws {
+    static func checkAgentProfile(model: BrowserModel) async throws {
         let agent = CommandSource.agent("Smoke")
         let userProfile = model.activeProfile.id
         let userTabs = model.tabs.tabs.map(\.id)
@@ -786,7 +744,7 @@ enum SmokeTest {
     }
 
     /// The welcome tour: a command opens it, Continue walks it, the last page closes it for good.
-    private static func checkOnboarding(model: BrowserModel) async throws {
+    static func checkOnboarding(model: BrowserModel) async throws {
         try expect(model.onboarding == nil, "test runs start without the welcome tour")
         try await model.run(CommandInvocation(.onboardingShow))
         try expect(model.onboarding == .welcome && model.commandBar == nil, "Welcome to Koru opens the tour on its first page")
@@ -796,7 +754,7 @@ enum SmokeTest {
         try expect(model.onboarding == nil && model.settings.hasCompletedOnboarding, "Start Browsing closes the tour for good")
     }
 
-    private static func checkWhatsNew(model: BrowserModel) throws {
+    static func checkWhatsNew(model: BrowserModel) throws {
         let bundled = BrowserApplication.bundledReleaseNotes
         try expect(bundled.sections.first?.isUnreleased == true, "RELEASE_NOTES.md is in the app")
         try expect(model.whatsNew.isEmpty, "nothing shows on a first launch")
@@ -813,7 +771,7 @@ enum SmokeTest {
     }
 
     /// Agents find, type, click, scroll and take screenshots in a background tab, and the user's tab never changes.
-    private static func checkPageTools(model: BrowserModel) async throws {
+    static func checkPageTools(model: BrowserModel) async throws {
         let agent = CommandSource.agent("Smoke")
         let userTab = model.tabs.selectedID
         let count = model.tabs.tabs.count
@@ -1093,7 +1051,7 @@ enum SmokeTest {
     }
 
     /// Safari's user agent by default, Chrome on one site, native error pages, and Back after a nap.
-    private static func checkWebCompatibility(model: BrowserModel) async throws {
+    static func checkWebCompatibility(model: BrowserModel) async throws {
         func userAgent(_ id: Tab.ID) async -> String {
             await withCheckedContinuation { (continuation: CheckedContinuation<String, Never>) in
                 model.page(for: id).webView.evaluateJavaScript("navigator.userAgent") { result, _ in
