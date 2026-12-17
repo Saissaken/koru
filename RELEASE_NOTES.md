@@ -7,6 +7,11 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 186
+_2026-12-17_
+
+- Improved: Split view shows a grip when you hover a divider, ticks on the trackpad when two tabs reach the same width, and slides into place when resized from the keyboard.
+
 ## 185
 _2026-12-17_
 
