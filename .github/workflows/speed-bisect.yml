@@ -1,0 +1,180 @@
+name: Speed bisect
+
+# What Koru's page scripts cost on Speedometer 3.1. Koru is built once (Release, like a stable),
+# then each job runs Speedometer with one set of scripts left out (`-SkipPageScripts`, see
+# Packages/BrowserKit/Sources/BrowserUI/PageScriptSkips.swift), and Safari on the same runner as
+# the control, so the ratio Koru/Safari doesn't depend on how fast that runner is.
+# Both start once and settle before the suite (`--warm`): first-launch work isn't what people feel.
+#
+# Runs when a pull request gets the `speed-bisect` label, or by hand: each job holds a macOS runner
+# for about 35 minutes, at most 4 at a time, so a release still finds one. On Saturdays it runs
+# once on its own, Koru from main next to the plain WKWebView app, and fails if Koru fell behind.
+# See docs/PERFORMANCE.md, "Work inside pages".
+on:
+  schedule:
+    - cron: '37 5 * * 6'     # Saturdays: Koru from main against the plain WKWebView app (the gate)
+  pull_request:
+    types: [labeled]
+  workflow_dispatch:
+    inputs:
+      variants:
+        description: 'Variants, comma-separated: none, all, koru, koru-signals, or a feature id (empty: the usual set)'
+        default: ''
+
+concurrency:
+  # The label in the group: adding another label (hold, fix-main) starts a run that does nothing,
+  # and it mustn't cancel a bisect in progress.
+  group: speed-bisect-${{ github.event.pull_request.number || github.ref }}-${{ github.event.label.name || 'run' }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    name: Pick variants
+    if: github.event_name != 'pull_request' || github.event.label.name == 'speed-bisect'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      variants: ${{ steps.pick.outputs.variants }}
+      controls: ${{ steps.pick.outputs.controls }}
+      diagnose: ${{ steps.pick.outputs.diagnose }}
+    steps:
+      - id: pick
+        env:
+          CHOSEN: ${{ inputs.variants }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          # Saturdays: Koru as shipped next to the plain WKWebView app, for the gate.
+          if [ "${{ github.event_name }}" = schedule ]; then
+            echo 'variants=["none"]' >> "$GITHUB_OUTPUT"; echo "controls=plain" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          # On a pull request, a line "Speed variants: koru-signals, koru-agent" in its description picks them.
+          if [ -z "$CHOSEN" ]; then
+            CHOSEN=$(printf '%s\n' "$PR_BODY" | sed -n 's/^Speed variants: *\([a-z0-9, +-]*\).*$/\1/p' | head -1)
+          fi
+          # "none": every script on, as people get Koru. "all": every script off: what WebKit
+          # alone does in this app. The rest: one feature (or Koru's own scripts) off; "a+b" for both.
+          DEFAULT="none,all,koru,adblock,cookie-banners,webrtc-protection,hide-elements,dark-pages"
+          python3 -I -c 'import json, sys; print("variants=" + json.dumps([v.strip() for v in (sys.argv[1] or sys.argv[2]).split(",") if v.strip()]))' \
+            "$CHOSEN" "$DEFAULT" >> "$GITHUB_OUTPUT"
+          # "Speed controls: plain" adds other WebKit browsers next to Safari: "plain" is one
+          # WKWebView in a window (scripts/browser-bench/plain-webview), the floor for any app on the
+          # system WebKit, which is older than the one Safari brings along.
+          CONTROLS=$(printf '%s\n' "$PR_BODY" | sed -n 's/^Speed controls: *\([a-z, -]*\).*$/\1/p' | head -1 | tr -d ' ')
+          echo "controls=$CONTROLS" >> "$GITHUB_OUTPUT"
+          # "Speed diagnose: on" samples each browser in the first round (which then runs slower).
+          if printf '%s\n' "$PR_BODY" | grep -q '^Speed diagnose: on'; then echo "diagnose=on" >> "$GITHUB_OUTPUT"; fi
+
+  build:
+    name: Build Koru
+    needs: plan
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Build like a stable release
+        run: |
+          HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1 brew install xcodegen
+          xcodegen generate
+          scripts/build-release.sh 0 arm64
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: koru-app
+          path: Koru.zip
+          retention-days: 1
+
+  run:
+    name: skip ${{ matrix.variant }}
+    needs: [plan, build]
+    runs-on: macos-26
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        variant: ${{ fromJSON(needs.plan.outputs.variants) }}
+    env:
+      VARIANT: ${{ matrix.variant }}
+      CONTROLS: ${{ needs.plan.outputs.controls }}
+      DIAGNOSE: ${{ needs.plan.outputs.diagnose }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: koru-app
+      - name: Install Koru
+        run: |
+          ditto -x -k Koru.zip /Applications
+          xattr -cr /Applications/Koru.app
+      - name: Install the control browsers
+        if: env.CONTROLS != ''
+        run: python3 -I scripts/browser-bench/bench.py install --browsers "$CONTROLS"
+      - name: Fetch the suites
+        run: python3 -I scripts/browser-bench/bench.py fetch --suites "$RUNNER_TEMP/suites"
+      # Three rounds, Safari then Koru (then any controls): one run varies by 10-20% on these
+      # runners; the summary takes the median of the three ratios to Safari.
+      - name: Speedometer, Safari and Koru, three times
+        run: |
+          ARGS=()
+          if [ "$VARIANT" != none ]; then ARGS=(--koru-args "-SkipPageScripts ${VARIANT//+/,}"); fi
+          BROWSERS="safari,koru${CONTROLS:+,$CONTROLS}"
+          for round in 1 2 3; do
+            EXTRA=(); if [ "$round" = 1 ] && [ "$DIAGNOSE" = on ]; then EXTRA=(--diagnose diagnose); fi
+            python3 -I scripts/browser-bench/bench.py run --suites "$RUNNER_TEMP/suites" --tests speedometer --warm \
+              --browsers "$BROWSERS" --output "bisect-$VARIANT@$round.json" --screenshots screenshots "${ARGS[@]}" "${EXTRA[@]}"
+          done
+      # Printed, not only uploaded: the log is what can always be read.
+      - name: Where the time goes
+        if: always()
+        run: |
+          for f in diagnose/*-ps.txt diagnose/*-windows.txt; do [ -f "$f" ] && { echo "== $f"; cat "$f"; }; done
+          for f in diagnose/*.sample.txt; do
+            [ -f "$f" ] || continue
+            echo "== $f"
+            sed -n '/^Sort by top of stack/,/^Binary Images/p' "$f" | head -45
+          done
+          for f in diagnose/*.jpg; do
+            [ -f "$f" ] || continue
+            echo "BEGIN-SCREENSHOT $(basename "$f")"; base64 < "$f" | tr -d '\n'; echo; echo "END-SCREENSHOT"
+          done
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: bisect-${{ matrix.variant }}
+          path: |
+            bisect-${{ matrix.variant }}@*.json
+            screenshots
+            diagnose
+          if-no-files-found: ignore
+
+  summary:
+    name: Results
+    needs: run
+    if: always() && needs.run.result != 'cancelled' && needs.run.result != 'skipped'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          pattern: bisect-*
+          path: reports
+          merge-multiple: true
+      # Saturdays: fails when Koru as shipped scores under 80% of the plain WKWebView app (median of
+      # three rounds; one round varies by 15% or more on these runners). Both use the same WebKit,
+      # so a drop is something Koru added to pages or to its window. docs/PERFORMANCE.md.
+      - name: Table
+        env:
+          GATE: ${{ github.event_name == 'schedule' && '--gate 0.8' || '' }}
+        run: |
+          set -o pipefail
+          # shellcheck disable=SC2086
+          python3 -I scripts/browser-bench/bisect_summary.py reports $GATE | tee -a "$GITHUB_STEP_SUMMARY"

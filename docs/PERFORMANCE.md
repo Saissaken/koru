@@ -34,7 +34,7 @@ are slower and use Debug builds.
 | Ad blocker lists | `core.adblock.convert.20k`, `core.adblock.encode.20k` | core | 250 ms, 100 ms (off the main thread) | Runs after each filter list update |
 | ⌘T by meaning | `core.semantic.search.5000`, `core.semantic.blend`, `app.semantic.embedQuery` | core, app | 5 ms search off the main thread; 30 ms to read a query | Related pages must arrive within a beat of typing |
 | Search by meaning quality | `app.semantic.recallMiss.<model>`, `app.semantic.shownMiss.<model>`, `app.semantic.falseRelated.<model>` (counts) | app | 0 misses of 25, 0 false of 10 | Fixed English and Spanish pages and queries (`SemanticEval.swift`); also prints raw, centered and other weightings, so the model and thresholds are picked from data |
-| Work inside pages | `app.page.dom`, `app.page.script`, `app.page.frames20.toLoaded`, each also `.featuresOff` and `.without.<feature>` | app | Same with features on as off | Speedometer and JetStream run inside pages; on the same WebKit as Safari any gap is Koru's |
+| Work inside pages | `app.page.dom`, `app.page.script`, `app.page.frames20.toLoaded`, each also `.featuresOff` and `.without.<feature>` | app | Same with features on as off | Speedometer and JetStream run inside pages; Safari brings its own newer WebKit, so compare with a plain WKWebView (Speedometer gap, below) |
 | Commands, MCP | `core.commands.validate.10000`, `core.commands.entries.100`, `core.mcp.toolsList.100` | core | 1 ms | Every ⌘T line, agent call and CLI call |
 | On-device AI: prepare a page | `core.assistant.prepare.longPage` (cut a 100,000-character page into parts and pick the passages for a question) | core | 20 ms | Runs before every Summarize, Translate and Ask; the model's own time is Apple's and runs on the Neural Engine |
 
@@ -110,6 +110,21 @@ The same command works with an app report from the `performance-app` artifact. I
    add a focused `koru-bench` case if the cost is in core.
 3. Change one thing. Run the benchmark again and compare.
 4. Keep the change only if the median moves past noise. Update the baseline in the same PR.
+
+**Speedometer gap with Safari.** The `speed-bisect` label on a pull request (or Actions › Speed
+bisect) builds that branch and runs Speedometer 3.1 three times per variant, each with some of
+Koru's additions left out (`-SkipPageScripts <feature id>`, `koru` for Koru's own page scripts,
+`all` for everything, see `PageScriptSkips.swift`), next to Safari on the same runner. A line
+`Speed variants: none, all` in the PR description picks variants; `Speed controls: plain` adds
+`PlainWebView` (scripts/browser-bench/plain-webview: one window, one WKWebView); `Speed diagnose: on`
+adds screenshots and `sample` output to the log. What it found (December 2026, macOS 26 runners):
+Safari doesn't run on the system WebKit apps get but on its own newer copy
+(`/System/Cryptexes/App/.../StagedFrameworks/Safari`), and the plain WKWebView app scores about 85%
+of Safari, so about 15 points of Koru's gap aren't Koru's. Koru scored about 90% of the plain app
+with everything it adds on and about the same with everything off: page scripts, blocking rules and
+WebKit settings each cost less than the noise (one run varies 15% or more). The rest is in the app
+around the page, not in it: next to look at is the app's own 10% CPU during the suite. **Gate:**
+on Saturdays the workflow runs Koru from main next to the plain app and fails under 80%.
 
 ## Known hot spots (first measurements, 2026-12)
 

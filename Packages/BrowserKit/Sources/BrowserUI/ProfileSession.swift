@@ -856,14 +856,15 @@ public final class ProfileSession {
         // Koru's own bridges (notifications, console) go back first, then each feature's.
         notifications.installHandler(in: userContentController)
         console.installHandler(in: userContentController)
-        userContentController.addUserScript(NotificationBridge.userScript)
-        userContentController.addUserScript(ConsoleBridge.userScript)
-        for feature in features { feature.install(in: userContentController) }
-        PageController.installAgentTools(in: userContentController)
-        PageController.installPageSignals(in: userContentController)
+        let own = { (name: String) in !PageScriptSkips.skipsOwn(name) }
+        if own("notifications") { userContentController.addUserScript(NotificationBridge.userScript) }
+        if own("console") { userContentController.addUserScript(ConsoleBridge.userScript) }
+        for feature in features where !PageScriptSkips.skips(feature.id) { feature.install(in: userContentController) }
+        if own("agent") { PageController.installAgentTools(in: userContentController) }
+        if own("signals") { PageController.installPageSignals(in: userContentController) }
         PageController.installErrorActions(in: userContentController)
-        PageController.installPopUpWatch(in: userContentController)
-        PageController.installPasskeyFallback(in: userContentController)
+        if own("popups") { PageController.installPopUpWatch(in: userContentController) }
+        if own("passkeys") { PageController.installPasskeyFallback(in: userContentController) }
     }
 
     /// Scripts features installed, not counting Koru's own notifications and console scripts or the one agents' page tools use.
