@@ -112,6 +112,8 @@ public final class PageController: NSObject {
     /// The page tried to open a pop-up and got none (no click just before, or the site is set to
     /// Block). See PageController+PopUps.swift.
     public var onPopUpBlocked: ((URL) -> Void)?
+    /// The page asked for a passkey or security key and it failed. See PageController+Passkeys.swift.
+    public var onPasskeyFailure: (() -> Void)?
     /// When this page last got a new window, so a `noopener` window isn't taken for a blocked one.
     var lastOpenedWindow: Date?
     /// The pointer moved onto a link (its address) or off every link (nil). See PageController+Signals.swift.

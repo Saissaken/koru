@@ -110,6 +110,9 @@ public final class ProfileSession {
     @ObservationIgnored var onSoundChange: ((Tab.ID, Bool) -> Void)?
     /// A secondary button of an error page was clicked (Go Back, Search). Set by the model, which runs its command.
     @ObservationIgnored var onErrorAction: ((ErrorPageAction, Tab.ID) -> Void)?
+    /// A site's passkey request failed and the person should hear why. Set by the model; true when it told them.
+    @ObservationIgnored var onPasskeyNotice: ((Tab.ID) -> Bool)?
+    @ObservationIgnored private var passkeyNotice = PasskeyNotice()
 
     init(profileID: Profile.ID, directory: URL, tabs initial: TabList? = nil, library initialLibrary: ProfileLibrary? = nil, isEphemeral: Bool = false) {
         self.profileID = profileID
@@ -161,6 +164,7 @@ public final class ProfileSession {
         PageController.installPageSignals(in: userContentController)
         PageController.installErrorActions(in: userContentController)
         PageController.installPopUpWatch(in: userContentController)
+        PageController.installPasskeyFallback(in: userContentController)
     }
 
     func clearConsole(_ id: Tab.ID) {
@@ -231,6 +235,11 @@ public final class ProfileSession {
             blockedPopUps.add(url, tab: id, pageSite: SitePermissionStore.site(of: page.webView.url))
         }
         page.onErrorAction = { [weak self] action in self?.onErrorAction?(action, id) }
+        page.onPasskeyFailure = { [weak self, weak page] in
+            guard let self, let page, let site = SitePermissionStore.site(of: page.webView.url),
+                  passkeyNotice.mayShow(for: site), onPasskeyNotice?(id) == true else { return }
+            passkeyNotice.shown(for: site)
+        }
         page.onOpenNewPage = { [weak self] newPage, inBackground in
 
             guard let self else { return }
@@ -819,6 +828,7 @@ public final class ProfileSession {
         PageController.installPageSignals(in: userContentController)
         PageController.installErrorActions(in: userContentController)
         PageController.installPopUpWatch(in: userContentController)
+        PageController.installPasskeyFallback(in: userContentController)
     }
 
     /// Scripts features installed, not counting Koru's own notifications and console scripts or the one agents' page tools use.
@@ -826,7 +836,7 @@ public final class ProfileSession {
         let own: Set<String> = [NotificationBridge.userScript.source, ConsoleBridge.userScript.source]
         return userContentController.userScripts.filter {
             !own.contains($0.source) && !PageController.isAgentScript($0) && !PageController.isPageSignalScript($0)
-                && !PageController.isPopUpWatchScript($0)
+                && !PageController.isPopUpWatchScript($0) && !PageController.isPasskeyFallbackScript($0)
                 && !$0.source.contains(SessionStorageSnapshot.restoreMarker)
         }.count
     }
