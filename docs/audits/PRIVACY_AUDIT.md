@@ -21,11 +21,11 @@ contact the Chrome Web Store). Their parts are reviewed below as "arrives with #
 | PA-03 | Medium | Links keep tracking parameters (`utm_*`, `fbclid`, `gclid`, `msclkid`...). WebKit filters some link decoration when tracking prevention is on, but which list a third-party app gets is not documented (**not verified**). | Fixed (PR "Tracking protection") |
 | PA-04 | Medium | No Global Privacy Control (`Sec-GPC: 1`). WebKit has a public switch from macOS 27. | Fixed on macOS 27+ (PR "Tracking protection") |
 | PA-05 | Medium | No fingerprinting protection beyond WebKit's defaults. Safari's Advanced Tracking and Fingerprinting Protection (canvas and audio noise, network privacy) is reachable only through private API (`_networkConnectionIntegrityPolicy`). | Proposal P-1 |
-| PA-06 | Medium | Remote agents (ChatGPT over a Cloudflare quick tunnel) send page contents through Cloudflare, which ends TLS. It is off by default, needs a secret in the address and expires, but Settings doesn't say Cloudflare can read the traffic. | Backlog: say it in Settings › Agents |
-| PA-07 | Medium | HTTP pages: WebKit upgrades only its list of known HTTPS sites. HTTPS first arrives with #36 (Koru's own upgrade with fallback). WebKit's public `preferredHTTPSNavigationPolicy` (macOS 15.2+) could replace the custom code. | Arrives with #36; backlog note |
+| PA-06 | Medium | Remote agents (ChatGPT over a Cloudflare quick tunnel) send page contents through Cloudflare, which ends TLS. It is off by default, needs a secret in the address and expires, but Settings didn't say Cloudflare can read the traffic. | Fixed: Settings › Agents says it while remote access is on |
+| PA-07 | Medium | HTTP pages: WebKit upgrades only its list of known HTTPS sites. HTTPS first arrives with #36 (Koru's own upgrade with fallback). WebKit's public `preferredHTTPSNavigationPolicy` (macOS 15.2+) could replace the custom code. | Fixed: HTTPS first (`HTTPSUpgrade`, `settings.httpsUpgrade`) |
 | PA-08 | Low | `security/allowed-hosts.txt` said Koru fetches Google search suggestions. It doesn't: nothing is sent while you type. | Fixed in this PR |
 | PA-09 | Low | Tracking prevention (ITP) is on only because Info.plist lacks `NSCrossWebsiteTrackingUsageDescription`; on macOS adding that key turns it off for the whole app. Nothing checked it. | Fixed in this PR (privacy check fails on it) |
-| PA-10 | Low | Nothing checks at runtime that tracking prevention and third-party cookie blocking are really on. | Backlog: smoke test reads `_resourceLoadStatisticsEnabled` |
+| PA-10 | Low | Nothing checked at runtime that tracking prevention is really on. | Fixed: the smoke test (area `trackingPrevention`) reads it from the profile's and a private data store (WebKit SPI, debug builds only) |
 | PA-11 | Low | Default search engine is Google. Brave, DuckDuckGo and Firefox's private mode default to a private engine. | Proposal P-2 |
 | PA-12 | Low | WebRTC follows WebKit: no local IP until a site gets camera or microphone, but the public IP is visible to any page through STUN, as in every browser. Since WebRTC IP protection, every connection is relay-only unless you allow the site. | Fixed: WebRTC IP protection |
 | PA-13 | Low | DNS goes through the system resolver. Koru has no DNS-over-HTTPS of its own; WebKit has no API for it. | Documented; proposal P-4 |
@@ -72,7 +72,7 @@ the system, the same for every app.
 | Global Privacy Control | Sent on macOS 27+ (after PR "Tracking protection") | `WKWebpagePreferences.globalPrivacyControlEnabled` | Yes | Yes |
 | Fingerprinting | WebKit defaults only | Koru presents itself as this Mac's Safari, so it blends with Safari users. No canvas or audio noise yet (PA-05) | Advanced protection | Randomization |
 | Bounce tracking | WebKit's tracking prevention | Classifies and deletes bounce trackers' data | Same | Debouncing |
-| HTTPS | Known sites upgraded; HTTPS first with #36 | `upgradeKnownHostsToHTTPS` default, then #36 | HTTPS first | HTTPS by default |
+| HTTPS | HTTPS first, HTTP only after asking | `HTTPSUpgrade` in BrowserCore, on by default (`settings.httpsUpgrade`) | HTTPS first | HTTPS by default |
 | WebRTC local IP | Hidden until camera or microphone are allowed | WebKit ICE candidate filtering; connections relay-only (WebRTC IP protection) | Same | Option to restrict |
 | DNS | System resolver | No API in WebKit | System | DoH option |
 
@@ -89,7 +89,7 @@ All of it inside the sandbox container `~/Library/Containers/<bundle id>/Data/Li
 | Open tabs and their back/forward lists | `Session.json`, `TabHistory/<tab id>.bin` | Yes | Closing tabs |
 | Favorites, pinned tabs, folders | `Library.json` | Yes | |
 | Site permissions | `Permissions.json` | Yes | `permissions.reset` |
-| Site icons | `Caches/Favicons/` | No (shared) | After PR "Tracking protection": also cleared with history |
+| Site icons | `Caches/Favicons/` | No (shared); private windows keep theirs in memory | `history.clear` |
 | Downloads list | `Downloads.json` | No | Downloads panel |
 | Crash reports | `CrashReports.json` | No | Settings |
 | Agent tokens, shared sign-in sites | `Agents.json`, `SharedSignIns.json` (sites only, never cookies) | No | Settings › Agents |
@@ -111,7 +111,7 @@ New features this audit suggests. None is in the backlog until the owner says ye
 |---|---|---|---|
 | P-1 | Fingerprinting protection (canvas and audio noise, WebKit's advanced protection), as a setting | PA-05 | Private API; some sites may break |
 | P-2 | More private search engines: Brave Search, Kagi, Startpage, Ecosia | PA-11 | Small |
-| P-3 | Turn off WebRTC per site, so a VPN can't leak your address | PA-12 | Small, injected script |
+| P-3 | Turn off WebRTC per site, so a VPN can't leak your address | PA-12 | Done: WebRTC IP protection |
 | P-4 | A proxy per profile (SOCKS or HTTP), for example work traffic through the office | PA-13 | Medium, macOS 14+ API |
 
 P-4 is not a privacy tool with today's public API (checked 2026-12-16, security finding ZZ-3).
@@ -128,7 +128,7 @@ data store when the proxy changes. A system VPN, which tunnels everything, is th
 
 ## 6. Things to verify on a Mac
 
-1. `_resourceLoadStatisticsEnabled` is true for each profile's data store (PA-10).
+1. Tracking prevention is on (PA-10): now in the smoke test, `-SmokeTest YES -SmokeOnly trackingPrevention`.
 2. A cross-site cookie test page (for example `https://www.cookiestatus.com`) shows third-party cookies blocked.
 3. A link with `?utm_source=x&fbclid=y` lands without them.
 4. On macOS 27, `navigator.globalPrivacyControl` is `true` and a header echo shows `Sec-GPC: 1`.

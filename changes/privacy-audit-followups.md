@@ -1,0 +1,1 @@
+- Improved: Settings › Agents says that Cloudflare can see what ChatGPT reads in Koru while remote access is on.

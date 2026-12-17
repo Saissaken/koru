@@ -674,6 +674,9 @@ private struct RemoteAccessRow: View {
             Text("Anyone with this address can control Koru as an agent, in the agent profile, until you disconnect it.")
                 .font(.footnote)
                 .foregroundStyle(.orange)
+            Text("The connection goes through Cloudflare's tunnel, so Cloudflare can see what ChatGPT reads and does in Koru, including page text. Local agents like Claude Code and Codex never leave your Mac.")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
             if let end = model.remoteAccess.expiresAt {
                 Text("Turns off at \(end.formatted(date: .omitted, time: .shortened)), or when you quit Koru.")
                     .font(.footnote)
