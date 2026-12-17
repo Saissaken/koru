@@ -17,7 +17,7 @@ struct SiteSecurityButton: View {
                 Image(systemName: security.symbol).font(.system(size: 10, weight: .semibold))
                 if security == .notSecure || security == .certificateError {
                     Text(security == .notSecure ? LocalizedStringKey("Not Secure") : LocalizedStringKey("Not Private"))
-                        .font(.system(size: 11, weight: .medium))
+                        .font(.subheadline.weight(.medium))
                         .fixedSize()
                 }
             }
@@ -127,9 +127,9 @@ struct SiteInfoView: View {
                 .foregroundStyle(info.connection.tint)
                 .frame(width: 20)
             VStack(alignment: .leading, spacing: 3) {
-                Text(info.connection.title).font(.system(size: 13, weight: .medium))
+                Text(info.connection.title).font(.body.weight(.medium))
                 Text(info.certificateProblem.map { LocalizedStringKey($0.explanation) } ?? info.connection.explanation)
-                    .font(.system(size: 12))
+                    .font(.callout)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -140,7 +140,7 @@ struct SiteInfoView: View {
         HStack(alignment: .top, spacing: 10) {
             Image(systemName: "checkmark.seal").font(.system(size: 15)).foregroundStyle(.secondary).frame(width: 20)
             VStack(alignment: .leading, spacing: 3) {
-                Text("Certificate").font(.system(size: 13, weight: .medium))
+                Text("Certificate").font(.body.weight(.medium))
                 if let certificate = info.certificate {
                     Group {
                         Text("Issued to \(certificate.subject)")
@@ -149,7 +149,7 @@ struct SiteInfoView: View {
                             Text("Valid until \(until.formatted(date: .abbreviated, time: .omitted))")
                         }
                     }
-                    .font(.system(size: 12))
+                    .font(.callout)
                     .foregroundStyle(.secondary)
                     .lineLimit(2)
                 }
@@ -202,7 +202,7 @@ struct SiteInfoView: View {
                 }
             }
         }
-        .font(.system(size: 13))
+        .font(.body)
         .labelStyle(SiteLabelStyle())
         .frame(maxWidth: .infinity, alignment: .leading)
     }

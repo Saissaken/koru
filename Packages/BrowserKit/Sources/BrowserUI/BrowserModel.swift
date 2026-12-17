@@ -149,6 +149,8 @@ public final class BrowserModel {
     @ObservationIgnored let pageWatcher: PageWatcher
     /// Downloads started in a private window: listed until Koru quits, never written to Downloads.json.
     @ObservationIgnored var privateDownloads: Set<Download.ID> = []
+    /// Downloads agents started: the only ones agents may list, cancel or resume.
+    @ObservationIgnored var agentDownloads: Set<Download.ID> = []
 
     @ObservationIgnored private(set) var sessions: [Profile.ID: ProfileSession] = [:]
     /// Every profile opened since launch. See BrowserModel+Media.swift.

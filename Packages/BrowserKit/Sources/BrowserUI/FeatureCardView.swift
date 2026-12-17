@@ -73,7 +73,7 @@ struct FeatureCardView: View {
             }
             if case .failed(let message) = card.phase {
                 Label(message, systemImage: "exclamationmark.triangle.fill")
-                    .font(.system(size: 12))
+                    .font(.callout)
                     .foregroundStyle(.secondary)
                     .symbolRenderingMode(.multicolor)
                     .padding(.horizontal, 16)
@@ -82,7 +82,7 @@ struct FeatureCardView: View {
             }
             if let footnote = card.footnote, card.phase == .done {
                 Text(footnote)
-                    .font(.system(size: 11))
+                    .font(.subheadline)
                     .foregroundStyle(.tertiary)
                     .padding(.horizontal, 16)
                     .padding(.bottom, 10)
@@ -123,7 +123,7 @@ struct FeatureCardView: View {
             CardGlyph(symbol: card.symbol, isActive: card.phase.isRunning, isDone: card.phase == .done)
             VStack(alignment: .leading, spacing: 2) {
                 Text(card.title)
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.body.weight(.semibold))
                     .lineLimit(2)
                     .contentTransition(.opacity)
                 HStack(spacing: 6) {
@@ -133,14 +133,14 @@ struct FeatureCardView: View {
                     if let badge = card.badge {
                         Label(badge, systemImage: "lock.fill")
                             .labelStyle(.titleAndIcon)
-                            .font(.system(size: 10, weight: .medium))
+                            .font(.caption.weight(.medium))
                             .padding(.horizontal, 6)
                             .padding(.vertical, 1.5)
                             .background(.primary.opacity(0.07), in: Capsule())
                             .help(String(localized: "Runs on this Mac with Apple Intelligence. Nothing is sent anywhere."))
                     }
                 }
-                .font(.system(size: 11))
+                .font(.subheadline)
                 .foregroundStyle(.secondary)
             }
             Spacer(minLength: 4)
@@ -208,7 +208,7 @@ struct FeatureCardView: View {
         HStack(spacing: 8) {
             TextField(prompt, text: $draft)
                 .textFieldStyle(.plain)
-                .font(.system(size: 13))
+                .font(.body)
                 .focused($fieldFocused)
                 .onSubmit(submit)
             Button(action: submit) {
@@ -280,7 +280,7 @@ private struct CardStatus: View {
                 let period = 1.8
                 let phase = timeline.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: period) / period
                 Text(text)
-                    .font(.system(size: 12, weight: .medium))
+                    .font(.callout.weight(.medium))
                     .foregroundStyle(LinearGradient(
                         stops: [
                             .init(color: .primary.opacity(0.4), location: 0),
@@ -400,7 +400,7 @@ private struct StarterChipStyle: ButtonStyle {
 
         var body: some View {
             configuration.label
-                .font(.system(size: 12))
+                .font(.callout)
                 .padding(.horizontal, 10)
                 .frame(height: 26)
                 .background(.primary.opacity(hovering ? 0.1 : 0.06), in: Capsule())

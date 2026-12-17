@@ -1,1 +1,0 @@
-- New: Fingerprinting protection, off by default. Settings › Privacy turns on Safari's protection that adds noise to what sites read to tell your Mac apart. Some sites may break.

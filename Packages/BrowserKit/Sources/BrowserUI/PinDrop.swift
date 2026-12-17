@@ -69,7 +69,7 @@ struct PinLine: View {
                 Button(action: cleanUp) {
                     Label("Clean Up", systemImage: "arrow.down")
                         .labelStyle(.titleAndIcon)
-                        .font(.system(size: 11, weight: .medium))
+                        .font(.subheadline.weight(.medium))
                         .foregroundStyle(hovering ? .secondary : .tertiary)
                 }
                 .buttonStyle(.plain)
@@ -91,7 +91,7 @@ struct PinLine: View {
             .overlay {
                 if isTargeted && isEmpty {
                     Label("Pin Tab", systemImage: "pin.fill")
-                        .font(.system(size: 11, weight: .medium))
+                        .font(.subheadline.weight(.medium))
                         .foregroundStyle(Color.accentColor)
                         .padding(.horizontal, 8)
                         .padding(.vertical, 3)

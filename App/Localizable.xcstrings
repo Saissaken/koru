@@ -231,6 +231,9 @@
         }
       }
     },
+    "%@ asks for a certificate" : {
+
+    },
     "%@ at %@." : {
       "localizations" : {
         "en" : {
@@ -2124,6 +2127,9 @@
           }
         }
       }
+    },
+    "Adds noise to what sites read to tell your Mac apart, like Safari's private browsing. Some sites may break, like drawing apps, captchas and sign-ins: turn it off if one misbehaves. Applies to pages you load next." : {
+
     },
     "After %lld minutes" : {
       "localizations" : {
@@ -7016,6 +7022,9 @@
         }
       }
     },
+    "Choose the certificate that identifies you to this website. It is sent only to this website, until Koru quits." : {
+
+    },
     "Choose the folder Koru saves downloads in." : {
 
     },
@@ -11008,6 +11017,9 @@
         }
       }
     },
+    "Don't Send" : {
+
+    },
     "Don't ask again" : {
       "localizations" : {
         "de" : {
@@ -12561,6 +12573,9 @@
           }
         }
       }
+    },
+    "Fingerprinting Protection" : {
+      "comment" : "A command's name in menus and the command bar."
     },
     "Firefox %lld" : {
       "localizations" : {
@@ -20754,6 +20769,9 @@
     "Pages you visit show here." : {
 
     },
+    "Passkeys and security keys don't work in Koru yet. Sign in with your password or another way the site offers." : {
+
+    },
     "Password" : {
       "localizations" : {
         "de" : {
@@ -21036,6 +21054,9 @@
           }
         }
       }
+    },
+    "Paste it in Terminal and press Return. It needs cloudflared: brew install cloudflared. Once the tunnel is up, Koru copies the address to give ChatGPT. The connection goes through Cloudflare, which can see what ChatGPT reads in Koru." : {
+
     },
     "Pause" : {
 
@@ -22455,6 +22476,12 @@
           }
         }
       }
+    },
+    "Protect from fingerprinting" : {
+
+    },
+    "Protect from fingerprinting, and see the crash reports kept on this Mac." : {
+
     },
     "Purple" : {
 
@@ -30900,6 +30927,9 @@
     "The clipboard has no address or text to open." : {
 
     },
+    "The connection goes through Cloudflare's tunnel, so Cloudflare can see what ChatGPT reads and does in Koru, including page text." : {
+
+    },
     "The connector address is copied. In ChatGPT, turn on Developer mode and add a custom MCP server (connector) with this address and No authentication.\n\nAnyone with this address can control Koru as an agent, in the agent profile, until you disconnect it. It turns off by itself after an hour, or when you quit Koru." : {
       "localizations" : {
         "de" : {
@@ -32336,6 +32366,9 @@
     "This site doesn't allow Picture in Picture." : {
 
     },
+    "This version of macOS doesn't offer fingerprinting protection." : {
+
+    },
     "Time to clear" : {
 
     },
@@ -33310,6 +33343,9 @@
       }
     },
     "Unmute Tab" : {
+
+    },
+    "Unnamed Certificate" : {
 
     },
     "Unpin Tab" : {

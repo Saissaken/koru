@@ -67,3 +67,10 @@ large_tuple:
 
 nesting:
   type_level: 3
+
+custom_rules:
+  tiny_font_size:                      # UX-31: text uses text styles (.body, .callout, …); a fixed size stays for glyphs only
+    name: "Tiny font size"
+    regex: '\.system\(size:\s*[0-9](\.[0-9]+)?\s*[,)]'
+    message: "Use a text style for text; a fixed glyph size is 10 pt or more."
+    severity: error

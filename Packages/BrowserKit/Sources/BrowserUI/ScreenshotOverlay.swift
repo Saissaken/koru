@@ -178,7 +178,7 @@ struct ScreenshotControl: View {
             .labelsHidden()
             .fixedSize()
             Text(model.screenshotPicker == .element ? LocalizedStringKey("Click an element") : LocalizedStringKey("Drag over an area"))
-                .font(.system(size: 12))
+                .font(.callout)
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
             Button {

@@ -360,7 +360,8 @@ enum SmokeTest {
         try expect(model.downloads.items[0].fileName != model.downloads.items[1].fileName, "the same file twice gets a new name (\(model.downloads.items[0].fileName))")
 
         let list = try await model.run(CommandInvocation(.downloadsList), from: .agent("Smoke")).text
-        try expect(list.contains(first.id.uuidString) && list.contains("\"finished\""), "downloads.list returns them as JSON")
+        try expect(list.contains(model.downloads.items[0].id.uuidString) && list.contains("\"finished\""), "downloads.list returns the agent's as JSON")
+        try expect(!list.contains(first.id.uuidString), "agents don't see the user's downloads")
         do {
             try await model.run(CommandInvocation(.downloadsCancel, ["id": .string(first.id.uuidString)]))
             try expect(false, "a finished download can't be cancelled")

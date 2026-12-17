@@ -179,14 +179,13 @@ public struct MCPServer: Sendable {
             }
             var arguments: [String: CommandValue] = [:]
             if case .object(let raw)? = params?["arguments"] {
-                for (key, value) in raw {
-                    switch value {
-                    case .string(let s): arguments[key] = .string(s)
-                    case .bool(let b): arguments[key] = .boolean(b)
-                    case .number(let n) where n.rounded() == n && abs(n) < 1e15: arguments[key] = .integer(Int(n))
-                    case .null: continue
-                    default: return .reply(response(to: id, result: .failure(CommandError.wrongType(key, expected: .string))))
+                for (key, value) in raw where value != .null {
+                    guard let argument = CommandValue(json: value) else {
+                        // Say the type the command wants, not a guess: "must be a integer" for 1.5.
+                        let expected = catalog.descriptor(command)?.arguments.first { $0.name == key }?.kind ?? .string
+                        return .reply(response(to: id, result: .failure(CommandError.wrongType(key, expected: expected))))
                     }
+                    arguments[key] = argument
                 }
             }
             return .run(CommandInvocation(command, arguments), requestID: id)
@@ -242,5 +241,29 @@ public struct MCPServer: Sendable {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
         return (try? encoder.encode(value)) ?? Data()
+    }
+}
+
+extension CommandValue {
+    /// The command argument a JSON value stands for, as MCP and the `koru` CLI send it. nil for
+    /// null, arrays, objects and numbers that aren't whole.
+    public init?(json: JSONValue) {
+        switch json {
+        case .string(let s): self = .string(s)
+        case .bool(let b): self = .boolean(b)
+        case .number(let n) where n.rounded() == n && abs(n) < 1e15: self = .integer(Int(n))
+        default: return nil
+        }
+    }
+}
+
+extension JSONValue {
+    /// A command argument as JSON, for sending it over MCP.
+    public init(_ value: CommandValue) {
+        switch value {
+        case .string(let s): self = .string(s)
+        case .integer(let i): self = .number(Double(i))
+        case .boolean(let b): self = .bool(b)
+        }
     }
 }

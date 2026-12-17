@@ -21,7 +21,7 @@ public enum AddressDisplay {
         }
         guard let rawHost = url.host, !rawHost.isEmpty else { return url.absoluteString }
         var host = asciiHost(rawHost)
-        if host.hasPrefix("www."), host.dropFirst(4).contains(".") { host = String(host.dropFirst(4)) }
+        host = HostName.withoutWWW(host)
         if host.contains(":") { host = "[\(host)]" } // IPv6
         if let port = url.port, port != defaultPort(scheme) { host += ":\(port)" }
         return host

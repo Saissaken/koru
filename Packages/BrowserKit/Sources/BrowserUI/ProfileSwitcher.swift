@@ -80,7 +80,7 @@ private struct ActiveProfileName: View {
 
     var body: some View {
         Text(name)
-            .font(.system(size: 12, weight: .semibold))
+            .font(.callout.weight(.semibold))
             .foregroundStyle(.secondary)
             .lineLimit(1)
             .truncationMode(.tail)
@@ -152,7 +152,7 @@ private struct PrivateBadge: View {
             .onHover { hovering = $0 }
             .help(String(localized: "Close the private window. Its tabs, cookies and site data are discarded."))
         }
-        .font(.system(size: 12, weight: .semibold))
+        .font(.callout.weight(.semibold))
         .foregroundStyle(Color.indigo)
         .padding(.leading, 8)
         .padding(.trailing, 3)
@@ -202,7 +202,7 @@ private struct ProfileButton: View {
             }
             .overlay(alignment: .topTrailing) {
                 if isAgentProfile && symbol != Profile.agentSymbol {
-                    Image(systemName: "sparkle").font(.system(size: 7, weight: .bold)).foregroundStyle(Color.accentColor).offset(x: -2, y: 2)
+                    Image(systemName: "sparkle").font(.system(size: 10, weight: .bold)).foregroundStyle(Color.accentColor).offset(x: 1, y: -1)
                 }
             }
             .contentShape(Rectangle())

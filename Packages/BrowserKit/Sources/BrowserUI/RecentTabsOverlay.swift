@@ -37,7 +37,7 @@ struct RecentTabsOverlay: View {
                 .truncationMode(.tail)
             Spacer(minLength: 0)
         }
-        .font(.system(size: 13))
+        .font(.body)
         .padding(.horizontal, 10)
         .frame(height: 30)
         .background(

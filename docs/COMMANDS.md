@@ -407,7 +407,7 @@ the docs test read both.
 | `userAgent.setForSite` | `identity`, `site?` | Presents as a browser on one site; `default` removes the choice |
 | `downloads.show` | | Shows or hides the downloads panel (⌥⌘L) |
 | `downloads.hide` | | Closes the downloads panel (its close button, Esc) |
-| `downloads.list` | | Downloads with ids, files, progress, time left and state (agents) |
+| `downloads.list` | | Downloads with ids, files, progress, time left and state; agents see only the ones they started |
 | `downloads.start` | `url` | Downloads an address to the Downloads folder; in ⌘T, the current page |
 | `downloads.open` | `id` | Opens a finished download |
 | `downloads.reveal` | `id` | Shows a download in Finder |
@@ -421,7 +421,7 @@ the docs test read both.
 | `settings.askWhereToSave` | `enabled?` | Whether each download asks where to save; toggles without `enabled` |
 | `toast.undo` | | Puts back what was just cleared or closed, while the Undo toast shows (⌘Z works longer) |
 | `watch.add` | `condition?`, `url?`, `everyMinutes?` | Checks a page in the background and notifies you when the condition is met ("price below 80", "back in stock") or, without one, when it changes; in ⌘T, "Watch This Page for Changes" or type "watch price drops" |
-| `watch.list` | | Watched pages with their condition, last and next check, and whether it was met (agents) |
+| `watch.list` | | Watched pages with their condition, last and next check, and whether it was met; agents see, check and remove only the ones agents added |
 | `watch.remove` | `id` | Stops watching a page; ⌘T lists "Stop Watching …" for each |
 | `watch.check` | | Checks every watched page now and answers what it found |
 | `shortcuts.show` | | Opens Settings › Keyboard Shortcuts |

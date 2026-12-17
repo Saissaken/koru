@@ -42,11 +42,11 @@ private struct AskThinkingRow: View {
             VStack(alignment: .leading, spacing: 1) {
                 Text("“\(request)”").lineLimit(1)
                 ShimmerText(String(localized: "Thinking…"))
-                    .font(.system(size: 11))
+                    .font(.subheadline)
             }
             Spacer(minLength: 0)
         }
-        .font(.system(size: 14))
+        .font(.body)
         .padding(.horizontal, 10)
         .frame(height: 42)
         .accessibilityElement(children: .combine)
@@ -65,7 +65,7 @@ private struct AskPreview: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 10) {
                 SparkleIcon(isAnimating: false)
-                Text(headline).font(.system(size: 14, weight: .semibold)).lineLimit(2)
+                Text(headline).font(.body.weight(.semibold)).lineLimit(2)
                 Spacer(minLength: 0)
             }
             .padding(.horizontal, 10)
@@ -81,7 +81,7 @@ private struct AskPreview: View {
                 }
                 if plan.steps.count > Self.maxRows {
                     Text("and \(plan.steps.count - Self.maxRows) more")
-                        .font(.system(size: 12))
+                        .font(.callout)
                         .foregroundStyle(.secondary)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.horizontal, 40)
@@ -90,7 +90,7 @@ private struct AskPreview: View {
             }
 
             HStack(spacing: 12) {
-                if let note { Text(note).font(.system(size: 11)).foregroundStyle(.secondary) }
+                if let note { Text(note).font(.subheadline).foregroundStyle(.secondary) }
                 Spacer(minLength: 0)
                 KeyHint(key: "esc", label: String(localized: "Back"))
                 KeyHint(key: "↩", label: String(localized: "Run"), isProminent: true)
@@ -135,11 +135,11 @@ private struct AskStepRow: View {
             Spacer(minLength: 8)
             if step.tab != nil {
                 Text(String(localized: String.LocalizationValue(step.descriptor.title)))
-                    .font(.system(size: 11))
+                    .font(.subheadline)
                     .foregroundStyle(step.descriptor.isDestructive ? AnyShapeStyle(.red.opacity(0.85)) : AnyShapeStyle(.secondary))
             }
         }
-        .font(.system(size: 13))
+        .font(.body)
         .padding(.horizontal, 10)
         .frame(height: 30)
         .background(RoundedRectangle(cornerRadius: CornerRadius.row, style: .continuous).fill(.primary.opacity(0.04)))
@@ -164,7 +164,7 @@ private struct AskFailure: View {
             Spacer(minLength: 8)
             KeyHint(key: "esc", label: String(localized: "Back"))
         }
-        .font(.system(size: 13))
+        .font(.body)
         .padding(.horizontal, 10)
         .frame(minHeight: 42)
     }
@@ -179,11 +179,11 @@ private struct KeyHint: View {
     var body: some View {
         HStack(spacing: 5) {
             Text(key)
-                .font(.system(size: 11, weight: .medium, design: .rounded))
+                .font(.system(.subheadline, design: .rounded, weight: .medium))
                 .padding(.horizontal, 5)
                 .padding(.vertical, 1)
                 .background(RoundedRectangle(cornerRadius: 4, style: .continuous).fill(.primary.opacity(isProminent ? 0.14 : 0.07)))
-            Text(label).font(.system(size: 11, weight: isProminent ? .semibold : .regular))
+            Text(label).font(.subheadline.weight(isProminent ? .semibold : .regular))
         }
         .foregroundStyle(isProminent ? .primary : .secondary)
     }

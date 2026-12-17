@@ -135,3 +135,20 @@ Risk: high. It changes what Session.json means, so it needs the schema version f
 **Order:** S items that touch no hot files now (see summary) → AR-06 coordinator + schema version → AR-01 steps 1-2 →
 AR-03 commands → AR-01 steps 3-6 domain by domain → AR-05 observation split → AR-09 → AR-10/11 FeatureKit + AdBlockRules →
 AR-08 windows → AR-04 localization catalog, before the first non-English build.
+
+## Status on 2026-12-17
+
+Re-check of every finding against `main` at `39cb981` (about 63,000 lines of Swift, 359 commits after the first review).
+Line numbers above are stale; this table is the current state.
+
+| Status | Findings |
+|---|---|
+| Fixed | AR-07 (install is synchronous), AR-15 (crash reloads are limited, downloads exist), AR-04 (one catalog in the app, by design: [LOCALIZATION.md](LOCALIZATION.md)), AR-18 (index built once, ranking in `onChange`), D7, D9 |
+| Fixed by this review's PRs | D1 (`HostName.withoutWWW`, also fixes ⌘T dropping "www." in the middle of a host), D3, AR-23 (wrong-type errors name the real type, `koru pair` checks the token write, `koru` frames lines with `LineFramer`), AR-26 (ARCHITECTURE.md marks `FeatureContext` as planned) |
+| Partly fixed | AR-03, AR-05 (progress no longer writes tabs; layout tracking and favicon version still global), AR-06 (session debounced and written off the main thread; other stores still sync with `try?`), AR-10, AR-12, AR-14 (background alerts dropped, one pairing at a time; file panel and pairing still `runModal`), AR-17, AR-20, AR-22 (toasts; no `Logger` categories), AR-25, D2, D13, D16 |
+| Open, small | AR-06 (a set-aside `Profiles.json` is replaced by a fresh default; `Tab` decodes strictly), AR-13 (zoom and favorites offered to agents but refused), AR-16, AR-21, AR-24, D4, D5, D6, D10, D11, D12, D15 |
+| Open, large | AR-01 + AR-02 (command specs; `runBuiltIn` still ends in a runtime `unavailable`), AR-08 (one window), AR-09 (BrowserModel is now 46 files, about 5,100 lines), AR-11, AR-19, D14 |
+
+**Next, in order:** AR-06 data-loss fixes → AR-13 + the rest of AR-14 → AR-01 steps 1-2 (spec lookup in `run(_:)` plus a check that
+every descriptor has a runner) → AR-05 favicon version per host. AR-01 is still the change that most reduces how many
+files a new command touches; start it when no open PR edits `BrowserModel+Commands.swift`.
