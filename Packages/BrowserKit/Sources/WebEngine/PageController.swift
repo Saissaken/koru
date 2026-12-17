@@ -1164,10 +1164,10 @@ extension PageController: WKUIDelegate {
     }
 
     func present(_ alert: NSAlert, in webView: WKWebView) async -> NSApplication.ModalResponse {
-        if let window = webView.window {
-            return await alert.beginSheetModal(for: window)
-        }
-        return alert.runModal()
+        // Only as a sheet on the page's own window: a background page's question is declined,
+        // never shown app-modal over whatever the user is doing.
+        guard let window = webView.window else { return .abort }
+        return await alert.beginSheetModal(for: window)
     }
 }
 

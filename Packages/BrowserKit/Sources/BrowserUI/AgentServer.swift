@@ -14,6 +14,9 @@ final class AgentServer {
     private let queue = DispatchQueue(label: "koru.agent-server")
     private var mcp: MCPServer
     private var isAsking = false
+    /// After the user says no, new pairing requests are refused for a while, so a local process
+    /// can't keep putting the question back in front of them.
+    private var quietUntil = Date.distantPast
 
     init(model: BrowserModel) {
         self.model = model
@@ -135,12 +138,16 @@ final class AgentServer {
         } else if let name = hello.pair.map(Self.displayName), !name.isEmpty {
             // One question at a time: nobody can stack prompts until one gets a stray Return.
             guard !isAsking else { return refuse(connection, "Koru is already asking about another app. Try again in a moment.") }
+            guard Date() >= quietUntil else { return refuse(connection, "The user just said no. Try again in a minute.") }
             isAsking = true
             connection.isPairing = true
             let allowed = await askToAllow(name)
             isAsking = false
             connection.isPairing = false
-            guard allowed else { return refuse(connection, "The user didn't allow it.") }
+            guard allowed else {
+                quietUntil = Date().addingTimeInterval(60)
+                return refuse(connection, "The user didn't allow it.")
+            }
             let client = model.allowAgent(named: name)
             connection.client = client
             connection.send(reply(AgentBridge.Reply(ok: true, token: client.token)))
