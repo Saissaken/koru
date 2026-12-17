@@ -596,6 +596,28 @@ def machine():
     return info
 
 
+def diagnose(browser, suite, folder):
+    """A small screenshot and 5 seconds of `sample` of the browser's own process and of its
+    busiest helper, to see where time goes while a suite runs."""
+    folder = pathlib.Path(folder)
+    folder.mkdir(parents=True, exist_ok=True)
+    stem = folder / f"{browser.id}-{suite}"
+    subprocess.run(["screencapture", "-x", "-t", "jpg", f"{stem}.jpg"], check=False)
+    subprocess.run(["sips", "-Z", "900", f"{stem}.jpg"], capture_output=True, check=False)
+    pids = browser.pids()
+    main = [pid for pid in pids if browser.is_main(processes().get(pid, ""))]
+    out = subprocess.run(["ps", "-o", "pid=,%cpu=,comm=", "-p", ",".join(map(str, pids))],
+                         capture_output=True, text=True).stdout if pids else ""
+    (folder / f"{browser.id}-{suite}-ps.txt").write_text(out)
+    busiest = sorted((line.split(None, 2) for line in out.splitlines() if line.strip()),
+                     key=lambda f: -float(f[1]) if len(f) > 1 else 0)
+    helper = next((int(f[0]) for f in busiest if int(f[0]) not in main), None)
+    for name, pid in (("app", main[0] if main else None), ("busiest-helper", helper)):
+        if pid:
+            subprocess.run(["sample", str(pid), "5", "-file", f"{stem}-{name}.sample.txt"],
+                           capture_output=True, check=False)
+
+
 def run(args):
     suites_dir = pathlib.Path(args.suites)
     koru_args = shlex.split(args.koru_args)
@@ -638,6 +660,10 @@ def run(args):
                     server.drain()
                 url = server.url(suite, args.quick)
                 browser.launch(url, fresh=not args.warm)
+                if args.diagnose:
+                    timer = threading.Timer(90, diagnose, (browser, suite, args.diagnose))
+                    timer.daemon = True
+                    timer.start()
                 result = server.wait(suite, SUITES[suite]["timeout"] // (3 if args.quick else 1),
                                      nudge=lambda: browser.open(url))
             except subprocess.CalledProcessError as error:
@@ -797,6 +823,8 @@ def main():
     p.add_argument("--koru-args", default="", help="extra launch arguments for Koru, e.g. '-SkipPageScripts adblock'")
     p.add_argument("--warm", action="store_true",
                    help="start each browser once and wait until it's idle before a suite, then run it with that profile")
+    p.add_argument("--diagnose", default=None,
+                   help="folder for a screenshot and a 5-second `sample` of each browser 90 seconds into a suite")
     p.add_argument("--quick", action="store_true", help="fewer iterations, to check the setup")
     p.add_argument("--screenshots", default=None, help="folder for a screenshot of each test that fails")
     p.add_argument("--tabs", type=int, default=TABS)
