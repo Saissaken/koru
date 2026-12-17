@@ -62,8 +62,12 @@ final class BrowserLayoutView: NSView {
     private var sidebarWidthConstraint: NSLayoutConstraint?
     /// The width while the edge is being dragged; saved to Settings on release.
     private var liveWidth: CGFloat?
-    /// The sidebar's width now: while dragging, or as saved.
-    var sidebarWidth: CGFloat { liveWidth ?? CGFloat(model.settings.sidebarWidth) }
+    /// Dragged on past the icons: the sidebar hides when the drag ends.
+    private var hidesOnRelease = false
+    /// The sidebar's width now: while dragging, folded to icons, or as saved.
+    var sidebarWidth: CGFloat {
+        liveWidth ?? CGFloat(model.settings.sidebarShowsIcons ? SidebarEdgeDrag.iconsWidth : model.settings.sidebarWidth)
+    }
     /// The scroll gesture in progress started over the sidebar.
     private var scrollingSidebar = false
     private let downloadsPanel: NSHostingView<DownloadsPanel>
@@ -474,9 +478,28 @@ final class BrowserLayoutView: NSView {
 
     /// Follows the pointer while the sidebar's edge is dragged: the layout changes on this frame,
     /// with no animation, and nothing is saved until the drag ends.
+    /// Narrower than its narrowest width it folds to icons, and narrower still it fades: letting go hides it.
     private func dragEdge(to proposed: CGFloat) {
+        let result = SidebarEdgeDrag.result(for: Double(proposed), folded: model.settings.sidebarShowsIcons)
+        let hides = result == .hidden
+        if hides != hidesOnRelease {
+            hidesOnRelease = hides
+            sidebar.animator().alphaValue = hides ? 0.4 : 1
+            Haptics.tap(.alignment)
+        }
+        guard case .width(let saved) = result else {
+            if !model.settings.sidebarShowsIcons {
+                model.perform(CommandInvocation(.sidebarShowIcons, ["on": .boolean(true)]))
+                Haptics.tap(.alignment)
+            }
+            liveWidth = CGFloat(SidebarEdgeDrag.iconsWidth)
+            applyLayout(settings: model.settings)
+            return
+        }
+        // Unfolding lands on the narrowest width, which taps below.
+        if model.settings.sidebarShowsIcons { model.perform(CommandInvocation(.sidebarShowIcons, ["on": .boolean(false)])) }
         let range = BrowserSettings.sidebarWidths
-        var width = min(max(proposed, CGFloat(range.lowerBound)), CGFloat(range.upperBound))
+        var width = CGFloat(saved)
         // A light detent at the default width, so it's easy to go back to.
         let snapped = abs(width - Self.defaultSidebarWidth) <= 6
         if snapped { width = Self.defaultSidebarWidth }
@@ -490,6 +513,14 @@ final class BrowserLayoutView: NSView {
     private func endEdgeDrag() {
         guard let width = liveWidth else { return }
         liveWidth = nil
+        if hidesOnRelease {
+            hidesOnRelease = false
+            sidebar.alphaValue = 1
+            // It comes back as it went: folded to icons.
+            model.perform(CommandInvocation(.sidebarToggle))
+            return
+        }
+        if model.settings.sidebarShowsIcons { return applyLayout(settings: model.settings) }
         model.perform(CommandInvocation(.sidebarSetWidth, ["width": .integer(Int(width))]))
         applyLayout(settings: model.settings)
     }
