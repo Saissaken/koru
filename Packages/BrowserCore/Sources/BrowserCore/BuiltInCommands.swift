@@ -81,6 +81,7 @@ extension CommandID {
     // History
     public static let historySearch: CommandID = "history.search"
     public static let historyClear: CommandID = "history.clear"
+    public static let libraryShow: CommandID = "library.show"
     // Privacy
     public static let privacyClearWebsiteData: CommandID = "privacy.clearWebsiteData"
     // Window
@@ -893,6 +894,11 @@ extension CommandCatalog {
                           .init("site", required: false, summary: "A site like example.com. Default: the current page's site.")],
               symbol: "person.text.rectangle", availableToAgents: false),
         // Downloads
+        .init(.libraryShow, title: "Show Library",
+              summary: "Opens the Library: history by day, part of the day and site, downloads, the Archive and recently closed tabs.",
+              keywords: ["history", "library", "visited", "downloads", "archive", "closed", "past"],
+              arguments: [.init("section", required: false, summary: "history, downloads, archive or closed. Default: the one shown last.")],
+              symbol: "books.vertical", availableToAgents: false),
         .init(.downloadsShow, title: "Downloads", summary: "Shows or hides the downloads panel.", keywords: ["files", "saved", "progress"],
               symbol: "arrow.down.circle", availableToAgents: false),
         .init(.downloadsHide, title: "Hide Downloads", summary: "Closes the downloads panel. Its close button and Esc run this.",

@@ -85,6 +85,7 @@ enum MainMenu {
             command("Forward", #selector(BrowserWindowController.goForwardPage(_:)), .pageForward),
             .separator(),
             command("Reopen Closed Tab", #selector(BrowserWindowController.reopenClosedTab(_:)), .tabsReopen),
+            command("Show Library", #selector(BrowserWindowController.showLibrary(_:)), .libraryShow),
             .separator(),
             command("Clear History…", #selector(BrowserWindowController.clearHistory(_:)), .historyClear),
         ]))

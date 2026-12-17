@@ -78,7 +78,7 @@ private struct DownloadsCard: View {
     private func hide() { model.perform(CommandInvocation(.downloadsHide)) }
 }
 
-private struct DownloadRow: View {
+struct DownloadRow: View {
     let item: Download
     let model: BrowserModel
     @State private var hovering = false
