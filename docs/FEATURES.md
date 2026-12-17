@@ -203,7 +203,8 @@ changes never edit the same lines. Edit a section here only to change that featu
 - At most 30 tabs a profile stay awake: past that, the least recently used go to sleep first. When
   macOS reports low memory, tabs unused for a minute sleep right away; when it's critical, every
   tab not on screen does (still sparing ones playing media). Turning hibernation off turns all of
-  this off. To sleep tabs right away, see [Sleep tabs on demand](features/sleep-tabs.md).
+  this off. To sleep tabs right away, see [Sleep tabs on demand](features/sleep-tabs.md); for tabs that
+  burn CPU, [Tabs that burn CPU](features/cpu-hungry-tabs.md).
 - ⌘W closes, ⌘⇧T reopens, ⌃Tab and ⌘1–⌘9 switch ([Tab keys](features/tab-keys.md)).
 - The tab you switch to scrolls into view in the sidebar.
 - Clicking, closing and dragging tabs in the sidebar runs the same commands as the keyboard and

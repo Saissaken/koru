@@ -1,0 +1,1 @@
+- New: A tab that keeps the processor busy in the background gets a notice, and goes to sleep 2 minutes later if it keeps on.
