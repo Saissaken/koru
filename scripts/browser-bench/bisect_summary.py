@@ -53,11 +53,32 @@ def table(found):
     return "\n".join(lines)
 
 
+def controls(folder):
+    """Other browsers run next to Safari ("Speed controls"): browser → median ratio to Safari."""
+    ratios = {}
+    for path in sorted(pathlib.Path(folder).glob("bisect-*.json")):
+        report = json.loads(path.read_text())
+        safari = score(report, "safari")
+        for entry in report.get("browsers", []):
+            other = score(report, entry.get("id"))
+            if entry.get("id") not in ("safari", "koru") and safari and other:
+                ratios.setdefault(entry.get("name", entry["id"]), []).append(other / safari)
+    if not ratios:
+        return ""
+    lines = ["", "Other WebKit browsers on the same runners, as a share of Safari (all rounds):", "",
+             "| Browser | Share of Safari | Range | Runs |", "|---|---:|---:|---:|"]
+    for name, values in sorted(ratios.items()):
+        lines.append(f"| {name} | {statistics.median(values) * 100:.0f}% | "
+                     f"{min(values) * 100:.0f} to {max(values) * 100:.0f}% | {len(values)} |")
+    return "\n".join(lines)
+
+
 def main():
     if len(sys.argv) != 2:
         sys.exit(__doc__)
     print("### Speedometer 3.1: what Koru's page scripts cost\n")
     print(table(rows(sys.argv[1])))
+    print(controls(sys.argv[1]))
 
 
 if __name__ == "__main__":
