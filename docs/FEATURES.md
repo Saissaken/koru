@@ -261,7 +261,7 @@ changes never edit the same lines. Edit a section here only to change that featu
   they are. A popup that closes itself, like a sign-in window when it's done, closes only
   its tab and returns to the page that opened it. Rules live in `SiteProfileRules.json`; deleting a profile drops its rules.
 
-## Import from Arc, Chrome, Dia, Brave, Edge, Vivaldi and Safari
+## Import from other browsers
 
 - A card at the bottom of the sidebar offers it until you import or close it; ⌘T "Import from
   Arc", "Import from Chrome", "Import from Safari", "Import from Another Browser" and the
