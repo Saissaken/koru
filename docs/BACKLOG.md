@@ -122,8 +122,7 @@ together.
   closes it; tabs animate when they close; hovering a favorite shows its title sooner.
 - **Gaps before 1.0**, from [FEATURE_GAPS.md](FEATURE_GAPS.md): crash banner polish. Checklist: [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md).
 - **Web compatibility fixes, from [audits/COMPAT_AUDIT.md](audits/COMPAT_AUDIT.md):**
-  client certificates; a weekly report-only sweep of about 30 public sites on
-  the CI Mac. Passkeys wait for the Developer ID.
+  client certificates. Passkeys wait for the Developer ID.
 
 5. **Import from Arc, Chrome and Safari.** Favorites, history and cookies, so you stay signed in;
    macOS asks before Koru reads another browser's data (`import.fromBrowser`).

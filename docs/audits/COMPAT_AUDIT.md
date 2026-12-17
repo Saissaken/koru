@@ -154,7 +154,11 @@ Compatibility fixes, in priority order. They are also in [BACKLOG.md](../BACKLOG
 3. **Client certificates**: test first, then add an identity picker. (P2, M)
 4. **Weekly top-site sweep** on the CI Mac, report only. It loads about 30 public pages without
    signing in and records errors, web process crashes and load time, so we learn when a site
-   starts blocking WebKit. (P2, M)
+   starts blocking WebKit. (P2, M) Done: `.github/workflows/site-sweep.yml` runs Saturdays (or by
+   hand) the Debug app with `-SiteSweep <report.json>` (`SiteSweepRun.swift`; the list, the
+   ok/slow/error/crash rules and the report are `SiteSweep` in BrowserCore, with tests). Each site
+   gets 20 seconds in a new tab; the job summary shows the table and the JSON is an artifact. Only
+   a broken build or sweep fails it. Debug-only code, so the release app never contacts these sites.
 5. **Pass `accept` filters to the open panel** where WebKit exposes them. (P2, S) Done.
 
 Link-tracking parameters are already planned ("Clean links" in the backlog).

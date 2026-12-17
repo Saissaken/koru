@@ -104,6 +104,8 @@ public final class PageController: NSObject {
     private var allowedLoads = 0
     private var provisionalLoads: [ObjectIdentifier: Int] = [:]
     private var crashes = CrashPolicy()
+    /// Times this page's web content process ended, for the top-site sweep's report.
+    public private(set) var webProcessTerminations = 0
     /// The page's frames that agents' tools can reach, numbered from 1 as they appear (0 is the page itself).
     var agentFrames: [AgentFrame] = []
     var nextAgentFrame = 1
@@ -966,6 +968,7 @@ extension PageController: WKNavigationDelegate {
     /// unless it keeps crashing: then Koru says so. Reloading without a limit used to hammer
     /// heavy sites with requests until they rate-limited the browser.
     public func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        webProcessTerminations += 1
         if webView.window == nil, let onBackgroundTermination {
             onBackgroundTermination()
             return
