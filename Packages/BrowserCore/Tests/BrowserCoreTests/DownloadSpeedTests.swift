@@ -19,7 +19,8 @@ import Testing
         let list = running(0, of: 40_000_000)
         meter.record(list, at: start)
         #expect(meter.bytesPerSecond(id) == nil)
-        #expect(meter.timeLeft(for: try #require(list.item(id))) == nil)
+        let item = try #require(list.item(id))
+        #expect(meter.timeLeft(for: item, at: start.addingTimeInterval(3)) == nil)
     }
 
     @Test func timeLeftFromSteadySpeed() throws {
@@ -30,7 +31,10 @@ import Testing
         meter.record(list, at: start.addingTimeInterval(1))
         #expect(meter.bytesPerSecond(id) == 1_000_000)
         // 39 MB at 1 MB/s: 39 s, shown as 40 s.
-        #expect(meter.timeLeft(for: try #require(list.item(id))) == 40)
+        let item = try #require(list.item(id))
+        #expect(meter.timeLeft(for: item, at: start.addingTimeInterval(2)) == 40)
+        // Nothing came in for a while: it stalled, so no promise.
+        #expect(meter.timeLeft(for: item, at: start.addingTimeInterval(6)) == nil)
     }
 
     @Test func roundsToMinutesPastAMinute() {
@@ -82,7 +86,8 @@ import Testing
         list.finish(id)
         meter.record(list, at: start.addingTimeInterval(3))
         #expect(meter.samples.isEmpty)
-        #expect(meter.timeLeft(for: try #require(list.item(id))) == nil)
+        let item = try #require(list.item(id))
+        #expect(meter.timeLeft(for: item, at: start.addingTimeInterval(3)) == nil)
     }
 
     @Test func unknownSizeHasNoTimeLeft() throws {
@@ -92,7 +97,8 @@ import Testing
         list.progress(id, received: 1_000_000, total: nil)
         meter.record(list, at: start.addingTimeInterval(1))
         #expect(meter.bytesPerSecond(id) == 1_000_000)
-        #expect(meter.timeLeft(for: try #require(list.item(id))) == nil)
+        let item = try #require(list.item(id))
+        #expect(meter.timeLeft(for: item, at: start.addingTimeInterval(3)) == nil)
     }
 
     @Test func profileIsKeptAndOldListsStillLoad() throws {

@@ -42,7 +42,7 @@ extension BrowserModel {
         case .downloadsHide:
             isShowingDownloads = false
         case .downloadsList:
-            return try .json(downloads.items.map { DownloadInfo($0, secondsLeft: downloadSpeed.timeLeft(for: $0)) })
+            return try .json(downloads.items.map { DownloadInfo($0, secondsLeft: downloadSpeed.timeLeft(for: $0, at: Date())) })
         case .downloadsStart:
             let text = invocation.string("url") ?? ""
             guard let url = URL(string: text), let scheme = url.scheme?.lowercased(), ["http", "https"].contains(scheme) else {
@@ -89,7 +89,7 @@ extension BrowserModel {
             let item = try download(invocation.string("id"))
             guard item.canResume else { throw CommandError.unavailable("\(item.fileName) isn't stopped.") }
             let continues = downloadManager.hasResumeData(item.id)
-            let from = try profileSession ?? retrySession(for: item)
+            let from = try retrySession(for: item, agentSession: profileSession)
             commandBar = nil
             guard await downloadManager.resume(item.id, using: from.downloadWebView, attended: showPanel) else {
                 throw CommandError.unavailable("\(item.fileName) can't start again: Koru has nothing to resume from and no web address to download it from.")
@@ -231,15 +231,18 @@ extension BrowserModel {
         return NSHomeDirectory()
     }
 
-    /// Where a retry runs: the profile the file was downloaded in, so the same sign-ins apply. A private
-    /// download only ever starts again in the private window, never with a profile's cookies.
-    private func retrySession(for item: Download) throws -> ProfileSession {
+    /// Where a retry runs: the profile the file was downloaded in, so the same sign-ins apply; for an agent,
+    /// its own profile. A private download only ever starts again in the private window, never with a
+    /// profile's cookies, and never for an agent.
+    private func retrySession(for item: Download, agentSession: ProfileSession?) throws -> ProfileSession {
         if privateDownloads.contains(item.id) {
+            guard agentSession == nil else { throw CommandError.unavailable("\(item.fileName) was downloaded in a private window.") }
             guard let privateSession else {
                 throw CommandError.unavailable("\(item.fileName) was downloaded in a private window that's now closed.")
             }
             return privateSession
         }
+        if let agentSession { return agentSession }
         if let id = item.profileID, profiles.profile(id) != nil { return session(for: id) }
         return session(for: profiles.activeID)
     }

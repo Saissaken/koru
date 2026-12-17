@@ -82,6 +82,8 @@ struct DownloadRow: View {
     let item: Download
     let model: BrowserModel
     @State private var hovering = false
+    /// When the row last looked for a stall, so "time left" goes away once bytes stop coming.
+    @State private var checkedAt = Date.distantPast
 
     var body: some View {
         HStack(spacing: 8) {
@@ -125,6 +127,13 @@ struct DownloadRow: View {
         .onTapGesture { if item.state == .finished { run(.downloadsOpen) } }
         .accessibilityElement(children: .contain)
         .accessibilityAction(named: Text("Open")) { if item.state == .finished { run(.downloadsOpen) } }
+        // One look, a little after each measure: WebKit says nothing while a download stalls.
+        // Not a timer: when nothing changes it runs once and stops.
+        .task(id: item.isActive ? model.downloadSpeed.measuredAt(item.id) : nil) {
+            guard item.isActive else { return }
+            try? await Task.sleep(for: .seconds(DownloadSpeedometer.staleAfter + 0.5))
+            if !Task.isCancelled { checkedAt = Date() }
+        }
     }
 
     /// "12 MB of 40 MB · 2 min left" while the size is known, otherwise the list's own status ("3.2 MB", "Done").
@@ -132,7 +141,7 @@ struct DownloadRow: View {
         guard item.isActive, let total = item.totalBytes, total > 0 else { return item.statusText }
         let received = item.receivedBytes.formatted(.byteCount(style: .file))
         let sizes = String(localized: "\(received) of \(total.formatted(.byteCount(style: .file)))")
-        guard let seconds = model.downloadSpeed.timeLeft(for: item) else { return sizes }
+        guard let seconds = model.downloadSpeed.timeLeft(for: item, at: max(checkedAt, Date())) else { return sizes }
         let left = Duration.seconds(seconds).formatted(.units(allowed: [.hours, .minutes, .seconds], width: .abbreviated, maximumUnitCount: 2))
         return String(localized: "\(sizes) · \(left) left", comment: "A running download: its sizes, then the time it has left, like “2 min”.")
     }

@@ -16,6 +16,9 @@ public struct DownloadSpeedometer: Equatable, Sendable {
     static let minimumInterval: TimeInterval = 0.5
     /// How much the newest measure counts. Lower is steadier but slower to follow a real change.
     static let smoothing = 0.2
+    /// A download that hasn't been measured for this long has stalled: WebKit only reports when bytes
+    /// arrive, so its last speed would otherwise promise a time left that never comes.
+    public static let staleAfter: TimeInterval = 5
 
     private(set) var samples: [Download.ID: Sample] = [:]
 
@@ -45,11 +48,16 @@ public struct DownloadSpeedometer: Equatable, Sendable {
     /// Smoothed bytes per second, or nil before there's enough to tell.
     public func bytesPerSecond(_ id: Download.ID) -> Double? { samples[id]?.rate }
 
-    /// Seconds left, rounded so the text doesn't flicker: to 5 seconds under a minute, to the minute
-    /// after. Nil when the size or the speed isn't known, or the download isn't running.
-    public func timeLeft(for item: Download) -> TimeInterval? {
-        guard item.isActive, let total = item.totalBytes, total > 0,
-              let rate = bytesPerSecond(item.id), rate > 0 else { return nil }
+    /// When the download was last measured, so the panel can look again once it may have stalled.
+    public func measuredAt(_ id: Download.ID) -> Date? { samples[id]?.at }
+
+    /// Seconds left at `now`, rounded so the text doesn't flicker: to 5 seconds under a minute, to the
+    /// minute after. Nil when the size or the speed isn't known, the download isn't running, or it
+    /// has stalled (nothing measured for `staleAfter`).
+    public func timeLeft(for item: Download, at now: Date) -> TimeInterval? {
+        guard item.isActive, let total = item.totalBytes, total > 0, let sample = samples[item.id],
+              now.timeIntervalSince(sample.at) < Self.staleAfter,
+              let rate = sample.rate, rate > 0 else { return nil }
         return Self.rounded(Double(max(0, total - item.receivedBytes)) / rate)
     }
 

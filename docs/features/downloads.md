@@ -9,7 +9,7 @@
   button and Esc run `downloads.hide`. A download in progress reads "12 MB of 40 MB · 2 min left"
   when its size is known. Time left comes from a smoothed speed (`DownloadSpeedometer`), rounded to
   5 seconds under a minute and to the minute after; it changes only when the download reports
-  progress, so nothing ticks at idle. `downloads.list` returns it as `secondsLeft`. Toasts show below
+  progress, so nothing ticks at idle, and goes away when nothing has come in for 5 seconds. `downloads.list` returns it as `secondsLeft`. Toasts show below
   the panel while it's open.
 - While a file downloads and the panel is closed, a small progress ring sits beside the sidebar
   toggle (above "Show Names" with the icon sidebar); a click runs `downloads.show`. It's gone when
@@ -30,7 +30,8 @@
   `downloads.resume`). It continues where it stopped when WebKit kept the partial download in this
   launch, and otherwise starts again from its address. It runs in the profile the file was
   downloaded in, so the same sign-ins apply; a private window's download starts again only in the
-  private window, and can't once that's closed. Agents retry in their own profile.
+  private window, and can't once that's closed. Agents retry in their own profile, and never a
+  private window's download.
 - Settings › General › Download folder chooses where files go (`settings.downloadFolder`).
   The folder picked in the panel stays allowed across launches (a security-scoped bookmark); a
   path given by command works only where the sandbox already lets Koru write, and is refused
