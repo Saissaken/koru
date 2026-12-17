@@ -1,0 +1,1 @@
+- New: Import from Firefox and Zen: each profile with its history, bookmarks and sign-ins.

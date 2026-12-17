@@ -64,7 +64,7 @@ struct ImportCard: View {
             String(localized: "Bring over your Chrome profiles with their history, bookmarks and sign-ins.")
         case .safari:
             String(localized: "Bring over Safari's history, bookmarks and sign-ins. Koru needs Full Disk Access for this.")
-        case .dia, .brave, .edge, .vivaldi:
+        case .dia, .brave, .edge, .vivaldi, .firefox, .zen:
             String(localized: "Bring over your \(info.source.displayName) profiles with their history, bookmarks and sign-ins.")
         }
     }
