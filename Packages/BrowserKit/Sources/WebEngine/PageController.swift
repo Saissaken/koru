@@ -731,12 +731,6 @@ public final class PageController: NSObject {
         ]
     }
 
-    /// An AppKit color as sRGB components; nil for patterns and other colors without them.
-    static func pageColor(_ color: NSColor) -> PageColor? {
-        guard let rgb = color.usingColorSpace(.sRGB) else { return nil }
-        return PageColor(red: rgb.redComponent, green: rgb.greenComponent, blue: rgb.blueComponent, alpha: rgb.alphaComponent)
-    }
-
     private func refreshState() {
         // While a new page hasn't arrived, the address stays the one on screen. A tab with nothing
         // on screen yet (a popup) shows only an address Koru asked for itself, never the one a page
@@ -757,7 +751,7 @@ public final class PageController: NSObject {
             failure: failure?.kind.identifier,
             isPlayingSound: playingSound,
             isMuted: muted,
-            themeColor: webView.themeColor.flatMap(Self.pageColor)
+            themeColor: webView.themeColor.flatMap { PageColor($0) }
         )
         guard next != state else { return }
         state = next
