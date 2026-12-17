@@ -83,7 +83,7 @@ together.
 | 31 | Confetti the first time Koru opens after an update; What's New redesigned (lines by kind, full width, build and date) and a Release Notes view with every build | Updates | In review |
 | 33 | Pinned tabs, as in Arc: drag a tab above the line and it stays; never archived; ⌘W takes it back to its saved page (`tabs.pin`, `tabs.unpin`) | Tabs | Done |
 | 34 | Clean Up: one click closes every tab that isn't pinned, with Undo (`tabs.cleanUp`). After 33 | Tabs | Done |
-| 35 | Opening a page that's already open goes to that tab; a command closes duplicates (`tabs.closeDuplicates`) | Tabs | Planned |
+| 35 | Opening a page that's already open goes to that tab; a command closes duplicates (`tabs.closeDuplicates`) | Tabs | Done |
 | 36 | ⌥⌘V pastes and opens (`tabs.pasteAndGo`); double-click the sidebar's empty space for a new tab | Sidebar | Done |
 | 37 | ⌘T completes the address as you type ("wiki" → wikipedia.org, selected), like Safari | Command bar | Done |
 | 38 | ⌘T learns each site's search: type "amazon", press Tab, search Amazon; nothing to set up | Command bar | Done |
