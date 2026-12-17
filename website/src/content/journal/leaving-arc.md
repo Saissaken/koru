@@ -1,5 +1,5 @@
 ---
-title: "Arc shuts down on December 22. Here's how to move to Koru."
+title: "Arc shuts down December 22: how to move to Koru"
 description: Arc stops working on December 22, 2026. How to bring your spaces, pinned tabs, favorites, history, bookmarks and sign-ins into Koru, and what stays behind.
 date: 2026-12-16
 author: The Koru team
