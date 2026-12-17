@@ -20,6 +20,8 @@ extension CommandID {
     public static let tabsCloseOthers: CommandID = "tabs.closeOthers"
     public static let tabsCloseBelow: CommandID = "tabs.closeBelow"
     public static let tabsRename: CommandID = "tabs.rename"
+    public static let tabsPin: CommandID = "tabs.pin"
+    public static let tabsUnpin: CommandID = "tabs.unpin"
     // Containers
     public static let tabsOpenInContainer: CommandID = "tabs.openInContainer"
     public static let containersList: CommandID = "containers.list"
@@ -339,6 +341,16 @@ extension CommandCatalog {
               arguments: [.init("id", required: false, summary: "The tab id. Default: the current tab."),
                           .init("title", required: false, summary: "The new name. Empty: back to the page's title.")],
               symbol: "pencil"),
+        .init(.tabsPin, title: "Pin Tab",
+              summary: "Keeps a tab above the line at the top of the sidebar, on the page it shows now. A pinned tab is never archived, and closing it takes it back to that page. With a position, moves a pinned tab.",
+              keywords: ["pin", "keep", "stick", "pinned", "arc"],
+              arguments: [.init("id", required: false, summary: "The tab id. Default: the current tab."),
+                          .init("position", .integer, required: false, summary: "Its place among the pinned tabs, from 0. Default: last.")],
+              symbol: "pin", availableToAgents: false),
+        .init(.tabsUnpin, title: "Unpin Tab", summary: "Moves a pinned tab back below the line, as an everyday tab. It stays open.",
+              keywords: ["unpin", "pinned", "remove pin"],
+              arguments: [.init("id", required: false, summary: "The tab id. Default: the current tab.")],
+              symbol: "pin.slash", availableToAgents: false),
         // Containers
         .init(.tabsOpenInContainer, title: "Open in New Container",
               summary: "Opens a page in a tab with sign-ins of its own, apart from the rest of the profile, so a second account of the same site fits beside the first. Default: the current page in a new container.",

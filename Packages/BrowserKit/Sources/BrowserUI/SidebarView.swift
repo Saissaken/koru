@@ -8,6 +8,8 @@ struct SidebarView: View {
     @Namespace private var selection
     @State private var favoritesDrop = FavoritesDrop()
     @State private var folderDrop = FolderDrop()
+    @State private var pinnedReorder = ReorderState<Tab.ID>()
+    @State private var pinDrop = PinDrop()
     /// Where the favorites are, or the New Tab row when there are none: the drop zone's highlight.
     @State private var favoritesZone = CGRect.zero
     @State private var newTabZone = CGRect.zero
@@ -56,6 +58,7 @@ struct SidebarView: View {
             VStack(alignment: .leading, spacing: 10) {
                 FavoritesGrid(model: model, drop: favoritesDrop)
                     .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(FavoritesDrop.space)) } action: { favoritesZone = $0 }
+                pinnedSection
                 // Above the list, so it never scrolls away.
                 NewTabRow(keys: model.shortcutSymbols(for: .tabsNew)) { model.perform(CommandInvocation(.tabsNew)) }
                     .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(FavoritesDrop.space)) } action: { newTabZone = $0 }
@@ -87,79 +90,85 @@ struct SidebarView: View {
                     withAnimation(Motion.resolved(Motion.standard)) { proxy.scrollTo(TabFolderHeader.scrollID(name)) }
                 }
         }
-        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(FavoritesDrop.space)).minY } action: { favoritesDrop.listTop = $0 }
         .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(FavoritesDrop.space)) } action: { folderDrop.visible = $0 }
+    }
+
+    /// Pinned tabs, above the line. A tab from the list dropped on them or on the line is pinned;
+    /// a pinned tab dragged below the line is unpinned. Favorites take drops only above them.
+    private var pinnedSection: some View {
+        let pinned = model.pinnedTabs
+        let order = pinned.map(\.id)
+        let context = rowContext
+        let hasEveryday = !model.unpinnedTabs.isEmpty
+        return VStack(spacing: 2) {
+            ForEach(pinned) { tab in
+                tabRow(tab, context, hasOtherTabs: hasEveryday, hasTabsBelow: false)
+                    .id(tab.id)
+                    .opacity(pinDrop.isLeaving && pinnedReorder.dragging == tab.id ? 0.6 : 1)
+                    .reorderable(tab.id, in: order, state: pinnedReorder, outside: unpinning) { id, index in
+                        run(.tabsPin, ["id": .string(id.uuidString), "position": .integer(index)])
+                    }
+                    .transition(.row)
+            }
+            PinLine(isTargeted: pinDrop.isTargeted, isEmpty: pinned.isEmpty)
+        }
+        .background {
+            if pinDrop.isTargeted && !pinned.isEmpty {
+                RoundedRectangle(cornerRadius: CornerRadius.row + 2, style: .continuous)
+                    .fill(Color.accentColor.opacity(0.1))
+                    .padding(-4)
+                    .transition(.opacity)
+            }
+        }
+        .motion(Motion.standard, value: order)
+        .motion(Motion.quick, value: pinDrop.isTargeted)
+        .coordinateSpace(.named("pinned"))
+        .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(FavoritesDrop.space)) } action: { zone in
+            pinDrop.zone = zone
+            favoritesDrop.listTop = zone.minY
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(Text("Pinned Tabs"))
+    }
+
+    /// A pinned tab dragged below the line comes back to the list.
+    private var unpinning: OutsideDrop<Tab.ID> {
+        OutsideDrop(group: "pinned", space: FavoritesDrop.space) { _, point in
+            pinDrop.trackLeaving(point)
+        } drop: { id in
+            guard pinDrop.finishLeaving() else { return false }
+            withAnimation(Motion.resolved(Motion.standard)) { run(.tabsUnpin, ["id": .string(id.uuidString)]) }
+            return true
+        }
     }
 
     private var tabRows: some View {
         // Lazy: only rows near the screen are built, so 500 tabs cost what 30 do. Dragging fills in
         // the places of rows it never measured (`ReorderSlots`).
-        let layout = model.tabs.sidebarLayout(for: model.listedTabs)
+        let layout = model.tabs.sidebarLayout(for: model.unpinnedTabs)
         let listed = layout.tabs
         let order = listed.map(\.id)
-        let closeKeys = model.shortcutSymbols(for: .tabsClose)
-        let favoriteSites = model.favoriteSites
-        let agentTabs = model.agent.tabs
-        let folderNames = model.tabs.allFolders.map(\.name)
-        let tabSelection = model.session.tabSelection
-        let containers = model.session.containers
-        let pickedCount = tabSelection.ids(in: model.listedTabs.map(\.id)).count
-        // Private tabs stay in the private window.
-        let otherProfiles = model.isPrivate ? [] : model.profiles.profiles.filter { $0.id != model.profiles.activeID }
+        let context = rowContext
+        let folderNames = context.folders
         return LazyVStack(spacing: 2) {
             ForEach(Array(layout.items.enumerated()), id: \.element.id) { index, item in
                 let tab = item.tab
                 ForEach(item.headers, id: \.folder.name) { header in
                     folderHeader(header, folders: folderNames)
                 }
-                TabRow(
-                    tab: tab,
-                    state: model.state(of: tab.id),
-                    isSelected: tab.id == model.tabs.selectedID,
-                    isFavorite: favoriteSites.contains(tab.url),
-                    isAgentTab: agentTabs.contains(tab.id),
-                    selection: selection,
-                    isPrivate: model.isPrivate,
-                    closeKeys: closeKeys,
-                    select: { run(.tabsSelect, ["id": .string(tab.id.uuidString)]) },
-                    close: { run(.tabsClose, ["id": .string(tab.id.uuidString)]) },
-                    toggleFavorite: { run(.favoritesToggle, ["id": .string(tab.id.uuidString)]) },
-                    command: { run($0, ["id": .string(tab.id.uuidString)]) },
-                    hasOtherTabs: listed.count > 1,
-                    hasTabsBelow: index < listed.count - 1,
-                    isRenaming: model.renamingTabID == tab.id,
-                    rename: { name in
-                        if let name {
-                            run(.tabsRename, ["id": .string(tab.id.uuidString), "title": .string(name)])
-                        } else {
-                            model.endRenamingTab()
-                        }
-                    },
-                    folders: folderNames,
-                    moveToFolder: { folder in
-                        run(.tabsMoveToFolder, ["id": .string(tab.id.uuidString), "folder": .string(folder ?? "")])
-                    },
-                    picked: PickedTabs(
-                        isPicked: tabSelection.contains(tab.id), count: pickedCount, otherProfiles: otherProfiles,
-                        pick: { pick in
-                            run(.tabsSelect, ["id": .string(tab.id.uuidString), (pick == .range ? "range" : "add"): .boolean(true)])
-                        },
-                        run: run
-                    ),
-                    container: containers.container(tab.containerID)
-                )
-                .id(tab.id)
-                // Over the favorites, the row fades: the tile under the pointer is the tab now.
-                .opacity(favoritesDrop.hover?.tab.id == tab.id ? 0.3 : 1)
-                // Tabs in a folder sit a little to the right of its header.
-                .padding(.leading, Self.indent * CGFloat(item.depth))
-                .reorderable(tab.id, in: order, state: reorder, outside: toFavorites) { id, index in
-                    // A tab dropped under a folder's tab joins that folder; elsewhere it leaves.
-                    let folder = model.tabs.folder(dropping: id, at: index, in: layout) ?? ""
-                    run(.tabsMove, ["id": .string(id.uuidString), "index": .integer(model.tabs.storedIndex(placing: id, at: index, in: layout)),
-                                    "folder": .string(folder)])
-                }
-                .transition(.row)
+                tabRow(tab, context, hasOtherTabs: listed.count > 1, hasTabsBelow: index < listed.count - 1)
+                    .id(tab.id)
+                    // Over the favorites, the row fades: the tile under the pointer is the tab now.
+                    .opacity(favoritesDrop.hover?.tab.id == tab.id ? 0.3 : 1)
+                    // Tabs in a folder sit a little to the right of its header.
+                    .padding(.leading, Self.indent * CGFloat(item.depth))
+                    .reorderable(tab.id, in: order, state: reorder, outside: toFavorites) { id, index in
+                        // A tab dropped under a folder's tab joins that folder; elsewhere it leaves.
+                        let folder = model.tabs.folder(dropping: id, at: index, in: layout) ?? ""
+                        run(.tabsMove, ["id": .string(id.uuidString), "index": .integer(model.tabs.storedIndex(placing: id, at: index, in: layout)),
+                                        "folder": .string(folder)])
+                    }
+                    .transition(.row)
             }
             ForEach(layout.trailing, id: \.folder.name) { header in
                 folderHeader(header, folders: folderNames)
@@ -177,7 +186,71 @@ struct SidebarView: View {
         .id(model.profiles.activeID)
     }
 
-    private func run(_ id: CommandID, _ arguments: [String: CommandValue] = [:]) {
+    /// What every tab row needs from the model, read once per list instead of once per row.
+    struct RowContext {
+        let closeKeys: String?
+        let favoriteSites: FavoriteSites
+        let agentTabs: Set<Tab.ID>
+        let folders: [String]
+        let tabSelection: TabSelection
+        let containers: ContainerList
+        let pickedCount: Int
+        let otherProfiles: [Profile]
+    }
+
+    var rowContext: RowContext {
+        let tabSelection = model.session.tabSelection
+        return RowContext(
+            closeKeys: model.shortcutSymbols(for: .tabsClose),
+            favoriteSites: model.favoriteSites,
+            agentTabs: model.agent.tabs,
+            folders: model.tabs.allFolders.map(\.name),
+            tabSelection: tabSelection,
+            containers: model.session.containers,
+            pickedCount: tabSelection.ids(in: model.listedTabs.map(\.id)).count,
+            // Private tabs stay in the private window.
+            otherProfiles: model.isPrivate ? [] : model.profiles.profiles.filter { $0.id != model.profiles.activeID }
+        )
+    }
+
+    /// A tab's row, above the line or below it. Every action runs a command on the tab.
+    func tabRow(_ tab: Tab, _ context: RowContext, hasOtherTabs: Bool, hasTabsBelow: Bool) -> TabRow {
+        let id = CommandValue.string(tab.id.uuidString)
+        return TabRow(
+            tab: tab,
+            state: model.state(of: tab.id),
+            isSelected: tab.id == model.tabs.selectedID,
+            isFavorite: context.favoriteSites.contains(tab.url),
+            isAgentTab: context.agentTabs.contains(tab.id),
+            selection: selection,
+            isPrivate: model.isPrivate,
+            closeKeys: context.closeKeys,
+            select: { run(.tabsSelect, ["id": id]) },
+            close: { run(.tabsClose, ["id": id]) },
+            toggleFavorite: { run(.favoritesToggle, ["id": id]) },
+            command: { run($0, ["id": id]) },
+            hasOtherTabs: hasOtherTabs,
+            hasTabsBelow: hasTabsBelow,
+            isRenaming: model.renamingTabID == tab.id,
+            rename: { name in
+                if let name {
+                    run(.tabsRename, ["id": id, "title": .string(name)])
+                } else {
+                    model.endRenamingTab()
+                }
+            },
+            folders: context.folders,
+            moveToFolder: { folder in run(.tabsMoveToFolder, ["id": id, "folder": .string(folder ?? "")]) },
+            picked: PickedTabs(
+                isPicked: context.tabSelection.contains(tab.id), count: context.pickedCount, otherProfiles: context.otherProfiles,
+                pick: { pick in run(.tabsSelect, ["id": id, (pick == .range ? "range" : "add"): .boolean(true)]) },
+                run: run
+            ),
+            container: context.containers.container(tab.containerID)
+        )
+    }
+
+    func run(_ id: CommandID, _ arguments: [String: CommandValue] = [:]) {
         model.perform(CommandInvocation(id, arguments))
     }
 
@@ -201,13 +274,21 @@ struct SidebarView: View {
             if chrome.trackPageDrop?(id, point) == true {
                 favoritesDrop.clear()
                 folderDrop.clear()
+                pinDrop.clear()
                 return true
             }
             // On a folder's header: into that folder. Its own folder's header is just a place.
             if folderDrop.track(point, accepts: { $0 != tab.folder }) != nil {
                 favoritesDrop.clear()
+                pinDrop.clear()
                 return true
             }
+            // Above the line: pinned.
+            if tab.url != nil, pinDrop.track(point) {
+                favoritesDrop.clear()
+                return true
+            }
+            pinDrop.clear()
             return !model.isPrivate && favoritesDrop.track(tab, at: point, favorites: model.favorites)
         } drop: { id in
             if let folder = folderDrop.finish() {
@@ -215,6 +296,10 @@ struct SidebarView: View {
                 return true
             }
             if chrome.finishPageDrop?(id) == true { return true }
+            if pinDrop.finish() {
+                withAnimation(Motion.resolved(Motion.standard)) { run(.tabsPin, ["id": .string(id.uuidString)]) }
+                return true
+            }
             guard let index = favoritesDrop.finish(id) else { return false }
             withAnimation(Motion.resolved(Motion.standard)) {
                 model.addFavorite(id)

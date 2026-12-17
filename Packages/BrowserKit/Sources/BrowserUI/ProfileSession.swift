@@ -203,7 +203,10 @@ public final class ProfileSession {
             guard let self, let page else { return }
             semantic.pageLoaded(page)
         }
-        page.onClose = { [weak self] in self?.close(id) }
+        page.onClose = { [weak self] in
+            guard let self, !leavePinned(id) else { return }
+            close(id)
+        }
         page.onPopUpBlocked = { [weak self, weak page] url in
             guard let self, let page else { return }
             blockedPopUps.add(url, tab: id, pageSite: SitePermissionStore.site(of: page.webView.url))
@@ -425,6 +428,39 @@ public final class ProfileSession {
         sessionStorageSnapshots[id] = nil
         recentlyClosed.append(closed)
         if recentlyClosed.count > 25 { recentlyClosed.removeFirst() }
+        scheduleSave()
+        return true
+    }
+
+    // MARK: Pinned tabs
+
+    @discardableResult
+    func pin(_ id: Tab.ID, at position: Int? = nil) -> Bool {
+        guard tabs.pin(id, at: position) else { return false }
+        scheduleSave()
+        return true
+    }
+
+    @discardableResult
+    func unpin(_ id: Tab.ID) -> Bool {
+        guard tabs.unpin(id) else { return false }
+        scheduleSave()
+        return true
+    }
+
+    /// Closing a pinned tab: it stays in its place, back on the page it was pinned on, and the tab
+    /// used before it comes forward. Its page is let go, so it loads fresh, without the Back list,
+    /// when you click it, like Arc. False when the tab isn't pinned: close it as usual.
+    func leavePinned(_ id: Tab.ID) -> Bool {
+        guard let page = tabs.leavePinned(id) else { return false }
+        if tabs.visibleIDs.contains(id) {
+            // The only tab: nothing else to show, so it just goes back to its page.
+            load(page, in: id)
+            return true
+        }
+        discardPage(id)
+        tabHistories.forget(id)
+        sessionStorageSnapshots[id] = nil
         scheduleSave()
         return true
     }

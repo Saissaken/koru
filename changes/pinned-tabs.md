@@ -1,0 +1,1 @@
+- New: Pinned tabs, like Arc. Drag a tab above the line to keep it there; ⌘W takes it back to its page instead of closing it, and it's never archived.

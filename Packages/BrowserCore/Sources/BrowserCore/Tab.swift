@@ -14,10 +14,13 @@ public struct Tab: Identifiable, Hashable, Codable, Sendable {
     public var customTitle: String?
     /// The container whose sign-ins it uses (`tabs.openInContainer`). Nil: the profile's own.
     public var containerID: UUID?
+    /// The page a pinned tab keeps (`tabs.pin`): it sits above the line, is never archived, and
+    /// closing it takes it back here. Nil for a tab that isn't pinned.
+    public var pinnedURL: URL?
 
     public init(
         id: UUID = UUID(), url: URL? = nil, title: String = "", lastActiveAt: Date = Date(), folder: String? = nil, openerID: UUID? = nil,
-        customTitle: String? = nil, containerID: UUID? = nil
+        customTitle: String? = nil, containerID: UUID? = nil, pinnedURL: URL? = nil
     ) {
         self.id = id
         self.url = url
@@ -27,7 +30,10 @@ public struct Tab: Identifiable, Hashable, Codable, Sendable {
         self.openerID = openerID
         self.customTitle = TabMenu.tabName(customTitle)
         self.containerID = containerID
+        self.pinnedURL = pinnedURL
     }
+
+    public var isPinned: Bool { pinnedURL != nil }
 
     /// Title to show: the name the person gave it, else the page's title, else the host.
     /// Empty for a blank tab.

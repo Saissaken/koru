@@ -112,6 +112,12 @@ public struct TabHistoryJournal: Sendable {
         if states[id] != old { unsaved.insert(id) }
     }
 
+    /// Drops a tab's history, so it opens fresh on its address (a pinned tab going back to its page).
+    public mutating func forget(_ id: Tab.ID) {
+        states[id] = nil
+        unsaved.insert(id)
+    }
+
     /// Queues the files of tabs that changed and removes those of tabs that can't come back.
     public mutating func save(keeping ids: Set<Tab.ID>) {
         for id in unsaved where ids.contains(id) {
