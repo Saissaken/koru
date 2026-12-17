@@ -1,0 +1,2 @@
+- Fixed: Opening a page from ⌘T no longer flashes "No Open Tabs" before it loads.
+- Fixed: Agents can type into search fields that the page replaces when focused, like Wikipedia's.

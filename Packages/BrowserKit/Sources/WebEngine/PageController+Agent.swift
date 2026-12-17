@@ -114,6 +114,19 @@ extension PageController {
         }
     }
 
+    /// One step at a ref, found again when the page has replaced that element (Wikipedia swaps its
+    /// search field for a new one on focus). Only when the agent named the target by selector or
+    /// words: a ref of its own that is gone stays an error, since the element it meant is gone.
+    private func stepRefinding(_ action: PageAction, element: String?, phase: PageStep? = nil,
+                               target: PageTarget?, at spot: Spot) async throws -> [String: JSONValue] {
+        do {
+            return try await step(action.input(element: element, step: phase), at: spot)
+        } catch CommandError.unavailable(let reason) where element != nil && target?.isEmpty == false && target?.ref == nil
+                    && reason.contains(" is gone;") {
+            return try await step(action.input(element: nil, step: phase), at: Spot(frame: spot.frame))
+        }
+    }
+
     private static func gone(_ spot: Spot) -> String {
         guard let element = spot.element else { return "That frame is gone; the page changed. Run page_find again." }
         return "Ref \(PageRef(frame: spot.frame, element: element)) is gone; the page changed. Run page_find again."
@@ -168,7 +181,7 @@ extension PageController {
             // Events made in the page, in whichever frame holds the target or the focus.
             let spot: Spot
             if let target { spot = try await locate(target) } else { spot = await focusedSpot() }
-            let details = try await step(action.input(element: spot.element), at: spot)
+            let details = try await stepRefinding(action, element: spot.element, target: target, at: spot)
             return await finished(details, at: spot)
         }
     }
@@ -226,7 +239,7 @@ extension PageController {
             let lent = lendWindow()
             defer { giveBack(lent) }
             if lent != nil { try? await Task.sleep(for: .milliseconds(50)) }
-            var details = try await step(action.input(element: spot.element, step: .prepare), at: spot)
+            var details = try await stepRefinding(action, element: spot.element, phase: .prepare, target: target, at: spot)
             if let ref = details["clicked"]?["ref"]?.stringValue { spot.element = ref }
             if details["hit"] == .bool(true), let point = PagePoint(details["point"]) {
                 if await pressNatively(at: point, in: spot.frame, token: details["token"]?.stringValue) {
@@ -235,7 +248,7 @@ extension PageController {
                 }
             }
         }
-        var details = try await step(action.input(element: spot.element), at: spot)
+        var details = try await stepRefinding(action, element: spot.element, target: target, at: spot)
         if trusted { details["trusted"] = .bool(false) }
         return await finished(details, at: spot)
     }
@@ -249,12 +262,12 @@ extension PageController {
             let lent = lendWindow()
             defer { giveBack(lent) }
             if lent != nil { try? await Task.sleep(for: .milliseconds(50)) }
-            let prepared = try await step(action.input(element: spot.element, step: .prepare), at: spot)
+            let prepared = try await stepRefinding(action, element: spot.element, phase: .prepare, target: target, at: spot)
             // A list box: the option is chosen already.
             guard prepared["ready"] == .bool(true), let element = prepared["ref"]?.stringValue else { return await finished(prepared, at: spot) }
             spot.element = element
             insertNatively(text)
-            let details = try await step(action.input(element: element, step: .finish), at: spot)
+            let details = try await stepRefinding(action, element: element, phase: .finish, target: target, at: spot)
             if submit {
                 var pressed = false
                 if details["trusted"] == .bool(true), pressReturn() {
@@ -264,7 +277,7 @@ extension PageController {
             }
             return await finished(details, at: spot)
         }
-        var details = try await step(action.input(element: spot.element), at: spot)
+        var details = try await stepRefinding(action, element: spot.element, target: target, at: spot)
         if trusted { details["trusted"] = .bool(false) }
         return await finished(details, at: spot)
     }

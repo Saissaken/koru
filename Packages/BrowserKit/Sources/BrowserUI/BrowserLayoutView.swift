@@ -798,8 +798,9 @@ struct EmptyPageView: View {
     var body: some View {
         ZStack {
             Color(nsColor: .windowBackgroundColor)
-            // The command bar opens over this on its own; say nothing twice.
-            if model.commandBar == nil {
+            // The command bar opens over this on its own; say nothing twice. A tab that was just
+            // opened shows this card until its page exists: blank, not "No Open Tabs".
+            if model.commandBar == nil, model.tabs.isEmpty {
                 ContentUnavailableView {
                     Label("No Open Tabs", systemImage: "square.on.square.dashed")
                 } description: {
@@ -822,6 +823,6 @@ struct EmptyPageView: View {
                 .transition(.opacity)
             }
         }
-        .motion(Motion.standard, value: model.commandBar == nil)
+        .motion(Motion.standard, value: model.commandBar == nil && model.tabs.isEmpty)
     }
 }
