@@ -23,6 +23,7 @@ extension CommandID {
     public static let tabsPin: CommandID = "tabs.pin"
     public static let tabsUnpin: CommandID = "tabs.unpin"
     public static let tabsCleanUp: CommandID = "tabs.cleanUp"
+    public static let tabsCloseDuplicates: CommandID = "tabs.closeDuplicates"
     // Containers
     public static let tabsOpenInContainer: CommandID = "tabs.openInContainer"
     public static let containersList: CommandID = "containers.list"
@@ -371,6 +372,10 @@ extension CommandCatalog {
               summary: "Closes every tab below the line, keeping pinned tabs, favorites and the tabs agents work in. ⌘Z brings them back.",
               keywords: ["clear", "close all", "close unpinned", "tidy", "declutter", "arc"],
               symbol: "sparkles", availableToAgents: false, isDestructive: true),
+        .init(.tabsCloseDuplicates, title: "Close Duplicate Tabs",
+              summary: "Closes the tabs showing a page another tab already shows, keeping the current one, a pinned one or the one used last. ⌘Z brings them back.",
+              keywords: ["duplicates", "same page", "twice", "dedupe", "clean up", "tidy"],
+              symbol: "square.on.square.dashed", availableToAgents: false, isDestructive: true),
         // Containers
         .init(.tabsOpenInContainer, title: "Open in New Container",
               summary: "Opens a page in a tab with sign-ins of its own, apart from the rest of the profile, so a second account of the same site fits beside the first. Default: the current page in a new container.",
