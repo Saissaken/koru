@@ -16060,6 +16060,16 @@
     "Koru tried HTTPS first, but the site doesn't support it. Over HTTP, anyone on your network could read or change what you see and send." : {
 
     },
+    "Koru uses Safari's engine, so it presents as Safari %@, the version on this Mac. If a site says your browser isn't supported, use “Present as Chrome on This Site” in %@. Streaming sites like Netflix need Safari." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Koru uses Safari's engine, so it presents as Safari %1$@, the version on this Mac. If a site says your browser isn't supported, use “Present as Chrome on This Site” in %2$@. Streaming sites like Netflix need Safari."
+          }
+        }
+      }
+    },
     "Koru uses Safari's engine, so it presents as Safari %@, the version on this Mac. If a site says your browser isn't supported, ⌘T “Present as Chrome on This Site”. Streaming sites like Netflix need Safari." : {
       "localizations" : {
         "de" : {
@@ -16556,7 +16566,13 @@
         }
       }
     },
+    "Links you open from that app, like Slack or Mail, open in that profile. A site's own rule wins. Or use “Always Open Links from App in Profile” in %@ after opening a link from it." : {
+
+    },
     "Links you open from that app, like Slack or Mail, open in that profile. A site's own rule wins. Or use ⌘T “Always Open Links from App in Profile” after opening a link from it." : {
+
+    },
+    "Links, typed addresses and links from other apps open in that profile, subdomains too. Or use “Always Open Site in Profile” in %@ on the site." : {
 
     },
     "Links, typed addresses and links from other apps open in that profile, subdomains too. Or use ⌘T “Always Open Site in Profile” on the site." : {
@@ -22896,6 +22912,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "要退出 %@ 吗？"
+          }
+        }
+      }
+    },
+    "Quit and reopen %@ to see Koru's tools. Agents work in their own tabs; use Follow Agent or Pause Agents in %@ at any time." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Quit and reopen %1$@ to see Koru's tools. Agents work in their own tabs; use Follow Agent or Pause Agents in %2$@ at any time."
           }
         }
       }
@@ -30319,6 +30345,9 @@
     "Tab Name" : {
 
     },
+    "Tab archived. Find it again in %@." : {
+
+    },
     "Tab archived. ⌘T finds it." : {
 
     },
@@ -30484,6 +30513,9 @@
 
     },
     "Tabs you don't use for a while are archived here." : {
+
+    },
+    "Tabs you haven't used for a while. Find them in %@ too." : {
 
     },
     "Tabs you haven't used for a while. ⌘T finds them too." : {
@@ -33190,6 +33222,9 @@
           }
         }
       }
+    },
+    "Type a keyword, a space and a search in %@: “yt cats” searches YouTube. In the address, %%s is where the search goes. A keyword you already have changes that shortcut." : {
+
     },
     "Type a keyword, a space and a search in ⌘T: “yt cats” searches YouTube. In the address, %s is where the search goes. A keyword you already have changes that shortcut." : {
 
@@ -36612,6 +36647,9 @@
           }
         }
       }
+    },
+    "the command bar" : {
+      "comment" : "Said in hints where the keys that open it would go, when it has none"
     },
     "the private window" : {
 
