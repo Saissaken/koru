@@ -480,7 +480,7 @@ final class BrowserLayoutView: NSView {
     /// with no animation, and nothing is saved until the drag ends.
     /// Narrower than its narrowest width it folds to icons, and narrower still it fades: letting go hides it.
     private func dragEdge(to proposed: CGFloat) {
-        let result = SidebarEdgeDrag.result(for: Double(proposed))
+        let result = SidebarEdgeDrag.result(for: Double(proposed), folded: model.settings.sidebarShowsIcons)
         let hides = result == .hidden
         if hides != hidesOnRelease {
             hidesOnRelease = hides

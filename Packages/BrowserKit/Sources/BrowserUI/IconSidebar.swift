@@ -2,13 +2,15 @@ import BrowserCore
 import SwiftUI
 
 /// The sidebar folded to a column of site icons (`sidebar.showIcons`, or drag its edge narrow):
-/// New Tab on top, then the pinned tabs and the others, each a click away. Hover shows the title.
+/// New Tab on top, then the favorites, the pinned tabs and the others, each a click away. Hover
+/// shows the title.
 struct IconSidebar: View {
     let model: BrowserModel
     /// Room for the window buttons, which sit at the top of the sidebar.
     let topRowHeight: CGFloat
 
     var body: some View {
+        let favorites = model.favorites
         let pinned = model.pinnedTabs
         let others = model.unpinnedTabs
         VStack(spacing: 6) {
@@ -19,8 +21,10 @@ struct IconSidebar: View {
             IconSidebarButton(symbol: "plus", help: "New Tab") { run(.tabsNew) }
             ScrollView {
                 VStack(spacing: 4) {
+                    ForEach(favorites) { favorite in icon(favorite) }
+                    if !favorites.isEmpty, !(pinned.isEmpty && others.isEmpty) { line }
                     ForEach(pinned) { tab in icon(tab) }
-                    if !pinned.isEmpty, !others.isEmpty { Divider().frame(width: 28).padding(.vertical, 2) }
+                    if !pinned.isEmpty, !others.isEmpty { line }
                     ForEach(others) { tab in icon(tab) }
                 }
                 .frame(maxWidth: .infinity)
@@ -34,10 +38,30 @@ struct IconSidebar: View {
         .motion(Motion.standard, value: pinned.map(\.id) + others.map(\.id))
     }
 
+    private var line: some View { Divider().frame(width: 28).padding(.vertical, 2) }
+
+    /// A favorite opens or goes back to its own tab, as in the grid.
+    private func icon(_ favorite: Favorite) -> some View {
+        let selected = favorite.tabID != nil && favorite.tabID == model.tabs.selectedID
+        let title = favorite.title.isEmpty ? AddressInput.display(favorite.url) : favorite.title
+        return iconButton(url: favorite.url, title: title, selected: selected) {
+            run(.favoritesOpen, ["id": .string(favorite.id.uuidString)])
+        }
+        .opacity(favorite.tabID == nil ? 0.7 : 1)
+        .id(favorite.id)
+    }
+
     private func icon(_ tab: Tab) -> some View {
-        let selected = tab.id == model.tabs.selectedID
-        return Button { run(.tabsSelect, ["id": .string(tab.id.uuidString)]) } label: {
-            FaviconView(url: tab.url, size: 18, keepsOnDisk: !model.isPrivate)
+        iconButton(url: tab.url, title: tab.displayTitle, selected: tab.id == model.tabs.selectedID) {
+            run(.tabsSelect, ["id": .string(tab.id.uuidString)])
+        }
+        .transition(.row)
+        .id(tab.id)
+    }
+
+    private func iconButton(url: URL?, title: String, selected: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            FaviconView(url: url, size: 18, keepsOnDisk: !model.isPrivate)
                 .frame(width: 38, height: 34)
                 .background {
                     RoundedRectangle(cornerRadius: CornerRadius.row, style: .continuous)
@@ -46,11 +70,9 @@ struct IconSidebar: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .help(tab.displayTitle)
-        .accessibilityLabel(Text(tab.displayTitle))
+        .help(title)
+        .accessibilityLabel(Text(title))
         .accessibilityAddTraits(selected ? .isSelected : [])
-        .transition(.row)
-        .id(tab.id)
     }
 
     private func run(_ id: CommandID, _ arguments: [String: CommandValue] = [:]) {

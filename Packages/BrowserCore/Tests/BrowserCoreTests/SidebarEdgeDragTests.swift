@@ -20,6 +20,14 @@ import Testing
         #expect(SidebarEdgeDrag.result(for: proposed) == result)
     }
 
+    @Test func foldedUnfoldsOnlyWellPastTheFold() {
+        #expect(SidebarEdgeDrag.result(for: 150, folded: true) == .icons)
+        #expect(SidebarEdgeDrag.result(for: 169, folded: true) == .icons)
+        #expect(SidebarEdgeDrag.result(for: 170, folded: true) == .width(200))
+        #expect(SidebarEdgeDrag.result(for: 150, folded: false) == .width(200))
+        #expect(SidebarEdgeDrag.result(for: 20, folded: true) == .hidden)
+    }
+
     @Test func iconsAreSavedAndKeepTheWidth() throws {
         var settings = BrowserSettings()
         settings.sidebarWidth = 310
