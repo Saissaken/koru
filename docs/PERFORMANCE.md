@@ -146,7 +146,8 @@ wake a tab 460 ms, 47 MB a second after launch. Runners differ by up to 2× (`ap
   file. Since 2026-12-16 the main thread only encodes the tab list (compact JSON) and the
   histories of pages that changed, and hands the bytes to `BackgroundFileWriter`, which writes off
   the main thread, one file a tab in `TabHistory/`. A tab's file is read when its page is created.
-  Quitting flushes the writer. `core.session.save.500tabs.histories` times that main-thread part
+  Quitting flushes the writer. `core.session.save.500tabs` times encoding the tab list, and
+  `core.session.save.500tabs.histories` times that whole main-thread part
   (500 tabs, 64 KB of history each, 20 changed); `core.history.load.5000` times reading
   History.json at launch, which still happens before the first window.
 - **Cold launch** to the first drawn frame is 1.2 s on CI (`app.launch.toInteractive`, Debug), and the
