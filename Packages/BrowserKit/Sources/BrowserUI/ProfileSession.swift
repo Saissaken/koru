@@ -42,6 +42,11 @@ public final class ProfileSession {
         didSet { if containers != oldValue, !isEphemeral { try? containersStore.save(containers) } }
     }
     @ObservationIgnored private let containersStore: JSONFileStore<ContainerList>
+    /// Searches ⌘T learned from sites' own search boxes. None in a private window; cleared with the history.
+    public private(set) var siteSearches: SiteSearches {
+        didSet { if siteSearches != oldValue, !isEphemeral { try? siteSearchesStore.save(siteSearches) } }
+    }
+    @ObservationIgnored private let siteSearchesStore: JSONFileStore<SiteSearches>
     /// Each container's WebKit store, made on first use. A private window's live only in memory.
     @ObservationIgnored private var containerStores: [TabContainer.ID: WKWebsiteDataStore] = [:]
     /// Shared by every page of the profile, so features apply to all of them.
@@ -116,6 +121,7 @@ public final class ProfileSession {
         zoomStore = JSONFileStore(url: directory.appendingPathComponent("Zoom.json"))
         archiveStore = JSONFileStore(url: directory.appendingPathComponent("Archive.json"), prettyPrinted: false)
         containersStore = Self.containersStore(in: directory)
+        siteSearchesStore = JSONFileStore(url: directory.appendingPathComponent("SiteSearches.json"))
         if isEphemeral {
             history = BrowsingHistory()
             dataStore = WKWebsiteDataStore.nonPersistent()
@@ -125,6 +131,7 @@ public final class ProfileSession {
             zooms = SiteZoomStore()
             tabArchive = TabArchive()
             containers = ContainerList()
+            siteSearches = SiteSearches()
         } else {
             history = historyStore.load() ?? BrowsingHistory()
             dataStore = WKWebsiteDataStore(forIdentifier: profileID)
@@ -134,6 +141,7 @@ public final class ProfileSession {
             zooms = zoomStore.load() ?? SiteZoomStore()
             tabArchive = archiveStore.load() ?? TabArchive()
             containers = containersStore.load() ?? ContainerList()
+            siteSearches = siteSearchesStore.load() ?? SiteSearches()
             if initial != nil { scheduleSave() }
             if let initialLibrary { try? libraryStore.save(initialLibrary) }
         }
@@ -198,6 +206,10 @@ public final class ProfileSession {
         page.siteDecision = { [weak self] permission, site in self?.decision(permission, for: site) ?? .ask }
         page.onDownload = { [weak self] download in self?.onDownload?(download, id) }
         page.onBackgroundTermination = { [weak self] in self?.discardPage(id) }
+        page.onSearchSubmit = { [weak self] form in
+            guard let self, !isEphemeral else { return }
+            siteSearches.learn(form)
+        }
         page.opensLinkElsewhere = { [weak self] url in self?.routeLink?(url, id) ?? false }
         page.onLoadFinished = { [weak self, weak page] in
             guard let self, let page else { return }
@@ -365,6 +377,7 @@ public final class ProfileSession {
     func clearHistory() {
         history.clear()
         semantic.clear()
+        siteSearches.clear()
         historySaveTask?.cancel()
         historySaveTask = nil
         guard !isEphemeral else { return }

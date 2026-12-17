@@ -12,3 +12,10 @@
   added in a later Koru reaches you unless you removed that keyword.
 - A site's search is a visit to that site, so "Always open in profile" rules apply to it.
 - Koru contacts nothing while you type a shortcut: the row shows a magnifying glass, not the site's icon.
+- Tab starts a site search: type a keyword or a site ("amazon", "yt", "etsy.com") and ⌘T shows
+  "Tab to search …"; Tab turns it into "amazon ", ready for the words.
+- Sites teach their own search, with nothing to set up: search once with a site's own search
+  box (a form that sends one typed field in its address) and ⌘T learns it, named after the site
+  ("etsy" for etsy.com). Only https forms sending to the same site, never a form with a password,
+  never in a private window. Up to 200 sites per profile, kept on the Mac in
+  `SiteSearches.json` and cleared with the history. A shortcut you have for the site wins.

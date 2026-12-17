@@ -57,4 +57,19 @@ extension BrowserModel {
                           keywords: [shortcut.keyword, shortcut.name])
         }
     }
+
+    /// The shortcuts typing uses: Settings' ones, then the sites ⌘T learned in this profile.
+    var activeSearchShortcuts: SearchShortcutSettings {
+        let own = settings.searchShortcuts
+        let learned = session.siteSearches
+        if let cached = mergedSearchShortcuts, cached.settings == own, cached.learned == learned { return cached.merged }
+        let merged = own.including(learned)
+        mergedSearchShortcuts = (own, learned, merged)
+        return merged
+    }
+
+    /// The site Tab searches in ⌘T for what's typed ("amazon", "yt", "etsy.com"), if any.
+    public func tabSearchTarget(for text: String) -> SearchShortcut? {
+        activeSearchShortcuts.tabTarget(for: text)
+    }
 }

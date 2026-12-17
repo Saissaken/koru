@@ -373,7 +373,7 @@ extension BrowserModel {
     }
 
     private func openText(_ text: String, inNewTab: Bool) throws {
-        guard let url = settings.searchShortcuts.url(for: text) ?? AddressInput.url(for: text, searchEngine: settings.searchEngine) else {
+        guard let url = activeSearchShortcuts.url(for: text) ?? AddressInput.url(for: text, searchEngine: settings.searchEngine) else {
             throw CommandError.invalidValue("address or search", text)
         }
         commandBar = nil

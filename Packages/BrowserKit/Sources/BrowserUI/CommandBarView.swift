@@ -60,6 +60,8 @@ struct CommandBarView: View {
     /// Safari's inline completion: what was typed, and the sites it can complete to (built as the bar opens).
     @State private var autofill = AddressAutofill()
     @State private var completion: AddressCompletion?
+    /// The site Tab would search for what's typed ("amazon" → amazon.com), shown at the field's end.
+    @State private var tabTarget: SearchShortcut?
     @FocusState private var focused: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Namespace private var highlight
@@ -92,9 +94,24 @@ struct CommandBarView: View {
                     }
                     .onKeyPress(.downArrow) { move(1); return .handled }
                     .onKeyPress(.upArrow) { move(-1); return .handled }
+                    // Tab starts a search on the site typed: "amazon", Tab, then the words.
+                    .onKeyPress(.tab) {
+                        guard let tabTarget else { return .ignored }
+                        text = tabTarget.keyword + " "
+                        return .handled
+                    }
                     .onExitCommand {
                         if model.assistant.isActive { model.assistant.cancel() } else { escape() }
                     }
+                if let tabTarget {
+                    Text("Tab to search \(tabTarget.name)")
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundStyle(.secondary)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 3)
+                        .background(.quaternary, in: Capsule())
+                        .transition(.opacity)
+                }
             }
             .padding(.horizontal, 16)
             .frame(height: Self.fieldHeight)
@@ -139,6 +156,7 @@ struct CommandBarView: View {
             // Results stay those of what was typed, with the filled-in site first; its echo changes nothing.
             if let full = completeAddress(new) { rank(new, completedTo: full) } else if new != autofill.filled { rank(new) }
             model.commandBarTextChanged(new)
+            tabTarget = state.mode == .newTab || state.mode == .currentTab ? model.tabSearchTarget(for: new) : nil
             // Typing something else goes back to the results.
             if let request = model.assistant.request, new.trimmingCharacters(in: .whitespacesAndNewlines) != request {
                 model.assistant.cancel()
