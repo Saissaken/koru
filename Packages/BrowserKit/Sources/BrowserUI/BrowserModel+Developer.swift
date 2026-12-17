@@ -87,3 +87,36 @@ extension BrowserModel {
         return try .json(report)
     }
 }
+
+extension BrowserModel {
+    static let developerCommands = [
+        CommandRunner([.pageInspect, .devShowConsole, .devEmptyCaches, .devDisableCaches, .devResponsive, .devMode,
+                       .pageNetwork, .pageConsole]) { model, invocation, _ in
+            try await model.runDeveloperCommand(invocation)
+        },
+    ]
+
+    private func runDeveloperCommand(_ invocation: CommandInvocation) async throws -> CommandResult {
+        switch invocation.id {
+        case .pageInspect:
+            try requirePage().showInspector()
+        case .devShowConsole:
+            try requirePage().showConsole()
+        case .devEmptyCaches:
+            return await emptyCaches()
+        case .devDisableCaches:
+            return await disableCaches(invocation)
+        case .devResponsive:
+            return try setResponsive(invocation)
+        case .devMode:
+            return setDeveloperMode(invocation)
+        case .pageNetwork:
+            return try await readNetwork(invocation, in: try invocation.string("id").map(tabID) ?? requireSelected(), of: session)
+        case .pageConsole:
+            return try readConsole(invocation, in: try invocation.string("id").map(tabID) ?? requireSelected(), of: session)
+        default:
+            throw CommandError.unavailable("\(invocation.id) isn't available here.")
+        }
+        return CommandResult()
+    }
+}
