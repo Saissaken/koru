@@ -9,13 +9,19 @@ extension BrowserModel {
             return try await addSearchShortcut(invocation, from: source)
         case .searchShortcutsRemove:
             let keyword = invocation.string("keyword") ?? ""
-            guard let removed = settings.searchShortcuts.shortcut(keyword) else {
+            // One from Settings is removed there; otherwise a site ⌘T learned is forgotten.
+            let removed: SearchShortcut
+            if let own = settings.searchShortcuts.shortcut(keyword) {
+                removed = own
+                settings.searchShortcuts.remove(own.keyword)
+            } else if let learned = activeSearchShortcuts.shortcut(keyword), session.forgetSiteSearch(learned.keyword) {
+                removed = learned
+            } else {
                 throw CommandError.invalidValue("search shortcut keyword", keyword)
             }
-            settings.searchShortcuts.remove(removed.keyword)
             return CommandResult(String(localized: "Removed the search shortcut \(removed.keyword) for \(removed.name)."))
         case .searchShortcutsList:
-            return try .json(settings.searchShortcuts.all)
+            return try .json(activeSearchShortcuts.all)
         default:
             throw CommandError.unavailable("\(invocation.id) isn't a search shortcut command.")
         }
@@ -52,13 +58,14 @@ extension BrowserModel {
 
     /// ⌘T entries for `searchShortcuts.remove`: "Remove Search Shortcut yt (YouTube)".
     var searchShortcutChoices: [CommandChoice] {
-        settings.searchShortcuts.all.map { shortcut in
+        activeSearchShortcuts.all.map { shortcut in
             CommandChoice(.string(shortcut.keyword), title: String(localized: "Remove Search Shortcut \(shortcut.keyword) (\(shortcut.name))"),
                           keywords: [shortcut.keyword, shortcut.name])
         }
     }
 
-    /// The shortcuts typing uses: Settings' ones, then the sites ⌘T learned in this profile.
+    /// Settings' shortcuts, then the sites ⌘T learned in this profile. Only Tab and the
+    /// `searchShortcuts` commands use the learned ones: "amazon desk lamp" stays a plain search.
     var activeSearchShortcuts: SearchShortcutSettings {
         let own = settings.searchShortcuts
         let learned = session.siteSearches

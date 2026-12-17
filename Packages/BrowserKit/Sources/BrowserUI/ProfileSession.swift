@@ -281,6 +281,11 @@ public final class ProfileSession {
         }
     }
 
+    /// Forgets a site search ⌘T learned (`searchShortcuts.remove`). False when it has none with this keyword.
+    func forgetSiteSearch(_ keyword: String) -> Bool {
+        siteSearches.forget(keyword)
+    }
+
     // MARK: Containers
 
     static func containersStore(in directory: URL) -> JSONFileStore<ContainerList> {

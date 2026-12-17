@@ -599,7 +599,7 @@ extension CommandCatalog {
                           .init("name", required: false, summary: "The site's name, shown as \"Search <name>\". Default: the address's site.")],
               symbol: "magnifyingglass.circle", availableToAgents: false),
         .init(.searchShortcutsRemove, title: "Remove Search Shortcut",
-              summary: "Removes a search shortcut, built-in or your own.",
+              summary: "Removes a search shortcut, built-in, your own or a site ⌘T learned.",
               keywords: ["search shortcut", "keyword", "delete"],
               arguments: [.init("keyword", summary: "The shortcut's keyword, like \"yt\".")],
               symbol: "minus.magnifyingglass", availableToAgents: false),

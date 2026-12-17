@@ -42,6 +42,8 @@ import Testing
         ("https://blog.example.com/", "https://search.other.com/", "q"),
         // Not https.
         ("http://example.com/", "http://example.com/search", "q"),
+        // Anyone's page on shared hosting.
+        ("https://a.vercel.app/", "https://a.vercel.app/s", "q"),
         // The search field isn't sent.
         ("https://example.com/", "https://example.com/search", "missing"),
     ])
@@ -93,11 +95,17 @@ import Testing
         #expect(SearchShortcutSettings().including(learned).tabTarget(for: typed) == nil)
     }
 
-    @Test func learnedSitesSearchFromTheBar() {
-        let shortcuts = SearchShortcutSettings().including(learned)
-        #expect(shortcuts.url(for: "etsy mug")?.absoluteString == "https://www.etsy.com/search?q=mug")
-        // The built-in GitHub search stays.
-        #expect(shortcuts.url(for: "gh koru")?.absoluteString == "https://github.com/search?q=koru")
+    @Test func sharedHostingTeachesNothing() {
+        var searches = SiteSearches()
+        #expect(!searches.learn(Self.form("https://someone.github.io/", "https://someone.github.io/search", [("q", "x")], search: "q")))
+        #expect(SearchShortcutSettings().including(searches).tabTarget(for: "github")?.keyword == "gh")
+    }
+
+    @Test func forgetsOneSite() {
+        var searches = learned
+        #expect(searches.forget("ETSY"))
+        #expect(!searches.forget("etsy"))
+        #expect(searches.shortcuts.map(\.keyword) == ["github"])
     }
 
     @Test func removedBuiltInsStayRemoved() {

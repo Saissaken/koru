@@ -56,22 +56,31 @@ extension PageController {
       };
       for (const type of ['playing', 'pause', 'ended', 'volumechange', 'emptied']) document.addEventListener(type, sound, true);
 
-      // On window, bubbling: runs after the page's own handlers, so a form a script took over is skipped.
+      // On window, bubbling: runs after the page's own handlers, so a form a script took over is
+      // skipped, and only after a key or a click, so a page can't teach a search by itself.
+      // Attributes, not form.action or form.elements: a field named "action" hides those.
+      let lastInput = 0;
+      const noteInput = (event) => { if (event.isTrusted) lastInput = Date.now(); };
+      document.addEventListener('keydown', noteInput, true);
+      document.addEventListener('pointerdown', noteInput, true);
       window.addEventListener('submit', (event) => {
         const form = event.target;
         if (window.top !== window || event.defaultPrevented || !(form instanceof HTMLFormElement)) return;
+        if (Date.now() - lastInput > 1000) return;
         if ((form.getAttribute('method') || 'get').toLowerCase() !== 'get' || form.querySelector('input[type=password]')) return;
-        const typed = Array.from(form.elements).filter((element) => element instanceof HTMLInputElement
-          && (element.type === 'search' || element.type === 'text') && element.name && element.value.trim());
+        const inputs = Array.from(form.querySelectorAll('input'));
+        const typed = inputs.filter((input) => (input.type === 'search' || input.type === 'text') && input.name && input.value.trim());
         if (typed.length !== 1) return;
+        // Hidden fields carry ids and tokens, not part of the site's search address.
+        const hidden = new Set(inputs.filter((input) => input.type === 'hidden').map((input) => input.name));
         let action;
-        try { action = new URL(form.action || location.href, document.baseURI); } catch (e) { return; }
+        try { action = new URL(form.getAttribute('action') || location.href, document.baseURI); } catch (e) { return; }
         action.search = '';
         action.hash = '';
         const fields = [];
         try {
           for (const [name, value] of new FormData(form, event.submitter || null)) {
-            if (typeof value === 'string') fields.push([name, value]);
+            if (typeof value === 'string' && !hidden.has(name)) fields.push([name, value]);
           }
         } catch (e) { return; }
         post({ search: { action: action.href, fields, field: typed[0].name } });

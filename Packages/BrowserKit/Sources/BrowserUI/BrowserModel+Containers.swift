@@ -30,7 +30,7 @@ extension BrowserModel {
     /// The page to open: what was typed, or the current tab's page.
     private func containerPageURL(_ text: String?) throws -> URL {
         if let text, !text.trimmingCharacters(in: .whitespaces).isEmpty {
-            guard let url = activeSearchShortcuts.url(for: text) ?? AddressInput.url(for: text, searchEngine: settings.searchEngine) else {
+            guard let url = settings.searchShortcuts.url(for: text) ?? AddressInput.url(for: text, searchEngine: settings.searchEngine) else {
                 throw CommandError.invalidValue("address or search", text)
             }
             return url

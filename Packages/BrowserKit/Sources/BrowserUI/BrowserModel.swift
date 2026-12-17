@@ -585,7 +585,7 @@ public final class BrowserModel {
 
     /// Opens what the user typed in the selected tab, or in a new one if there is none.
     public func go(to text: String) {
-        if let url = activeSearchShortcuts.url(for: text) {
+        if let url = settings.searchShortcuts.url(for: text) {
             if !openInRuleProfile(url) { session.open(url, inNewTab: false) }
             return
         }
@@ -650,7 +650,7 @@ public final class BrowserModel {
         if text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             return CommandBarSearch.suggestions(for: text, tabs: tabList.tabs, excluding: tabList.selectedID, history: session.history, closed: closed)
         }
-        let shortcuts = activeSearchShortcuts
+        let shortcuts = settings.searchShortcuts
         // Without the bar open (agents, the smoke test) there's no typing to reuse the folded text for.
         var results = commandBar == nil
             ? CommandBarSearch.suggestions(for: text, tabs: tabList.tabs, excluding: tabList.selectedID, commands: commandEntries,

@@ -24,12 +24,14 @@ public struct SearchFormSubmission: Sendable, Equatable {
 }
 
 /// The searches ⌘T learned from the sites you searched on: search amazon.com once with its own
-/// box, and "amazon" then Tab searches it from ⌘T. Kept per profile, never in a private window,
-/// and cleared with the history. Pure, so it's tested on Linux.
+/// box, and "amazon" then Tab searches it from ⌘T. Only after Tab: a plain "amazon desk lamp"
+/// still goes to your search engine, since site names are common words. Kept per profile, never
+/// in a private window, and cleared with the history. Pure, so it's tested on Linux.
 public struct SiteSearches: Codable, Sendable, Equatable {
     public static let maxSites = 200
-    /// A field value this long is a session or a token, not part of the site's search address.
-    static let maxKeptValueLength = 40
+    /// A field value this long is an id or a token, not part of the site's search address.
+    /// (Hidden fields never reach here: the page script leaves them out.)
+    static let maxKeptValueLength = 24
 
     /// Latest first. Each is a shortcut whose keyword is the site's name ("amazon").
     public private(set) var shortcuts: [SearchShortcut] = []
@@ -51,9 +53,27 @@ public struct SiteSearches: Codable, Sendable, Equatable {
 
     public mutating func clear() { shortcuts.removeAll() }
 
+    /// Forgets one site's search. False when none has this keyword.
+    @discardableResult
+    public mutating func forget(_ rawKeyword: String) -> Bool {
+        guard let keyword = SearchShortcut.normalizedKeyword(rawKeyword), shortcuts.contains(where: { $0.keyword == keyword }) else { return false }
+        shortcuts.removeAll { $0.keyword == keyword }
+        return true
+    }
+
+    /// Hosting where anyone gets a subdomain: one person's page there isn't the host's search,
+    /// and must not take its name ("github" from someone.github.io).
+    static let sharedHosts: Set<String> = [
+        "github.io", "gitlab.io", "blogspot.com", "wordpress.com", "tumblr.com", "substack.com", "medium.com",
+        "vercel.app", "netlify.app", "pages.dev", "workers.dev", "herokuapp.com", "web.app", "firebaseapp.com",
+        "appspot.com", "glitch.me", "azurewebsites.net", "cloudfront.net", "amazonaws.com", "onrender.com",
+        "fly.dev", "repl.co", "replit.app", "neocities.org", "wixsite.com", "weebly.com", "squarespace.com",
+        "myshopify.com", "carrd.co", "notion.site", "framer.website", "webflow.io", "surge.sh", "ngrok.io", "ngrok-free.app",
+    ]
+
     static func shortcut(for form: SearchFormSubmission) -> SearchShortcut? {
         guard form.action.scheme?.lowercased() == "https", form.page.scheme?.lowercased() == "https",
-              let site = domain(of: form.action), site == domain(of: form.page),
+              let site = domain(of: form.action), site == domain(of: form.page), !sharedHosts.contains(site),
               let keyword = site.split(separator: ".").first.map(String.init),
               form.fields.contains(where: { $0.name == form.searchField }),
               var components = URLComponents(url: form.action, resolvingAgainstBaseURL: false) else { return nil }
