@@ -125,6 +125,9 @@ BROWSERS = {
     "vivaldi": chromium("Vivaldi", "Vivaldi", "vivaldi"),
     "opera": chromium("Opera", "Opera", "opera"),
     "duckduckgo": webkit("DuckDuckGo", "DuckDuckGo", "duckduckgo"),
+    # Not a browser people use: one WKWebView in a window (plain-webview/), the floor for any app
+    # on the system WebKit. Only for comparisons (speed-bisect.yml); never published.
+    "plain": webkit("Plain WKWebView", "PlainWebView", None, tier=9, build="plain-webview/build.sh"),
     # Tier 2: small Mac browsers, most of them Arc replacements. App names come from the cask
     # when they differ from the browser's name.
     "search": webkit("Search", "Search", "search-browser", tier=2),
@@ -555,6 +558,11 @@ def install(args):
     """Installs the chosen browsers with Homebrew. One that fails is reported and skipped."""
     for browser_id in args.browsers.split(","):
         spec = BROWSERS[browser_id]
+        if spec.get("build") and not Browser(browser_id).installed():
+            say(f"Building {spec['name']}")
+            if subprocess.run([str(HERE / spec["build"])]).returncode != 0:
+                say(f"::warning::{spec['name']} didn't build")
+            continue
         if not spec.get("cask") or Browser(browser_id).installed():
             continue
         say(f"Installing {spec['name']} ({spec['cask']})")
