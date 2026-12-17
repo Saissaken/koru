@@ -100,6 +100,11 @@ together.
 | 49 | Import from Chromium browsers: Dia, Brave, Edge, Vivaldi (`import.fromBrowser`) | Import | Done |
 | 50 | Import from Firefox and Zen. After 49 | Import | Done |
 | 51 | Import from Orion. After 50 | Import | Planned |
+| 52 | Links from other apps open in the profile you pick for that app: Slack in Work, WhatsApp in Personal, like Arc's Air Traffic Control (`sites.setProfileForApp`) | Profiles | Planned |
+| 53 | Video speed from the keyboard and ⌘T: faster, slower, back to 1×, shown for a second (`media.speedUp`, `media.slowDown`, `media.resetSpeed`) | Media | Planned |
+| 54 | Click links without the mouse: a shortcut puts letters on every link and button, type them to click, like Vimium (`page.linkHints`) | Navigation | Planned |
+| 55 | Lock a profile or private windows with Touch ID; after a while away the page stays covered until you unlock (`profiles.lock`) | Privacy | Planned |
+| 56 | Sidebar tinted with the page's own color (`theme-color`), as a setting; off keeps the profile color (`settings.sidebarPageColor`) | Sidebar | Planned |
 
 ## Next
 
@@ -156,6 +161,7 @@ together.
 
 ## Later
 
+- Clear site data when Koru quits, except sites you keep; save tabs to a folder and copy them as Markdown links; a note on a tab; open a link beside in split with synced scrolling.
 - Tab drag feedback with trackpad haptics (see [DESIGN.md](DESIGN.md)).
 
 - Extensions, next: updates from the Chrome Web Store on their own, a developer-mode switch
