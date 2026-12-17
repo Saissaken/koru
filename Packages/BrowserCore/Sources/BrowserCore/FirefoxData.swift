@@ -6,7 +6,9 @@ import Foundation
 public enum FirefoxData {
     /// The profiles in `profiles.ini`: each folder relative to the data folder, and its name.
     /// The default one first. Profiles kept outside the data folder (`IsRelative=0`) are left out.
-    /// Firefox's own names for the profile it makes ("default-release"...) become `browserName`.
+    /// Firefox's own names for the profiles it makes ("default-release", Zen's "Default (release)",
+    /// "dev-edition-default") become `browserName`. When an `[Install…]` section names the profile
+    /// in use, the old "default" profile that Firefox 67 left unused is skipped.
     public static func profiles(ini text: String, browserName: String) -> [(folder: String, name: String)] {
         var sections: [[String: String]] = []
         var current: [String: String]?
@@ -28,9 +30,11 @@ public enum FirefoxData {
         if let current { sections.append(current) }
         let profiles: [(folder: String, name: String, isDefault: Bool)] = sections.compactMap { section in
             guard let path = section["Path"], !path.isEmpty, section["IsRelative"] != "0" else { return nil }
-            let given = section["Name"] ?? ""
-            let name = given.isEmpty || given.hasPrefix("default") ? browserName : given
-            return (path, name, defaults.contains(path) || section["Default"] == "1")
+            let given = (section["Name"] ?? "").trimmingCharacters(in: .whitespaces)
+            let lower = given.lowercased()
+            if lower == "default", !defaults.isEmpty, !defaults.contains(path) { return nil }
+            let isFirefoxs = lower.isEmpty || lower.hasPrefix("default") || lower.hasSuffix("-default")
+            return (path, isFirefoxs ? browserName : given, defaults.contains(path) || section["Default"] == "1")
         }
         // A stable sort: the default first, the rest as listed.
         return profiles.enumerated()
@@ -56,13 +60,15 @@ public enum FirefoxData {
         public var parent: Int64
         public var title: String
         public var url: String?
+        public var position: Int64
         public var dateAdded: Int64
 
-        public init(id: Int64, parent: Int64, title: String, url: String?, dateAdded: Int64 = 0) {
+        public init(id: Int64, parent: Int64, title: String, url: String?, position: Int64 = 0, dateAdded: Int64 = 0) {
             self.id = id
             self.parent = parent
             self.title = title
             self.url = url
+            self.position = position
             self.dateAdded = dateAdded
         }
     }
@@ -74,32 +80,37 @@ public enum FirefoxData {
 
     /// The bookmarks with their folders, outermost first. Firefox's own roots ("Bookmarks Toolbar",
     /// "Bookmarks Menu"...) name the top folder, like Chrome's "Bookmarks Bar"; the hidden root
-    /// (id 1) and tags (under "tags") are left out. Rows come in the order to keep.
+    /// (id 1) and tags (under "tags") are left out. They come in Firefox's order: the tree read
+    /// top to bottom, each folder's bookmarks by their position.
     public static func bookmarks(_ rows: [BookmarkRow]) -> [ImportedPage] {
         let folders = Dictionary(rows.filter { $0.url == nil }.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
-        func path(_ parent: Int64) -> [String]? {
+        /// The folder names and the positions from the top down to `row`, or nil under "tags".
+        func place(_ row: BookmarkRow) -> (names: [String], order: [Int64])? {
             var names: [String] = []
-            var id = parent
+            var order = [row.position]
+            var id = row.parent
             var seen = Set<Int64>()
             while let folder = folders[id], folder.parent != 0, seen.insert(id).inserted {
                 if folder.parent == rootID, folder.title == "tags" { return nil }
                 names.insert(folder.parent == rootID ? rootNames[folder.title] ?? folder.title : folder.title, at: 0)
+                order.insert(folder.position, at: 0)
                 id = folder.parent
             }
-            return names
+            return (names, order)
         }
-        return rows.compactMap { row in
-            guard let address = row.url, let url = BrowserImport.webURL(address), let folder = path(row.parent) else { return nil }
-            return ImportedPage(url: url, title: row.title, folder: folder.filter { !$0.isEmpty },
-                                addedAt: date(microseconds: row.dateAdded))
+        let placed: [(page: ImportedPage, order: [Int64])] = rows.compactMap { row in
+            guard let address = row.url, let url = BrowserImport.webURL(address), let place = place(row) else { return nil }
+            let page = ImportedPage(url: url, title: row.title, folder: place.names.filter { !$0.isEmpty },
+                                    addedAt: date(microseconds: row.dateAdded))
+            return (page, place.order)
         }
+        return placed.sorted { $0.order.lexicographicallyPrecedes($1.order) }.map(\.page)
     }
 
     /// A row of `moz_cookies`. `expiry` is in seconds in older profiles and milliseconds in newer
-    /// ones; `sameSite` is Firefox's number: 0 none, 1 lax, 2 strict. A session cookie has
-    /// `isSession` (newer Firefox) or no expiry.
+    /// ones; `sameSite` is Firefox's number: 0 none, 1 lax, 2 strict. No expiry: a session cookie.
     public static func cookie(host: String, name: String, value: String, path: String, expiry: Int64,
-                              isSecure: Bool, isHTTPOnly: Bool, sameSite: Int, isSession: Bool = false) -> ImportedCookie {
+                              isSecure: Bool, isHTTPOnly: Bool, sameSite: Int) -> ImportedCookie {
         let same: ImportedCookie.SameSite? = switch sameSite {
         case 0: ImportedCookie.SameSite.none
         case 1: .lax
@@ -108,7 +119,7 @@ public enum FirefoxData {
         }
         // Seconds since 1970 stay below 10^11 until the year 5138.
         let seconds = expiry > 100_000_000_000 ? Double(expiry) / 1000 : Double(expiry)
-        let expires = isSession || expiry <= 0 ? nil : Date(timeIntervalSince1970: seconds)
+        let expires = expiry <= 0 ? nil : Date(timeIntervalSince1970: seconds)
         return ImportedCookie(domain: host, name: name, value: value, path: path, expires: expires,
                               isSecure: isSecure, isHTTPOnly: isHTTPOnly, sameSite: same)
     }

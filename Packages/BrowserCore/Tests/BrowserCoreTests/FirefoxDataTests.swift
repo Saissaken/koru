@@ -42,6 +42,45 @@ import Testing
         #expect(FirefoxData.profiles(ini: "", browserName: "Zen").isEmpty)
     }
 
+    @Test func skipsTheUnusedOldDefaultAndNamesFirefoxsOwnProfiles() {
+        let ini = """
+        [Profile1]
+        Name=default
+        IsRelative=1
+        Path=Profiles/old.default
+        Default=1
+
+        [Profile0]
+        Name=Default (release)
+        IsRelative=1
+        Path=Profiles/new.Default (release)
+
+        [Profile2]
+        Name=dev-edition-default
+        IsRelative=1
+        Path=Profiles/dev.dev-edition-default
+
+        [Install6F193CCC56814779]
+        Default=Profiles/new.Default (release)
+        """
+        let profiles = FirefoxData.profiles(ini: ini, browserName: "Zen")
+        #expect(profiles.map(\.folder) == ["Profiles/new.Default (release)", "Profiles/dev.dev-edition-default"])
+        #expect(profiles.map(\.name) == ["Zen", "Zen"])
+    }
+
+    @Test func bookmarksFollowTheTreeOrder() {
+        let rows = [
+            FirefoxData.BookmarkRow(id: 1, parent: 0, title: "", url: nil),
+            FirefoxData.BookmarkRow(id: 3, parent: 1, title: "toolbar", url: nil, position: 1),
+            FirefoxData.BookmarkRow(id: 20, parent: 3, title: "A", url: nil, position: 1),
+            FirefoxData.BookmarkRow(id: 50, parent: 3, title: "B", url: nil, position: 0),
+            FirefoxData.BookmarkRow(id: 21, parent: 20, title: "in A", url: "https://a.example/", position: 0),
+            FirefoxData.BookmarkRow(id: 51, parent: 50, title: "in B", url: "https://b.example/", position: 0),
+            FirefoxData.BookmarkRow(id: 60, parent: 3, title: "after", url: "https://c.example/", position: 2),
+        ]
+        #expect(FirefoxData.bookmarks(rows).map(\.title) == ["in B", "in A", "after"])
+    }
+
     @Test func historyTimesAreMicroseconds() throws {
         let entry = try #require(FirefoxData.historyEntry(url: "https://example.com/", title: nil, visitCount: 0,
                                                           lastVisitDate: 1_700_000_000_000_000))
@@ -57,9 +96,9 @@ import Testing
             FirefoxData.BookmarkRow(id: 4, parent: 1, title: "tags", url: nil),
             FirefoxData.BookmarkRow(id: 10, parent: 3, title: "Recipes", url: nil),
             FirefoxData.BookmarkRow(id: 11, parent: 10, title: "Bread", url: "https://bread.example/"),
-            FirefoxData.BookmarkRow(id: 12, parent: 3, title: "News", url: "https://news.example/"),
+            FirefoxData.BookmarkRow(id: 12, parent: 3, title: "News", url: "https://news.example/", position: 1),
             FirefoxData.BookmarkRow(id: 13, parent: 4, title: "tagged", url: "https://tagged.example/"),
-            FirefoxData.BookmarkRow(id: 14, parent: 3, title: "Script", url: "javascript:void(0)"),
+            FirefoxData.BookmarkRow(id: 14, parent: 3, title: "Script", url: "javascript:void(0)", position: 2),
         ]
         let pages = FirefoxData.bookmarks(rows)
         #expect(pages.map(\.title) == ["Bread", "News"])
@@ -75,8 +114,8 @@ import Testing
         #expect(millis.expires == seconds.expires)
         #expect(seconds.sameSite == .lax && millis.sameSite == .strict)
         #expect(millis.path == "/")
-        let session = FirefoxData.cookie(host: "x.example", name: "s", value: "v", path: "/", expiry: 1_900_000_000,
-                                         isSecure: false, isHTTPOnly: false, sameSite: 0, isSession: true)
+        let session = FirefoxData.cookie(host: "x.example", name: "s", value: "v", path: "/", expiry: 0,
+                                         isSecure: false, isHTTPOnly: false, sameSite: 0)
         #expect(session.expires == nil)
     }
 }

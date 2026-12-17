@@ -179,7 +179,7 @@ public enum BrowserDataReader {
     public static func cookies(_ source: ImportSource, folders: [String], now: Date = Date()) throws -> [String: [ImportedCookie]] {
         switch source {
         case .firefox, .zen:
-            return try firefoxCookies(source, folders: folders, now: now)
+            return firefoxCookies(source, folders: folders, now: now)
         case .safari:
             let candidates = ["Library/Containers/com.apple.Safari/Data/Library/Cookies/Cookies.binarycookies",
                               "Library/Cookies/Cookies.binarycookies"].map(url)

@@ -32,12 +32,12 @@ extension BrowserDataReader {
         try? SQLiteSnapshot.reading(places) { db in
             var rows: [FirefoxData.BookmarkRow] = []
             try? db.rows("""
-                SELECT b.id, b.parent, COALESCE(b.title, ''), p.url, COALESCE(b.dateAdded, 0) FROM moz_bookmarks b
-                LEFT JOIN moz_places p ON p.id = b.fk WHERE b.type IN (1, 2) ORDER BY b.parent, b.position
+                SELECT b.id, b.parent, COALESCE(b.title, ''), p.url, b.position, COALESCE(b.dateAdded, 0) FROM moz_bookmarks b
+                LEFT JOIN moz_places p ON p.id = b.fk WHERE b.type IN (1, 2)
                 """) { row in
                 let address = row.string(3)
                 rows.append(FirefoxData.BookmarkRow(id: row.int(0), parent: row.int(1), title: row.string(2),
-                                                    url: address.isEmpty ? nil : address, dateAdded: row.int(4)))
+                                                    url: address.isEmpty ? nil : address, position: row.int(4), dateAdded: row.int(5)))
             }
             profile.bookmarks = FirefoxData.bookmarks(rows)
             try db.rows("""
@@ -53,12 +53,13 @@ extension BrowserDataReader {
         return profile
     }
 
-    static func firefoxCookies(_ source: ImportSource, folders: [String], now: Date) throws -> [String: [ImportedCookie]] {
+    static func firefoxCookies(_ source: ImportSource, folders: [String], now: Date) -> [String: [ImportedCookie]] {
         var result: [String: [ImportedCookie]] = [:]
         for folder in folders {
             let file = url(source.dataFolder).appendingPathComponent(folder).appendingPathComponent("cookies.sqlite")
             guard exists(file) else { continue }
-            result[folder] = try SQLiteSnapshot.reading(file) { db in
+            // One profile's unreadable file doesn't cost the others their sign-ins.
+            result[folder] = try? SQLiteSnapshot.reading(file) { db in
                 var cookies: [ImportedCookie] = []
                 // Cookies kept apart for a container or a private window carry an origin attribute: leave them out.
                 try db.rows("""
