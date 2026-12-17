@@ -5,6 +5,10 @@ import Foundation
 /// `autofill.fromContacts`: fills the form you're on with your own Contacts card. The card is
 /// read each time and never stored.
 extension BrowserModel {
+    static let contactAutofillCommands = [
+        CommandRunner([.autofillFromContacts]) { model, _, _ in try await model.fillFromContacts() },
+    ]
+
     func fillFromContacts() async throws -> CommandResult {
         guard let page = selectedPage else { throw CommandError.unavailable("No page is open.") }
         let fields = await page.contactFormFields()
