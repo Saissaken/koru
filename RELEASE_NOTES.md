@@ -7,6 +7,11 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 166
+_2026-12-17_
+
+- Improved: Copy Link leaves out tracking parameters like utm_source, and you can keep them for a site that needs them.
+
 ## 165
 _2026-12-17_
 
