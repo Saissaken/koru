@@ -1,0 +1,1 @@
+- New: Task Manager shows which tab uses the most memory and processor, to put it to sleep or close it (Window menu or ⌘T).

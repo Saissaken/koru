@@ -1,0 +1,191 @@
+import AppKit
+import BrowserCore
+import SwiftUI
+import WebEngine
+
+/// The task manager (`tabs.taskManager`): the active profile's tabs with the memory and processor
+/// their web processes use, heaviest first. Rows put a tab to sleep or close it through
+/// `tabs.sleep` and `tabs.close`. Agents get the same rows as JSON. See docs/features/task-manager.md.
+extension BrowserModel {
+    func runTaskManagerCommand(from source: CommandSource) async throws -> CommandResult {
+        guard source.isAgent else {
+            commandBar = nil
+            TaskManagerWindowController.shared.show(for: self)
+            return CommandResult()
+        }
+        // One reading has no processor share yet: read twice, a second apart.
+        var manager = TaskManager()
+        _ = manager.rows(tabs: taskManagerLines, readings: taskManagerReadings(), now: Date())
+        try? await Task.sleep(for: .seconds(1))
+        return try .json(manager.rows(tabs: taskManagerLines, readings: taskManagerReadings(), now: Date()))
+    }
+
+    /// The active profile's tabs, in sidebar order.
+    var taskManagerLines: [TaskManager.TabLine] {
+        session.tabs.tabs.map { TaskManager.TabLine(id: $0.id, title: $0.displayTitle) }
+    }
+
+    /// The web process of each awake tab of the active profile, with what macOS says about it.
+    func taskManagerReadings() -> [Tab.ID: TaskManager.Reading] {
+        var readings: [Tab.ID: TaskManager.Reading] = [:]
+        var known: [pid_t: TaskManager.Reading] = [:]
+        for id in session.awakeIDs {
+            guard let pid = session.awakePage(id)?.webProcessID else { continue }
+            let reading = known[pid] ?? TaskManager.Reading(process: pid, cpuTime: PageController.processorTime(of: pid),
+                                                            memory: PageController.memoryFootprint(of: pid))
+            known[pid] = reading
+            readings[id] = reading
+        }
+        return readings
+    }
+}
+
+extension BrowserModel {
+    static let taskManagerCommands = [
+        CommandRunner([.tabsTaskManager]) { model, _, source in try await model.runTaskManagerCommand(from: source) },
+    ]
+}
+
+/// What the window shows, read again every 2 seconds while it is open.
+@MainActor
+@Observable
+final class TaskManagerState {
+    weak var model: BrowserModel?
+    var rows: [TaskManager.Row] = []
+    var selection: Set<Tab.ID> = []
+    @ObservationIgnored private var manager = TaskManager()
+    @ObservationIgnored private var refresh: Task<Void, Never>?
+
+    func start() {
+        manager = TaskManager()
+        read()
+        refresh?.cancel()
+        refresh = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(TaskManager.interval), tolerance: .seconds(0.5))
+                self?.read()
+            }
+        }
+    }
+
+    func stop() {
+        refresh?.cancel()
+        refresh = nil
+    }
+
+    func read() {
+        guard let model else { return }
+        rows = manager.rows(tabs: model.taskManagerLines, readings: model.taskManagerReadings(), now: Date())
+        selection.formIntersection(rows.map(\.id))
+    }
+
+    /// Runs a command on each selected tab, or on the given one, then reads again.
+    func run(_ id: CommandID, on tabs: Set<Tab.ID>) {
+        guard let model else { return }
+        for tab in tabs {
+            model.perform(CommandInvocation(id, ["id": .string(tab.uuidString)]))
+        }
+        Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(300))
+            self?.read()
+        }
+    }
+
+    func show(_ tab: Tab.ID) {
+        guard let model else { return }
+        model.perform(CommandInvocation(.tabsSelect, ["id": .string(tab.uuidString)]))
+        let window = NSApp.windows.first { ($0.windowController as? BrowserWindowController)?.model === model }
+        window?.makeKeyAndOrderFront(nil)
+    }
+}
+
+/// One task manager window for the app. It shows the profile of the browser window that opened it.
+@MainActor
+final class TaskManagerWindowController: NSWindowController, NSWindowDelegate {
+    static let shared = TaskManagerWindowController()
+    private let state = TaskManagerState()
+
+    private init() {
+        let controller = NSHostingController(rootView: TaskManagerView(state: state))
+        controller.sizingOptions = []
+        let window = NSWindow(contentViewController: controller)
+        window.title = String(localized: "Task Manager")
+        window.styleMask = [.titled, .closable, .miniaturizable, .resizable]
+        window.isReleasedWhenClosed = false
+        window.contentMinSize = NSSize(width: 420, height: 240)
+        window.setContentSize(NSSize(width: 560, height: 440))
+        window.center()
+        window.setFrameAutosaveName("KoruTaskManager")
+        super.init(window: window)
+        window.delegate = self
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
+
+    func show(for model: BrowserModel) {
+        state.model = model
+        state.start()
+        showWindow(nil)
+        window?.makeKeyAndOrderFront(nil)
+    }
+
+    /// Nothing is read while the window is closed.
+    func windowWillClose(_ notification: Notification) {
+        state.stop()
+    }
+}
+
+struct TaskManagerView: View {
+    @Bindable var state: TaskManagerState
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Table(state.rows, selection: $state.selection) {
+                TableColumn("Tab") { row in
+                    HStack(spacing: 6) {
+                        if row.isAsleep { Image(systemName: "moon.zzz").foregroundStyle(.secondary) }
+                        Text(row.title).lineLimit(1)
+                        if row.sharedWith > 0 {
+                            Text("Shared with \(row.sharedWith)")
+                                .font(.caption).foregroundStyle(.secondary)
+                                .help(Text("These tabs share one web process, so they show the same numbers."))
+                        }
+                    }
+                    .foregroundStyle(row.isAsleep ? .secondary : .primary)
+                }
+                TableColumn("Memory") { row in
+                    Text(row.isAsleep ? String(localized: "Asleep") : TaskManager.memoryText(row.memoryBytes))
+                        .monospacedDigit().foregroundStyle(.secondary)
+                }
+                .width(min: 70, ideal: 90, max: 120)
+                TableColumn("CPU") { row in
+                    Text(TaskManager.cpuText(row.cpuPercent)).monospacedDigit().foregroundStyle(.secondary)
+                }
+                .width(min: 50, ideal: 60, max: 90)
+            }
+            .contextMenu(forSelectionType: Tab.ID.self) { ids in
+                Button("Sleep") { state.run(.tabsSleep, on: ids) }
+                Button("Close") { state.run(.tabsClose, on: ids) }
+            } primaryAction: { ids in
+                if let id = ids.first { state.show(id) }
+            }
+            .onDeleteCommand { state.run(.tabsClose, on: state.selection) }
+            Divider()
+            HStack {
+                Text("Double-click a tab to open it. Delete closes the selected tabs.")
+                    .font(.caption).foregroundStyle(.secondary)
+                Spacer()
+                Button("Sleep") { state.run(.tabsSleep, on: state.selection) }
+                    .disabled(!awakeSelected)
+                Button("Close") { state.run(.tabsClose, on: state.selection) }
+                    .disabled(state.selection.isEmpty)
+            }
+            .padding(10)
+        }
+    }
+
+    private var awakeSelected: Bool {
+        state.rows.contains { state.selection.contains($0.id) && !$0.isAsleep }
+    }
+}
