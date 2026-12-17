@@ -11,8 +11,15 @@ import Foundation
 public enum PageScriptSkips {
     public static let argument = "SkipPageScripts"
 
-    /// What this launch leaves out, from the argument.
-    public static let current: Set<String> = parse(UserDefaults.standard.string(forKey: argument))
+    /// What this launch leaves out. Launch arguments only, never saved defaults: a value left in
+    /// Koru's preferences would turn protections off on every launch while Settings shows them on.
+    public static let current: Set<String> = parse(value(in: ProcessInfo.processInfo.arguments))
+
+    /// The value after `-SkipPageScripts` in a launch's arguments.
+    static func value(in arguments: [String]) -> String? {
+        guard let index = arguments.firstIndex(of: "-" + argument), arguments.indices.contains(index + 1) else { return nil }
+        return arguments[index + 1]
+    }
 
     public static func parse(_ value: String?) -> Set<String> {
         Set((value ?? "").split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces).lowercased() }.filter { !$0.isEmpty })

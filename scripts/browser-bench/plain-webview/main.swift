@@ -9,7 +9,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var window: NSWindow?
     private var webView: WKWebView?
 
+    // AppKit hands over a URL it was launched with before this runs, and open(urls:) has made the
+    // window by then: one window only.
     func applicationDidFinishLaunching(_ notification: Notification) {
+        guard webView == nil else { return }
         let webView = WKWebView(frame: .zero, configuration: WKWebViewConfiguration())
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1024, height: 700),
                               styleMask: [.titled, .closable, .resizable, .miniaturizable], backing: .buffered, defer: false)

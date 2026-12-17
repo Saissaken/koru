@@ -130,11 +130,17 @@
     };
     try {
       for (const name of ['appendChild', 'insertBefore', 'replaceChild']) after(win.Node.prototype, name);
-      for (const name of ['append', 'prepend', 'before', 'after', 'replaceWith', 'insertAdjacentElement', 'insertAdjacentHTML', 'setHTMLUnsafe']) {
+      for (const name of ['append', 'prepend', 'before', 'after', 'replaceWith', 'replaceChildren', 'moveBefore',
+        'insertAdjacentElement', 'insertAdjacentHTML', 'setHTML', 'setHTMLUnsafe']) {
         after(win.Element.prototype, name);
       }
-      for (const name of ['append', 'prepend', 'write', 'writeln', 'execCommand']) after(win.Document.prototype, name);
-      for (const name of ['append', 'prepend', 'setHTMLUnsafe']) after(win.ShadowRoot && win.ShadowRoot.prototype, name);
+      for (const name of ['before', 'after', 'replaceWith']) after(win.CharacterData && win.CharacterData.prototype, name);
+      for (const name of ['append', 'prepend', 'replaceChildren', 'moveBefore', 'write', 'writeln', 'execCommand']) {
+        after(win.Document.prototype, name);
+      }
+      for (const name of ['append', 'prepend', 'replaceChildren', 'moveBefore', 'setHTML', 'setHTMLUnsafe']) {
+        after(win.ShadowRoot && win.ShadowRoot.prototype, name);
+      }
       for (const name of ['insertNode', 'surroundContents']) after(win.Range && win.Range.prototype, name);
       for (const name of ['innerHTML', 'outerHTML']) afterSetter(win.Element.prototype, name);
       afterSetter(win.ShadowRoot && win.ShadowRoot.prototype, 'innerHTML');

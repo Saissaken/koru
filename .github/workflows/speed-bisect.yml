@@ -22,7 +22,9 @@ on:
         default: ''
 
 concurrency:
-  group: speed-bisect-${{ github.event.pull_request.number || github.ref }}
+  # The label in the group: adding another label (hold, fix-main) starts a run that does nothing,
+  # and it mustn't cancel a bisect in progress.
+  group: speed-bisect-${{ github.event.pull_request.number || github.ref }}-${{ github.event.label.name || 'run' }}
   cancel-in-progress: true
 
 permissions:
