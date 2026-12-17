@@ -46,6 +46,17 @@ fails when a key is missing or a placeholder (`%@`, `%lld`) is lost; reordered p
 numbered (`%2$@ … %1$@`). Translators follow Apple's own terms for that language, as in Safari.
 Strings the code no longer uses can be removed in the same pull request.
 
+## Checking how it looks
+
+Every day (and on CI runs started with `full`), the macOS job takes the UX screenshots three
+more times, into the `ux-screenshots` artifact:
+
+- `de/`: German, with `-NSShowNonLocalizedStrings YES`, so any text without a translation shows
+  in [CAPITALS]. German is also among the longest languages.
+- `rtl/`: English forced right to left, as Arabic and Hebrew will be. Everything should mirror.
+- `long/`: `-NSDoubleLocalizedStrings YES`, every string twice as long, to find cut or
+  overlapping text.
+
 ## Writing strings that translate well
 
 - Whole sentences, never glued pieces: `"Close \(count) tabs"`, not `"Close " + "\(count)" + " tabs"`.
@@ -58,12 +69,13 @@ Strings the code no longer uses can be removed in the same pull request.
 
 The backlog item "Every language" ([BACKLOG.md](BACKLOG.md)), in order:
 
-1. *In progress:* one String Catalog in the app that every nightly fills with new strings by
+1. *Done (#87):* one String Catalog in the app that every nightly fills with new strings by
    itself, and the first 11 languages (Spanish for Spain and Latin America, Portuguese
    (Brazil), French, German, Italian, Japanese, Simplified Chinese, Korean, Russian, Dutch).
-2. Pseudo-localization (longer, accented text) and a right-to-left run of the UI screenshots in
-   CI, to find untranslated text and layouts that cut or overlap. Core messages shown in the UI
-   (download states, import summary, command errors) move to the catalog.
+2. *In progress:* German, right-to-left and double-length runs of the UI screenshots in CI,
+   to find untranslated text and layouts that cut or overlap. Then fix what they show, and move
+   core messages shown in the UI (download states, import summary, command errors) to the catalog.
 3. More languages in batches, with Apple's terms for system things: Traditional Chinese,
-   Polish, Turkish, Ukrainian, Swedish, Danish, Norwegian, Finnish, Czech, Arabic, Hebrew, Hindi, Thai, Vietnamese, Indonesian and the rest macOS offers.
+   Polish, Turkish, Ukrainian, Swedish, Danish, Norwegian, Finnish, Czech, Arabic, Hebrew,
+   Hindi, Thai, Vietnamese, Indonesian and the rest macOS offers.
 4. The website and docs in the same languages.

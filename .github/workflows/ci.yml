@@ -328,6 +328,38 @@ jobs:
           done
           cp "$(cat ux-dir.txt)"/*.png ux-screenshots/ 2>/dev/null || true
           ls ux-screenshots ux-screenshots/screen
+      - name: UX screenshots in other languages (German, right to left, double-length text)
+        # Daily and on full runs only. Finds text that isn't translated (German shows it in
+        # [CAPITALS]), layouts that cut long text, and anything that doesn't flip right to left.
+        # See docs/LOCALIZATION.md.
+        if: github.event_name == 'schedule' || inputs.full
+        continue-on-error: true
+        timeout-minutes: 10
+        run: |
+          shoot() {
+            variant=$1; shift
+            mkdir -p "ux-screenshots/$variant/screen"
+            build/Build/Products/Debug/Koru.app/Contents/MacOS/Koru -UXScreenshots YES "$@" | while IFS= read -r line; do
+              case "$line" in UXSHOT\ *) screencapture -x "ux-screenshots/$variant/screen/${line#UXSHOT }.png" || true ;; esac
+              case "$line" in "UXSHOTS DIR "*) echo "${line#UXSHOTS DIR }" > ux-dir.txt ;; esac
+            done
+            cp "$(cat ux-dir.txt)"/*.png "ux-screenshots/$variant/" 2>/dev/null || true
+          }
+          shoot de -AppleLanguages '(de)' -AppleLocale de_DE -NSShowNonLocalizedStrings YES
+          shoot rtl -AppleLanguages '(en)' -NSForceRightToLeftWritingDirection YES -AppleTextDirection YES
+          shoot long -AppleLanguages '(en)' -NSDoubleLocalizedStrings YES
+          ls -R ux-screenshots | head -80
+          # Light ones in the log too, small, for reviewers who can't download artifacts.
+          for f in ux-screenshots/{de,rtl,long}/*light*.png; do
+            [ -f "$f" ] || continue
+            name="$(basename "$(dirname "$f")")-$(basename "${f%.png}")"
+            sips -Z 800 -s format jpeg -s formatOptions 60 "$f" --out "$RUNNER_TEMP/$name.jpg" >/dev/null
+            echo "::group::$name.jpg base64"
+            echo "BEGIN-SCREENSHOT $name"
+            base64 -i "$RUNNER_TEMP/$name.jpg" | fold -w 2000
+            echo "END-SCREENSHOT"
+            echo "::endgroup::"
+          done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:
