@@ -115,6 +115,8 @@ public final class ProfileSession {
     @ObservationIgnored var onSoundChange: ((Tab.ID, Bool) -> Void)?
     /// A secondary button of an error page was clicked (Go Back, Search). Set by the model, which runs its command.
     @ObservationIgnored var onErrorAction: ((ErrorPageAction, Tab.ID) -> Void)?
+    /// A page on screen reloaded after its web process ended. Set by the model, which says so.
+    @ObservationIgnored var onReloadAfterCrash: ((Tab.ID) -> Void)?
 
     init(profileID: Profile.ID, directory: URL, tabs initial: TabList? = nil, library initialLibrary: ProfileLibrary? = nil, isEphemeral: Bool = false) {
         self.profileID = profileID
@@ -240,6 +242,7 @@ public final class ProfileSession {
             blockedPopUps.add(url, tab: id, pageSite: SitePermissionStore.site(of: page.webView.url))
         }
         page.onErrorAction = { [weak self] action in self?.onErrorAction?(action, id) }
+        page.onReloadAfterCrash = { [weak self] in self?.onReloadAfterCrash?(id) }
         page.onOpenNewPage = { [weak self] newPage, inBackground in
 
             guard let self else { return }
@@ -408,6 +411,20 @@ public final class ProfileSession {
         guard !isEphemeral else { return }
         saveHistory()
         saveNow()
+    }
+
+    /// Forgets the pages last visited at or after `start`, with their searches by meaning and
+    /// the site searches learned on their sites. Returns the pages that went.
+    func clearHistory(since start: Date) -> [HistoryEntry] {
+        let removed = history.removeVisits(since: start)
+        guard !removed.isEmpty else { return [] }
+        semantic.forgetPagesNoLongerInHistory()
+        siteSearches.forgetSites(of: removed.map(\.url))
+        guard !isEphemeral else { return removed }
+        historySaveTask?.cancel()
+        historySaveTask = nil
+        saveHistory()
+        return removed
     }
 
     /// Encodes the history here and writes it off the main thread.

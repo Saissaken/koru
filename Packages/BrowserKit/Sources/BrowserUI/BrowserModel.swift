@@ -716,7 +716,7 @@ public final class BrowserModel {
             guard let url = shortcut.url(for: query), !openInRuleProfile(url) else { return }
             session.open(url, inNewTab: newTab)
         case .command(let entry):
-            perform(entry.invocation, showsResult: true)
+            confirmThenPerform(entry.invocation)
         case .ask:
             break
         }
