@@ -194,6 +194,14 @@ import Testing
         }
     }
 
+    /// A container tab opens with the container's sign-ins in the user's profile, outside the
+    /// agent's profile and its http-only rule; profile order and the downloads list are the user's.
+    @Test func agentsCantOpenContainerTabsOrReorderProfiles() throws {
+        for id: CommandID in [.tabsOpenInContainer, .profilesMove, .downloadsClear] {
+            #expect(try #require(catalog.descriptor(id)).availableToAgents == false, "\(id)")
+        }
+    }
+
     @Test func userOnlyCommandsAreNoTools() throws {
         let userOnly = catalog.descriptors.filter { !$0.availableToAgents }
         #expect(!userOnly.isEmpty)

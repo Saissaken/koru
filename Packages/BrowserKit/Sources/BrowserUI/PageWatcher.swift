@@ -50,14 +50,14 @@ final class PageWatcher {
 
     // MARK: Checking
 
-    /// Checks the pages that are due, or all running ones when `everything`. One at a time, so
-    /// at most one hidden page exists at once.
+    /// Checks the pages that are due, or all running ones when `everything`, of one profile when
+    /// given. One at a time, so at most one hidden page exists at once.
     @discardableResult
-    func checkDue(everything: Bool = false) async -> [CheckResult] {
+    func checkDue(everything: Bool = false, in profile: Profile.ID? = nil) async -> [CheckResult] {
         guard !isChecking else { return [] }
         isChecking = true
         defer { isChecking = false }
-        let watches = everything ? list.active : list.due(at: Date())
+        let watches = (everything ? list.active : list.due(at: Date())).filter { watch in profile.map { watch.profileID == $0 } ?? true }
         var results: [CheckResult] = []
         for watch in watches {
             results.append(await check(watch))

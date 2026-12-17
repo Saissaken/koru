@@ -114,8 +114,16 @@ extension BrowserModel {
             // Agents get the filled-in address to hand to the person; nothing opens on screen.
             guard let feedback = try feedback(from: invocation) else { throw CommandError.missingArgument("text") }
             return try .json(FeedbackInfo(feedback))
-        case .downloadsStart, .downloadsResume:
-            return try await runDownloads(invocation, in: agentSession, showPanel: false)
+        // Agents see and touch only the downloads they started, never the user's or a private window's.
+        case .downloadsStart:
+            return try await runDownloads(invocation, in: agentSession, byAgent: true)
+        case .downloadsList:
+            return try .json(downloads.items.filter { agentDownloads.contains($0.id) }.map(DownloadInfo.init))
+        case .downloadsCancel, .downloadsResume:
+            guard let raw = invocation.string("id"), let id = UUID(uuidString: raw), agentDownloads.contains(id) else {
+                throw CommandError.unavailable("Agents can only use the downloads they started.")
+            }
+            return try await runDownloads(invocation, in: agentSession, byAgent: true)
         case .siteInfo:
             let id = try invocation.string("id").map { try agentTab($0, in: session) } ?? requireAgentFocus(agentID)
             return try .json(await siteInfo(for: id, of: session))

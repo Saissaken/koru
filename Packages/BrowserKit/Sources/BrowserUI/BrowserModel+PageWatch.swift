@@ -19,20 +19,24 @@ extension BrowserModel {
     }
 
     func runPageWatch(_ invocation: CommandInvocation, from source: CommandSource) async throws -> CommandResult {
+        // Agents see, check and remove only the watches of their own profile.
+        let agentProfile = source.isAgent ? profiles.agentWorkspaceID : nil
+        let mine = { (watch: PageWatch) in agentProfile.map { watch.profileID == $0 } ?? true }
         switch invocation.id {
         case .watchAdd:
             return try await addWatch(invocation, from: source)
         case .watchList:
-            return try .json(pageWatcher.list.watches.map(WatchInfo.init))
+            return try .json(pageWatcher.list.watches.filter(mine).map(WatchInfo.init))
         case .watchRemove:
-            guard let raw = invocation.string("id"), let id = UUID(uuidString: raw), let removed = pageWatcher.remove(id) else {
+            guard let raw = invocation.string("id"), let id = UUID(uuidString: raw), pageWatcher.list.watch(id).map(mine) == true,
+                  let removed = pageWatcher.remove(id) else {
                 throw CommandError.invalidValue("watch id", invocation.string("id") ?? "")
             }
             if !source.isAgent { showToast(String(localized: "Stopped Watching"), symbol: "bell.slash") }
             return CommandResult(String(localized: "Stopped watching \(removed.url.absoluteString)."))
         case .watchCheck:
-            guard !pageWatcher.list.active.isEmpty else { throw CommandError.unavailable("No page is being watched.") }
-            let results = await pageWatcher.checkDue(everything: true)
+            guard pageWatcher.list.active.contains(where: mine) else { throw CommandError.unavailable("No page is being watched.") }
+            let results = await pageWatcher.checkDue(everything: true, in: agentProfile)
             if !source.isAgent { showToast(String(localized: "Checked Watched Pages"), symbol: "bell.badge") }
             return try .json(results)
         default:
