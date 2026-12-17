@@ -155,6 +155,10 @@ struct TabRow: View {
                 .disabled(tab.url == nil)
         }
         Button(isMuted ? LocalizedStringKey("Unmute Tab") : LocalizedStringKey("Mute Tab")) { command(.tabsMute) }
+        Button("Sleep Tab") { command(.tabsSleep) }
+            .disabled(state == nil)
+        Button("Sleep Other Tabs") { command(.tabsSleepOthers) }
+            .disabled(!hasOtherTabs)
         Divider()
         Button("Close Tab", action: close)
         Button("Close Other Tabs") { command(.tabsCloseOthers) }

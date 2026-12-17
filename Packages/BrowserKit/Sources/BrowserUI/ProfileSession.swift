@@ -560,14 +560,7 @@ public final class ProfileSession {
             let sleepers = Hibernation.tabsToHibernate(in: tabs, awake: Set(pages.keys), protected: busy, after: minutes, keepSelected: keepSelected, pressure: pressure, now: now)
             let unasked = sleepers.filter { !asked.contains($0) }
             if unasked.isEmpty {
-                for id in sleepers {
-                    // Sign-ins some sites keep in the tab itself come back when it wakes.
-                    let snapshot = await pages[id]?.sessionStorageSnapshot()
-                    // The tab may have come on screen while its storage was read.
-                    if keepSelected && tabs.visibleIDs.contains(id) { continue }
-                    if let snapshot { sessionStorageSnapshots[id] = snapshot }
-                    discardPage(id)
-                }
+                await sleep(sleepers, sparingOnScreen: keepSelected)
                 return
             }
             for id in unasked {
@@ -576,6 +569,38 @@ public final class ProfileSession {
             }
         }
     }
+
+    /// Puts tabs to sleep now: idle ones, or the ones `tabs.sleep` and `tabs.sleepOthers` name.
+    /// With `sparingOnScreen`, a tab that came on screen meanwhile stays awake.
+    /// - Returns: how many went to sleep.
+    @discardableResult
+    func sleep(_ ids: [Tab.ID], sparingOnScreen: Bool = true) async -> Int {
+        var slept = 0
+        for id in ids {
+            guard let page = pages[id] else { continue }
+            // Sign-ins some sites keep in the tab itself come back when it wakes.
+            let snapshot = await page.sessionStorageSnapshot()
+            // The tab may have closed, or come on screen, while its storage was read.
+            guard pages[id] === page, !(sparingOnScreen && tabs.visibleIDs.contains(id)) else { continue }
+            if let snapshot { sessionStorageSnapshots[id] = snapshot }
+            discardPage(id)
+            slept += 1
+        }
+        return slept
+    }
+
+    /// Of `ids`, the awake tabs you'd notice going to sleep: playing media, using the camera or
+    /// microphone, or holding text you haven't sent.
+    func busyTabs(among ids: [Tab.ID]) async -> Set<Tab.ID> {
+        var busy: Set<Tab.ID> = []
+        for id in ids {
+            if let page = pages[id], await page.isBusy() { busy.insert(id) }
+        }
+        return busy
+    }
+
+    /// The tabs with a live page, not asleep.
+    var awakeIDs: Set<Tab.ID> { Set(pages.keys) }
 
     /// Pages an agent opened run at full speed while hidden; once no agent works, they're
     /// throttled like any other hidden page, until an agent starts again.
