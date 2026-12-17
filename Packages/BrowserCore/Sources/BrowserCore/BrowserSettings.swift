@@ -17,6 +17,8 @@ public struct BrowserSettings: Codable, Sendable, Equatable {
     public var sidebarWidth: Double = BrowserSettings.defaultSidebarWidth {
         didSet { sidebarWidth = Self.clampedSidebarWidth(sidebarWidth) }
     }
+    /// The sidebar folded to a column of icons (`SidebarEdgeDrag`); `sidebarWidth` is kept for unfolding.
+    public var sidebarShowsIcons: Bool = false
     public var searchEngine: SearchEngine = .google
     /// Keywords that search one site from ⌘T, like "yt cats".
     public var searchShortcuts = SearchShortcutSettings()
@@ -65,6 +67,7 @@ public struct BrowserSettings: Codable, Sendable, Equatable {
         sidebarPosition = (try? c.decodeIfPresent(SidebarPosition.self, forKey: .sidebarPosition)) ?? d.sidebarPosition
         isSidebarVisible = (try? c.decodeIfPresent(Bool.self, forKey: .isSidebarVisible)) ?? d.isSidebarVisible
         sidebarWidth = Self.clampedSidebarWidth((try? c.decodeIfPresent(Double.self, forKey: .sidebarWidth)) ?? d.sidebarWidth)
+        sidebarShowsIcons = (try? c.decodeIfPresent(Bool.self, forKey: .sidebarShowsIcons)) ?? d.sidebarShowsIcons
         searchEngine = (try? c.decodeIfPresent(SearchEngine.self, forKey: .searchEngine)) ?? d.searchEngine
         searchShortcuts = (try? c.decodeIfPresent(SearchShortcutSettings.self, forKey: .searchShortcuts)) ?? d.searchShortcuts
         updateChannel = (try? c.decodeIfPresent(UpdateChannel.self, forKey: .updateChannel)) ?? d.updateChannel

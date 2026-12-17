@@ -185,6 +185,7 @@ extension BrowserModel {
         case .sidebarSwitchSide:
             settings.sidebarPosition = settings.sidebarPosition == .leading ? .trailing : .leading
         case .sidebarSetWidth: return setSidebarWidth(invocation)
+        case .sidebarShowIcons: return showSidebarIcons(invocation)
         // Split view
         case .splitOpen, .splitAdd, .splitClose, .splitSwap, .splitFocusOther, .splitResize:
             try runSplit(invocation)
@@ -554,7 +555,15 @@ struct CommandInfo: Encodable {
 
 extension BrowserModel {
     /// `sidebar.setWidth`: the width in points, or the default without one.
+    func showSidebarIcons(_ invocation: CommandInvocation) -> CommandResult {
+        settings.sidebarShowsIcons = invocation.boolean("on") ?? !settings.sidebarShowsIcons
+        if settings.sidebarShowsIcons { settings.isSidebarVisible = true }
+        return CommandResult(settings.sidebarShowsIcons ? String(localized: "Sidebar shows icons.") : String(localized: "Sidebar shows names."))
+    }
+
     func setSidebarWidth(_ invocation: CommandInvocation) -> CommandResult {
+        // A width unfolds a sidebar showing icons.
+        settings.sidebarShowsIcons = false
         settings.sidebarWidth = invocation.integer("width").map(Double.init) ?? BrowserSettings.defaultSidebarWidth
         return CommandResult(String(localized: "Sidebar width: \(Int(settings.sidebarWidth)) points."))
     }

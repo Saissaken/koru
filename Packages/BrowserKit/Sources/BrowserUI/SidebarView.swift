@@ -19,6 +19,15 @@ struct SidebarView: View {
     let swipe: ProfileSwipe
 
     var body: some View {
+        if model.settings.sidebarShowsIcons {
+            IconSidebar(model: model, topRowHeight: chrome.topRowHeight)
+                .background { SidebarTint(color: model.isPrivate ? .indigo : model.activeProfile.color?.color, isPrivate: model.isPrivate) }
+        } else {
+            fullSidebar
+        }
+    }
+
+    private var fullSidebar: some View {
         VStack(alignment: .leading, spacing: 10) {
             TopRow(model: model, chrome: chrome)
             AddressPill(model: model)

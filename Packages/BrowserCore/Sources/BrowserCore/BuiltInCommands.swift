@@ -86,6 +86,7 @@ extension CommandID {
     public static let sidebarToggle: CommandID = "sidebar.toggle"
     public static let sidebarSwitchSide: CommandID = "sidebar.switchSide"
     public static let sidebarSetWidth: CommandID = "sidebar.setWidth"
+    public static let sidebarShowIcons: CommandID = "sidebar.showIcons"
     // Split view
     public static let splitOpen: CommandID = "split.open"
     public static let splitClose: CommandID = "split.close"
@@ -542,6 +543,10 @@ extension CommandCatalog {
         .init(.sidebarSetWidth, title: "Set Sidebar Width", summary: "Sets the sidebar's width in points, 200 to 420; without a width, back to 240. Or drag its edge; double-click the edge to reset.",
               keywords: ["wider", "narrower", "resize", "size"], arguments: [.init("width", .integer, required: false, summary: "Points, 200 to 420.")],
               symbol: "arrow.left.and.right.square", availableToAgents: false),
+        .init(.sidebarShowIcons, title: "Sidebar as Icons", summary: "Folds the sidebar to a column of site icons, or unfolds it. Or drag its edge narrow.",
+              keywords: ["compact", "narrow", "fold", "collapse", "icons", "sidebar"],
+              arguments: [.init("on", .boolean, required: false, summary: "true folds, false unfolds; without it, switches.")],
+              symbol: "sidebar.squares.left", availableToAgents: false),
         // Split view
         .init(.splitOpen, title: "Split View", summary: "Shows the current tab beside another one: the tab id, or the tab you used last.",
               keywords: ["side by side", "two tabs", "divide", "split screen"],
