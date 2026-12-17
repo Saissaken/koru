@@ -1,0 +1,19 @@
+{
+  "scene": "Start with ⌘T",
+  "card": { "keys": ["⌘", "T"], "title": "Press ⌘T. Type what you want." },
+  "clips": [
+    {
+      "from": "keys0.start-1.6", "to": "keys0.end+0.7", "keys": 0,
+      "camera": [[0.2, "commandBar"]],
+      "pill": "Type an *address*, a *search* or a *command*", "pillAt": 1.25,
+      "sounds": [{ "at": -0.12, "sound": "thock", "pitch": -3, "gain": 0.8 }]
+    },
+    {
+      "from": "change(keys0.end+1)+0.05", "to": "change(keys0.end+1)+0.3", "hold": 2.5,
+      "camera": [[0.0, "page", 0]],
+      "pill": "Press Enter. You're there.", "pillAt": 0.45,
+      "sounds": [{ "at": 0.12, "sound": "chime", "pitch": 0, "gain": 0.3 }]
+    }
+  ],
+  "outro": "A quiet browser for Mac."
+}
