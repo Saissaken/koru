@@ -1,1 +1,0 @@
-- Improved: An alert from a tab in the background waits for you. A dot marks the tab, and the message shows when you open it.

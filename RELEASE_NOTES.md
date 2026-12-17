@@ -7,6 +7,12 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 221
+_2026-12-17_
+
+- Improved: An alert from a tab in the background waits for you. A dot marks the tab, and the message shows when you open it.
+- New: Change a video's speed from the keyboard: ⌃⌘. faster, ⌃⌘, slower, ⌃⌘0 back to normal.
+
 ## 220
 _2026-12-17_
 
