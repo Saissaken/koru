@@ -7199,6 +7199,12 @@
     "Clean Links" : {
 
     },
+    "Clean Up" : {
+
+    },
+    "Clean Up Tabs" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
     "Clear" : {
       "localizations" : {
         "de" : {
@@ -8584,6 +8590,9 @@
           }
         }
       }
+    },
+    "Close every tab below the line. ⌘Z brings them back." : {
+
     },
     "Close the private window. Its tabs, cookies and site data are discarded." : {
       "localizations" : {
