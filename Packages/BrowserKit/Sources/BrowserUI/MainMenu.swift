@@ -70,6 +70,11 @@ enum MainMenu {
             command("Reload Page", #selector(BrowserWindowController.reloadPage(_:)), .pageReload),
             command("Reader Mode", #selector(BrowserWindowController.toggleReaderMode(_:)), .readerToggle),
             command("Picture in Picture", #selector(BrowserWindowController.togglePictureInPicture(_:)), .mediaPictureInPicture),
+            submenu("Video Speed", [
+                command("Faster", #selector(BrowserWindowController.speedUpVideo(_:)), .mediaSpeedUp),
+                command("Slower", #selector(BrowserWindowController.slowDownVideo(_:)), .mediaSlowDown),
+                command("Normal Speed", #selector(BrowserWindowController.resetVideoSpeed(_:)), .mediaResetSpeed),
+            ]),
             .separator(),
             command("Zoom In", #selector(BrowserWindowController.zoomInPage(_:)), .pageZoomIn),
             command("Zoom Out", #selector(BrowserWindowController.zoomOutPage(_:)), .pageZoomOut),

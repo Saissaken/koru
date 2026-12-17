@@ -11,6 +11,7 @@ extension SmokeTest {
         "trackingPrevention": { try await checkTrackingPrevention(model: $0) },
         "fingerprinting": { try await checkFingerprinting(model: $0) },
         "agentDialogs": { try await checkAgentDialogs(model: $0) },
+        "videoSpeed": { try await checkVideoSpeed(model: $0) },
     ]
 
     static func run(model: BrowserModel, agentServer: AgentServer) {
@@ -45,6 +46,7 @@ extension SmokeTest {
                 try await checkWebPlatform(model: model)
                 try await checkAssistant(model: model)
                 try await checkCPUWatch(model: model)
+                try await checkVideoSpeed(model: model)
                 say("SMOKE OK")
                 exit(0)
             } catch {
