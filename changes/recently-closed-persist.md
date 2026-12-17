@@ -1,1 +1,0 @@
-- Fixed: ⇧⌘T and Recently Closed in ⌘T remember your closed tabs after Koru restarts or updates.

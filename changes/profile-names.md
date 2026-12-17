@@ -1,1 +1,0 @@
-- Improved: The sidebar shows the active profile's name, and "+" asks for a name before making a new profile.

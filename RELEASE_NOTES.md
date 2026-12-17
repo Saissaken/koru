@@ -7,6 +7,13 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 188
+_2026-12-17_
+
+- Improved: The sidebar shows the active profile's name, and "+" asks for a name before making a new profile.
+- Fixed: ⇧⌘T and Recently Closed in ⌘T remember your closed tabs after Koru restarts or updates.
+- Improved: Split view shows a grip when you hover a divider, ticks on the trackpad when two tabs reach the same width, and slides into place when resized from the keyboard.
+
 ## 186
 _2026-12-17_
 
