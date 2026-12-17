@@ -33,8 +33,9 @@ public enum VideoSpeed {
     }
 
     /// Picks the media you're watching (one that plays, the biggest on screen first; else the
-    /// biggest with something loaded) and, with `rate` (a number), sets its speed. Answers the
-    /// speed it has now, or -1 when the frame has no such media. `rate` null only reads it.
+    /// biggest with something loaded) and, with `rate` (a number), sets its speed. Answers
+    /// `[speed it has now, 1 if it plays else 0]`, or `[-1, 0]` when the frame has no such media.
+    /// `rate` null only reads it.
     public static let script = """
     const media = Array.from(document.querySelectorAll('video, audio')).filter((m) => m.readyState > 0);
     const area = (m) => { const r = m.getBoundingClientRect(); return r.width * r.height; };
@@ -42,8 +43,8 @@ public enum VideoSpeed {
     const pool = playing.length ? playing : media;
     pool.sort((a, b) => area(b) - area(a));
     const chosen = pool[0];
-    if (!chosen) return -1;
+    if (!chosen) return [-1, 0];
     if (typeof rate === 'number') chosen.playbackRate = rate;
-    return chosen.playbackRate;
+    return [chosen.playbackRate, playing.length ? 1 : 0];
     """
 }
