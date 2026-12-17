@@ -50,7 +50,7 @@ SUITES = {
         "root": "",
         "entry": "index.html?startAutomatically",
         "quick": "&iterationCount=1",
-        "timeout": 12 * 60,
+        "timeout": 10 * 60,
         "better": "higher",
     },
     "jetstream": {
@@ -60,7 +60,7 @@ SUITES = {
         "root": "",
         "entry": "index.html?startAutomatically=true",
         "quick": "&testIterationCount=2&testWorstCaseCount=1",
-        "timeout": 20 * 60,
+        "timeout": 15 * 60,
         "better": "higher",
         # JetStream's own server sends these; some workloads need SharedArrayBuffer.
         "headers": {"Cross-Origin-Opener-Policy": "same-origin", "Cross-Origin-Embedder-Policy": "require-corp"},
@@ -72,7 +72,7 @@ SUITES = {
         "root": "MotionMark",
         "entry": "index.html",
         "quick": "",
-        "timeout": 20 * 60,
+        "timeout": 15 * 60,
         "better": "higher",
     },
 }
