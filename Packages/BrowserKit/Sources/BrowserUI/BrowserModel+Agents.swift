@@ -138,7 +138,7 @@ extension BrowserModel {
     private func agentTab(_ raw: String?, in session: ProfileSession) throws -> Tab.ID {
         let id = try tabID(raw, in: session)
         guard agent.mayUse(id) else {
-            throw CommandError.unavailable("That tab is the user's. Ask them to share it with ⌘T Share Tab with Agents.")
+            throw CommandError.unavailable("That tab is the user's. Ask them to share it with Share Tab with Agents in \(commandBarKeys).")
         }
         return id
     }

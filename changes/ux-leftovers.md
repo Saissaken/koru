@@ -1,0 +1,3 @@
+- Improved: With Increase Contrast on, hovered and selected buttons, rows and the agent bar get a clear edge, not just a faint fill.
+- Improved: More hints in Settings, tooltips and messages show your own keys for the command bar after you change them.
+- Improved: Corners across the app follow one set of system-matched radii, a little rounder on macOS 26.

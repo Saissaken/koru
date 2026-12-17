@@ -360,6 +360,7 @@ private struct CardIconButton: View {
                 .foregroundStyle(hovering ? .primary : .secondary)
                 .frame(width: 24, height: 24)
                 .background(Circle().fill(.primary.opacity(hovering ? 0.1 : 0)))
+                .contrastEdge(in: Circle(), strength: hovering ? .hover : .off)
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)
@@ -404,6 +405,7 @@ private struct StarterChipStyle: ButtonStyle {
                 .padding(.horizontal, 10)
                 .frame(height: 26)
                 .background(.primary.opacity(hovering ? 0.1 : 0.06), in: Capsule())
+                .contrastEdge(in: Capsule(), strength: hovering ? .hover : .off)
                 .scaleEffect(configuration.isPressed ? 0.96 : 1)
                 .onHover { hovering = $0 }
                 .animation(.snappy(duration: 0.15), value: hovering)

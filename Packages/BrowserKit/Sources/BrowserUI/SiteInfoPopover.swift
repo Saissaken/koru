@@ -24,7 +24,7 @@ struct SiteSecurityButton: View {
             .foregroundStyle(security.tint)
             .padding(.horizontal, 6)
             .frame(height: 22)
-            .background(RoundedRectangle(cornerRadius: CornerRadius.row, style: .continuous).fill(.primary.opacity(hovering ? 0.08 : 0)))
+            .background { RowHighlight(isSelected: false, hovering: hovering) }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

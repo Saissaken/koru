@@ -38,8 +38,9 @@ See also: [research/BROWSERS.md](research/BROWSERS.md) (how Arc, Dia, Zen and Sa
 
 ## Shape and spacing
 
-- Corner radii come from `CornerRadius` in `Glass.swift` (panel, card, row): rounder on
-  macOS 26, as the system is. Always `style: .continuous`.
+- Corner radii come from `CornerRadius` in `Glass.swift` (floatingPanel, card, tile, row, small,
+  page): rounder on macOS 26, as the system is. Always `style: .continuous`. Only an icon's radius
+  is worked out from its size (25%).
 - 8 pt grid. Sidebar rows are 32 pt high, 8 pt horizontal padding, 2 pt apart.
 - Settings pane icons: SF Symbol in white on a colored square (radius 25% of its size, thin light
   edge). 22 pt in the sidebar, 64 pt in the pane header.
@@ -53,6 +54,10 @@ See also: [research/BROWSERS.md](research/BROWSERS.md) (how Arc, Dia, Zen and Sa
   (SwiftLint's `tiny_font_size` fails it).
 - System colors and the user's accent color. No custom brand colors in the chrome.
 - Every view works in Light and Dark mode and with Increase Contrast and Reduce Transparency.
+  A selected or hovered fill is `RowHighlight`, or gets `contrastEdge(in:)`: with Increase
+  Contrast it has an edge, never a faint fill alone.
+- Shortcut hints are never typed into text: read them with `shortcutSymbols(for:)` (or
+  `commandBarKeys`), so they follow a rebinding.
 
 ## Motion and haptics
 

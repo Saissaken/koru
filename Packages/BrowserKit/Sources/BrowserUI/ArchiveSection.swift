@@ -60,7 +60,7 @@ struct ArchiveSection: View {
         .buttonStyle(.plain)
         .accessibilityLabel(Text("Archive, \(count) tabs"))
         .accessibilityValue(isOpen ? Text("Expanded") : Text("Collapsed"))
-        .help(Text("Tabs you haven't used for a while. ⌘T finds them too."))
+        .help(Text("Tabs you haven't used for a while. Find them in \(model.commandBarKeys) too."))
         .onHover { hovering = $0 }
         .motion(Motion.quick, value: hovering)
     }

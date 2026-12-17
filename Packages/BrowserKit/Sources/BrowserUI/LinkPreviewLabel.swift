@@ -17,7 +17,7 @@ final class LinkPreviewLabel: NSView {
     init() {
         super.init(frame: .zero)
         wantsLayer = true
-        layer?.cornerRadius = 6
+        layer?.cornerRadius = CornerRadius.small
         layer?.cornerCurve = .continuous
         layer?.borderWidth = 0.5
         alphaValue = 0

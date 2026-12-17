@@ -65,7 +65,7 @@ extension BrowserModel {
         case .set(let viewport):
             responsiveViewports[id] = viewport
             applyResponsiveUserAgent(to: page, viewport: viewport)
-            return CommandResult("\(viewport.label). Press ⌥⌘R to go back.")
+            return CommandResult(shortcutSymbols(for: .devResponsive).map { "\(viewport.label). Press \($0) to go back." } ?? "\(viewport.label).")
         }
     }
 

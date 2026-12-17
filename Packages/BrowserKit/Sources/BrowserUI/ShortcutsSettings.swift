@@ -271,7 +271,7 @@ private struct KeyCap: View {
         }
         .padding(.horizontal, 7)
         .padding(.vertical, 3)
-        .background(RoundedRectangle(cornerRadius: 5, style: .continuous).fill(.quaternary))
+        .background(RoundedRectangle(cornerRadius: CornerRadius.small, style: .continuous).fill(.quaternary))
         .onHover { hovering = $0 }
         .accessibilityElement(children: .combine)
         .accessibilityLabel(chord.symbols)

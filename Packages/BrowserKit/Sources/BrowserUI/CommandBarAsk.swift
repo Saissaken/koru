@@ -182,7 +182,7 @@ private struct KeyHint: View {
                 .font(.system(.subheadline, design: .rounded, weight: .medium))
                 .padding(.horizontal, 5)
                 .padding(.vertical, 1)
-                .background(RoundedRectangle(cornerRadius: 4, style: .continuous).fill(.primary.opacity(isProminent ? 0.14 : 0.07)))
+                .background(RoundedRectangle(cornerRadius: CornerRadius.small, style: .continuous).fill(.primary.opacity(isProminent ? 0.14 : 0.07)))
             Text(label).font(.subheadline.weight(isProminent ? .semibold : .regular))
         }
         .foregroundStyle(isProminent ? .primary : .secondary)
