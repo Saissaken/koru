@@ -6,7 +6,7 @@ import Foundation
 ///
 /// Names: a feature's id (its scripts, handlers and rule lists), `koru` (all of Koru's own page
 /// scripts) or one of them (`koru-console`, `koru-notifications`, `koru-agent`, `koru-signals`,
-/// `koru-popups`), and `all`. Two WebKit settings Koru turns on can be left off the same way:
+/// `koru-popups`, `koru-passkeys`), and `all`. Two WebKit settings Koru turns on can be left off the same way:
 /// `developer-extras` (Inspect Element) and `near-60fps` (pages draw near 60 fps). Nobody sets this in normal use: it's the same as turning features off.
 public enum PageScriptSkips {
     public static let argument = "SkipPageScripts"

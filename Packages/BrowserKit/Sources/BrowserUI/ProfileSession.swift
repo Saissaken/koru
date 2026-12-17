@@ -860,12 +860,8 @@ public final class ProfileSession {
         if own("agent") { PageController.installAgentTools(in: userContentController) }
         if own("signals") { PageController.installPageSignals(in: userContentController) }
         PageController.installErrorActions(in: userContentController)
-<<<<<<< HEAD
         if own("popups") { PageController.installPopUpWatch(in: userContentController) }
-=======
-        PageController.installPopUpWatch(in: userContentController)
-        PageController.installPasskeyFallback(in: userContentController)
->>>>>>> origin/main
+        if own("passkeys") { PageController.installPasskeyFallback(in: userContentController) }
     }
 
     /// Scripts features installed, not counting Koru's own notifications and console scripts or the one agents' page tools use.
