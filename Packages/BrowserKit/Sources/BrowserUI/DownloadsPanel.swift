@@ -31,7 +31,7 @@ private struct DownloadsCard: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
                 Label("Downloads", systemImage: "arrow.down.circle")
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.body.weight(.semibold))
                 Spacer()
                 if model.downloads.items.contains(where: { !$0.isActive }) {
                     Button("Clear") { model.perform(CommandInvocation(.downloadsClear)) }
@@ -52,7 +52,7 @@ private struct DownloadsCard: View {
             }
             if items.isEmpty {
                 Text("No downloads yet")
-                    .font(.system(size: 12))
+                    .font(.callout)
                     .foregroundStyle(.secondary)
             }
             ForEach(items) { item in
@@ -92,7 +92,7 @@ struct DownloadRow: View {
                 .frame(width: 24, height: 24)
             VStack(alignment: .leading, spacing: 2) {
                 Text(item.fileName)
-                    .font(.system(size: 12))
+                    .font(.callout)
                     .lineLimit(1)
                     .truncationMode(.middle)
                 if item.isActive {
@@ -104,7 +104,7 @@ struct DownloadRow: View {
                     }
                 }
                 Text(status)
-                    .font(.system(size: 10))
+                    .font(.caption)
                     .foregroundStyle(item.state == .failed ? AnyShapeStyle(.red) : AnyShapeStyle(.secondary))
             }
             Spacer(minLength: 4)
@@ -216,9 +216,9 @@ struct DownloadsIndicator: View {
                     .rotationEffect(.degrees(-90))
                     .motion(Motion.quick, value: step)
                 Image(systemName: "arrow.down")
-                    .font(.system(size: 7, weight: .bold))
+                    .font(.system(size: 10, weight: .bold))
             }
-            .frame(width: 14, height: 14)
+            .frame(width: 16, height: 16)
             .frame(width: size.width, height: size.height)
         }
         .buttonStyle(SidebarButtonStyle(shape: RoundedRectangle(cornerRadius: CornerRadius.row, style: .continuous), hovering: hovering))

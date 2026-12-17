@@ -101,7 +101,7 @@ struct SiteChipView: View {
                     // As in the address pill: the end of a host is the part a site can't choose.
                     .truncationMode(.head)
             }
-            .font(.system(size: 12, weight: .medium))
+            .font(.callout.weight(.medium))
             .padding(.horizontal, 10)
             .frame(height: 24)
             .frame(maxWidth: 320)
