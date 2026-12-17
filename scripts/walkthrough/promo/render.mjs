@@ -1,7 +1,7 @@
 // Renders the frames of graphics.html for the promo cut.
 // Usage: node render.mjs jobs.json
 // jobs.json: [{ "kind": "brand", "data": {...}, "times": [0, 0.033, ...], "durations": [...],
-//               "out": "folder", "scale": 1, "alpha": true }]
+//               "out": "folder", "scale": 1, "alpha": true, "page": "graphics.html" }]
 // Each job writes frame PNGs and a list.ffconcat (one entry per frame, with its duration), so a
 // still that holds for seconds is one frame, not hundreds.
 import { readFileSync, mkdirSync, writeFileSync } from 'node:fs';
@@ -18,7 +18,7 @@ const mark = 'data:image/svg+xml;base64,' + readFileSync(resolve(here, '../../..
 const browser = await chromium.launch();
 for (const job of jobs) {
   const page = await browser.newPage({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: job.scale ?? 1 });
-  await page.goto('file://' + join(here, 'graphics.html'));
+  await page.goto('file://' + join(here, job.page ?? 'graphics.html'));
   await page.evaluate((src) => window.setMark(src), mark);
   await page.evaluate(() => document.fonts.ready);
   mkdirSync(job.out, { recursive: true });
@@ -26,7 +26,7 @@ for (const job of jobs) {
   for (let i = 0; i < job.times.length; i++) {
     await page.evaluate(([kind, t, data]) => window.draw(kind, t, data), [job.kind, job.times[i], job.data ?? {}]);
     const name = `f${String(i).padStart(5, '0')}.png`;
-    await page.screenshot({ path: join(job.out, name), omitBackground: job.alpha ?? false });
+    await page.screenshot({ path: join(job.out, name), omitBackground: job.alpha ?? false, type: 'png' });
     list.push(`file ${name}`, `duration ${job.durations[i].toFixed(4)}`);
   }
   // The concat demuxer needs the last file again to honor the last duration.

@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- Motion graphics for a one-feature film (film.py). render.mjs calls draw(kind, t, data) for
+     every frame, so frames are exact and repeatable. 1920x1080.
+     Motion follows STYLE.md: one spring family (Apple's duration and bounce), opacity settles
+     before position, nothing scales from zero, one moving thing at a time. -->
+<style>
+  :root { --night: #0A1612; --frond: #0F5E45; --sap: #34C38F; --sprout: #9BF0C2; --mist: #F4F7F5; }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { width: 1920px; height: 1080px; overflow: hidden; background: transparent;
+    font-family: "Inter Display", "SF Pro Display", "Inter", system-ui, sans-serif; color: var(--mist);
+    -webkit-font-smoothing: antialiased; }
+  .layer { position: absolute; inset: 0; display: none; }
+  #background { background: radial-gradient(120% 90% at 50% 40%, #0d2019 0%, var(--night) 70%); overflow: hidden; }
+  .glow { position: absolute; border-radius: 50%; filter: blur(150px); opacity: .5; }
+  .grain { position: absolute; inset: 0; opacity: .05; mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"); }
+  /* Title card: the keys, then the promise. */
+  #card { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 56px; }
+  #keys { display: flex; gap: 22px; }
+  .key { width: 150px; height: 150px; border-radius: 34px; display: grid; place-items: center;
+    font: 500 76px "Inter", sans-serif; color: #EAF3EE;
+    background: linear-gradient(180deg, rgba(255,255,255,.16), rgba(255,255,255,.05));
+    border: 1px solid rgba(255,255,255,.18);
+    box-shadow: 0 14px 0 rgba(0,0,0,.35), 0 30px 60px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.3); }
+  #cardTitle { font-size: 84px; font-weight: 600; letter-spacing: -2.4px; white-space: nowrap; }
+  #cardTitle span { display: inline-block; }
+  /* Caption: a glass pill under the window. */
+  #pill { position: absolute; left: 50%; bottom: 64px; padding: 22px 38px; border-radius: 999px; white-space: nowrap;
+    font-size: 36px; font-weight: 500; letter-spacing: -.4px; color: #F4F7F5;
+    background: rgba(12, 26, 21, .72); border: 1px solid rgba(255,255,255,.14);
+    box-shadow: 0 24px 60px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.12); }
+  #pill b { color: var(--sprout); font-weight: 600; }
+  /* Outro */
+  #outro { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 30px; }
+  #mark { width: 180px; height: 180px; border-radius: 42px; display: grid; place-items: center;
+    background: linear-gradient(160deg, #2FD08F, #0A7350); box-shadow: 0 40px 120px rgba(52,195,143,.35), inset 0 1px 0 rgba(255,255,255,.35); }
+  #mark img { width: 124px; height: 124px; }
+  #wordmark { font-size: 110px; font-weight: 600; letter-spacing: -3.5px; }
+  #line { font-size: 38px; color: rgba(244,247,245,.72); letter-spacing: -.3px; }
+</style>
+</head>
+<body>
+<div id="background" class="layer">
+  <div class="glow" id="g1" style="width:1100px;height:900px;background:#0F5E45"></div>
+  <div class="glow" id="g2" style="width:900px;height:800px;background:#167a59"></div>
+  <div class="glow" id="g3" style="width:700px;height:700px;background:#1d3d6b"></div>
+  <div class="grain"></div>
+</div>
+<div id="overlay" class="layer">
+  <div id="card"><div id="keys"></div><div id="cardTitle"></div></div>
+  <div id="pill"></div>
+  <div id="outro"><div id="mark"><img id="markimg" alt=""></div><div id="wordmark">Koru</div><div id="line"></div></div>
+</div>
+<script>
+const $ = (id) => document.getElementById(id);
+const clamp = (x) => Math.max(0, Math.min(1, x));
+const span = (t, a, b) => clamp((t - a) / (b - a));
+// Apple's spring, by duration and bounce (WWDC23 "Animate with springs"), from rest to 1.
+function spring(t, duration = 0.5, bounce = 0) {
+  if (t <= 0) return 0;
+  const w = 2 * Math.PI / duration, z = 1 - bounce;
+  if (z >= 1) return 1 - Math.exp(-w * t) * (1 + w * t);
+  const wd = w * Math.sqrt(1 - z * z);
+  return 1 - Math.exp(-z * w * t) * (Math.cos(wd * t) + (z * w / wd) * Math.sin(wd * t));
+}
+// Opacity never bounces: a fast, critically damped curve.
+const fade = (t, d = 0.3) => clamp(spring(t, d, 0));
+// Exits accelerate away: ease-in (0.3, 0, 0.8, 0.15) approximated as a cubic.
+const away = (x) => Math.pow(clamp(x), 2.2);
+
+function show(id) { for (const el of document.querySelectorAll('.layer')) el.style.display = 'none'; $(id).style.display = 'block'; }
+
+function background(t) {
+  show('background');
+  const p = [[.22, .30, .07, .05], [.78, .62, .05, .08], [.55, .15, .06, .04]];
+  ['g1', 'g2', 'g3'].forEach((id, i) => {
+    const [x, y, ax, ay] = p[i];
+    const el = $(id);
+    el.style.left = (1920 * (x + ax * Math.sin(t * .21 + i * 2)) - el.offsetWidth / 2) + 'px';
+    el.style.top = (1080 * (y + ay * Math.cos(t * .17 + i)) - el.offsetHeight / 2) + 'px';
+  });
+}
+
+function words(el, text) {
+  if (el.dataset.text === text) return;
+  el.dataset.text = text;
+  el.innerHTML = text.split(' ').map((w) => `<span>${w.replace(/</g, '&lt;')}</span>`).join(' ');
+}
+
+// Something arriving: rises 10px out of a slight blur, at 96% scale, on a snappy spring.
+function arrive(el, t, { rise = 14, scale = 0.96, duration = 0.55, bounce = 0.12, out = Infinity } = {}) {
+  const k = spring(t, duration, bounce), o = fade(t, 0.32);
+  const e = away(span(t, out, out + 0.32));
+  el.style.opacity = o * (1 - e);
+  el.style.transform = `translateY(${rise * (1 - k) - 18 * e}px) scale(${scale + (1 - scale) * k - 0.02 * e})`;
+  el.style.filter = `blur(${Math.max(0, 6 * (1 - o) + 8 * e)}px)`;
+}
+
+function card(t, c) {
+  const box = $('card');
+  if (!c || t < c.start - 0.05 || t > c.out + 0.4) { box.style.display = 'none'; return; }
+  box.style.display = 'flex';
+  const local = t - c.start, out = c.out - c.start;
+  const keys = $('keys');
+  if (keys.dataset.text !== c.keys.join('|')) {
+    keys.dataset.text = c.keys.join('|');
+    keys.innerHTML = c.keys.map((k) => `<div class="key">${k}</div>`).join('');
+  }
+  [...keys.children].forEach((key, i) => {
+    arrive(key, local - i * 0.06, { rise: 24, scale: 0.92, duration: 0.6, bounce: 0.15, out: out - i * 0.04 });
+    // The press: down in 110 ms, back up on a bouncy spring. Lands on the press cue.
+    const press = c.press[i] - c.start;
+    let depth = 0;
+    if (local >= press - 0.11 && local < press) depth = Math.pow((local - (press - 0.11)) / 0.11, 2);
+    else if (local >= press) depth = 1 - spring(local - press, 0.45, 0.3);
+    const base = key.style.transform;
+    key.style.transform = `${base} translateY(${10 * depth}px) scale(${1 - 0.03 * depth})`;
+    key.style.boxShadow = `0 ${14 - 10 * depth}px 0 rgba(0,0,0,.35), 0 30px 60px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.3)`;
+    key.style.background = `linear-gradient(180deg, rgba(255,255,255,${.16 + .14 * depth}), rgba(255,255,255,${.05 + .1 * depth}))`;
+  });
+  const title = $('cardTitle');
+  words(title, c.title);
+  [...title.children].forEach((w, i) => arrive(w, local - c.titleAt + c.start - i * 0.06, { rise: 30, out: out - 0.1 + i * 0.02 }));
+}
+
+function pill(t, pills) {
+  const el = $('pill');
+  const now = (pills || []).find((p) => t >= p.in - 0.05 && t <= p.out + 0.4);
+  if (!now) { el.style.display = 'none'; return; }
+  el.style.display = 'block';
+  if (el.dataset.text !== now.text) { el.dataset.text = now.text; el.innerHTML = now.text.replace(/</g, '&lt;').replace(/\*(.+?)\*/g, '<b>$1</b>'); }
+  arrive(el, t - now.in, { rise: 20, scale: 0.94, duration: 0.6, bounce: 0.15, out: now.out - now.in });
+  el.style.transform = `translateX(-50%) ${el.style.transform}`;
+}
+
+function outro(t, o) {
+  const box = $('outro');
+  if (!o || t < o.at - 0.05) { box.style.display = 'none'; return; }
+  box.style.display = 'flex';
+  const local = t - o.at;
+  $('line').textContent = o.line;
+  arrive($('mark'), local, { rise: 30, scale: 0.86, duration: 0.8, bounce: 0.18 });
+  arrive($('wordmark'), local - 0.14, { rise: 26 });
+  arrive($('line'), local - 0.3, { rise: 22 });
+}
+
+function overlay(t, data) {
+  show('overlay');
+  card(t, data.card);
+  pill(t, data.pills);
+  outro(t, data.outro);
+}
+
+window.draw = (kind, t, data = {}) => { ({ background, overlay })[kind](t, data); };
+window.setMark = (src) => new Promise((done) => { const img = $('markimg'); img.onload = done; img.src = src; });
+</script>
+</body>
+</html>
