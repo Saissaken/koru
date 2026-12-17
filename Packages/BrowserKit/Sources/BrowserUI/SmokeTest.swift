@@ -16,6 +16,11 @@ enum SmokeTest {
         UserDefaults.standard.bool(forKey: "SmokeTest") || PerformanceRun.isRequested || UXScreenshots.isRequested || Walkthrough.isRequested
     }
 
+    /// Areas `-SmokeOnly` can run alone. Each starts from any state and closes what it opens.
+    private static let areas: [String: @MainActor (BrowserModel) async throws -> Void] = [
+        "cpuWatch": { try await checkCPUWatch(model: $0) }
+    ]
+
     static func storageDirectory() -> URL {
         FileManager.default.temporaryDirectory.appendingPathComponent("SmokeTest-\(UUID().uuidString)", isDirectory: true)
     }
@@ -23,6 +28,13 @@ enum SmokeTest {
     static func run(model: BrowserModel, agentServer: AgentServer) {
         Task { @MainActor in
             do {
+                // One area alone, to check it on a Mac without the whole run: `-SmokeOnly cpuWatch`.
+                if let only = UserDefaults.standard.string(forKey: "SmokeOnly") {
+                    guard let area = areas[only] else { throw Failure(description: "no smoke area named \(only)") }
+                    try await area(model)
+                    say("SMOKE OK")
+                    exit(0)
+                }
                 try await check(model: model)
                 try await checkWindowChrome(model: model)
                 try await checkAgents(model: model, server: agentServer)
@@ -40,6 +52,7 @@ enum SmokeTest {
                 try await checkWebCompatibility(model: model)
                 try await checkWebPlatform(model: model)
                 try await checkAssistant(model: model)
+                try await checkCPUWatch(model: model)
                 say("SMOKE OK")
                 exit(0)
             } catch {

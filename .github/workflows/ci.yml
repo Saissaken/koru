@@ -16,6 +16,10 @@ on:
         description: 'Also run the smoke test and app benchmarks on the Mac (pull requests skip them).'
         type: boolean
         default: false
+      smoke_only:
+        description: 'Run only this smoke area on the Mac (like cpuWatch), without the rest of the smoke test and the benchmarks.'
+        type: string
+        default: ''
 
 concurrency:
   group: ci-${{ github.ref }}-${{ github.event_name }}
@@ -223,6 +227,16 @@ jobs:
         run: |
           set -o pipefail
           build/Build/Products/Debug/Koru.app/Contents/MacOS/Koru -SmokeTest YES -SmokeScreenshots YES -SmokeBadCertificateURL https://127.0.0.1:8443/ | tee smoke.log
+      # One smoke area alone (SmokeTest.areas), to check a change on a real Mac in a minute. It blocks.
+      - name: One smoke area
+        if: github.event_name == 'workflow_dispatch' && inputs.smoke_only != ''
+        timeout-minutes: 3
+        env:
+          AREA: ${{ inputs.smoke_only }}
+        run: |
+          set -o pipefail
+          build/Build/Products/Debug/Koru.app/Contents/MacOS/Koru -SmokeTest YES -SmokeOnly "$AREA" | tee smoke-area.log
+          grep -q "^SMOKE OK" smoke-area.log
       - name: Smoke test result
         if: (github.event_name == 'schedule' || inputs.full) && steps.smoke.outcome == 'failure'
         run: |
