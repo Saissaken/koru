@@ -7,6 +7,11 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 178
+_2026-12-17_
+
+- New: ⌥⌘V pastes and opens: an address from the clipboard opens in a new tab, other text is searched. Double-click the empty space under your tabs for a new tab.
+
 ## 177
 _2026-12-17_
 
