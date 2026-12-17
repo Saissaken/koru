@@ -20,6 +20,7 @@ extension BrowserModel {
             session.install(enabled)
             watchDownloads(of: session)
             watchMedia(of: session)
+            connectPasskeyNotice(session)
             privateSession = session
         }
         openCommandBar(.newTab)

@@ -106,12 +106,16 @@ public final class PageController: NSObject {
     private var allowedLoads = 0
     private var provisionalLoads: [ObjectIdentifier: Int] = [:]
     private var crashes = CrashPolicy()
+    /// Times this page's web content process ended, for the top-site sweep's report.
+    public private(set) var webProcessTerminations = 0
     /// The page's frames that agents' tools can reach, numbered from 1 as they appear (0 is the page itself).
     var agentFrames: [AgentFrame] = []
     var nextAgentFrame = 1
     /// The page tried to open a pop-up and got none (no click just before, or the site is set to
     /// Block). See PageController+PopUps.swift.
     public var onPopUpBlocked: ((URL) -> Void)?
+    /// The page asked for a passkey or security key and it failed. See PageController+Passkeys.swift.
+    public var onPasskeyFailure: (() -> Void)?
     /// When this page last got a new window, so a `noopener` window isn't taken for a blocked one.
     var lastOpenedWindow: Date?
     /// The pointer moved onto a link (its address) or off every link (nil). See PageController+Signals.swift.
@@ -973,6 +977,7 @@ extension PageController: WKNavigationDelegate {
     /// says so. Reloading without a limit used to hammer heavy sites with requests until they
     /// rate-limited the browser.
     public func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        webProcessTerminations += 1
         if webView.window == nil, let onBackgroundTermination {
             onBackgroundTermination()
             return

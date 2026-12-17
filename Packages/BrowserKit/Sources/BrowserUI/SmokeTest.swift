@@ -11,9 +11,10 @@ import WebKit
 /// CI uses it so every change is checked in a running browser, not only compiled.
 @MainActor
 enum SmokeTest {
-    /// Benchmarks, screenshots and the walkthrough use the same throwaway storage, so they start from a first launch too.
+    /// Benchmarks, screenshots, the walkthrough and the site sweep use the same throwaway storage, so they start from a first launch too.
     static var isRequested: Bool {
         UserDefaults.standard.bool(forKey: "SmokeTest") || PerformanceRun.isRequested || UXScreenshots.isRequested || Walkthrough.isRequested
+            || SiteSweepRun.isRequested
     }
 
     static func storageDirectory() -> URL {

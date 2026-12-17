@@ -44,3 +44,10 @@
 - Sites that ask for a password before the page (HTTP sign-in: routers, NAS, intranets) get a
   sheet with user name and password, kept until Koru quits. It warns when the connection isn't
   secure.
+- Sites that ask for a certificate from this Mac (smart cards, some banks, government and company
+  sign-in) get a sheet listing the Keychain's certificates the site accepts. The one you pick is
+  sent to that site until Koru quits. **Don't Send** lets the site decide without one. Tabs nobody
+  sees (agents) never send one.
+- **Passkeys and security keys** need an Apple entitlement Koru doesn't have yet. Until then Koru
+  tells sites it has no passkey support, like a Mac without Touch ID, so they offer your password
+  first. If a site asks for a passkey anyway and it fails, a notice says why.
