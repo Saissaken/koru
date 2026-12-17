@@ -773,25 +773,29 @@ public final class ProfileSession {
         for permission in request.permissions {
             effective.set(permission, decision(permission, for: request.site), for: request.site)
         }
-        switch request.outcome(in: effective) {
+        let outcome = request.outcome(in: effective)
+        switch outcome {
         case .decided(let allowed):
             return allowed
-        case .ask:
-            guard let answer = await PermissionPrompt.ask(request, in: webView) else { return false }
-            return apply(answer, to: request)
-        case .quiet:
+        case .ask, .quiet:
+            // Only the asking tab waits: its question shows while it's on screen (`PermissionPopover`).
             guard let tab = tabID(of: webView) else { return false }
-            return await quietRequests.wait(for: request, tab: tab, pageSite: SitePermissionStore.site(of: webView.url))
+            let pageSite = SitePermissionStore.site(of: webView.url)
+            return await quietRequests.wait(for: request, tab: tab, pageSite: pageSite, prompting: outcome == .ask)
         }
     }
 
-    /// Shows the prompt for a request waiting behind the address icon, then answers the page.
-    /// Without a window to ask in it keeps waiting.
-    func review(_ entry: QuietPermissionQueue.Entry, in webView: WKWebView) async -> Bool {
-        guard let answer = await PermissionPrompt.ask(entry.request, in: webView) else { return false }
+    /// Brings up the question for a request waiting behind the address icon; returns its answer.
+    func review(_ entry: QuietPermissionQueue.Entry) async -> Bool {
+        await quietRequests.wait(for: entry.request, tab: entry.tab, pageSite: entry.pageSite, prompting: true)
+    }
+
+    /// Answers the question a tab shows. Nil when it shows none.
+    func answerPrompt(in tab: Tab.ID, _ answer: PermissionPrompt.Answer) -> PermissionRequest? {
+        guard let entry = quietRequests.prompt(in: tab) else { return nil }
         let allowed = apply(answer, to: entry.request)
         quietRequests.answer(entry.id, allowed: allowed)
-        return allowed
+        return entry.request
     }
 
     private func apply(_ answer: PermissionPrompt.Answer, to request: PermissionRequest) -> Bool {

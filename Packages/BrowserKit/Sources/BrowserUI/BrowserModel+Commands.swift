@@ -218,6 +218,8 @@ extension BrowserModel {
             return try runPermissionCommand(invocation)
         case .permissionsReviewRequest:
             return try await reviewPermissionRequest()
+        case .permissionsAnswerRequest:
+            return try answerPermissionRequest(invocation)
         case .agentsShareSignIn, .agentsUnshareSignIn, .agentsSharedSignIns, .agentsSyncSignIns:
             return try await runSignInCommand(invocation)
         // App
