@@ -264,6 +264,7 @@ extension CommandID {
     public static let importArcFolders: CommandID = "import.arcFolders"
     public static let importChrome: CommandID = "import.chrome"
     public static let importSafari: CommandID = "import.safari"
+    public static let importFromBrowser: CommandID = "import.fromBrowser"
     // Help
     public static let commandsList: CommandID = "commands.list"
     // Find, print and save as PDF
@@ -1128,6 +1129,12 @@ extension CommandCatalog {
               summary: "Brings over Safari's history, bookmarks, Reading List and sign-ins as a new profile. Needs Full Disk Access for Koru in System Settings.",
               keywords: ["import", "apple", "migrate", "bookmarks", "reading list", "cookies"],
               arguments: [.init("signIns", .boolean, required: false, summary: "Also bring over sign-ins (cookies). Default true.")],
+              symbol: "square.and.arrow.down", availableToAgents: false),
+        .init(.importFromBrowser, title: "Import from Another Browser",
+              summary: "Brings over each profile of Dia, Brave, Edge, Vivaldi or any browser import.sources lists, as Koru profiles with history, bookmarks and sign-ins. macOS asks once to let Koru read its sign-ins.",
+              keywords: ["import", "migrate", "dia", "brave", "edge", "vivaldi", "chromium", "bookmarks", "cookies"],
+              arguments: [.init("browser", summary: "dia, brave, edge, vivaldi, chrome, arc or safari."),
+                          .init("signIns", .boolean, required: false, summary: "Also bring over sign-ins (cookies). Default true.")],
               symbol: "square.and.arrow.down", availableToAgents: false),
         // Help
         .init(.commandsList,

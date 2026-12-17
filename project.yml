@@ -125,6 +125,10 @@ targets:
         com.apple.security.temporary-exception.files.home-relative-path.read-only:
           - /Library/Application Support/Arc/
           - /Library/Application Support/Google/Chrome/
+          - /Library/Application Support/Dia/
+          - /Library/Application Support/BraveSoftware/Brave-Browser/
+          - /Library/Application Support/Microsoft Edge/
+          - /Library/Application Support/Vivaldi/
           - /Library/Safari/
           - /Library/Containers/com.apple.Safari/Data/Library/Cookies/
           - /Library/Cookies/

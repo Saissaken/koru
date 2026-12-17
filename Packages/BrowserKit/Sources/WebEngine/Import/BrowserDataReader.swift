@@ -54,8 +54,8 @@ public enum BrowserDataReader {
             }
             return ImportSourceInfo(source: source, found: true, readable: true, spaces: contents.spaces.count,
                                     profiles: Set(contents.spaces.map(\.profileFolder)).count)
-        case .chrome:
-            guard let userData = source.chromiumUserData.map(url), exists(userData.appendingPathComponent("Local State")) else {
+        case .chrome, .dia, .brave, .edge, .vivaldi:
+            guard let userData = userData(source), exists(userData.appendingPathComponent("Local State")) else {
                 return ImportSourceInfo(source: source, found: false, readable: false)
             }
             return ImportSourceInfo(source: source, found: true, readable: true, profiles: chromiumProfiles(source).count)
@@ -74,7 +74,7 @@ public enum BrowserDataReader {
     public static func read(_ source: ImportSource) throws -> ImportedBrowser {
         switch source {
         case .arc: return try readArc()
-        case .chrome: return try readChrome()
+        case .chrome, .dia, .brave, .edge, .vivaldi: return try readChromium(source)
         case .safari: return try readSafari()
         }
     }
@@ -101,10 +101,17 @@ public enum BrowserDataReader {
         return ImportedBrowser(source: .arc, spaces: contents.spaces, profiles: profiles)
     }
 
-    private static func readChrome() throws -> ImportedBrowser {
-        let profiles = chromiumProfiles(.chrome)
-        guard !profiles.isEmpty else { throw Failure.notInstalled(.chrome) }
-        return ImportedBrowser(source: .chrome, profiles: profiles.map { chromiumProfile(.chrome, folder: $0.folder, name: $0.name) })
+    /// Chrome, Dia, Brave, Edge or Vivaldi: each profile with its bookmarks and history.
+    private static func readChromium(_ source: ImportSource) throws -> ImportedBrowser {
+        let profiles = chromiumProfiles(source)
+        guard !profiles.isEmpty else { throw Failure.notInstalled(source) }
+        return ImportedBrowser(source: source, profiles: profiles.map { chromiumProfile(source, folder: $0.folder, name: $0.name) })
+    }
+
+    /// The folder holding the browser's profile folders: the first candidate with a `Local State`.
+    static func userData(_ source: ImportSource) -> URL? {
+        let candidates = source.chromiumUserDataCandidates.map(url)
+        return candidates.first { exists($0.appendingPathComponent("Local State")) } ?? candidates.first
     }
 
     private static func readSafari() throws -> ImportedBrowser {
@@ -134,7 +141,7 @@ public enum BrowserDataReader {
 
     /// Profile folders and names from Chromium's `Local State`; just "Default" if it can't be read.
     static func chromiumProfiles(_ source: ImportSource) -> [(folder: String, name: String)] {
-        guard let userData = source.chromiumUserData.map(url) else { return [] }
+        guard let userData = userData(source) else { return [] }
         if let data = try? Data(contentsOf: userData.appendingPathComponent("Local State")),
            let profiles = try? ChromiumData.profiles(localState: data), !profiles.isEmpty {
             return profiles.filter { exists(userData.appendingPathComponent($0.folder)) }
@@ -144,7 +151,7 @@ public enum BrowserDataReader {
 
     private static func chromiumProfile(_ source: ImportSource, folder: String, name: String) -> ImportedProfile {
         var profile = ImportedProfile(folder: folder, name: name)
-        guard let dir = source.chromiumUserData.map({ url($0).appendingPathComponent(folder, isDirectory: true) }) else { return profile }
+        guard let dir = userData(source)?.appendingPathComponent(folder, isDirectory: true) else { return profile }
         if let data = try? Data(contentsOf: dir.appendingPathComponent("Bookmarks")) {
             profile.bookmarks = (try? ChromiumData.bookmarks(data)) ?? []
         }
@@ -175,8 +182,8 @@ public enum BrowserDataReader {
             guard let data = try? Data(contentsOf: file) else { throw Failure.needsFullDiskAccess }
             let cookies = try SafariData.cookies(binaryCookies: data).filter { $0.isUsable(at: now) }
             return Dictionary(uniqueKeysWithValues: folders.map { ($0, cookies) })
-        case .arc, .chrome:
-            guard let userData = source.chromiumUserData.map(url) else { return [:] }
+        case .arc, .chrome, .dia, .brave, .edge, .vivaldi:
+            guard let userData = userData(source) else { return [:] }
             let key = try ChromiumCookieKey(source: source)
             var result: [String: [ImportedCookie]] = [:]
             for folder in folders {

@@ -284,7 +284,7 @@ extension BrowserModel {
             settings.naturalLanguageCommands = invocation.boolean("enabled") ?? !settings.naturalLanguageCommands
             return CommandResult(settings.naturalLanguageCommands ? "⌘T offers to do what a sentence asks." : "Natural-language commands are off.")
         // Import from other browsers
-        case .importSources, .importArc, .importArcFolders, .importChrome, .importSafari:
+        case .importSources, .importArc, .importArcFolders, .importChrome, .importSafari, .importFromBrowser:
             return try await runImportCommand(invocation, from: source)
         // Help
         case .commandsList:
@@ -330,6 +330,11 @@ extension BrowserModel {
                     ? String(localized: "Turn Off \(feature.displayName)")
                     : String(localized: "Turn On \(feature.displayName)")
                 return CommandChoice(.string(feature.id), title: title)
+            }
+        case .importFromBrowser:
+            // The browsers without a command of their own; one that isn't here says so.
+            [ImportSource.dia, .brave, .edge, .vivaldi].map {
+                CommandChoice(.string($0.rawValue), title: String(localized: "Import from \($0.displayName)"))
             }
         case .settingsSearchEngine:
             SearchEngine.builtIn.filter { $0 != settings.searchEngine }
