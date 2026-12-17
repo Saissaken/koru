@@ -7,6 +7,12 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 183
+_2026-12-17_
+
+- New: Developer mode for localhost: pages served from your Mac get an orange border, their full address, a count of console errors, device sizes and a QR code to open them on your phone.
+- New: Library (⌘Y): history grouped by day, part of the day and site, plus downloads, archived and recently closed tabs in one window.
+
 ## 182
 _2026-12-17_
 
