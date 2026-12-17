@@ -8293,6 +8293,9 @@
     "Close Downloads" : {
 
     },
+    "Close Duplicate Tabs" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
     "Close Other Tabs" : {
       "comment" : "A command's name in menus and the command bar."
     },
