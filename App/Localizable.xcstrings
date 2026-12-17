@@ -579,6 +579,16 @@
         }
       }
     },
+    "%@ · %lld pages" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ · %2$lld pages"
+          }
+        }
+      }
+    },
     "%@ · agents work here" : {
       "comment" : "Tooltip of the profile agents use"
     },
@@ -2295,6 +2305,9 @@
 
     },
     "After a week" : {
+
+    },
+    "Afternoon" : {
 
     },
     "Agent" : {
@@ -11673,6 +11686,9 @@
         }
       }
     },
+    "Evening" : {
+
+    },
     "Every build has one number. Nightly gets each build as soon as it's made; Stable gets the builds we pick after testing them." : {
       "localizations" : {
         "de" : {
@@ -16277,6 +16293,9 @@
         }
       }
     },
+    "Library" : {
+
+    },
     "Link Copied" : {
       "localizations" : {
         "de" : {
@@ -17637,6 +17656,9 @@
     "Mint" : {
 
     },
+    "Morning" : {
+
+    },
     "Move %lld Tabs to Folder" : {
 
     },
@@ -18841,6 +18863,9 @@
     "Next Tab Used" : {
       "comment" : "A command's name in menus and the command bar."
     },
+    "Night" : {
+
+    },
     "Nightly" : {
       "localizations" : {
         "de" : {
@@ -19284,6 +19309,9 @@
           }
         }
       }
+    },
+    "No pages match." : {
+
     },
     "No release notes in this build." : {
       "localizations" : {
@@ -20246,6 +20274,9 @@
     "Open in Split View" : {
 
     },
+    "Open the Library from a browser window to see its pages." : {
+
+    },
     "Open “%@”?" : {
 
     },
@@ -20632,6 +20663,9 @@
       }
     },
     "Page without an address" : {
+
+    },
+    "Pages you visit show here." : {
 
     },
     "Password" : {
@@ -22856,6 +22890,9 @@
 
     },
     "Recent Tabs" : {
+
+    },
+    "Recently Closed" : {
 
     },
     "Recently Closed Tabs" : {
@@ -25609,6 +25646,9 @@
     "Search, how websites see Koru, and quitting." : {
 
     },
+    "Section" : {
+
+    },
     "See %lld More" : {
       "localizations" : {
         "de" : {
@@ -26734,6 +26774,9 @@
           }
         }
       }
+    },
+    "Show Library" : {
+      "comment" : "A command's name in menus and the command bar."
     },
     "Show Names" : {
 
@@ -30228,6 +30271,12 @@
       }
     },
     "Tabs live in the sidebar, so the page gets the whole window. Pick a side." : {
+
+    },
+    "Tabs you close show here until you quit." : {
+
+    },
+    "Tabs you don't use for a while are archived here." : {
 
     },
     "Tabs you haven't used for a while. ⌘T finds them too." : {
