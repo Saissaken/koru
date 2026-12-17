@@ -256,7 +256,7 @@ public struct TabList: Codable, Sendable, Equatable {
 }
 
 /// A closed tab and where it sat, so reopening puts it back in place.
-public struct ClosedTab: Sendable, Equatable {
+public struct ClosedTab: Codable, Sendable, Equatable {
     public var tab: Tab
     public var index: Int
     /// The tab right above it when it closed.
