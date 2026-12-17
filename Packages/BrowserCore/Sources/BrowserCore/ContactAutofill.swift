@@ -61,13 +61,18 @@ public enum ContactAutofill {
         let tag = field.tag.lowercased()
         let type = field.type.lowercased()
         guard tag == "select" || tag == "textarea" || textTypes.contains(type) else { return nil }
+        let kind = declaredKind(field, type: type, tag: tag)
+        // A number field drops anything but digits: a postal code may fit, a phone number won't.
+        guard type != "number" || kind == .postalCode else { return nil }
+        return kind
+    }
+
+    private static func declaredKind(_ field: Field, type: String, tag: String) -> Kind? {
         if let kind = autocompleteKind(field.autocomplete) { return kind }
         if autocompleteRefuses(field.autocomplete) { return nil }
         if type == "email" { return .email }
         if type == "tel" { return .phone }
-        let words = [field.name, field.id, field.label, field.placeholder].joined(separator: " ").lowercased()
-        let compact = words.filter { $0.isLetter || $0.isNumber }
-        return guessedKind(compact, isTextArea: tag == "textarea")
+        return guessedKind([field.name, field.id, field.label, field.placeholder].joined(separator: " "), isTextArea: tag == "textarea")
     }
 
     /// The values to type: one per empty field that wants something the card has.
@@ -108,47 +113,100 @@ public enum ContactAutofill {
         }
     }
 
-    /// An `autocomplete` token that names something else (`username`, `cc-number`,
-    /// `one-time-code`…): the site said what the field is, and it isn't on the card.
+    /// An `autocomplete` token that names something else: the site said the field is for a
+    /// sign-in, a payment or a code, which aren't on the card. Unknown tokens, which many sites
+    /// write to keep other browsers' autofill away, count as `off`.
     static func autocompleteRefuses(_ attribute: String) -> Bool {
         guard let token = attribute.lowercased().split(separator: " ").last else { return false }
-        return token != "on" && token != "off"
+        return refusedTokens.contains(String(token)) || token.hasPrefix("cc-") || token.hasPrefix("transaction-")
     }
 
-    /// Words that mean the field is for something else, checked first.
+    static let refusedTokens: Set<String> = ["username", "current-password", "new-password", "one-time-code",
+                                             "webauthn", "bday", "bday-day", "bday-month", "bday-year", "sex", "url",
+                                             "photo", "impp", "language", "honorific-prefix", "honorific-suffix", "nickname"]
+
+    /// Words that mean the field is for something else, checked first, anywhere in the text.
     static let refusedWords = ["user", "login", "password", "search", "query", "captcha", "coupon", "promo",
                                "card", "cvv", "cvc", "otp", "message", "comment", "subject"]
 
     /// Words for each kind, in the order they're tried: the more specific ones first, so
-    /// `companyname` is a company, `fullname` isn't a last name and `lastname` isn't a whole name.
+    /// `companyname` is a company, `fullname` isn't a last name and `country/region` is a country.
+    /// A word matches a whole word of the field's text, or two words written together
+    /// (`first name`, `firstName` and `first_name` are all `firstname`).
     static let words: [(kind: Kind, words: [String])] = [
-        (.email, ["email"]),
-        (.phone, ["phone", "mobile", "cell", "telephone"]),
-        (.organization, ["company", "organization", "organisation", "business"]),
+        (.email, ["email", "emailaddress"]),
+        (.phone, ["phone", "mobile", "cell", "telephone", "tel", "phonenumber"]),
+        (.organization, ["company", "companyname", "organization", "organisation", "business"]),
         (.name, ["fullname", "yourname"]),
         (.givenName, ["firstname", "givenname", "fname", "forename", "first"]),
         (.familyName, ["lastname", "surname", "familyname", "lname", "last"]),
         (.addressLine2, ["address2", "addressline2", "line2", "apartment", "suite", "apt"]),
-        (.postalCode, ["zip", "postal", "postcode"]),
+        (.postalCode, ["zip", "zipcode", "postcode", "postalcode"]),
         (.city, ["city", "town", "locality"]),
-        (.region, ["state", "province", "region", "county"]),
         (.country, ["country"]),
+        (.region, ["state", "province", "region", "county"]),
         (.addressLine1, ["address1", "addressline1", "line1", "street", "address"]),
         (.name, ["name"]),
     ]
 
-    static func guessedKind(_ compact: String, isTextArea: Bool) -> Kind? {
+    /// Long words that also match inside a run of letters with no breaks, like `billingfirstname`.
+    static let embeddedWords = ["firstname", "lastname", "familyname", "givenname", "fullname", "surname", "company",
+                                "postcode", "postalcode", "zipcode", "country", "province", "telephone", "phonenumber",
+                                "address", "email"]
+
+    static func guessedKind(_ text: String, isTextArea: Bool) -> Kind? {
+        let compact = text.lowercased().filter { $0.isLetter || $0.isNumber }
         guard !compact.isEmpty, !refusedWords.contains(where: compact.contains) else { return nil }
-        guard let kind = words.first(where: { $0.words.contains(where: compact.contains) })?.kind else { return nil }
+        let tokens = tokens(in: text)
+        let pairs = zip(tokens, tokens.dropFirst()).map { $0 + $1 }
+        let present = Set(tokens + pairs)
+        let matches = { (word: String) in
+            present.contains(word) || (embeddedWords.contains(word) && compact.contains(word))
+        }
+        guard let kind = words.first(where: { $0.words.contains(where: matches) })?.kind else { return nil }
         // A big box for the address takes every line.
         return kind == .addressLine1 && isTextArea ? .street : kind
     }
 
+    /// Lower-cased words, split at anything but letters and digits and where camelCase changes case.
+    static func tokens(in text: String) -> [String] {
+        var words: [String] = []
+        var current = ""
+        var previousWasLower = false
+        for character in text {
+            guard character.isLetter || character.isNumber else {
+                if !current.isEmpty { words.append(current) }
+                current = ""
+                previousWasLower = false
+                continue
+            }
+            if character.isUppercase, previousWasLower, !current.isEmpty {
+                words.append(current)
+                current = ""
+            }
+            current += character.lowercased()
+            previousWasLower = character.isLowercase || character.isNumber
+        }
+        if !current.isEmpty { words.append(current) }
+        return words
+    }
+
     // MARK: Scripts
+
+    /// Nothing typed or chosen: a menu counts as empty while its chosen option has no value or is
+    /// a disabled placeholder, so a real first choice like a default country stays.
+    static let isEmptyFunction = """
+    const isEmpty = (e) => {
+      if (e.tagName !== 'SELECT') return !e.value;
+      const chosen = e.options[e.selectedIndex];
+      return !chosen || !chosen.value || chosen.disabled;
+    };
+    """
 
     /// Lists the fields of the form with the focus, or of the whole page when nothing in a form
     /// has it, and keeps them for `fillScript`. Answers a JSON array of `Field`.
     public static let collectScript = """
+    \(isEmptyFunction)
     const active = document.activeElement;
     const root = (active && active.form) || document;
     const visible = (e) => {
@@ -165,7 +223,7 @@ public enum ContactAutofill {
     for (const e of Array.from(root.querySelectorAll('input, select, textarea')).slice(0, 300)) {
       if (e.disabled || e.readOnly || !visible(e)) continue;
       const tag = e.tagName.toLowerCase();
-      const empty = tag === 'select' ? (e.selectedIndex <= 0 || !e.value) : !e.value;
+      const empty = isEmpty(e);
       fields.push({
         index: kept.length, tag, type: tag === 'input' ? (e.getAttribute('type') || 'text').toLowerCase() : '',
         autocomplete: e.getAttribute('autocomplete') || '', name: e.getAttribute('name') || '',
@@ -181,12 +239,14 @@ public enum ContactAutofill {
     /// a person would: the native setter, then `input` and `change`, so pages built with React or
     /// Vue see it. A menu takes the option whose value or text matches. Answers how many it filled.
     public static let fillScript = """
+    \(isEmptyFunction)
     const fields = window.__koruContactFields || [];
     window.__koruContactFields = [];
     let count = 0;
     for (const fill of JSON.parse(input)) {
       const e = fields[fill.index];
-      if (!e || !e.isConnected) continue;
+      // Typed into, or changed by the page, while Contacts was asked.
+      if (!e || !e.isConnected || !isEmpty(e)) continue;
       if (e.tagName === 'SELECT') {
         const wanted = fill.values.map((v) => v.toLowerCase());
         const option = Array.from(e.options).find((o) =>
@@ -199,7 +259,7 @@ public enum ContactAutofill {
       }
       e.dispatchEvent(new Event('input', { bubbles: true }));
       e.dispatchEvent(new Event('change', { bubbles: true }));
-      count += 1;
+      if (!isEmpty(e)) count += 1;
     }
     return String(count);
     """
@@ -270,7 +330,9 @@ public struct ContactCard: Sendable, Equatable {
         case .organization: return [organization]
         case .email: return [email]
         case .phone: return [phone]
-        case .street: return [streetLines.joined(separator: joinLines ? ", " : "\n")]
+        case .street:
+            if !joinLines { return [streetLines.joined(separator: "\n")] }
+            return [secondLineSeparate ? streetLines.first ?? "" : streetLines.joined(separator: ", ")]
         case .addressLine1:
             return [secondLineSeparate ? streetLines.first ?? "" : streetLines.joined(separator: ", ")]
         case .addressLine2: return [streetLines.dropFirst().joined(separator: ", ")]

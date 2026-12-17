@@ -63,6 +63,32 @@ import Testing
 
     @Test func turnedOffAutocompleteStillGuesses() {
         #expect(ContactAutofill.kind(of: Field(index: 0, autocomplete: "off", name: "city")) == .city)
+        // Sites write made-up tokens to keep other browsers' autofill away.
+        #expect(ContactAutofill.kind(of: Field(index: 0, type: "email", autocomplete: "nope", name: "email")) == .email)
+    }
+
+    @Test(arguments: [
+        ("Country/Region", ContactAutofill.Kind?.some(.country)),
+        ("Postal address", .addressLine1),
+        ("billingFirstName", .givenName),
+        ("billingfirstname", .givenName),
+        ("Tel.", .phone),
+        ("Ethnicity", nil),
+        ("Hotel", nil),
+        ("Statement", nil),
+    ])
+    func matchesWholeWords(label: String, kind: ContactAutofill.Kind?) {
+        #expect(ContactAutofill.kind(of: Field(index: 0, label: label)) == kind)
+    }
+
+    @Test func numberFieldsTakeOnlyPostalCodes() {
+        #expect(ContactAutofill.kind(of: Field(index: 0, type: "number", name: "phone")) == nil)
+        #expect(ContactAutofill.kind(of: Field(index: 0, type: "number", name: "zip")) == .postalCode)
+    }
+
+    @Test func splitsWords() {
+        #expect(ContactAutofill.tokens(in: "billingFirstName") == ["billing", "first", "name"])
+        #expect(ContactAutofill.tokens(in: "address_line-2 (ZIP)") == ["address", "line", "2", "zip"])
     }
 
     @Test func fillsOnlyEmptyFields() {
@@ -82,6 +108,9 @@ import Testing
         let twoLines = ContactAutofill.fills(for: [Field(index: 0, autocomplete: "address-line1"),
                                                    Field(index: 1, autocomplete: "address-line2")], card: card)
         #expect(twoLines.map(\.values) == [["12 St James's Square"], ["Flat 3"]])
+        let streetAndSecond = ContactAutofill.fills(for: [Field(index: 0, autocomplete: "street-address"),
+                                                          Field(index: 1, autocomplete: "address-line2")], card: card)
+        #expect(streetAndSecond.map(\.values) == [["12 St James's Square"], ["Flat 3"]])
         let box = ContactAutofill.fills(for: [Field(index: 0, tag: "textarea", type: "", autocomplete: "street-address")], card: card)
         #expect(box.first?.values == ["12 St James's Square\nFlat 3"])
     }
