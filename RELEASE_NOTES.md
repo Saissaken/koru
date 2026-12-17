@@ -7,6 +7,11 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 210
+_2026-12-17_
+
+- Fixed: An address Koru isn't allowed to open, such as one on a blocked port, shows Koru's error page instead of a blank tab.
+
 ## 209
 _2026-12-17_
 
