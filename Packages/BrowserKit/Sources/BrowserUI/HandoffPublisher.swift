@@ -21,7 +21,7 @@ final class HandoffPublisher {
         guard let model else { return stop() }
         let page = withObservationTracking {
             Handoff.page(url: model.tabs.selected?.url, title: model.tabs.selected?.title ?? "",
-                         isPrivate: model.isPrivate, isEnabled: model.settings.handsOffPages)
+                         isPrivate: model.isPrivate || model.isLocked, isEnabled: model.settings.handsOffPages)
         } onChange: {
             Task { @MainActor [weak self] in self?.follow() }
         }

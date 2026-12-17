@@ -1,0 +1,1 @@
+- New: Lock a profile or private windows with Touch ID: after a while away the window stays covered until you unlock it (Settings › Privacy).

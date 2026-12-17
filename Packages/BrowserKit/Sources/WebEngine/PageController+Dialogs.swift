@@ -64,15 +64,38 @@ extension PageController {
         }
     }
 
-    /// `prompt()`. Only agents answer it; people get Cancel, as before.
+    /// `prompt()`: the message with a text field filled with the page's default text. OK (Return)
+    /// answers the text, Cancel (Esc) answers nil. Same rules as `alert` and `confirm`.
     func pagePrompt(_ prompt: String, defaultText: String?, from frame: WKFrameInfo) async -> String? {
-        guard !isOnScreen, interruptions.dialog(isOnScreen: false, agentIsWorking: runsWhileHidden) == .holdForAgent else { return nil }
-        let dialog = AgentDialog(kind: .prompt, message: prompt, site: Self.dialogSite(frame), defaultText: defaultText)
-        return await waitForAgent(dialog).promptResult(for: dialog)
+        switch interruptions.dialog(isOnScreen: isOnScreen, agentIsWorking: runsWhileHidden) {
+        case .refuse:
+            return nil
+        case .holdForAgent:
+            let dialog = AgentDialog(kind: .prompt, message: prompt, site: Self.dialogSite(frame), defaultText: defaultText)
+            return await waitForAgent(dialog).promptResult(for: dialog)
+        case .show(let offersToBlock):
+            let alert = dialog(prompt, from: frame, offersToBlock: offersToBlock)
+            let field = NSTextField(string: String((defaultText ?? "").prefix(2_000)))
+            field.frame = NSRect(x: 0, y: 0, width: 300, height: 22)
+            field.cell?.wraps = false
+            field.cell?.isScrollable = true
+            alert.accessoryView = field
+            alert.addButton(withTitle: String(localized: "OK"))
+            alert.addButton(withTitle: String(localized: "Cancel"))
+            // Typing goes to the field at once, its text selected, as in other browsers. A sheet
+            // focuses its default button when it starts, so the field takes focus right after.
+            alert.layout()
+            alert.window.initialFirstResponder = field
+            Task { @MainActor in
+                _ = alert.window.makeFirstResponder(field)
+                field.selectText(nil)
+            }
+            return await presentDialog(alert) == .alertFirstButtonReturn ? field.stringValue : nil
+        }
     }
 
-    /// A page's `alert` or `confirm` for the person. Pages that aren't on screen never get here
-    /// (see `PageInterruptions.dialog`), and from the second dialog on the person can block them.
+    /// A page's `alert`, `confirm` or `prompt` for the person. Pages that aren't on screen never get
+    /// here (see `PageInterruptions.dialog`), and from the second dialog on the person can block them.
     private func dialog(_ message: String, from frame: WKFrameInfo, offersToBlock: Bool) -> NSAlert {
         let alert = NSAlert()
         let host = frame.securityOrigin.host
