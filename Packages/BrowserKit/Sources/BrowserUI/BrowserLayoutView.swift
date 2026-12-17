@@ -92,6 +92,9 @@ final class BrowserLayoutView: NSView {
     /// While Downloads is open, the toast shows below it, so neither covers the other.
     private lazy var toastBelowDownloads = toast.topAnchor.constraint(greaterThanOrEqualTo: downloadsPanel.bottomAnchor)
     private var onboardingOpen = false
+    private lazy var permissionPopover = PermissionPopover(model: model)
+    /// A point on the page's top edge for the permission popover while the full sidebar is hidden.
+    private let promptAnchor = PopoverAnchorView()
 
     init(model: BrowserModel, chrome: WindowChrome) {
         self.model = model
@@ -157,7 +160,7 @@ final class BrowserLayoutView: NSView {
         updateColors()
 
         // The sidebar is above the page so it can float over it when it peeks.
-        for view in [background, card, screenshotOverlay, loadingBar, featureCardHost, peekShadow, peekBackground, sidebar, edgeHandle, downloadsPanel, toast, recentTabs, releaseNotesPanel, commandBar, confetti, onboarding] as [NSView] {
+        for view in [background, card, promptAnchor, screenshotOverlay, loadingBar, featureCardHost, peekShadow, peekBackground, sidebar, edgeHandle, downloadsPanel, toast, recentTabs, releaseNotesPanel, commandBar, confetti, onboarding] as [NSView] {
             view.translatesAutoresizingMaskIntoConstraints = false
             addSubview(view)
         }
@@ -166,6 +169,10 @@ final class BrowserLayoutView: NSView {
         for (preview, container) in zip(linkPreviews, card.cards) { preview.place(in: container) }
 
         NSLayoutConstraint.activate([
+            promptAnchor.topAnchor.constraint(equalTo: card.topAnchor),
+            promptAnchor.centerXAnchor.constraint(equalTo: card.centerXAnchor),
+            promptAnchor.widthAnchor.constraint(equalToConstant: 2),
+            promptAnchor.heightAnchor.constraint(equalToConstant: 1),
             background.leadingAnchor.constraint(equalTo: leadingAnchor),
             background.trailingAnchor.constraint(equalTo: trailingAnchor),
             background.topAnchor.constraint(equalTo: topAnchor),
@@ -232,6 +239,7 @@ final class BrowserLayoutView: NSView {
         edgeHandle.onDrag = { [weak self] width in self?.dragEdge(to: width) }
         edgeHandle.onEnd = { [weak self] in self?.endEdgeDrag() }
         edgeHandle.onReset = { [weak self] in self?.model.perform(CommandInvocation(.sidebarSetWidth)) }
+        chrome.addressAnchorMoved = { [weak self] in Task { @MainActor [weak self] in self?.showPermissionPrompt() } }
         track()
     }
 
@@ -264,8 +272,21 @@ final class BrowserLayoutView: NSView {
             focusCardIfComposing(model.featureCard?.phase == .composing)
             showReleaseNotes(model.isReleaseNotesShown)
             celebrate(model.celebrations)
+            showPermissionPrompt()
         } onChange: {
             Task { @MainActor [weak self] in self?.track() }
+        }
+    }
+
+    /// The tab's permission question: by the address pill, or hanging from the page's top edge
+    /// when the full sidebar isn't showing.
+    private func showPermissionPrompt() {
+        let settings = model.settings
+        if settings.isSidebarVisible, !settings.sidebarShowsIcons, let pill = chrome.addressAnchor, pill.window != nil {
+            let edge: NSRectEdge = settings.sidebarPosition == .leading ? .maxX : .minX
+            permissionPopover.show(model.permissionPrompt, at: .init(view: pill, rect: pill.bounds, edge: edge))
+        } else {
+            permissionPopover.show(model.permissionPrompt, at: .init(view: promptAnchor, rect: promptAnchor.bounds, edge: .minY))
         }
     }
 

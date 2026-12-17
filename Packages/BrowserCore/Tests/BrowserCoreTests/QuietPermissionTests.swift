@@ -65,6 +65,9 @@ struct QuietPermissionTests {
         let more = PermissionRequest(site: "more.example", permissions: [.notifications], isVisible: true, hasUserGesture: false)
         let refused = queue.add(more, tab: tab, pageSite: "spam.example")
         #expect(refused == nil)
+        let camera = PermissionRequest(site: "spam.example", permissions: [.camera], isVisible: true)
+        let prompt = queue.add(camera, tab: tab, pageSite: "spam.example", prompting: true)
+        #expect(prompt != nil, "quiet requests don't use up the prompts' room")
     }
 
     @Test func leavingTheSiteEndsItsRequests() {
@@ -94,5 +97,45 @@ struct QuietPermissionTests {
         let answered = queue.settled(by: store)
         #expect(answered.count == 1 && answered.first?.allowed == true)
         #expect(queue.entries.isEmpty)
+    }
+
+    @Test func promptsWaitInTheirOwnTabOneAtATime() throws {
+        var queue = QuietPermissionQueue()
+        let tab = UUID(), other = UUID()
+        let camera = PermissionRequest(site: "meet.example", permissions: [.camera], isVisible: true)
+        let microphone = PermissionRequest(site: "meet.example", permissions: [.microphone], isVisible: true)
+        let addedCamera = queue.add(camera, tab: tab, pageSite: "meet.example", prompting: true)
+        let first = try #require(addedCamera)
+        _ = queue.add(microphone, tab: tab, pageSite: "meet.example", prompting: true)
+        #expect(queue.prompt(in: tab)?.id == first, "the oldest question shows first")
+        #expect(queue.prompt(in: other) == nil, "other tabs don't wait")
+        #expect(queue.waiting(in: tab) == nil, "a prompt isn't behind the address icon")
+        _ = queue.remove(first)
+        #expect(queue.prompt(in: tab)?.request == microphone)
+    }
+
+    @Test func reviewingAQuietRequestPromptsIt() throws {
+        var queue = QuietPermissionQueue()
+        let tab = UUID()
+        let request = PermissionRequest(site: "news.example", permissions: [.notifications], isVisible: true, hasUserGesture: false)
+        let added = queue.add(request, tab: tab, pageSite: "news.example")
+        let quiet = try #require(added)
+        #expect(queue.prompt(in: tab) == nil)
+        let reviewed = queue.add(request, tab: tab, pageSite: "news.example", prompting: true)
+        #expect(reviewed == quiet, "it joins the one waiting")
+        #expect(queue.prompt(in: tab)?.id == quiet && queue.waiting(in: tab) == nil)
+    }
+
+    @Test func aRememberedChoiceAnswersAPrompt() {
+        var queue = QuietPermissionQueue()
+        let tab = UUID()
+        let request = PermissionRequest(site: "meet.example", permissions: [.camera, .microphone], isVisible: true)
+        _ = queue.add(request, tab: tab, pageSite: "meet.example", prompting: true)
+        var store = SitePermissionStore()
+        store.set(.camera, .allow, for: "meet.example")
+        #expect(queue.settled(by: store).isEmpty, "the microphone is still unanswered")
+        store.set(.microphone, .deny, for: "meet.example")
+        let answered = queue.settled(by: store)
+        #expect(answered.count == 1 && answered.first?.allowed == false)
     }
 }

@@ -182,6 +182,7 @@ extension CommandID {
     public static let permissionsSet: CommandID = "permissions.set"
     public static let permissionsReset: CommandID = "permissions.reset"
     public static let permissionsReviewRequest: CommandID = "permissions.reviewRequest"
+    public static let permissionsAnswerRequest: CommandID = "permissions.answerRequest"
     public static let permissionsOpenBlockedPopUp: CommandID = "permissions.openBlockedPopUp"
     // Web compatibility
     public static let userAgentStatus: CommandID = "userAgent.status"
@@ -884,6 +885,12 @@ extension CommandCatalog {
               summary: "Asks you about the request waiting by the address: a site that wanted your location or to send notifications without a click.",
               keywords: ["permissions", "notifications", "location", "quiet", "blocked", "allow"],
               symbol: "bell.badge", availableToAgents: false),
+        .init(.permissionsAnswerRequest, title: "Answer Permission Request",
+              summary: "Answers the question a site is asking in the current tab, like Allow or Don't Allow in it.",
+              keywords: ["permissions", "allow", "deny", "camera", "microphone", "location", "notifications"],
+              arguments: [.init("allow", .boolean, summary: "true allows, false doesn't."),
+                          .init("remember", .boolean, required: false, summary: "Remember the choice for this website. Default true.")],
+              symbol: "hand.raised", showsInCommandBar: false, availableToAgents: false),
         .init(.permissionsOpenBlockedPopUp, title: "Open Blocked Pop-up",
               summary: "Opens in a new tab a pop-up the page on screen tried to open without a click. Default: the newest one.",
               keywords: ["pop-up", "popup", "blocked", "window", "open"],
