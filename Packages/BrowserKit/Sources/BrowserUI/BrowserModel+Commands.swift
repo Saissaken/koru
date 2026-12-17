@@ -329,6 +329,11 @@ extension BrowserModel {
                     : String(localized: "Turn On \(feature.displayName)")
                 return CommandChoice(.string(feature.id), title: title)
             }
+        case .importFromBrowser:
+            // The browsers without a command of their own; one that isn't here says so.
+            [ImportSource.dia, .brave, .edge, .vivaldi].map {
+                CommandChoice(.string($0.rawValue), title: String(localized: "Import from \($0.displayName)"))
+            }
         case .settingsSearchEngine:
             SearchEngine.builtIn.filter { $0 != settings.searchEngine }
                 .map { CommandChoice(.string($0.id), title: $0.name) }
