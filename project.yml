@@ -122,7 +122,7 @@ targets:
         com.apple.security.print: true
         # Certificates on smart cards (PIV, CAC) for sites that ask for one from this Mac.
         com.apple.security.smartcard: true
-        # Import from Arc, Chrome and Safari: read-only, only their data folders. Safari's are also
+        # Import from other browsers: read-only, only their data folders. Safari's are also
         # behind Full Disk Access, which the person grants in System Settings.
         com.apple.security.temporary-exception.files.home-relative-path.read-only:
           - /Library/Application Support/Arc/
@@ -131,6 +131,8 @@ targets:
           - /Library/Application Support/BraveSoftware/Brave-Browser/
           - /Library/Application Support/Microsoft Edge/
           - /Library/Application Support/Vivaldi/
+          - /Library/Application Support/Firefox/
+          - /Library/Application Support/zen/
           - /Library/Safari/
           - /Library/Containers/com.apple.Safari/Data/Library/Cookies/
           - /Library/Cookies/
