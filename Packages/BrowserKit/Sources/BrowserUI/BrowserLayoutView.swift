@@ -40,6 +40,8 @@ final class BrowserLayoutView: NSView {
     private var hostedWebViews = [NSView?](repeating: nil, count: TabSplit.maxTabs)
     /// The tab shown in each card, so a click on a card can select it.
     private var shownTabs = [Tab.ID?](repeating: nil, count: TabSplit.maxTabs)
+    /// The widths the last drag of a gap gave the split: showing them follows the pointer, no slide.
+    private var draggedWidths: [Double]?
     /// The page in each card, which tells its card's link preview what the pointer is on.
     private var hostedPages = [PageController?](repeating: nil, count: TabSplit.maxTabs)
     /// The address of the link under the pointer, at the bottom of each card.
@@ -119,7 +121,14 @@ final class BrowserLayoutView: NSView {
         background.blendingMode = .behindWindow
         background.state = .followsWindowActiveState
 
-        card.onResize = { [weak model] divider, position in model?.resizeSplit(divider: divider, to: position) }
+        card.onResize = { [weak self, weak model] divider, position in
+            guard let self, let model else { return }
+            // A tick on Force Touch trackpads as the two cards beside the gap reach the same width.
+            let balanced = model.tabs.visibleSplit?.reachesBalance(movingDivider: divider, to: position) == true
+            model.resizeSplit(divider: divider, to: position)
+            self.draggedWidths = model.tabs.visibleSplit?.widths
+            if balanced { Haptics.tap(.alignment) }
+        }
         card.onEqualize = { [weak model] in model?.equalizeSplit() }
         chrome.trackPageDrop = { [weak self] id, point in self?.trackPageDrop(id, at: point) ?? false }
         chrome.finishPageDrop = { [weak self] id in self?.finishPageDrop(id) ?? false }
@@ -408,8 +417,11 @@ final class BrowserLayoutView: NSView {
         }
         showLinkPreviews(for: pages)
         let selectionChanged = shownTabs[card.focusedCard] != tabs.selectedID
+        // The same tabs with new widths that no drag asked for: a divider moved from the keyboard,
+        // or evened out. Slide it. (A drag's last widths can arrive after the mouse is up.)
+        let sameTabs = shownTabs == ids
         shownTabs = ids
-        card.splitWidths = split?.widths
+        card.setSplitWidths(split?.widths, animated: sameTabs && split?.widths != draggedWidths)
         card.focusedCard = ids.firstIndex(of: tabs.selectedID) ?? 0
         card.developerCards = Set(ids.indices.filter { model.isDeveloperPage(ids[$0]) })
         emptyState.isHidden = webViews[0] != nil

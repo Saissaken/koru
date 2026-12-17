@@ -15,10 +15,16 @@ final class PageArea: NSView {
     static let dropEdge: CGFloat = 120
 
     let cards = (0..<TabSplit.maxTabs).map { _ in NSView() }
-    /// Each card's share of the width, left to right; nil shows one card.
-    var splitWidths: [Double]? {
+    /// Each card's share of the width, left to right; nil shows one card. Change it with
+    /// `setSplitWidths(_:animated:)` to slide the cards.
+    private(set) var splitWidths: [Double]? {
         didSet { if splitWidths != oldValue { needsLayout = true; window?.invalidateCursorRects(for: self) } }
     }
+    /// A grip in each gap, shown while the pointer is over it or the gap is dragged.
+    private let grips = (1..<TabSplit.maxTabs).map { _ in DividerGrip() }
+    /// The gap under the pointer: 1 is between the first two cards.
+    private var hoveredDivider: Int? { didSet { if hoveredDivider != oldValue { showGrips() } } }
+    private var gapTracking: [NSTrackingArea] = []
     /// Where a tab dragged from the sidebar would land, over the page.
     private let dropHint = DropHint()
     /// The gap being dragged: 1 is between the first two cards.
@@ -44,6 +50,10 @@ final class PageArea: NSView {
             card.layer?.cornerCurve = .continuous
             addSubview(card)
         }
+        for grip in grips {
+            grip.alphaValue = 0
+            addSubview(grip)
+        }
         dropHint.isHidden = true
         addSubview(dropHint)
         styleCards()
@@ -66,8 +76,24 @@ final class PageArea: NSView {
         cornerDuration = 0
     }
 
+    /// Sets each card's share of the width. With `animated`, the same number of cards and no gap
+    /// being dragged, the cards slide to their new widths in `Motion.quick`'s time (none with Reduce Motion).
+    func setSplitWidths(_ widths: [Double]?, animated: Bool) {
+        guard widths != splitWidths else { return }
+        let slides = animated && draggedDivider == nil && widths?.count == splitWidths?.count && Motion.appKitQuickDuration > 0
+        splitWidths = widths
+        guard slides else { return }
+        NSAnimationContext.runAnimationGroup { context in
+            context.duration = Motion.appKitQuickDuration
+            context.timingFunction = Self.slideTiming
+            context.allowsImplicitAnimation = true
+            layoutSubtreeIfNeeded()
+        }
+    }
+
     override func layout() {
         super.layout()
+        defer { placeGrips() }
         guard let widths = splitWidths else {
             cards[0].frame = bounds
             for card in cards.dropFirst() { card.isHidden = true }
@@ -103,7 +129,7 @@ final class PageArea: NSView {
 
     override func mouseDown(with event: NSEvent) {
         draggedDivider = divider(at: event.locationInWindow)
-        if draggedDivider == nil { super.mouseDown(with: event) }
+        if draggedDivider == nil { super.mouseDown(with: event) } else { showGrips() }
     }
 
     override func mouseDragged(with event: NSEvent) {
@@ -115,9 +141,75 @@ final class PageArea: NSView {
 
     /// Double-clicking a gap makes every card the same width.
     override func mouseUp(with event: NSEvent) {
-        defer { draggedDivider = nil }
+        defer {
+            draggedDivider = nil
+            hoveredDivider = divider(at: event.locationInWindow)
+            showGrips()
+        }
         guard draggedDivider != nil else { return super.mouseUp(with: event) }
         if event.clickCount == 2 { onEqualize?() }
+    }
+
+    // MARK: Grips in the gaps
+
+    /// Centers each grip in its gap; hides the ones without a gap.
+    private func placeGrips() {
+        for (index, grip) in grips.enumerated() {
+            let divider = index + 1
+            guard isSplit, divider < shownCount else {
+                grip.isHidden = true
+                continue
+            }
+            let gap = gapRect(divider)
+            let height = min(DividerGrip.length, bounds.height / 3)
+            grip.isHidden = false
+            grip.frame = NSRect(x: gap.midX - DividerGrip.thickness / 2, y: (bounds.height - height) / 2,
+                                width: DividerGrip.thickness, height: height)
+        }
+        updateGapTracking()
+    }
+
+    /// Fades in the grip of the gap under the pointer, or of the gap being dragged; fades out the others.
+    private func showGrips() {
+        let shown = draggedDivider ?? hoveredDivider
+        NSAnimationContext.runAnimationGroup { context in
+            context.duration = Motion.appKitFadeDuration
+            for (index, grip) in grips.enumerated() {
+                grip.animator().alphaValue = index + 1 == shown ? 1 : 0
+            }
+        }
+    }
+
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        updateGapTracking()
+    }
+
+    /// One tracking area per gap, so hovering a gap shows its grip without following every move of
+    /// the pointer. Rebuilt when the gaps move; the hovered gap is then read from where the pointer is.
+    private func updateGapTracking() {
+        let rects = isSplit ? (1..<shownCount).map(gapRect) : []
+        guard rects != gapTracking.map(\.rect) else { return }
+        for area in gapTracking { removeTrackingArea(area) }
+        gapTracking = rects.enumerated().map { index, rect in
+            let area = NSTrackingArea(rect: rect, options: [.mouseEnteredAndExited, .activeInKeyWindow],
+                                      owner: self, userInfo: ["divider": index + 1])
+            addTrackingArea(area)
+            return area
+        }
+        if draggedDivider == nil {
+            hoveredDivider = window.flatMap { $0.isKeyWindow ? divider(at: $0.mouseLocationOutsideOfEventStream) : nil }
+        }
+    }
+
+    override func mouseEntered(with event: NSEvent) {
+        guard let divider = event.trackingArea?.userInfo?["divider"] as? Int else { return super.mouseEntered(with: event) }
+        hoveredDivider = divider
+    }
+
+    override func mouseExited(with event: NSEvent) {
+        guard let divider = event.trackingArea?.userInfo?["divider"] as? Int else { return super.mouseExited(with: event) }
+        if hoveredDivider == divider { hoveredDivider = nil }
     }
 
     // MARK: Dropping a tab on the page's edge
@@ -202,6 +294,38 @@ final class PageArea: NSView {
         super.viewDidChangeEffectiveAppearance()
         styleCards()
     }
+}
+
+/// The small rounded bar in a gap between split cards that shows it can be dragged. Clicks pass
+/// through to the gap.
+@MainActor
+private final class DividerGrip: NSView {
+    static let thickness: CGFloat = 4
+    static let length: CGFloat = 36
+
+    override init(frame: NSRect) {
+        super.init(frame: frame)
+        wantsLayer = true
+        layer?.cornerRadius = Self.thickness / 2
+        layer?.cornerCurve = .continuous
+        style()
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
+
+    private func style() {
+        effectiveAppearance.performAsCurrentDrawingAppearance {
+            layer?.backgroundColor = NSColor.tertiaryLabelColor.cgColor
+        }
+    }
+
+    override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
+        style()
+    }
+
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
 }
 
 /// The tinted area over the page that shows where a dragged tab would go. Clicks pass through.
