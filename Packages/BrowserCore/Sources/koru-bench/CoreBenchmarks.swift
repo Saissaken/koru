@@ -77,6 +77,11 @@ enum CoreBenchmarks {
                     _ = CommandBarSearch.suggestions(for: String(phrase[...end]), in: index)
                 }
             },
+            CoreBenchmark(name: "core.commandBar.autofill.5000pages", iterations: 10) {
+                // Built on the first key from a full history, then each keystroke of the phrase completes.
+                let completion = AddressCompletion(history: historyPages, openPages: list.tabs.compactMap(\.url))
+                for end in phrase.indices { _ = completion.completion(for: String(phrase[...end])) }
+            },
             CoreBenchmark(name: "core.addressInput.resolve.1000", iterations: 30) {
                 for i in 0..<1000 {
                     _ = AddressInput.resolve(i.isMultiple(of: 3) ? "how to write swift \(i)" : "\(hosts[i % hosts.count])/page/\(i)")
@@ -181,14 +186,19 @@ enum CoreBenchmarks {
         }
     }
 
-    /// History.json with 5,000 pages, read when a profile opens.
-    static func loadingHistory(in directory: URL) -> CoreBenchmark {
+    /// A full history: 5,000 pages over the benchmark hosts.
+    static let historyPages: [HistoryEntry] = {
         let start = Date(timeIntervalSince1970: 1_800_000_000)
-        let history = BrowsingHistory(entries: (0..<BrowsingHistory.maxEntries).compactMap { i -> HistoryEntry? in
+        return (0..<BrowsingHistory.maxEntries).compactMap { i -> HistoryEntry? in
             let host = hosts[i % hosts.count]
             guard let url = URL(string: "https://\(host)/article/\(i)") else { return nil }
             return HistoryEntry(url: url, title: "Article \(i) · \(host)", lastVisitedAt: start.addingTimeInterval(Double(-i) * 60), visitCount: 1 + i % 4)
-        })
+        }
+    }()
+
+    /// History.json with 5,000 pages, read when a profile opens.
+    static func loadingHistory(in directory: URL) -> CoreBenchmark {
+        let history = BrowsingHistory(entries: historyPages)
         let store = JSONFileStore<BrowsingHistory>(url: directory.appendingPathComponent("History.json"), prettyPrinted: false)
         try? store.save(history)
         return CoreBenchmark(name: "core.history.load.5000", iterations: 20) { _ = store.load() }
