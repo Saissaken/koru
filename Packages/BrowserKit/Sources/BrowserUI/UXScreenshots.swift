@@ -75,7 +75,8 @@ enum UXScreenshots {
     private static func shootPermissionPopover(_ model: BrowserModel, _ suffix: String) async {
         guard let tab = model.tabs.selectedID else { return }
         let page = model.page(for: tab)
-        let request = PermissionRequest(site: "www.apple.com", permissions: [.camera], isVisible: true)
+        // A "Don't Allow" lasts until Koru quits, so the second pass asks for something else.
+        let request = PermissionRequest(site: "www.apple.com", permissions: [suffix == "light" ? .camera : .microphone], isVisible: true)
         let asking = Task { await model.session.decide(request, in: page.webView) }
         await shoot("03a-permission-popover", suffix)
         model.settings.isSidebarVisible = false
