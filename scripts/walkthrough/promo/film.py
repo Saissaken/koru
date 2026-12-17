@@ -163,14 +163,26 @@ class Clip:
 
 
 def key_times(path, crop, begin, end):
-    """When each key lands: frames where the command bar changes a little while typing.
+    """When each key lands: frames where the text line of the command bar changes.
 
     The log only says when typing starts and stops; the clicks must match the letters on
-    screen, so they come from the picture. The recorder can drop a frame or two between
-    letters, so a click sits on every frame that shows a new letter.
+    screen, so they come from the picture: only the bar's text line is read, so the page
+    moving under the bar doesn't count, and two letters a frame apart make one click.
     """
-    change = window_changes(path, crop, begin - 0.2, end - begin + 0.4, top_only=True)
-    return [begin - 0.2 + (i + 1) / FPS for i, amount in enumerate(change) if 0.004 < amount < 2.0]
+    x0, x1, y0, y1 = 0.30, 0.70, 0.18, 0.30   # the bar's text line, as fractions of the window
+    sub = [int(crop[0] * (x1 - x0)) // 2 * 2, int(crop[1] * (y1 - y0)) // 2 * 2,
+           crop[2] + int(crop[0] * x0), crop[3] + int(crop[1] * y0)]
+    raw = subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-ss", f"{begin - 0.2:.3f}", "-t", f"{end - begin + 0.6:.3f}",
+                          "-i", path, "-vf", f"fps={FPS},crop={sub[0]}:{sub[1]}:{sub[2]}:{sub[3]},format=gray",
+                          "-f", "rawvideo", "-"], check=True, capture_output=True).stdout
+    frames = np.frombuffer(raw, np.uint8).reshape(-1, sub[1], sub[0]).astype(np.int16)
+    change = np.abs(np.diff(frames, axis=0)).mean(axis=(1, 2))
+    times, last = [], -9
+    for i, amount in enumerate(change):
+        if 0.05 < amount < 8 and i - last >= 2:
+            times.append(begin - 0.2 + (i + 1) / FPS)
+            last = i
+    return times
 
 
 def window_mask(size, radius):
@@ -285,6 +297,9 @@ def main():
         for cue in clip["spec"].get("sounds", []):
             # Negative times count back from the clip's end.
             events.append(dict(cue, at=clip["at"] + (cue["at"] if cue["at"] >= 0 else clip["length"] + cue["at"])))
+        if clip["spec"].get("keys") is not None and clip["spec"].get("enter", True):
+            # Typing ends with Return, heard as the cut to what it did.
+            events.append({"at": clip["at"] + clip["length"] - DISSOLVE / 2, "sound": "thock", "pitch": -3, "gain": 0.7})
         if clip["spec"].get("keys") is not None:
             scene, index = clip["scene"], clip["spec"]["keys"]
             begin, end = (v + scene["lag"] for v in scene["keys"][index])
