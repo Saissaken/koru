@@ -1,7 +1,8 @@
 import BrowserCore
 import WebKit
 
-/// Receives what pages tell the window: the link under the pointer, and sound starting or stopping.
+/// Receives what pages tell the window: the link under the pointer, sound starting or stopping,
+/// and searches sent with a site's own search box.
 final class PageSignalListener: NSObject, WKScriptMessageHandler {
     static let shared = PageSignalListener()
 
@@ -12,12 +13,15 @@ final class PageSignalListener: NSObject, WKScriptMessageHandler {
             page.onLinkHover?(link.isEmpty ? nil : URL(string: link))
         } else if let sound = body["sound"] as? Bool {
             page.soundChanged(sound, in: message.frameInfo)
+        } else if let search = body["search"] as? [String: Any], message.frameInfo.isMainFrame {
+            page.searchSubmitted(search, on: message.frameInfo.request.url ?? webView.url)
         }
     }
 }
 
-/// The link under the pointer, for the address at the bottom of the page, and whether the page
-/// makes sound, so the media keys and ⌘T control the tab that played last.
+/// The link under the pointer, for the address at the bottom of the page, whether the page
+/// makes sound, so the media keys and ⌘T control the tab that played last, and searches sent with
+/// the site's own search box (a GET form with one filled text field), so ⌘T learns them.
 /// One small script in every frame, in Koru's own world, so pages can't see or change it.
 extension PageController {
     static let signalsWorld = WKContentWorld.world(name: "koru-signals")
@@ -51,6 +55,36 @@ extension PageController {
         if (audible(media)) { lastPlayed = media; post({ sound: true }); } else { post({ sound: false }); }
       };
       for (const type of ['playing', 'pause', 'ended', 'volumechange', 'emptied']) document.addEventListener(type, sound, true);
+
+      // On window, bubbling: runs after the page's own handlers, so a form a script took over is
+      // skipped, and only after a key or a click, so a page can't teach a search by itself.
+      // Attributes, not form.action or form.elements: a field named "action" hides those.
+      let lastInput = 0;
+      const noteInput = (event) => { if (event.isTrusted) lastInput = Date.now(); };
+      document.addEventListener('keydown', noteInput, true);
+      document.addEventListener('pointerdown', noteInput, true);
+      window.addEventListener('submit', (event) => {
+        const form = event.target;
+        if (window.top !== window || event.defaultPrevented || !(form instanceof HTMLFormElement)) return;
+        if (Date.now() - lastInput > 1000) return;
+        if ((form.getAttribute('method') || 'get').toLowerCase() !== 'get' || form.querySelector('input[type=password]')) return;
+        const inputs = Array.from(form.querySelectorAll('input'));
+        const typed = inputs.filter((input) => (input.type === 'search' || input.type === 'text') && input.name && input.value.trim());
+        if (typed.length !== 1) return;
+        // Hidden fields carry ids and tokens, not part of the site's search address.
+        const hidden = new Set(inputs.filter((input) => input.type === 'hidden').map((input) => input.name));
+        let action;
+        try { action = new URL(form.getAttribute('action') || location.href, document.baseURI); } catch (e) { return; }
+        action.search = '';
+        action.hash = '';
+        const fields = [];
+        try {
+          for (const [name, value] of new FormData(form, event.submitter || null)) {
+            if (typeof value === 'string' && !hidden.has(name)) fields.push([name, value]);
+          }
+        } catch (e) { return; }
+        post({ search: { action: action.href, fields, field: typed[0].name } });
+      }, false);
       window.__koruResumeMedia = () => {
         if (!lastPlayed || !lastPlayed.isConnected) return false;
         lastPlayed.play().catch(() => {});
@@ -68,6 +102,13 @@ extension PageController {
 
     /// Whether a user script is this one, not a feature's.
     public static func isPageSignalScript(_ script: WKUserScript) -> Bool { script.source == signalsScript }
+
+    func searchSubmitted(_ body: [String: Any], on page: URL?) {
+        guard let page, let action = (body["action"] as? String).flatMap(URL.init(string:)),
+              let field = body["field"] as? String, let pairs = body["fields"] as? [[String]] else { return }
+        let fields = pairs.compactMap { $0.count == 2 ? (name: $0[0], value: $0[1]) : nil }
+        onSearchSubmit?(SearchFormSubmission(page: page, action: action, fields: fields, searchField: field))
+    }
 
     func soundChanged(_ playing: Bool, in frame: WKFrameInfo) {
         if playing {

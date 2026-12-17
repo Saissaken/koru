@@ -114,6 +114,8 @@ public final class PageController: NSObject {
     var lastOpenedWindow: Date?
     /// The pointer moved onto a link (its address) or off every link (nil). See PageController+Signals.swift.
     public var onLinkHover: ((URL?) -> Void)?
+    /// A search sent with the page's own search box, so ⌘T can learn the site's search.
+    public var onSearchSubmit: ((SearchFormSubmission) -> Void)?
     /// Whether the page makes sound, and the frame that played last, so Play can resume it there.
     var playingSound = false { didSet { if playingSound != oldValue { refreshState() } } }
     var soundFrame: WKFrameInfo?

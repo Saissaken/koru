@@ -37,6 +37,8 @@ public final class BrowserModel {
     /// The command bar's folded text, built on the first typed key after it opens and reused while it stays open.
     @ObservationIgnored private var commandBarIndex: CommandBarIndex?
     @ObservationIgnored private var commandBarIndexProfile: Profile.ID?
+    /// `activeSearchShortcuts` and what it was merged from: asked for on every keystroke in ⌘T.
+    @ObservationIgnored var mergedSearchShortcuts: (settings: SearchShortcutSettings, learned: SiteSearches, merged: SearchShortcutSettings)?
     /// Every command the app can run. The command bar, the menus and agents all go through it.
     @ObservationIgnored public private(set) var commands = CommandCatalog()
     @ObservationIgnored var commandHandlers: [CommandID: CommandHandler] = [:]

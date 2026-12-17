@@ -60,6 +60,10 @@ struct CommandBarView: View {
     /// Safari's inline completion: what was typed, and the sites it can complete to (built as the bar opens).
     @State private var autofill = AddressAutofill()
     @State private var completion: AddressCompletion?
+    /// The site Tab would search for what's typed ("amazon" → amazon.com), shown at the field's end.
+    @State private var tabTarget: SearchShortcut?
+    /// The site being searched after Tab: everything typed goes to its search.
+    @State private var siteSearch: SearchShortcut?
     @FocusState private var focused: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Namespace private var highlight
@@ -70,16 +74,26 @@ struct CommandBarView: View {
         switch state.mode {
         case .recentlyClosed: "Search recently closed tabs"
         case .archived: "Search archived tabs"
-        case .newTab, .currentTab: "Search or enter address"
+        case .newTab, .currentTab: siteSearch == nil ? "Search or enter address" : ""
         }
     }
 
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: 10) {
-                Image(systemName: "magnifyingglass")
-                    .font(.system(size: 16, weight: .medium))
-                    .foregroundStyle(.secondary)
+                if let siteSearch {
+                    Text("Search \(siteSearch.name)")
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 4)
+                        .background(Color.accentColor, in: Capsule())
+                        .transition(.opacity)
+                } else {
+                    Image(systemName: "magnifyingglass")
+                        .font(.system(size: 16, weight: .medium))
+                        .foregroundStyle(.secondary)
+                }
                 TextField(placeholder, text: $text)
                     .textFieldStyle(.plain)
                     .font(.system(size: 18))
@@ -92,9 +106,37 @@ struct CommandBarView: View {
                     }
                     .onKeyPress(.downArrow) { move(1); return .handled }
                     .onKeyPress(.upArrow) { move(-1); return .handled }
-                    .onExitCommand {
-                        if model.assistant.isActive { model.assistant.cancel() } else { escape() }
+                    // Tab starts a search on the site typed: "amazon", Tab, then the words.
+                    .onKeyPress(.tab) {
+                        guard let tabTarget else { return .ignored }
+                        startSiteSearch(tabTarget)
+                        return .handled
                     }
+                    // Delete on an empty field leaves the site's search, as in Chrome.
+                    .onKeyPress(.delete) {
+                        guard siteSearch != nil, text.isEmpty else { return .ignored }
+                        endSiteSearch()
+                        return .handled
+                    }
+                    .onExitCommand {
+                        if model.assistant.isActive {
+                            model.assistant.cancel()
+                        } else if siteSearch != nil {
+                            text = ""
+                            endSiteSearch()
+                        } else {
+                            escape()
+                        }
+                    }
+                if let tabTarget {
+                    Text("Tab to search \(tabTarget.name)")
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundStyle(.secondary)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 3)
+                        .background(.quaternary, in: Capsule())
+                        .transition(.opacity)
+                }
             }
             .padding(.horizontal, 16)
             .frame(height: Self.fieldHeight)
@@ -139,6 +181,7 @@ struct CommandBarView: View {
             // Results stay those of what was typed, with the filled-in site first; its echo changes nothing.
             if let full = completeAddress(new) { rank(new, completedTo: full) } else if new != autofill.filled { rank(new) }
             model.commandBarTextChanged(new)
+            tabTarget = siteSearch == nil && (state.mode == .newTab || state.mode == .currentTab) ? model.tabSearchTarget(for: new) : nil
             // Typing something else goes back to the results.
             if let request = model.assistant.request, new.trimmingCharacters(in: .whitespacesAndNewlines) != request {
                 model.assistant.cancel()
@@ -203,6 +246,7 @@ struct CommandBarView: View {
     /// Typing at the end fills in the rest of a visited site, selected, as Safari does: Return
     /// opens it, typing on replaces it, Delete removes it. Returns the text the field will show.
     private func completeAddress(_ new: String) -> String? {
+        guard siteSearch == nil else { return nil }
         // Not built yet (a key in the first moments) or not an address bar: no fill-in, but what was typed still counts.
         guard let full = autofill.textChanged(new, completion: completion ?? AddressCompletion()) else { return nil }
         // After this change reaches the field editor, so the fill-in lands after it.
@@ -226,7 +270,32 @@ struct CommandBarView: View {
         editor.setSelectedRange(NSRange(location: end, length: (rest as NSString).length))
     }
 
+    /// Tab on "amazon": the field empties and everything typed searches the site.
+    private func startSiteSearch(_ shortcut: SearchShortcut) {
+        siteSearch = shortcut
+        tabTarget = nil
+        related = []
+        autofill = AddressAutofill()
+        text = ""
+        selection = 0
+        rank(text)
+    }
+
+    private func endSiteSearch() {
+        siteSearch = nil
+        selection = 0
+        rank(text)
+    }
+
     private func rank(_ text: String, completedTo full: String? = nil) {
+        if let siteSearch {
+            let query = text.trimmingCharacters(in: .whitespacesAndNewlines)
+            let key = "\u{1}\(siteSearch.keyword)\u{0}\(query)"
+            guard key != rankedText else { return }
+            rankedText = key
+            ranked = query.isEmpty ? [] : [.searchSite(siteSearch, query: query)]
+            return
+        }
         let key = full.map { "\(text)\u{0}\($0)" } ?? text
         guard key != rankedText else { return }
         rankedText = key
@@ -242,7 +311,7 @@ struct CommandBarView: View {
     /// Asks for pages related by meaning once typing pauses, and slides them in under the rest.
     /// The keyword lines never wait for it, and the selected line never moves.
     private func findRelated(for query: String) async {
-        guard SemanticRanking.wantsMeaning(query) else {
+        guard siteSearch == nil, SemanticRanking.wantsMeaning(query) else {
             if !related.isEmpty { related = [] }
             return
         }
