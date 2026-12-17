@@ -36312,6 +36312,12 @@
     "“%@”" : {
 
     },
+    "“%@” is using a lot of energy in the background. It goes to sleep in 2 minutes unless you open it." : {
+
+    },
+    "“%@” went to sleep: it was using a lot of energy. It reloads when you open it." : {
+
+    },
     "↩" : {
 
     },
