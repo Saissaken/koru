@@ -354,9 +354,6 @@ the docs test read both.
 | `onboarding.show` | | Shows the welcome tour again (people only) |
 | `features.list` | | Optional features and their state (agents) |
 | `features.toggle` | `feature`, `enabled?` | Turns a feature on or off |
-| `updates.check` | | Checks for updates |
-| `updates.channel` | `channel` | `stable` or `nightly` |
-| `updates.restart` | | Restarts now to finish a downloaded update (you only) |
 | `diagnostics.list` | | Crash and hang reports kept on this Mac, newest first (you only) |
 | `diagnostics.share` | `report?` | Opens a filled-in GitHub issue with one report, for you to read and submit (you only) |
 | `diagnostics.clear` | | Deletes the kept reports (you only) |

@@ -235,6 +235,10 @@ public final class BrowserApplication: NSObject, NSApplicationDelegate {
             restart()
             return CommandResult()
         }
+        model.handle(.updatesRollback) { [weak self, weak model] _ in
+            guard let model else { throw CommandError.unavailable("Koru isn't ready yet.") }
+            return try await AppRollback.goBack(model: model, window: self?.windowController?.window)
+        }
     }
 
     private func showMainWindow() {

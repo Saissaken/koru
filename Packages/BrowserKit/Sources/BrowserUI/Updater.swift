@@ -17,6 +17,7 @@ final class Updater: NSObject, SPUUpdaterDelegate {
         self.channel = channel
         self.onReady = onReady
         super.init()
+        AppRollback.forgetSkipIfUpdated()
         controller = SPUStandardUpdaterController(startingUpdater: true, updaterDelegate: self, userDriverDelegate: nil)
     }
 
@@ -33,6 +34,16 @@ final class Updater: NSObject, SPUUpdaterDelegate {
         MainActor.assumeIsolated { channel() == .nightly ? ["nightly"] : [] }
     }
 
+    /// After going back a version, the build that went wrong isn't offered again; a newer one is.
+    nonisolated func bestValidUpdate(in appcast: SUAppcast, for updater: SPUUpdater) -> SUAppcastItem? {
+        guard let left = UserDefaults.standard.string(forKey: AppRollback.skippedBuildKey) else { return nil }
+        let comparator = SUStandardVersionComparator()
+        let newest = appcast.items
+            .filter { UpdateRollback.offers($0.versionString, after: left) }
+            .max { comparator.compareVersion($0.versionString, toVersion: $1.versionString) == .orderedAscending }
+        return newest ?? SUAppcastItem.empty()
+    }
+
     /// A downloaded update waits for quit. Saying it's handled keeps Sparkle from showing a dialog:
     /// the sidebar shows "Restart to Update" instead.
     nonisolated func updater(
@@ -42,6 +53,7 @@ final class Updater: NSObject, SPUUpdaterDelegate {
         let install = InstallNow(immediateInstallHandler)
         let version = item.displayVersionString
         MainActor.assumeIsolated {
+            AppRollback.keepRunningVersion()
             onReady(version) { install.run() }
         }
         return true

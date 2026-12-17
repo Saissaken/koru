@@ -1,0 +1,1 @@
+- New: Go back to the previous version when an update goes wrong, with your data: ⌘T "Go Back to Previous Version".
