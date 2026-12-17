@@ -83,7 +83,7 @@ struct CommandBarView: View {
             HStack(spacing: 10) {
                 if let siteSearch {
                     Text("Search \(siteSearch.name)")
-                        .font(.system(size: 14, weight: .semibold))
+                        .font(.body.weight(.semibold))
                         .foregroundStyle(.white)
                         .padding(.horizontal, 10)
                         .padding(.vertical, 4)
@@ -96,7 +96,7 @@ struct CommandBarView: View {
                 }
                 TextField(placeholder, text: $text)
                     .textFieldStyle(.plain)
-                    .font(.system(size: 18))
+                    .font(.title2)
                     .focused($focused)
                     // Addresses and searches: no autocorrect, as in Safari's address field.
                     .autocorrectionDisabled()
@@ -130,7 +130,7 @@ struct CommandBarView: View {
                     }
                 if let tabTarget {
                     Text("Tab to search \(tabTarget.name)")
-                        .font(.system(size: 12, weight: .medium))
+                        .font(.callout.weight(.medium))
                         .foregroundStyle(.secondary)
                         .padding(.horizontal, 8)
                         .padding(.vertical, 3)
@@ -392,21 +392,21 @@ private struct SuggestionRow: View {
             VStack(alignment: .leading, spacing: 1) {
                 Text(title).lineLimit(1)
                 if let subtitle {
-                    Text(subtitle).font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
+                    Text(subtitle).font(.subheadline).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
                 }
             }
             Spacer(minLength: 8)
             Text(hint)
-                .font(.system(size: 11))
+                .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .opacity(isSelected ? 1 : 0)
             if let shortcut {
                 Text(shortcut)
-                    .font(.system(size: 12, design: .rounded))
+                    .font(.system(.callout, design: .rounded))
                     .foregroundStyle(.secondary)
             }
         }
-        .font(.system(size: 14))
+        .font(.body)
         .padding(.horizontal, 10)
         .frame(height: Self.height(of: suggestion))
         .background {

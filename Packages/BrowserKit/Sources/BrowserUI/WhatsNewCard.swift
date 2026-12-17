@@ -20,10 +20,10 @@ struct WhatsNewCard: View {
             HStack(alignment: .top, spacing: 8) {
                 VStack(alignment: .leading, spacing: 1) {
                     Text("What's New")
-                        .font(.system(size: 13, weight: .semibold))
+                        .font(.body.weight(.semibold))
                     if let release {
                         Text(ReleaseNoteStyle.heading(release, short: true))
-                            .font(.system(size: 11))
+                            .font(.subheadline)
                             .foregroundStyle(.secondary)
                             .monospacedDigit()
                     }
@@ -41,9 +41,9 @@ struct WhatsNewCard: View {
                     if hidden > 0 { Text("See \(hidden) More") } else { Text("All Release Notes") }
                     Spacer(minLength: 0)
                     Image(systemName: "chevron.right")
-                        .font(.system(size: 9, weight: .semibold))
+                        .font(.system(size: 10, weight: .semibold))
                 }
-                .font(.system(size: 12, weight: .medium))
+                .font(.callout.weight(.medium))
                 .foregroundStyle(Color.accentColor)
                 .contentShape(Rectangle())
             }
@@ -69,6 +69,10 @@ struct KindGroup: View {
     let items: [ReleaseNotes.Item]
     let textSize: CGFloat
 
+    /// Text styles nearest to `textSize` (13: body, 12: callout), so the lines follow the system's.
+    private var itemFont: Font { textSize >= 13 ? .body : .callout }
+    private var headerFont: Font { (textSize >= 13 ? Font.subheadline : .caption).weight(.semibold) }
+
     var body: some View {
         let style = ReleaseNoteStyle(kind)
         VStack(alignment: .leading, spacing: textSize * 0.4) {
@@ -79,14 +83,14 @@ struct KindGroup: View {
                     .symbolRenderingMode(.hierarchical)
             }
             .labelStyle(CompactLabelStyle())
-            .font(.system(size: textSize - 2, weight: .semibold))
+            .font(headerFont)
             .foregroundStyle(style.color)
             .textCase(.uppercase)
             .kerning(0.4)
             .accessibilityAddTraits(.isHeader)
             ForEach(Array(items.enumerated()), id: \.offset) { _, item in
                 Text(item.text)
-                    .font(.system(size: textSize))
+                    .font(itemFont)
                     .foregroundStyle(.primary.opacity(0.88))
                     .lineSpacing(textSize * 0.18)
                     .fixedSize(horizontal: false, vertical: true)
@@ -161,7 +165,7 @@ struct CloseButton: View {
     var body: some View {
         Button(action: action) {
             Image(systemName: "xmark")
-                .font(.system(size: size * 0.45, weight: .bold))
+                .font(.system(size: max(10, size * 0.45), weight: .bold))
                 .foregroundStyle(.secondary)
                 .frame(width: size, height: size)
                 .background(Circle().fill(.primary.opacity(0.08)))
