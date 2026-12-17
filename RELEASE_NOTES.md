@@ -7,6 +7,11 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 167
+_2026-12-17_
+
+- New: ⌘T "Import Arc Spaces as Folders" keeps each Arc profile in one Koru profile, with a folder for each space.
+
 ## 166
 _2026-12-17_
 
