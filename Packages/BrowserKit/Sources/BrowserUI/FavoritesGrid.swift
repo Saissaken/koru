@@ -158,7 +158,7 @@ private struct FavoriteTile: View {
     /// "Title — host", so two favorites on one site can be told apart.
     private var tooltip: String {
         guard let host = favorite.url.host, !host.isEmpty else { return favorite.title }
-        let site = host.hasPrefix("www.") ? String(host.dropFirst(4)) : host
+        let site = HostName.withoutWWW(host)
         return String(localized: "\(favorite.title) — \(site)")
     }
 

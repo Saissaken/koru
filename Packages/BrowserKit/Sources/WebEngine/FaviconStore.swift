@@ -129,7 +129,7 @@ public final class FaviconStore {
 
     static func host(of url: URL?) -> String? {
         guard let host = url?.host?.lowercased(), !host.isEmpty else { return nil }
-        return host.hasPrefix("www.") ? String(host.dropFirst(4)) : host
+        return HostName.withoutWWW(host)
     }
 }
 
