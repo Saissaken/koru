@@ -339,10 +339,12 @@ struct SidebarView: View {
 private struct TopRow: View {
     let model: BrowserModel
     let chrome: WindowChrome
+    @Environment(\.layoutDirection) private var layoutDirection
 
     var body: some View {
         let state = model.tabs.selectedID.flatMap(model.state(of:))
-        let sidebarSymbol = model.settings.sidebarPosition == .leading ? "sidebar.left" : "sidebar.right"
+        let side = model.settings.sidebarPosition.side(in: ReadingDirection(layoutDirection))
+        let sidebarSymbol = side == .left ? "sidebar.left" : "sidebar.right"
         let loading = state?.isLoading == true
         HStack(spacing: 2) {
             IconButton(symbol: sidebarSymbol, help: model.settings.isSidebarVisible ? "Hide Sidebar" : "Show Sidebar", keys: model.shortcutSymbols(for: .sidebarToggle)) { run(.sidebarToggle) }
