@@ -39,6 +39,13 @@ extension BrowserModel {
             let enabled = invocation.boolean("enabled") ?? !session.permissions.allowsJavaScript(on: site)
             setPermission(.javascript, enabled ? .allow : .deny, for: site)
             return CommandResult(enabled ? "JavaScript is on for \(site)." : "JavaScript is off for \(site).")
+        case .siteCleanLinks:
+            let site = try permissionSite(invocation.string("site"))
+            let enabled = invocation.boolean("enabled") ?? !session.permissions.cleansLinks(on: site)
+            setPermission(.cleanLinks, enabled ? .allow : .deny, for: site)
+            return CommandResult(enabled
+                ? "Links to \(site) lose their tracking parameters."
+                : "Links to \(site) keep their tracking parameters.")
         case .permissionsOpenBlockedPopUp:
             return try openBlockedPopUp(invocation)
         default:
@@ -134,6 +141,7 @@ extension SitePermission {
         case .popups: String(localized: "Pop-ups")
         case .autoplay: String(localized: "Autoplay")
         case .javascript: String(localized: "JavaScript")
+        case .cleanLinks: String(localized: "Clean Links")
         }
     }
 }

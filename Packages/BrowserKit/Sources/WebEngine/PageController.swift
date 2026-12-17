@@ -51,7 +51,8 @@ public final class PageController: NSObject {
     /// The page asked for the camera, the microphone or your location. Answers whether to allow it.
     /// Without a handler everything is refused.
     public var onPermissionRequest: ((PermissionRequest) async -> Bool)?
-    /// The site's choice for what Koru never prompts for: screen sharing, pop-ups, autoplay, JavaScript.
+    /// The site's choice for what Koru never prompts for: screen sharing, pop-ups, autoplay, JavaScript,
+    /// clean links.
     /// Without a handler every site follows the default.
     public var siteDecision: ((SitePermission, _ site: String) -> PermissionDecision)?
     /// An http:// load sent over HTTPS, until the answer arrives; see `HTTPSUpgrade`.
@@ -344,7 +345,7 @@ public final class PageController: NSObject {
         switch permission {
         case .camera: webView.setCameraCaptureState(.none, completionHandler: nil)
         case .microphone: webView.setMicrophoneCaptureState(.none, completionHandler: nil)
-        case .location, .notifications, .screenSharing, .popups, .autoplay, .javascript: break
+        case .location, .notifications, .screenSharing, .popups, .autoplay, .javascript, .cleanLinks: break
         }
     }
 
@@ -808,9 +809,10 @@ extension PageController: WKNavigationDelegate {
         }
         // Loading again as Koru only for Koru's own loads and same-site moves (NavigationReissue).
         let mayReissue = NavigationReissue.allowed(to: url, from: committedURL, startedByKoru: url == koruLoad)
-        // Tracking parameters (fbclid, gclid, utm_...) come off before the page loads.
+        // Tracking parameters (fbclid, gclid, utm_...) come off before the page loads, unless the
+        // site is set to keep them (`site.cleanLinks`).
         if mayReissue, (navigationAction.request.httpMethod ?? "GET") == "GET", navigationAction.navigationType != .backForward,
-           let clean = LinkTracking.stripped(url) {
+           let clean = LinkTracking.stripped(url, decision: { self.siteDecision?(.cleanLinks, $0) ?? .ask }) {
             var request = navigationAction.request
             request.url = clean
             if url == koruLoad { koruLoad = clean }

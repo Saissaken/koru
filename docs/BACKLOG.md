@@ -128,10 +128,10 @@ together.
 5. **Import from Arc, Chrome and Safari.** Favorites, history and cookies, so you stay signed in;
    macOS asks before Koru reads another browser's data (`import.fromBrowser`).
 6. **Screenshots.** ⇧⌘2: an area, one element, or the whole page (even what's scrolled off), to
-   the clipboard (`page.capture`).
+   the clipboard (`screenshot.capture`). Done.
 7. **Profile colors.** Each profile tints the sidebar glass with its own color (`profiles.setColor`). Done.
 8. **Clean links.** Remove tracking parameters (utm_*, fbclid, gclid…) when opening and
-    copying links; off per site (`site.cleanLinks`).
+    copying links; off per site (`site.cleanLinks`). Done, except the page's own right-click Copy Link.
 9. **Quiet permission prompts.** A site asking for notifications or location without a click
     shows a small icon in the address field instead of a prompt (`permissions.reviewRequest`). Done.
 10. **Ask Claude about this page.** ⌘T sends the current tab to your connected Claude through

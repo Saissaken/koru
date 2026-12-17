@@ -1,7 +1,7 @@
 import Foundation
 
 // What each website may use: the camera, the microphone, your location, notifications, screen
-// sharing, pop-up windows, sound that plays by itself and JavaScript.
+// sharing, pop-up windows, sound that plays by itself, JavaScript and clean links.
 // Decided once per site and profile, remembered in Profiles/<id>/Permissions.json, and changed
 // from the prompt, Settings › Websites, the site's info popover or `permissions.set`.
 
@@ -15,28 +15,30 @@ public enum SitePermission: String, CaseIterable, Codable, Sendable, Identifiabl
     case popups
     case autoplay
     case javascript
+    /// Tracking parameters come off links to the site (`LinkTracking`). On until turned off.
+    case cleanLinks = "clean-links"
 
     public var id: String { rawValue }
 
-    /// Whether a site has to ask for it. Pop-ups, autoplay and JavaScript are never asked: without
-    /// a choice they follow the default rule (see `SitePolicy`), so "ask" reads as "default" for them.
+    /// Whether a site has to ask for it. Pop-ups, autoplay, JavaScript and clean links are never
+    /// asked: without a choice they follow the default rule (see `SitePolicy`), so "ask" reads as "default" for them.
     public var asks: Bool {
         switch self {
         case .camera, .microphone, .location, .notifications, .screenSharing: true
-        case .popups, .autoplay, .javascript: false
+        case .popups, .autoplay, .javascript, .cleanLinks: false
         }
     }
 
     /// Allowed unless the site is blocked, so there are only two choices: Allow (nothing stored)
-    /// and Block. JavaScript runs everywhere until you turn it off for a site.
-    public var isAllowedByDefault: Bool { self == .javascript }
+    /// and Block. JavaScript runs and links are cleaned everywhere until you turn it off for a site.
+    public var isAllowedByDefault: Bool { self == .javascript || self == .cleanLinks }
 
     /// Asked for without a click, it waits behind a small icon by the address instead of a
     /// prompt: sites often ask for these as soon as they load, before you know why.
     public var waitsQuietlyWithoutClick: Bool {
         switch self {
         case .location, .notifications: true
-        case .camera, .microphone, .screenSharing, .popups, .autoplay, .javascript: false
+        case .camera, .microphone, .screenSharing, .popups, .autoplay, .javascript, .cleanLinks: false
         }
     }
 
@@ -51,6 +53,7 @@ public enum SitePermission: String, CaseIterable, Codable, Sendable, Identifiabl
         case .popups: "macwindow.on.rectangle"
         case .autoplay: "play.rectangle.fill"
         case .javascript: "curlybraces"
+        case .cleanLinks: "link"
         }
     }
 }
@@ -114,6 +117,7 @@ public struct SitePermissionStore: Codable, Equatable, Sendable {
     /// Keys as `permission(named:)` reads them: "js" is "j" once its final "s" is dropped.
     private static let permissionAliases: [String: SitePermission] = [
         "screen": .screenSharing, "screenshare": .screenSharing, "sound": .autoplay, "j": .javascript, "script": .javascript,
+        "tracking": .cleanLinks, "trackingparameter": .cleanLinks,
     ]
 
     /// Reads what a person typed: a host, an address, or the current site's name.
@@ -163,6 +167,11 @@ public struct SitePermissionStore: Codable, Equatable, Sendable {
     /// Whether the site's pages may run their own scripts. Koru's own scripts still run.
     public func allowsJavaScript(on site: String) -> Bool {
         SitePolicy.allowsJavaScript(decision(.javascript, for: site))
+    }
+
+    /// Whether tracking parameters come off links to the site when they open or are copied.
+    public func cleansLinks(on site: String) -> Bool {
+        SitePolicy.cleansLinks(decision(.cleanLinks, for: site))
     }
 }
 
@@ -271,6 +280,11 @@ public enum SitePolicy {
 
     /// Whether the page's own scripts run. Blocked only when the site is set to Block.
     public static func allowsJavaScript(_ decision: PermissionDecision) -> Bool {
+        decision != .deny
+    }
+
+    /// Whether links to the site lose their tracking parameters. Off only when the site is set to Block.
+    public static func cleansLinks(_ decision: PermissionDecision) -> Bool {
         decision != .deny
     }
 

@@ -205,7 +205,7 @@ extension BrowserModel {
              .agentsDisconnect, .agentsRemoteStop, .agentsRemoteStatus, .agentsProfile:
             return try await runAgentControl(invocation)
         // Site permissions
-        case .permissionsList, .permissionsSet, .permissionsReset, .siteJavaScript, .permissionsOpenBlockedPopUp:
+        case .permissionsList, .permissionsSet, .permissionsReset, .siteJavaScript, .siteCleanLinks, .permissionsOpenBlockedPopUp:
             return try runPermissionCommand(invocation)
         case .permissionsReviewRequest:
             return try await reviewPermissionRequest()

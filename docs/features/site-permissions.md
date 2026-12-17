@@ -1,7 +1,8 @@
 ## Site permissions
 
 - Sites ask before using the camera, microphone or location (location on macOS 27 and later) or
-  showing notifications. Screen sharing, pop-ups, autoplay and JavaScript have a choice per site too (below).
+  showing notifications. Screen sharing, pop-ups, autoplay, JavaScript and
+  [clean links](clean-links.md) have a choice per site too (below).
   Koru shows a sheet on the page: **Allow** or **Don't Allow**, with **Remember for this website**
   on by default. A choice that isn't remembered lasts until Koru quits. Return answers **Don't
   Allow**: a page can ask while you're typing in it, so allowing takes a click.

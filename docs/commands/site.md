@@ -7,5 +7,6 @@
 | `site.clearData` | | Deletes the current site's cookies and data in this profile, then reloads |
 | `site.zoom` | `level` | The current site's zoom in percent, in every tab and next time; 100 forgets it (you only) |
 | `site.javascript` | `site?`, `enabled?` | Turns JavaScript off or on for a site (default the current one, toggled), remembered in the profile; reloads the page. Not for agents |
+| `site.cleanLinks` | `site?`, `enabled?` | Keeps or removes tracking parameters (`utm_*`, `fbclid`…) in links to a site when they open or are copied (default the current one, toggled), remembered in the profile. Not for agents |
 | `site.hiddenElements` | `site?` | The CSS selectors hidden on a site with Hide an Element, oldest first; default the current site |
 | `site.unhideAll` | `site?` | Shows everything hidden on a site again, at once in open tabs; default the current site (the lock's Show All, you only) |
