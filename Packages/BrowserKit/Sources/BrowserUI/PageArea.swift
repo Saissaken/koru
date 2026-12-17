@@ -29,6 +29,8 @@ final class PageArea: NSView {
     private var cornerDuration: TimeInterval = 0
     /// Which card holds the selected tab, for its slightly stronger border.
     var focusedCard = 0 { didSet { styleCards() } }
+    /// Cards showing a page served from this Mac in developer mode: they get a colored border.
+    var developerCards: Set<Int> = [] { didSet { if developerCards != oldValue { styleCards() } } }
     /// Called while a gap is dragged, with the gap (1 is the first) and its place across the page, 0 to 1.
     var onResize: (@MainActor (Int, Double) -> Void)?
     /// Called when a gap is double-clicked: every card the same width.
@@ -169,9 +171,11 @@ final class PageArea: NSView {
                 guard let layer = card.layer else { continue }
                 let rounded = isSplit || roundsSingleCard
                 animate(\.cornerRadius, "cornerRadius", to: rounded ? Self.cornerRadius : 0, on: layer, duration: duration)
-                animate(\.borderWidth, "borderWidth", to: rounded ? (isSplit && index == focusedCard ? 1 : 0.5) : 0, on: layer, duration: duration)
-                let color = isSplit && index == focusedCard
-                    ? NSColor.controlAccentColor.withAlphaComponent(0.6)
+                let developer = developerCards.contains(index)
+                let width: CGFloat = developer ? 2 : rounded ? (isSplit && index == focusedCard ? 1 : 0.5) : 0
+                animate(\.borderWidth, "borderWidth", to: width, on: layer, duration: duration)
+                let color = developer ? NSColor.systemOrange
+                    : isSplit && index == focusedCard ? NSColor.controlAccentColor.withAlphaComponent(0.6)
                     : NSColor.separatorColor
                 card.layer?.borderColor = color.cgColor
             }

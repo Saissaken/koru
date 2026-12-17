@@ -411,6 +411,7 @@ final class BrowserLayoutView: NSView {
         shownTabs = ids
         card.splitWidths = split?.widths
         card.focusedCard = ids.firstIndex(of: tabs.selectedID) ?? 0
+        card.developerCards = Set(ids.indices.filter { model.isDeveloperPage(ids[$0]) })
         emptyState.isHidden = webViews[0] != nil
         findBar.attach(focusedWebView as? WKWebView, in: card.cards[card.focusedCard], top: webViewTops[card.focusedCard])
         if selectionChanged, model.commandBar == nil, let webView = hostedWebViews[card.focusedCard] {

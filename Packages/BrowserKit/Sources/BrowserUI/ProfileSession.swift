@@ -87,6 +87,8 @@ public final class ProfileSession {
     @ObservationIgnored let console = ConsoleBridge()
     /// Each tab's latest console lines, in memory only.
     @ObservationIgnored private(set) var consoleLogs: [Tab.ID: ConsoleLog] = [:]
+    /// Errors in each tab's console log, for developer mode's count by the address. Observed, unlike the log.
+    private(set) var consoleErrorCounts: [Tab.ID: Int] = [:]
     @ObservationIgnored private var historySaveTask: Task<Void, Never>?
     /// Asked when a page opens another (target=_blank, window.open): whether to show the new tab.
     /// The model keeps agents' popups in the background.
@@ -151,6 +153,7 @@ public final class ProfileSession {
         console.onEntry = { [weak self] entry, webView in
             guard let self, let tab = tabID(of: webView) else { return }
             consoleLogs[tab, default: ConsoleLog()].record(entry)
+            countConsoleErrors(tab)
         }
         PageController.installAgentTools(in: userContentController)
         semantic.history = { [weak self] in self?.history ?? BrowsingHistory() }
@@ -159,7 +162,15 @@ public final class ProfileSession {
         PageController.installPopUpWatch(in: userContentController)
     }
 
-    func clearConsole(_ id: Tab.ID) { consoleLogs[id] = nil }
+    func clearConsole(_ id: Tab.ID) {
+        consoleLogs[id] = nil
+        consoleErrorCounts[id] = nil
+    }
+
+    private func countConsoleErrors(_ id: Tab.ID) {
+        let errors = consoleLogs[id]?.entries.reduce(0) { $0 + ($1.level == .error ? 1 : 0) } ?? 0
+        if consoleErrorCounts[id, default: 0] != errors { consoleErrorCounts[id] = errors }
+    }
 
     // MARK: Pages
 
@@ -835,7 +846,7 @@ public final class ProfileSession {
             page.webView.removeFromSuperview()
         }
         pageStates[id] = nil
-        consoleLogs[id] = nil
+        clearConsole(id)
         quietRequests.leave(id, to: nil)
         if blockedPopUps.entries.contains(where: { $0.tab == id }) { blockedPopUps.leave(id, to: nil) }
         onPagesChange?()
