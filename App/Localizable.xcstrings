@@ -1819,6 +1819,9 @@
         }
       }
     },
+    "Add App…" : {
+
+    },
     "Add Chrome extensions from the Chrome Web Store or from files." : {
 
     },
@@ -3768,6 +3771,16 @@
         }
       }
     },
+    "Always Open Links from %@ in %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Always Open Links from %1$@ in %2$@"
+          }
+        }
+      }
+    },
     "Always Open Site in Profile" : {
       "comment" : "A command's name in menus and the command bar.",
       "localizations" : {
@@ -3850,6 +3863,9 @@
     },
     "Answer Copied" : {
 
+    },
+    "Answer Permission Request" : {
+      "comment" : "A command's name in menus and the command bar."
     },
     "Anyone on your network could see or change this page. Don't enter passwords or card numbers." : {
       "localizations" : {
@@ -4074,6 +4090,9 @@
 
     },
     "Apple Intelligence is getting ready. Try again in a few minutes." : {
+
+    },
+    "Apps whose links open in a profile" : {
 
     },
     "Arc is shutting down. Bring over your spaces, pinned tabs and folders, favorites, history and sign-ins. macOS asks once to let Koru read Arc's sign-ins." : {
@@ -16525,6 +16544,9 @@
         }
       }
     },
+    "Links you open from that app, like Slack or Mail, open in that profile. A site's own rule wins. Or use ⌘T “Always Open Links from App in Profile” after opening a link from it." : {
+
+    },
     "Links, typed addresses and links from other apps open in that profile, subdomains too. Or use ⌘T “Always Open Site in Profile” on the site." : {
       "localizations" : {
         "de" : {
@@ -22405,6 +22427,9 @@
 
     },
     "Profile for %@" : {
+
+    },
+    "Profile for links from %@" : {
 
     },
     "Profiles" : {
@@ -28872,6 +28897,9 @@
     },
     "Stop Loading" : {
       "comment" : "A command's name in menus and the command bar."
+    },
+    "Stop Opening Links from %@ in a Profile" : {
+
     },
     "Stop Sharing" : {
       "localizations" : {

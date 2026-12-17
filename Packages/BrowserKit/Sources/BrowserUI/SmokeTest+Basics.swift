@@ -153,6 +153,14 @@ extension SmokeTest {
         let quietAnswer = await waiting.value
         try expect(!quietAnswer && model.waitingPermissionRequest == nil, "blocking the site answers the waiting request")
 
+        // Any other request asks in its own tab, in a popover, and answering there answers the page.
+        let asked = PermissionRequest(site: "example.com", permissions: [.camera], isVisible: true)
+        let asking = Task { await model.session.decide(asked, in: page.webView) }
+        try await waitUntil("the tab shows the question") { model.permissionPrompt?.request == asked }
+        try await model.run(CommandInvocation(.permissionsAnswerRequest, ["allow": .boolean(false), "remember": .boolean(false)]))
+        let askedAnswer = await asking.value
+        try expect(!askedAnswer && model.permissionPrompt == nil, "Don't Allow answers the tab's question")
+
         let listed = try await model.run(CommandInvocation(.permissionsList)).text
         try expect(listed.contains("meet.example") && listed.contains("example.com"), "permissions.list shows the sites")
         try await model.run(CommandInvocation(.permissionsReset, ["site": .string("meet.example")]))

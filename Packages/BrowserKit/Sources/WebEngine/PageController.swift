@@ -98,7 +98,7 @@ public final class PageController: NSObject {
     /// One "Open in another app?" question at a time.
     private var isAskingToOpenApp = false
     /// Dialogs and downloads the page started by itself; see `PageInterruptions`.
-    private var interruptions = PageInterruptions()
+    var interruptions = PageInterruptions()
     /// One "download several files?" question at a time; other downloads wait for its answer.
     private var downloadQuestion: Task<Bool, Never>?
     /// The main-frame navigation allowed last was Koru's own load.
@@ -113,6 +113,13 @@ public final class PageController: NSObject {
     /// The page's frames that agents' tools can reach, numbered from 1 as they appear (0 is the page itself).
     var agentFrames: [AgentFrame] = []
     var nextAgentFrame = 1
+    /// The `alert`, `confirm` or `prompt` the page waits on for an agent's answer; see
+    /// PageController+Dialogs.swift.
+    public internal(set) var agentDialog: AgentDialog?
+    var agentDialogAnswer: CheckedContinuation<AgentDialogAnswer, Never>?
+    var agentDialogNumber = 0
+    /// Agents' scripts running now, by key. A dialog stops them: the page can't answer until it's gone.
+    var stopAgentScripts: [UUID: @MainActor (any Error) -> Void] = [:]
     /// The page tried to open a pop-up and got none (no click just before, or the site is set to
     /// Block). See PageController+PopUps.swift.
     public var onPopUpBlocked: ((URL) -> Void)?
@@ -155,6 +162,8 @@ public final class PageController: NSObject {
     }
 
     public func load(_ url: URL) {
+        // A page that waits for an agent's answer can't leave; going elsewhere answers Cancel.
+        answerAgentDialog(.dismiss)
         certificateFailure = nil
         koruLoad = url
         pendingUpgrade = nil
@@ -195,6 +204,7 @@ public final class PageController: NSObject {
 
     /// Reloads the page. On an error page, tries the address that failed.
     public func reload() {
+        answerAgentDialog(.dismiss)
         if let failure, let url = failure.url {
             load(url)
         } else if webView.url == nil, let url = state.url {
@@ -414,7 +424,12 @@ public final class PageController: NSObject {
     /// the JSON string it answers. Gives up after `timeout`, so a page that never answers can't
     /// hold an agent forever.
     public func runAgentScript(_ script: String, input: String, in frame: WKFrameInfo? = nil, timeout: Duration = .seconds(15)) async throws -> String {
+        // The page's scripts wait for its dialog; nothing would answer until the agent does.
+        if let agentDialog { throw CommandError.unavailable(agentDialog.blockingReason) }
         let once = Once<String>(timeout: timeout, AgentError.timedOut)
+        let key = UUID()
+        stopAgentScripts[key] = { once.finish(.failure($0)) }
+        defer { stopAgentScripts[key] = nil }
         return try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<String, any Error>) in
             once.start(continuation)
             webView.callAsyncJavaScript(script, arguments: ["input": input], in: frame, in: Self.agentWorld) { result in
@@ -455,12 +470,22 @@ public final class PageController: NSObject {
         let frame: CGRect
     }
 
+    /// The window lent to a tab that isn't on screen. Nobody sees it, so nothing may wait in it
+    /// for a person: no dialog, no sheet.
+    final class BorrowedWindow: NSWindow {}
+
+    /// Whether a person can see the page: it is in one of Koru's windows, not a borrowed one.
+    var isOnScreen: Bool {
+        guard let window = webView.window else { return false }
+        return !(window is BorrowedWindow)
+    }
+
     /// A tab that isn't on screen has no window. Lends it one that is never shown, so it can draw
     /// and take events. Nil when the tab has a window of its own.
     func lendWindow() -> LentWindow? {
         guard webView.window == nil else { return nil }
         let frame = webView.frame
-        let window = NSWindow(contentRect: NSRect(x: -20_000, y: -20_000, width: frame.width, height: frame.height),
+        let window = BorrowedWindow(contentRect: NSRect(x: -20_000, y: -20_000, width: frame.width, height: frame.height),
                               styleMask: .borderless, backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
         window.isExcludedFromWindowsMenu = true
@@ -484,6 +509,8 @@ public final class PageController: NSObject {
     /// Works for tabs in the background: a tab that isn't on screen is lent a window that is
     /// never shown, just for the picture.
     public func screenshotJPEG(maxWidth: CGFloat = 1280, quality: Double = 0.75) async throws -> Screenshot {
+        // WebKit doesn't draw a page that waits for a dialog; say why instead of timing out.
+        if let agentDialog { throw CommandError.unavailable(agentDialog.blockingReason) }
         let configuration = WKSnapshotConfiguration()
         if webView.bounds.width > maxWidth { configuration.snapshotWidth = NSNumber(value: Double(maxWidth)) }
         let lent = await lendWindowIfNeeded()
@@ -676,9 +703,10 @@ public final class PageController: NSObject {
         public var errorDescription: String? { "Right-click the page and choose Inspect Element." }
     }
 
-    public func goBack() { webView.goBack() }
-    public func goForward() { webView.goForward() }
-    public func stopLoading() { webView.stopLoading() }
+    public func goBack() { answerAgentDialog(.dismiss); webView.goBack() }
+    public func goForward() { answerAgentDialog(.dismiss); webView.goForward() }
+    /// Also when the tab closes or sleeps: a dialog that waits for an agent gets Cancel.
+    public func stopLoading() { answerAgentDialog(.dismiss); webView.stopLoading() }
 
     /// How big the page shows: 1 is 100%. Koru keeps it per site (`SiteZoomStore`).
     public var zoom: Double {
@@ -1041,40 +1069,24 @@ extension PageController: WKUIDelegate {
         onClose?()
     }
 
+    // alert, confirm and prompt: PageController+Dialogs.swift.
     public func webView(_ webView: WKWebView, runJavaScriptAlertPanelWithMessage message: String, initiatedByFrame frame: WKFrameInfo) async {
-        guard let alert = dialog(message, from: frame) else { return }
-        _ = await presentDialog(alert)
+        await pageAlert(message, from: frame)
     }
 
     public func webView(_ webView: WKWebView, runJavaScriptConfirmPanelWithMessage message: String, initiatedByFrame frame: WKFrameInfo) async -> Bool {
-        guard let alert = dialog(message, from: frame) else { return false }
-        alert.addButton(withTitle: String(localized: "OK"))
-        alert.addButton(withTitle: String(localized: "Cancel"))
-        return await presentDialog(alert) == .alertFirstButtonReturn
+        await pageConfirm(message, from: frame)
     }
 
-    /// A page's `alert` or `confirm`, or nil when it isn't shown: a tab that isn't on screen would
-    /// put it in front of the whole app, and a page whose dialogs the person blocked stays quiet.
-    private func dialog(_ message: String, from frame: WKFrameInfo) -> NSAlert? {
-        guard case .show(let offersToBlock) = interruptions.dialog(isOnScreen: webView.window != nil) else { return nil }
-        let alert = NSAlert()
-        let host = frame.securityOrigin.host
-        alert.messageText = host.isEmpty ? String(localized: "An embedded page") : AddressDisplay.asciiHost(host)
-        alert.informativeText = String(message.prefix(2_000))
-        if offersToBlock {
-            alert.showsSuppressionButton = true
-            alert.suppressionButton?.title = String(localized: "Don't show more dialogs from this page")
-        }
-        return alert
-    }
-
-    private func presentDialog(_ alert: NSAlert) async -> NSApplication.ModalResponse {
-        let response = await present(alert, in: webView)
-        if alert.showsSuppressionButton, alert.suppressionButton?.state == .on { interruptions.blockDialogs() }
-        return response
+    public func webView(_ webView: WKWebView, runJavaScriptTextInputPanelWithPrompt prompt: String, defaultText: String?,
+                        initiatedByFrame frame: WKFrameInfo) async -> String? {
+        await pagePrompt(prompt, defaultText: defaultText, from: frame)
     }
 
     public func webView(_ webView: WKWebView, runOpenPanelWith parameters: WKOpenPanelParameters, initiatedByFrame frame: WKFrameInfo) async -> [URL]? {
+        // A tab nobody sees (an agent's, or one in a borrowed window) would put a panel in front
+        // of the whole app, or in a window nobody can reach. Agents can't choose files.
+        guard isOnScreen else { return nil }
         let panel = NSOpenPanel()
         panel.allowsMultipleSelection = parameters.allowsMultipleSelection
         panel.canChooseDirectories = parameters.allowsDirectories
@@ -1082,12 +1094,8 @@ extension PageController: WKUIDelegate {
         if !parameters.allowsDirectories, let types = Self.acceptedTypes(of: parameters) {
             panel.allowedContentTypes = types
         }
-        let response: NSApplication.ModalResponse
-        if let window = webView.window {
-            response = await panel.beginSheetModal(for: window)
-        } else {
-            response = panel.runModal()
-        }
+        guard let window = webView.window else { return nil }
+        let response = await panel.beginSheetModal(for: window)
         return response == .OK ? panel.urls : nil
     }
 
@@ -1161,7 +1169,7 @@ extension PageController: WKUIDelegate {
         }
     }
 
-    private func present(_ alert: NSAlert, in webView: WKWebView) async -> NSApplication.ModalResponse {
+    func present(_ alert: NSAlert, in webView: WKWebView) async -> NSApplication.ModalResponse {
         if let window = webView.window {
             return await alert.beginSheetModal(for: window)
         }

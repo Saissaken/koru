@@ -144,6 +144,7 @@ extension CommandID {
     public static let pageScreenshot: CommandID = "page.screenshot"
     public static let pageWait: CommandID = "page.wait"
     public static let pagePress: CommandID = "page.press"
+    public static let pageDialog: CommandID = "page.dialog"
     // Agents
     public static let agentsStatus: CommandID = "agents.status"
     public static let agentsFollow: CommandID = "agents.follow"
@@ -181,6 +182,7 @@ extension CommandID {
     public static let permissionsSet: CommandID = "permissions.set"
     public static let permissionsReset: CommandID = "permissions.reset"
     public static let permissionsReviewRequest: CommandID = "permissions.reviewRequest"
+    public static let permissionsAnswerRequest: CommandID = "permissions.answerRequest"
     public static let permissionsOpenBlockedPopUp: CommandID = "permissions.openBlockedPopUp"
     // Web compatibility
     public static let userAgentStatus: CommandID = "userAgent.status"
@@ -751,6 +753,12 @@ extension CommandCatalog {
                           .init("text", required: false, summary: "Words the element shows or is labeled with, like ref."),
                           .init("id", required: false, summary: "The tab id. Default: the agent's current tab.")],
               symbol: "command", showsInCommandBar: false),
+        .init(.pageDialog, title: "Answer Page Dialog",
+              summary: "The alert, confirm or prompt the agent's tab waits for, as JSON (null when none), or answers it. The page waits up to 60 seconds, then gets Cancel.",
+              arguments: [.init("answer", required: false, summary: "accept (OK) or dismiss (Cancel). Without it, only says what is waiting."),
+                          .init("text", required: false, summary: "A prompt's answer, with answer=accept. Default: what the prompt suggests."),
+                          .init("id", required: false, summary: "The tab id. Default: the agent's current tab.")],
+              symbol: "exclamationmark.bubble", showsInCommandBar: false),
         // Agents
         .init(.agentsStatus, title: "Agent Status", summary: "Whether an agent is working, paused or followed, and its tabs.",
               symbol: "sparkles", showsInCommandBar: false),
@@ -888,6 +896,12 @@ extension CommandCatalog {
               summary: "Asks you about the request waiting by the address: a site that wanted your location or to send notifications without a click.",
               keywords: ["permissions", "notifications", "location", "quiet", "blocked", "allow"],
               symbol: "bell.badge", availableToAgents: false),
+        .init(.permissionsAnswerRequest, title: "Answer Permission Request",
+              summary: "Answers the question a site is asking in the current tab, like Allow or Don't Allow in it.",
+              keywords: ["permissions", "allow", "deny", "camera", "microphone", "location", "notifications"],
+              arguments: [.init("allow", .boolean, summary: "true allows, false doesn't."),
+                          .init("remember", .boolean, required: false, summary: "Remember the choice for this website. Default true.")],
+              symbol: "hand.raised", showsInCommandBar: false, availableToAgents: false),
         .init(.permissionsOpenBlockedPopUp, title: "Open Blocked Pop-up",
               summary: "Opens in a new tab a pop-up the page on screen tried to open without a click. Default: the newest one.",
               keywords: ["pop-up", "popup", "blocked", "window", "open"],

@@ -1,1 +1,0 @@
-- Fixed: Agents can no longer reach your tabs, downloads or watched pages through the AI, download and watch commands.

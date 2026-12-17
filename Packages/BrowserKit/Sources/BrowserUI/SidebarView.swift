@@ -30,7 +30,7 @@ struct SidebarView: View {
     private var fullSidebar: some View {
         VStack(alignment: .leading, spacing: 10) {
             TopRow(model: model, chrome: chrome)
-            AddressPill(model: model)
+            AddressPill(model: model).background(AddressAnchor(chrome: chrome))
             profileContent
             // Koru talks to you here, at the bottom of the sidebar, never over the page.
             VStack(spacing: 10) {

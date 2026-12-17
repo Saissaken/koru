@@ -218,6 +218,8 @@ extension BrowserModel {
             return try runPermissionCommand(invocation)
         case .permissionsReviewRequest:
             return try await reviewPermissionRequest()
+        case .permissionsAnswerRequest:
+            return try answerPermissionRequest(invocation)
         case .agentsShareSignIn, .agentsUnshareSignIn, .agentsSharedSignIns, .agentsSyncSignIns:
             return try await runSignInCommand(invocation)
         // App
@@ -244,6 +246,8 @@ extension BrowserModel {
             return try await readNetwork(invocation, in: try invocation.string("id").map(tabID) ?? requireSelected(), of: session)
         case .pageConsole:
             return try readConsole(invocation, in: try invocation.string("id").map(tabID) ?? requireSelected(), of: session)
+        case .pageDialog:
+            return try runPageDialog(invocation, in: try invocation.string("id").map(tabID) ?? requireSelected(), of: session)
         // Private browsing
         case .privateOpen, .privateClose:
             return try runPrivateCommand(invocation)
