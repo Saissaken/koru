@@ -13125,6 +13125,9 @@
     "Full Window" : {
 
     },
+    "Full screen in the window" : {
+
+    },
     "General" : {
       "localizations" : {
         "de" : {
@@ -34498,6 +34501,9 @@
       }
     },
     "Video in Picture in Picture." : {
+
+    },
+    "Videos and games that go full screen fill the page instead of the whole screen. The window and sidebar stay." : {
 
     },
     "View" : {
