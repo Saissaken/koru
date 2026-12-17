@@ -283,7 +283,9 @@ koru shortcuts.reset command=page.reload
 
 1. Add an id and a descriptor in `BuiltInCommands.swift` (or in the feature, once features
    contribute commands).
-2. Handle it in `BrowserModel+Commands.swift`, or register a handler where the UI lives.
+2. Add its id to its group's `CommandRunner` list, in the file that runs it (like `downloadCommands` in
+   `BrowserModel+Downloads.swift`). A new group gets a file of its own and one line in `CommandRunner.swift`.
+   Groups not moved yet still use the `runBuiltIn` switch in `BrowserModel+Commands.swift`.
 3. Add a row below, or for a new area its rows in `docs/commands/<area>.md` (see
    [commands/README.md](commands/README.md)). An area's rows live in one place: to grow an area
    still in this table past the limit, move all its rows to its own file first. Add or extend a test in `CommandTests.swift` and, if it touches the page,

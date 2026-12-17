@@ -149,3 +149,9 @@ struct WatchInfo: Encodable {
         isFinished = watch.isFinished
     }
 }
+
+extension BrowserModel {
+    static let pageWatchCommands = [
+        CommandRunner([.watchAdd, .watchList, .watchRemove, .watchCheck]) { model, invocation, source in try await model.runPageWatch(invocation, from: source) },
+    ]
+}

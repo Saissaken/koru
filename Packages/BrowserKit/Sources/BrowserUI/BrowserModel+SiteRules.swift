@@ -105,3 +105,9 @@ struct SiteRuleInfo: Encodable {
     /// Nil when the profile was deleted; the rule is then ignored.
     var profileName: String?
 }
+
+extension BrowserModel {
+    static let siteRuleCommands = [
+        CommandRunner([.sitesSetProfile, .sitesClearProfile, .sitesList, .sitesSetProfileForApp, .sitesClearProfileForApp]) { model, invocation, _ in try model.runSiteRuleCommand(invocation) },
+    ]
+}

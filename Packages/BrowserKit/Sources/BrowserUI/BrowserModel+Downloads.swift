@@ -289,3 +289,9 @@ struct DownloadInfo: Encodable {
         startedAt = item.startedAt
     }
 }
+
+extension BrowserModel {
+    static let downloadCommands = [
+        CommandRunner([.downloadsShow, .downloadsHide, .downloadsList, .downloadsStart, .downloadsOpen, .downloadsReveal, .downloadsCancel, .downloadsClear, .downloadsResume, .settingsDownloadFolder, .settingsAskWhereToSave]) { model, invocation, _ in try await model.runDownloads(invocation) },
+    ]
+}
