@@ -81,7 +81,7 @@ together.
 | 24 | Everything looks like current macOS: System Settings layout, Liquid Glass materials, SF Symbols in colored tiles, checked against Apple's own screenshots | Design | Started |
 | 29 | Security page in the docs: WebKit's per-site processes and sandbox, Koru's entitlements, what's next | Production readiness | In review (PR 28) |
 | 31 | Confetti the first time Koru opens after an update; What's New redesigned (lines by kind, full width, build and date) and a Release Notes view with every build | Updates | In review |
-| 33 | Pinned tabs, as in Arc: drag a tab above the line and it stays; never archived; ⌘W takes it back to its saved page (`tabs.pin`, `tabs.unpin`) | Tabs | Planned |
+| 33 | Pinned tabs, as in Arc: drag a tab above the line and it stays; never archived; ⌘W takes it back to its saved page (`tabs.pin`, `tabs.unpin`) | Tabs | Done |
 | 34 | Clean Up: one click closes every tab that isn't pinned, with Undo (`tabs.cleanUp`). After 33 | Tabs | Planned |
 | 35 | Opening a page that's already open goes to that tab; a command closes duplicates (`tabs.closeDuplicates`) | Tabs | Planned |
 | 36 | ⌥⌘V pastes and opens (`tabs.pasteAndGo`); double-click the sidebar's empty space for a new tab | Sidebar | Planned |
