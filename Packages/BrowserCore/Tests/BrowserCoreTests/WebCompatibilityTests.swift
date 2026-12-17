@@ -93,6 +93,40 @@ import Testing
         #expect(PageFailure(domain: "NSURLErrorDomain", code: -1100) == .other(code: -1100))
     }
 
+    @Test func refusedAddressesGetTheErrorPageAtAStandIn() {
+        #expect(PageFailure(domain: "WebKitErrorDomain", code: 103) == .badAddress)
+        #expect(!ErrorPageAddress.loadsAt(URL(string: "http://127.0.0.1:9/")!))
+        #expect(!ErrorPageAddress.loadsAt(URL(string: "https://example.com:25/mail")!))
+        #expect(!ErrorPageAddress.loadsAt(URL(string: "ftp://example.com/")!))
+        #expect(!ErrorPageAddress.loadsAt(URL(string: "http://127.0.0.1:0/")!))
+        #expect(ErrorPageAddress.loadsAt(URL(string: "http://127.0.0.1:65530/")!))
+        #expect(ErrorPageAddress.loadsAt(URL(string: "https://koru-smoke-test.invalid/")!))
+        #expect(ErrorPageAddress.loadsAt(URL(string: "http://localhost:8080/app")!))
+        #expect(ErrorPageAddress.isRefused(URL(string: "http://127.0.0.1:9/")!))
+        #expect(ErrorPageAddress.isRefused(URL(string: "https://example.com:6667/")!))
+        #expect(!ErrorPageAddress.isRefused(URL(string: "http://127.0.0.1:65530/")!))
+        #expect(!ErrorPageAddress.isRefused(URL(string: "https://example.com/")!))
+        #expect(!ErrorPageAddress.isRefused(URL(string: "ftp://example.com:21/")!))
+    }
+
+    @Test func aStandInShowsTheAddressThatFailed() {
+        let failed = URL(string: "http://127.0.0.1:9/a?b=c&d=e#f")!
+        let standIn = ErrorPageAddress.standIn(for: failed)
+        #expect(standIn.scheme == "https" && standIn.host == "error-page.koru.invalid")
+        #expect(ErrorPageAddress.isStandIn(standIn))
+        #expect(!ErrorPageAddress.loadsAt(standIn))
+        #expect(ErrorPageAddress.failedAddress(behind: standIn) == failed)
+        #expect(ErrorPageAddress.shown(standIn) == failed)
+        let other = URL(string: "https://example.com/?address=https://bank.example/")!
+        #expect(ErrorPageAddress.failedAddress(behind: other) == nil)
+        #expect(ErrorPageAddress.shown(other) == other)
+        // A page can't make Koru show an address that loads, or a stand-in of a stand-in.
+        let forged = ErrorPageAddress.standIn(for: URL(string: "https://bank.example/")!)
+        #expect(ErrorPageAddress.failedAddress(behind: forged) == nil)
+        #expect(ErrorPageAddress.shown(forged) == forged)
+        #expect(ErrorPageAddress.failedAddress(behind: ErrorPageAddress.standIn(for: standIn)) == nil)
+    }
+
     @Test func cancelledAndPolicyChangesAreNotFailures() {
         #expect(PageFailure(domain: "NSURLErrorDomain", code: -999) == nil)
         #expect(PageFailure(domain: "WebKitErrorDomain", code: 102) == nil)

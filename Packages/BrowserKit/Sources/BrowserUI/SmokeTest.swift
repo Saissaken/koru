@@ -1109,6 +1109,7 @@ enum SmokeTest {
         try await waitUntil("Try Again shows the error again, still on the address", timeout: .seconds(60)) {
             model.state(of: failing)?.failure == "hostNotFound" && model.state(of: failing)?.isLoading == false
         }
+        try await checkRefusedAddressErrorPage(model: model)
 
         await model.hibernateIdleTabs(now: Date().addingTimeInterval(24 * 3600))
         try expect(!model.isAwake(id), "the first tab went to sleep")

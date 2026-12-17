@@ -3,6 +3,11 @@
 - When a page can't load, Koru shows a native error page (offline, site not found, can't
   connect, timed out, invalid certificate, redirect loop, an empty error from the server)
   with Try Again. Offline pages retry by themselves when the Mac is back online.
+- Addresses WebKit refuses outright (ports browsers never use, like `http://127.0.0.1:9/`) get the
+  error page too. WebKit won't load even the error page there, so it loads at a stand-in address
+  that never resolves and that no site can reach (`ErrorPageAddress`); the address bar, history and
+  the Back menu still show the address that failed, and Back, Forward or a restored tab show the
+  error page again without fetching anything.
 - Each error also offers a way out, and each button runs a command, like the command bar:
   **Go Back** (`page.back`) when there is a page before, **Search for** the address that wasn't
   found (`tabs.open` with a search in your search engine), and **Show Certificate**
