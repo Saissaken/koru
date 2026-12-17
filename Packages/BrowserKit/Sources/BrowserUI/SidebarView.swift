@@ -346,6 +346,7 @@ private struct TopRow: View {
         let loading = state?.isLoading == true
         HStack(spacing: 2) {
             IconButton(symbol: sidebarSymbol, help: model.settings.isSidebarVisible ? "Hide Sidebar" : "Show Sidebar", keys: model.shortcutSymbols(for: .sidebarToggle)) { run(.sidebarToggle) }
+            DownloadsIndicator(model: model)
             Spacer()
             HistoryButton(model: model, direction: .back, state: state)
             HistoryButton(model: model, direction: .forward, state: state)

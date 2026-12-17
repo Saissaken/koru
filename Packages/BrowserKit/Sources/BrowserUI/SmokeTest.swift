@@ -11,9 +11,10 @@ import WebKit
 /// CI uses it so every change is checked in a running browser, not only compiled.
 @MainActor
 enum SmokeTest {
-    /// Benchmarks, screenshots and the walkthrough use the same throwaway storage, so they start from a first launch too.
+    /// Benchmarks, screenshots, the walkthrough and the site sweep use the same throwaway storage, so they start from a first launch too.
     static var isRequested: Bool {
         UserDefaults.standard.bool(forKey: "SmokeTest") || PerformanceRun.isRequested || UXScreenshots.isRequested || Walkthrough.isRequested
+            || SiteSweepRun.isRequested
     }
 
     static func storageDirectory() -> URL {
@@ -132,6 +133,7 @@ enum SmokeTest {
         try await checkDownloads(model: model)
         try await checkCookieBanners(model: model)
         try await checkWebRTCProtection(model: model)
+        try await checkTrackingPrevention(model: model)
         try await checkHideElements(model: model)
         try await checkCommands(model: model)
         try await checkShortcuts(model: model)
@@ -358,7 +360,8 @@ enum SmokeTest {
         try expect(model.downloads.items[0].fileName != model.downloads.items[1].fileName, "the same file twice gets a new name (\(model.downloads.items[0].fileName))")
 
         let list = try await model.run(CommandInvocation(.downloadsList), from: .agent("Smoke")).text
-        try expect(list.contains(first.id.uuidString) && list.contains("\"finished\""), "downloads.list returns them as JSON")
+        try expect(list.contains(model.downloads.items[0].id.uuidString) && list.contains("\"finished\""), "downloads.list returns the agent's as JSON")
+        try expect(!list.contains(first.id.uuidString), "agents don't see the user's downloads")
         do {
             try await model.run(CommandInvocation(.downloadsCancel, ["id": .string(first.id.uuidString)]))
             try expect(false, "a finished download can't be cancelled")

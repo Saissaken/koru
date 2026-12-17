@@ -184,7 +184,8 @@ changes never edit the same lines. Edit a section here only to change that featu
 
 - Each profile keeps the pages it visited (web pages only) in `History.json`, on this Mac only.
 - Up to 5,000 pages, most recent first; a reload within 30 seconds isn't another visit.
-- ⌘T "Clear History" forgets them. Agents can search history (`history.search`) but not clear it.
+- Clear History… (History menu, ⌘T, Settings › Websites) asks first and forgets the last hour, today,
+  today and yesterday, or all. Agents can search history (`history.search`) but not clear it.
 
 ## Tabs and hibernation
 
@@ -260,6 +261,10 @@ changes never edit the same lines. Edit a section here only to change that featu
   profile and switch to it. Searches, popups such as sign-in windows and agents' tabs stay where
   they are. A popup that closes itself, like a sign-in window when it's done, closes only
   its tab and returns to the page that opened it. Rules live in `SiteProfileRules.json`; deleting a profile drops its rules.
+- Apps whose links open in a profile, like Arc's Air Traffic Control: ⌘T "Always Open Links from
+  App in Profile" after opening a link from it (Slack, Mail, Messages…), or Settings › Profiles ›
+  Add App. Koru learns the sending app from the link's Apple event. A site's rule wins over the
+  app's. Stored in the same file.
 
 ## Import from other browsers
 
@@ -268,6 +273,7 @@ changes never edit the same lines. Edit a section here only to change that featu
   `import.*` commands do the same. Dia, Brave, Edge and Vivaldi import like Chrome
   (`import.fromBrowser browser=brave`). Firefox and Zen do too, each profile with history,
   bookmarks and sign-ins, with no Keychain prompt (`import.fromBrowser browser=firefox`).
+  Orion brings its default profile's history, bookmarks, Reading List and sign-ins.
 - **Arc:** each space becomes a profile (or, with `spacesAs=folders`, one profile per Arc
   profile with a folder per space; ⌘T "Import Arc Spaces as Folders"). Pinned tabs keep their nested folders, which show as headers
   in the tab list; open tabs come after them. Favorites (Arc's top grid) go to every profile made
@@ -363,7 +369,8 @@ changes never edit the same lines. Edit a section here only to change that featu
   Those tabs run at full speed while off screen, but only while an agent works: about a minute
   after the last agent command they're throttled like your own background tabs, and run again
   when an agent starts. Popups they open are throttled like any other tab.
-- **Follow** shows what the agent does, live. **Stop** pauses it until you resume.
+- **Follow** shows what the agent does, live. **Stop** pauses it until you resume. Revoking one
+  app (`agents.revoke`) or disconnecting all asks first when you click it; agents and CLI don't.
 - **Only their tabs.** Agents see and use only the tabs they opened (and the pages those open)
   and the tabs you hand them with ⌘T **Share Tab with Agents** (`agents.shareTab`). Your other
   tabs don't appear in `tabs.list`, and reading, clicking or typing in them is refused, so a page
@@ -401,8 +408,8 @@ changes never edit the same lines. Edit a section here only to change that featu
 - Local only, one token per app, revocable. Details: [COMMANDS.md › MCP server](COMMANDS.md#mcp-server).
 - **ChatGPT** connects from ⌘T **Connect ChatGPT** through a Cloudflare quick tunnel you start
   in Terminal (`cloudflared`, no account). Koru copies the connector address, with a secret in
-  it, and Settings › Agents shows it with a warning: anyone with the address can control the
-  agent profile. Off by default; turns off after an hour, on quit, or with **Disconnect ChatGPT**.
+  it, and Settings › Agents shows it with two warnings: anyone with the address can control the
+  agent profile, and Cloudflare can see the traffic. Off by default; turns off after an hour, on quit, or with **Disconnect ChatGPT**.
   Details: [COMMANDS.md › ChatGPT](COMMANDS.md#chatgpt).
 
 ## Command line
@@ -569,7 +576,8 @@ changes never edit the same lines. Edit a section here only to change that featu
 - Settings › General › Browser identity, `userAgent.set` and `userAgent.setForSite` present as
   the latest Chrome, Firefox or Edge, everywhere or on one site (and its subdomains). The version is
   worked out from the release calendar, offline. The page reloads to pick it up.
-- When a page can't load or keeps crashing, Koru shows its own error page: see
+- A page on screen whose web process ends reloads with a toast saying so. When a page can't load
+  or keeps crashing, Koru shows its own error page: see
   [Error pages](features/error-pages.md). Links to other apps (mailto:, zoommtg:...) open those apps.
 
 ## On-device AI (Apple Intelligence)

@@ -52,7 +52,7 @@ extension BrowsingHistory {
         for entry in pages {
             let day = calendar.startOfDay(for: entry.lastVisitedAt)
             let part = PartOfDay(hour: calendar.component(.hour, from: entry.lastVisitedAt))
-            let site = entry.url.host.map { $0.hasPrefix("www.") ? String($0.dropFirst(4)) : $0 } ?? entry.url.absoluteString
+            let site = entry.url.host.map(HostName.withoutWWW) ?? entry.url.absoluteString
             if days.last?.day != day { days.append(HistoryDay(day: day, parts: [])) }
             if days[days.count - 1].parts.last?.part != part {
                 days[days.count - 1].parts.append(HistoryPart(part: part, sites: []))

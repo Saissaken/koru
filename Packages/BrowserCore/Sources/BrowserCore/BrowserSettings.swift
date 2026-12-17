@@ -45,6 +45,9 @@ public struct BrowserSettings: Codable, Sendable, Equatable {
     public var asksWhereToSave: Bool = false
     /// `http://` addresses are tried over HTTPS first. See `HTTPSUpgrade`.
     public var upgradesToHTTPS: Bool = true
+    /// WebKit's fingerprinting protection on every page. Off by default: it can break some sites.
+    /// See `FingerprintingProtection`.
+    public var protectsFromFingerprinting: Bool = false
     /// Handoff: the current tab shows up on the user's iPhone and iPad. Never for private windows.
     public var handsOffPages: Bool = true
     /// Pages served from this Mac (localhost) get developer mode's border and tools (`DeveloperMode`).
@@ -84,6 +87,7 @@ public struct BrowserSettings: Codable, Sendable, Equatable {
         downloadLocation = (try? c.decodeIfPresent(DownloadLocation.self, forKey: .downloadLocation)) ?? d.downloadLocation
         asksWhereToSave = (try? c.decodeIfPresent(Bool.self, forKey: .asksWhereToSave)) ?? d.asksWhereToSave
         upgradesToHTTPS = (try? c.decodeIfPresent(Bool.self, forKey: .upgradesToHTTPS)) ?? d.upgradesToHTTPS
+        protectsFromFingerprinting = (try? c.decodeIfPresent(Bool.self, forKey: .protectsFromFingerprinting)) ?? d.protectsFromFingerprinting
         handsOffPages = (try? c.decodeIfPresent(Bool.self, forKey: .handsOffPages)) ?? d.handsOffPages
         developerMode = (try? c.decodeIfPresent(Bool.self, forKey: .developerMode)) ?? d.developerMode
         // Settings saved before the tour existed belong to someone who already uses Koru: no tour.

@@ -74,7 +74,7 @@ struct FoldedText: Sendable {
         let title = CommandBarSearch.normalize(rawTitle)
         self.title = title
         words = Self.words(of: title)
-        let host = CommandBarSearch.normalize(url?.host ?? "").replacingOccurrences(of: "www.", with: "")
+        let host = HostName.withoutWWW(CommandBarSearch.normalize(url?.host ?? ""))
         self.host = host
         address = CommandBarSearch.normalize(url?.absoluteString ?? "")
         choice = ""

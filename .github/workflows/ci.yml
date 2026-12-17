@@ -17,7 +17,7 @@ on:
         type: boolean
         default: false
       smoke_only:
-        description: 'Run only this smoke area on the Mac (like cpuWatch), without the rest of the smoke test and the benchmarks.'
+        description: 'Run only these smoke areas on the Mac, comma-separated (like cpuWatch,fingerprinting), without the rest of the smoke test and the benchmarks.'
         type: string
         default: ''
 
@@ -156,11 +156,12 @@ jobs:
     # There are only 5 macOS runners and the nightly needs one, so pull requests only check that
     # the app builds, launches signed and has its command line helper (a few minutes). The smoke
     # test and the app benchmarks run on main every day. On main, release.yml builds the nightly,
-    # so the Mac build isn't paid twice.
+    # so the Mac build isn't paid twice. A run started by hand for the smoke test always builds.
     if: >-
       always() && (
         ((github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch')
           && github.ref != 'refs/heads/main' && needs.changes.outputs.mac == 'true')
+        || (github.event_name == 'workflow_dispatch' && (inputs.smoke_only != '' || inputs.full))
         || github.event.schedule == '23 6 * * *')
     runs-on: macos-26
     timeout-minutes: 30

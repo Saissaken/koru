@@ -30,6 +30,7 @@ struct IconSidebar: View {
                 .frame(maxWidth: .infinity)
             }
             .scrollIndicators(.never)
+            DownloadsIndicator(model: model, size: CGSize(width: 38, height: 30))
             IconSidebarButton(symbol: "sidebar.left", help: "Show Names") { run(.sidebarShowIcons, ["on": .boolean(false)]) }
         }
         .padding(.bottom, 8)

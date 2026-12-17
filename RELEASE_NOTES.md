@@ -7,6 +7,67 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 196
+_2026-12-17_
+
+- New: Import from Orion: history, bookmarks, Reading List and sign-ins.
+- Fixed: Sites stop offering passkeys that can't work in Koru yet and show your password sign-in first. If one asks anyway, Koru says why.
+- Fixed: Sites that ask for a certificate from your Mac (smart cards, some banks and company sign-ins) let you pick one from the Keychain.
+- Improved: Text across the sidebar, command bar, downloads and popovers uses the system text styles, and nothing is smaller than 10 points.
+
+## 195
+_2026-12-17_
+
+- New: Fingerprinting protection, off by default. Settings › Privacy turns on Safari's protection that adds noise to what sites read to tell your Mac apart. Some sites may break.
+- New: Import from Orion: history, bookmarks, Reading List and sign-ins.
+- Fixed: Sites stop offering passkeys that can't work in Koru yet and show your password sign-in first. If one asks anyway, Koru says why.
+- Fixed: Sites that ask for a certificate from your Mac (smart cards, some banks and company sign-ins) let you pick one from the Keychain.
+- Improved: Settings › Agents says that Cloudflare can see what ChatGPT reads in Koru while remote access is on.
+- New: Brave Search, Kagi, Startpage and Ecosia as search engines, in Settings › General or with Search With in ⌘T.
+
+## 193
+_2026-12-17_
+
+- Improved: Clear History… asks first and can clear just the last hour, today, or today and yesterday.
+- Improved: Revoking or disconnecting an agent asks first; ⌘T › Revoke Agent revokes one app.
+- Fixed: Adding a 13th favorite now says the grid is full instead of doing nothing.
+- Fixed: Settings › Agents fits a narrow window: the Connect buttons become one menu.
+- Improved: A page that reloads after it stopped working now says so.
+- New: Downloads show the time left ("12 MB of 40 MB · 2 min left"), and a finished file drags out of the panel to Finder or any app.
+- New: A small progress ring in the sidebar shows a running download while the panel is closed; click it to open the panel.
+- Improved: A failed download has a Retry button, and retrying uses the profile it was downloaded in.
+- New: Fingerprinting protection, off by default. Settings › Privacy turns on Safari's protection that adds noise to what sites read to tell your Mac apart. Some sites may break.
+- Improved: Settings › Agents says that Cloudflare can see what ChatGPT reads in Koru while remote access is on.
+- New: Brave Search, Kagi, Startpage and Ecosia as search engines, in Settings › General or with Search With in ⌘T.
+- New: With the sidebar hidden, the site's name and lock show at the top of the page for a moment when you go to another site or switch tabs. Click it for the site's information.
+
+## 192
+_2026-12-17_
+
+- Improved: Clear History… asks first and can clear just the last hour, today, or today and yesterday.
+- Improved: Revoking or disconnecting an agent asks first; ⌘T › Revoke Agent revokes one app.
+- Fixed: Adding a 13th favorite now says the grid is full instead of doing nothing.
+- Fixed: Settings › Agents fits a narrow window: the Connect buttons become one menu.
+- Improved: A page that reloads after it stopped working now says so.
+- New: Downloads show the time left ("12 MB of 40 MB · 2 min left"), and a finished file drags out of the panel to Finder or any app.
+- New: A small progress ring in the sidebar shows a running download while the panel is closed; click it to open the panel.
+- Improved: A failed download has a Retry button, and retrying uses the profile it was downloaded in.
+- Improved: The sidebar shows the active profile's name, and "+" asks for a name before making a new profile.
+- Fixed: ⇧⌘T and Recently Closed in ⌘T remember your closed tabs after Koru restarts or updates.
+- New: With the sidebar hidden, the site's name and lock show at the top of the page for a moment when you go to another site or switch tabs. Click it for the site's information.
+
+## 188
+_2026-12-17_
+
+- Improved: The sidebar shows the active profile's name, and "+" asks for a name before making a new profile.
+- Fixed: ⇧⌘T and Recently Closed in ⌘T remember your closed tabs after Koru restarts or updates.
+- Improved: Split view shows a grip when you hover a divider, ticks on the trackpad when two tabs reach the same width, and slides into place when resized from the keyboard.
+
+## 186
+_2026-12-17_
+
+- Improved: Split view shows a grip when you hover a divider, ticks on the trackpad when two tabs reach the same width, and slides into place when resized from the keyboard.
+
 ## 185
 _2026-12-17_
 

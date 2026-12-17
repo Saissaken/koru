@@ -178,9 +178,7 @@ extension BrowserModel {
             let limit = min(max(invocation.integer("limit") ?? 20, 1), 100)
             return try .json(session.history.search(invocation.string("query") ?? "", limit: limit))
         case .historyClear:
-            session.clearHistory()
-            FaviconStore.shared.clear()
-            return CommandResult(String(localized: "History cleared."))
+            return try clearHistory(invocation)
         case .privacyClearWebsiteData:
             return try await clearWebsiteData(site: invocation.string("site"))
         // Window
@@ -197,11 +195,11 @@ extension BrowserModel {
         case .profilesList, .profilesSwitch, .profilesMove, .profilesSetColor, .profilesNew, .profilesSwitchPosition, .profilesNext, .profilesPrevious:
             return try runProfileCommand(invocation)
         // Sites that always open in a profile
-        case .sitesSetProfile, .sitesClearProfile, .sitesList:
+        case .sitesSetProfile, .sitesClearProfile, .sitesList, .sitesSetProfileForApp, .sitesClearProfileForApp:
             return try runSiteRuleCommand(invocation)
         // Settings
         case .settingsSearchEngine, .settingsHibernation, .settingsConfirmQuit, .settingsSwipeNavigation, .settingsHandoff,
-             .settingsHTTPSUpgrade, .onboardingShow, .featuresList, .featuresToggle, .updatesChannel:
+             .settingsHTTPSUpgrade, .settingsFingerprintingProtection, .onboardingShow, .featuresList, .featuresToggle, .updatesChannel:
             return try runSettingCommand(invocation)
         case .searchShortcutsAdd, .searchShortcutsRemove, .searchShortcutsList:
             return try await runSearchShortcut(invocation, from: source)
@@ -213,7 +211,7 @@ extension BrowserModel {
             return try await runPageTool(invocation, in: try invocation.string("id").map(tabID) ?? requireSelected())
         // Agents
         case .agentsStatus, .agentsFollow, .agentsStop, .agentsResume, .agentsShareTab, .agentsUnshareTab,
-             .agentsDisconnect, .agentsRemoteStop, .agentsRemoteStatus, .agentsProfile:
+             .agentsDisconnect, .agentsRevoke, .agentsRemoteStop, .agentsRemoteStatus, .agentsProfile:
             return try await runAgentControl(invocation)
         // Site permissions
         case .permissionsList, .permissionsSet, .permissionsReset, .siteJavaScript, .siteCleanLinks, .permissionsOpenBlockedPopUp:
@@ -323,6 +321,16 @@ extension BrowserModel {
             } else {
                 []
             }
+        case .sitesSetProfileForApp:
+            if let app = LinkSource.last {
+                profiles.profiles.filter { siteRules.appRule(for: app.bundleID)?.profileID != $0.id }.map {
+                    CommandChoice(.string($0.id.uuidString), title: String(localized: "Always Open Links from \(app.name) in \($0.name)"), keywords: [$0.name, app.name])
+                }
+            } else {
+                []
+            }
+        case .sitesClearProfileForApp:
+            siteRules.apps.map { CommandChoice(.string($0.bundleID), title: String(localized: "Stop Opening Links from \($0.name) in a Profile"), keywords: [$0.name]) }
         case .favoritesOpen, .favoritesRemove, .favoritesResetToSaved:
             favorites.map { CommandChoice(.string($0.id.uuidString), title: $0.title, keywords: [$0.url.host ?? ""]) }
         case .featuresToggle:
@@ -335,7 +343,7 @@ extension BrowserModel {
             }
         case .importFromBrowser:
             // The browsers without a command of their own; one that isn't here says so.
-            [ImportSource.dia, .brave, .edge, .vivaldi, .firefox, .zen].map {
+            [ImportSource.dia, .brave, .edge, .vivaldi, .firefox, .zen, .orion].map {
                 CommandChoice(.string($0.rawValue), title: String(localized: "Import from \($0.displayName)"))
             }
         case .settingsSearchEngine:
@@ -355,6 +363,8 @@ extension BrowserModel {
             containerChoices
         case .userAgentSet, .userAgentSetForSite:
             userAgentChoices(for: descriptor.id)
+        case .agentsRevoke:
+            agentAccess.clients.map { CommandChoice(.string($0.id.uuidString), title: String(localized: "Revoke \($0.name)"), keywords: [$0.name]) }
         case .agentsConnect:
 
             AgentClientKind.allCases.map { CommandChoice(.string($0.rawValue), title: String(localized: "Connect \($0.displayName)")) }

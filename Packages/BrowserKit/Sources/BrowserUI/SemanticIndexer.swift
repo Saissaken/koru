@@ -143,6 +143,12 @@ final class SemanticIndexer {
         return index.count != before
     }
 
+    /// Part of the history was cleared: drops those pages now, if the index is loaded (loading drops them anyway).
+    func forgetPagesNoLongerInHistory() {
+        guard isLoaded, forgetPagesHistoryForgot() else { return }
+        scheduleSave()
+    }
+
     /// Forgets everything: history was cleared, or search by meaning was turned off.
     func clear() {
         worker?.cancel()
