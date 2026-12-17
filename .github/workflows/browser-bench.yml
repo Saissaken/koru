@@ -55,7 +55,8 @@ jobs:
     name: ${{ matrix.browser }}
     needs: plan
     runs-on: macos-26
-    timeout-minutes: 60
+    # About 25 minutes when every test finishes; a stuck test gives up after 12 to 20.
+    timeout-minutes: 100
     strategy:
       fail-fast: false
       max-parallel: 4
