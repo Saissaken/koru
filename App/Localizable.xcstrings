@@ -13724,6 +13724,9 @@
     "Import" : {
 
     },
+    "Import Arc Spaces as Folders" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
     "Import Profile…" : {
       "comment" : "A command's name in menus and the command bar.",
       "localizations" : {
