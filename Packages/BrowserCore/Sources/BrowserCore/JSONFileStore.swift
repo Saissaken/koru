@@ -33,10 +33,19 @@ public struct JSONFileStore<Value: Codable>: Sendable {
         try encoder().encode(value)
     }
 
-    private func setAside() {
+    /// Copies the file next to itself as `<name>.unreadable-<time>.json`, leaving it in place: for a
+    /// file that loaded but lost entries this version can't read, before it's saved over.
+    public func keepCopy() {
+        try? FileManager.default.copyItem(at: url, to: asideURL())
+    }
+
+    private func asideURL() -> URL {
         let stamp = Int(Date().timeIntervalSince1970)
-        let aside = url.deletingPathExtension().appendingPathExtension("unreadable-\(stamp).json")
-        try? FileManager.default.moveItem(at: url, to: aside)
+        return url.deletingPathExtension().appendingPathExtension("unreadable-\(stamp).json")
+    }
+
+    private func setAside() {
+        try? FileManager.default.moveItem(at: url, to: asideURL())
     }
 
     private func encoder() -> JSONEncoder {

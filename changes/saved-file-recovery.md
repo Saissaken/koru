@@ -1,0 +1,1 @@
+- Fixed: a damaged tab in a saved session no longer loses every other tab, and a damaged profile list brings back your profiles instead of starting over.

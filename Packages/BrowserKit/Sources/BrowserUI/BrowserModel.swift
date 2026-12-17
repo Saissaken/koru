@@ -198,7 +198,9 @@ public final class BrowserModel {
         sharedSignIns = sharedSignInsStore.load() ?? SharedSignIns()
         pageWatcher = PageWatcher(directory: storageDirectory)
         let loaded = profilesStore.load()
-        profiles = loaded ?? ProfileList()
+        // Missing or unreadable (set aside by the store): rebuild from the profile folders on disk,
+        // so a damaged Profiles.json never orphans every profile's tabs and sign-ins.
+        profiles = loaded ?? ProfileList.recovered(folderNames: Self.profileFolderNames(in: storageDirectory))
         if loaded == nil {
             try? profilesStore.save(profiles)
             Self.migrateSingleSession(in: storageDirectory, to: profileDirectory(profiles.activeID))
@@ -289,6 +291,11 @@ public final class BrowserModel {
         guard FileManager.default.fileExists(atPath: old.path) else { return }
         try? FileManager.default.createDirectory(at: profileDirectory, withIntermediateDirectories: true)
         try? FileManager.default.moveItem(at: old, to: profileDirectory.appendingPathComponent("Session.json"))
+    }
+
+    private static func profileFolderNames(in directory: URL) -> [String] {
+        let profiles = directory.appendingPathComponent("Profiles", isDirectory: true)
+        return (try? FileManager.default.contentsOfDirectory(atPath: profiles.path)) ?? []
     }
 
     private func profileDirectory(_ id: Profile.ID) -> URL {
