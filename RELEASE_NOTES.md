@@ -7,6 +7,12 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 217
+_2026-12-17_
+
+- New: Task Manager shows which tab uses the most memory and processor, to put it to sleep or close it (Window menu or ⌘T).
+- Fixed: The welcome tour's Calmer pages step fits its card again, with the right icon for each switch.
+
 ## 215
 _2026-12-17_
 

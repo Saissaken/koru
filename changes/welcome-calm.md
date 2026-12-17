@@ -1,1 +1,0 @@
-- Fixed: The welcome tour's Calmer pages step fits its card again, with the right icon for each switch.
