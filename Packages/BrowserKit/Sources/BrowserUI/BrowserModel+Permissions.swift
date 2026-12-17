@@ -73,13 +73,31 @@ extension BrowserModel {
         tabs.selectedID.flatMap { session.quietRequests.waiting(in: $0)?.request }
     }
 
-    /// `permissions.reviewRequest`: the prompt for the request behind the address icon.
+    /// The question on screen, in a popover by the address (`PermissionPopover`): the selected
+    /// tab's first, then another pane's of the split.
+    var permissionPrompt: QuietPermissionQueue.Entry? {
+        let shown = (tabs.selectedID.map { [$0] } ?? []) + tabs.visibleIDs
+        for tab in shown { if let entry = session.quietRequests.prompt(in: tab) { return entry } }
+        return nil
+    }
+
+    /// `permissions.reviewRequest`: the question for the request behind the address icon.
     func reviewPermissionRequest() async throws -> CommandResult {
-        guard let tab = tabs.selectedID, let entry = session.quietRequests.waiting(in: tab), let page = session.awakePage(tab) else {
+        guard let tab = tabs.selectedID, let entry = session.quietRequests.waiting(in: tab) else {
             throw CommandError.unavailable("No site is waiting for an answer in this tab.")
         }
-        let allowed = await session.review(entry, in: page.webView)
+        let allowed = await session.review(entry)
         return CommandResult(allowed ? "\(entry.request.site) is allowed." : "\(entry.request.site) isn't allowed.")
+    }
+
+    /// `permissions.answerRequest`: Allow or Don't Allow in the question on screen.
+    func answerPermissionRequest(_ invocation: CommandInvocation) throws -> CommandResult {
+        guard let allow = invocation.boolean("allow") else { throw CommandError.missingArgument("allow") }
+        let answer = PermissionPrompt.Answer(allow: allow, remember: invocation.boolean("remember") ?? true)
+        guard let tab = permissionPrompt?.tab, let request = session.answerPrompt(in: tab, answer) else {
+            throw CommandError.unavailable("No site is asking in this tab.")
+        }
+        return CommandResult(allow ? "\(request.site) is allowed." : "\(request.site) isn't allowed.")
     }
 
     /// ⌘T entries for `permissions.set` on the current site: "Allow Camera on example.com"…

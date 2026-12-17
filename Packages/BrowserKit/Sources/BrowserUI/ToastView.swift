@@ -20,7 +20,7 @@ struct ToastView: View {
                             .help(String(localized: "Undo (⌘Z)"))
                     }
                 }
-                .font(.system(size: 13, weight: .medium))
+                .font(.body.weight(.medium))
                 .padding(.horizontal, 14)
                 .padding(.vertical, 8)
                 .floatingGlass(in: Capsule(), interactive: toast.actionTitle != nil)

@@ -3,11 +3,16 @@
 - Sites ask before using the camera, microphone or location (location on macOS 27 and later) or
   showing notifications. Screen sharing, pop-ups, autoplay, JavaScript and
   [clean links](clean-links.md) have a choice per site too (below).
-  Koru shows a sheet on the page: **Allow** or **Don't Allow**, with **Remember for this website**
-  on by default. A choice that isn't remembered lasts until Koru quits. Return answers **Don't
-  Allow**: a page can ask while you're typing in it, so allowing takes a click.
+  Koru asks in a popover by the address (at the top of the page when the sidebar is hidden):
+  **Allow** or **Don't Allow**, with **Remember for this website** on by default. A choice that
+  isn't remembered lasts until Koru quits. It isn't modal: only the asking tab waits. Another tab
+  hides it, coming back shows it again, and leaving the site answers no. The popover takes the
+  keyboard and VoiceOver: Esc and Return both answer **Don't Allow**; allowing takes a click.
+  Allow stays dimmed for the first moment, so a click meant for the page can't allow. `permissions.answerRequest`
+  answers it as a command (yours only, not agents'), and so does a choice in Settings › Websites
+  or with `permissions.set`.
 - **Quiet prompts.** A site that asks for your location or to send notifications without you
-  clicking or typing in it first (in the last 5 seconds) gets no sheet: a small crossed-out bell
+  clicking or typing in it first (in the last 5 seconds) gets no popover: a small crossed-out bell
   or location icon waits by the address. Click it (or ⌘T **Review Permission Request**,
   `permissions.reviewRequest`) to answer; the page gets the answer then. Choosing in Settings ›
   Websites answers it too. Leaving the site or closing the tab answers no. The camera, the
@@ -44,3 +49,10 @@
 - Sites that ask for a password before the page (HTTP sign-in: routers, NAS, intranets) get a
   sheet with user name and password, kept until Koru quits. It warns when the connection isn't
   secure.
+- Sites that ask for a certificate from this Mac (smart cards, some banks, government and company
+  sign-in) get a sheet listing the Keychain's certificates the site accepts. The one you pick is
+  sent to that site until Koru quits. **Don't Send** lets the site decide without one. Tabs nobody
+  sees (agents) never send one.
+- **Passkeys and security keys** need an Apple entitlement Koru doesn't have yet. Until then Koru
+  tells sites it has no passkey support, like a Mac without Touch ID, so they offer your password
+  first. If a site asks for a passkey anyway and it fails, a notice says why.

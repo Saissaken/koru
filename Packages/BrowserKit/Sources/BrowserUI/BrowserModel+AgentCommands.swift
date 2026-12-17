@@ -24,6 +24,11 @@ extension BrowserModel {
         case .agentsDisconnect:
             agentAccess.removeAll()
             remoteAccess.stop()
+        case .agentsRevoke:
+            let key = invocation.string("client") ?? ""
+            guard let client = agentAccess.client(matching: key) else { throw CommandError.invalidValue("client", key) }
+            revokeAgent(client.id)
+            return CommandResult(String(localized: "Revoked \(client.name)."))
         case .agentsRemoteStop:
             remoteAccess.stop()
         case .agentsRemoteStatus:

@@ -30,10 +30,13 @@ public struct PageWatch: Codable, Hashable, Sendable, Identifiable {
     public var notifiedAt: Date?
     /// Checks that failed in a row. Each one doubles the wait, up to 8 times the interval.
     public var failures: Int
+    /// An agent added it. Agents see, check and remove only these, never the user's watches.
+    /// Optional so lists saved before it still load.
+    public var addedByAgent: Bool?
 
     public init(
         id: UUID = UUID(), url: URL, title: String, profileID: UUID, condition: String?,
-        everyMinutes: Int = PageWatch.defaultMinutes, createdAt: Date = Date(), baseline: String = ""
+        everyMinutes: Int = PageWatch.defaultMinutes, createdAt: Date = Date(), baseline: String = "", addedByAgent: Bool = false
     ) {
         self.id = id
         self.url = url
@@ -45,6 +48,7 @@ public struct PageWatch: Codable, Hashable, Sendable, Identifiable {
         self.createdAt = createdAt
         self.baseline = String(baseline.prefix(Self.baselineLimit))
         failures = 0
+        self.addedByAgent = addedByAgent ? true : nil
     }
 
     public var isFinished: Bool { finishedAt != nil }

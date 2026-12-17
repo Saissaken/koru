@@ -37,7 +37,7 @@ private struct OpensDroppedItems: ViewModifier {
                         }
                         .overlay {
                             Label("Open in New Tab", systemImage: "plus.rectangle.on.rectangle")
-                                .font(.system(size: 12, weight: .medium))
+                                .font(.callout.weight(.medium))
                                 .foregroundStyle(Color.accentColor)
                                 .padding(.horizontal, 10)
                                 .frame(height: 26)

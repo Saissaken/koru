@@ -7,6 +7,133 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 200
+_2026-12-17_
+
+- Improved: A site asking for your camera, microphone, location or notifications asks in a popover by the address instead of blocking the whole window. Other tabs keep working; Esc and Return don't allow.
+
+## 199
+_2026-12-17_
+
+- Fixed: Agents can no longer reach your tabs, downloads or watched pages through the AI, download and watch commands.
+- Fixed: ⌘T finds a site even when "www." appears inside its address, like mail.www.example.com.
+- New: Links from other apps can open in the profile you pick for each app, like Slack in Work (⌘T "Always Open Links from App in Profile" or Settings › Profiles).
+
+## 197
+_2026-12-17_
+
+- Fixed: ⌘T finds a site even when "www." appears inside its address, like mail.www.example.com.
+- Improved: Text across the sidebar, command bar, downloads and popovers uses the system text styles, and nothing is smaller than 10 points.
+
+## 196
+_2026-12-17_
+
+- New: Import from Orion: history, bookmarks, Reading List and sign-ins.
+- Fixed: Sites stop offering passkeys that can't work in Koru yet and show your password sign-in first. If one asks anyway, Koru says why.
+- Fixed: Sites that ask for a certificate from your Mac (smart cards, some banks and company sign-ins) let you pick one from the Keychain.
+- Improved: Text across the sidebar, command bar, downloads and popovers uses the system text styles, and nothing is smaller than 10 points.
+
+## 195
+_2026-12-17_
+
+- New: Fingerprinting protection, off by default. Settings › Privacy turns on Safari's protection that adds noise to what sites read to tell your Mac apart. Some sites may break.
+- New: Import from Orion: history, bookmarks, Reading List and sign-ins.
+- Fixed: Sites stop offering passkeys that can't work in Koru yet and show your password sign-in first. If one asks anyway, Koru says why.
+- Fixed: Sites that ask for a certificate from your Mac (smart cards, some banks and company sign-ins) let you pick one from the Keychain.
+- Improved: Settings › Agents says that Cloudflare can see what ChatGPT reads in Koru while remote access is on.
+- New: Brave Search, Kagi, Startpage and Ecosia as search engines, in Settings › General or with Search With in ⌘T.
+
+## 193
+_2026-12-17_
+
+- Improved: Clear History… asks first and can clear just the last hour, today, or today and yesterday.
+- Improved: Revoking or disconnecting an agent asks first; ⌘T › Revoke Agent revokes one app.
+- Fixed: Adding a 13th favorite now says the grid is full instead of doing nothing.
+- Fixed: Settings › Agents fits a narrow window: the Connect buttons become one menu.
+- Improved: A page that reloads after it stopped working now says so.
+- New: Downloads show the time left ("12 MB of 40 MB · 2 min left"), and a finished file drags out of the panel to Finder or any app.
+- New: A small progress ring in the sidebar shows a running download while the panel is closed; click it to open the panel.
+- Improved: A failed download has a Retry button, and retrying uses the profile it was downloaded in.
+- New: Fingerprinting protection, off by default. Settings › Privacy turns on Safari's protection that adds noise to what sites read to tell your Mac apart. Some sites may break.
+- Improved: Settings › Agents says that Cloudflare can see what ChatGPT reads in Koru while remote access is on.
+- New: Brave Search, Kagi, Startpage and Ecosia as search engines, in Settings › General or with Search With in ⌘T.
+- New: With the sidebar hidden, the site's name and lock show at the top of the page for a moment when you go to another site or switch tabs. Click it for the site's information.
+
+## 192
+_2026-12-17_
+
+- Improved: Clear History… asks first and can clear just the last hour, today, or today and yesterday.
+- Improved: Revoking or disconnecting an agent asks first; ⌘T › Revoke Agent revokes one app.
+- Fixed: Adding a 13th favorite now says the grid is full instead of doing nothing.
+- Fixed: Settings › Agents fits a narrow window: the Connect buttons become one menu.
+- Improved: A page that reloads after it stopped working now says so.
+- New: Downloads show the time left ("12 MB of 40 MB · 2 min left"), and a finished file drags out of the panel to Finder or any app.
+- New: A small progress ring in the sidebar shows a running download while the panel is closed; click it to open the panel.
+- Improved: A failed download has a Retry button, and retrying uses the profile it was downloaded in.
+- Improved: The sidebar shows the active profile's name, and "+" asks for a name before making a new profile.
+- Fixed: ⇧⌘T and Recently Closed in ⌘T remember your closed tabs after Koru restarts or updates.
+- New: With the sidebar hidden, the site's name and lock show at the top of the page for a moment when you go to another site or switch tabs. Click it for the site's information.
+
+## 188
+_2026-12-17_
+
+- Improved: The sidebar shows the active profile's name, and "+" asks for a name before making a new profile.
+- Fixed: ⇧⌘T and Recently Closed in ⌘T remember your closed tabs after Koru restarts or updates.
+- Improved: Split view shows a grip when you hover a divider, ticks on the trackpad when two tabs reach the same width, and slides into place when resized from the keyboard.
+
+## 186
+_2026-12-17_
+
+- Improved: Split view shows a grip when you hover a divider, ticks on the trackpad when two tabs reach the same width, and slides into place when resized from the keyboard.
+
+## 185
+_2026-12-17_
+
+- New: Import from Firefox and Zen: each profile with its history, bookmarks and sign-ins.
+
+## 184
+_2026-12-17_
+
+- New: Import from Dia, Brave, Microsoft Edge and Vivaldi: each profile with its history, bookmarks and sign-ins.
+
+## 183
+_2026-12-17_
+
+- New: Developer mode for localhost: pages served from your Mac get an orange border, their full address, a count of console errors, device sizes and a QR code to open them on your phone.
+- New: Library (⌘Y): history grouped by day, part of the day and site, plus downloads, archived and recently closed tabs in one window.
+
+## 182
+_2026-12-17_
+
+- New: Library (⌘Y): history grouped by day, part of the day and site, plus downloads, archived and recently closed tabs in one window.
+
+## 181
+_2026-12-17_
+
+- New: Opening a page that's already open goes to its tab, and Close Duplicate Tabs in ⌘T keeps one tab of each page.
+- New: Drag the sidebar narrow and it folds to a column of site icons; drag further and it hides. "Sidebar as Icons" in ⌘T does it too.
+
+## 180
+_2026-12-17_
+
+- New: Opening a page that's already open goes to its tab, and Close Duplicate Tabs in ⌘T keeps one tab of each page.
+
+## 179
+_2026-12-17_
+
+- New: ⌥⌘V pastes and opens: an address from the clipboard opens in a new tab, other text is searched. Double-click the empty space under your tabs for a new tab.
+
+## 178
+_2026-12-17_
+
+- New: ⌥⌘V pastes and opens: an address from the clipboard opens in a new tab, other text is searched. Double-click the empty space under your tabs for a new tab.
+
+## 177
+_2026-12-17_
+
+- New: A tab that keeps the processor busy in the background gets a notice, and goes to sleep 2 minutes later if it keeps on.
+- New: ⌘T learns each site's search. Search once with a site's own search box, then type its name in ⌘T and press Tab to search it there: "amazon", Tab, "desk lamp".
+
 ## 175
 _2026-12-17_
 

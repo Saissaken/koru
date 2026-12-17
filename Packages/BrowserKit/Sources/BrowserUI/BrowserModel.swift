@@ -22,6 +22,7 @@ public final class BrowserModel {
             if settings.downloadLocation != oldValue.downloadLocation { applyDownloadLocation() }
             downloadManager.asksWhereToSave = settings.asksWhereToSave
             WebEngine.upgradesToHTTPS = settings.upgradesToHTTPS
+            WebEngine.protectsFromFingerprinting = settings.protectsFromFingerprinting
         }
     }
     /// Every optional feature the app was built with, on or off.
@@ -130,6 +131,8 @@ public final class BrowserModel {
 
     /// Every download, newest first, for the panel and `downloads.list`.
     public internal(set) var downloads = DownloadList()
+    /// How fast running downloads go, for "2 min left".
+    var downloadSpeed = DownloadSpeedometer()
     /// The downloads panel is on screen.
     public internal(set) var isShowingDownloads = false
     @ObservationIgnored let downloadManager: DownloadManager
@@ -146,6 +149,8 @@ public final class BrowserModel {
     @ObservationIgnored let pageWatcher: PageWatcher
     /// Downloads started in a private window: listed until Koru quits, never written to Downloads.json.
     @ObservationIgnored var privateDownloads: Set<Download.ID> = []
+    /// Downloads agents started: the only ones agents may list, cancel or resume.
+    @ObservationIgnored var agentDownloads: Set<Download.ID> = []
 
     @ObservationIgnored private(set) var sessions: [Profile.ID: ProfileSession] = [:]
     /// Every profile opened since launch. See BrowserModel+Media.swift.
@@ -177,6 +182,7 @@ public final class BrowserModel {
         settings = loadedSettings
         WebEngine.userAgentRules = loadedSettings.userAgents
         WebEngine.upgradesToHTTPS = loadedSettings.upgradesToHTTPS
+        WebEngine.protectsFromFingerprinting = loadedSettings.protectsFromFingerprinting
 
         agentAccessStore = JSONFileStore(url: storageDirectory.appendingPathComponent("Agents.json"))
         agentAccess = agentAccessStore.load() ?? AgentAccess()
@@ -312,6 +318,7 @@ public final class BrowserModel {
         watchDownloads(of: session)
         connectRouting(session)
         connectErrorPages(session)
+        connectPasskeyNotice(session)
         connectFeatures(session)
         session.semantic.isEnabled = { [weak self] in self?.settings.searchesByMeaning ?? false }
         session.semantic.start()
@@ -435,6 +442,7 @@ public final class BrowserModel {
         watchDownloads(of: session)
         connectRouting(session)
         connectErrorPages(session)
+        connectPasskeyNotice(session)
         connectFeatures(session)
         watchMedia(of: session)
         let enabled = enabledFeatures
@@ -600,8 +608,9 @@ public final class BrowserModel {
     }
 
     /// Opens a new tab, in the profile a site rule names if there is one.
-    public func openInNewTab(_ url: URL) {
-        if openInRuleProfile(url) { return }
+    /// `app`: the bundle id of the app that handed the link over, for its profile rule.
+    public func openInNewTab(_ url: URL, fromApp app: String? = nil) {
+        if openInRuleProfile(url, app: app) { return }
         session.open(url, inNewTab: true)
     }
 
@@ -714,7 +723,7 @@ public final class BrowserModel {
             guard let url = shortcut.url(for: query), !openInRuleProfile(url) else { return }
             session.open(url, inNewTab: newTab)
         case .command(let entry):
-            perform(entry.invocation, showsResult: true)
+            confirmThenPerform(entry.invocation)
         case .ask:
             break
         }

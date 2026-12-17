@@ -179,6 +179,7 @@ public final class BrowserWindowController: NSWindowController, NSWindowDelegate
         }
     }
     @objc public func reopenClosedTab(_ sender: Any?) { run(.tabsReopen) }
+    @objc public func pasteAndGo(_ sender: Any?) { run(.tabsPasteAndGo) }
     @objc public func focusAddressBar(_ sender: Any?) { run(.tabsEditAddress) }
     @objc public func toggleBrowserSidebar(_ sender: Any?) { run(.sidebarToggle) }
     @objc public func reloadPage(_ sender: Any?) { run(.pageReload) }
@@ -206,22 +207,12 @@ public final class BrowserWindowController: NSWindowController, NSWindowDelegate
     @objc public func toggleFavorite(_ sender: Any?) { run(.favoritesToggle) }
     @objc public func copyLink(_ sender: Any?) { run(.tabsCopyLink) }
 
-    /// Asks first, like Safari: clearing can't be undone. The command itself (⌘T, CLI) doesn't ask.
-    @objc public func clearHistory(_ sender: Any?) {
-        guard let window else { return run(.historyClear) }
-        Task { @MainActor [weak self] in
-            let alert = NSAlert()
-            alert.messageText = String(localized: "Clear History?")
-            alert.informativeText = String(localized: "Every page visited in this profile is forgotten. This can't be undone.")
-            alert.addButton(withTitle: String(localized: "Clear History"))
-            alert.addButton(withTitle: String(localized: "Cancel"))
-            guard await alert.beginSheetModal(for: window) == .alertFirstButtonReturn else { return }
-            self?.run(.historyClear)
-        }
-    }
+    /// Asks first, like Safari, with how much to clear. The command itself (agents, CLI) doesn't ask.
+    @objc public func clearHistory(_ sender: Any?) { model.confirmThenPerform(CommandInvocation(.historyClear), in: window) }
     @objc public func openSplitView(_ sender: Any?) { run(.splitOpen) }
     @objc public func addToSplitView(_ sender: Any?) { run(.splitAdd) }
     @objc public func showDownloads(_ sender: Any?) { run(.downloadsShow) }
+    @objc public func showLibrary(_ sender: Any?) { run(.libraryShow) }
     @objc public func takeScreenshot(_ sender: Any?) { run(.screenshotCapture) }
     @objc public func copyFullPageScreenshot(_ sender: Any?) { run(.screenshotCopyPage) }
     @objc public func closeSplitView(_ sender: Any?) { run(.splitClose) }

@@ -8,6 +8,7 @@ extension CommandID {
     public static let tabsSelect: CommandID = "tabs.select"
     public static let tabsClose: CommandID = "tabs.close"
     public static let tabsReopen: CommandID = "tabs.reopen"
+    public static let tabsPasteAndGo: CommandID = "tabs.pasteAndGo"
     public static let tabsRecentlyClosed: CommandID = "tabs.recentlyClosed"
     public static let tabsNext: CommandID = "tabs.next"
     public static let tabsPrevious: CommandID = "tabs.previous"
@@ -23,6 +24,7 @@ extension CommandID {
     public static let tabsPin: CommandID = "tabs.pin"
     public static let tabsUnpin: CommandID = "tabs.unpin"
     public static let tabsCleanUp: CommandID = "tabs.cleanUp"
+    public static let tabsCloseDuplicates: CommandID = "tabs.closeDuplicates"
     // Containers
     public static let tabsOpenInContainer: CommandID = "tabs.openInContainer"
     public static let containersList: CommandID = "containers.list"
@@ -61,6 +63,7 @@ extension CommandID {
     public static let devEmptyCaches: CommandID = "dev.emptyCaches"
     public static let devDisableCaches: CommandID = "dev.disableCaches"
     public static let devResponsive: CommandID = "dev.responsive"
+    public static let devMode: CommandID = "dev.mode"
     public static let pageNetwork: CommandID = "page.network"
     // Back and forward history
     public static let pageHistory: CommandID = "page.history"
@@ -79,12 +82,14 @@ extension CommandID {
     // History
     public static let historySearch: CommandID = "history.search"
     public static let historyClear: CommandID = "history.clear"
+    public static let libraryShow: CommandID = "library.show"
     // Privacy
     public static let privacyClearWebsiteData: CommandID = "privacy.clearWebsiteData"
     // Window
     public static let sidebarToggle: CommandID = "sidebar.toggle"
     public static let sidebarSwitchSide: CommandID = "sidebar.switchSide"
     public static let sidebarSetWidth: CommandID = "sidebar.setWidth"
+    public static let sidebarShowIcons: CommandID = "sidebar.showIcons"
     // Split view
     public static let splitOpen: CommandID = "split.open"
     public static let splitClose: CommandID = "split.close"
@@ -103,10 +108,6 @@ extension CommandID {
     public static let profilesSetColor: CommandID = "profiles.setColor"
     public static let profilesNext: CommandID = "profiles.next"
     public static let profilesPrevious: CommandID = "profiles.previous"
-    // Sites that always open in a profile
-    public static let sitesSetProfile: CommandID = "sites.setProfile"
-    public static let sitesClearProfile: CommandID = "sites.clearProfile"
-    public static let sitesList: CommandID = "sites.list"
     // Settings
     public static let settingsOpen: CommandID = "settings.open"
     public static let settingsSearchEngine: CommandID = "settings.searchEngine"
@@ -115,6 +116,7 @@ extension CommandID {
     public static let settingsSwipeNavigation: CommandID = "settings.swipeNavigation"
     public static let settingsHTTPSUpgrade: CommandID = "settings.httpsUpgrade"
     public static let settingsHandoff: CommandID = "settings.handoff"
+    public static let settingsFingerprintingProtection: CommandID = "settings.fingerprintingProtection"
     // Search shortcuts: "yt cats" in ⌘T
     public static let searchShortcutsAdd: CommandID = "searchShortcuts.add"
     public static let searchShortcutsRemove: CommandID = "searchShortcuts.remove"
@@ -148,6 +150,7 @@ extension CommandID {
     public static let agentsResume: CommandID = "agents.resume"
     public static let agentsConnect: CommandID = "agents.connect"
     public static let agentsDisconnect: CommandID = "agents.disconnect"
+    public static let agentsRevoke: CommandID = "agents.revoke"
     public static let agentsProfile: CommandID = "agents.profile"
     public static let agentsRemoteStop: CommandID = "agents.remoteStop"
     public static let agentsRemoteStatus: CommandID = "agents.remoteStatus"
@@ -177,6 +180,7 @@ extension CommandID {
     public static let permissionsSet: CommandID = "permissions.set"
     public static let permissionsReset: CommandID = "permissions.reset"
     public static let permissionsReviewRequest: CommandID = "permissions.reviewRequest"
+    public static let permissionsAnswerRequest: CommandID = "permissions.answerRequest"
     public static let permissionsOpenBlockedPopUp: CommandID = "permissions.openBlockedPopUp"
     // Web compatibility
     public static let userAgentStatus: CommandID = "userAgent.status"
@@ -259,6 +263,7 @@ extension CommandID {
     public static let importArcFolders: CommandID = "import.arcFolders"
     public static let importChrome: CommandID = "import.chrome"
     public static let importSafari: CommandID = "import.safari"
+    public static let importFromBrowser: CommandID = "import.fromBrowser"
     // Help
     public static let commandsList: CommandID = "commands.list"
     // Find, print and save as PDF
@@ -281,10 +286,15 @@ extension CommandID {
 
 extension CommandCatalog {
     /// The commands the browser ships with. Features add their own on top.
-    public static let builtIn: [CommandDescriptor] = [
+    /// Every command. Areas with a file of their own add their list at the end.
+    public static let builtIn: [CommandDescriptor] = core + siteRuleCommands
+
+    private static let core: [CommandDescriptor] = [
         // Tabs
         .init(.tabsNew, title: "New Tab", summary: "Opens a new tab with an address or a search. Without text, opens the command bar.",
               keywords: ["open", "add"], arguments: [.init("text", required: false, summary: "An address or words to search for.")], symbol: "plus"),
+        .init(.tabsPasteAndGo, title: "Paste and Go", summary: "Opens the address on the clipboard in a new tab, or searches its text.",
+              keywords: ["clipboard", "paste", "open", "url"], symbol: "doc.on.clipboard", availableToAgents: false),
         .init(.tabsOpen, title: "Open", summary: "Opens an address or a search in the current tab, or in a new one.",
               keywords: ["go", "navigate", "url"],
               arguments: [.init("text", summary: "An address or words to search for."),
@@ -371,13 +381,17 @@ extension CommandCatalog {
               summary: "Closes every tab below the line, keeping pinned tabs, favorites and the tabs agents work in. ⌘Z brings them back.",
               keywords: ["clear", "close all", "close unpinned", "tidy", "declutter", "arc"],
               symbol: "sparkles", availableToAgents: false, isDestructive: true),
+        .init(.tabsCloseDuplicates, title: "Close Duplicate Tabs",
+              summary: "Closes the tabs showing a page another tab already shows, keeping the current one, a pinned one or the one used last. ⌘Z brings them back.",
+              keywords: ["duplicates", "same page", "twice", "dedupe", "clean up", "tidy"],
+              symbol: "square.on.square.dashed", availableToAgents: false, isDestructive: true),
         // Containers
         .init(.tabsOpenInContainer, title: "Open in New Container",
               summary: "Opens a page in a tab with sign-ins of its own, apart from the rest of the profile, so a second account of the same site fits beside the first. Default: the current page in a new container.",
               keywords: ["container", "account", "sign in", "second account", "isolate", "cookies", "session"],
               arguments: [.init("text", required: false, summary: "An address or a search. Default: the current tab's page."),
                           .init("container", required: false, summary: "A container's id or name, or new. A name nobody has yet makes that container. Default: new.")],
-              symbol: "square.stack.3d.up"),
+              symbol: "square.stack.3d.up", availableToAgents: false),
         .init(.containersList, title: "List Containers", summary: "The active profile's containers, each with its id, name, color and how many tabs use it.",
               keywords: ["container", "accounts"], symbol: "square.stack.3d.up", showsInCommandBar: false),
         .init(.containersRemove, title: "Remove Container", summary: "Closes a container's tabs and deletes its cookies and website data. The rest of the profile keeps its sign-ins.",
@@ -460,6 +474,11 @@ extension CommandCatalog {
               keywords: ["cache", "developer", "fresh", "stale", "no cache", "inspector"],
               arguments: [.init("on", .boolean, required: false, summary: "true turns caches off, false back on. Default: the other way.")],
               symbol: "arrow.triangle.2.circlepath", availableToAgents: false),
+        .init(.devMode, title: "Developer Mode for Localhost",
+              summary: "Turns developer mode on or off: pages served from this Mac (localhost) show their full address, a colored border, their console errors, device sizes and a QR code for your phone.",
+              keywords: ["developer", "localhost", "dev server", "qr", "phone", "local"],
+              arguments: [.init("on", .boolean, required: false, summary: "true or false; without it, switches.")],
+              symbol: "hammer.circle", availableToAgents: false),
         .init(.devResponsive, title: "Responsive Design Mode",
               summary: "Shows the current page at an iPhone or iPad size, centered; iPhones also get mobile pages. Without arguments, it switches iPhone size on or off.",
               keywords: ["responsive", "mobile", "iphone", "ipad", "device", "viewport", "screen size", "developer"],
@@ -523,8 +542,10 @@ extension CommandCatalog {
               arguments: [.init("query", required: false, summary: "Text to look for in titles and addresses."),
                           .init("limit", .integer, required: false, summary: "How many pages, up to 100. Default: 20.")],
               symbol: "clock", showsInCommandBar: false),
-        .init(.historyClear, title: "Clear History", summary: "Forgets every page visited in the active profile.",
-              keywords: ["delete", "erase", "forget", "privacy"], symbol: "clock.badge.xmark", availableToAgents: false, isDestructive: true),
+        .init(.historyClear, title: "Clear History", summary: "Forgets the pages visited in the active profile: in the last hour, today, today and yesterday, or all of them.",
+              keywords: ["delete", "erase", "forget", "privacy"],
+              arguments: [.init("range", required: false, summary: "lastHour, today, todayAndYesterday or all. Default: all.")],
+              symbol: "clock.badge.xmark", availableToAgents: false, isDestructive: true),
         // Privacy
         .init(.privacyClearWebsiteData, title: "Clear Cookies and Website Data",
               summary: "Signs you out and forgets what sites stored in the active profile: cookies, storage, cache. One site, or all.",
@@ -539,6 +560,10 @@ extension CommandCatalog {
         .init(.sidebarSetWidth, title: "Set Sidebar Width", summary: "Sets the sidebar's width in points, 200 to 420; without a width, back to 240. Or drag its edge; double-click the edge to reset.",
               keywords: ["wider", "narrower", "resize", "size"], arguments: [.init("width", .integer, required: false, summary: "Points, 200 to 420.")],
               symbol: "arrow.left.and.right.square", availableToAgents: false),
+        .init(.sidebarShowIcons, title: "Sidebar as Icons", summary: "Folds the sidebar to a column of site icons, or unfolds it. Or drag its edge narrow.",
+              keywords: ["compact", "narrow", "fold", "collapse", "icons", "sidebar"],
+              arguments: [.init("on", .boolean, required: false, summary: "true folds, false unfolds; without it, switches.")],
+              symbol: "sidebar.squares.left", availableToAgents: false),
         // Split view
         .init(.splitOpen, title: "Split View", summary: "Shows the current tab beside another one: the tab id, or the tab you used last.",
               keywords: ["side by side", "two tabs", "divide", "split screen"],
@@ -578,7 +603,7 @@ extension CommandCatalog {
         .init(.profilesMove, title: "Move Profile", summary: "Moves a profile, by id or name, to a position counted from 0; ⌃1…⌃9 follow. In the sidebar, drag it.",
               keywords: ["reorder", "drag", "order"],
               arguments: [.init("profile", summary: "The profile id or name."), .init("index", .integer, summary: "The new position, from 0.")],
-              symbol: "arrow.left.arrow.right", showsInCommandBar: false),
+              symbol: "arrow.left.arrow.right", showsInCommandBar: false, availableToAgents: false),
         .init(.profilesSetColor, title: "Profile Color", summary: "Tints the sidebar with a color while a profile is on screen, or none to remove it. Default: the active profile.",
               keywords: ["color", "colour", "tint", "theme", "glass"],
               arguments: [.init("color", summary: "blue, purple, pink, red, orange, yellow, green, mint, teal, indigo, brown, gray or none."),
@@ -588,26 +613,12 @@ extension CommandCatalog {
               keywords: ["space", "swipe", "right"], symbol: "chevron.right", availableToAgents: false),
         .init(.profilesPrevious, title: "Previous Profile", summary: "Switches to the profile before the active one (⌥⌘←). In the sidebar, swipe right with two fingers.",
               keywords: ["space", "swipe", "left"], symbol: "chevron.left", availableToAgents: false),
-        // Sites that always open in a profile
-        .init(.sitesSetProfile, title: "Always Open Site in Profile",
-              summary: "Makes a site, and its subdomains, always open in a profile, from links, typed addresses and other apps. Default: the current site.",
-              keywords: ["always open", "rule", "route", "work", "personal", "site", "domain"],
-              arguments: [.init("profile", summary: "The profile id or name."),
-                          .init("site", required: false, summary: "A site like example.com. Default: the current page's site.")],
-              symbol: "arrow.triangle.turn.up.right.diamond", availableToAgents: false),
-        .init(.sitesClearProfile, title: "Stop Always Opening Site in Profile",
-              summary: "Removes a site's profile rule, so it opens wherever you are. Default: the current site.",
-              keywords: ["always open", "rule", "remove", "forget"],
-              arguments: [.init("site", required: false, summary: "A site like example.com. Default: the current page's site.")],
-              symbol: "arrow.uturn.left.circle", availableToAgents: false),
-        .init(.sitesList, title: "List Site Rules", summary: "Lists the sites that always open in a profile, with the profile's id and name.",
-              symbol: "list.bullet.indent", showsInCommandBar: false),
         // Settings
         .init(.settingsOpen, title: "Settings", summary: "Opens Settings, optionally at one pane.", keywords: ["preferences", "options"],
               arguments: [.init("pane", required: false, summary: "general, appearance, shortcuts, profiles, websites, privacy, performance, features, extensions, agents or updates.")],
               symbol: "gearshape", availableToAgents: false),
-        .init(.settingsSearchEngine, title: "Search With", summary: "Chooses the search engine.", keywords: ["search engine", "google", "duckduckgo"],
-              arguments: [.init("engine", summary: "google or duckduckgo.")], symbol: "magnifyingglass", availableToAgents: false),
+        .init(.settingsSearchEngine, title: "Search With", summary: "Chooses the search engine.", keywords: ["search engine", "google", "duckduckgo", "brave", "kagi", "startpage", "ecosia"],
+              arguments: [.init("engine", summary: "google, duckduckgo, brave, kagi, startpage or ecosia.")], symbol: "magnifyingglass", availableToAgents: false),
         // Search shortcuts
         .init(.searchShortcutsAdd, title: "Add Search Shortcut",
               summary: "Adds a keyword that searches one site from the command bar, like \"yt cats\" for YouTube, or changes the one with that keyword. Without arguments it opens Settings, where the shortcuts are.",
@@ -647,6 +658,11 @@ extension CommandCatalog {
               keywords: ["https", "http", "secure", "encrypted", "upgrade", "https only"],
               arguments: [.init("enabled", .boolean, required: false, summary: "On or off. Default: the opposite of now.")],
               symbol: "lock.shield", availableToAgents: false),
+        .init(.settingsFingerprintingProtection, title: "Fingerprinting Protection",
+              summary: "Whether pages get WebKit's fingerprinting protection, which adds noise to what sites read to tell your Mac apart. Some sites may break.",
+              keywords: ["fingerprint", "fingerprinting", "tracking", "privacy", "canvas", "noise", "anti-tracking"],
+              arguments: [.init("enabled", .boolean, required: false, summary: "On or off. Default: the opposite of now.")],
+              symbol: "hand.raised", availableToAgents: false),
         // Welcome
         .init(.onboardingShow, title: "Welcome to Koru", summary: "Shows the welcome tour again: what Koru does, and the choices that make it yours.",
               keywords: ["onboarding", "tour", "setup", "intro", "getting started", "help"], symbol: "sparkles", availableToAgents: false),
@@ -744,6 +760,10 @@ extension CommandCatalog {
               arguments: [.init("client", summary: "claudeDesktop, claudeCode, codex or chatgpt.")], symbol: "link.badge.plus", availableToAgents: false),
         .init(.agentsDisconnect, title: "Disconnect Agents", summary: "Revokes every agent's access and turns the MCP server off.",
               keywords: ["revoke", "mcp", "ai"], symbol: "link.badge.minus", availableToAgents: false, isDestructive: true),
+        .init(.agentsRevoke, title: "Revoke Agent", summary: "Revokes one connected app's access, by its name or id, like Claude Code. The others stay connected.",
+              keywords: ["revoke", "disconnect", "remove", "mcp", "ai"],
+              arguments: [.init("client", summary: "The app's name or id, as Settings › Agents lists it.")],
+              symbol: "link.badge.minus", availableToAgents: false, isDestructive: true),
         .init(.agentsProfile, title: "Agent Profile", summary: "Chooses the profile agents work in, so they never touch your tabs: a profile id or name, new for a new one, or active for the one on screen.",
               keywords: ["agent", "ai", "profile", "mcp", "separate"],
               arguments: [.init("profile", summary: "A profile id or name, new, or active.")], symbol: "sparkles", availableToAgents: false),
@@ -863,6 +883,12 @@ extension CommandCatalog {
               summary: "Asks you about the request waiting by the address: a site that wanted your location or to send notifications without a click.",
               keywords: ["permissions", "notifications", "location", "quiet", "blocked", "allow"],
               symbol: "bell.badge", availableToAgents: false),
+        .init(.permissionsAnswerRequest, title: "Answer Permission Request",
+              summary: "Answers the question a site is asking in the current tab, like Allow or Don't Allow in it.",
+              keywords: ["permissions", "allow", "deny", "camera", "microphone", "location", "notifications"],
+              arguments: [.init("allow", .boolean, summary: "true allows, false doesn't."),
+                          .init("remember", .boolean, required: false, summary: "Remember the choice for this website. Default true.")],
+              symbol: "hand.raised", showsInCommandBar: false, availableToAgents: false),
         .init(.permissionsOpenBlockedPopUp, title: "Open Blocked Pop-up",
               summary: "Opens in a new tab a pop-up the page on screen tried to open without a click. Default: the newest one.",
               keywords: ["pop-up", "popup", "blocked", "window", "open"],
@@ -880,6 +906,11 @@ extension CommandCatalog {
                           .init("site", required: false, summary: "A site like example.com. Default: the current page's site.")],
               symbol: "person.text.rectangle", availableToAgents: false),
         // Downloads
+        .init(.libraryShow, title: "Show Library",
+              summary: "Opens the Library: history by day, part of the day and site, downloads, the Archive and recently closed tabs.",
+              keywords: ["history", "library", "visited", "downloads", "archive", "closed", "past"],
+              arguments: [.init("section", required: false, summary: "history, downloads, archive or closed. Default: the one shown last.")],
+              symbol: "books.vertical", availableToAgents: false),
         .init(.downloadsShow, title: "Downloads", summary: "Shows or hides the downloads panel.", keywords: ["files", "saved", "progress"],
               symbol: "arrow.down.circle", availableToAgents: false),
         .init(.downloadsHide, title: "Hide Downloads", summary: "Closes the downloads panel. Its close button and Esc run this.",
@@ -895,7 +926,7 @@ extension CommandCatalog {
         .init(.downloadsCancel, title: "Cancel Download", summary: "Stops a download in progress.", keywords: ["stop", "abort"],
               arguments: [.init("id", summary: "The download id from downloads.list.")], symbol: "xmark.circle", isDestructive: true),
         .init(.downloadsClear, title: "Clear Downloads", summary: "Removes finished, failed and cancelled downloads from the list. Files stay.",
-              keywords: ["downloads", "remove", "empty"], symbol: "trash", isDestructive: true),
+              keywords: ["downloads", "remove", "empty"], symbol: "trash", availableToAgents: false, isDestructive: true),
         // Reader mode
         .init(.readerToggle, title: "Reader Mode", summary: "Shows the current page as a clean, readable article, or the original page again.",
               keywords: ["read", "article", "clean", "reader"], symbol: "doc.plaintext", availableToAgents: false),
@@ -917,7 +948,7 @@ extension CommandCatalog {
               arguments: [.init("id", required: false, summary: "The tab id. Default: the current tab (an agent's own tab for agents).")],
               symbol: "doc.on.clipboard"),
         // Downloads: resume, and where files go
-        .init(.downloadsResume, title: "Resume Download", summary: "Starts a failed or cancelled download again, from where it stopped when possible, otherwise from the start.",
+        .init(.downloadsResume, title: "Resume Download", summary: "Starts a failed or cancelled download again (Retry), in the profile it was downloaded in, from where it stopped when possible, otherwise from the start.",
               keywords: ["retry", "restart", "continue", "again"],
               arguments: [.init("id", summary: "The download id from downloads.list.")], symbol: "arrow.clockwise.circle"),
         .init(.settingsDownloadFolder, title: "Download Folder…", summary: "Chooses the folder downloads are saved in. Without a path, asks with a folder panel.",
@@ -1103,6 +1134,12 @@ extension CommandCatalog {
               summary: "Brings over Safari's history, bookmarks, Reading List and sign-ins as a new profile. Needs Full Disk Access for Koru in System Settings.",
               keywords: ["import", "apple", "migrate", "bookmarks", "reading list", "cookies"],
               arguments: [.init("signIns", .boolean, required: false, summary: "Also bring over sign-ins (cookies). Default true.")],
+              symbol: "square.and.arrow.down", availableToAgents: false),
+        .init(.importFromBrowser, title: "Import from Another Browser",
+              summary: "Brings over each profile of Dia, Brave, Edge, Vivaldi, Firefox, Zen, Orion or any browser import.sources lists, as Koru profiles with history, bookmarks and sign-ins. For Chromium browsers macOS asks once to let Koru read their sign-ins.",
+              keywords: ["import", "migrate", "dia", "brave", "edge", "vivaldi", "firefox", "zen", "orion", "chromium", "bookmarks", "cookies"],
+              arguments: [.init("browser", summary: "dia, brave, edge, vivaldi, firefox, zen, orion, chrome, arc or safari."),
+                          .init("signIns", .boolean, required: false, summary: "Also bring over sign-ins (cookies). Default true.")],
               symbol: "square.and.arrow.down", availableToAgents: false),
         // Help
         .init(.commandsList,

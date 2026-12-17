@@ -77,6 +77,15 @@ public struct BrowsingHistory: Codable, Equatable, Sendable {
     public mutating func remove(_ url: URL) { entries.removeAll { $0.url == url } }
     public mutating func clear() { entries.removeAll() }
 
+    /// Forgets every page last visited at or after `start`, and returns them.
+    @discardableResult
+    public mutating func removeVisits(since start: Date) -> [HistoryEntry] {
+        let removed = entries.filter { $0.lastVisitedAt >= start }
+        guard !removed.isEmpty else { return [] }
+        entries.removeAll { $0.lastVisitedAt >= start }
+        return removed
+    }
+
     /// Best matches first: the text starting the site or the title, then visits, then recency.
     /// Empty text gives the most recent pages.
     public func search(_ query: String, limit: Int = 20, excluding: Set<URL> = []) -> [HistoryEntry] {

@@ -11,5 +11,6 @@ com.apple.security.device.camera                    # sites you allow can use th
 com.apple.security.device.audio-input               # sites you allow can use the microphone
 com.apple.security.personal-information.location    # sites you allow can use your location
 com.apple.security.print                            # printing pages
+com.apple.security.smartcard                        # certificates on smart cards, for sites that ask for a certificate from this Mac
 com.apple.security.temporary-exception.mach-lookup.global-name  # Sparkle installer XPC services (-spks, -spki)
-com.apple.security.temporary-exception.files.home-relative-path.read-only  # import from Arc, Chrome, Safari: reads only their data folders
+com.apple.security.temporary-exception.files.home-relative-path.read-only  # import from Arc, Chrome, Dia, Brave, Edge, Vivaldi, Firefox, Zen, Orion, Safari: reads only their data folders

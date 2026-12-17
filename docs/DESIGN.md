@@ -48,6 +48,9 @@ See also: [research/BROWSERS.md](research/BROWSERS.md) (how Arc, Dia, Zen and Sa
 
 - System font only, at system sizes: 13 pt for sidebar and rows, 22 pt bold for Settings pane
   titles, `.secondary` for anything that explains.
+- Text uses text styles (`.body`, `.callout`, `.subheadline`, `.caption`, …), not
+  `.system(size:)`; a fixed size is only for a glyph in a fixed frame, and never under 10 pt
+  (SwiftLint's `tiny_font_size` fails it).
 - System colors and the user's accent color. No custom brand colors in the chrome.
 - Every view works in Light and Dark mode and with Increase Contrast and Reduce Transparency.
 

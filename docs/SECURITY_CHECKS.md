@@ -98,6 +98,10 @@ never loosen the invariant to make the test pass.
 - Agents and the MCP server: loopback only, a token per app, no access to passwords
   ([COMMANDS.md](COMMANDS.md#security)). Changes there get a note in the PR on what an agent can
   newly do.
+- Commands are open to agents unless marked `availableToAgents: false`, so every command agents
+  may run has a line in `security/agent-commands.txt` with its scope (own tabs, things agents
+  made, the agent profile, app info) and why it is safe. `CommandAgentScopeTests` fails a new
+  agent command without one. Anything reaching the user's tabs, data or settings stays user-only.
 
 ## Open items
 

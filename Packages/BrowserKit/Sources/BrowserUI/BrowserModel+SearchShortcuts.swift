@@ -53,7 +53,7 @@ extension BrowserModel {
     static func siteName(of template: String) -> String {
         let trimmed = template.trimmingCharacters(in: .whitespacesAndNewlines)
         guard let host = URLComponents(string: trimmed.replacingOccurrences(of: SearchShortcut.placeholder, with: "x"))?.host else { return "" }
-        return host.hasPrefix("www.") ? String(host.dropFirst(4)) : host
+        return HostName.withoutWWW(host)
     }
 
     /// ⌘T entries for `searchShortcuts.remove`: "Remove Search Shortcut yt (YouTube)".

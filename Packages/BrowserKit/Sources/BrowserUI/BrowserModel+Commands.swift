@@ -95,6 +95,8 @@ extension BrowserModel {
             }
         case .tabsOpen:
             try openText(invocation.string("text") ?? "", inNewTab: invocation.boolean("newTab") ?? false)
+        case .tabsPasteAndGo:
+            try pasteAndGo()
         case .tabsList:
             return try .json(tabInfos(of: session))
         case .tabsSelect, .tabsCloseSelected, .tabsMoveSelected:
@@ -103,6 +105,10 @@ extension BrowserModel {
             close(try invocation.string("id").map(tabID) ?? requireSelected(), undoable: !source.isAgent)
         case .tabsPin, .tabsUnpin, .tabsCleanUp:
             return try runPinCommand(invocation)
+        case .tabsCloseDuplicates:
+            return try closeDuplicateTabs()
+        case .libraryShow:
+            return try runLibraryCommand(invocation)
         case .tabsReopen:
             if let raw = invocation.string("id") { session.reopenClosedTab(try closedTabID(raw, in: session)) } else { reopenClosedTab() }
         case .tabsRecentlyClosed:
@@ -172,9 +178,7 @@ extension BrowserModel {
             let limit = min(max(invocation.integer("limit") ?? 20, 1), 100)
             return try .json(session.history.search(invocation.string("query") ?? "", limit: limit))
         case .historyClear:
-            session.clearHistory()
-            FaviconStore.shared.clear()
-            return CommandResult(String(localized: "History cleared."))
+            return try clearHistory(invocation)
         case .privacyClearWebsiteData:
             return try await clearWebsiteData(site: invocation.string("site"))
         // Window
@@ -183,6 +187,7 @@ extension BrowserModel {
         case .sidebarSwitchSide:
             settings.sidebarPosition = settings.sidebarPosition == .leading ? .trailing : .leading
         case .sidebarSetWidth: return setSidebarWidth(invocation)
+        case .sidebarShowIcons: return showSidebarIcons(invocation)
         // Split view
         case .splitOpen, .splitAdd, .splitClose, .splitSwap, .splitFocusOther, .splitResize:
             try runSplit(invocation)
@@ -190,11 +195,11 @@ extension BrowserModel {
         case .profilesList, .profilesSwitch, .profilesMove, .profilesSetColor, .profilesNew, .profilesSwitchPosition, .profilesNext, .profilesPrevious:
             return try runProfileCommand(invocation)
         // Sites that always open in a profile
-        case .sitesSetProfile, .sitesClearProfile, .sitesList:
+        case .sitesSetProfile, .sitesClearProfile, .sitesList, .sitesSetProfileForApp, .sitesClearProfileForApp:
             return try runSiteRuleCommand(invocation)
         // Settings
         case .settingsSearchEngine, .settingsHibernation, .settingsConfirmQuit, .settingsSwipeNavigation, .settingsHandoff,
-             .settingsHTTPSUpgrade, .onboardingShow, .featuresList, .featuresToggle, .updatesChannel:
+             .settingsHTTPSUpgrade, .settingsFingerprintingProtection, .onboardingShow, .featuresList, .featuresToggle, .updatesChannel:
             return try runSettingCommand(invocation)
         case .searchShortcutsAdd, .searchShortcutsRemove, .searchShortcutsList:
             return try await runSearchShortcut(invocation, from: source)
@@ -206,13 +211,15 @@ extension BrowserModel {
             return try await runPageTool(invocation, in: try invocation.string("id").map(tabID) ?? requireSelected())
         // Agents
         case .agentsStatus, .agentsFollow, .agentsStop, .agentsResume, .agentsShareTab, .agentsUnshareTab,
-             .agentsDisconnect, .agentsRemoteStop, .agentsRemoteStatus, .agentsProfile:
+             .agentsDisconnect, .agentsRevoke, .agentsRemoteStop, .agentsRemoteStatus, .agentsProfile:
             return try await runAgentControl(invocation)
         // Site permissions
         case .permissionsList, .permissionsSet, .permissionsReset, .siteJavaScript, .siteCleanLinks, .permissionsOpenBlockedPopUp:
             return try runPermissionCommand(invocation)
         case .permissionsReviewRequest:
             return try await reviewPermissionRequest()
+        case .permissionsAnswerRequest:
+            return try answerPermissionRequest(invocation)
         case .agentsShareSignIn, .agentsUnshareSignIn, .agentsSharedSignIns, .agentsSyncSignIns:
             return try await runSignInCommand(invocation)
         // App
@@ -233,6 +240,8 @@ extension BrowserModel {
             return await disableCaches(invocation)
         case .devResponsive:
             return try setResponsive(invocation)
+        case .devMode:
+            return setDeveloperMode(invocation)
         case .pageNetwork:
             return try await readNetwork(invocation, in: try invocation.string("id").map(tabID) ?? requireSelected(), of: session)
         case .pageConsole:
@@ -275,7 +284,7 @@ extension BrowserModel {
             settings.naturalLanguageCommands = invocation.boolean("enabled") ?? !settings.naturalLanguageCommands
             return CommandResult(settings.naturalLanguageCommands ? "⌘T offers to do what a sentence asks." : "Natural-language commands are off.")
         // Import from other browsers
-        case .importSources, .importArc, .importArcFolders, .importChrome, .importSafari:
+        case .importSources, .importArc, .importArcFolders, .importChrome, .importSafari, .importFromBrowser:
             return try await runImportCommand(invocation, from: source)
         // Help
         case .commandsList:
@@ -312,6 +321,16 @@ extension BrowserModel {
             } else {
                 []
             }
+        case .sitesSetProfileForApp:
+            if let app = LinkSource.last {
+                profiles.profiles.filter { siteRules.appRule(for: app.bundleID)?.profileID != $0.id }.map {
+                    CommandChoice(.string($0.id.uuidString), title: String(localized: "Always Open Links from \(app.name) in \($0.name)"), keywords: [$0.name, app.name])
+                }
+            } else {
+                []
+            }
+        case .sitesClearProfileForApp:
+            siteRules.apps.map { CommandChoice(.string($0.bundleID), title: String(localized: "Stop Opening Links from \($0.name) in a Profile"), keywords: [$0.name]) }
         case .favoritesOpen, .favoritesRemove, .favoritesResetToSaved:
             favorites.map { CommandChoice(.string($0.id.uuidString), title: $0.title, keywords: [$0.url.host ?? ""]) }
         case .featuresToggle:
@@ -321,6 +340,11 @@ extension BrowserModel {
                     ? String(localized: "Turn Off \(feature.displayName)")
                     : String(localized: "Turn On \(feature.displayName)")
                 return CommandChoice(.string(feature.id), title: title)
+            }
+        case .importFromBrowser:
+            // The browsers without a command of their own; one that isn't here says so.
+            [ImportSource.dia, .brave, .edge, .vivaldi, .firefox, .zen, .orion].map {
+                CommandChoice(.string($0.rawValue), title: String(localized: "Import from \($0.displayName)"))
             }
         case .settingsSearchEngine:
             SearchEngine.builtIn.filter { $0 != settings.searchEngine }
@@ -339,6 +363,8 @@ extension BrowserModel {
             containerChoices
         case .userAgentSet, .userAgentSetForSite:
             userAgentChoices(for: descriptor.id)
+        case .agentsRevoke:
+            agentAccess.clients.map { CommandChoice(.string($0.id.uuidString), title: String(localized: "Revoke \($0.name)"), keywords: [$0.name]) }
         case .agentsConnect:
 
             AgentClientKind.allCases.map { CommandChoice(.string($0.rawValue), title: String(localized: "Connect \($0.displayName)")) }
@@ -374,11 +400,27 @@ extension BrowserModel {
         return position - 1
     }
 
+    /// ⌥⌘V: the clipboard's web address in a new tab, or its text searched. Searched even when it
+    /// reads like another address: a page may have put data: or file: text there.
+    private func pasteAndGo() throws {
+        let url: URL?
+        switch PasteAndGo.target(from: NSPasteboard.general.string(forType: .string)) {
+        case .url(let address)?: url = address
+        case .search(let query)?: url = settings.searchEngine.url(for: query)
+        case nil: url = nil
+        }
+        guard let url else { throw CommandError.unavailable(String(localized: "The clipboard has no address or text to open.")) }
+        commandBar = nil
+        openInNewTab(url)
+    }
+
     private func openText(_ text: String, inNewTab: Bool) throws {
         guard let url = settings.searchShortcuts.url(for: text) ?? AddressInput.url(for: text, searchEngine: settings.searchEngine) else {
             throw CommandError.invalidValue("address or search", text)
         }
         commandBar = nil
+        // A page that's already open: go to its tab instead of opening it twice.
+        if inNewTab, selectOpenTab(showing: url) { return }
         if inNewTab { openInNewTab(url) } else { go(to: text) }
     }
 
@@ -538,7 +580,15 @@ struct CommandInfo: Encodable {
 
 extension BrowserModel {
     /// `sidebar.setWidth`: the width in points, or the default without one.
+    func showSidebarIcons(_ invocation: CommandInvocation) -> CommandResult {
+        settings.sidebarShowsIcons = invocation.boolean("on") ?? !settings.sidebarShowsIcons
+        if settings.sidebarShowsIcons { settings.isSidebarVisible = true }
+        return CommandResult(settings.sidebarShowsIcons ? String(localized: "Sidebar shows icons.") : String(localized: "Sidebar shows names."))
+    }
+
     func setSidebarWidth(_ invocation: CommandInvocation) -> CommandResult {
+        // A width unfolds a sidebar showing icons.
+        settings.sidebarShowsIcons = false
         settings.sidebarWidth = invocation.integer("width").map(Double.init) ?? BrowserSettings.defaultSidebarWidth
         return CommandResult(String(localized: "Sidebar width: \(Int(settings.sidebarWidth)) points."))
     }

@@ -229,7 +229,8 @@ private struct BringTabsPage: View {
                 .transition(.opacity)
             } else {
                 HStack(spacing: 12) {
-                    ForEach(Array(model.importOffer.enumerated()), id: \.element.source) { index, offer in
+                    // Room for four; ⌘T imports from the rest.
+                    ForEach(Array(model.importOffer.prefix(4).enumerated()), id: \.element.source) { index, offer in
                         if index == 0 {
                             Button("Import from \(offer.source.displayName)") { model.importFromCard(offer.source) }
                                 .buttonStyle(.borderedProminent)
@@ -478,9 +479,10 @@ private struct ReadyPage: View {
                     Text(engine.name).tag(engine)
                 }
             }
-            .pickerStyle(.segmented)
+            // Six engines don't fit as segments.
+            .pickerStyle(.menu)
             .labelsHidden()
-            .frame(width: 280)
+            .frame(width: 200)
             if !model.isDefaultBrowser && !askedForDefault {
                 Button("Make Koru Your Default Browser") {
                     askedForDefault = true

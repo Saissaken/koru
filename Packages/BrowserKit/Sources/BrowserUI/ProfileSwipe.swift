@@ -176,7 +176,7 @@ struct SidebarPreview: View {
                             .lineLimit(1)
                         Spacer(minLength: 0)
                     }
-                    .font(.system(size: 13))
+                    .font(.body)
                     .padding(.horizontal, 8)
                     .frame(height: 32)
                     .background(

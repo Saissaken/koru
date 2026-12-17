@@ -184,6 +184,7 @@ public struct Shortcuts: Hashable, Codable, Sendable {
             .init(.tabsNew, [:], "cmd+t"),
             .init(.tabsEditAddress, [:], "cmd+l"),
             .init(.tabsReopen, [:], "cmd+shift+t"),
+            .init(.tabsPasteAndGo, [:], "opt+cmd+v"),
             .init(.tabsClose, [:], "cmd+w"),
             .init(.tabsCopyLink, [:], "shift+cmd+c"),
             .init(.tabsNext, [:], "opt+cmd+down", "shift+cmd+]"),
@@ -191,6 +192,7 @@ public struct Shortcuts: Hashable, Codable, Sendable {
             .init(.tabsRecentNext, [:], "ctrl+tab"),
             .init(.tabsRecentPrevious, [:], "ctrl+shift+tab"),
             .init(.favoritesToggle, [:], "cmd+d"),
+            .init(.libraryShow, [:], "cmd+y"),
             .init(.sidebarToggle, [:], "cmd+s"),
             .init(.downloadsShow, [:], "cmd+opt+l"),
             .init(.splitOpen, [:], "cmd+\\"),
@@ -249,11 +251,15 @@ public struct Shortcuts: Hashable, Codable, Sendable {
     public var bindings: [ShortcutBinding] {
         var result: [ShortcutBinding] = []
         var placed = Set<CommandInvocation>()
+        // A key the user gave a command stays theirs when a later build makes it another's default.
+        let taken = Set(changed.flatMap(\.chords))
         for binding in Self.defaults {
             if let mine = changed.first(where: { $0.invocation == binding.invocation }) {
                 if !mine.chords.isEmpty { result.append(mine) }
             } else {
-                result.append(binding)
+                var binding = binding
+                binding.chords.removeAll { taken.contains($0) }
+                if !binding.chords.isEmpty { result.append(binding) }
             }
             placed.insert(binding.invocation)
         }
@@ -263,7 +269,8 @@ public struct Shortcuts: Hashable, Codable, Sendable {
 
     public func chords(for invocation: CommandInvocation) -> [KeyChord] {
         if let mine = changed.first(where: { $0.invocation == invocation }) { return mine.chords }
-        return Self.defaults.first { $0.invocation == invocation }?.chords ?? []
+        let taken = Set(changed.flatMap(\.chords))
+        return (Self.defaults.first { $0.invocation == invocation }?.chords ?? []).filter { !taken.contains($0) }
     }
 
     public static func defaultChords(for invocation: CommandInvocation) -> [KeyChord] {

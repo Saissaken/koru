@@ -60,7 +60,7 @@ public struct AddressCompletion: Sendable {
     static func site(of url: URL) -> String? {
         guard let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https",
               var host = url.host?.lowercased(), !host.isEmpty else { return nil }
-        if host.hasPrefix("www.") { host = String(host.dropFirst(4)) }
+        host = HostName.withoutWWW(host)
         return url.port.map { "\(host):\($0)" } ?? host
     }
 
