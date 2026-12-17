@@ -1,1 +1,0 @@
-- New: With the sidebar hidden, the site's name and lock show at the top of the page for a moment when you go to another site or switch tabs. Click it for the site's information.
