@@ -33,6 +33,8 @@ final class BrowserLayoutView: NSView {
     private let emptyState: NSHostingView<EmptyPageView>
     /// A thin line on the page's top edge while it loads, shown with or without the sidebar.
     private let loadingBar: PassThroughHostingView<LoadingBar>
+    /// With the sidebar hidden, the site and its lock at the page's top edge for a moment.
+    private let siteChip: SiteChipHostingView
     private let commandBar: NSHostingView<CommandBarOverlay>
     /// The welcome tour, over everything else while it's open.
     private let onboarding: NSHostingView<OnboardingOverlay>
@@ -40,6 +42,8 @@ final class BrowserLayoutView: NSView {
     private var hostedWebViews = [NSView?](repeating: nil, count: TabSplit.maxTabs)
     /// The tab shown in each card, so a click on a card can select it.
     private var shownTabs = [Tab.ID?](repeating: nil, count: TabSplit.maxTabs)
+    /// The widths the last drag of a gap gave the split: showing them follows the pointer, no slide.
+    private var draggedWidths: [Double]?
     /// The page in each card, which tells its card's link preview what the pointer is on.
     private var hostedPages = [PageController?](repeating: nil, count: TabSplit.maxTabs)
     /// The address of the link under the pointer, at the bottom of each card.
@@ -105,11 +109,15 @@ final class BrowserLayoutView: NSView {
         toast = ToastHostingView(rootView: ToastView(model: model))
         emptyState = NSHostingView(rootView: EmptyPageView(model: model))
         loadingBar = PassThroughHostingView(rootView: LoadingBar(model: model))
+        siteChip = SiteChipHostingView(rootView: SiteChipView(model: model, presence: SiteChipPresence(), isFullScreenVideo: { false }))
         let cardHost = FeatureCardHostingView(rootView: FeatureCardOverlay(model: model, onFrame: { _ in }))
         featureCardHost = cardHost
         recentTabs = PassThroughHostingView(rootView: RecentTabsOverlay(model: model))
         super.init(frame: .zero)
         screenshotOverlay.target = { [weak self] in self?.focusedWebView }
+        siteChip.rootView = SiteChipView(model: model, presence: siteChip.rootView.presence) { [weak self] in
+            self?.isPlayingFullScreenVideo ?? false
+        }
         screenshotOverlay.isHidden = true
         cardHost.rootView = FeatureCardOverlay(model: model) { [weak cardHost] frame in cardHost?.cardFrame = frame }
         cardHost.sizingOptions = []
@@ -119,7 +127,14 @@ final class BrowserLayoutView: NSView {
         background.blendingMode = .behindWindow
         background.state = .followsWindowActiveState
 
-        card.onResize = { [weak model] divider, position in model?.resizeSplit(divider: divider, to: position) }
+        card.onResize = { [weak self, weak model] divider, position in
+            guard let self, let model else { return }
+            // A tick on Force Touch trackpads as the two cards beside the gap reach the same width.
+            let balanced = model.tabs.visibleSplit?.reachesBalance(movingDivider: divider, to: position) == true
+            model.resizeSplit(divider: divider, to: position)
+            self.draggedWidths = model.tabs.visibleSplit?.widths
+            if balanced { Haptics.tap(.alignment) }
+        }
         card.onEqualize = { [weak model] in model?.equalizeSplit() }
         chrome.trackPageDrop = { [weak self] id, point in self?.trackPageDrop(id, at: point) ?? false }
         chrome.finishPageDrop = { [weak self] id in self?.finishPageDrop(id) ?? false }
@@ -148,7 +163,7 @@ final class BrowserLayoutView: NSView {
         updateColors()
 
         // The sidebar is above the page so it can float over it when it peeks.
-        for view in [background, card, screenshotOverlay, loadingBar, featureCardHost, peekShadow, peekBackground, sidebar, edgeHandle, downloadsPanel, toast, recentTabs, releaseNotesPanel, commandBar, confetti, onboarding] as [NSView] {
+        for view in [background, card, screenshotOverlay, loadingBar, siteChip, featureCardHost, peekShadow, peekBackground, sidebar, edgeHandle, downloadsPanel, toast, recentTabs, releaseNotesPanel, commandBar, confetti, onboarding] as [NSView] {
             view.translatesAutoresizingMaskIntoConstraints = false
             addSubview(view)
         }
@@ -202,6 +217,8 @@ final class BrowserLayoutView: NSView {
             loadingBar.trailingAnchor.constraint(equalTo: card.trailingAnchor),
             loadingBar.topAnchor.constraint(equalTo: card.topAnchor),
             loadingBar.heightAnchor.constraint(equalToConstant: LoadingBar.height),
+            siteChip.centerXAnchor.constraint(equalTo: card.centerXAnchor),
+            siteChip.topAnchor.constraint(equalTo: card.topAnchor, constant: 4),
             // A strip down the page's side, as wide as the card and its glow. Hidden without a card.
             featureCardHost.widthAnchor.constraint(equalToConstant: FeatureCardView.width + 48),
             featureCardHost.trailingAnchor.constraint(equalTo: card.trailingAnchor),
@@ -408,8 +425,11 @@ final class BrowserLayoutView: NSView {
         }
         showLinkPreviews(for: pages)
         let selectionChanged = shownTabs[card.focusedCard] != tabs.selectedID
+        // The same tabs with new widths that no drag asked for: a divider moved from the keyboard,
+        // or evened out. Slide it. (A drag's last widths can arrive after the mouse is up.)
+        let sameTabs = shownTabs == ids
         shownTabs = ids
-        card.splitWidths = split?.widths
+        card.setSplitWidths(split?.widths, animated: sameTabs && split?.widths != draggedWidths)
         card.focusedCard = ids.firstIndex(of: tabs.selectedID) ?? 0
         card.developerCards = Set(ids.indices.filter { model.isDeveloperPage(ids[$0]) })
         emptyState.isHidden = webViews[0] != nil
@@ -420,6 +440,12 @@ final class BrowserLayoutView: NSView {
     }
 
     private var focusedWebView: NSView? { hostedWebViews[card.focusedCard] }
+
+    /// A page on screen shows an element full screen, like a video: the site chip stays away.
+    /// Every card, not just the focused one, so a tab switch the layout hasn't caught up with yet still counts.
+    private var isPlayingFullScreenVideo: Bool {
+        hostedWebViews.contains { ($0 as? WKWebView).map { $0.fullscreenState != .notInFullscreen } ?? false }
+    }
 
     /// The two-finger swipe back and forward, on the pages on screen (and set again whenever they change).
     private func applySwipe(_ enabled: Bool) {

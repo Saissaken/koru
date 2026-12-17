@@ -153,6 +153,7 @@ extension CommandID {
     public static let agentsResume: CommandID = "agents.resume"
     public static let agentsConnect: CommandID = "agents.connect"
     public static let agentsDisconnect: CommandID = "agents.disconnect"
+    public static let agentsRevoke: CommandID = "agents.revoke"
     public static let agentsProfile: CommandID = "agents.profile"
     public static let agentsRemoteStop: CommandID = "agents.remoteStop"
     public static let agentsRemoteStatus: CommandID = "agents.remoteStatus"
@@ -540,8 +541,10 @@ extension CommandCatalog {
               arguments: [.init("query", required: false, summary: "Text to look for in titles and addresses."),
                           .init("limit", .integer, required: false, summary: "How many pages, up to 100. Default: 20.")],
               symbol: "clock", showsInCommandBar: false),
-        .init(.historyClear, title: "Clear History", summary: "Forgets every page visited in the active profile.",
-              keywords: ["delete", "erase", "forget", "privacy"], symbol: "clock.badge.xmark", availableToAgents: false, isDestructive: true),
+        .init(.historyClear, title: "Clear History", summary: "Forgets the pages visited in the active profile: in the last hour, today, today and yesterday, or all of them.",
+              keywords: ["delete", "erase", "forget", "privacy"],
+              arguments: [.init("range", required: false, summary: "lastHour, today, todayAndYesterday or all. Default: all.")],
+              symbol: "clock.badge.xmark", availableToAgents: false, isDestructive: true),
         // Privacy
         .init(.privacyClearWebsiteData, title: "Clear Cookies and Website Data",
               summary: "Signs you out and forgets what sites stored in the active profile: cookies, storage, cache. One site, or all.",
@@ -765,6 +768,10 @@ extension CommandCatalog {
               arguments: [.init("client", summary: "claudeDesktop, claudeCode, codex or chatgpt.")], symbol: "link.badge.plus", availableToAgents: false),
         .init(.agentsDisconnect, title: "Disconnect Agents", summary: "Revokes every agent's access and turns the MCP server off.",
               keywords: ["revoke", "mcp", "ai"], symbol: "link.badge.minus", availableToAgents: false, isDestructive: true),
+        .init(.agentsRevoke, title: "Revoke Agent", summary: "Revokes one connected app's access, by its name or id, like Claude Code. The others stay connected.",
+              keywords: ["revoke", "disconnect", "remove", "mcp", "ai"],
+              arguments: [.init("client", summary: "The app's name or id, as Settings › Agents lists it.")],
+              symbol: "link.badge.minus", availableToAgents: false, isDestructive: true),
         .init(.agentsProfile, title: "Agent Profile", summary: "Chooses the profile agents work in, so they never touch your tabs: a profile id or name, new for a new one, or active for the one on screen.",
               keywords: ["agent", "ai", "profile", "mcp", "separate"],
               arguments: [.init("profile", summary: "A profile id or name, new, or active.")], symbol: "sparkles", availableToAgents: false),
@@ -943,7 +950,7 @@ extension CommandCatalog {
               arguments: [.init("id", required: false, summary: "The tab id. Default: the current tab (an agent's own tab for agents).")],
               symbol: "doc.on.clipboard"),
         // Downloads: resume, and where files go
-        .init(.downloadsResume, title: "Resume Download", summary: "Starts a failed or cancelled download again, from where it stopped when possible, otherwise from the start.",
+        .init(.downloadsResume, title: "Resume Download", summary: "Starts a failed or cancelled download again (Retry), in the profile it was downloaded in, from where it stopped when possible, otherwise from the start.",
               keywords: ["retry", "restart", "continue", "again"],
               arguments: [.init("id", summary: "The download id from downloads.list.")], symbol: "arrow.clockwise.circle"),
         .init(.settingsDownloadFolder, title: "Download Folder…", summary: "Chooses the folder downloads are saved in. Without a path, asks with a folder panel.",

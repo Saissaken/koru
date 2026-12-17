@@ -1,13 +1,15 @@
 import BrowserCore
 import SwiftUI
 
-/// Profile icons at the foot of the sidebar. Click to switch, ⌃1…⌃9 from the keyboard.
-/// While browsing privately, a "Private" badge takes their place.
+/// Profile icons at the foot of the sidebar, with the active profile's name beside them, so it's
+/// clear which one you're signing in to. Click to switch, ⌃1…⌃9 from the keyboard. "+" asks for a
+/// name first. While browsing privately, a "Private" badge takes their place.
 struct ProfileSwitcher: View {
     let model: BrowserModel
     /// The private profile shows only while the pointer is over the switcher, so it stays out of the way.
     @State private var hovering = false
     @State private var reorder = ReorderState<Profile.ID>()
+    @State private var naming = false
 
     var body: some View {
         if model.isPrivate {
@@ -36,6 +38,7 @@ struct ProfileSwitcher: View {
             }
             .coordinateSpace(.named("profiles"))
             .motion(Motion.standard, value: order)
+            ActiveProfileName(name: model.activeProfile.name)
             if hovering {
                 ProfileButton(symbol: "eye.slash", help: Self.withKeys(String(localized: "Private: nothing is saved, and it's gone when you close it"), model.shortcutSymbols(for: .privateOpen))) {
                     model.perform(CommandInvocation(.privateOpen))
@@ -44,7 +47,17 @@ struct ProfileSwitcher: View {
             }
             Spacer(minLength: 0)
             ProfileButton(symbol: "plus", help: Self.withKeys(String(localized: "New Profile"), model.shortcutSymbols(for: .profilesNew))) {
-                model.perform(CommandInvocation(.profilesNew))
+                naming = true
+            }
+            .popover(isPresented: $naming, arrowEdge: .top) {
+                NewProfilePopover(placeholder: model.profiles.suggestedName(base: String(localized: "Profile"))) { name in
+                    naming = false
+                    var arguments: [String: CommandValue] = [:]
+                    if let name = ProfileList.cleanedName(name) { arguments["name"] = .string(name) }
+                    model.perform(CommandInvocation(.profilesNew, arguments))
+                } cancel: {
+                    naming = false
+                }
             }
         }
         .frame(height: 30)
@@ -56,6 +69,66 @@ struct ProfileSwitcher: View {
     nonisolated static func withKeys(_ help: String, _ keys: String?) -> String {
         guard let keys else { return help }
         return String(localized: "\(help) (\(keys))", comment: "A tooltip followed by its keyboard shortcut")
+    }
+}
+
+/// The active profile's name, beside the icons. It takes what room is left and truncates in a
+/// narrow sidebar. A new name crossfades in; nothing moves while it stays the same, and the icons'
+/// glass isn't animated, so switching stays as fast as before.
+private struct ActiveProfileName: View {
+    let name: String
+
+    var body: some View {
+        Text(name)
+            .font(.system(size: 12, weight: .semibold))
+            .foregroundStyle(.secondary)
+            .lineLimit(1)
+            .truncationMode(.tail)
+            .padding(.leading, 2)
+            .contentTransition(.opacity)
+            .motion(Motion.quick, value: name)
+            // The active profile's button already says its name to VoiceOver.
+            .accessibilityHidden(true)
+            .help(name)
+    }
+}
+
+/// Names a profile before it's made: the field has focus, Return creates it (an empty field takes
+/// the suggested name), Esc cancels.
+private struct NewProfilePopover: View {
+    let placeholder: String
+    let create: (String) -> Void
+    let cancel: () -> Void
+    @State private var name = ""
+    @State private var done = false
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("New Profile")
+                .font(.headline)
+            TextField("Name", text: $name, prompt: Text(placeholder))
+                .textFieldStyle(.roundedBorder)
+                .focused($focused)
+                .onSubmit(submit)
+            HStack {
+                Spacer()
+                Button("Cancel", role: .cancel, action: cancel)
+                    .keyboardShortcut(.cancelAction)
+                Button("Create", action: submit)
+                    .keyboardShortcut(.defaultAction)
+            }
+        }
+        .padding(14)
+        .frame(width: 240)
+        .onAppear { focused = true }
+    }
+
+    /// Return reaches both the field and the default button; only the first one creates.
+    private func submit() {
+        guard !done else { return }
+        done = true
+        create(name)
     }
 }
 
