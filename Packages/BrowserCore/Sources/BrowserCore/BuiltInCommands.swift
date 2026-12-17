@@ -130,7 +130,6 @@ extension CommandID {
     public static let updatesCheck: CommandID = "updates.check"
     public static let updatesChannel: CommandID = "updates.channel"
     public static let updatesRestart: CommandID = "updates.restart"
-    public static let updatesRollback: CommandID = "updates.rollback"
 
     public static let diagnosticsList: CommandID = "diagnostics.list"
     public static let diagnosticsShare: CommandID = "diagnostics.share"
@@ -290,7 +289,7 @@ extension CommandID {
 extension CommandCatalog {
     /// The commands the browser ships with. Features add their own on top.
     /// Every command. Areas with a file of their own add their list at the end.
-    public static let builtIn: [CommandDescriptor] = core + siteRuleCommands + linkHintCommands + profileLockCommands
+    public static let builtIn: [CommandDescriptor] = core + siteRuleCommands + linkHintCommands + profileLockCommands + updateRollbackCommands
 
     private static let core: [CommandDescriptor] = [
         // Tabs
@@ -688,10 +687,6 @@ extension CommandCatalog {
         // Page content
         .init(.updatesRestart, title: "Restart to Update", summary: "Restarts Koru now to finish a downloaded update. Otherwise it's installed when you quit.",
               keywords: ["update", "relaunch", "install"], symbol: "arrow.clockwise.circle", availableToAgents: false),
-        .init(.updatesRollback, title: "Go Back to Previous Version",
-              summary: "When an update goes wrong: puts back the version you had before the last update and reopens Koru. Your profiles, tabs and settings stay. Updates skip the build you left until a newer one is out.",
-              keywords: ["update", "rollback", "downgrade", "undo update", "previous", "older", "revert", "broken"],
-              symbol: "clock.arrow.circlepath", availableToAgents: false),
         // Crash reports: kept on this Mac, shared only by the person
         .init(.diagnosticsList, title: "Show Crash Reports", summary: "Lists the crash and hang reports kept on this Mac, newest first.",
               keywords: ["crash", "hang", "diagnostics", "bug", "report"], symbol: "ladybug", availableToAgents: false),
