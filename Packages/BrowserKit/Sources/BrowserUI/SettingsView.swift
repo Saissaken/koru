@@ -260,6 +260,7 @@ private struct SettingsPaneView: View {
                 }
             }
             SiteRulesSection(model: model)
+            AppRulesSection(model: model)
         case .performance:
             Section {
                 Picker("Put unused tabs to sleep", selection: Binding(

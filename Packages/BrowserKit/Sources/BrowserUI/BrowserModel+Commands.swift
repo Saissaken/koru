@@ -195,7 +195,7 @@ extension BrowserModel {
         case .profilesList, .profilesSwitch, .profilesMove, .profilesSetColor, .profilesNew, .profilesSwitchPosition, .profilesNext, .profilesPrevious:
             return try runProfileCommand(invocation)
         // Sites that always open in a profile
-        case .sitesSetProfile, .sitesClearProfile, .sitesList:
+        case .sitesSetProfile, .sitesClearProfile, .sitesList, .sitesSetProfileForApp, .sitesClearProfileForApp:
             return try runSiteRuleCommand(invocation)
         // Settings
         case .settingsSearchEngine, .settingsHibernation, .settingsConfirmQuit, .settingsSwipeNavigation, .settingsHandoff,
@@ -319,6 +319,16 @@ extension BrowserModel {
             } else {
                 []
             }
+        case .sitesSetProfileForApp:
+            if let app = LinkSource.last {
+                profiles.profiles.filter { siteRules.appRule(for: app.bundleID)?.profileID != $0.id }.map {
+                    CommandChoice(.string($0.id.uuidString), title: String(localized: "Always Open Links from \(app.name) in \($0.name)"), keywords: [$0.name, app.name])
+                }
+            } else {
+                []
+            }
+        case .sitesClearProfileForApp:
+            siteRules.apps.map { CommandChoice(.string($0.bundleID), title: String(localized: "Stop Opening Links from \($0.name) in a Profile"), keywords: [$0.name]) }
         case .favoritesOpen, .favoritesRemove, .favoritesResetToSaved:
             favorites.map { CommandChoice(.string($0.id.uuidString), title: $0.title, keywords: [$0.url.host ?? ""]) }
         case .featuresToggle:
