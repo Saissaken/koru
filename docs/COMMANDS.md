@@ -406,7 +406,7 @@ the docs test read both.
 | `userAgent.setForSite` | `identity`, `site?` | Presents as a browser on one site; `default` removes the choice |
 | `downloads.show` | | Shows or hides the downloads panel (⌥⌘L) |
 | `downloads.hide` | | Closes the downloads panel (its close button, Esc) |
-| `downloads.list` | | Downloads with ids, files, progress and state (agents) |
+| `downloads.list` | | Downloads with ids, files, progress, time left and state (agents) |
 | `downloads.start` | `url` | Downloads an address to the Downloads folder; in ⌘T, the current page |
 | `downloads.open` | `id` | Opens a finished download |
 | `downloads.reveal` | `id` | Shows a download in Finder |
@@ -415,7 +415,7 @@ the docs test read both.
 | `reader.toggle` | | Shows the page as a clean article, or the original again (⇧⌘R) |
 | `screenshot.capture` | `mode?`, `selector?`, `x?`, `y?`, `width?`, `height?`, `id?` | PNG to the clipboard (⇧⌘2): without `mode`, drag over an area or click an element; `area` (a rectangle in CSS pixels, or what's on screen), `element` (a CSS `selector`) or `page` |
 | `screenshot.copyPage` | `id?` | PNG of the whole scrolling page to the clipboard |
-| `downloads.resume` | `id` | Starts a failed or cancelled download again, from where it stopped when possible |
+| `downloads.resume` | `id` | Starts a failed or cancelled download again (Retry), in the profile it came from, from where it stopped when possible |
 | `settings.downloadFolder` | `path?` | The folder downloads go to; without `path`, a folder panel. A typed path must be one Koru may write to |
 | `settings.askWhereToSave` | `enabled?` | Whether each download asks where to save; toggles without `enabled` |
 | `toast.undo` | | Puts back what was just cleared or closed, while the Undo toast shows (⌘Z works longer) |

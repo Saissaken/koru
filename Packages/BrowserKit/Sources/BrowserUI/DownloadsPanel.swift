@@ -109,7 +109,8 @@ struct DownloadRow: View {
             if item.isActive {
                 RowButton(symbol: "xmark.circle.fill", help: "Cancel") { run(.downloadsCancel) }
             } else if item.canResume {
-                RowButton(symbol: "arrow.clockwise.circle.fill", help: "Resume") { run(.downloadsResume) }
+                // A failed download starts again (Retry); a cancelled one goes on where it stopped when it can.
+                RowButton(symbol: "arrow.clockwise.circle.fill", help: item.state == .failed ? "Retry" : "Resume") { run(.downloadsResume) }
             } else if item.fileURL != nil {
                 RowButton(symbol: "magnifyingglass.circle.fill", help: "Show in Finder") { run(.downloadsReveal) }
             }
@@ -118,6 +119,7 @@ struct DownloadRow: View {
         .padding(.vertical, 4)
         .background { RowHighlight(isSelected: false, hovering: hovering && item.state == .finished) }
         .contentShape(Rectangle())
+        .modifier(FileDrag(file: item.state == .finished ? item.fileURL : nil))
         .onHover { hovering = $0 }
         .motion(Motion.quick, value: hovering)
         .onTapGesture { if item.state == .finished { run(.downloadsOpen) } }
@@ -125,11 +127,14 @@ struct DownloadRow: View {
         .accessibilityAction(named: Text("Open")) { if item.state == .finished { run(.downloadsOpen) } }
     }
 
-    /// "12 MB of 40 MB" while the size is known, otherwise the list's own status ("3.2 MB", "Done").
+    /// "12 MB of 40 MB · 2 min left" while the size is known, otherwise the list's own status ("3.2 MB", "Done").
     private var status: String {
         guard item.isActive, let total = item.totalBytes, total > 0 else { return item.statusText }
         let received = item.receivedBytes.formatted(.byteCount(style: .file))
-        return String(localized: "\(received) of \(total.formatted(.byteCount(style: .file)))")
+        let sizes = String(localized: "\(received) of \(total.formatted(.byteCount(style: .file)))")
+        guard let seconds = model.downloadSpeed.timeLeft(for: item) else { return sizes }
+        let left = Duration.seconds(seconds).formatted(.units(allowed: [.hours, .minutes, .seconds], width: .abbreviated, maximumUnitCount: 2))
+        return String(localized: "\(sizes) · \(left) left", comment: "A running download: its sizes, then the time it has left, like “2 min”.")
     }
 
     private var icon: NSImage {
@@ -142,6 +147,19 @@ struct DownloadRow: View {
 
     private func run(_ id: CommandID) {
         model.perform(CommandInvocation(id, ["id": .string(item.id.uuidString)]))
+    }
+}
+
+/// A finished file drags out of the panel like one in Finder: to the desktop, a folder, Mail or any app.
+private struct FileDrag: ViewModifier {
+    let file: URL?
+
+    func body(content: Content) -> some View {
+        if let file {
+            content.onDrag { NSItemProvider(contentsOf: file) ?? NSItemProvider() }
+        } else {
+            content
+        }
     }
 }
 
@@ -158,5 +176,48 @@ private struct RowButton: View {
         .foregroundStyle(.secondary)
         .help(Text(help))
         .accessibilityLabel(Text(help))
+    }
+}
+
+/// While a file downloads and the panel is closed, a small ring in the sidebar shows how far the
+/// downloads are together; a click opens the panel (`downloads.show`). Gone otherwise, so the
+/// sidebar keeps no permanent button. It redraws only when progress moves a visible step.
+struct DownloadsIndicator: View {
+    let model: BrowserModel
+    var size = CGSize(width: 26, height: 24)
+    @State private var hovering = false
+
+    var body: some View {
+        let showing = !model.isShowingDownloads && !model.downloads.active.isEmpty
+        ZStack {
+            if showing { button.transition(.tile) }
+        }
+        .motion(Motion.quick, value: showing)
+    }
+
+    private var button: some View {
+        // 50 steps, like the Dock's bar: about one point of the ring each.
+        let step = model.downloads.combinedProgress.map { ($0 * 50).rounded(.down) / 50 } ?? 0
+        return Button { model.perform(CommandInvocation(.downloadsShow)) } label: {
+            ZStack {
+                Circle().stroke(.quaternary, lineWidth: 2)
+                Circle()
+                    .trim(from: 0, to: step)
+                    .stroke(Color.accentColor, style: StrokeStyle(lineWidth: 2, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+                    .motion(Motion.quick, value: step)
+                Image(systemName: "arrow.down")
+                    .font(.system(size: 7, weight: .bold))
+            }
+            .frame(width: 14, height: 14)
+            .frame(width: size.width, height: size.height)
+        }
+        .buttonStyle(SidebarButtonStyle(shape: RoundedRectangle(cornerRadius: CornerRadius.row, style: .continuous), hovering: hovering))
+        .foregroundStyle(.secondary)
+        .help(Text("Show Downloads"))
+        .accessibilityLabel(Text("Downloads"))
+        .accessibilityValue(Text(step.formatted(.percent.precision(.fractionLength(0)))))
+        .onHover { hovering = $0 }
+        .motion(Motion.quick, value: hovering)
     }
 }

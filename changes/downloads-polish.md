@@ -1,0 +1,3 @@
+- New: Downloads show the time left ("12 MB of 40 MB · 2 min left"), and a finished file drags out of the panel to Finder or any app.
+- New: A small progress ring in the sidebar shows a running download while the panel is closed; click it to open the panel.
+- Improved: A failed download has a Retry button, and retrying uses the profile it was downloaded in.

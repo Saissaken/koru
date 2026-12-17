@@ -6,8 +6,16 @@
 - A small panel in the page's top corner shows the last downloads with progress. It opens when a
   download starts and hides a few seconds after the last one ends. ⌥⌘L or ⌘T "Downloads"
   (`downloads.show`) shows it again. It drops in from the top like the other cards; its close
-  button and Esc run `downloads.hide`. A download in progress reads "12 MB of 40 MB" when its size
-  is known. Toasts show below the panel while it's open.
+  button and Esc run `downloads.hide`. A download in progress reads "12 MB of 40 MB · 2 min left"
+  when its size is known. Time left comes from a smoothed speed (`DownloadSpeedometer`), rounded to
+  5 seconds under a minute and to the minute after; it changes only when the download reports
+  progress, so nothing ticks at idle. `downloads.list` returns it as `secondsLeft`. Toasts show below
+  the panel while it's open.
+- While a file downloads and the panel is closed, a small progress ring sits beside the sidebar
+  toggle (above "Show Names" with the icon sidebar); a click runs `downloads.show`. It's gone when
+  nothing downloads.
+- Drag a finished download out of the panel to put the file on the desktop, in a Finder folder or
+  in another app, like a file in Finder.
 - Click a finished download to open it; the magnifier shows it in Finder; the ✕ cancels one in
   progress. From ⌘T: "Open Download", "Show Download in Finder", "Cancel Download", "Clear
   Downloads", and "Download This Page" (`downloads.start`).
@@ -18,9 +26,11 @@
   downloads that started since.
 - Agents can start, list and cancel downloads (`downloads.start` uses the profile's sign-ins).
   Their downloads don't open the panel. Opening or revealing files is user-only.
-- A failed or cancelled download shows a Resume button (⌘T "Resume Download", `downloads.resume`).
-  It continues where it stopped when WebKit kept the partial download in this launch, and
-  otherwise starts again from its address.
+- A failed download shows a Retry button, a cancelled one Resume (both ⌘T "Resume Download",
+  `downloads.resume`). It continues where it stopped when WebKit kept the partial download in this
+  launch, and otherwise starts again from its address. It runs in the profile the file was
+  downloaded in, so the same sign-ins apply; a private window's download starts again only in the
+  private window, and can't once that's closed. Agents retry in their own profile.
 - Settings › General › Download folder chooses where files go (`settings.downloadFolder`).
   The folder picked in the panel stays allowed across launches (a security-scoped bookmark); a
   path given by command works only where the sandbox already lets Koru write, and is refused
