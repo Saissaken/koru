@@ -7,6 +7,12 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 181
+_2026-12-17_
+
+- New: Opening a page that's already open goes to its tab, and Close Duplicate Tabs in ⌘T keeps one tab of each page.
+- New: Drag the sidebar narrow and it folds to a column of site icons; drag further and it hides. "Sidebar as Icons" in ⌘T does it too.
+
 ## 180
 _2026-12-17_
 

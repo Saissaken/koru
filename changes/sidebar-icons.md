@@ -1,1 +1,0 @@
-- New: Drag the sidebar narrow and it folds to a column of site icons; drag further and it hides. "Sidebar as Icons" in ⌘T does it too.
