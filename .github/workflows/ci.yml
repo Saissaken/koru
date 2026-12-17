@@ -17,7 +17,7 @@ on:
         type: boolean
         default: false
       smoke_only:
-        description: 'Run only this smoke area on the Mac (like cpuWatch), without the rest of the smoke test and the benchmarks.'
+        description: 'Run only these smoke areas on the Mac, comma-separated (like cpuWatch,fingerprinting), without the rest of the smoke test and the benchmarks.'
         type: string
         default: ''
 

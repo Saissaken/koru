@@ -1,0 +1,1 @@
+- New: Brave Search, Kagi, Startpage and Ecosia as search engines, in Settings › General or with Search With in ⌘T.

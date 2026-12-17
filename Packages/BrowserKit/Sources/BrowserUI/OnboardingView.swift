@@ -479,9 +479,10 @@ private struct ReadyPage: View {
                     Text(engine.name).tag(engine)
                 }
             }
-            .pickerStyle(.segmented)
+            // Six engines don't fit as segments.
+            .pickerStyle(.menu)
             .labelsHidden()
-            .frame(width: 280)
+            .frame(width: 200)
             if !model.isDefaultBrowser && !askedForDefault {
                 Button("Make Koru Your Default Browser") {
                     askedForDefault = true
