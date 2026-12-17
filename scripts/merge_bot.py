@@ -15,6 +15,8 @@ Each run merges every pull request that passes, oldest first, then starts one re
 of them (merges made with the Actions token don't start workflows by themselves). If a pull
 request changes Mac code but the macOS build never ran on its head, the bot starts CI for it.
 Pull requests that conflict or fail are skipped; the stuck-work report lists them.
+While main is red, a fix merged since the failure (by hand, which starts no workflow) gets the
+checks on main started again, so main can turn green without waiting for another merge.
 
 Needs GH_TOKEN and GITHUB_REPOSITORY. DRY_RUN=1 only prints.
 """
@@ -89,13 +91,50 @@ def checks(sha):
 
 def main_is_red():
     """The latest finished run on main failed, for any of the workflows that check main."""
+    red = False
     for workflow in MAIN_CHECKS:
         runs = api(f"actions/workflows/{workflow}/runs?branch=main&status=completed&per_page=5")["workflow_runs"]
         finished = [r for r in runs if r["conclusion"] in ("success", "failure")]
         if finished and finished[0]["conclusion"] == "failure":
             print(f"Main is red: {workflow} failed ({finished[0]['html_url']}).")
+            red = True
+            if fixed_since(finished[0]["head_sha"]):
+                restart_main_checks(f"{workflow} failed on {finished[0]['head_sha'][:7]}, and main has changed since")
+    return red
+
+
+def fixed_since(failed_sha):
+    """Main has a real commit after the one that failed: a fix merged by hand, which starts no workflow.
+
+    Commits marked [skip ci] (the release's own notes and strings) don't count, so a release that
+    keeps failing on the same code isn't started again and again."""
+    for commit in api("commits?sha=main&per_page=30"):
+        if commit["sha"] == failed_sha:
+            return False
+        if "[skip ci]" not in commit["commit"]["message"]:
             return True
     return False
+
+
+_RESTARTED = []
+
+
+def restart_main_checks(why):
+    """Start the checks on main again, once per run, unless one of them is already queued or running.
+
+    Merges made by hand with the Actions token, or by a person, don't start them: main stayed red
+    for ten hours after a fix-main PR (release 162, PR 193) because nothing ran on the fix."""
+    if _RESTARTED:
+        return
+    _RESTARTED.append(why)
+    for workflow in MAIN_CHECKS:
+        for status in ("queued", "in_progress"):
+            if api(f"actions/workflows/{workflow}/runs?branch=main&status={status}&per_page=1")["workflow_runs"]:
+                print(f"Not restarting the checks on main: {workflow} is {status.replace('_', ' ')}.")
+                return
+    print(f"Restarting the checks on main: {why}.")
+    for workflow in MAIN_CHECKS:
+        act(f"Start {workflow} on main", f"actions/workflows/{workflow}/dispatches", "POST", ref="main")
 
 
 def ci_pending(sha):
