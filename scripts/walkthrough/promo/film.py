@@ -72,7 +72,7 @@ def anchor(text, scene, clean, crop):
     'change(keys0.end+1)+0.3': the first frame after that where the window visibly changes
     (a page painting, a panel opening).
 
-    Log times are shifted by the scene's measured lag (see lag()), so they point at the picture.
+    Log times are shifted by the recording's lag (tour_lag()), so they point at the picture.
     """
     text = text.replace(" ", "")
     match = re.fullmatch(r"change\((.+)\)([+-][\d.]+)?", text)
@@ -89,6 +89,21 @@ def anchor(text, scene, clean, crop):
         return scene["heroes"][index]["time"] + scene["lag"] + shift
     begin, end = scene["keys"][index]
     return (end if edge == "end" else begin) + scene["lag"] + shift
+
+
+def tour_lag(clean, crop, chapters):
+    """How late the picture is behind the app's log, for the whole recording.
+
+    The recorder starts a moment before its first frame is written, so log times are early by
+    a second or two, the same all along. The first letter typed in the tour is the one moment
+    both see sharply: it opens the list of suggestions under the bar.
+    """
+    if not chapters.get("keys"):
+        return 0.0
+    begin = chapters["keys"][0][0]
+    change = window_changes(clean, crop, begin, 5, top_only=True)
+    hits = np.nonzero((change > 0.3) & (change < 6))[0]
+    return (hits[0] + 1) / FPS if len(hits) else 0.0
 
 
 def window_changes(clean, crop, start, length, top_only=False):
@@ -108,27 +123,6 @@ def first_change(clean, crop, after, threshold=5.0):
     if not len(hits):
         sys.exit(f"Nothing changes on screen in the 8 s after {after:.2f}")
     return after + (hits[0] + 1) / FPS
-
-
-def lag(clean, crop, scene):
-    """How late the picture is behind the app's log in this scene.
-
-    The recorder delivers frames unevenly, so log times can be a few seconds early. Typing is
-    the one thing both see: slide the logged typing over the picture until it covers the most
-    small changes (letters appearing).
-    """
-    if not scene["keys"]:
-        return 0.0
-    begin, end = scene["keys"][0]
-    change = window_changes(clean, crop, begin, end - begin + 6, top_only=True)
-    letters = (change > 0.004) & (change < 2.0)
-    length = int((end - begin) * FPS)
-    best, shift = -1, 0
-    for offset in range(0, len(letters) - length):
-        count = int(letters[offset : offset + length].sum())
-        if count > best:
-            best, shift = count, offset
-    return shift / FPS
 
 
 def scene_with_keys(chapters, title):
@@ -169,14 +163,26 @@ class Clip:
 
 
 def key_times(path, crop, begin, end):
-    """When each key lands: frames where the command bar changes a little while typing.
+    """When each key lands: frames where the text line of the command bar changes.
 
     The log only says when typing starts and stops; the clicks must match the letters on
-    screen, so they come from the picture. The recorder can drop a frame or two between
-    letters, so a click sits on every frame that shows a new letter.
+    screen, so they come from the picture: only the bar's text line is read, so the page
+    moving under the bar doesn't count, and two letters a frame apart make one click.
     """
-    change = window_changes(path, crop, begin - 0.2, end - begin + 0.4, top_only=True)
-    return [begin - 0.2 + (i + 1) / FPS for i, amount in enumerate(change) if 0.004 < amount < 2.0]
+    x0, x1, y0, y1 = 0.30, 0.70, 0.18, 0.30   # the bar's text line, as fractions of the window
+    sub = [int(crop[0] * (x1 - x0)) // 2 * 2, int(crop[1] * (y1 - y0)) // 2 * 2,
+           crop[2] + int(crop[0] * x0), crop[3] + int(crop[1] * y0)]
+    raw = subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-ss", f"{begin - 0.2:.3f}", "-t", f"{end - begin + 0.6:.3f}",
+                          "-i", path, "-vf", f"fps={FPS},crop={sub[0]}:{sub[1]}:{sub[2]}:{sub[3]},format=gray",
+                          "-f", "rawvideo", "-"], check=True, capture_output=True).stdout
+    frames = np.frombuffer(raw, np.uint8).reshape(-1, sub[1], sub[0]).astype(np.int16)
+    change = np.abs(np.diff(frames, axis=0)).mean(axis=(1, 2))
+    times, last = [], -9
+    for i, amount in enumerate(change):
+        if 0.05 < amount < 8 and i - last >= 2:
+            times.append(begin - 0.2 + (i + 1) / FPS)
+            last = i
+    return times
 
 
 def window_mask(size, radius):
@@ -212,9 +218,17 @@ def main():
     rest_w, rest_h = crop[0] * fit, crop[1] * fit
     rest_x, rest_y = (W - rest_w) / 2, BOX_CY - rest_h / 2
 
-    scene = scene_with_keys(chapters, beats["scene"])
-    scene["lag"] = beats["lag"] if "lag" in beats else lag(args.clean, crop, scene)
-    print(f"{beats['scene']}: the picture is {scene['lag']:.2f}s behind the log")
+    delay = beats["lag"] if "lag" in beats else tour_lag(args.clean, crop, chapters)
+    print(f"The picture is {delay:.2f} s behind the log")
+    scenes = {}
+
+    def scene_named(title):
+        """A scene of the tour, with the recording's lag."""
+        if title not in scenes:
+            scene = scene_with_keys(chapters, title)
+            scene["lag"] = delay
+            scenes[title] = scene
+        return scenes[title]
 
     # The film's timeline. Every number here is from STYLE.md.
     card = beats.get("card")
@@ -236,13 +250,14 @@ def main():
 
     clips = []
     for spec in beats["clips"]:
+        scene = scene_named(spec.get("scene", beats["scene"]))
         start = anchor(spec["from"], scene, args.clean, crop)
         end = anchor(spec["to"], scene, args.clean, crop) if "to" in spec else start + spec["length"]
         speed = spec.get("speed", 1.0)
         # "hold": the last frame stays still this long, so the result is seen without the page moving on.
         hold = spec.get("hold", 0.0)
         length = (end - start) / speed + hold
-        clips.append({"spec": spec, "start": start, "length": length, "speed": speed, "at": t, "play": length - hold})
+        clips.append({"spec": spec, "scene": scene, "start": start, "length": length, "speed": speed, "at": t, "play": length - hold})
         t += length - DISSOLVE
     clips_end = t + DISSOLVE
 
@@ -282,13 +297,17 @@ def main():
         for cue in clip["spec"].get("sounds", []):
             # Negative times count back from the clip's end.
             events.append(dict(cue, at=clip["at"] + (cue["at"] if cue["at"] >= 0 else clip["length"] + cue["at"])))
+        if clip["spec"].get("keys") is not None and clip["spec"].get("enter", True):
+            # Typing ends with Return, heard as the cut to what it did.
+            events.append({"at": clip["at"] + clip["length"] - DISSOLVE / 2, "sound": "thock", "pitch": -3, "gain": 0.7})
         if clip["spec"].get("keys") is not None:
-            begin, end = (v + scene["lag"] for v in scene["keys"][clip["spec"]["keys"]])
+            scene, index = clip["scene"], clip["spec"]["keys"]
+            begin, end = (v + scene["lag"] for v in scene["keys"][index])
             for i, when in enumerate(key_times(args.clean, crop, begin, end)):
                 local = (when - clip["start"]) / clip["speed"]
                 if 0 <= local <= clip["length"]:
                     events.append({"at": clip["at"] + local, "sound": "key", "pitch": float(np.random.default_rng(i).uniform(-1.5, 1.5)),
-                                   "gain": 0.5 * float(np.random.default_rng(i + 99).uniform(0.8, 1.0)), "pan": 0.1})
+                                   "gain": 0.4 * float(np.random.default_rng(i + 99).uniform(0.85, 1.0)), "pan": 0.08})
     # The window arrives and leaves with a breath of air that peaks at its fastest moment.
     events.append({"at": enter_at - 0.15, "sound": "air", "length": 0.75, "gain": 0.5})
     events.append({"at": enter_at + 0.42, "sound": "tap", "gain": 0.35})
@@ -297,7 +316,7 @@ def main():
             events.append({"at": at - 0.05, "sound": "air", "length": length, "gain": 0.22})
     outro_at = clips_end + 0.3   # after the window has gone: one thing at a time
     timeline["outro"] = {"at": outro_at + 0.15, "line": beats.get("outro", "A quiet browser for Mac.")}
-    events.append({"at": outro_at, "sound": "bloom", "gain": 0.55})
+    events.append({"at": outro_at, "sound": "air", "length": 1.2, "gain": 0.35})
     events.append({"at": outro_at + 0.2, "sound": "chime", "pitch": 0, "gain": 0.28})
     total = outro_at + beats.get("outroHold", 2.8)
 
@@ -423,7 +442,7 @@ def main():
     encoder.stdin.close()
     encoder.wait()
 
-    cues = {"duration": total + 0.5, "beat_from": total + 10, "end": total - 1.2, "music": 0.5, "sub": 0.1, "duck": 3, "room": 0.9,
+    cues = {"duration": total + 0.5, "beat_from": total + 10, "end": total - 1.2, "music": 0.55, "sub": 0.0, "music_highpass": 170, "duck": 3, "room": 1.1,
             "events": sorted(events, key=lambda e: e["at"])}
     with open(f"{work}/cues.json", "w", encoding="utf-8") as handle:
         json.dump(cues, handle, indent=1)

@@ -91,6 +91,22 @@ public struct ProfileList: Codable, Sendable, Equatable {
             ?? profiles.first { $0.name.localizedCaseInsensitiveCompare(key) == .orderedSame }
     }
 
+    /// The profiles to start with when Profiles.json is missing or can't be read: one per profile
+    /// folder already on disk (named by its id), so their tabs, history and sign-ins come back
+    /// under new names, instead of a fresh "Personal" that leaves them all behind. Which one was
+    /// the agents' is lost, so agents get a new empty profile and never the user's sign-ins.
+    public static func recovered(folderNames: [String]) -> ProfileList {
+        let ids = Set(folderNames.compactMap(UUID.init(uuidString:))).sorted { $0.uuidString < $1.uuidString }
+        guard !ids.isEmpty else { return ProfileList() }
+        var list = ProfileList(profiles: ids.enumerated().map { index, id in
+            Profile(id: id, name: index == 0 ? "Personal" : "Profile \(index + 1)")
+        })
+        let agents = Profile(name: list.suggestedAgentProfileName(), symbol: Profile.agentSymbol)
+        list.add(agents, activate: false)
+        list.setAgentProfile(agents.id)
+        return list
+    }
+
     /// A name for a new agent profile: "Agents", or "Agents 2" if taken.
     public func suggestedAgentProfileName(base: String = "Agents") -> String {
         let names = Set(profiles.map(\.name))

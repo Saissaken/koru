@@ -32,6 +32,8 @@ public struct PageState: Equatable, Sendable {
     public var isPlayingSound = false
     /// The tab was muted: whatever it plays, you don't hear it.
     public var isMuted = false
+    /// The page's `theme-color`, if it names one.
+    public var themeColor: PageColor?
 }
 
 /// Owns one WKWebView: one tab. Knows nothing about tabs or windows.
@@ -725,6 +727,7 @@ public final class PageController: NSObject {
             webView.observe(\.canGoBack) { _, _ in MainActor.assumeIsolated(refresh) },
             webView.observe(\.canGoForward) { _, _ in MainActor.assumeIsolated(refresh) },
             webView.observe(\.hasOnlySecureContent) { _, _ in MainActor.assumeIsolated(refresh) },
+            webView.observe(\.themeColor) { _, _ in MainActor.assumeIsolated(refresh) },
         ]
     }
 
@@ -747,7 +750,8 @@ public final class PageController: NSObject {
             certificateBypassed: certificateBypassed,
             failure: failure?.kind.identifier,
             isPlayingSound: playingSound,
-            isMuted: muted
+            isMuted: muted,
+            themeColor: webView.themeColor.flatMap { PageColor($0) }
         )
         guard next != state else { return }
         state = next
@@ -1160,10 +1164,10 @@ extension PageController: WKUIDelegate {
     }
 
     func present(_ alert: NSAlert, in webView: WKWebView) async -> NSApplication.ModalResponse {
-        if let window = webView.window {
-            return await alert.beginSheetModal(for: window)
-        }
-        return alert.runModal()
+        // Only as a sheet on the page's own window: a background page's question is declined,
+        // never shown app-modal over whatever the user is doing.
+        guard let window = webView.window else { return .abort }
+        return await alert.beginSheetModal(for: window)
     }
 }
 

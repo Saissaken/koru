@@ -40,10 +40,8 @@ extensions.list           app            installed extensions, no data
 favorites.list            agent-profile  the agent profile's favorites
 favorites.move            agent-profile  reorders the agent profile's favorites
 favorites.open            own-tabs       opens in a new agent tab
-favorites.toggle          app            refused for agents in runForAgent
 features.list             app            the feature catalog
 history.search            agent-profile  the agent profile's history (IPC-4)
-page.actualSize           app            refused for agents in runForAgent
 page.back                 own-tabs       agent's focused tab
 page.click                own-tabs       agentTab
 page.console              own-tabs       agentTab
@@ -63,8 +61,6 @@ page.scroll               own-tabs       agentTab
 page.snapshot             own-tabs       agentTab
 page.type                 own-tabs       agentTab
 page.wait                 own-tabs       agentTab
-page.zoomIn               app            refused for agents in runForAgent
-page.zoomOut              app            refused for agents in runForAgent
 permissions.list          agent-profile  the agent profile's grants (AGT-6)
 profiles.list             app            profile names, which one agents use
 screenshot.capture        own-tabs       agentTab, no picker

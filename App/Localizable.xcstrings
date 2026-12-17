@@ -3864,6 +3864,12 @@
     "Answer Copied" : {
 
     },
+    "Answer Page Dialog" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Answer Permission Request" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
     "Anyone on your network could see or change this page. Don't enter passwords or card numbers." : {
       "localizations" : {
         "de" : {
@@ -16471,6 +16477,9 @@
         }
       }
     },
+    "Link hints" : {
+
+    },
     "Links from other apps open in your default browser. Also ⌘T \"Make Koru the Default Browser\"." : {
       "localizations" : {
         "de" : {
@@ -19709,6 +19718,9 @@
           }
         }
       }
+    },
+    "Nothing to Click Here" : {
+
     },
     "Notifications" : {
       "localizations" : {
@@ -27314,6 +27326,12 @@
     "Sidebar as Icons" : {
       "comment" : "A command's name in menus and the command bar."
     },
+    "Sidebar in the Page's Color" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Sidebar in the page's color" : {
+
+    },
     "Sidebar on the left" : {
 
     },
@@ -31453,6 +31471,9 @@
           }
         }
       }
+    },
+    "The sidebar takes the color the page in front asks for, when it names one. Otherwise, and in private windows, it shows the profile's color." : {
+
     },
     "The site asks for a user name and password." : {
       "localizations" : {
@@ -36578,6 +36599,9 @@
 
     },
     "↩" : {
+
+    },
+    "⌘J puts letters on every link and button; type them to click without the mouse." : {
 
     },
     "⌘Q asks first, so a slip doesn't close Koru. Quitting from the Dock or for an update never asks." : {

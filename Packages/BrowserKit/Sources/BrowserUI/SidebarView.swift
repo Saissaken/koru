@@ -21,7 +21,7 @@ struct SidebarView: View {
     var body: some View {
         if model.settings.sidebarShowsIcons {
             IconSidebar(model: model, topRowHeight: chrome.topRowHeight)
-                .background { SidebarTint(color: model.isPrivate ? .indigo : model.activeProfile.color?.color, isPrivate: model.isPrivate) }
+                .background { SidebarTint(model: model) }
         } else {
             fullSidebar
         }
@@ -56,7 +56,7 @@ struct SidebarView: View {
             )
         }
         // Private browsing tints the sidebar, so it's clear at a glance; otherwise the profile's color does.
-        .background { SidebarTint(color: model.isPrivate ? .indigo : model.activeProfile.color?.color, isPrivate: model.isPrivate) }
+        .background { SidebarTint(model: model) }
         .motion(Motion.standard, value: model.whatsNew)
         .motion(Motion.standard, value: model.updateReady)
         .motion(Motion.standard, value: model.importOffer)
@@ -339,10 +339,12 @@ struct SidebarView: View {
 private struct TopRow: View {
     let model: BrowserModel
     let chrome: WindowChrome
+    @Environment(\.layoutDirection) private var layoutDirection
 
     var body: some View {
         let state = model.tabs.selectedID.flatMap(model.state(of:))
-        let sidebarSymbol = model.settings.sidebarPosition == .leading ? "sidebar.left" : "sidebar.right"
+        let side = model.settings.sidebarPosition.side(in: ReadingDirection(layoutDirection))
+        let sidebarSymbol = side == .left ? "sidebar.left" : "sidebar.right"
         let loading = state?.isLoading == true
         HStack(spacing: 2) {
             IconButton(symbol: sidebarSymbol, help: model.settings.isSidebarVisible ? "Hide Sidebar" : "Show Sidebar", keys: model.shortcutSymbols(for: .sidebarToggle)) { run(.sidebarToggle) }
@@ -444,17 +446,27 @@ struct NewTabRow: View {
 /// The wash of color behind the sidebar's glass: the profile's color, or indigo while private.
 /// Light enough that text keeps its contrast; a little stronger in dark mode, where color reads weaker.
 private struct SidebarTint: View {
-    let color: Color?
-    let isPrivate: Bool
+    /// Read here, not in the sidebar's body, so a change of page color redraws only the tint.
+    let model: BrowserModel
     @Environment(\.colorScheme) private var colorScheme
+
+    private var tint: BrowserModel.SidebarColor { model.sidebarColor(isDark: colorScheme == .dark) }
+    private var isPrivate: Bool { model.isPrivate }
+    private var color: Color? { tint.color }
+
+    private var opacity: Double {
+        if isPrivate { return 0.1 }
+        if tint.isPageColor { return colorScheme == .dark ? 0.3 : 0.24 }
+        return colorScheme == .dark ? 0.16 : 0.12
+    }
 
     var body: some View {
         // Always there, clear without a color, so switching profiles fades from one color to the next.
         Rectangle()
-            .fill((color ?? .clear).opacity(isPrivate ? 0.1 : (colorScheme == .dark ? 0.16 : 0.12)))
+            .fill((color ?? .clear).opacity(opacity))
             .ignoresSafeArea()
             .allowsHitTesting(false)
             .accessibilityHidden(true)
-            .motion(Motion.standard, value: color)
+            .motion(Motion.standard, value: tint)
     }
 }

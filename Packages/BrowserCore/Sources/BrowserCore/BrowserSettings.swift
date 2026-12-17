@@ -52,6 +52,9 @@ public struct BrowserSettings: Codable, Sendable, Equatable {
     public var handsOffPages: Bool = true
     /// Pages served from this Mac (localhost) get developer mode's border and tools (`DeveloperMode`).
     public var developerMode: Bool = true
+    /// The sidebar takes the color of the page in front (its `theme-color`) instead of the
+    /// profile's. Off by default: some pages pick colors that don't suit a sidebar. See `PageColor`.
+    public var sidebarUsesPageColor: Bool = false
     /// The welcome tour has been seen or skipped. A clean install starts without it.
     public var hasCompletedOnboarding: Bool = false
 
@@ -90,6 +93,7 @@ public struct BrowserSettings: Codable, Sendable, Equatable {
         protectsFromFingerprinting = (try? c.decodeIfPresent(Bool.self, forKey: .protectsFromFingerprinting)) ?? d.protectsFromFingerprinting
         handsOffPages = (try? c.decodeIfPresent(Bool.self, forKey: .handsOffPages)) ?? d.handsOffPages
         developerMode = (try? c.decodeIfPresent(Bool.self, forKey: .developerMode)) ?? d.developerMode
+        sidebarUsesPageColor = (try? c.decodeIfPresent(Bool.self, forKey: .sidebarUsesPageColor)) ?? d.sidebarUsesPageColor
         // Settings saved before the tour existed belong to someone who already uses Koru: no tour.
         hasCompletedOnboarding = (try? c.decodeIfPresent(Bool.self, forKey: .hasCompletedOnboarding)) ?? true
     }

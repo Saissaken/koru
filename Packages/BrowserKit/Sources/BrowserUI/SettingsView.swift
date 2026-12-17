@@ -124,6 +124,7 @@ private struct SettingsPaneIcon: View {
 private struct SettingsPaneView: View {
     @Bindable var model: BrowserModel
     let pane: SettingsPane
+    @Environment(\.layoutDirection) private var layoutDirection
 
     var body: some View {
         Form {
@@ -230,8 +231,10 @@ private struct SettingsPaneView: View {
                     get: { model.settings.sidebarPosition },
                     set: { if $0 != model.settings.sidebarPosition { model.perform(CommandInvocation(.sidebarSwitchSide)) } }
                 )) {
-                    Text("Left").tag(SidebarPosition.leading)
-                    Text("Right").tag(SidebarPosition.trailing)
+                    // The segments mirror in a right-to-left language, so each says the side it puts the sidebar on.
+                    ForEach(SidebarPosition.allCases, id: \.self) { position in
+                        Text(position.side(in: ReadingDirection(layoutDirection)).name).tag(position)
+                    }
                 }
                 .pickerStyle(.segmented)
                 Toggle("Show sidebar", isOn: Binding(
@@ -240,6 +243,14 @@ private struct SettingsPaneView: View {
                 ))
             } footer: {
                 Footer("Show or hide it any time with ⌘S.")
+            }
+            Section {
+                Toggle("Sidebar in the page's color", isOn: Binding(
+                    get: { model.settings.sidebarUsesPageColor },
+                    set: { model.perform(CommandInvocation(.settingsSidebarPageColor, ["enabled": .boolean($0)])) }
+                ))
+            } footer: {
+                Footer("The sidebar takes the color the page in front asks for, when it names one. Otherwise, and in private windows, it shows the profile's color.")
             }
         case .shortcuts:
             ShortcutsSettings(model: model)

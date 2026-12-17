@@ -346,6 +346,10 @@ private struct SidePreview: View {
     let side: SidebarPosition
     let isSelected: Bool
     let choose: () -> Void
+    @Environment(\.layoutDirection) private var layoutDirection
+
+    /// Where `side` puts the sidebar on screen; the previews mirror in a right-to-left language.
+    private var screenSide: ScreenSide { side.side(in: ReadingDirection(layoutDirection)) }
 
     var body: some View {
         Button(action: choose) {
@@ -370,13 +374,13 @@ private struct SidePreview: View {
                         .strokeBorder(isSelected ? Color.accentColor : .primary.opacity(0.1), lineWidth: isSelected ? 2.5 : 1)
                 )
                 .scaleEffect(isSelected ? 1 : 0.97)
-                Text(side == .leading ? "Left" : "Right")
+                Text(screenSide.name)
                     .font(.callout.weight(isSelected ? .semibold : .regular))
                     .foregroundStyle(isSelected ? .primary : .secondary)
             }
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(side == .leading ? Text("Sidebar on the left") : Text("Sidebar on the right"))
+        .accessibilityLabel(screenSide == .left ? Text("Sidebar on the left") : Text("Sidebar on the right"))
         .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
     }
 

@@ -149,7 +149,10 @@ public final class ProfileSession {
         } else {
             history = historyStore.load() ?? BrowsingHistory()
             dataStore = WKWebsiteDataStore(forIdentifier: profileID)
-            tabs = initial ?? sessionStore.load() ?? TabList()
+            let saved = initial ?? sessionStore.load() ?? TabList()
+            // Some tabs couldn't be read (a newer Koru's save, a damaged entry): keep the file as it was.
+            if initial == nil, saved.unreadableOnLoad > 0 { sessionStore.keepCopy() }
+            tabs = saved
             library = initialLibrary ?? libraryStore.load() ?? ProfileLibrary()
             permissions = permissionsStore.load() ?? SitePermissionStore()
             zooms = zoomStore.load() ?? SiteZoomStore()

@@ -7,6 +7,42 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 206
+_2026-12-17_
+
+- New: Click links without the mouse: ⌘J puts letters on every link and button, type them to click (⇧⌘J opens in a new tab).
+
+## 205
+_2026-12-17_
+
+- Fixed: a page in a background tab can no longer open a file picker or a question over the whole app.
+- Improved: after you refuse to connect an app, Koru doesn't ask again for a minute.
+- Fixed: In Arabic, Hebrew and other right-to-left languages, the sidebar starts on the right, and peeking, resizing it and split view follow the reading direction.
+- Fixed: a damaged tab in a saved session no longer loses every other tab, and a damaged profile list brings back your profiles instead of starting over.
+- New: The sidebar can take the color of the page in front (Settings › Appearance › "Sidebar in the page's color"). Off by default.
+
+## 203
+_2026-12-17_
+
+- New: The sidebar can take the color of the page in front (Settings › Appearance › "Sidebar in the page's color"). Off by default.
+
+## 202
+_2026-12-17_
+
+- New: Agents answer a page's alert, confirm and prompt in their background tabs (`page.dialog`) instead of the page getting a silent Cancel.
+- Fixed: A file chooser opened in a background agent tab no longer shows a panel over the whole app.
+
+## 201
+_2026-12-17_
+
+- New: Agents answer a page's alert, confirm and prompt in their background tabs (`page.dialog`) instead of the page getting a silent Cancel.
+- Fixed: A file chooser opened in a background agent tab no longer shows a panel over the whole app.
+
+## 200
+_2026-12-17_
+
+- Improved: A site asking for your camera, microphone, location or notifications asks in a popover by the address instead of blocking the whole window. Other tabs keep working; Esc and Return don't allow.
+
 ## 199
 _2026-12-17_
 
