@@ -1,0 +1,1 @@
+- New: A setting to make full-screen videos fill only the page, keeping the window and sidebar (Settings › Features).
