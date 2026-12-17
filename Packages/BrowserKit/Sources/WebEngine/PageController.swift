@@ -82,6 +82,8 @@ public final class PageController: NSObject {
     private var errorPageHTML = ""
     /// The `ErrorPageAddress` stand-in Koru is loading its error page at; no other load may go there.
     private var errorPageStandIn: URL?
+    /// TEMPORARY diagnostics for the refused-address error page (removed before merge).
+    public private(set) var loadTrail: [String] = []
     /// The page on screen came over a certificate accepted with Visit Anyway. Set when it commits.
     var certificateBypassed = false
     /// What the error page on screen offers besides Try Again; a click runs nothing else.
@@ -227,6 +229,7 @@ public final class PageController: NSObject {
 
     /// Shows Koru's own page for a failure, keeping the failed address in the address bar.
     public func showError(_ kind: PageFailure, for url: URL?) {
+        loadTrail.append("showError \(kind.identifier) \(url?.absoluteString ?? "nil")")
         let text = Self.text(for: kind)
         errorActions = kind.actions(for: url, canGoBack: errorPageCanGoBack(for: url), hasCertificate: serverTrust != nil,
                                     canVisitAnyway: offersVisitAnyway)
@@ -247,6 +250,7 @@ public final class PageController: NSObject {
         guard let response = HTTPURLResponse(url: pageURL, statusCode: 200, httpVersion: "HTTP/1.1",
                                              headerFields: ["Content-Type": "text/html; charset=utf-8"]) else { return }
         errorPageStandIn = ErrorPageAddress.isStandIn(pageURL) ? pageURL : nil
+        loadTrail.append("loadErrorPage \(pageURL)")
         errorNavigation = webView.loadSimulatedRequest(URLRequest(url: pageURL), response: response, responseData: Data(errorPageHTML.utf8))
     }
 
@@ -766,6 +770,9 @@ extension PageController: WKNavigationDelegate {
         preferences: WKWebpagePreferences
     ) async -> (WKNavigationActionPolicy, WKWebpagePreferences) {
         let policy = await navigationPolicy(for: navigationAction, in: webView)
+        if navigationAction.targetFrame?.isMainFrame ?? true {
+            loadTrail.append("policy \(policy == .allow ? "allow" : "cancel") \(navigationAction.request.url?.absoluteString ?? "nil")")
+        }
         if policy == .allow, navigationAction.targetFrame?.isMainFrame ?? true {
             applySitePolicies(to: preferences, for: navigationAction.request.url)
             lastPrivacyPolicy = WebEngine.applyFingerprintingProtection(to: preferences)
@@ -852,7 +859,10 @@ extension PageController: WKNavigationDelegate {
             pendingUpgrade = nil
             mainFrameStatus = (navigationResponse.response as? HTTPURLResponse)?.statusCode
             // Only Koru's own error page arrives from a stand-in, never a server answering for it.
-            if let url = navigationResponse.response.url, ErrorPageAddress.isStandIn(url), url != errorPageStandIn { return .cancel }
+            if let url = navigationResponse.response.url, ErrorPageAddress.isStandIn(url), errorPageStandIn == nil {
+                loadTrail.append("response cancel \(url)")
+                return .cancel
+            }
             noteStrictTransportSecurity(navigationResponse.response)
         }
         let attachment = (navigationResponse.response as? HTTPURLResponse)?
@@ -904,6 +914,7 @@ extension PageController: WKNavigationDelegate {
 
     public func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
         if let navigation { provisionalLoads[ObjectIdentifier(navigation)] = allowedLoads }
+        loadTrail.append("startProvisional error=\(navigation === errorNavigation) \(webView.url?.absoluteString ?? "nil")")
     }
 
     public func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
@@ -912,6 +923,7 @@ extension PageController: WKNavigationDelegate {
         if let navigation { provisionalLoads[ObjectIdentifier(navigation)] = nil }
         loadIsPending = false
         errorPageStandIn = nil
+        loadTrail.append("commit error=\(navigation === errorNavigation) \(webView.url?.absoluteString ?? "nil")")
         interruptions.pageDidCommit(host: webView.url?.host, startedByKoru: koruLoad != nil)
         koruLoad = nil
         if navigation !== errorNavigation { certificateBypassed = pageUsesAcceptedCertificate() }
@@ -947,6 +959,7 @@ extension PageController: WKNavigationDelegate {
     public func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: any Error) {
         // A load that gave way to a newer one (a page starting a second load right after a first)
         // doesn't end the wait: otherwise the newer, still pending address would show.
+        loadTrail.append("failProvisional error=\(navigation === errorNavigation) \((error as NSError).domain) \((error as NSError).code) \((error as NSError).userInfo[NSURLErrorFailingURLErrorKey] ?? "-")")
         let startedUnder = navigation.flatMap { provisionalLoads.removeValue(forKey: ObjectIdentifier($0)) }
         if startedUnder == nil || startedUnder == allowedLoads { loadIsPending = false }
         if navigation === errorNavigation {
