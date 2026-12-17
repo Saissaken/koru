@@ -7,6 +7,11 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 200
+_2026-12-17_
+
+- Improved: A site asking for your camera, microphone, location or notifications asks in a popover by the address instead of blocking the whole window. Other tabs keep working; Esc and Return don't allow.
+
 ## 199
 _2026-12-17_
 
