@@ -59,3 +59,9 @@ struct ContainerInfo: Encodable {
     var color: String?
     var tabCount: Int
 }
+
+extension BrowserModel {
+    static let containerCommands = [
+        CommandRunner([.tabsOpenInContainer, .containersList, .containersRemove]) { model, invocation, _ in try await model.runContainerCommand(invocation) },
+    ]
+}

@@ -53,3 +53,9 @@ extension BrowserModel {
         }
     }
 }
+
+extension BrowserModel {
+    static let semanticSearchCommands = [
+        CommandRunner([.searchMeaning, .searchMeaningStatus]) { model, invocation, _ in try await model.runSemanticCommand(invocation) },
+    ]
+}

@@ -1,6 +1,7 @@
 ## Favorites
 
-- A grid of up to 12 sites above the tabs, per profile. ⌘D adds or removes the current site.
+- A grid of up to 12 sites above the tabs, per profile. ⌘D adds or removes the current site; with
+  the grid full, a toast says to remove one first.
 - Clicking a favorite switches to its open tab if there is one, otherwise opens it. A dot under
   the icon shows its tab is open, a spinner that it's loading; the tooltip gives the title and site.
 - Favorites go home: once its tab has wandered off to another page, clicking the favorite you're

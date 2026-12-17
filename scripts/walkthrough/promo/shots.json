@@ -13,6 +13,7 @@
     { "scene": "Know who you're talking to", "title": "Know who you're talking to", "detail": "The connection and the certificate, one click away", "offset": 0.4 },
     { "scene": "Private windows", "title": "Private windows", "detail": "Nothing is kept after you close it" },
     { "scene": "What's new", "title": "Better every week", "detail": "Each update shows what changed", "offset": 0.3 },
+    { "scene": "One bar for everything", "skip": true },
     { "scene": "Search as you type", "skip": true },
     { "scene": "Find, zoom and favorites", "skip": true },
     { "scene": "Downloads", "skip": true },

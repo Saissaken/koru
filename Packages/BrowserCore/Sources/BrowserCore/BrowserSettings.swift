@@ -17,6 +17,8 @@ public struct BrowserSettings: Codable, Sendable, Equatable {
     public var sidebarWidth: Double = BrowserSettings.defaultSidebarWidth {
         didSet { sidebarWidth = Self.clampedSidebarWidth(sidebarWidth) }
     }
+    /// The sidebar folded to a column of icons (`SidebarEdgeDrag`); `sidebarWidth` is kept for unfolding.
+    public var sidebarShowsIcons: Bool = false
     public var searchEngine: SearchEngine = .google
     /// Keywords that search one site from ⌘T, like "yt cats".
     public var searchShortcuts = SearchShortcutSettings()
@@ -43,8 +45,23 @@ public struct BrowserSettings: Codable, Sendable, Equatable {
     public var asksWhereToSave: Bool = false
     /// `http://` addresses are tried over HTTPS first. See `HTTPSUpgrade`.
     public var upgradesToHTTPS: Bool = true
+    /// WebKit's fingerprinting protection on every page. Off by default: it can break some sites.
+    /// See `FingerprintingProtection`.
+    public var protectsFromFingerprinting: Bool = false
     /// Handoff: the current tab shows up on the user's iPhone and iPad. Never for private windows.
     public var handsOffPages: Bool = true
+    /// Pages served from this Mac (localhost) get developer mode's border and tools (`DeveloperMode`).
+    public var developerMode: Bool = true
+    /// The sidebar takes the color of the page in front (its `theme-color`) instead of the
+    /// profile's. Off by default: some pages pick colors that don't suit a sidebar. See `PageColor`.
+    public var sidebarUsesPageColor: Bool = false
+    /// Profiles that lock with Touch ID when you come back after `lockAfterMinutes` away, and at
+    /// launch. Empty by default. See `ProfileLock`.
+    public var lockedProfiles: [Profile.ID] = []
+    /// Private windows lock the same way. Off by default.
+    public var locksPrivateWindows: Bool = false
+    /// How long Koru, or the Mac, is away before a lockable profile locks. One of `ProfileLock.afterChoices`.
+    public var lockAfterMinutes: Int = 5
     /// The welcome tour has been seen or skipped. A clean install starts without it.
     public var hasCompletedOnboarding: Bool = false
 
@@ -65,6 +82,7 @@ public struct BrowserSettings: Codable, Sendable, Equatable {
         sidebarPosition = (try? c.decodeIfPresent(SidebarPosition.self, forKey: .sidebarPosition)) ?? d.sidebarPosition
         isSidebarVisible = (try? c.decodeIfPresent(Bool.self, forKey: .isSidebarVisible)) ?? d.isSidebarVisible
         sidebarWidth = Self.clampedSidebarWidth((try? c.decodeIfPresent(Double.self, forKey: .sidebarWidth)) ?? d.sidebarWidth)
+        sidebarShowsIcons = (try? c.decodeIfPresent(Bool.self, forKey: .sidebarShowsIcons)) ?? d.sidebarShowsIcons
         searchEngine = (try? c.decodeIfPresent(SearchEngine.self, forKey: .searchEngine)) ?? d.searchEngine
         searchShortcuts = (try? c.decodeIfPresent(SearchShortcutSettings.self, forKey: .searchShortcuts)) ?? d.searchShortcuts
         updateChannel = (try? c.decodeIfPresent(UpdateChannel.self, forKey: .updateChannel)) ?? d.updateChannel
@@ -79,7 +97,13 @@ public struct BrowserSettings: Codable, Sendable, Equatable {
         downloadLocation = (try? c.decodeIfPresent(DownloadLocation.self, forKey: .downloadLocation)) ?? d.downloadLocation
         asksWhereToSave = (try? c.decodeIfPresent(Bool.self, forKey: .asksWhereToSave)) ?? d.asksWhereToSave
         upgradesToHTTPS = (try? c.decodeIfPresent(Bool.self, forKey: .upgradesToHTTPS)) ?? d.upgradesToHTTPS
+        protectsFromFingerprinting = (try? c.decodeIfPresent(Bool.self, forKey: .protectsFromFingerprinting)) ?? d.protectsFromFingerprinting
         handsOffPages = (try? c.decodeIfPresent(Bool.self, forKey: .handsOffPages)) ?? d.handsOffPages
+        developerMode = (try? c.decodeIfPresent(Bool.self, forKey: .developerMode)) ?? d.developerMode
+        sidebarUsesPageColor = (try? c.decodeIfPresent(Bool.self, forKey: .sidebarUsesPageColor)) ?? d.sidebarUsesPageColor
+        lockedProfiles = (try? c.decodeIfPresent([Profile.ID].self, forKey: .lockedProfiles)) ?? d.lockedProfiles
+        locksPrivateWindows = (try? c.decodeIfPresent(Bool.self, forKey: .locksPrivateWindows)) ?? d.locksPrivateWindows
+        lockAfterMinutes = ProfileLock.validAfter((try? c.decodeIfPresent(Int.self, forKey: .lockAfterMinutes)) ?? d.lockAfterMinutes)
         // Settings saved before the tour existed belong to someone who already uses Koru: no tour.
         hasCompletedOnboarding = (try? c.decodeIfPresent(Bool.self, forKey: .hasCompletedOnboarding)) ?? true
     }

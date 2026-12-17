@@ -33,13 +33,19 @@ final class BrowserLayoutView: NSView {
     private let emptyState: NSHostingView<EmptyPageView>
     /// A thin line on the page's top edge while it loads, shown with or without the sidebar.
     private let loadingBar: PassThroughHostingView<LoadingBar>
+    /// With the sidebar hidden, the site and its lock at the page's top edge for a moment.
+    private let siteChip: SiteChipHostingView
     private let commandBar: NSHostingView<CommandBarOverlay>
     /// The welcome tour, over everything else while it's open.
     private let onboarding: NSHostingView<OnboardingOverlay>
+    /// Over everything while the profile or private window is locked (`ProfileLock`).
+    private let lockCover: NSHostingView<LockCover>
     /// The web view shown in each card, left to right.
     private var hostedWebViews = [NSView?](repeating: nil, count: TabSplit.maxTabs)
     /// The tab shown in each card, so a click on a card can select it.
     private var shownTabs = [Tab.ID?](repeating: nil, count: TabSplit.maxTabs)
+    /// The widths the last drag of a gap gave the split: showing them follows the pointer, no slide.
+    private var draggedWidths: [Double]?
     /// The page in each card, which tells its card's link preview what the pointer is on.
     private var hostedPages = [PageController?](repeating: nil, count: TabSplit.maxTabs)
     /// The address of the link under the pointer, at the bottom of each card.
@@ -62,8 +68,12 @@ final class BrowserLayoutView: NSView {
     private var sidebarWidthConstraint: NSLayoutConstraint?
     /// The width while the edge is being dragged; saved to Settings on release.
     private var liveWidth: CGFloat?
-    /// The sidebar's width now: while dragging, or as saved.
-    var sidebarWidth: CGFloat { liveWidth ?? CGFloat(model.settings.sidebarWidth) }
+    /// Dragged on past the icons: the sidebar hides when the drag ends.
+    private var hidesOnRelease = false
+    /// The sidebar's width now: while dragging, folded to icons, or as saved.
+    var sidebarWidth: CGFloat {
+        liveWidth ?? CGFloat(model.settings.sidebarShowsIcons ? SidebarEdgeDrag.iconsWidth : model.settings.sidebarWidth)
+    }
     /// The scroll gesture in progress started over the sidebar.
     private var scrollingSidebar = false
     private let downloadsPanel: NSHostingView<DownloadsPanel>
@@ -86,6 +96,9 @@ final class BrowserLayoutView: NSView {
     /// While Downloads is open, the toast shows below it, so neither covers the other.
     private lazy var toastBelowDownloads = toast.topAnchor.constraint(greaterThanOrEqualTo: downloadsPanel.bottomAnchor)
     private var onboardingOpen = false
+    private lazy var permissionPopover = PermissionPopover(model: model)
+    /// A point on the page's top edge for the permission popover while the full sidebar is hidden.
+    private let promptAnchor = PopoverAnchorView()
 
     init(model: BrowserModel, chrome: WindowChrome) {
         self.model = model
@@ -95,17 +108,22 @@ final class BrowserLayoutView: NSView {
         sidebar = NSHostingView(rootView: SidebarView(model: model, chrome: chrome, swipe: swipe))
         commandBar = NSHostingView(rootView: CommandBarOverlay(model: model))
         onboarding = NSHostingView(rootView: OnboardingOverlay(model: model))
+        lockCover = NSHostingView(rootView: LockCover(model: model))
         downloadsPanel = NSHostingView(rootView: DownloadsPanel(model: model))
         screenshotOverlay = ScreenshotOverlay(model: model)
         releaseNotesPanel = NSHostingView(rootView: ReleaseNotesOverlay(model: model))
         toast = ToastHostingView(rootView: ToastView(model: model))
         emptyState = NSHostingView(rootView: EmptyPageView(model: model))
         loadingBar = PassThroughHostingView(rootView: LoadingBar(model: model))
+        siteChip = SiteChipHostingView(rootView: SiteChipView(model: model, presence: SiteChipPresence(), isFullScreenVideo: { false }))
         let cardHost = FeatureCardHostingView(rootView: FeatureCardOverlay(model: model, onFrame: { _ in }))
         featureCardHost = cardHost
         recentTabs = PassThroughHostingView(rootView: RecentTabsOverlay(model: model))
         super.init(frame: .zero)
         screenshotOverlay.target = { [weak self] in self?.focusedWebView }
+        siteChip.rootView = SiteChipView(model: model, presence: siteChip.rootView.presence) { [weak self] in
+            self?.isPlayingFullScreenVideo ?? false
+        }
         screenshotOverlay.isHidden = true
         cardHost.rootView = FeatureCardOverlay(model: model) { [weak cardHost] frame in cardHost?.cardFrame = frame }
         cardHost.sizingOptions = []
@@ -115,7 +133,14 @@ final class BrowserLayoutView: NSView {
         background.blendingMode = .behindWindow
         background.state = .followsWindowActiveState
 
-        card.onResize = { [weak model] divider, position in model?.resizeSplit(divider: divider, to: position) }
+        card.onResize = { [weak self, weak model] divider, position in
+            guard let self, let model else { return }
+            // A tick on Force Touch trackpads as the two cards beside the gap reach the same width.
+            let balanced = model.tabs.visibleSplit?.reachesBalance(movingDivider: divider, to: position) == true
+            model.resizeSplit(divider: divider, to: position)
+            self.draggedWidths = model.tabs.visibleSplit?.widths
+            if balanced { Haptics.tap(.alignment) }
+        }
         card.onEqualize = { [weak model] in model?.equalizeSplit() }
         chrome.trackPageDrop = { [weak self] id, point in self?.trackPageDrop(id, at: point) ?? false }
         chrome.finishPageDrop = { [weak self] id in self?.finishPageDrop(id) ?? false }
@@ -128,6 +153,9 @@ final class BrowserLayoutView: NSView {
         onboarding.sizingOptions = []
         onboarding.safeAreaRegions = []
         onboarding.isHidden = true
+        lockCover.sizingOptions = []
+        lockCover.safeAreaRegions = []
+        lockCover.isHidden = true
         releaseNotesPanel.sizingOptions = []
         releaseNotesPanel.isHidden = true
         downloadsPanel.isHidden = true
@@ -144,7 +172,7 @@ final class BrowserLayoutView: NSView {
         updateColors()
 
         // The sidebar is above the page so it can float over it when it peeks.
-        for view in [background, card, screenshotOverlay, loadingBar, featureCardHost, peekShadow, peekBackground, sidebar, edgeHandle, downloadsPanel, toast, recentTabs, releaseNotesPanel, commandBar, confetti, onboarding] as [NSView] {
+        for view in [background, card, promptAnchor, screenshotOverlay, loadingBar, siteChip, featureCardHost, peekShadow, peekBackground, sidebar, edgeHandle, downloadsPanel, toast, recentTabs, releaseNotesPanel, commandBar, confetti, onboarding, lockCover] as [NSView] {
             view.translatesAutoresizingMaskIntoConstraints = false
             addSubview(view)
         }
@@ -153,6 +181,10 @@ final class BrowserLayoutView: NSView {
         for (preview, container) in zip(linkPreviews, card.cards) { preview.place(in: container) }
 
         NSLayoutConstraint.activate([
+            promptAnchor.topAnchor.constraint(equalTo: card.topAnchor),
+            promptAnchor.centerXAnchor.constraint(equalTo: card.centerXAnchor),
+            promptAnchor.widthAnchor.constraint(equalToConstant: 2),
+            promptAnchor.heightAnchor.constraint(equalToConstant: 1),
             background.leadingAnchor.constraint(equalTo: leadingAnchor),
             background.trailingAnchor.constraint(equalTo: trailingAnchor),
             background.topAnchor.constraint(equalTo: topAnchor),
@@ -178,6 +210,10 @@ final class BrowserLayoutView: NSView {
             onboarding.trailingAnchor.constraint(equalTo: trailingAnchor),
             onboarding.topAnchor.constraint(equalTo: topAnchor),
             onboarding.bottomAnchor.constraint(equalTo: bottomAnchor),
+            lockCover.leadingAnchor.constraint(equalTo: leadingAnchor),
+            lockCover.trailingAnchor.constraint(equalTo: trailingAnchor),
+            lockCover.topAnchor.constraint(equalTo: topAnchor),
+            lockCover.bottomAnchor.constraint(equalTo: bottomAnchor),
             releaseNotesPanel.leadingAnchor.constraint(equalTo: leadingAnchor),
             releaseNotesPanel.trailingAnchor.constraint(equalTo: trailingAnchor),
             releaseNotesPanel.topAnchor.constraint(equalTo: topAnchor),
@@ -198,6 +234,8 @@ final class BrowserLayoutView: NSView {
             loadingBar.trailingAnchor.constraint(equalTo: card.trailingAnchor),
             loadingBar.topAnchor.constraint(equalTo: card.topAnchor),
             loadingBar.heightAnchor.constraint(equalToConstant: LoadingBar.height),
+            siteChip.centerXAnchor.constraint(equalTo: card.centerXAnchor),
+            siteChip.topAnchor.constraint(equalTo: card.topAnchor, constant: 4),
             // A strip down the page's side, as wide as the card and its glow. Hidden without a card.
             featureCardHost.widthAnchor.constraint(equalToConstant: FeatureCardView.width + 48),
             featureCardHost.trailingAnchor.constraint(equalTo: card.trailingAnchor),
@@ -219,6 +257,7 @@ final class BrowserLayoutView: NSView {
         edgeHandle.onDrag = { [weak self] width in self?.dragEdge(to: width) }
         edgeHandle.onEnd = { [weak self] in self?.endEdgeDrag() }
         edgeHandle.onReset = { [weak self] in self?.model.perform(CommandInvocation(.sidebarSetWidth)) }
+        chrome.addressAnchorMoved = { [weak self] in Task { @MainActor [weak self] in self?.showPermissionPrompt() } }
         track()
     }
 
@@ -245,14 +284,29 @@ final class BrowserLayoutView: NSView {
             applySwipe(model.settings.swipesBetweenPages)
             showCommandBar(model.commandBar != nil)
             showOnboarding(model.onboarding != nil)
+            showLockCover(model.isLocked)
+            keepKeyboardOnLockCover(model.isLocked)
             showDownloads(model.isShowingDownloads)
             showScreenshotPicker(model.screenshotPicker)
             showFeatureCard(model.featureCard != nil)
             focusCardIfComposing(model.featureCard?.phase == .composing)
             showReleaseNotes(model.isReleaseNotesShown)
             celebrate(model.celebrations)
+            showPermissionPrompt()
         } onChange: {
             Task { @MainActor [weak self] in self?.track() }
+        }
+    }
+
+    /// The tab's permission question: by the address pill, or hanging from the page's top edge
+    /// when the full sidebar isn't showing.
+    private func showPermissionPrompt() {
+        let settings = model.settings
+        if settings.isSidebarVisible, !settings.sidebarShowsIcons, let pill = chrome.addressAnchor, pill.window != nil {
+            let edge: NSRectEdge = sidebarSide == .left ? .maxX : .minX
+            permissionPopover.show(model.permissionPrompt, at: .init(view: pill, rect: pill.bounds, edge: edge))
+        } else {
+            permissionPopover.show(model.permissionPrompt, at: .init(view: promptAnchor, rect: promptAnchor.bounds, edge: .minY))
         }
     }
 
@@ -266,7 +320,7 @@ final class BrowserLayoutView: NSView {
         sidebarWidthConstraint?.constant = width
         profileSwipe.width = Double(width)
         edgeHandle.isHidden = !visible
-        edgeHandle.leadingSide = leading
+        edgeHandle.sidebarOnLeft = sidebarSide == .left
         let constraints = sidebarConstraints(visible: visible, shown: shown, leading: leading, width: width)
         // While the edge is dragged, the layout follows the pointer on this frame, with no animation.
         if window == nil || liveWidth != nil {
@@ -404,17 +458,27 @@ final class BrowserLayoutView: NSView {
         }
         showLinkPreviews(for: pages)
         let selectionChanged = shownTabs[card.focusedCard] != tabs.selectedID
+        // The same tabs with new widths that no drag asked for: a divider moved from the keyboard,
+        // or evened out. Slide it. (A drag's last widths can arrive after the mouse is up.)
+        let sameTabs = shownTabs == ids
         shownTabs = ids
-        card.splitWidths = split?.widths
+        card.setSplitWidths(split?.widths, animated: sameTabs && split?.widths != draggedWidths)
         card.focusedCard = ids.firstIndex(of: tabs.selectedID) ?? 0
+        card.developerCards = Set(ids.indices.filter { model.isDeveloperPage(ids[$0]) })
         emptyState.isHidden = webViews[0] != nil
         findBar.attach(focusedWebView as? WKWebView, in: card.cards[card.focusedCard], top: webViewTops[card.focusedCard])
-        if selectionChanged, model.commandBar == nil, let webView = hostedWebViews[card.focusedCard] {
+        if selectionChanged, model.commandBar == nil, !model.isLocked, let webView = hostedWebViews[card.focusedCard] {
             window?.makeFirstResponder(webView)
         }
     }
 
     private var focusedWebView: NSView? { hostedWebViews[card.focusedCard] }
+
+    /// A page on screen shows an element full screen, like a video: the site chip stays away.
+    /// Every card, not just the focused one, so a tab switch the layout hasn't caught up with yet still counts.
+    private var isPlayingFullScreenVideo: Bool {
+        hostedWebViews.contains { ($0 as? WKWebView).map { $0.fullscreenState != .notInFullscreen } ?? false }
+    }
 
     /// The two-finger swipe back and forward, on the pages on screen (and set again whenever they change).
     private func applySwipe(_ enabled: Bool) {
@@ -474,9 +538,28 @@ final class BrowserLayoutView: NSView {
 
     /// Follows the pointer while the sidebar's edge is dragged: the layout changes on this frame,
     /// with no animation, and nothing is saved until the drag ends.
+    /// Narrower than its narrowest width it folds to icons, and narrower still it fades: letting go hides it.
     private func dragEdge(to proposed: CGFloat) {
+        let result = SidebarEdgeDrag.result(for: Double(proposed), folded: model.settings.sidebarShowsIcons)
+        let hides = result == .hidden
+        if hides != hidesOnRelease {
+            hidesOnRelease = hides
+            sidebar.animator().alphaValue = hides ? 0.4 : 1
+            Haptics.tap(.alignment)
+        }
+        guard case .width(let saved) = result else {
+            if !model.settings.sidebarShowsIcons {
+                model.perform(CommandInvocation(.sidebarShowIcons, ["on": .boolean(true)]))
+                Haptics.tap(.alignment)
+            }
+            liveWidth = CGFloat(SidebarEdgeDrag.iconsWidth)
+            applyLayout(settings: model.settings)
+            return
+        }
+        // Unfolding lands on the narrowest width, which taps below.
+        if model.settings.sidebarShowsIcons { model.perform(CommandInvocation(.sidebarShowIcons, ["on": .boolean(false)])) }
         let range = BrowserSettings.sidebarWidths
-        var width = min(max(proposed, CGFloat(range.lowerBound)), CGFloat(range.upperBound))
+        var width = CGFloat(saved)
         // A light detent at the default width, so it's easy to go back to.
         let snapped = abs(width - Self.defaultSidebarWidth) <= 6
         if snapped { width = Self.defaultSidebarWidth }
@@ -490,6 +573,14 @@ final class BrowserLayoutView: NSView {
     private func endEdgeDrag() {
         guard let width = liveWidth else { return }
         liveWidth = nil
+        if hidesOnRelease {
+            hidesOnRelease = false
+            sidebar.alphaValue = 1
+            // It comes back as it went: folded to icons.
+            model.perform(CommandInvocation(.sidebarToggle))
+            return
+        }
+        if model.settings.sidebarShowsIcons { return applyLayout(settings: model.settings) }
         model.perform(CommandInvocation(.sidebarSetWidth, ["width": .integer(Int(width))]))
         applyLayout(settings: model.settings)
     }
@@ -510,8 +601,12 @@ final class BrowserLayoutView: NSView {
     private func distanceFromSidebarEdge(_ locationInWindow: NSPoint) -> CGFloat {
         let point = convert(locationInWindow, from: nil)
         guard point.y >= bounds.minY, point.y <= bounds.maxY else { return -1 }
-        return model.settings.sidebarPosition == .leading ? point.x : bounds.width - point.x
+        return sidebarSide == .left ? point.x : bounds.width - point.x
     }
+
+    /// The side of the window the sidebar is on. Leading and trailing constraints already flip
+    /// for a right-to-left language; anything measured in points from the left asks this.
+    var sidebarSide: ScreenSide { model.settings.sidebarPosition.side(in: readingDirection) }
 
     /// The sidebar peeks after the pointer rests at the edge for 150 ms, so passing by on the way
     /// to the Dock or another window doesn't open it, and never while a mouse button is held
@@ -686,6 +781,19 @@ final class BrowserLayoutView: NSView {
                 self.downloadsPanel.isHidden = true
             }
         }
+    }
+
+    /// Covers the window at once and takes the keyboard, so typing can't reach the page behind it.
+    private func showLockCover(_ locked: Bool) {
+        guard lockCover.isHidden == locked else { return }
+        lockCover.isHidden = !locked
+        window?.makeFirstResponder(locked ? lockCover : focusedWebView)
+    }
+
+    /// Whatever else gave the keyboard back to the page meanwhile, the cover takes it again.
+    private func keepKeyboardOnLockCover(_ locked: Bool) {
+        guard locked, (window?.firstResponder as? NSView)?.isDescendant(of: lockCover) != true else { return }
+        window?.makeFirstResponder(lockCover)
     }
 
     /// Like the command bar: on screen at once, hidden only after it has faded away.

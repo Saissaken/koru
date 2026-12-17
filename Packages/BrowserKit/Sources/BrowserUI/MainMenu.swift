@@ -85,6 +85,7 @@ enum MainMenu {
             command("Forward", #selector(BrowserWindowController.goForwardPage(_:)), .pageForward),
             .separator(),
             command("Reopen Closed Tab", #selector(BrowserWindowController.reopenClosedTab(_:)), .tabsReopen),
+            command("Show Library", #selector(BrowserWindowController.showLibrary(_:)), .libraryShow),
             .separator(),
             command("Clear History…", #selector(BrowserWindowController.clearHistory(_:)), .historyClear),
         ]))
@@ -94,6 +95,8 @@ enum MainMenu {
         let window = submenu("Window", [
             item("Minimize", #selector(NSWindow.performMiniaturize(_:)), "m"),
             item("Zoom", #selector(NSWindow.performZoom(_:))),
+            .separator(),
+            command("Task Manager", #selector(BrowserWindowController.showTaskManager(_:)), .tabsTaskManager),
             .separator(),
             item("Bring All to Front", #selector(NSApplication.arrangeInFront(_:))),
         ])

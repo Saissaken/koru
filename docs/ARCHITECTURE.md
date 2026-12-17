@@ -56,6 +56,9 @@ Dependency rule: each layer only knows the layers below it. **The core never imp
 
 ## How a feature plugs in
 
+**Planned design ([AR-10](ARCHITECTURE_REVIEW.md)).** `FeatureContext`, `static var id` and the extension points below
+don't exist yet. What a feature gets today is in "Today the protocol has" further down.
+
 ```swift
 @MainActor
 public protocol BrowserFeature: AnyObject {

@@ -13,7 +13,7 @@ struct StreamingText: View {
     var body: some View {
         TimelineView(.animation(minimumInterval: 1 / 60, paused: settled || reduceMotion)) { timeline in
             Text(text)
-                .font(.system(size: 13))
+                .font(.body)
                 .lineSpacing(3.5)
                 .textSelection(.enabled)
                 .textRenderer(FadeInRenderer(arrivals: reduceMotion ? [] : arrivals, now: timeline.date))

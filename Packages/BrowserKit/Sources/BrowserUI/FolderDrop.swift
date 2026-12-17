@@ -80,7 +80,7 @@ private struct FolderDropTarget: ViewModifier {
         let lifted = drop.dragging == name
         content
             .background(
-                RoundedRectangle(cornerRadius: 6, style: .continuous)
+                RoundedRectangle(cornerRadius: CornerRadius.small, style: .continuous)
                     .fill(Color.accentColor.opacity(drop.target == name ? 0.2 : 0))
             )
             .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(FavoritesDrop.space)) } action: { drop.frames[name] = $0 }

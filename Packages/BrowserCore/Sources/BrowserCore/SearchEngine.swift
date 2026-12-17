@@ -25,5 +25,10 @@ public struct SearchEngine: Codable, Sendable, Hashable, Identifiable {
 
     public static let google = SearchEngine(id: "google", name: "Google", baseURL: "https://www.google.com/search")
     public static let duckDuckGo = SearchEngine(id: "duckduckgo", name: "DuckDuckGo", baseURL: "https://duckduckgo.com/")
-    public static let builtIn: [SearchEngine] = [.google, .duckDuckGo]
+    public static let brave = SearchEngine(id: "brave", name: "Brave Search", baseURL: "https://search.brave.com/search")
+    /// Paid: without an account Kagi asks you to sign in.
+    public static let kagi = SearchEngine(id: "kagi", name: "Kagi", baseURL: "https://kagi.com/search")
+    public static let startpage = SearchEngine(id: "startpage", name: "Startpage", baseURL: "https://www.startpage.com/sp/search", queryParameter: "query")
+    public static let ecosia = SearchEngine(id: "ecosia", name: "Ecosia", baseURL: "https://www.ecosia.org/search")
+    public static let builtIn: [SearchEngine] = [.google, .duckDuckGo, .brave, .kagi, .startpage, .ecosia]
 }

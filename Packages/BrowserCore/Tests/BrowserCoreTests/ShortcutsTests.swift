@@ -173,7 +173,15 @@ import Testing
         #expect(!catalog.agentMayChangeKeys(of: CommandInvocation("no.suchCommand")))
     }
 
-    @Test func shortcutsPaneIsFound() {
+    @Test func aKeyTheUserGaveStaysTheirsWhenItBecomesADefault() throws {
+        let chord = try #require(KeyChord(parsing: "cmd+y"))
+        let shortcuts = Shortcuts(changed: [ShortcutBinding(CommandInvocation(.splitOpen), [chord])])
+        #expect(shortcuts.invocation(for: chord) == CommandInvocation(.splitOpen))
+        #expect(shortcuts.chords(for: CommandInvocation(.libraryShow)).isEmpty)
+        #expect(Shortcuts().invocation(for: chord) == CommandInvocation(.libraryShow))
+    }
+
+        @Test func shortcutsPaneIsFound() {
         #expect(SettingsPane.matching("hotkeys") == [.shortcuts])
         #expect(SettingsPane.matching("keyboard shortcuts") == [.shortcuts])
     }

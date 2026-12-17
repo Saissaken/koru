@@ -52,3 +52,9 @@ extension BrowserModel {
         }
     }
 }
+
+extension BrowserModel {
+    static let soundAndZoomCommands = [
+        CommandRunner([.pageZoomIn, .pageZoomOut, .pageActualSize, .siteZoom, .tabsMute]) { model, invocation, _ in try model.runSoundAndZoom(invocation) },
+    ]
+}

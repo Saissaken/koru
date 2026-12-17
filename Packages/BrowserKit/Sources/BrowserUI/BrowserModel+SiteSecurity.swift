@@ -93,3 +93,9 @@ extension BrowserModel {
         return "Cleared cookies and data for \(site)."
     }
 }
+
+extension BrowserModel {
+    static let siteSecurityCommands = [
+        CommandRunner([.siteInfo, .siteCertificate, .siteVisitAnyway, .siteContinueOverHTTP, .siteClearData]) { model, invocation, _ in try await model.runSiteCommand(invocation) },
+    ]
+}

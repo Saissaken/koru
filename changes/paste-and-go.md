@@ -1,1 +1,0 @@
-- New: ⌥⌘V pastes and opens: an address from the clipboard opens in a new tab, other text is searched. Double-click the empty space under your tabs for a new tab.

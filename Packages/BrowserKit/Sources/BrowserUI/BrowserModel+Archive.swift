@@ -23,7 +23,7 @@ extension BrowserModel {
             let id = try invocation.string("id").map(tabID) ?? requireSelected()
             guard tabs.tab(id)?.isPinned != true else { throw CommandError.unavailable("Pinned tabs aren't archived. Unpin it first.") }
             session.archive(id)
-            return CommandResult(String(localized: "Tab archived. ⌘T finds it."))
+            return CommandResult(String(localized: "Tab archived. Find it again in \(commandBarKeys)."))
         case .tabsRestoreArchived:
             guard let raw = invocation.string("id") else {
                 openCommandBar(.archived)
@@ -52,4 +52,10 @@ extension ArchiveAfter {
         case .week: String(localized: "Archive Tabs After a Week")
         }
     }
+}
+
+extension BrowserModel {
+    static let archiveCommands = [
+        CommandRunner([.tabsArchive, .tabsRestoreArchived, .settingsArchiveAfter]) { model, invocation, _ in try model.runArchiveCommand(invocation) },
+    ]
 }

@@ -115,6 +115,18 @@ import Testing
         #expect(PageWatch(url: url, title: "", profileID: profile, condition: " ").condition == nil)
     }
 
+    /// Agents reach only the watches agents added; lists saved before the flag load as the user's.
+    @Test func remembersWhoAddedIt() throws {
+        let agents = PageWatch(url: url, title: "", profileID: profile, condition: nil, addedByAgent: true)
+        let decoded = try JSONDecoder().decode(PageWatch.self, from: JSONEncoder().encode(agents))
+        #expect(decoded.addedByAgent == true)
+        var old = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(agents)) as? [String: Any])
+        old["addedByAgent"] = nil
+        let saved = try JSONDecoder().decode(PageWatch.self, from: JSONSerialization.data(withJSONObject: old))
+        #expect(saved.addedByAgent == nil)
+        #expect(PageWatch(url: url, title: "", profileID: profile, condition: nil).addedByAgent == nil)
+    }
+
     @Test func metConditionFinishesButAnyChangeKeepsGoing() {
         let now = Date()
         var priced = PageWatch(url: url, title: "Kettle", profileID: profile, condition: "price drops")

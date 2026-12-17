@@ -94,3 +94,12 @@ extension BrowserModel {
         }
     }
 }
+
+extension BrowserModel {
+    static let screenshotCommands = [
+        CommandRunner([.screenshotCapture, .screenshotCopyPage]) { model, invocation, _ in
+            let id = try invocation.string("id").map(model.tabID) ?? model.requireSelected()
+            return try await model.runScreenshot(invocation, in: model.session, tab: id, canPick: invocation.string("id") == nil)
+        },
+    ]
+}
