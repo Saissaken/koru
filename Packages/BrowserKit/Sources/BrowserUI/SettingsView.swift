@@ -569,19 +569,19 @@ private struct AgentSettingsSection: View {
 
     var body: some View {
         Section {
-            HStack {
-                ForEach(AgentClientKind.allCases, id: \.self) { kind in
-                    Button(String(localized: "Connect \(kind.displayName)")) {
-                        model.perform(CommandInvocation(.agentsConnect, ["client": .string(kind.rawValue)]))
-                    }
-                }
+            // Four buttons in a row overflow a narrow Settings window: then one Connect menu.
+            ViewThatFits(in: .horizontal) {
+                HStack { connectButtons }
+                Menu("Connect an App") { connectButtons }.fixedSize()
             }
             ForEach(model.agentAccess.clients) { client in
                 HStack {
                     Image(systemName: "sparkles").foregroundStyle(.secondary)
                     Text(client.name)
                     Spacer()
-                    Button("Revoke", role: .destructive) { model.revokeAgent(client.id) }
+                    Button("Revoke…", role: .destructive) {
+                        model.confirmThenPerform(CommandInvocation(.agentsRevoke, ["client": .string(client.id.uuidString)]))
+                    }
                 }
             }
             if model.remoteAccess.isOn {
@@ -608,6 +608,14 @@ private struct AgentSettingsSection: View {
             Text("Connected apps work in their own tabs and never take yours. In the active profile they use your sign-ins; in a profile of their own they see none of your tabs or cookies.")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
+        }
+    }
+
+    @ViewBuilder private var connectButtons: some View {
+        ForEach(AgentClientKind.allCases, id: \.self) { kind in
+            Button(String(localized: "Connect \(kind.displayName)")) {
+                model.perform(CommandInvocation(.agentsConnect, ["client": .string(kind.rawValue)]))
+            }
         }
     }
 }
@@ -658,7 +666,7 @@ private struct RemoteAccessRow: View {
                         model.perform(CommandInvocation(.agentsConnect, ["client": .string(AgentClientKind.chatGPT.rawValue)]))
                     }
                 }
-                Button("Disconnect", role: .destructive) { model.perform(CommandInvocation(.agentsRemoteStop)) }
+                Button("Disconnect…", role: .destructive) { model.confirmThenPerform(CommandInvocation(.agentsRemoteStop)) }
             }
             if let url = model.remoteAccess.connectorURL {
                 Text(url.absoluteString)

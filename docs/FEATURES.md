@@ -184,7 +184,8 @@ changes never edit the same lines. Edit a section here only to change that featu
 
 - Each profile keeps the pages it visited (web pages only) in `History.json`, on this Mac only.
 - Up to 5,000 pages, most recent first; a reload within 30 seconds isn't another visit.
-- ⌘T "Clear History" forgets them. Agents can search history (`history.search`) but not clear it.
+- Clear History… (History menu, ⌘T, Settings › Websites) asks first and forgets the last hour, today,
+  today and yesterday, or all. Agents can search history (`history.search`) but not clear it.
 
 ## Tabs and hibernation
 
@@ -362,7 +363,8 @@ changes never edit the same lines. Edit a section here only to change that featu
   Those tabs run at full speed while off screen, but only while an agent works: about a minute
   after the last agent command they're throttled like your own background tabs, and run again
   when an agent starts. Popups they open are throttled like any other tab.
-- **Follow** shows what the agent does, live. **Stop** pauses it until you resume.
+- **Follow** shows what the agent does, live. **Stop** pauses it until you resume. Revoking one
+  app (`agents.revoke`) or disconnecting all asks first when you click it; agents and CLI don't.
 - **Only their tabs.** Agents see and use only the tabs they opened (and the pages those open)
   and the tabs you hand them with ⌘T **Share Tab with Agents** (`agents.shareTab`). Your other
   tabs don't appear in `tabs.list`, and reading, clicking or typing in them is refused, so a page
@@ -568,7 +570,8 @@ changes never edit the same lines. Edit a section here only to change that featu
 - Settings › General › Browser identity, `userAgent.set` and `userAgent.setForSite` present as
   the latest Chrome, Firefox or Edge, everywhere or on one site (and its subdomains). The version is
   worked out from the release calendar, offline. The page reloads to pick it up.
-- When a page can't load or keeps crashing, Koru shows its own error page: see
+- A page on screen whose web process ends reloads with a toast saying so. When a page can't load
+  or keeps crashing, Koru shows its own error page: see
   [Error pages](features/error-pages.md). Links to other apps (mailto:, zoommtg:...) open those apps.
 
 ## On-device AI (Apple Intelligence)

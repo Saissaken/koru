@@ -53,6 +53,14 @@ public struct SiteSearches: Codable, Sendable, Equatable {
 
     public mutating func clear() { shortcuts.removeAll() }
 
+    /// Forgets the searches learned on these pages' sites: clearing part of the history forgets
+    /// what was searched there too.
+    public mutating func forgetSites(of pages: [URL]) {
+        let sites = Set(pages.compactMap(Self.domain(of:)))
+        guard !sites.isEmpty else { return }
+        shortcuts.removeAll { sites.contains($0.name) }
+    }
+
     /// Forgets one site's search. False when none has this keyword.
     @discardableResult
     public mutating func forget(_ rawKeyword: String) -> Bool {

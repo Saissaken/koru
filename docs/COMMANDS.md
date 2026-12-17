@@ -90,7 +90,7 @@ Settings › Agents, or ⌘T **Connect Claude** / **Connect Claude Code** / **Co
 | ChatGPT | Copies a `cloudflared tunnel …` command; paste it in Terminal. Koru then copies the connector address; add it in ChatGPT (Developer mode, custom MCP server, No authentication). See [ChatGPT](#chatgpt). |
 
 Each app gets its own token (256 random bits), stored by Koru in `Agents.json` and given to the
-app as `KORU_TOKEN`. Revoke one in Settings › Agents, or all with `agents.disconnect`.
+app as `KORU_TOKEN`. Revoke one in Settings › Agents or with `agents.revoke`, or all with `agents.disconnect`.
 
 ### ChatGPT
 
@@ -326,7 +326,7 @@ the docs test read both.
 | `page.history` | `id?` | A tab's earlier and later pages as JSON, nearest first, with their offsets |
 | `page.goToHistory` | `offset` | Jumps several pages back (negative) or forward; hold or right-click Back and Forward for the list |
 | `history.search` | `query?`, `limit?` | Visited pages as JSON, best matches first (agents) |
-| `history.clear` | | Forgets every visited page of the profile (you only) |
+| `history.clear` | `range?` | Forgets the profile's visited pages: `lastHour`, `today`, `todayAndYesterday` or `all` (default); the menu and ⌘T ask first (you only) |
 | `privacy.clearWebsiteData` | `site?` | Clears cookies, storage and cache of the profile, or of one site (you only) |
 | `sidebar.toggle` | | Shows or hides the sidebar |
 | `sidebar.switchSide` | | Moves the sidebar left or right |
@@ -375,6 +375,7 @@ the docs test read both.
 | `agents.resume` | | Lets agents run again |
 | `agents.connect` | `client` | Connects `claudeDesktop`, `claudeCode`, `codex` or `chatgpt` (through a tunnel, for an hour) |
 | `agents.disconnect` | | Revokes every agent and turns MCP off |
+| `agents.revoke` | `client` | Revokes one connected app by name or id; Settings › Agents asks first |
 | `agents.profile` | `profile` | Where agents work: a profile id or name, `new` or `active` |
 | `agents.remoteStop` | | Turns off ChatGPT's access; its address stops working at once |
 | `agents.remoteStatus` | | Copies ChatGPT's connector address; whether it's on, the address and when it turns off, as JSON |
