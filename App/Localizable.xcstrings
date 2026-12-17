@@ -13295,6 +13295,9 @@
     "Hang" : {
 
     },
+    "Has a message" : {
+
+    },
     "Help" : {
       "localizations" : {
         "de" : {
@@ -32503,6 +32506,9 @@
           }
         }
       }
+    },
+    "This page has a message for you" : {
+
     },
     "This site doesn't allow Picture in Picture." : {
 
