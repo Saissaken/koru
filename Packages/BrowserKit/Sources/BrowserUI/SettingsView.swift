@@ -1,6 +1,7 @@
 import BrowserCore
 import FeatureKit
 import SwiftUI
+import WebEngine
 
 /// Which pane Settings shows and what its search field holds. Kept by the window so
 /// `settings.open` can jump to a pane while the window is open.
@@ -311,6 +312,19 @@ private struct SettingsPaneView: View {
             WebsitesSettingsSection(model: model)
             WebsiteDataSection(model: model)
         case .privacy:
+            Section {
+                Toggle("Protect from fingerprinting", isOn: Binding(
+                    get: { model.settings.protectsFromFingerprinting },
+                    set: { model.perform(CommandInvocation(.settingsFingerprintingProtection, ["enabled": .boolean($0)])) }
+                ))
+                .disabled(!WebEngine.offersFingerprintingProtection)
+            } footer: {
+                if WebEngine.offersFingerprintingProtection {
+                    Footer("Adds noise to what sites read to tell your Mac apart, like Safari's private browsing. Some sites may break, like drawing apps, captchas and sign-ins: turn it off if one misbehaves. Applies to pages you load next.")
+                } else {
+                    Footer("This version of macOS doesn't offer fingerprinting protection.")
+                }
+            }
             CrashReportsSection(model: model)
         case .extensions:
             let providers = model.features.filter { $0.settingsPane == .extensions }
@@ -414,7 +428,7 @@ extension SettingsPane {
         case .shortcuts: String(localized: "Give any command the keys you like, or take keys away.")
         case .profiles: String(localized: "Keep work and personal browsing apart, each with its own sign-ins and tabs.")
         case .websites: String(localized: "Choose which sites may use your camera, microphone, location and notifications, and clear what they stored.")
-        case .privacy: String(localized: "See the crash reports kept on this Mac, and share one if you want to.")
+        case .privacy: String(localized: "Protect from fingerprinting, and see the crash reports kept on this Mac.")
         case .performance: String(localized: "Let tabs you aren't using sleep to save memory and battery.")
         case .features: String(localized: "Turn optional parts of Koru on or off.")
         case .extensions: String(localized: "Add Chrome extensions from the Chrome Web Store or from files.")

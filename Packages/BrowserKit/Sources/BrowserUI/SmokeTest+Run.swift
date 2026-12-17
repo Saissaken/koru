@@ -9,6 +9,7 @@ extension SmokeTest {
     private static let areas: [String: @MainActor (BrowserModel) async throws -> Void] = [
         "cpuWatch": { try await checkCPUWatch(model: $0) },
         "trackingPrevention": { try await checkTrackingPrevention(model: $0) },
+        "fingerprinting": { try await checkFingerprinting(model: $0) },
     ]
 
     static func run(model: BrowserModel, agentServer: AgentServer) {
@@ -32,6 +33,7 @@ extension SmokeTest {
                 try await checkFindAndPDF(model: model)
                 try await checkPrivate(model: model)
                 try await checkHTTPSUpgrade(model: model)
+                try await checkFingerprinting(model: model)
                 try await checkDeveloper(model: model)
                 try await checkHostilePage(model: model)
                 try await checkSiteSecurity(model: model)

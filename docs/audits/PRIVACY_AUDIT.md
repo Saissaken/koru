@@ -20,7 +20,7 @@ contact the Chrome Web Store). Their parts are reviewed below as "arrives with #
 | PA-02 | High | There is no way to clear cookies, site data or the cache. `history.clear` only empties History.json. | Fixed (PR "Tracking protection"): `privacy.clearWebsiteData` |
 | PA-03 | Medium | Links keep tracking parameters (`utm_*`, `fbclid`, `gclid`, `msclkid`...). WebKit filters some link decoration when tracking prevention is on, but which list a third-party app gets is not documented (**not verified**). | Fixed (PR "Tracking protection") |
 | PA-04 | Medium | No Global Privacy Control (`Sec-GPC: 1`). WebKit has a public switch from macOS 27. | Fixed on macOS 27+ (PR "Tracking protection") |
-| PA-05 | Medium | No fingerprinting protection beyond WebKit's defaults. Safari's Advanced Tracking and Fingerprinting Protection (canvas and audio noise, network privacy) is reachable only through private API (`_networkConnectionIntegrityPolicy`). | Proposal P-1 |
+| PA-05 | Medium | No fingerprinting protection beyond WebKit's defaults. Safari's Advanced Tracking and Fingerprinting Protection (canvas and audio noise, network privacy) is reachable only through private API (`_networkConnectionIntegrityPolicy`). | Fixed as a setting, off by default: `settings.fingerprintingProtection` (P-1) |
 | PA-06 | Medium | Remote agents (ChatGPT over a Cloudflare quick tunnel) send page contents through Cloudflare, which ends TLS. It is off by default, needs a secret in the address and expires, but Settings didn't say Cloudflare can read the traffic. | Fixed: Settings › Agents says it while remote access is on |
 | PA-07 | Medium | HTTP pages: WebKit upgrades only its list of known HTTPS sites. HTTPS first arrives with #36 (Koru's own upgrade with fallback). WebKit's public `preferredHTTPSNavigationPolicy` (macOS 15.2+) could replace the custom code. | Fixed: HTTPS first (`HTTPSUpgrade`, `settings.httpsUpgrade`) |
 | PA-08 | Low | `security/allowed-hosts.txt` said Koru fetches Google search suggestions. It doesn't: nothing is sent while you type. | Fixed in this PR |
@@ -70,7 +70,7 @@ the system, the same for every app.
 | Link tracking parameters | Removed (after PR "Tracking protection") | `LinkTracking.stripped(_:)` in BrowserCore, on links and typed addresses | In private browsing and with advanced protection | Yes |
 | Referrer | Cut to the origin across sites | WebKit default `strict-origin-when-cross-origin`, and tracking prevention trims cross-site referrers | Same | Same |
 | Global Privacy Control | Sent on macOS 27+ (after PR "Tracking protection") | `WKWebpagePreferences.globalPrivacyControlEnabled` | Yes | Yes |
-| Fingerprinting | WebKit defaults only | Koru presents itself as this Mac's Safari, so it blends with Safari users. No canvas or audio noise yet (PA-05) | Advanced protection | Randomization |
+| Fingerprinting | WebKit defaults; advanced protection as a setting, off by default | Koru presents itself as this Mac's Safari, so it blends with Safari users. `settings.fingerprintingProtection` sets WebKit's advanced protection (`_networkConnectionIntegrityPolicy`, bits `Enabled` and `EnhancedTelemetry`) on each page load (PA-05) | Advanced protection | Randomization |
 | Bounce tracking | WebKit's tracking prevention | Classifies and deletes bounce trackers' data | Same | Debouncing |
 | HTTPS | HTTPS first, HTTP only after asking | `HTTPSUpgrade` in BrowserCore, on by default (`settings.httpsUpgrade`) | HTTPS first | HTTPS by default |
 | WebRTC local IP | Hidden until camera or microphone are allowed | WebKit ICE candidate filtering; connections relay-only (WebRTC IP protection) | Same | Option to restrict |
@@ -109,7 +109,7 @@ New features this audit suggests. None is in the backlog until the owner says ye
 
 | ID | Proposal | For | Cost |
 |---|---|---|---|
-| P-1 | Fingerprinting protection (canvas and audio noise, WebKit's advanced protection), as a setting | PA-05 | Private API; some sites may break |
+| P-1 | Fingerprinting protection (canvas and audio noise, WebKit's advanced protection), as a setting | PA-05 | Done: a setting, off by default |
 | P-2 | More private search engines: Brave Search, Kagi, Startpage, Ecosia | PA-11 | Done |
 | P-3 | Turn off WebRTC per site, so a VPN can't leak your address | PA-12 | Done: WebRTC IP protection |
 | P-4 | A proxy per profile (SOCKS or HTTP), for example work traffic through the office | PA-13 | Medium, macOS 14+ API |

@@ -94,7 +94,7 @@ Not automated, and why:
 | WebTransport | 26.4 | Yes | 26.4 | — | — | Reported. |
 | File System Access (`showOpenFilePicker`) | No | Yes | No | P2 | WebKit | WebKit opposes it; sites fall back to uploads. OPFS works. |
 | WebUSB, Bluetooth, Serial, HID | No | Yes | No | P2 | WebKit | Firmware flashers, Arduino web IDEs and some hardware wallets need Chrome. Say so in the error-page help. |
-| Link Tracking Protection, Advanced Fingerprinting Protection | Yes | No | **No** | P1 | Koru | Safari-only, with no WKWebView switch. Koru strips tracking parameters itself: "Clean links" in the backlog. |
+| Link Tracking Protection, Advanced Fingerprinting Protection | Yes | No | Partial | P1 | Koru | No public WKWebView switch. Koru strips tracking parameters itself ("Clean links"); fingerprinting protection is a setting, off by default, set through private API (`settings.fingerprintingProtection`). |
 | Global Privacy Control | Yes | No | Check | P2 | Koru | `WKWebpagePreferences` has a public switch in the 27 SDK. Turn it on where the SDK has it. |
 | HTTPS-first | Yes | Yes | Yes | — | — | `preferredHTTPSNavigationPolicy` is public now. |
 | Lockdown Mode per site | Yes | — | No | P2 | Koru | `isLockdownModeEnabled` is public in `WKWebpagePreferences`. |

@@ -201,7 +201,7 @@ extension BrowserModel {
             return try runSiteRuleCommand(invocation)
         // Settings
         case .settingsSearchEngine, .settingsHibernation, .settingsConfirmQuit, .settingsSwipeNavigation, .settingsHandoff,
-             .settingsHTTPSUpgrade, .onboardingShow, .featuresList, .featuresToggle, .updatesChannel:
+             .settingsHTTPSUpgrade, .settingsFingerprintingProtection, .onboardingShow, .featuresList, .featuresToggle, .updatesChannel:
             return try runSettingCommand(invocation)
         case .searchShortcutsAdd, .searchShortcutsRemove, .searchShortcutsList:
             return try await runSearchShortcut(invocation, from: source)

@@ -120,6 +120,7 @@ extension CommandID {
     public static let settingsSwipeNavigation: CommandID = "settings.swipeNavigation"
     public static let settingsHTTPSUpgrade: CommandID = "settings.httpsUpgrade"
     public static let settingsHandoff: CommandID = "settings.handoff"
+    public static let settingsFingerprintingProtection: CommandID = "settings.fingerprintingProtection"
     // Search shortcuts: "yt cats" in ⌘T
     public static let searchShortcutsAdd: CommandID = "searchShortcuts.add"
     public static let searchShortcutsRemove: CommandID = "searchShortcuts.remove"
@@ -668,6 +669,11 @@ extension CommandCatalog {
               keywords: ["https", "http", "secure", "encrypted", "upgrade", "https only"],
               arguments: [.init("enabled", .boolean, required: false, summary: "On or off. Default: the opposite of now.")],
               symbol: "lock.shield", availableToAgents: false),
+        .init(.settingsFingerprintingProtection, title: "Fingerprinting Protection",
+              summary: "Whether pages get WebKit's fingerprinting protection, which adds noise to what sites read to tell your Mac apart. Some sites may break.",
+              keywords: ["fingerprint", "fingerprinting", "tracking", "privacy", "canvas", "noise", "anti-tracking"],
+              arguments: [.init("enabled", .boolean, required: false, summary: "On or off. Default: the opposite of now.")],
+              symbol: "hand.raised", availableToAgents: false),
         // Welcome
         .init(.onboardingShow, title: "Welcome to Koru", summary: "Shows the welcome tour again: what Koru does, and the choices that make it yours.",
               keywords: ["onboarding", "tour", "setup", "intro", "getting started", "help"], symbol: "sparkles", availableToAgents: false),

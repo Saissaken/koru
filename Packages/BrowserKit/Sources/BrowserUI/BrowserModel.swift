@@ -22,6 +22,7 @@ public final class BrowserModel {
             if settings.downloadLocation != oldValue.downloadLocation { applyDownloadLocation() }
             downloadManager.asksWhereToSave = settings.asksWhereToSave
             WebEngine.upgradesToHTTPS = settings.upgradesToHTTPS
+            WebEngine.protectsFromFingerprinting = settings.protectsFromFingerprinting
         }
     }
     /// Every optional feature the app was built with, on or off.
@@ -177,6 +178,7 @@ public final class BrowserModel {
         settings = loadedSettings
         WebEngine.userAgentRules = loadedSettings.userAgents
         WebEngine.upgradesToHTTPS = loadedSettings.upgradesToHTTPS
+        WebEngine.protectsFromFingerprinting = loadedSettings.protectsFromFingerprinting
 
         agentAccessStore = JSONFileStore(url: storageDirectory.appendingPathComponent("Agents.json"))
         agentAccess = agentAccessStore.load() ?? AgentAccess()
