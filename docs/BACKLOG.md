@@ -87,7 +87,7 @@ together.
 | 54 | Click links without the mouse: a shortcut puts letters on every link and button, type them to click, like Vimium (`page.linkHints`) | Navigation | Done |
 | 55 | Lock a profile or private windows with Touch ID; after a while away the page stays covered until you unlock (`profiles.lock`) | Privacy | Done |
 | 56 | Sidebar tinted with the page's own color (`theme-color`), as a setting; off keeps the profile color (`settings.sidebarPageColor`) | Sidebar | Done |
-| 57 | Task manager: every tab with its memory and CPU; close or sleep the heavy ones from there or ⌘T (`tabs.taskManager`). After 43 | Hibernation | Planned |
+| 57 | Task manager: every tab with its memory and CPU; close or sleep the heavy ones from there or ⌘T (`tabs.taskManager`). After 43 | Hibernation | Done |
 
 ## Next
 
