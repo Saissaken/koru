@@ -7,6 +7,22 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 193
+_2026-12-17_
+
+- Improved: Clear History… asks first and can clear just the last hour, today, or today and yesterday.
+- Improved: Revoking or disconnecting an agent asks first; ⌘T › Revoke Agent revokes one app.
+- Fixed: Adding a 13th favorite now says the grid is full instead of doing nothing.
+- Fixed: Settings › Agents fits a narrow window: the Connect buttons become one menu.
+- Improved: A page that reloads after it stopped working now says so.
+- New: Downloads show the time left ("12 MB of 40 MB · 2 min left"), and a finished file drags out of the panel to Finder or any app.
+- New: A small progress ring in the sidebar shows a running download while the panel is closed; click it to open the panel.
+- Improved: A failed download has a Retry button, and retrying uses the profile it was downloaded in.
+- New: Fingerprinting protection, off by default. Settings › Privacy turns on Safari's protection that adds noise to what sites read to tell your Mac apart. Some sites may break.
+- Improved: Settings › Agents says that Cloudflare can see what ChatGPT reads in Koru while remote access is on.
+- New: Brave Search, Kagi, Startpage and Ecosia as search engines, in Settings › General or with Search With in ⌘T.
+- New: With the sidebar hidden, the site's name and lock show at the top of the page for a moment when you go to another site or switch tabs. Click it for the site's information.
+
 ## 192
 _2026-12-17_
 
