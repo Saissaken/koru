@@ -1,1 +1,1 @@
-- Improved: A site asking for your camera, microphone, location or notifications asks in a popover by the address instead of blocking the whole window. Other tabs keep working; Esc doesn't allow, Return allows.
+- Improved: A site asking for your camera, microphone, location or notifications asks in a popover by the address instead of blocking the whole window. Other tabs keep working; Esc and Return don't allow.

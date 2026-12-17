@@ -7,8 +7,8 @@
   **Allow** or **Don't Allow**, with **Remember for this website** on by default. A choice that
   isn't remembered lasts until Koru quits. It isn't modal: only the asking tab waits. Another tab
   hides it, coming back shows it again, and leaving the site answers no. The popover takes the
-  keyboard and VoiceOver: Esc answers **Don't Allow**, Return **Allow**. Allow stays dimmed for
-  the first moment, so a click or Return meant for the page can't allow. `permissions.answerRequest`
+  keyboard and VoiceOver: Esc and Return both answer **Don't Allow**; allowing takes a click.
+  Allow stays dimmed for the first moment, so a click meant for the page can't allow. `permissions.answerRequest`
   answers it as a command (yours only, not agents'), and so does a choice in Settings › Websites
   or with `permissions.set`.
 - **Quiet prompts.** A site that asks for your location or to send notifications without you

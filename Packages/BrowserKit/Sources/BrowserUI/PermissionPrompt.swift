@@ -35,7 +35,8 @@ enum PermissionPrompt {
     }
 }
 
-/// The question in the popover: Esc doesn't allow, Return allows once Allow is enabled.
+/// The question in the popover: Esc and Return both answer Don't Allow, so a key meant for the
+/// page can never allow. Allowing takes a click (or VoiceOver / Full Keyboard Access on the button).
 struct PermissionPromptView: View {
     let request: PermissionRequest
     let onAnswer: (PermissionPrompt.Answer) -> Void
@@ -64,13 +65,13 @@ struct PermissionPromptView: View {
             HStack {
                 Spacer()
                 Button("Don't Allow") { answer(allow: false) }
-                    .keyboardShortcut(.cancelAction)
+                    .keyboardShortcut(.defaultAction)
                     .disabled(answered)
                 Button("Allow") { answer(allow: true) }
-                    .keyboardShortcut(.defaultAction)
                     .disabled(!armed || answered)
             }
         }
+        .onExitCommand { answer(allow: false) }
         .padding(16)
         .frame(width: 320)
         .accessibilityElement(children: .contain)
