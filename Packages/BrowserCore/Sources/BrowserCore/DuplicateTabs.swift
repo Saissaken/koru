@@ -1,14 +1,28 @@
 import Foundation
 
 /// One page open in two tabs: opening it again goes to the open tab, and Close Duplicate Tabs
-/// (`tabs.closeDuplicates`) keeps one of each. Two addresses are the same page when they differ
-/// only in http or https, "www.", a trailing slash or the #fragment.
+/// (`tabs.closeDuplicates`) keeps one of each. Two tabs show the same page when their addresses
+/// differ only in http or https, "www.", a trailing slash or a #fragment that isn't an app's route
+/// (`#/inbox`, `#!/inbox`), and they're in the same container.
 /// See docs/features/duplicate-tabs.md.
-extension TabList {
-    /// The open tab already showing `url`, the one used most recently; nil when none is.
-    public func openTab(showing url: URL) -> Tab.ID? {
+extension Tab {
+    /// What makes two tabs the same page; nil for a tab with no page.
+    var samePageKey: String? { url.map { Self.pageKey($0) + "|" + (containerID?.uuidString ?? "") } }
+
+    static func pageKey(_ url: URL) -> String {
         let key = Favorite.pageKey(url)
-        return tabs.filter { $0.url.map(Favorite.pageKey) == key }.max { $0.lastActiveAt < $1.lastActiveAt }?.id
+        // Apps that route with the fragment show another view for each one.
+        guard let fragment = url.fragment, fragment.hasPrefix("/") || fragment.hasPrefix("!") else { return key }
+        return key + "#" + fragment
+    }
+}
+
+extension TabList {
+    /// The tab already showing `url` outside containers, the one used most recently; nil when none
+    /// is. `excluding`: tabs not to go to (tabs agents work in).
+    public func openTab(showing url: URL, excluding: Set<Tab.ID> = []) -> Tab.ID? {
+        let key = Tab(url: url).samePageKey
+        return tabs.filter { $0.samePageKey == key && !excluding.contains($0.id) }.max { $0.lastActiveAt < $1.lastActiveAt }?.id
     }
 
     /// The tabs of `listed` that show a page another tab already shows, to close. Of each page the
@@ -17,8 +31,8 @@ extension TabList {
     public func duplicateIDs(in listed: [Tab], keeping kept: Set<Tab.ID> = []) -> [Tab.ID] {
         var groups: [String: [Tab]] = [:]
         for tab in listed {
-            guard let url = tab.url else { continue }
-            groups[Favorite.pageKey(url), default: []].append(tab)
+            guard let key = tab.samePageKey else { continue }
+            groups[key, default: []].append(tab)
         }
         var closing = Set<Tab.ID>()
         for group in groups.values where group.count > 1 {

@@ -46,4 +46,18 @@ import Testing
         let list = TabList(tabs: [pinned, a2, agent, blank1, blank2, other], selectedID: other.id)
         #expect(list.duplicateIDs(in: list.tabs, keeping: [agent.id]) == [a2.id])
     }
+
+    @Test func tabsInAnotherContainerOrOnAnotherRouteAreNotTheSamePage() {
+        let plain = tab("https://mail.example/", usedAt: 1)
+        var container = tab("https://mail.example/", usedAt: 2)
+        container.containerID = UUID()
+        let inbox = tab("https://app.example/#/inbox", usedAt: 3)
+        let settings = tab("https://app.example/#/settings", usedAt: 4)
+        let list = TabList(tabs: [plain, container, inbox, settings], selectedID: settings.id)
+        #expect(list.duplicateIDs(in: list.tabs).isEmpty)
+        #expect(list.openTab(showing: URL(string: "https://mail.example")!) == plain.id)
+        #expect(list.openTab(showing: URL(string: "https://mail.example")!, excluding: [plain.id]) == nil)
+        #expect(list.openTab(showing: URL(string: "https://app.example/#/reports")!) == nil)
+        #expect(list.openTab(showing: URL(string: "https://app.example/#/inbox")!) == inbox.id)
+    }
 }
