@@ -7,6 +7,12 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 212
+_2026-12-17_
+
+- New: Lock a profile or private windows with Touch ID: after a while away the window stays covered until you unlock it (Settings › Privacy).
+- Fixed: Pages that ask for text with `prompt()` now show a field to type in, instead of getting no answer.
+
 ## 211
 _2026-12-17_
 
