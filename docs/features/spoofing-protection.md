@@ -26,9 +26,11 @@ The rest of each area (downloads, site information, permissions) is in [FEATURES
 
 - Only HTTPS pages (and plain HTTP on this Mac) can ask or use a permission, so a plain HTTP copy
   of a site, which anyone on the network can rewrite, never gets what its HTTPS site was allowed.
-- JavaScript dialogs (`alert`, `confirm`) show only for the tab on screen; others are answered at
-  once. From a page's second dialog on, the sheet has "Don't show more dialogs from this page",
-  which lasts while the tab stays on that site.
+- JavaScript dialogs (`alert`, `confirm`, `prompt`) show only for the tab on screen; others are
+  answered at once. From a page's second dialog on, the sheet has "Don't show more dialogs from
+  this page", which lasts while the tab stays on that site.
+- `prompt()` shows the site, the page's question and a text field with the page's suggested
+  text, selected. Return answers the text; Esc or Cancel answers nothing (`null`).
 
 ### Site icons
 
