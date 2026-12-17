@@ -2,8 +2,10 @@
 
 - Typing in ⌘T fills in the rest of a site you've been to, like Safari: "wiki" shows
   wikipedia.org with "pedia.org" selected. Return opens it, typing on replaces the selected part,
-  Delete removes it.
-- Sites come from your history and open tabs, the most visited first. A site you visit through a
+  Delete removes it. The list below still shows what matches the letters you typed, like
+  commands and tabs, with the filled-in site first.
+- Sites come from your history and open tabs, the most visited first, and only ones that open
+  again as you visited them (a site you only reached over http isn't filled in). A site you visit through a
   subdomain counts for the site too, so en.wikipedia.org completes "wiki" as wikipedia.org.
 - Type a "/" and it completes a page instead: "github.com/a" fills in the page you visit most there.
 - It only fills in while you type at the end: never after deleting, while an input method is
