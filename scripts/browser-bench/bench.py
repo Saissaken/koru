@@ -596,19 +596,30 @@ def machine():
     return info
 
 
-def diagnose(browser, suite, folder):
-    """A small screenshot and 5 seconds of `sample` of the browser's own process and of its
-    busiest helper, to see where time goes while a suite runs."""
+WINDOWS_SWIFT = """
+import CoreGraphics
+let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as? [[String: Any]] ?? []
+for w in list where (w["kCGWindowLayer"] as? Int) == 0 {
+    print(w["kCGWindowOwnerName"] ?? "?", w["kCGWindowName"] ?? "", w["kCGWindowBounds"] ?? "")
+}
+"""
+
+
+def diagnose(browser, suite, folder, delay):
+    """A small screenshot, the windows on screen and 5 seconds of `sample` of the browser's own
+    process and of its busiest helper, to see where time goes while a suite runs."""
     folder = pathlib.Path(folder)
     folder.mkdir(parents=True, exist_ok=True)
-    stem = folder / f"{browser.id}-{suite}"
+    stem = folder / f"{browser.id}-{suite}-{delay}s"
+    windows = subprocess.run(["swift", "-"], input=WINDOWS_SWIFT, capture_output=True, text=True)
+    (folder / f"{stem.name}-windows.txt").write_text(windows.stdout + windows.stderr[-500:])
     subprocess.run(["screencapture", "-x", "-t", "jpg", f"{stem}.jpg"], check=False)
     subprocess.run(["sips", "-Z", "900", f"{stem}.jpg"], capture_output=True, check=False)
     pids = browser.pids()
     main = [pid for pid in pids if browser.is_main(processes().get(pid, ""))]
     out = subprocess.run(["ps", "-o", "pid=,%cpu=,comm=", "-p", ",".join(map(str, pids))],
                          capture_output=True, text=True).stdout if pids else ""
-    (folder / f"{browser.id}-{suite}-ps.txt").write_text(out)
+    (folder / f"{stem.name}-ps.txt").write_text(out)
     busiest = sorted((line.split(None, 2) for line in out.splitlines() if line.strip()),
                      key=lambda f: -float(f[1]) if len(f) > 1 else 0)
     helper = next((int(f[0]) for f in busiest if int(f[0]) not in main), None)
@@ -653,17 +664,21 @@ def run(args):
             say(f"{browser.name}: {SUITES[suite]['title']}")
             server.drain()
             try:
+                url = server.url(suite, args.quick)
                 if args.warm:
-                    # As people use a browser: not its first minute, when it sets itself up.
+                    # As people use a browser: not its first minute, when it sets itself up, and
+                    # a page opened in it while it runs (a new tab), as a link from another app does.
                     browser.launch(server.hello("warm"))
                     browser.settle()
                     server.drain()
-                url = server.url(suite, args.quick)
-                browser.launch(url, fresh=not args.warm)
+                    browser.open(url)
+                else:
+                    browser.launch(url)
                 if args.diagnose:
-                    timer = threading.Timer(90, diagnose, (browser, suite, args.diagnose))
-                    timer.daemon = True
-                    timer.start()
+                    for delay in (20, 60):
+                        timer = threading.Timer(delay, diagnose, (browser, suite, args.diagnose, delay))
+                        timer.daemon = True
+                        timer.start()
                 result = server.wait(suite, SUITES[suite]["timeout"] // (3 if args.quick else 1),
                                      nudge=lambda: browser.open(url))
             except subprocess.CalledProcessError as error:
@@ -822,9 +837,9 @@ def main():
     p.add_argument("--koru-app", default=None, help="path to Koru.app (default /Applications/Koru.app)")
     p.add_argument("--koru-args", default="", help="extra launch arguments for Koru, e.g. '-SkipPageScripts adblock'")
     p.add_argument("--warm", action="store_true",
-                   help="start each browser once and wait until it's idle before a suite, then run it with that profile")
+                   help="start each browser and wait until it is idle, then open the suite in it as a new tab")
     p.add_argument("--diagnose", default=None,
-                   help="folder for a screenshot and a 5-second `sample` of each browser 90 seconds into a suite")
+                   help="folder for screenshots, windows and a 5-second `sample` of each browser 20 and 60 seconds into a suite")
     p.add_argument("--quick", action="store_true", help="fewer iterations, to check the setup")
     p.add_argument("--screenshots", default=None, help="folder for a screenshot of each test that fails")
     p.add_argument("--tabs", type=int, default=TABS)

@@ -41,7 +41,7 @@ jobs:
         run: |
           # On a pull request, a line "Speed variants: koru-signals, koru-agent" in its description picks them.
           if [ -z "$CHOSEN" ]; then
-            CHOSEN=$(printf '%s\n' "$PR_BODY" | sed -n 's/^Speed variants: *\([a-z, +-]*\).*$/\1/p' | head -1)
+            CHOSEN=$(printf '%s\n' "$PR_BODY" | sed -n 's/^Speed variants: *\([a-z0-9, +-]*\).*$/\1/p' | head -1)
           fi
           # "none": every script on, as people get Koru. "all": every script off: what WebKit
           # alone does in this app. The rest: one feature (or Koru's own scripts) off; "a+b" for both.
@@ -101,7 +101,7 @@ jobs:
           ARGS=()
           if [ "$VARIANT" != none ]; then ARGS=(--koru-args "-SkipPageScripts ${VARIANT//+/,}"); fi
           for round in 1 2 3; do
-            # The first round also looks at each browser 90 seconds in (next step).
+            # The first round also looks at each browser 20 and 60 seconds in (next step).
             EXTRA=(); if [ "$round" = 1 ]; then EXTRA=(--diagnose diagnose); fi
             python3 -I scripts/browser-bench/bench.py run --suites "$RUNNER_TEMP/suites" --tests speedometer --warm \
               --browsers safari,koru --output "bisect-$VARIANT@$round.json" --screenshots screenshots "${ARGS[@]}" "${EXTRA[@]}"
@@ -110,7 +110,7 @@ jobs:
       - name: Where the time goes
         if: always()
         run: |
-          for f in diagnose/*-ps.txt; do [ -f "$f" ] && { echo "== $f"; cat "$f"; }; done
+          for f in diagnose/*-ps.txt diagnose/*-windows.txt; do [ -f "$f" ] && { echo "== $f"; cat "$f"; }; done
           for f in diagnose/*.sample.txt; do
             [ -f "$f" ] || continue
             echo "== $f"

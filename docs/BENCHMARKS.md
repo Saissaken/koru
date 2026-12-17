@@ -62,9 +62,9 @@ python3 scripts/browser-bench/bench.py render results.json     # updates this fi
 ```
 
 `run --browsers koru,safari` picks browsers, `--tests speedometer,memory` picks tests, `--quick`
-runs fewer iterations to check the setup, `--warm` starts each browser once and waits until it's
-idle before a suite (so Koru's first-launch work, downloading and compiling its blocking lists,
-isn't in the score), and `--koru-args "-SkipPageScripts adblock"` leaves page scripts out of Koru
+runs fewer iterations to check the setup, `--warm` starts each browser, waits until it's idle,
+then opens the suite in it as a new tab (so Koru's first-launch work, downloading and compiling
+its blocking lists, isn't in the score), and `--koru-args "-SkipPageScripts adblock"` leaves page scripts out of Koru
 (see `PageScriptSkips.swift`). `serve --suites /tmp/suites` serves the suites so you
 can open one by hand in any browser; the score prints in Terminal.
 
