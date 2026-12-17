@@ -43,11 +43,11 @@ final class RemoteAgentServer {
         NSPasteboard.general.setString(RemoteAccess.tunnelCommand, forType: .string)
         await AgentConnect.inform(
             String(localized: "Command copied"),
-            String(localized: "Paste it in Terminal and press Return. It needs cloudflared: brew install cloudflared. Once the tunnel is up, Koru copies the address to give ChatGPT."),
+            String(localized: "Paste it in Terminal and press Return. It needs cloudflared: brew install cloudflared. Once the tunnel is up, Koru copies the address to give ChatGPT. The connection goes through Cloudflare, which can see what ChatGPT reads in Koru."),
             window: window
         )
         watchForTunnel(window: window)
-        return CommandResult("Copied the tunnel command. Run it in Terminal; Koru then copies ChatGPT's connector address.")
+        return CommandResult("Copied the tunnel command. Run it in Terminal; Koru then copies ChatGPT's connector address. The connection goes through Cloudflare, which can see what ChatGPT reads in Koru, including page text.")
     }
 
     // MARK: State

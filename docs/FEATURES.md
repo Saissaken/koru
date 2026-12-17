@@ -400,8 +400,8 @@ changes never edit the same lines. Edit a section here only to change that featu
 - Local only, one token per app, revocable. Details: [COMMANDS.md › MCP server](COMMANDS.md#mcp-server).
 - **ChatGPT** connects from ⌘T **Connect ChatGPT** through a Cloudflare quick tunnel you start
   in Terminal (`cloudflared`, no account). Koru copies the connector address, with a secret in
-  it, and Settings › Agents shows it with a warning: anyone with the address can control the
-  agent profile. Off by default; turns off after an hour, on quit, or with **Disconnect ChatGPT**.
+  it, and Settings › Agents shows it with two warnings: anyone with the address can control the
+  agent profile, and Cloudflare can see the traffic. Off by default; turns off after an hour, on quit, or with **Disconnect ChatGPT**.
   Details: [COMMANDS.md › ChatGPT](COMMANDS.md#chatgpt).
 
 ## Command line
