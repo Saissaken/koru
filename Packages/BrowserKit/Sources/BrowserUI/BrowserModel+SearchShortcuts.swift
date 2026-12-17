@@ -80,3 +80,9 @@ extension BrowserModel {
         activeSearchShortcuts.tabTarget(for: text)
     }
 }
+
+extension BrowserModel {
+    static let searchShortcutCommands = [
+        CommandRunner([.searchShortcutsAdd, .searchShortcutsRemove, .searchShortcutsList]) { model, invocation, source in try await model.runSearchShortcut(invocation, from: source) },
+    ]
+}

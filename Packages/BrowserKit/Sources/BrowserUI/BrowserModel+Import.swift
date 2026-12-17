@@ -154,3 +154,9 @@ extension BrowserModel {
         NSWorkspace.shared.open(url)
     }
 }
+
+extension BrowserModel {
+    static let importCommands = [
+        CommandRunner([.importSources, .importArc, .importArcFolders, .importChrome, .importSafari, .importFromBrowser]) { model, invocation, source in try await model.runImportCommand(invocation, from: source) },
+    ]
+}

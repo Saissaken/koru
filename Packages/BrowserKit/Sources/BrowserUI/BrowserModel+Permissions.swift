@@ -163,3 +163,13 @@ extension SitePermission {
         }
     }
 }
+
+extension BrowserModel {
+    static let permissionCommands = [
+        CommandRunner([.permissionsList, .permissionsSet, .permissionsReset, .siteJavaScript, .siteCleanLinks, .permissionsOpenBlockedPopUp]) { model, invocation, _ in
+            try model.runPermissionCommand(invocation)
+        },
+        CommandRunner([.permissionsReviewRequest]) { model, _, _ in try await model.reviewPermissionRequest() },
+        CommandRunner([.permissionsAnswerRequest]) { model, invocation, _ in try model.answerPermissionRequest(invocation) },
+    ]
+}

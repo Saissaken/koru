@@ -55,3 +55,9 @@ extension BrowserModel {
         return CommandResult()
     }
 }
+
+extension BrowserModel {
+    static let settingCommands = [
+        CommandRunner([.settingsSearchEngine, .settingsHibernation, .settingsConfirmQuit, .settingsSwipeNavigation, .settingsHandoff, .settingsSidebarPageColor, .settingsHTTPSUpgrade, .settingsFingerprintingProtection, .onboardingShow, .featuresList, .featuresToggle, .updatesChannel]) { model, invocation, _ in try model.runSettingCommand(invocation) },
+    ]
+}
