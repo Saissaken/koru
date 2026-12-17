@@ -37,3 +37,9 @@ extension BrowserModel {
         return closeTabs(closing)
     }
 }
+
+extension BrowserModel {
+    static let pinnedTabCommands = [
+        CommandRunner([.tabsPin, .tabsUnpin, .tabsCleanUp]) { model, invocation, _ in try model.runPinCommand(invocation) },
+    ]
+}

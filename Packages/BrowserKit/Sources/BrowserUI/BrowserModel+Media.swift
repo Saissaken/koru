@@ -91,3 +91,10 @@ struct TabHistoryInfo: Encodable {
     var back: [BackForwardItem]
     var forward: [BackForwardItem]
 }
+
+extension BrowserModel {
+    static let mediaCommands = [
+        CommandRunner([.mediaPlayPause, .mediaShowPlaying]) { model, invocation, _ in try await model.runMedia(invocation) },
+        CommandRunner([.mediaPictureInPicture]) { model, _, _ in await model.togglePictureInPicture() },
+    ]
+}

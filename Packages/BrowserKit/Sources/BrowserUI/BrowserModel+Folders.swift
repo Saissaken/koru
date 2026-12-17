@@ -71,3 +71,9 @@ extension BrowserModel {
         return raw
     }
 }
+
+extension BrowserModel {
+    static let folderCommands = [
+        CommandRunner([.foldersCreate, .foldersRename, .foldersDelete, .foldersToggle, .foldersMoveToFolder, .tabsMoveToFolder]) { model, invocation, _ in try model.runFolderCommand(invocation) },
+    ]
+}
