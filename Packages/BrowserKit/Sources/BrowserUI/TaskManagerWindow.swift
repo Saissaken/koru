@@ -13,30 +13,30 @@ extension BrowserModel {
             TaskManagerWindowController.shared.show(for: self)
             return CommandResult()
         }
+        // Agents see only their tabs and the ones shared with them, in their profile, like tabs.list.
         // One reading has no processor share yet: read twice, a second apart.
+        let session = agentSession
         var manager = TaskManager()
-        _ = manager.rows(tabs: taskManagerLines, readings: taskManagerReadings(), now: Date())
+        _ = taskManagerRows(of: session, with: &manager)
         try? await Task.sleep(for: .seconds(1))
-        return try .json(manager.rows(tabs: taskManagerLines, readings: taskManagerReadings(), now: Date()))
+        return try .json(taskManagerRows(of: session, with: &manager).filter { agent.mayUse($0.id) })
     }
 
-    /// The active profile's tabs, in sidebar order.
-    var taskManagerLines: [TaskManager.TabLine] {
-        session.tabs.tabs.map { TaskManager.TabLine(id: $0.id, title: $0.displayTitle) }
-    }
-
-    /// The web process of each awake tab of the active profile, with what macOS says about it.
-    func taskManagerReadings() -> [Tab.ID: TaskManager.Reading] {
+    /// A session's rows, read now: tabs in sidebar order, with what macOS says about each awake
+    /// tab's web process.
+    func taskManagerRows(of session: ProfileSession, with manager: inout TaskManager) -> [TaskManager.Row] {
+        let lines = session.tabs.tabs.map { TaskManager.TabLine(id: $0.id, title: $0.displayTitle) }
+        let awake = session.awakeIDs
         var readings: [Tab.ID: TaskManager.Reading] = [:]
         var known: [pid_t: TaskManager.Reading] = [:]
-        for id in session.awakeIDs {
+        for id in awake {
             guard let pid = session.awakePage(id)?.webProcessID else { continue }
             let reading = known[pid] ?? TaskManager.Reading(process: pid, cpuTime: PageController.processorTime(of: pid),
                                                             memory: PageController.memoryFootprint(of: pid))
             known[pid] = reading
             readings[id] = reading
         }
-        return readings
+        return manager.rows(tabs: lines, awake: awake, readings: readings, now: Date())
     }
 }
 
@@ -73,20 +73,35 @@ final class TaskManagerState {
         refresh = nil
     }
 
+    /// Reads again. When the browser window it speaks for has closed, the Task Manager closes too.
     func read() {
-        guard let model else { return }
-        rows = manager.rows(tabs: model.taskManagerLines, readings: model.taskManagerReadings(), now: Date())
+        guard let model else {
+            stop()
+            rows = []
+            TaskManagerWindowController.shared.close()
+            return
+        }
+        rows = model.taskManagerRows(of: model.session, with: &manager)
         selection.formIntersection(rows.map(\.id))
     }
 
-    /// Runs a command on each selected tab, or on the given one, then reads again.
+    /// Runs a command on the tabs one after another, in sidebar order, then reads again. Only the
+    /// last problem shows, so five tabs don't stack five toasts.
     func run(_ id: CommandID, on tabs: Set<Tab.ID>) {
         guard let model else { return }
-        for tab in tabs {
-            model.perform(CommandInvocation(id, ["id": .string(tab.uuidString)]))
-        }
+        let order = model.session.tabs.tabs.map(\.id).filter { tabs.contains($0) }
         Task { [weak self] in
-            try? await Task.sleep(for: .milliseconds(300))
+            var problem: (any Error)?
+            for tab in order {
+                do {
+                    _ = try await model.run(CommandInvocation(id, ["id": .string(tab.uuidString)]))
+                } catch is CancellationError {
+                    return
+                } catch {
+                    problem = error
+                }
+            }
+            if let problem { model.showToast(BrowserModel.message(for: problem), symbol: "exclamationmark.triangle.fill") }
             self?.read()
         }
     }

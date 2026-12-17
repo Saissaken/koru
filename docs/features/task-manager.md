@@ -11,5 +11,5 @@
   "Shared with N".
 - The CPU column is the share of one core since the last reading, so 100% is one core fully busy.
   It shows "—" until the second reading.
-- Agents and the `koru` CLI get the rows as JSON: two readings a second apart, so the CPU share
+- Agents and the `koru` CLI get the rows of their own tabs and the tabs you shared with them, as JSON: two readings a second apart, so the CPU share
   is there.

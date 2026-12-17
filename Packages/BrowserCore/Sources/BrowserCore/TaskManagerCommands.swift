@@ -8,7 +8,7 @@ extension CommandID {
 extension CommandCatalog {
     static let taskManagerCommands: [CommandDescriptor] = [
         .init(.tabsTaskManager, title: "Task Manager",
-              summary: "Every tab with the memory and processor it uses, heaviest first, to put the heavy ones to sleep or close them. Agents get the list.",
+              summary: "Every tab with the memory and processor it uses, heaviest first, to put the heavy ones to sleep or close them. Agents get their own tabs.",
               keywords: ["memory", "cpu", "processor", "energy", "slow", "heavy", "activity monitor", "performance", "ram"],
               symbol: "gauge.with.dots.needle.67percent"),
     ]

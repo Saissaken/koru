@@ -59,12 +59,13 @@ public struct TaskManager: Sendable {
 
     public init() {}
 
-    /// The rows for new readings: awake tabs by memory, heaviest first (processor breaks ties),
-    /// then asleep tabs in sidebar order.
+    /// The rows for new readings: awake tabs by memory, heaviest first (processor, then sidebar
+    /// order break ties, so rows don't swap between readings), then asleep tabs in sidebar order.
     /// - Parameters:
     ///   - tabs: every tab, in sidebar order.
-    ///   - readings: the awake tabs' web processes. A tab missing from them is asleep.
-    public mutating func rows(tabs: [TabLine], readings: [Tab.ID: Reading], now: Date) -> [Row] {
+    ///   - awake: the tabs with a page loaded. An awake tab without a reading shows "—".
+    ///   - readings: the awake tabs' web processes, where macOS says.
+    public mutating func rows(tabs: [TabLine], awake: Set<Tab.ID>, readings: [Tab.ID: Reading], now: Date) -> [Row] {
         var tabsPerProcess: [Int32: Int] = [:]
         for reading in readings.values { tabsPerProcess[reading.process, default: 0] += 1 }
         var percents: [Int32: Double] = [:]
@@ -80,18 +81,19 @@ public struct TaskManager: Sendable {
         }
         last = next
         let rows = tabs.map { tab in
-            guard let reading = readings[tab.id] else {
-                return Row(id: tab.id, title: tab.title, isAsleep: true, memoryBytes: nil, cpuPercent: nil, sharedWith: 0)
-            }
-            return Row(id: tab.id, title: tab.title, isAsleep: false, memoryBytes: reading.memory,
-                       cpuPercent: percents[reading.process], sharedWith: (tabsPerProcess[reading.process] ?? 1) - 1)
+            let reading = readings[tab.id]
+            return Row(id: tab.id, title: tab.title, isAsleep: !awake.contains(tab.id), memoryBytes: reading?.memory,
+                       cpuPercent: reading.flatMap { percents[$0.process] },
+                       sharedWith: reading.map { (tabsPerProcess[$0.process] ?? 1) - 1 } ?? 0)
         }
-        let awake = rows.filter { !$0.isAsleep }.sorted { lhs, rhs in
-            let (left, right) = (lhs.memoryBytes ?? 0, rhs.memoryBytes ?? 0)
+        let awakeRows = rows.enumerated().filter { !$0.element.isAsleep }.sorted { lhs, rhs in
+            let (left, right) = (lhs.element.memoryBytes ?? 0, rhs.element.memoryBytes ?? 0)
             if left != right { return left > right }
-            return (lhs.cpuPercent ?? 0) > (rhs.cpuPercent ?? 0)
+            let (leftCPU, rightCPU) = (lhs.element.cpuPercent ?? 0, rhs.element.cpuPercent ?? 0)
+            if leftCPU != rightCPU { return leftCPU > rightCPU }
+            return lhs.offset < rhs.offset
         }
-        return awake + rows.filter(\.isAsleep)
+        return awakeRows.map(\.element) + rows.filter(\.isAsleep)
     }
 
     /// Memory as people read it: “412 MB”, “1.2 GB”.
