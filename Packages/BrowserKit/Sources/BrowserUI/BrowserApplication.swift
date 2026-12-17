@@ -56,6 +56,7 @@ public final class BrowserApplication: NSObject, NSApplicationDelegate {
         crashReporter.registerCommands(on: model)
         self.crashReporter = crashReporter
         model.loadReleaseNotes(Self.bundledReleaseNotes, version: Self.version, channel: Self.channel)
+        model.startProfileLocks()
         showMainWindow()
         handoff = HandoffPublisher(model: model)
         for link in launchURLs { model.openInNewTab(link.url, fromApp: link.app) }

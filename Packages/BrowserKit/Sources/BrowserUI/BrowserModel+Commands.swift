@@ -44,7 +44,11 @@ extension BrowserModel {
             if let result = try await runForAgent(invocation, as: agentID) { return result }
         } else if !PrivateBrowsing.allows(descriptor.id, isPrivate: isPrivate) {
             throw CommandError.unavailable(descriptor.id == .privateClose ? PrivateBrowsing.notOpen : PrivateBrowsing.refusal)
+        } else if isLocked, !ProfileLock.allowedWhileLocked.contains(descriptor.id) {
+            throw CommandError.unavailable("Unlock first: ⌘T Unlock Profile, or the button on the window.")
         }
+        // A private window that closes takes its lock with it.
+        if descriptor.id == .privateClose { lockedTargets.remove(.privateWindow) }
         if let feature = features.first(where: { $0.commandIDs.contains(descriptor.id) }) { return try await feature.run(invocation, from: source) }
         if let handler = commandHandlers[descriptor.id] { return try await handler(invocation) }
         return try await runBuiltIn(invocation, from: source)
@@ -192,6 +196,8 @@ extension BrowserModel {
         case .splitOpen, .splitAdd, .splitClose, .splitSwap, .splitFocusOther, .splitResize:
             try runSplit(invocation)
         // Profiles
+        case .profilesLock, .profilesUnlock, .profilesSetLock, .settingsLockPrivateWindows, .settingsLockAfter:
+            return try await runProfileLockCommand(invocation)
         case .profilesList, .profilesSwitch, .profilesMove, .profilesSetColor, .profilesNew, .profilesSwitchPosition, .profilesNext, .profilesPrevious:
             return try runProfileCommand(invocation)
         // Sites that always open in a profile
@@ -333,6 +339,10 @@ extension BrowserModel {
             }
         case .sitesClearProfileForApp:
             siteRules.apps.map { CommandChoice(.string($0.bundleID), title: String(localized: "Stop Opening Links from \($0.name) in a Profile"), keywords: [$0.name]) }
+        case .settingsLockAfter:
+            ProfileLock.afterChoices.filter { $0 != settings.lockAfterMinutes }.map {
+                CommandChoice(.integer($0), title: String(localized: "Lock After \($0) Minutes"))
+            }
         case .favoritesOpen, .favoritesRemove, .favoritesResetToSaved:
             favorites.map { CommandChoice(.string($0.id.uuidString), title: $0.title, keywords: [$0.url.host ?? ""]) }
         case .featuresToggle:

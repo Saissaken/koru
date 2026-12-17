@@ -38,6 +38,8 @@ final class BrowserLayoutView: NSView {
     private let commandBar: NSHostingView<CommandBarOverlay>
     /// The welcome tour, over everything else while it's open.
     private let onboarding: NSHostingView<OnboardingOverlay>
+    /// Over everything while the profile or private window is locked (`ProfileLock`).
+    private let lockCover: NSHostingView<LockCover>
     /// The web view shown in each card, left to right.
     private var hostedWebViews = [NSView?](repeating: nil, count: TabSplit.maxTabs)
     /// The tab shown in each card, so a click on a card can select it.
@@ -106,6 +108,7 @@ final class BrowserLayoutView: NSView {
         sidebar = NSHostingView(rootView: SidebarView(model: model, chrome: chrome, swipe: swipe))
         commandBar = NSHostingView(rootView: CommandBarOverlay(model: model))
         onboarding = NSHostingView(rootView: OnboardingOverlay(model: model))
+        lockCover = NSHostingView(rootView: LockCover(model: model))
         downloadsPanel = NSHostingView(rootView: DownloadsPanel(model: model))
         screenshotOverlay = ScreenshotOverlay(model: model)
         releaseNotesPanel = NSHostingView(rootView: ReleaseNotesOverlay(model: model))
@@ -150,6 +153,9 @@ final class BrowserLayoutView: NSView {
         onboarding.sizingOptions = []
         onboarding.safeAreaRegions = []
         onboarding.isHidden = true
+        lockCover.sizingOptions = []
+        lockCover.safeAreaRegions = []
+        lockCover.isHidden = true
         releaseNotesPanel.sizingOptions = []
         releaseNotesPanel.isHidden = true
         downloadsPanel.isHidden = true
@@ -166,7 +172,7 @@ final class BrowserLayoutView: NSView {
         updateColors()
 
         // The sidebar is above the page so it can float over it when it peeks.
-        for view in [background, card, promptAnchor, screenshotOverlay, loadingBar, siteChip, featureCardHost, peekShadow, peekBackground, sidebar, edgeHandle, downloadsPanel, toast, recentTabs, releaseNotesPanel, commandBar, confetti, onboarding] as [NSView] {
+        for view in [background, card, promptAnchor, screenshotOverlay, loadingBar, siteChip, featureCardHost, peekShadow, peekBackground, sidebar, edgeHandle, downloadsPanel, toast, recentTabs, releaseNotesPanel, commandBar, confetti, onboarding, lockCover] as [NSView] {
             view.translatesAutoresizingMaskIntoConstraints = false
             addSubview(view)
         }
@@ -204,6 +210,10 @@ final class BrowserLayoutView: NSView {
             onboarding.trailingAnchor.constraint(equalTo: trailingAnchor),
             onboarding.topAnchor.constraint(equalTo: topAnchor),
             onboarding.bottomAnchor.constraint(equalTo: bottomAnchor),
+            lockCover.leadingAnchor.constraint(equalTo: leadingAnchor),
+            lockCover.trailingAnchor.constraint(equalTo: trailingAnchor),
+            lockCover.topAnchor.constraint(equalTo: topAnchor),
+            lockCover.bottomAnchor.constraint(equalTo: bottomAnchor),
             releaseNotesPanel.leadingAnchor.constraint(equalTo: leadingAnchor),
             releaseNotesPanel.trailingAnchor.constraint(equalTo: trailingAnchor),
             releaseNotesPanel.topAnchor.constraint(equalTo: topAnchor),
@@ -274,6 +284,7 @@ final class BrowserLayoutView: NSView {
             applySwipe(model.settings.swipesBetweenPages)
             showCommandBar(model.commandBar != nil)
             showOnboarding(model.onboarding != nil)
+            showLockCover(model.isLocked)
             showDownloads(model.isShowingDownloads)
             showScreenshotPicker(model.screenshotPicker)
             showFeatureCard(model.featureCard != nil)
@@ -455,7 +466,7 @@ final class BrowserLayoutView: NSView {
         card.developerCards = Set(ids.indices.filter { model.isDeveloperPage(ids[$0]) })
         emptyState.isHidden = webViews[0] != nil
         findBar.attach(focusedWebView as? WKWebView, in: card.cards[card.focusedCard], top: webViewTops[card.focusedCard])
-        if selectionChanged, model.commandBar == nil, let webView = hostedWebViews[card.focusedCard] {
+        if selectionChanged, model.commandBar == nil, !model.isLocked, let webView = hostedWebViews[card.focusedCard] {
             window?.makeFirstResponder(webView)
         }
     }
@@ -769,6 +780,13 @@ final class BrowserLayoutView: NSView {
                 self.downloadsPanel.isHidden = true
             }
         }
+    }
+
+    /// Covers the window at once and takes the keyboard, so typing can't reach the page behind it.
+    private func showLockCover(_ locked: Bool) {
+        guard lockCover.isHidden == locked else { return }
+        lockCover.isHidden = !locked
+        window?.makeFirstResponder(locked ? lockCover : focusedWebView)
     }
 
     /// Like the command bar: on screen at once, hidden only after it has faded away.
