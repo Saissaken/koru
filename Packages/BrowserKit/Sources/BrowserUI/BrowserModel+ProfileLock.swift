@@ -51,6 +51,12 @@ extension BrowserModel {
         lockedTargets.formUnion(targets)
     }
 
+    static let profileLockCommands = [
+        CommandRunner([.profilesLock, .profilesUnlock, .profilesSetLock, .settingsLockPrivateWindows, .settingsLockAfter]) { model, invocation, _ in
+            try await model.runProfileLockCommand(invocation)
+        },
+    ]
+
     func runProfileLockCommand(_ invocation: CommandInvocation) async throws -> CommandResult {
         switch invocation.id {
         case .profilesLock:

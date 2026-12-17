@@ -1,0 +1,1 @@
+- Fixed: An address Koru isn't allowed to open, such as one on a blocked port, shows Koru's error page instead of a blank tab.

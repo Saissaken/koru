@@ -58,3 +58,9 @@ extension BrowserModel {
     /// The active profile's own session, behind the private one. Agents read from it while the user is private.
     var profileSession: ProfileSession { session(for: profiles.activeID) }
 }
+
+extension BrowserModel {
+    static let privateCommands = [
+        CommandRunner([.privateOpen, .privateClose]) { model, invocation, _ in try model.runPrivateCommand(invocation) },
+    ]
+}

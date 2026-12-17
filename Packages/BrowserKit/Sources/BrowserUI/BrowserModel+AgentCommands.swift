@@ -58,3 +58,12 @@ extension BrowserModel {
         return CommandResult("Agents can use this tab now.")
     }
 }
+
+extension BrowserModel {
+    static let agentControlCommands = [
+        CommandRunner([.agentsStatus, .agentsFollow, .agentsStop, .agentsResume, .agentsShareTab, .agentsUnshareTab,
+                       .agentsDisconnect, .agentsRevoke, .agentsRemoteStop, .agentsRemoteStatus, .agentsProfile]) { model, invocation, _ in
+            try await model.runAgentControl(invocation)
+        },
+    ]
+}

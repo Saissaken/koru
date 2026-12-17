@@ -183,7 +183,7 @@ extension PageController {
     public var historyEntries: (back: [BackForwardItem], forward: [BackForwardItem]) {
         let list = webView.backForwardList
         func pages(_ items: [WKBackForwardListItem]) -> [(title: String, url: URL)] {
-            items.map { ($0.title ?? "", $0.url) }
+            items.map { ($0.title ?? "", ErrorPageAddress.shown($0.url)) }
         }
         return BackForwardMenu.entries(back: pages(Array(list.backList.reversed())), forward: pages(list.forwardList))
     }

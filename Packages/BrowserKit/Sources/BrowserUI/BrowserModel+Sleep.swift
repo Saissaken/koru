@@ -47,3 +47,9 @@ extension BrowserModel {
         return CommandResult(text)
     }
 }
+
+extension BrowserModel {
+    static let sleepCommands = [
+        CommandRunner([.tabsSleep, .tabsSleepOthers]) { model, invocation, source in try await model.runSleepCommand(invocation, from: source) },
+    ]
+}

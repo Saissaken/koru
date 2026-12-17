@@ -156,3 +156,9 @@ struct ShortcutRow: Identifiable, Hashable {
     var symbol: String
     var id: CommandInvocation { invocation }
 }
+
+extension BrowserModel {
+    static let shortcutCommands = [
+        CommandRunner([.shortcutsList, .shortcutsSet, .shortcutsRemove, .shortcutsReset]) { model, invocation, _ in try model.runShortcutCommand(invocation) },
+    ]
+}

@@ -88,3 +88,9 @@ struct SharedSignInInfo: Encodable {
     var profileID: UUID
     var profileName: String?
 }
+
+extension BrowserModel {
+    static let signInCommands = [
+        CommandRunner([.agentsShareSignIn, .agentsUnshareSignIn, .agentsSharedSignIns, .agentsSyncSignIns]) { model, invocation, _ in try await model.runSignInCommand(invocation) },
+    ]
+}

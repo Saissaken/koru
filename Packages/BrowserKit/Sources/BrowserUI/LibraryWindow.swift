@@ -245,3 +245,9 @@ extension PartOfDay {
         }
     }
 }
+
+extension BrowserModel {
+    static let libraryCommands = [
+        CommandRunner([.libraryShow]) { model, invocation, _ in try model.runLibraryCommand(invocation) },
+    ]
+}

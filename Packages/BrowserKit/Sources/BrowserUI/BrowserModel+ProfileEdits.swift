@@ -104,3 +104,9 @@ extension ProfileColor {
         }
     }
 }
+
+extension BrowserModel {
+    static let profileCommands = [
+        CommandRunner([.profilesList, .profilesSwitch, .profilesMove, .profilesSetColor, .profilesNew, .profilesSwitchPosition, .profilesNext, .profilesPrevious]) { model, invocation, _ in try model.runProfileCommand(invocation) },
+    ]
+}

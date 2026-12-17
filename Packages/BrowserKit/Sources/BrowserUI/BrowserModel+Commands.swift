@@ -51,6 +51,7 @@ extension BrowserModel {
         }
         if let feature = features.first(where: { $0.commandIDs.contains(descriptor.id) }) { return try await feature.run(invocation, from: source) }
         if let handler = commandHandlers[descriptor.id] { return try await handler(invocation) }
+        if let runner = Self.commandRunners[descriptor.id] { return try await runner.run(self, invocation, source) }
         return try await runBuiltIn(invocation, from: source)
     }
 
@@ -103,24 +104,14 @@ extension BrowserModel {
             try pasteAndGo()
         case .tabsList:
             return try .json(tabInfos(of: session))
-        case .tabsSelect, .tabsCloseSelected, .tabsMoveSelected:
-            return try runTabSelection(invocation)
         case .tabsClose:
             close(try invocation.string("id").map(tabID) ?? requireSelected(), undoable: !source.isAgent)
-        case .tabsPin, .tabsUnpin, .tabsCleanUp:
-            return try runPinCommand(invocation)
         case .tabsCloseDuplicates:
             return try closeDuplicateTabs()
-        case .libraryShow:
-            return try runLibraryCommand(invocation)
         case .tabsReopen:
             if let raw = invocation.string("id") { session.reopenClosedTab(try closedTabID(raw, in: session)) } else { reopenClosedTab() }
         case .tabsRecentlyClosed:
             openCommandBar(.recentlyClosed)
-        case .tabsArchive, .tabsRestoreArchived, .settingsArchiveAfter:
-            return try runArchiveCommand(invocation)
-        case .tabsSleep, .tabsSleepOthers:
-            return try await runSleepCommand(invocation, from: source)
         case .tabsNext:
             selectListedTab(offset: 1)
         case .tabsPrevious:
@@ -138,27 +129,16 @@ extension BrowserModel {
             moveTab(id, to: try index(invocation, count: tabs.tabs.count))
             if let folder = invocation.string("folder") { session.editFolders { $0.setFolder(of: id, to: folder) } }
             return try .json(tabInfos(of: session))
-        case .foldersCreate, .foldersRename, .foldersDelete, .foldersToggle, .foldersMoveToFolder, .tabsMoveToFolder:
-            return try runFolderCommand(invocation)
-        case .tabsCopyLink, .tabsDuplicate, .tabsCloseOthers, .tabsCloseBelow, .tabsRename, .favoritesToggle:
-            return try runTabMenu(invocation, from: source)
-        case .tabsOpenInContainer, .containersList, .containersRemove: return try await runContainerCommand(invocation)
         // Page
         case .pageReload: try requirePage().reload()
         case .pageBack: try requirePage().goBack()
         case .pageForward: try requirePage().goForward()
-        case .pageZoomIn, .pageZoomOut, .pageActualSize, .siteZoom, .tabsMute:
-            return try runSoundAndZoom(invocation)
         case .pageStop: try requirePage().stopLoading()
         case .pageHistory:
             let page = try invocation.string("id").map { session.page(for: try tabID($0)) } ?? requirePage()
             return try runHistory(invocation, on: page)
         case .pageGoToHistory:
             return try runHistory(invocation, on: requirePage())
-        case .mediaPlayPause, .mediaShowPlaying:
-            return try await runMedia(invocation)
-        case .mediaPictureInPicture:
-            return await togglePictureInPicture()
         // Favorites
         case .favoritesRemove: return try removeFavorite(invocation)
         case .favoritesList:
@@ -192,42 +172,12 @@ extension BrowserModel {
             settings.sidebarPosition = settings.sidebarPosition == .leading ? .trailing : .leading
         case .sidebarSetWidth: return setSidebarWidth(invocation)
         case .sidebarShowIcons: return showSidebarIcons(invocation)
-        // Split view
-        case .splitOpen, .splitAdd, .splitClose, .splitSwap, .splitFocusOther, .splitResize:
-            try runSplit(invocation)
-        // Profiles
-        case .profilesLock, .profilesUnlock, .profilesSetLock, .settingsLockPrivateWindows, .settingsLockAfter:
-            return try await runProfileLockCommand(invocation)
-        case .profilesList, .profilesSwitch, .profilesMove, .profilesSetColor, .profilesNew, .profilesSwitchPosition, .profilesNext, .profilesPrevious:
-            return try runProfileCommand(invocation)
-        // Sites that always open in a profile
-        case .sitesSetProfile, .sitesClearProfile, .sitesList, .sitesSetProfileForApp, .sitesClearProfileForApp:
-            return try runSiteRuleCommand(invocation)
-        // Settings
-        case .settingsSearchEngine, .settingsHibernation, .settingsConfirmQuit, .settingsSwipeNavigation, .settingsHandoff, .settingsSidebarPageColor,
-             .settingsHTTPSUpgrade, .settingsFingerprintingProtection, .onboardingShow, .featuresList, .featuresToggle, .updatesChannel:
-            return try runSettingCommand(invocation)
-        case .searchShortcutsAdd, .searchShortcutsRemove, .searchShortcutsList:
-            return try await runSearchShortcut(invocation, from: source)
         // Page content
         case .pageRead, .pageSnapshot:
             let id = try invocation.string("id").map(tabID) ?? requireSelected()
             return try await readPage(invocation, in: id)
         case .pageFind, .pageClick, .pageType, .pageScroll, .pageScreenshot, .pageWait, .pagePress:
             return try await runPageTool(invocation, in: try invocation.string("id").map(tabID) ?? requireSelected())
-        // Agents
-        case .agentsStatus, .agentsFollow, .agentsStop, .agentsResume, .agentsShareTab, .agentsUnshareTab,
-             .agentsDisconnect, .agentsRevoke, .agentsRemoteStop, .agentsRemoteStatus, .agentsProfile:
-            return try await runAgentControl(invocation)
-        // Site permissions
-        case .permissionsList, .permissionsSet, .permissionsReset, .siteJavaScript, .siteCleanLinks, .permissionsOpenBlockedPopUp:
-            return try runPermissionCommand(invocation)
-        case .permissionsReviewRequest:
-            return try await reviewPermissionRequest()
-        case .permissionsAnswerRequest:
-            return try answerPermissionRequest(invocation)
-        case .agentsShareSignIn, .agentsUnshareSignIn, .agentsSharedSignIns, .agentsSyncSignIns:
-            return try await runSignInCommand(invocation)
         // App
         case .appWhatsNew:
             return showWhatsNew()
@@ -254,16 +204,6 @@ extension BrowserModel {
             return try readConsole(invocation, in: try invocation.string("id").map(tabID) ?? requireSelected(), of: session)
         case .pageDialog:
             return try runPageDialog(invocation, in: try invocation.string("id").map(tabID) ?? requireSelected(), of: session)
-        // Private browsing
-        case .privateOpen, .privateClose:
-            return try runPrivateCommand(invocation)
-        // Web compatibility
-        case .userAgentStatus, .userAgentSet, .userAgentSetForSite:
-            return try await runUserAgent(invocation)
-        // Downloads
-        case .downloadsShow, .downloadsHide, .downloadsList, .downloadsStart, .downloadsOpen, .downloadsReveal, .downloadsCancel, .downloadsClear,
-             .downloadsResume, .settingsDownloadFolder, .settingsAskWhereToSave:
-            return try await runDownloads(invocation)
         // Screenshots
         case .screenshotCapture, .screenshotCopyPage:
             let id = try invocation.string("id").map(tabID) ?? requireSelected()
@@ -271,29 +211,15 @@ extension BrowserModel {
         // Undo
         case .toastUndo:
             try undoFromToast()
-        // Watched pages
-        case .watchAdd, .watchList, .watchRemove, .watchCheck:
-            return try await runPageWatch(invocation, from: source)
         // Keyboard shortcuts
         case .shortcutsShow:
             return try await run(CommandInvocation(.settingsOpen, ["pane": .string(SettingsPane.shortcuts.rawValue)]))
-        case .shortcutsList, .shortcutsSet, .shortcutsRemove, .shortcutsReset:
-            return try runShortcutCommand(invocation)
-        // Site security
-        case .siteInfo, .siteCertificate, .siteVisitAnyway, .siteContinueOverHTTP, .siteClearData:
-            return try await runSiteCommand(invocation)
-        // Search by meaning
-        case .searchMeaning, .searchMeaningStatus:
-            return try await runSemanticCommand(invocation)
         // Ask
         case .commandBarAsk:
             return try await ask(invocation.string("text") ?? "")
         case .settingsNaturalLanguage:
             settings.naturalLanguageCommands = invocation.boolean("enabled") ?? !settings.naturalLanguageCommands
             return CommandResult(settings.naturalLanguageCommands ? "⌘T offers to do what a sentence asks." : "Natural-language commands are off.")
-        // Import from other browsers
-        case .importSources, .importArc, .importArcFolders, .importChrome, .importSafari, .importFromBrowser:
-            return try await runImportCommand(invocation, from: source)
         // Help
         case .commandsList:
             return try .json(commands.descriptors.map(CommandInfo.init))
