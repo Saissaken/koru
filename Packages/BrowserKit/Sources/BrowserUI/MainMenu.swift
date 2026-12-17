@@ -43,6 +43,7 @@ enum MainMenu {
             item("Cut", #selector(NSText.cut(_:)), "x"),
             item("Copy", #selector(NSText.copy(_:)), "c"),
             item("Paste", #selector(NSText.paste(_:)), "v"),
+            command("Paste and Go", #selector(BrowserWindowController.pasteAndGo(_:)), .tabsPasteAndGo),
             item("Select All", #selector(NSText.selectAll(_:)), "a"),
             .separator(),
             submenu("Find", [

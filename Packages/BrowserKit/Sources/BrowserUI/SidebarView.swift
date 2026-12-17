@@ -13,6 +13,8 @@ struct SidebarView: View {
     /// Where the favorites are, or the New Tab row when there are none: the drop zone's highlight.
     @State private var favoritesZone = CGRect.zero
     @State private var newTabZone = CGRect.zero
+    /// The tab list's visible height, so its empty space below the tabs can take a double-click.
+    @State private var listHeight: CGFloat = 0
     let chrome: WindowChrome
     let swipe: ProfileSwipe
 
@@ -77,8 +79,20 @@ struct SidebarView: View {
 
     private var tabList: some View {
         ScrollViewReader { proxy in
-            ScrollView { tabRows }
+            ScrollView {
+                tabRows
+                    .frame(maxWidth: .infinity, minHeight: listHeight, alignment: .top)
+                    // Double-click the empty space under the tabs for a new tab, as on Safari's tab bar.
+                    // Behind the rows, so a click on a tab stays the tab's.
+                    .background {
+                        Color.clear
+                            .contentShape(Rectangle())
+                            .onTapGesture(count: 2) { model.perform(CommandInvocation(.tabsNew)) }
+                            .accessibilityHidden(true)
+                    }
+            }
                 .scrollIndicators(.never)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { listHeight = $0 }
                 // A tab picked from the keyboard or ⌘T scrolls into view, as little as needed.
                 .onChange(of: model.tabs.selectedID) { _, id in
                     guard let id else { return }
