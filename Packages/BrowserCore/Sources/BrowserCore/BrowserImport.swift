@@ -1,13 +1,13 @@
 import Foundation
 
 // Moving from another browser: Arc (it shuts down on 2026-12-22), Chrome and the other Chromium
-// browsers (Dia, Brave, Edge, Vivaldi), Firefox and Zen, and Safari.
+// browsers (Dia, Brave, Edge, Vivaldi), Firefox and Zen, Orion and Safari.
 // The Mac side reads the files and the Keychain; everything here is pure, so the rules
 // that decide what lands where run in tests on Linux.
 
 /// A browser Koru can import from.
 public enum ImportSource: String, CaseIterable, Codable, Sendable {
-    case arc, chrome, safari, dia, brave, edge, vivaldi, firefox, zen
+    case arc, chrome, safari, dia, brave, edge, vivaldi, firefox, zen, orion
 
     public var displayName: String {
         switch self {
@@ -20,11 +20,12 @@ public enum ImportSource: String, CaseIterable, Codable, Sendable {
         case .vivaldi: "Vivaldi"
         case .firefox: "Firefox"
         case .zen: "Zen"
+        case .orion: "Orion"
         }
     }
 
     /// Built on Chromium: profiles in `Local State`, bookmarks, history and cookies in the same files.
-    public var isChromium: Bool { self != .safari && !isFirefox }
+    public var isChromium: Bool { self != .safari && self != .orion && !isFirefox }
 
     /// Built on Firefox: profiles in `profiles.ini`, history and bookmarks in `places.sqlite`,
     /// cookies in plain text in `cookies.sqlite`.
@@ -36,7 +37,7 @@ public enum ImportSource: String, CaseIterable, Codable, Sendable {
         switch self {
         case .arc: "Arc Safe Storage"
         case .chrome: "Chrome Safe Storage"
-        case .safari, .firefox, .zen: nil
+        case .safari, .firefox, .zen, .orion: nil
         case .dia: "Dia Safe Storage"
         case .brave: "Brave Safe Storage"
         case .edge: "Microsoft Edge Safe Storage"
@@ -48,7 +49,7 @@ public enum ImportSource: String, CaseIterable, Codable, Sendable {
         switch self {
         case .arc: "Arc"
         case .chrome: "Chrome"
-        case .safari, .firefox, .zen: nil
+        case .safari, .firefox, .zen, .orion: nil
         case .dia: "Dia"
         case .brave: "Brave"
         case .edge: "Microsoft Edge"
@@ -68,6 +69,7 @@ public enum ImportSource: String, CaseIterable, Codable, Sendable {
         case .vivaldi: "Library/Application Support/Vivaldi"
         case .firefox: "Library/Application Support/Firefox"
         case .zen: "Library/Application Support/zen"
+        case .orion: "Library/Application Support/Orion"
         }
     }
 

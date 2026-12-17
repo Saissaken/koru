@@ -131,6 +131,8 @@ targets:
           - /Library/Application Support/Vivaldi/
           - /Library/Application Support/Firefox/
           - /Library/Application Support/zen/
+          - /Library/Application Support/Orion/Defaults/
+          - /Library/HTTPStorages/com.kagi.kagimacOS.binarycookies
           - /Library/Safari/
           - /Library/Containers/com.apple.Safari/Data/Library/Cookies/
           - /Library/Cookies/
