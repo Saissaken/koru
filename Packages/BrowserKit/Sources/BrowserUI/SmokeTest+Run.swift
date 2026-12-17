@@ -7,7 +7,8 @@ import Foundation
 extension SmokeTest {
     /// Areas `-SmokeOnly` can run alone. Each starts from any state and closes what it opens.
     private static let areas: [String: @MainActor (BrowserModel) async throws -> Void] = [
-        "cpuWatch": { try await checkCPUWatch(model: $0) }
+        "cpuWatch": { try await checkCPUWatch(model: $0) },
+        "fullScreenInPage": { try await checkFullScreenInPage(model: $0) }
     ]
 
     static func run(model: BrowserModel, agentServer: AgentServer) {
@@ -38,6 +39,7 @@ extension SmokeTest {
                 try await checkWebPlatform(model: model)
                 try await checkAssistant(model: model)
                 try await checkCPUWatch(model: model)
+                try await checkFullScreenInPage(model: model)
                 say("SMOKE OK")
                 exit(0)
             } catch {

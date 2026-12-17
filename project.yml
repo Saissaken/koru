@@ -59,6 +59,8 @@ targets:
         product: WebRTCProtection
       - package: BrowserKit
         product: HideElements
+      - package: BrowserKit
+        product: FullScreenInPage
       # The command line and MCP bridge, at Koru.app/Contents/Helpers/koru.
       - target: KoruCLI
         embed: true
