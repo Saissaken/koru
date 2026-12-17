@@ -17,7 +17,7 @@ extension BrowserModel {
         settings.developerMode && DeveloperMode.isLocalSite(id.flatMap { tabs.tab($0)?.url })
     }
 
-    /// Console errors of the tab in front, since it opened.
+    /// Console errors of the page in front, since it last started loading.
     var selectedConsoleErrors: Int {
         tabs.selectedID.flatMap { session.consoleErrorCounts[$0] } ?? 0
     }

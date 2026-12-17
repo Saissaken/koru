@@ -18,11 +18,12 @@ struct AddressPill: View {
             }
             Button { model.perform(CommandInvocation(.tabsEditAddress)) } label: {
                 HStack(spacing: 6) {
-                    Text((developer ? url?.absoluteString : display(url)) ?? String(localized: "Search or enter address"))
+                    Text((developer ? url.map(DeveloperMode.address) : display(url)) ?? String(localized: "Search or enter address"))
                         .foregroundStyle(url == nil ? .secondary : .primary)
                         .lineLimit(1)
-                        // From the start: the end of a host is the part a site can't choose.
-                        .truncationMode(.head)
+                        // From the start: the end of a host is the part a site can't choose. A local
+                        // page keeps its host and port, the point of showing it whole.
+                        .truncationMode(developer ? .tail : .head)
                     Spacer(minLength: 0)
                     ForEach(Array(model.selectedPageBadges.enumerated()), id: \.offset) { _, badge in
                         BadgeLabel(badge: badge)

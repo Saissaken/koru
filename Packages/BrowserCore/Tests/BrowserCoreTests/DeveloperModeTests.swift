@@ -32,6 +32,21 @@ import Testing
         #expect(DeveloperMode.phoneURL(for: URL(string: page), macAddress: "192.168.1.20")?.absoluteString == phone)
     }
 
+    @Test func phoneAddressHasNoPassword() {
+        #expect(DeveloperMode.phoneURL(for: URL(string: "http://admin:secret@localhost:8080/"), macAddress: "10.0.0.2")?.absoluteString
+            == "http://10.0.0.2:8080/")
+    }
+
+    @Test(arguments: [
+        ("http://localhost:5173/dashboard?tab=security#top", "localhost:5173/dashboard?tab=security"),
+        ("http://admin:secret@localhost:8080/", "localhost:8080/"),
+        ("https://shop.test/", "shop.test/"),
+        ("http://[::1]:3000/a", "[::1]:3000/a"),
+    ])
+    func shownAddress(page: String, shown: String) {
+        #expect(DeveloperMode.address(URL(string: page)!) == shown)
+    }
+
     @Test func noPhoneAddress() {
         // A .test name only means something on this Mac.
         #expect(DeveloperMode.phoneURL(for: URL(string: "https://shop.test/"), macAddress: "192.168.1.20") == nil)

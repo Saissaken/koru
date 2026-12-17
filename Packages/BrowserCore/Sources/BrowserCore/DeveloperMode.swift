@@ -26,7 +26,21 @@ public enum DeveloperMode {
         guard host == "localhost" || host == "[::1]" || host == "::1" || host == "0.0.0.0" || host.hasPrefix("127.") || host.hasSuffix(".localhost")
         else { return nil }
         components.host = macAddress
+        components.user = nil
+        components.password = nil
         return components.url
+    }
+
+    /// A local page's address as the address pill shows it: host, port, path and query, without
+    /// the scheme or a user name and password, so the port shows and credentials never do.
+    public static func address(_ url: URL) -> String {
+        guard var components = URLComponents(url: url, resolvingAgainstBaseURL: false), components.host != nil else { return url.absoluteString }
+        components.user = nil
+        components.password = nil
+        components.fragment = nil
+        let text = components.string ?? url.absoluteString
+        guard let scheme = components.scheme, text.hasPrefix(scheme + "://") else { return text }
+        return String(text.dropFirst(scheme.count + 3))
     }
 
     /// 10.x, 172.16–31.x and 192.168.x: addresses a phone on the same Wi-Fi can reach.
