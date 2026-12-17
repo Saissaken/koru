@@ -268,6 +268,7 @@ changes never edit the same lines. Edit a section here only to change that featu
   `import.*` commands do the same. Dia, Brave, Edge and Vivaldi import like Chrome
   (`import.fromBrowser browser=brave`). Firefox and Zen do too, each profile with history,
   bookmarks and sign-ins, with no Keychain prompt (`import.fromBrowser browser=firefox`).
+  Orion brings its default profile's history, bookmarks, Reading List and sign-ins.
 - **Arc:** each space becomes a profile (or, with `spacesAs=folders`, one profile per Arc
   profile with a folder per space; ⌘T "Import Arc Spaces as Folders"). Pinned tabs keep their nested folders, which show as headers
   in the tab list; open tabs come after them. Favorites (Arc's top grid) go to every profile made
