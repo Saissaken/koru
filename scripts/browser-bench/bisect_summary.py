@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """One table from the speed-bisect jobs (.github/workflows/speed-bisect.yml).
 
-    bisect_summary.py DIR      reads DIR/bisect-<variant>@<round>.json, prints Markdown
+    bisect_summary.py DIR                 reads DIR/bisect-<variant>@<round>.json, prints Markdown
+    bisect_summary.py DIR --gate 0.9      also fails when Koru as shipped (variant "none") scores
+                                          less than 0.9 of the plain WKWebView app, round by round
 
 Each report holds Safari then Koru on the same runner. The ratio Koru/Safari cancels out how fast
 that runner was; a variant's ratio is the median of its rounds, with the lowest and highest.
@@ -73,12 +75,36 @@ def controls(folder):
     return "\n".join(lines)
 
 
+def koru_to_plain(folder):
+    """Koru as shipped over the plain WKWebView app, per round: both on the system WebKit, so
+    this is what Koru adds, without Safari's own newer WebKit in the way."""
+    ratios = []
+    for path in sorted(pathlib.Path(folder).glob("bisect-none@*.json")):
+        report = json.loads(path.read_text())
+        koru, plain = score(report, "koru"), score(report, "plain")
+        if koru and plain:
+            ratios.append(koru / plain)
+    return ratios
+
+
 def main():
-    if len(sys.argv) != 2:
+    args = sys.argv[1:]
+    if len(args) not in (1, 3) or (len(args) == 3 and args[1] != "--gate"):
         sys.exit(__doc__)
     print("### Speedometer 3.1: what Koru's page scripts cost\n")
-    print(table(rows(sys.argv[1])))
-    print(controls(sys.argv[1]))
+    print(table(rows(args[0])))
+    print(controls(args[0]))
+    if len(args) == 3:
+        floor = float(args[2])
+        ratios = koru_to_plain(args[0])
+        if not ratios:
+            sys.exit("::error::No round with both Koru and the plain WKWebView app: nothing to check.")
+        median = statistics.median(ratios)
+        print(f"\nKoru / plain WKWebView: {median * 100:.0f}% (rounds: {', '.join(f'{r * 100:.0f}%' for r in ratios)}), "
+              f"floor {floor * 100:.0f}%.")
+        if median < floor:
+            sys.exit(f"::error::Koru scores {median * 100:.0f}% of a plain WKWebView on Speedometer, under the "
+                     f"{floor * 100:.0f}% floor: something Koru adds to pages got slower. Run the Speed bisect to find it.")
 
 
 if __name__ == "__main__":
