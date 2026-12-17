@@ -159,6 +159,9 @@ public final class BrowserModel {
     @ObservationIgnored private let profilesStore: JSONFileStore<ProfileList>
     @ObservationIgnored private let settingsStore: JSONFileStore<BrowserSettings>
     @ObservationIgnored private var hibernationTask: Task<Void, Never>?
+    /// Background tabs burning CPU, read every 15 seconds. See BrowserModel+CPUWatch.swift.
+    @ObservationIgnored var cpuWatch = CPUWatch()
+    @ObservationIgnored private var cpuWatchTask: Task<Void, Never>?
     /// Profiles whose pages changed since features were last told.
     @ObservationIgnored private var pendingPageChanges: Set<Profile.ID> = []
     /// Wakes hibernation when macOS reports memory pressure (warning, critical).
@@ -197,6 +200,7 @@ public final class BrowserModel {
             Self.migrateSingleSession(in: storageDirectory, to: profileDirectory(profiles.activeID))
         }
         startHibernation()
+        cpuWatchTask = startCPUWatch()
         downloadManager.onChange = { [weak self] list in self?.downloadsDidChange(list) }
         downloadManager.chooseDestination = { [weak self] suggested in await self?.askWhereToSave(suggested) }
         downloadManager.asksWhereToSave = settings.asksWhereToSave
