@@ -14,6 +14,7 @@ the same way [PERFORMANCE.md](PERFORMANCE.md) keeps the app fast. How to report 
 | Entitlements of the built app | `scripts/built_entitlements.py` | pull requests that change Mac code, after signing | the signed app or a helper inside it carries an entitlement not in `security/entitlements.txt` |
 | Repository scripts | pyflakes in `security.yml` | every push and PR, daily | a script under `scripts/` defines a name twice or uses one that doesn't exist |
 | Everything in English | `scripts/english-check.py` | every push and PR, daily | a tracked file has Spanish text (Spanish-only letters, punctuation or words); translations belong in String Catalogs |
+| Workflow steps under `bash -e` | `scripts/workflow-shell-check.py` | every push and PR, daily | a `test && command` is the last command of a step or of a piped loop, where a false test fails the step (release 162 stopped this way) |
 | Dependency review | GitHub dependency review | every PR | a dependency added or updated has a known vulnerability (moderate or worse) |
 | Dependency updates | Dependabot (`.github/dependabot.yml`) | weekly | opens a PR for new Sparkle and GitHub Actions versions |
 | Workflow code | CodeQL `actions` | every push and PR, daily | a workflow can be abused, such as script injection from PR titles |
