@@ -12038,6 +12038,9 @@
     "Extensions run in every profile, each with its own data. Use one from ⌘T by typing its name." : {
 
     },
+    "Faster" : {
+
+    },
     "Favorites" : {
 
     },
@@ -19556,6 +19559,9 @@
 
     },
     "No video on this page." : {
+
+    },
+    "Normal Speed" : {
 
     },
     "Not Private" : {
@@ -28262,6 +28268,9 @@
         }
       }
     },
+    "Slower" : {
+
+    },
     "Snapshot Page" : {
       "comment" : "A command's name in menus and the command bar.",
       "localizations" : {
@@ -34499,6 +34508,9 @@
           }
         }
       }
+    },
+    "Video Speed" : {
+
     },
     "Video in Picture in Picture." : {
 
