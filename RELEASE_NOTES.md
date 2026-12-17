@@ -7,6 +7,11 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 220
+_2026-12-17_
+
+- New: Change a video's speed from the keyboard: ⌃⌘. faster, ⌃⌘, slower, ⌃⌘0 back to normal.
+
 ## 219
 _2026-12-17_
 
