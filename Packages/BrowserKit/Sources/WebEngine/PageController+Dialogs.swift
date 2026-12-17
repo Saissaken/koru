@@ -45,6 +45,7 @@ extension PageController {
     func pageAlert(_ message: String, from frame: WKFrameInfo) async {
         switch interruptions.dialog(isOnScreen: isOnScreen, agentIsWorking: runsWhileHidden) {
         case .refuse: return
+        case .waitUntilShown: if await waitUntilShown() { await pageAlert(message, from: frame) }
         case .holdForAgent: _ = await waitForAgent(AgentDialog(kind: .alert, message: message, site: Self.dialogSite(frame)))
         case .show(let offersToBlock): _ = await presentDialog(dialog(message, from: frame, offersToBlock: offersToBlock))
         }
@@ -54,6 +55,8 @@ extension PageController {
         switch interruptions.dialog(isOnScreen: isOnScreen, agentIsWorking: runsWhileHidden) {
         case .refuse:
             return false
+        case .waitUntilShown:
+            return await waitUntilShown() ? await pageConfirm(message, from: frame) : false
         case .holdForAgent:
             return await waitForAgent(AgentDialog(kind: .confirm, message: message, site: Self.dialogSite(frame))).confirmed
         case .show(let offersToBlock):
@@ -70,6 +73,8 @@ extension PageController {
         switch interruptions.dialog(isOnScreen: isOnScreen, agentIsWorking: runsWhileHidden) {
         case .refuse:
             return nil
+        case .waitUntilShown:
+            return await waitUntilShown() ? await pagePrompt(prompt, defaultText: defaultText, from: frame) : nil
         case .holdForAgent:
             let dialog = AgentDialog(kind: .prompt, message: prompt, site: Self.dialogSite(frame), defaultText: defaultText)
             return await waitForAgent(dialog).promptResult(for: dialog)
@@ -95,7 +100,7 @@ extension PageController {
     }
 
     /// A page's `alert`, `confirm` or `prompt` for the person. Pages that aren't on screen never get
-    /// here (see `PageInterruptions.dialog`), and from the second dialog on the person can block them.
+    /// here (they wait, see `waitUntilShown`), and from the second dialog on the person can block them.
     private func dialog(_ message: String, from frame: WKFrameInfo, offersToBlock: Bool) -> NSAlert {
         let alert = NSAlert()
         let host = frame.securityOrigin.host
@@ -118,5 +123,37 @@ extension PageController {
         let response = await present(alert, in: webView)
         if alert.showsSuppressionButton, alert.suppressionButton?.state == .on { interruptions.blockDialogs() }
         return response
+    }
+}
+
+/// A tab off screen doesn't get to interrupt you: its dialog waits, with a dot on the tab, until
+/// you open the tab. The page waits with it, as it would for any dialog.
+extension PageController {
+    /// True once the page is on screen; false if the tab closed or went to sleep first.
+    func waitUntilShown() async -> Bool {
+        if isOnScreen { return true }
+        let shown = await withCheckedContinuation { continuation in
+            waitingDialogs.append(continuation)
+            refreshState()
+        }
+        return shown && isOnScreen
+    }
+
+    /// The page's web view moved to a window: show what waited, if it's on screen now.
+    func showWaitingDialogs() {
+        guard isOnScreen, !waitingDialogs.isEmpty else { return }
+        finishWaitingDialogs(shown: true)
+    }
+
+    /// Answers dialogs still waiting as dismissed (`confirm()` gets false), for a tab that closes or sleeps.
+    public func dismissWaitingDialogs() {
+        finishWaitingDialogs(shown: false)
+    }
+
+    private func finishWaitingDialogs(shown: Bool) {
+        let waiting = waitingDialogs
+        waitingDialogs = []
+        refreshState()
+        for dialog in waiting { dialog.resume(returning: shown) }
     }
 }

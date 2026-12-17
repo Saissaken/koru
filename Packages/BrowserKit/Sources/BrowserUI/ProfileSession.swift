@@ -885,6 +885,7 @@ public final class ProfileSession {
         if let page = pages.removeValue(forKey: id) {
             tabHistories.capture(page.sessionState, for: id)
             changedPages.remove(id)
+            page.dismissWaitingDialogs()
             page.stopLoading()
             page.webView.removeFromSuperview()
         }

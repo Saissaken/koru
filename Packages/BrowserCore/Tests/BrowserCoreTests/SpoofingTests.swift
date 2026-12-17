@@ -139,15 +139,18 @@ import Testing
 @Suite struct PageInterruptionTests {
     @Test func backgroundTabsNeverShowDialogs() {
         // UI-3: `for(;;) alert()` in a background tab used to put an app-modal alert over everything.
+        // Now it waits for you to open the tab, and only then counts.
         var page = PageInterruptions()
         let outcome1 = page.dialog(isOnScreen: false)
-        #expect(outcome1 == .refuse)
+        #expect(outcome1 == .waitUntilShown)
         let outcome2 = page.dialog(isOnScreen: true)
         #expect(outcome2 == .show(offersToBlock: false))
         let outcome3 = page.dialog(isOnScreen: true)
         #expect(outcome3 == .show(offersToBlock: true))
         page.blockDialogs()
         for _ in 0..<100 { let outcome = page.dialog(isOnScreen: true); #expect(outcome == .refuse) }
+        let blockedInBackground = page.dialog(isOnScreen: false)
+        #expect(blockedInBackground == .refuse)
     }
 
     @Test func reloadingDoesntUnblock() {

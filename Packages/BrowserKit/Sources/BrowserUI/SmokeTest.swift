@@ -464,7 +464,7 @@ enum SmokeTest {
     }
 
     /// Runs JavaScript and describes the result, for checks and failure messages.
-    private static func evaluate(_ source: String, in webView: WKWebView, world: WKContentWorld) async -> String {
+    static func evaluate(_ source: String, in webView: WKWebView, world: WKContentWorld) async -> String {
         await withCheckedContinuation { (continuation: CheckedContinuation<String, Never>) in
             webView.evaluateJavaScript(source, in: nil, in: world) { result in
                 switch result {

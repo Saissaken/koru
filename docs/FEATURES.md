@@ -214,6 +214,10 @@ changes never edit the same lines. Edit a section here only to change that featu
   in the profile's `TabHistory/` folder (WebKit's own saved state, at most 512 KB a tab). Only
   tabs whose page changed are written, off the main thread, and a tab's file is read when its
   page is first shown. An older `TabHistory.json` is moved to the folder once.
+- A tab that isn't on screen can't interrupt you: its `alert()`, `confirm()` or `prompt()` waits,
+  with a dot on the tab (or its favorite tile), and shows when you go back to it. The page waits
+  too, as it would for any dialog, and stays awake. Closing the tab answers Cancel. An agent
+  working in the tab answers instead (`page.dialog`).
 - Links opened from a page (⌘-click or a new window) go right below it, in the order you
   opened them. Close one you went to straight away and you're back on the page that opened it;
   after using another tab, closing picks the tab you used last.
