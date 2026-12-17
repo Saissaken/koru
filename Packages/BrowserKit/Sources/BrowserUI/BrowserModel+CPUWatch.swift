@@ -22,7 +22,13 @@ extension BrowserModel {
             cpuWatch = CPUWatch()
             return
         }
-        var pages: [Tab.ID: (session: ProfileSession, page: PageController)] = [:]
+        await act(on: cpuWatch.update(cpuReadings(), now: now))
+    }
+
+    /// The processor time (seconds) of each tab that may be blamed: awake, off screen, not an
+    /// agent's, with a web process of its own. Empty when macOS doesn't tell.
+    func cpuReadings() -> [Tab.ID: TimeInterval] {
+        var processes: [Tab.ID: pid_t] = [:]
         var mayBlame: Set<Tab.ID> = []
         let shown = session
         // Agents' pages run in the background on purpose, like the tabs shared with them.
@@ -30,35 +36,46 @@ extension BrowserModel {
         for live in liveSessions {
             let onScreen = live === shown ? Set(live.tabs.visibleIDs) : []
             for id in live.awakeIDs {
-                guard let page = live.awakePage(id) else { continue }
-                pages[id] = (live, page)
+                guard let pid = live.awakePage(id)?.webProcessID else { continue }
+                processes[id] = pid
                 if !onScreen.contains(id) && !agents.contains(id) { mayBlame.insert(id) }
             }
         }
-        let processes = pages.compactMapValues { $0.page.webProcessID }
         var readings: [Tab.ID: TimeInterval] = [:]
         for id in CPUWatch.ownProcesses(processes).intersection(mayBlame) {
             if let pid = processes[id], let time = PageController.processorTime(of: pid) { readings[id] = time }
         }
-        for action in cpuWatch.update(readings, now: now) {
+        return readings
+    }
+
+    /// Shows the notices and puts the tabs to sleep, sparing tabs busy with something you'd notice.
+    func act(on actions: [CPUWatch.Action]) async {
+        for action in actions {
             switch action {
             case .notice(let id):
-                guard let entry = pages[id], let tab = entry.session.tabs.tab(id) else { continue }
-                if await entry.page.isBusy() {
+                guard case let (live, page)? = awake(id), let tab = live.tabs.tab(id) else { continue }
+                if await page.isBusy() {
                     cpuWatch.spare(id)
                 } else {
                     showToast(String(localized: "“\(tab.displayTitle)” is using a lot of energy in the background. It goes to sleep in 2 minutes unless you open it."),
                               symbol: "bolt.fill")
                 }
             case .sleep(let id):
-                guard let entry = pages[id], let tab = entry.session.tabs.tab(id) else { continue }
-                guard !(await entry.page.isBusy()) else { continue }
+                guard case let (live, page)? = awake(id), let tab = live.tabs.tab(id) else { continue }
+                guard !(await page.isBusy()) else { continue }
                 // Another profile's selected tab isn't on screen, so it may sleep, as with hibernation.
-                if await entry.session.sleep([id], sparingOnScreen: entry.session === session) == 1 {
+                if await live.sleep([id], sparingOnScreen: live === session) == 1 {
                     showToast(String(localized: "“\(tab.displayTitle)” went to sleep: it was using a lot of energy. It reloads when you open it."),
                               symbol: "moon.zzz")
                 }
             }
         }
+    }
+
+    private func awake(_ id: Tab.ID) -> (ProfileSession, PageController)? {
+        for live in liveSessions {
+            if let page = live.awakePage(id) { return (live, page) }
+        }
+        return nil
     }
 }

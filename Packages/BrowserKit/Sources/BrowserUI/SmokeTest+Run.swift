@@ -1,0 +1,50 @@
+#if DEBUG
+import AppKit
+import BrowserCore
+import Foundation
+
+/// The order of the smoke test's areas, and one area alone with `-SmokeOnly <area>`.
+extension SmokeTest {
+    /// Areas `-SmokeOnly` can run alone. Each starts from any state and closes what it opens.
+    private static let areas: [String: @MainActor (BrowserModel) async throws -> Void] = [
+        "cpuWatch": { try await checkCPUWatch(model: $0) }
+    ]
+
+    static func run(model: BrowserModel, agentServer: AgentServer) {
+        Task { @MainActor in
+            do {
+                // One area alone, to check it on a Mac without the whole run: `-SmokeOnly cpuWatch`.
+                if let only = UserDefaults.standard.string(forKey: "SmokeOnly") {
+                    guard let area = areas[only] else { throw Failure(description: "no smoke area named \(only)") }
+                    try await area(model)
+                    say("SMOKE OK")
+                    exit(0)
+                }
+                try await check(model: model)
+                try await checkWindowChrome(model: model)
+                try await checkAgents(model: model, server: agentServer)
+                try await checkAgentProfile(model: model)
+                try checkWhatsNew(model: model)
+                try await checkOnboarding(model: model)
+                try await checkReleaseNotesLook(model: model)
+                try await checkPageTools(model: model)
+                try await checkFindAndPDF(model: model)
+                try await checkPrivate(model: model)
+                try await checkHTTPSUpgrade(model: model)
+                try await checkDeveloper(model: model)
+                try await checkHostilePage(model: model)
+                try await checkSiteSecurity(model: model)
+                try await checkWebCompatibility(model: model)
+                try await checkWebPlatform(model: model)
+                try await checkAssistant(model: model)
+                try await checkCPUWatch(model: model)
+                say("SMOKE OK")
+                exit(0)
+            } catch {
+                say("SMOKE FAILED: \(error)")
+                exit(1)
+            }
+        }
+    }
+}
+#endif
