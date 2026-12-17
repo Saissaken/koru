@@ -10,11 +10,13 @@ struct LinkSource: Equatable {
     /// app is named. Kept in memory only.
     @MainActor static var last: LinkSource?
 
-    /// The app behind the Apple event being handled, if it's another app.
+    /// The app behind the Apple event being handled, if it's another app with a window. When
+    /// macOS relays the link (a background agent sends it, as on some launches), there is none.
     @MainActor static func ofCurrentEvent() -> LinkSource? {
         guard let event = NSAppleEventManager.shared().currentAppleEvent,
               let pid = event.attributeDescriptor(forKeyword: AEKeyword(keySenderPIDAttr))?.int32Value, pid > 0,
-              let app = NSRunningApplication(processIdentifier: pid), let bundleID = app.bundleIdentifier,
+              let app = NSRunningApplication(processIdentifier: pid), app.activationPolicy == .regular,
+              let bundleID = app.bundleIdentifier,
               bundleID != Bundle.main.bundleIdentifier else { return nil }
         return LinkSource(bundleID: bundleID, name: app.localizedName ?? bundleID)
     }
