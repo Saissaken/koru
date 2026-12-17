@@ -1,1 +1,0 @@
-- New: Import from Orion: history, bookmarks, Reading List and sign-ins.
