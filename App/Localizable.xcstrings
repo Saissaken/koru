@@ -311,6 +311,9 @@
         }
       }
     },
+    "%@ can no longer control Koru. Connect it again in Settings › Agents to bring it back." : {
+
+    },
     "%@ is connected" : {
       "localizations" : {
         "de" : {
@@ -579,6 +582,17 @@
         }
       }
     },
+    "%@ · %@ left" : {
+      "comment" : "A running download: its sizes, then the time it has left, like “2 min”.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ · %2$@ left"
+          }
+        }
+      }
+    },
     "%@ · %lld pages" : {
       "localizations" : {
         "en" : {
@@ -601,6 +615,9 @@
           }
         }
       }
+    },
+    "%@, not secure" : {
+
     },
     "%@. Press Command-Z to undo." : {
 
@@ -2877,6 +2894,9 @@
           }
         }
       }
+    },
+    "All History" : {
+
     },
     "All Release Notes" : {
       "localizations" : {
@@ -6410,6 +6430,9 @@
         }
       }
     },
+    "ChatGPT's connector address stops working at once." : {
+
+    },
     "Check Document Now" : {
       "comment" : "A command's name in menus and the command bar."
     },
@@ -9000,7 +9023,13 @@
         }
       }
     },
+    "Connect an App" : {
+
+    },
     "Connect this Mac to Wi-Fi to open the page on your phone." : {
+
+    },
+    "Connected apps can no longer control Koru, and the MCP server turns off. You can connect them again in Settings › Agents." : {
 
     },
     "Connected apps use Koru over MCP and work in their own tabs without taking yours. In the active profile they use your sign-ins; in a profile of their own they never see your tabs or cookies. Only this Mac can connect, except ChatGPT while you have it connected." : {
@@ -10899,6 +10928,15 @@
           }
         }
       }
+    },
+    "Disconnect ChatGPT?" : {
+
+    },
+    "Disconnect Every Agent?" : {
+
+    },
+    "Disconnect…" : {
+
     },
     "Don't Allow" : {
       "localizations" : {
@@ -12881,6 +12919,9 @@
           }
         }
       }
+    },
+    "Forgot %lld pages." : {
+
     },
     "Forward" : {
       "comment" : "A command's name in menus and the command bar.",
@@ -19346,6 +19387,9 @@
     "No pages match." : {
 
     },
+    "No pages visited in that time." : {
+
+    },
     "No release notes in this build." : {
       "localizations" : {
         "de" : {
@@ -20698,7 +20742,13 @@
         }
       }
     },
+    "Page reloaded after it stopped working" : {
+
+    },
     "Page without an address" : {
+
+    },
+    "Pages visited in this profile in that time are forgotten. This can't be undone." : {
 
     },
     "Pages you visit show here." : {
@@ -24640,6 +24690,9 @@
     "Resume Download" : {
       "comment" : "A command's name in menus and the command bar."
     },
+    "Retry" : {
+
+    },
     "Review Permission Request" : {
       "comment" : "A command's name in menus and the command bar."
     },
@@ -24712,6 +24765,21 @@
           }
         }
       }
+    },
+    "Revoke %@" : {
+
+    },
+    "Revoke %@?" : {
+
+    },
+    "Revoke Agent" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Revoked %@." : {
+
+    },
+    "Revoke…" : {
+
     },
     "Right" : {
       "localizations" : {
@@ -26739,6 +26807,9 @@
           }
         }
       }
+    },
+    "Show Downloads" : {
+
     },
     "Show Hidden Elements" : {
       "comment" : "A command's name in menus and the command bar."
@@ -30473,6 +30544,9 @@
         }
       }
     },
+    "The Last Hour" : {
+
+    },
     "The Site Answered with an Error" : {
       "localizations" : {
         "de" : {
@@ -32262,6 +32336,9 @@
     "This site doesn't allow Picture in Picture." : {
 
     },
+    "Time to clear" : {
+
+    },
     "To connect %@, Koru adds itself to its settings in this folder. Click Allow." : {
       "localizations" : {
         "de" : {
@@ -32331,6 +32408,12 @@
           }
         }
       }
+    },
+    "Today" : {
+
+    },
+    "Today and Yesterday" : {
+
     },
     "Toggle Sidebar" : {
       "comment" : "A command's name in menus and the command bar.",
@@ -36417,6 +36500,9 @@
           }
         }
       }
+    },
+    "this app" : {
+
     },
     "yt" : {
 
