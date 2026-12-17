@@ -25,11 +25,10 @@ extension BrowserModel {
         var pages: [Tab.ID: (session: ProfileSession, page: PageController)] = [:]
         var mayBlame: Set<Tab.ID> = []
         let shown = session
-        let agentWorkspace = sessions[profiles.agentWorkspaceID]
+        // Agents' pages run in the background on purpose, like the tabs shared with them.
+        let agents = agent.tabs.union(agent.focusedTabs).union(agent.sharedTabs)
         for live in liveSessions {
             let onScreen = live === shown ? Set(live.tabs.visibleIDs) : []
-            // Agents' pages run in the background on purpose.
-            let agents = live === agentWorkspace ? agent.tabs : []
             for id in live.awakeIDs {
                 guard let page = live.awakePage(id) else { continue }
                 pages[id] = (live, page)
@@ -54,7 +53,8 @@ extension BrowserModel {
             case .sleep(let id):
                 guard let entry = pages[id], let tab = entry.session.tabs.tab(id) else { continue }
                 guard !(await entry.page.isBusy()) else { continue }
-                if await entry.session.sleep([id]) == 1 {
+                // Another profile's selected tab isn't on screen, so it may sleep, as with hibernation.
+                if await entry.session.sleep([id], sparingOnScreen: entry.session === session) == 1 {
                     showToast(String(localized: "“\(tab.displayTitle)” went to sleep: it was using a lot of energy. It reloads when you open it."),
                               symbol: "moon.zzz")
                 }

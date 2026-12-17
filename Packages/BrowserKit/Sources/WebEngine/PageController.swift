@@ -330,7 +330,7 @@ public final class PageController: NSObject {
     /// - Parameter timeout: how long to wait for a page that may be stuck; no answer in time is nil.
     public func pageValue(_ script: String, arguments: [String: String] = [:], in world: WKContentWorld = .page, timeout: Duration? = nil) async -> String? {
         await withCheckedContinuation { (continuation: CheckedContinuation<String?, Never>) in
-            let answer = PageAnswer(continuation)
+            let answer = PageAnswer<String?>(continuation)
             webView.callAsyncJavaScript(script, arguments: arguments, in: nil, in: world) { result in
                 MainActor.assumeIsolated {
                     switch result {
@@ -723,7 +723,7 @@ public final class PageController: NSObject {
     /// Whether the page is doing something you'd notice if it went to sleep.
     public func isBusy() async -> Bool {
         if webView.cameraCaptureState == .active || webView.microphoneCaptureState == .active { return true }
-        if await webView.requestMediaPlaybackState() == .playing { return true }
+        if await isPlayingMedia(timeout: Self.sleepQuestionTimeout) { return true }
         return await hasUnsavedInput()
     }
 
@@ -1167,19 +1167,6 @@ private final class Once<T: Sendable> {
 
     func finish(_ result: Result<T, any Error>) {
         continuation?.resume(with: result)
-        continuation = nil
-    }
-}
-
-/// Hands a page's answer to the one waiting for it once: the answer or the timeout, whichever comes first.
-@MainActor
-private final class PageAnswer {
-    private var continuation: CheckedContinuation<String?, Never>?
-
-    init(_ continuation: CheckedContinuation<String?, Never>) { self.continuation = continuation }
-
-    func give(_ value: String?) {
-        continuation?.resume(returning: value)
         continuation = nil
     }
 }
