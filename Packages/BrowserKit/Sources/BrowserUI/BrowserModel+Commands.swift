@@ -84,7 +84,7 @@ extension BrowserModel {
     }
 
     /// What went wrong, in words a person can read.
-    private static func message(for error: any Error) -> String {
+    static func message(for error: any Error) -> String {
         if let error = error as? CommandError { return error.description }
         return error.localizedDescription
     }

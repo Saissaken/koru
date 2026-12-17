@@ -78,6 +78,7 @@ tabs.close                own-tabs       agentTab; a pinned tab stays
 tabs.copyLink             own-tabs       agentTab; returns the address, no pasteboard
 tabs.duplicate            own-tabs       agentTab; copy opens as an agent tab
 tabs.list                 own-tabs       filtered by agent.mayUse
+tabs.taskManager          own-tabs       filtered by agent.mayUse; memory and CPU of those tabs, read-only
 tabs.move                 own-tabs       agentTab
 tabs.new                  own-tabs       http, https and about:blank only, in the background
 tabs.open                 own-tabs       same as tabs.new, or in the agent's focused tab

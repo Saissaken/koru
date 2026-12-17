@@ -96,6 +96,8 @@ enum MainMenu {
             item("Minimize", #selector(NSWindow.performMiniaturize(_:)), "m"),
             item("Zoom", #selector(NSWindow.performZoom(_:))),
             .separator(),
+            command("Task Manager", #selector(BrowserWindowController.showTaskManager(_:)), .tabsTaskManager),
+            .separator(),
             item("Bring All to Front", #selector(NSApplication.arrangeInFront(_:))),
         ])
         NSApp.windowsMenu = window.submenu
