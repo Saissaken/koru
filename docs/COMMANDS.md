@@ -443,6 +443,7 @@ the docs test read both.
 | `ai.status` | | Whether this Mac can run the model, why not, and the answer shown (agents) |
 | `import.sources` | | Browsers on this Mac to import from (Arc, Chrome, Safari), with spaces and profiles, as JSON (you only) |
 | `import.arc` | `spacesAs?`, `signIns?` | Arc's spaces as profiles (or `spacesAs=folders`), pinned tabs with folders, open tabs, favorites, history, bookmarks and sign-ins (you only) |
+| `import.arcFolders` | `signIns?` | Same as `import.arc spacesAs=folders`: one profile per Arc profile, a folder per space (you only) |
 | `import.chrome` | `signIns?` | Each Chrome profile as a Koru profile with history, bookmarks and sign-ins (you only) |
 | `import.safari` | `signIns?` | Safari's history, bookmarks, Reading List and sign-ins as a profile; needs Full Disk Access (you only) |
 | `commands.list` | | Every command with its argument schema (agents) |

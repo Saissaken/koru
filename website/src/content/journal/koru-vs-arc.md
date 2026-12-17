@@ -12,7 +12,7 @@ faq:
   - q: "When does Arc stop working?"
     a: "The Browser Company says Arc stops working on Mac and Windows on December 22, 2026. Accounts are deactivated and personal data is deleted within 30 days."
   - q: "Can I import my Arc spaces and tabs into Koru?"
-    a: "An Arc import is being built and is not released yet. It brings each space over as a profile, with pinned tabs, folders, favorites, history, bookmarks and sign-ins. This post will be updated when it ships."
+    a: "Yes. Press ⌘T and choose Import from Arc, or use the card in the sidebar. Each space comes over as a profile, with pinned tabs, folders, favorites, history, bookmarks and sign-ins. See the guide: Arc shuts down on December 22. Here's how to move to Koru."
   - q: "Does Koru run Chrome extensions like Arc?"
     a: "Not yet. Arc runs Chrome extensions because it is built on Chromium. Koru runs on WebKit, and support for extensions through WebKit's web extension API is in progress."
   - q: "Is Koru faster than Arc?"
@@ -86,9 +86,10 @@ Arc earned its fans, and some of what it does Koru can't match yet.
 
 ## Moving from Arc
 
-An Arc import is being built: each space becomes a profile, with pinned tabs and folders,
-favorites, history, bookmarks and sign-ins. It is not released yet. When it ships, we will
-publish a step-by-step guide and update this post.
+Koru imports from Arc: each space becomes a profile, with pinned tabs and folders, favorites,
+history, bookmarks and sign-ins. Press ⌘T and choose **Import from Arc**, or use the card in the
+sidebar. The [step-by-step guide](/koru/journal/leaving-arc/) says what comes over and what
+doesn't.
 
 ## Benchmarks
 
