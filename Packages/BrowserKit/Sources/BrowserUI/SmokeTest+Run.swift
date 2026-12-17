@@ -15,10 +15,12 @@ extension SmokeTest {
     static func run(model: BrowserModel, agentServer: AgentServer) {
         Task { @MainActor in
             do {
-                // One area alone, to check it on a Mac without the whole run: `-SmokeOnly cpuWatch`.
+                // Some areas alone, to check them on a Mac without the whole run: `-SmokeOnly cpuWatch,fingerprinting`.
                 if let only = UserDefaults.standard.string(forKey: "SmokeOnly") {
-                    guard let area = areas[only] else { throw Failure(description: "no smoke area named \(only)") }
-                    try await area(model)
+                    for name in only.split(separator: ",").map({ $0.trimmingCharacters(in: .whitespaces) }) {
+                        guard let area = areas[name] else { throw Failure(description: "no smoke area named \(name)") }
+                        try await area(model)
+                    }
                     say("SMOKE OK")
                     exit(0)
                 }
