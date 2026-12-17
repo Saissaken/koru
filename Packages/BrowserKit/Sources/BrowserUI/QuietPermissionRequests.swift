@@ -2,9 +2,8 @@ import BrowserCore
 import Foundation
 import Observation
 
-/// Requests for location or notifications made without a click: they wait behind a small icon
-/// by the address instead of a prompt, and the page waits for its answer (see
-/// `QuietPermissionQueue`). One per profile.
+/// Site requests waiting for an answer: behind a small icon by the address, or as the question
+/// their tab shows; the page waits for its answer (see `QuietPermissionQueue`). One per profile.
 @MainActor
 @Observable
 final class QuietPermissionRequests {
@@ -12,13 +11,16 @@ final class QuietPermissionRequests {
     @ObservationIgnored private var waiters: [UUID: [CheckedContinuation<Bool, Never>]] = [:]
 
     /// Waits until the request is answered. No at once when the tab already has too many waiting.
-    func wait(for request: PermissionRequest, tab: Tab.ID, pageSite: String?) async -> Bool {
-        guard let id = queue.add(request, tab: tab, pageSite: pageSite) else { return false }
+    func wait(for request: PermissionRequest, tab: Tab.ID, pageSite: String?, prompting: Bool = false) async -> Bool {
+        guard let id = queue.add(request, tab: tab, pageSite: pageSite, prompting: prompting) else { return false }
         return await withCheckedContinuation { waiters[id, default: []].append($0) }
     }
 
     /// The request a tab's icon shows.
     func waiting(in tab: Tab.ID) -> QuietPermissionQueue.Entry? { queue.waiting(in: tab) }
+
+    /// The question a tab shows.
+    func prompt(in tab: Tab.ID) -> QuietPermissionQueue.Entry? { queue.prompt(in: tab) }
 
     func answer(_ id: UUID, allowed: Bool) {
         _ = queue.remove(id)

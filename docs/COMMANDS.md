@@ -343,7 +343,9 @@ the docs test read both.
 | `profiles.previous` | | Switches to the previous profile (⌥⌘←, or swipe right with two fingers on the sidebar) |
 | `sites.setProfile` | `profile`, `site?` | A site (and its subdomains) always opens in a profile; default the current site |
 | `sites.clearProfile` | `site?` | Removes a site's profile rule; default the current site |
-| `sites.list` | | Site → profile rules as JSON (agents) |
+| `sites.setProfileForApp` | `profile`, `app?` | Links from an app (name or bundle id) always open in a profile; default the app that sent the last link |
+| `sites.clearProfileForApp` | `app` | Removes an app's profile rule |
+| `sites.list` | | Site and app → profile rules as JSON (agents) |
 | `settings.open` | `pane?` | Opens Settings, optionally at `general`, `appearance`, `profiles`, `websites`, `privacy`, `performance`, `features`, `extensions`, `agents` or `updates` |
 | `settings.searchEngine` | `engine` | `google`, `duckduckgo`, `brave`, `kagi`, `startpage` or `ecosia` |
 | `settings.hibernation` | `minutes` | Minutes before tabs sleep: 0, 5, 15, 30, 60 |

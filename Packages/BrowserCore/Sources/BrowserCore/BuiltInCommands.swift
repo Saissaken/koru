@@ -108,10 +108,6 @@ extension CommandID {
     public static let profilesSetColor: CommandID = "profiles.setColor"
     public static let profilesNext: CommandID = "profiles.next"
     public static let profilesPrevious: CommandID = "profiles.previous"
-    // Sites that always open in a profile
-    public static let sitesSetProfile: CommandID = "sites.setProfile"
-    public static let sitesClearProfile: CommandID = "sites.clearProfile"
-    public static let sitesList: CommandID = "sites.list"
     // Settings
     public static let settingsOpen: CommandID = "settings.open"
     public static let settingsSearchEngine: CommandID = "settings.searchEngine"
@@ -185,6 +181,7 @@ extension CommandID {
     public static let permissionsSet: CommandID = "permissions.set"
     public static let permissionsReset: CommandID = "permissions.reset"
     public static let permissionsReviewRequest: CommandID = "permissions.reviewRequest"
+    public static let permissionsAnswerRequest: CommandID = "permissions.answerRequest"
     public static let permissionsOpenBlockedPopUp: CommandID = "permissions.openBlockedPopUp"
     // Web compatibility
     public static let userAgentStatus: CommandID = "userAgent.status"
@@ -290,7 +287,10 @@ extension CommandID {
 
 extension CommandCatalog {
     /// The commands the browser ships with. Features add their own on top.
-    public static let builtIn: [CommandDescriptor] = [
+    /// Every command. Areas with a file of their own add their list at the end.
+    public static let builtIn: [CommandDescriptor] = core + siteRuleCommands
+
+    private static let core: [CommandDescriptor] = [
         // Tabs
         .init(.tabsNew, title: "New Tab", summary: "Opens a new tab with an address or a search. Without text, opens the command bar.",
               keywords: ["open", "add"], arguments: [.init("text", required: false, summary: "An address or words to search for.")], symbol: "plus"),
@@ -614,20 +614,6 @@ extension CommandCatalog {
               keywords: ["space", "swipe", "right"], symbol: "chevron.right", availableToAgents: false),
         .init(.profilesPrevious, title: "Previous Profile", summary: "Switches to the profile before the active one (⌥⌘←). In the sidebar, swipe right with two fingers.",
               keywords: ["space", "swipe", "left"], symbol: "chevron.left", availableToAgents: false),
-        // Sites that always open in a profile
-        .init(.sitesSetProfile, title: "Always Open Site in Profile",
-              summary: "Makes a site, and its subdomains, always open in a profile, from links, typed addresses and other apps. Default: the current site.",
-              keywords: ["always open", "rule", "route", "work", "personal", "site", "domain"],
-              arguments: [.init("profile", summary: "The profile id or name."),
-                          .init("site", required: false, summary: "A site like example.com. Default: the current page's site.")],
-              symbol: "arrow.triangle.turn.up.right.diamond", availableToAgents: false),
-        .init(.sitesClearProfile, title: "Stop Always Opening Site in Profile",
-              summary: "Removes a site's profile rule, so it opens wherever you are. Default: the current site.",
-              keywords: ["always open", "rule", "remove", "forget"],
-              arguments: [.init("site", required: false, summary: "A site like example.com. Default: the current page's site.")],
-              symbol: "arrow.uturn.left.circle", availableToAgents: false),
-        .init(.sitesList, title: "List Site Rules", summary: "Lists the sites that always open in a profile, with the profile's id and name.",
-              symbol: "list.bullet.indent", showsInCommandBar: false),
         // Settings
         .init(.settingsOpen, title: "Settings", summary: "Opens Settings, optionally at one pane.", keywords: ["preferences", "options"],
               arguments: [.init("pane", required: false, summary: "general, appearance, shortcuts, profiles, websites, privacy, performance, features, extensions, agents or updates.")],
@@ -904,6 +890,12 @@ extension CommandCatalog {
               summary: "Asks you about the request waiting by the address: a site that wanted your location or to send notifications without a click.",
               keywords: ["permissions", "notifications", "location", "quiet", "blocked", "allow"],
               symbol: "bell.badge", availableToAgents: false),
+        .init(.permissionsAnswerRequest, title: "Answer Permission Request",
+              summary: "Answers the question a site is asking in the current tab, like Allow or Don't Allow in it.",
+              keywords: ["permissions", "allow", "deny", "camera", "microphone", "location", "notifications"],
+              arguments: [.init("allow", .boolean, summary: "true allows, false doesn't."),
+                          .init("remember", .boolean, required: false, summary: "Remember the choice for this website. Default true.")],
+              symbol: "hand.raised", showsInCommandBar: false, availableToAgents: false),
         .init(.permissionsOpenBlockedPopUp, title: "Open Blocked Pop-up",
               summary: "Opens in a new tab a pop-up the page on screen tried to open without a click. Default: the newest one.",
               keywords: ["pop-up", "popup", "blocked", "window", "open"],

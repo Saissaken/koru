@@ -1,3 +1,4 @@
+import AppKit
 import BrowserCore
 import FeatureKit
 import SwiftUI
@@ -147,5 +148,28 @@ private struct BlockedPopUpButton: View {
         popUps.count == 1
             ? String(localized: "Pop-up blocked. Click to open it.")
             : String(localized: "\(popUps.count) pop-ups blocked. Click to open one.")
+    }
+}
+
+/// An empty view behind the address pill, for AppKit popovers to point at. Never takes clicks.
+struct AddressAnchor: NSViewRepresentable {
+    let chrome: WindowChrome
+
+    func makeNSView(context: Context) -> AnchorView {
+        let view = AnchorView()
+        view.chrome = chrome
+        return view
+    }
+
+    func updateNSView(_ view: AnchorView, context: Context) { view.chrome = chrome }
+
+    final class AnchorView: PopoverAnchorView {
+        weak var chrome: WindowChrome?
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            if window != nil { chrome?.addressAnchor = self } else if chrome?.addressAnchor === self { chrome?.addressAnchor = nil }
+            chrome?.addressAnchorMoved?()
+        }
     }
 }

@@ -608,8 +608,9 @@ public final class BrowserModel {
     }
 
     /// Opens a new tab, in the profile a site rule names if there is one.
-    public func openInNewTab(_ url: URL) {
-        if openInRuleProfile(url) { return }
+    /// `app`: the bundle id of the app that handed the link over, for its profile rule.
+    public func openInNewTab(_ url: URL, fromApp app: String? = nil) {
+        if openInRuleProfile(url, app: app) { return }
         session.open(url, inNewTab: true)
     }
 

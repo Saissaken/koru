@@ -261,6 +261,10 @@ changes never edit the same lines. Edit a section here only to change that featu
   profile and switch to it. Searches, popups such as sign-in windows and agents' tabs stay where
   they are. A popup that closes itself, like a sign-in window when it's done, closes only
   its tab and returns to the page that opened it. Rules live in `SiteProfileRules.json`; deleting a profile drops its rules.
+- Apps whose links open in a profile, like Arc's Air Traffic Control: ⌘T "Always Open Links from
+  App in Profile" after opening a link from it (Slack, Mail, Messages…), or Settings › Profiles ›
+  Add App. Koru learns the sending app from the link's Apple event. A site's rule wins over the
+  app's. Stored in the same file.
 
 ## Import from other browsers
 
