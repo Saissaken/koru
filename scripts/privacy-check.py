@@ -76,6 +76,7 @@ for entitlement, key in [
     ("com.apple.security.device.camera", "NSCameraUsageDescription"),
     ("com.apple.security.device.audio-input", "NSMicrophoneUsageDescription"),
     ("com.apple.security.personal-information.location", "NSLocationUsageDescription"),
+    ("com.apple.security.personal-information.addressbook", "NSContactsUsageDescription"),
 ]:
     if entitlement in requested and key not in project:
         errors.append(f"project.yml asks for {entitlement} without {key}.")
