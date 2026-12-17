@@ -100,6 +100,13 @@ public struct ProfileList: Codable, Sendable, Equatable {
         return "\(base) \(n)"
     }
 
+    /// A name typed for a new or renamed profile, without surrounding spaces or line breaks,
+    /// or nil when nothing is left, so the caller falls back to `suggestedName()`.
+    public static func cleanedName(_ typed: String?) -> String? {
+        let name = (typed ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        return name.isEmpty ? nil : name
+    }
+
     /// A name not used yet: "Profile 2", "Profile 3"...
     public func suggestedName(base: String = "Profile") -> String {
         let names = Set(profiles.map(\.name))
