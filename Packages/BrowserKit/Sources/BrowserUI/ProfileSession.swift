@@ -168,7 +168,6 @@ public final class ProfileSession {
         consoleErrorCounts[id] = nil
     }
 
-
     // MARK: Pages
 
     var selectedPage: PageController? { tabs.selectedID.map { page(for: $0) } }
