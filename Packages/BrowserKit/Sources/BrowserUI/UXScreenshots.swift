@@ -50,8 +50,11 @@ enum UXScreenshots {
         await shoot("04-command-bar-address", suffix)
         model.dismissCommandBar()
 
+        // Port 9 is one WebKit refuses outright; 65530 is a plain port nothing listens on.
         await open(model, "http://127.0.0.1:9/")
         await shoot("05-error-page", suffix)
+        await open(model, "http://127.0.0.1:65530/")
+        await shoot("05b-error-page-refused-connection", suffix)
 
         model.showDownloads(true)
         model.showToast(String(localized: "Link Copied"), symbol: "link")

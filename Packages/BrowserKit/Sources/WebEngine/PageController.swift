@@ -78,6 +78,10 @@ public final class PageController: NSObject {
     /// What the error page on screen stands for, so Reload tries the real address again.
     private var failure: (kind: PageFailure, url: URL?)?
     private var errorNavigation: WKNavigation?
+    /// The page shown for `failure`, kept to show it again at a stand-in if its address is refused.
+    private var errorPageHTML = ""
+    /// The `ErrorPageAddress` stand-in Koru is loading its error page at; no other load may go there.
+    private var errorPageStandIn: URL?
     /// The page on screen came over a certificate accepted with Visit Anyway. Set when it commits.
     var certificateBypassed = false
     /// What the error page on screen offers besides Try Again; a click runs nothing else.
@@ -229,11 +233,21 @@ public final class PageController: NSObject {
         let buttons = errorActions.map { ErrorPageButton($0, title: Self.buttonTitle(for: $0)) }
         let html = ErrorPage.html(text, url: url, symbol: kind.symbol, retriesWhenOnline: kind.retriesWhenOnline, buttons: buttons)
         failure = (kind, url)
-        guard let pageURL = url ?? URL(string: "about:blank"),
-              let response = HTTPURLResponse(url: pageURL, statusCode: 200, httpVersion: "HTTP/1.1",
-                                             headerFields: ["Content-Type": "text/html; charset=utf-8"]) else { return }
-        errorNavigation = webView.loadSimulatedRequest(URLRequest(url: pageURL), response: response, responseData: Data(html.utf8))
+        errorPageHTML = html
+        // WebKit refuses the error page at an address it refused to load (a restricted port).
+        if let url, !ErrorPageAddress.loadsAt(url) {
+            loadErrorPage(at: ErrorPageAddress.standIn(for: url))
+        } else if let pageURL = url ?? URL(string: "about:blank") {
+            loadErrorPage(at: pageURL)
+        }
         refreshState()
+    }
+
+    private func loadErrorPage(at pageURL: URL) {
+        guard let response = HTTPURLResponse(url: pageURL, statusCode: 200, httpVersion: "HTTP/1.1",
+                                             headerFields: ["Content-Type": "text/html; charset=utf-8"]) else { return }
+        errorPageStandIn = ErrorPageAddress.isStandIn(pageURL) ? pageURL : nil
+        errorNavigation = webView.loadSimulatedRequest(URLRequest(url: pageURL), response: response, responseData: Data(errorPageHTML.utf8))
     }
 
     /// A button of the error page on screen was clicked: runs it only if that page offered it.
@@ -263,6 +277,12 @@ public final class PageController: NSObject {
         let url = (error.userInfo[NSURLErrorFailingURLErrorKey] as? URL)
             ?? (error.userInfo[NSURLErrorFailingURLStringErrorKey] as? String).flatMap(URL.init(string:))
             ?? webView.url
+        // Back, Forward or a restored tab went to an error page's stand-in, which never resolves:
+        // that error page again.
+        if let url, let failed = ErrorPageAddress.failedAddress(behind: url) {
+            showError(.badAddress, for: failed)
+            return
+        }
         showError(kind, for: url)
     }
 
@@ -282,56 +302,6 @@ public final class PageController: NSObject {
                 guard let self, case .success(let value) = result, value as? Bool == true, self.webView.url == url else { return }
                 self.showError(.httpStatus(status), for: url)
             }
-        }
-    }
-
-    private static func text(for kind: PageFailure) -> ErrorPageText {
-        let retry = String(localized: "Try Again")
-        switch kind {
-        case .offline:
-            return ErrorPageText(title: String(localized: "You're Offline"),
-                                 message: String(localized: "Your Mac isn't connected to the internet. Koru will try again when it's back online."),
-                                 retry: retry)
-        case .hostNotFound:
-            return ErrorPageText(title: String(localized: "Can't Find This Site"),
-                                 message: String(localized: "The address may be misspelled, or the site may no longer exist."),
-                                 retry: retry)
-        case .cannotConnect:
-            return ErrorPageText(title: String(localized: "Can't Connect to This Site"),
-                                 message: String(localized: "The site isn't answering. It may be down, or a firewall may be blocking it."),
-                                 retry: retry)
-        case .timedOut:
-            return ErrorPageText(title: String(localized: "The Site Took Too Long"),
-                                 message: String(localized: "The site didn't answer in time. It may be busy; try again in a moment."),
-                                 retry: retry)
-        case .insecureConnection:
-            return ErrorPageText(title: String(localized: "This Connection Isn't Private"),
-                                 message: String(localized: "The site's certificate isn't valid, so someone could read or change what you send. Koru stopped loading it."),
-                                 retry: retry)
-        case .httpsUnavailable:
-            return ErrorPageText(title: String(localized: "This Site Doesn't Offer a Secure Connection"),
-                                 message: String(localized: "Koru tried HTTPS first, but the site doesn't support it. Over HTTP, anyone on your network could read or change what you see and send."),
-                                 retry: retry)
-        case .badAddress:
-            return ErrorPageText(title: String(localized: "Koru Can't Open This Address"),
-                                 message: String(localized: "The address isn't valid, or it points to something Koru can't show."),
-                                 retry: retry)
-        case .tooManyRedirects:
-            return ErrorPageText(title: String(localized: "This Page Keeps Redirecting"),
-                                 message: String(localized: "The site sends Koru in a loop. Clearing the site's cookies may fix it."),
-                                 retry: retry)
-        case .httpStatus(let status):
-            return ErrorPageText(title: String(localized: "The Site Answered with an Error"),
-                                 message: String(localized: "The server sent error \(status) and nothing to show. The page may have moved, or the site may be having trouble."),
-                                 retry: retry)
-        case .crashed:
-            return ErrorPageText(title: String(localized: "This Page Stopped Working"),
-                                 message: String(localized: "It closed unexpectedly more than once, so Koru stopped reloading it. The rest of Koru is fine."),
-                                 retry: String(localized: "Reload"))
-        case .other(let code):
-            return ErrorPageText(title: String(localized: "Koru Can't Open This Page"),
-                                 message: String(localized: "Something went wrong while loading it (error \(code))."),
-                                 retry: retry)
         }
     }
 
@@ -704,9 +674,14 @@ public final class PageController: NSObject {
         // While a new page hasn't arrived, the address stays the one on screen. A tab with nothing
         // on screen yet (a popup) shows only an address Koru asked for itself, never the one a page
         // asked for: its opener can write into the blank popup while that load hangs.
-        if !loadIsPending { committedURL = webView.url }
+        // An error page at a stand-in address shows the address that failed.
+        let shownURL = webView.url.map { url in
+            if let failed = failure?.url, url == ErrorPageAddress.standIn(for: failed) { return failed }
+            return ErrorPageAddress.shown(url)
+        }
+        if !loadIsPending { committedURL = shownURL }
         let next = PageState(
-            url: loadIsPending ? (committedURL ?? koruLoad) : webView.url,
+            url: loadIsPending ? (committedURL ?? koruLoad) : shownURL,
             title: webView.title ?? "",
             isLoading: webView.isLoading,
             progress: webView.estimatedProgress,
@@ -876,6 +851,8 @@ extension PageController: WKNavigationDelegate {
         if navigationResponse.isForMainFrame {
             pendingUpgrade = nil
             mainFrameStatus = (navigationResponse.response as? HTTPURLResponse)?.statusCode
+            // Only Koru's own error page arrives from a stand-in, never a server answering for it.
+            if let url = navigationResponse.response.url, ErrorPageAddress.isStandIn(url), url != errorPageStandIn { return .cancel }
             noteStrictTransportSecurity(navigationResponse.response)
         }
         let attachment = (navigationResponse.response as? HTTPURLResponse)?
@@ -934,11 +911,19 @@ extension PageController: WKNavigationDelegate {
         agentFrames.removeAll()
         if let navigation { provisionalLoads[ObjectIdentifier(navigation)] = nil }
         loadIsPending = false
+        errorPageStandIn = nil
         interruptions.pageDidCommit(host: webView.url?.host, startedByKoru: koruLoad != nil)
         koruLoad = nil
         if navigation !== errorNavigation { certificateBypassed = pageUsesAcceptedCertificate() }
         refreshState()
         guard navigation !== errorNavigation else { return }
+        if let url = webView.url, let failed = ErrorPageAddress.failedAddress(behind: url) {
+            // Back or Forward brought a stand-in error page back from WebKit's cache: still that error.
+            failure = (.badAddress, failed)
+            errorActions = PageFailure.badAddress.actions(for: failed, canGoBack: errorPageCanGoBack(for: failed), hasCertificate: false)
+            refreshState()
+            return
+        }
         if failure != nil {
             failure = nil
             errorActions = []
@@ -964,6 +949,19 @@ extension PageController: WKNavigationDelegate {
         // doesn't end the wait: otherwise the newer, still pending address would show.
         let startedUnder = navigation.flatMap { provisionalLoads.removeValue(forKey: ObjectIdentifier($0)) }
         if startedUnder == nil || startedUnder == allowedLoads { loadIsPending = false }
+        if navigation === errorNavigation {
+            // WebKit refused the error page at the failing address too: show it at a stand-in,
+            // once, instead of failing again (and again) on the same address.
+            errorNavigation = nil
+            let error = error as NSError
+            let triedStandIn = errorPageStandIn != nil
+            errorPageStandIn = nil
+            if !triedStandIn, let url = failure?.url, !PageFailure.isIgnorable(domain: error.domain, code: error.code) {
+                loadErrorPage(at: ErrorPageAddress.standIn(for: url))
+            }
+            refreshState()
+            return
+        }
         handleLoadFailure(error, afterCommit: false)
     }
 

@@ -52,8 +52,59 @@ extension PageController {
     /// Whether Back on an error page leads to another page: the one before the address that failed.
     func errorPageCanGoBack(for url: URL?) -> Bool {
         let list = webView.backForwardList
-        if let current = list.currentItem, current.url != url { return true }
+        if let current = list.currentItem, ErrorPageAddress.shown(current.url) != url { return true }
         return list.backItem != nil
+    }
+
+    /// The words of an error page.
+    static func text(for kind: PageFailure) -> ErrorPageText {
+        let retry = String(localized: "Try Again")
+        switch kind {
+        case .offline:
+            return ErrorPageText(title: String(localized: "You're Offline"),
+                                 message: String(localized: "Your Mac isn't connected to the internet. Koru will try again when it's back online."),
+                                 retry: retry)
+        case .hostNotFound:
+            return ErrorPageText(title: String(localized: "Can't Find This Site"),
+                                 message: String(localized: "The address may be misspelled, or the site may no longer exist."),
+                                 retry: retry)
+        case .cannotConnect:
+            return ErrorPageText(title: String(localized: "Can't Connect to This Site"),
+                                 message: String(localized: "The site isn't answering. It may be down, or a firewall may be blocking it."),
+                                 retry: retry)
+        case .timedOut:
+            return ErrorPageText(title: String(localized: "The Site Took Too Long"),
+                                 message: String(localized: "The site didn't answer in time. It may be busy; try again in a moment."),
+                                 retry: retry)
+        case .insecureConnection:
+            return ErrorPageText(title: String(localized: "This Connection Isn't Private"),
+                                 message: String(localized: "The site's certificate isn't valid, so someone could read or change what you send. Koru stopped loading it."),
+                                 retry: retry)
+        case .httpsUnavailable:
+            return ErrorPageText(title: String(localized: "This Site Doesn't Offer a Secure Connection"),
+                                 message: String(localized: "Koru tried HTTPS first, but the site doesn't support it. Over HTTP, anyone on your network could read or change what you see and send."),
+                                 retry: retry)
+        case .badAddress:
+            return ErrorPageText(title: String(localized: "Koru Can't Open This Address"),
+                                 message: String(localized: "The address isn't valid, or it points to something Koru can't show."),
+                                 retry: retry)
+        case .tooManyRedirects:
+            return ErrorPageText(title: String(localized: "This Page Keeps Redirecting"),
+                                 message: String(localized: "The site sends Koru in a loop. Clearing the site's cookies may fix it."),
+                                 retry: retry)
+        case .httpStatus(let status):
+            return ErrorPageText(title: String(localized: "The Site Answered with an Error"),
+                                 message: String(localized: "The server sent error \(status) and nothing to show. The page may have moved, or the site may be having trouble."),
+                                 retry: retry)
+        case .crashed:
+            return ErrorPageText(title: String(localized: "This Page Stopped Working"),
+                                 message: String(localized: "It closed unexpectedly more than once, so Koru stopped reloading it. The rest of Koru is fine."),
+                                 retry: String(localized: "Reload"))
+        case .other(let code):
+            return ErrorPageText(title: String(localized: "Koru Can't Open This Page"),
+                                 message: String(localized: "Something went wrong while loading it (error \(code))."),
+                                 retry: retry)
+        }
     }
 
     /// The words of an error page's secondary button.
