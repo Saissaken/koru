@@ -1,0 +1,1 @@
+- New: Clean Up, at the end of the pinned tabs' line, closes every tab below it. ⌘Z brings them back.
