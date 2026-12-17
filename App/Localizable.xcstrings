@@ -5681,6 +5681,9 @@
         }
       }
     },
+    "CPU" : {
+
+    },
     "Calls and other WebRTC connections can't show your IP address, even with a VPN." : {
 
     },
@@ -11194,6 +11197,9 @@
         }
       }
     },
+    "Double-click a tab to open it. Delete closes the selected tabs." : {
+
+    },
     "Download" : {
       "comment" : "A command's name in menus and the command bar.",
       "localizations" : {
@@ -15701,6 +15707,9 @@
         }
       }
     },
+    "Koru can quietly remove what gets between you and the page. Change these and more any time in Settings › Features." : {
+
+    },
     "Koru can quietly remove what gets between you and the page. Change these any time in Settings." : {
 
     },
@@ -17663,6 +17672,9 @@
           }
         }
       }
+    },
+    "Memory" : {
+
     },
     "Microphone" : {
       "localizations" : {
@@ -26563,6 +26575,9 @@
     "Share Tab with Agents" : {
       "comment" : "A command's name in menus and the command bar."
     },
+    "Shared with %lld" : {
+
+    },
     "Share…" : {
       "comment" : "A command's name in menus and the command bar."
     },
@@ -27966,6 +27981,9 @@
       }
     },
     "Skip" : {
+
+    },
+    "Sleep" : {
 
     },
     "Sleep Other Tabs" : {
@@ -30272,6 +30290,9 @@
         }
       }
     },
+    "Tab" : {
+
+    },
     "Tab %lld" : {
       "localizations" : {
         "de" : {
@@ -30523,6 +30544,9 @@
     },
     "Take Screenshot" : {
       "comment" : "A command's name in menus and the command bar."
+    },
+    "Task Manager" : {
+
     },
     "Teal" : {
 
@@ -32025,6 +32049,9 @@
 
     },
     "The tab is already asleep." : {
+
+    },
+    "These tabs share one web process, so they show the same numbers." : {
 
     },
     "Thinking…" : {

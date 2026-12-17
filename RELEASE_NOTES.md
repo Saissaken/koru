@@ -7,6 +7,19 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 217
+_2026-12-17_
+
+- New: Task Manager shows which tab uses the most memory and processor, to put it to sleep or close it (Window menu or ⌘T).
+- Fixed: The welcome tour's Calmer pages step fits its card again, with the right icon for each switch.
+
+## 215
+_2026-12-17_
+
+- Improved: With Increase Contrast on, hovered and selected buttons, rows and the agent bar get a clear edge, not just a faint fill.
+- Improved: More hints in Settings, tooltips and messages show your own keys for the command bar after you change them.
+- Improved: Corners across the app follow one set of system-matched radii, a little rounder on macOS 26.
+
 ## 214
 _2026-12-17_
 
