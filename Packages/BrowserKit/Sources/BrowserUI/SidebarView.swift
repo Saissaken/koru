@@ -397,7 +397,7 @@ private struct IconButton: View {
 
 /// Small buttons in the sidebar: a light fill under the pointer, a stronger one while pressed,
 /// so a click always looks answered.
-struct SidebarButtonStyle<S: Shape>: ButtonStyle {
+struct SidebarButtonStyle<S: InsettableShape>: ButtonStyle {
     let shape: S
     var hovering = false
     var enabled = true
@@ -405,6 +405,7 @@ struct SidebarButtonStyle<S: Shape>: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .background(shape.fill(.primary.opacity(fillOpacity(pressed: configuration.isPressed))))
+            .contrastEdge(in: shape, strength: fillOpacity(pressed: configuration.isPressed) > 0 ? .hover : .off)
             .contentShape(shape)
             .motion(Motion.quick, value: configuration.isPressed)
     }

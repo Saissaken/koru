@@ -81,7 +81,7 @@ private struct OnboardingCard: View {
             footer
         }
         .frame(width: 600, height: 540)
-        .floatingGlass(in: RoundedRectangle(cornerRadius: 32, style: .continuous))
+        .floatingGlass(in: RoundedRectangle(cornerRadius: CornerRadius.floatingPanel, style: .continuous))
         .motion(Motion.standard, value: step)
         .accessibilityElement(children: .contain)
         .accessibilityAddTraits(.isModal)
@@ -293,8 +293,8 @@ private struct CommandBarPage: View {
                 .transition(.opacity.combined(with: .offset(y: 4)))
             }
             .frame(width: 420)
-            .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(.background.opacity(0.6)))
-            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(.primary.opacity(0.08)))
+            .background(RoundedRectangle(cornerRadius: CornerRadius.card, style: .continuous).fill(.background.opacity(0.6)))
+            .overlay(RoundedRectangle(cornerRadius: CornerRadius.card, style: .continuous).strokeBorder(.primary.opacity(0.08)))
             .shadow(color: .black.opacity(0.12), radius: 18, y: 8)
             .motion(Motion.quick, value: example)
             .accessibilityHidden(true)
@@ -368,9 +368,9 @@ private struct SidePreview: View {
                 }
                 .padding(4)
                 .frame(width: 170, height: 106)
-                .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(.primary.opacity(0.06)))
+                .background(RoundedRectangle(cornerRadius: CornerRadius.tile, style: .continuous).fill(.primary.opacity(0.06)))
                 .overlay(
-                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    RoundedRectangle(cornerRadius: CornerRadius.tile, style: .continuous)
                         .strokeBorder(isSelected ? Color.accentColor : .primary.opacity(0.1), lineWidth: isSelected ? 2.5 : 1)
                 )
                 .scaleEffect(isSelected ? 1 : 0.97)
@@ -385,7 +385,7 @@ private struct SidePreview: View {
     }
 
     private var pageBlock: some View {
-        RoundedRectangle(cornerRadius: 7, style: .continuous).fill(.background.opacity(0.9))
+        RoundedRectangle(cornerRadius: CornerRadius.small, style: .continuous).fill(.background.opacity(0.9))
             .shadow(color: .black.opacity(0.08), radius: 2, y: 1)
     }
 }
@@ -407,7 +407,7 @@ private struct CalmPage: View {
                                 .font(.system(size: 15, weight: .semibold))
                                 .foregroundStyle(.white)
                                 .frame(width: 28, height: 28)
-                                .background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(color(for: feature.id).gradient))
+                                .background(RoundedRectangle(cornerRadius: 28 * 0.25, style: .continuous).fill(color(for: feature.id).gradient))
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(feature.displayName).font(.body.weight(.medium))
                                 Text(feature.summary).font(.callout).foregroundStyle(.secondary).lineLimit(2)
@@ -420,7 +420,7 @@ private struct CalmPage: View {
                 }
             }
             .frame(width: 460)
-            .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(.primary.opacity(0.05)))
+            .background(RoundedRectangle(cornerRadius: CornerRadius.card, style: .continuous).fill(.primary.opacity(0.05)))
         }
     }
 

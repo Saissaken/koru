@@ -43,7 +43,7 @@ struct AppRulesSection: View {
         } header: {
             Text("Apps whose links open in a profile")
         } footer: {
-            Text("Links you open from that app, like Slack or Mail, open in that profile. A site's own rule wins. Or use ⌘T “Always Open Links from App in Profile” after opening a link from it.")
+            Text("Links you open from that app, like Slack or Mail, open in that profile. A site's own rule wins. Or use “Always Open Links from App in Profile” in \(model.commandBarKeys) after opening a link from it.")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
         }

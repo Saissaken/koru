@@ -64,10 +64,7 @@ struct IconSidebar: View {
         Button(action: action) {
             FaviconView(url: url, size: 18, keepsOnDisk: !model.isPrivate)
                 .frame(width: 38, height: 34)
-                .background {
-                    RoundedRectangle(cornerRadius: CornerRadius.row, style: .continuous)
-                        .fill(selected ? Color.primary.opacity(0.12) : Color.clear)
-                }
+                .background { RowHighlight(isSelected: selected) }
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -93,10 +90,7 @@ private struct IconSidebarButton: View {
                 .font(.system(size: 14, weight: .medium))
                 .foregroundStyle(.secondary)
                 .frame(width: 38, height: 30)
-                .background {
-                    RoundedRectangle(cornerRadius: CornerRadius.row, style: .continuous)
-                        .fill(hovering ? Color.primary.opacity(0.08) : Color.clear)
-                }
+                .background { RowHighlight(isSelected: false, hovering: hovering) }
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

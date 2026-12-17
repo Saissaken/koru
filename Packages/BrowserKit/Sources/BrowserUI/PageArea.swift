@@ -9,7 +9,7 @@ import QuartzCore
 @MainActor
 final class PageArea: NSView {
     static let gap: CGFloat = 8
-    static let cornerRadius: CGFloat = 10
+    static let cornerRadius = CornerRadius.page
     /// The curve of the sidebar sliding in and out, which the corners follow.
     static let slideTiming = CAMediaTimingFunction(controlPoints: 0.2, 0.9, 0.25, 1)
 
