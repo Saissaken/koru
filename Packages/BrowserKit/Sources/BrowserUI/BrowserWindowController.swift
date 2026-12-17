@@ -11,8 +11,9 @@ public final class BrowserWindowController: NSWindowController, NSWindowDelegate
     public let model: BrowserModel
     let layout: BrowserLayoutView
     let chrome = WindowChrome()
-    /// Where AppKit puts each window button, before we move them into a right-hand sidebar.
-    private var defaultButtonX: [CGFloat] = []
+    /// Where AppKit puts each window button, before we move them into a sidebar on the other side:
+    /// its distance from the side of the window the buttons start on.
+    private var defaultButtonOffsets: [CGFloat] = []
     private var buttonObservers: [NSObjectProtocol] = []
     private var keyMonitor: Any?
 
@@ -85,8 +86,9 @@ public final class BrowserWindowController: NSWindowController, NSWindowDelegate
     private func runShortcut(for event: NSEvent) -> Bool {
         // The welcome tour takes Return and Escape itself; no command runs behind it.
         guard let window, event.window === window, window.attachedSheet == nil, model.onboarding == nil,
-              let chord = KeyChord(event: event), let invocation = model.shortcuts.invocation(for: chord)
+              let chord = KeyChord(event: event), let shortcut = model.shortcuts.invocation(for: chord)
         else { return false }
+        let invocation = shortcut.forArrowKeys(in: layout.readingDirection)
         if invocation.id == .tabsRecentNext || invocation.id == .tabsRecentPrevious {
             // Like ⌘Tab: while the modifiers stay down, more presses walk the list.
             let held = event.modifierFlags.intersection([.control, .option, .command])
@@ -128,18 +130,30 @@ public final class BrowserWindowController: NSWindowController, NSWindowDelegate
         guard let window else { return }
         let buttons = windowButtons
         let fullScreen = window.styleMask.contains(.fullScreen)
-        if defaultButtonX.count != buttons.count { defaultButtonX = buttons.map(\.frame.minX) }
-        let shift = !fullScreen && model.settings.sidebarPosition == .trailing
-            ? window.frame.width - layout.sidebarWidth : 0
-        for (button, x) in zip(buttons, defaultButtonX) {
+        let width = window.frame.width
+        // They start on the left, or on the right when a right-to-left language mirrors the title bar.
+        let buttonsOnLeft = window.windowTitlebarLayoutDirection != .rightToLeft
+        if defaultButtonOffsets.count != buttons.count {
+            defaultButtonOffsets = buttons.map { buttonsOnLeft ? $0.frame.minX : width - $0.frame.minX }
+        }
+        let sidebarOnLeft = layout.sidebarSide == .left
+        let sidebarWidth = layout.sidebarWidth
+        let travel = width - sidebarWidth
+        let shift: CGFloat = fullScreen || buttonsOnLeft == sidebarOnLeft ? 0 : (buttonsOnLeft ? travel : -travel)
+        for (button, offset) in zip(buttons, defaultButtonOffsets) {
+            let x = (buttonsOnLeft ? offset : width - offset) + shift
             button.isHidden = !(model.settings.isSidebarVisible || chrome.isSidebarPeeking)
-            if abs(button.frame.minX - (x + shift)) > 0.5 { button.setFrameOrigin(NSPoint(x: x + shift, y: button.frame.minY)) }
+            if abs(button.frame.minX - x) > 0.5 { button.setFrameOrigin(NSPoint(x: x, y: button.frame.minY)) }
         }
         if chrome.isFullScreen != fullScreen { chrome.isFullScreen = fullScreen }
         guard !fullScreen, let zoom = buttons.last else { return }
-        let frame = zoom.convert(zoom.bounds, to: nil)
-        let midY = (window.frame.height - frame.midY).rounded()
-        let trailing = (frame.maxX - shift).rounded()
+        let frames = buttons.map { $0.convert($0.bounds, to: nil) }
+        let midY = (window.frame.height - zoom.convert(zoom.bounds, to: nil).midY).rounded()
+        // How far the buttons reach into the sidebar from the edge they sit at, where its top row starts.
+        let sidebarMinX = sidebarOnLeft ? 0 : travel
+        let trailing = (buttonsOnLeft
+            ? frames.reduce(0) { max($0, $1.maxX) } - sidebarMinX
+            : sidebarMinX + sidebarWidth - frames.reduce(width) { min($0, $1.minX) }).rounded()
         if chrome.buttonsMidY != midY { chrome.buttonsMidY = midY }
         if chrome.buttonsTrailing != trailing { chrome.buttonsTrailing = trailing }
     }
@@ -207,19 +221,8 @@ public final class BrowserWindowController: NSWindowController, NSWindowDelegate
     @objc public func toggleFavorite(_ sender: Any?) { run(.favoritesToggle) }
     @objc public func copyLink(_ sender: Any?) { run(.tabsCopyLink) }
 
-    /// Asks first, like Safari: clearing can't be undone. The command itself (⌘T, CLI) doesn't ask.
-    @objc public func clearHistory(_ sender: Any?) {
-        guard let window else { return run(.historyClear) }
-        Task { @MainActor [weak self] in
-            let alert = NSAlert()
-            alert.messageText = String(localized: "Clear History?")
-            alert.informativeText = String(localized: "Every page visited in this profile is forgotten. This can't be undone.")
-            alert.addButton(withTitle: String(localized: "Clear History"))
-            alert.addButton(withTitle: String(localized: "Cancel"))
-            guard await alert.beginSheetModal(for: window) == .alertFirstButtonReturn else { return }
-            self?.run(.historyClear)
-        }
-    }
+    /// Asks first, like Safari, with how much to clear. The command itself (agents, CLI) doesn't ask.
+    @objc public func clearHistory(_ sender: Any?) { model.confirmThenPerform(CommandInvocation(.historyClear), in: window) }
     @objc public func openSplitView(_ sender: Any?) { run(.splitOpen) }
     @objc public func addToSplitView(_ sender: Any?) { run(.splitAdd) }
     @objc public func showDownloads(_ sender: Any?) { run(.downloadsShow) }

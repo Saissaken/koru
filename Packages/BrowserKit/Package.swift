@@ -17,6 +17,7 @@ let package = Package(
         .library(name: "PageAssistant", targets: ["PageAssistant"]),
         .library(name: "WebRTCProtection", targets: ["WebRTCProtection"]),
         .library(name: "HideElements", targets: ["HideElements"]),
+        .library(name: "LinkHints", targets: ["LinkHints"]),
         // BrowserCore for the koru command line target in the Xcode project.
         .library(name: "CommandLineSupport", targets: ["CommandLineSupport"]),
         // The site icon decoder's protocol, for the IconDecoder XPC service target in the Xcode project.
@@ -49,5 +50,6 @@ let package = Package(
         .target(name: "PageAssistant", dependencies: ["FeatureKit", "BrowserCore"]),
         .target(name: "WebRTCProtection", dependencies: ["FeatureKit", "BrowserCore"], resources: [.copy("Resources/webrtc-protection.js")]),
         .target(name: "HideElements", dependencies: ["FeatureKit", "BrowserCore"], resources: [.copy("Resources/hide-elements.js")]),
+        .target(name: "LinkHints", dependencies: ["FeatureKit", "BrowserCore"], resources: [.copy("Resources/link-hints.js")]),
     ]
 )

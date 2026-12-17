@@ -152,6 +152,9 @@
         }
       }
     },
+    "%@ Is Locked" : {
+
+    },
     "%@ Settings" : {
 
     },
@@ -230,6 +233,9 @@
           }
         }
       }
+    },
+    "%@ asks for a certificate" : {
+
     },
     "%@ at %@." : {
       "localizations" : {
@@ -310,6 +316,9 @@
           }
         }
       }
+    },
+    "%@ can no longer control Koru. Connect it again in Settings › Agents to bring it back." : {
+
     },
     "%@ is connected" : {
       "localizations" : {
@@ -579,6 +588,17 @@
         }
       }
     },
+    "%@ · %@ left" : {
+      "comment" : "A running download: its sizes, then the time it has left, like “2 min”.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ · %2$@ left"
+          }
+        }
+      }
+    },
     "%@ · %lld pages" : {
       "localizations" : {
         "en" : {
@@ -601,6 +621,9 @@
           }
         }
       }
+    },
+    "%@, not secure" : {
+
     },
     "%@. Press Command-Z to undo." : {
 
@@ -1203,6 +1226,9 @@
         }
       }
     },
+    "%lld min away" : {
+
+    },
     "%lld pop-ups blocked. Click to open one." : {
 
     },
@@ -1799,6 +1825,9 @@
         }
       }
     },
+    "Add App…" : {
+
+    },
     "Add Chrome extensions from the Chrome Web Store or from files." : {
 
     },
@@ -2107,6 +2136,9 @@
           }
         }
       }
+    },
+    "Adds noise to what sites read to tell your Mac apart, like Safari's private browsing. Some sites may break, like drawing apps, captchas and sign-ins: turn it off if one misbehaves. Applies to pages you load next." : {
+
     },
     "After %lld minutes" : {
       "localizations" : {
@@ -2877,6 +2909,9 @@
           }
         }
       }
+    },
+    "All History" : {
+
     },
     "All Release Notes" : {
       "localizations" : {
@@ -3742,6 +3777,16 @@
         }
       }
     },
+    "Always Open Links from %@ in %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Always Open Links from %1$@ in %2$@"
+          }
+        }
+      }
+    },
     "Always Open Site in Profile" : {
       "comment" : "A command's name in menus and the command bar.",
       "localizations" : {
@@ -3824,6 +3869,12 @@
     },
     "Answer Copied" : {
 
+    },
+    "Answer Page Dialog" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Answer Permission Request" : {
+      "comment" : "A command's name in menus and the command bar."
     },
     "Anyone on your network could see or change this page. Don't enter passwords or card numbers." : {
       "localizations" : {
@@ -4048,6 +4099,9 @@
 
     },
     "Apple Intelligence is getting ready. Try again in a few minutes." : {
+
+    },
+    "Apps whose links open in a profile" : {
 
     },
     "Arc is shutting down. Bring over your spaces, pinned tabs and folders, favorites, history and sign-ins. macOS asks once to let Koru read Arc's sign-ins." : {
@@ -5190,6 +5244,9 @@
           }
         }
       }
+    },
+    "Bring over your %@ profiles with their history, bookmarks and sign-ins." : {
+
     },
     "Bring over your Chrome profiles with their history, bookmarks and sign-ins." : {
       "localizations" : {
@@ -6407,6 +6464,9 @@
         }
       }
     },
+    "ChatGPT's connector address stops working at once." : {
+
+    },
     "Check Document Now" : {
       "comment" : "A command's name in menus and the command bar."
     },
@@ -6989,6 +7049,9 @@
           }
         }
       }
+    },
+    "Choose the certificate that identifies you to this website. It is sent only to this website, until Koru quits." : {
+
     },
     "Choose the folder Koru saves downloads in." : {
 
@@ -8997,7 +9060,13 @@
         }
       }
     },
+    "Connect an App" : {
+
+    },
     "Connect this Mac to Wi-Fi to open the page on your phone." : {
+
+    },
+    "Connected apps can no longer control Koru, and the MCP server turns off. You can connect them again in Settings › Agents." : {
 
     },
     "Connected apps use Koru over MCP and work in their own tabs without taking yours. In the active profile they use your sign-ins; in a profile of their own they never see your tabs or cookies. Only this Mac can connect, except ChatGPT while you have it connected." : {
@@ -9874,6 +9943,9 @@
 
     },
     "Crash reports" : {
+
+    },
+    "Create" : {
 
     },
     "Current Website: %@" : {
@@ -10894,6 +10966,15 @@
         }
       }
     },
+    "Disconnect ChatGPT?" : {
+
+    },
+    "Disconnect Every Agent?" : {
+
+    },
+    "Disconnect…" : {
+
+    },
     "Don't Allow" : {
       "localizations" : {
         "de" : {
@@ -10963,6 +11044,9 @@
           }
         }
       }
+    },
+    "Don't Send" : {
+
     },
     "Don't ask again" : {
       "localizations" : {
@@ -12518,6 +12602,9 @@
         }
       }
     },
+    "Fingerprinting Protection" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
     "Firefox %lld" : {
       "localizations" : {
         "de" : {
@@ -12875,6 +12962,9 @@
           }
         }
       }
+    },
+    "Forgot %lld pages." : {
+
     },
     "Forward" : {
       "comment" : "A command's name in menus and the command bar.",
@@ -13932,6 +14022,9 @@
           }
         }
       }
+    },
+    "Import from Another Browser" : {
+      "comment" : "A command's name in menus and the command bar."
     },
     "Import from Arc" : {
       "comment" : "A command's name in menus and the command bar.",
@@ -16390,6 +16483,9 @@
         }
       }
     },
+    "Link hints" : {
+
+    },
     "Links from other apps open in your default browser. Also ⌘T \"Make Koru the Default Browser\"." : {
       "localizations" : {
         "de" : {
@@ -16459,6 +16555,9 @@
           }
         }
       }
+    },
+    "Links you open from that app, like Slack or Mail, open in that profile. A site's own rule wins. Or use ⌘T “Always Open Links from App in Profile” after opening a link from it." : {
+
     },
     "Links, typed addresses and links from other apps open in that profile, subdomains too. Or use ⌘T “Always Open Site in Profile” on the site." : {
       "localizations" : {
@@ -17392,6 +17491,18 @@
           }
         }
       }
+    },
+    "Lock After %lld Minutes" : {
+
+    },
+    "Lock after" : {
+
+    },
+    "Lock with Touch ID" : {
+
+    },
+    "Locked" : {
+
     },
     "Make Default" : {
       "localizations" : {
@@ -19337,6 +19448,9 @@
     "No pages match." : {
 
     },
+    "No pages visited in that time." : {
+
+    },
     "No release notes in this build." : {
       "localizations" : {
         "de" : {
@@ -19622,6 +19736,9 @@
           }
         }
       }
+    },
+    "Nothing to Click Here" : {
+
     },
     "Notifications" : {
       "localizations" : {
@@ -20689,10 +20806,19 @@
         }
       }
     },
+    "Page reloaded after it stopped working" : {
+
+    },
     "Page without an address" : {
 
     },
+    "Pages visited in this profile in that time are forgotten. This can't be undone." : {
+
+    },
     "Pages you visit show here." : {
+
+    },
+    "Passkeys and security keys don't work in Koru yet. Sign in with your password or another way the site offers." : {
 
     },
     "Password" : {
@@ -20977,6 +21103,9 @@
           }
         }
       }
+    },
+    "Paste it in Terminal and press Return. It needs cloudflared: brew install cloudflared. Once the tunnel is up, Koru copies the address to give ChatGPT. The connection goes through Cloudflare, which can see what ChatGPT reads in Koru." : {
+
     },
     "Pause" : {
 
@@ -22032,6 +22161,9 @@
         }
       }
     },
+    "Private Window Locked" : {
+
+    },
     "Private window closed. Its tabs and site data are gone." : {
       "localizations" : {
         "de" : {
@@ -22101,6 +22233,9 @@
           }
         }
       }
+    },
+    "Private windows" : {
+
     },
     "Private: nothing is saved, and it's gone when you close it" : {
 
@@ -22327,6 +22462,9 @@
     "Profile for %@" : {
 
     },
+    "Profile for links from %@" : {
+
+    },
     "Profiles" : {
       "localizations" : {
         "de" : {
@@ -22396,6 +22534,12 @@
           }
         }
       }
+    },
+    "Protect from fingerprinting" : {
+
+    },
+    "Protect from fingerprinting, and see the crash reports kept on this Mac." : {
+
     },
     "Purple" : {
 
@@ -24631,6 +24775,9 @@
     "Resume Download" : {
       "comment" : "A command's name in menus and the command bar."
     },
+    "Retry" : {
+
+    },
     "Review Permission Request" : {
       "comment" : "A command's name in menus and the command bar."
     },
@@ -24703,6 +24850,21 @@
           }
         }
       }
+    },
+    "Revoke %@" : {
+
+    },
+    "Revoke %@?" : {
+
+    },
+    "Revoke Agent" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Revoked %@." : {
+
+    },
+    "Revoke…" : {
+
     },
     "Right" : {
       "localizations" : {
@@ -26731,6 +26893,9 @@
         }
       }
     },
+    "Show Downloads" : {
+
+    },
     "Show Hidden Elements" : {
       "comment" : "A command's name in menus and the command bar."
     },
@@ -27184,6 +27349,12 @@
     },
     "Sidebar as Icons" : {
       "comment" : "A command's name in menus and the command bar."
+    },
+    "Sidebar in the Page's Color" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Sidebar in the page's color" : {
+
     },
     "Sidebar on the left" : {
 
@@ -28765,6 +28936,9 @@
     },
     "Stop Loading" : {
       "comment" : "A command's name in menus and the command bar."
+    },
+    "Stop Opening Links from %@ in a Profile" : {
+
     },
     "Stop Sharing" : {
       "localizations" : {
@@ -30464,6 +30638,9 @@
         }
       }
     },
+    "The Last Hour" : {
+
+    },
     "The Site Answered with an Error" : {
       "localizations" : {
         "de" : {
@@ -30815,6 +30992,9 @@
       }
     },
     "The clipboard has no address or text to open." : {
+
+    },
+    "The connection goes through Cloudflare's tunnel, so Cloudflare can see what ChatGPT reads and does in Koru, including page text." : {
 
     },
     "The connector address is copied. In ChatGPT, turn on Developer mode and add a custom MCP server (connector) with this address and No authentication.\n\nAnyone with this address can control Koru as an agent, in the agent profile, until you disconnect it. It turns off by itself after an hour, or when you quit Koru." : {
@@ -31315,6 +31495,9 @@
           }
         }
       }
+    },
+    "The sidebar takes the color the page in front asks for, when it names one. Otherwise, and in private windows, it shows the profile's color." : {
+
     },
     "The site asks for a user name and password." : {
       "localizations" : {
@@ -32253,6 +32436,12 @@
     "This site doesn't allow Picture in Picture." : {
 
     },
+    "This version of macOS doesn't offer fingerprinting protection." : {
+
+    },
+    "Time to clear" : {
+
+    },
     "To connect %@, Koru adds itself to its settings in this folder. Click Allow." : {
       "localizations" : {
         "de" : {
@@ -32322,6 +32511,12 @@
           }
         }
       }
+    },
+    "Today" : {
+
+    },
+    "Today and Yesterday" : {
+
     },
     "Toggle Sidebar" : {
       "comment" : "A command's name in menus and the command bar.",
@@ -33217,7 +33412,13 @@
         }
       }
     },
+    "Unlock with Touch ID" : {
+
+    },
     "Unmute Tab" : {
+
+    },
+    "Unnamed Certificate" : {
 
     },
     "Unpin Tab" : {
@@ -35176,6 +35377,9 @@
         }
       }
     },
+    "What you turn on here is covered at launch and when you come back to Koru after that long away, until Touch ID or your Mac's password unlocks it. Lock now with ⌘T “Lock Profile Now”." : {
+
+    },
     "What's New" : {
       "comment" : "A command's name in menus and the command bar.",
       "localizations" : {
@@ -36409,6 +36613,15 @@
         }
       }
     },
+    "the private window" : {
+
+    },
+    "this app" : {
+
+    },
+    "unlock %@" : {
+
+    },
     "yt" : {
 
     },
@@ -36422,6 +36635,9 @@
 
     },
     "↩" : {
+
+    },
+    "⌘J puts letters on every link and button; type them to click without the mouse." : {
 
     },
     "⌘Q asks first, so a slip doesn't close Koru. Quitting from the Dock or for an update never asks." : {

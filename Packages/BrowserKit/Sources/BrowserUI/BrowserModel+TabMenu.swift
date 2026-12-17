@@ -32,6 +32,10 @@ extension BrowserModel {
         case .tabsRename:
             return try renameTab(id, to: invocation.string("title"))
         case .favoritesToggle:
+            // A full grid used to ignore the click; now it says why.
+            if !isFavorite(id), session.library.isFavoritesFull {
+                throw CommandError.unavailable(ProfileLibrary.favoritesFullMessage)
+            }
             toggleFavorite(id)
         default:
             break
@@ -99,4 +103,10 @@ extension BrowserModel {
         }
         return CommandResult(String(localized: "Closed \(closed.count) tabs."))
     }
+}
+
+extension BrowserModel {
+    static let tabMenuCommands = [
+        CommandRunner([.tabsCopyLink, .tabsDuplicate, .tabsCloseOthers, .tabsCloseBelow, .tabsRename, .favoritesToggle]) { model, invocation, source in try model.runTabMenu(invocation, from: source) },
+    ]
 }

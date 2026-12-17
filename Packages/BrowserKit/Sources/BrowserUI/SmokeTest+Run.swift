@@ -7,16 +7,21 @@ import Foundation
 extension SmokeTest {
     /// Areas `-SmokeOnly` can run alone. Each starts from any state and closes what it opens.
     private static let areas: [String: @MainActor (BrowserModel) async throws -> Void] = [
-        "cpuWatch": { try await checkCPUWatch(model: $0) }
+        "cpuWatch": { try await checkCPUWatch(model: $0) },
+        "trackingPrevention": { try await checkTrackingPrevention(model: $0) },
+        "fingerprinting": { try await checkFingerprinting(model: $0) },
+        "agentDialogs": { try await checkAgentDialogs(model: $0) },
     ]
 
     static func run(model: BrowserModel, agentServer: AgentServer) {
         Task { @MainActor in
             do {
-                // One area alone, to check it on a Mac without the whole run: `-SmokeOnly cpuWatch`.
+                // Some areas alone, to check them on a Mac without the whole run: `-SmokeOnly cpuWatch,fingerprinting`.
                 if let only = UserDefaults.standard.string(forKey: "SmokeOnly") {
-                    guard let area = areas[only] else { throw Failure(description: "no smoke area named \(only)") }
-                    try await area(model)
+                    for name in only.split(separator: ",").map({ $0.trimmingCharacters(in: .whitespaces) }) {
+                        guard let area = areas[name] else { throw Failure(description: "no smoke area named \(name)") }
+                        try await area(model)
+                    }
                     say("SMOKE OK")
                     exit(0)
                 }
@@ -28,9 +33,11 @@ extension SmokeTest {
                 try await checkOnboarding(model: model)
                 try await checkReleaseNotesLook(model: model)
                 try await checkPageTools(model: model)
+                try await checkAgentDialogs(model: model)
                 try await checkFindAndPDF(model: model)
                 try await checkPrivate(model: model)
                 try await checkHTTPSUpgrade(model: model)
+                try await checkFingerprinting(model: model)
                 try await checkDeveloper(model: model)
                 try await checkHostilePage(model: model)
                 try await checkSiteSecurity(model: model)

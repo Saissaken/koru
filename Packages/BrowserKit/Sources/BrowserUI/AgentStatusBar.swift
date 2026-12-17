@@ -49,11 +49,12 @@ struct AgentStatusBar: View {
                 }
             }
             .buttonStyle(.borderless)
-            .font(.system(size: 12))
+            .font(.callout)
             .padding(.horizontal, 8)
             .frame(height: 28)
             // The same surface as Restart to Update, which can sit right below it.
             .controlGlass(in: RoundedRectangle(cornerRadius: CornerRadius.row, style: .continuous), fallback: .primary.opacity(0.06))
+            .contrastEdge(in: RoundedRectangle(cornerRadius: CornerRadius.row, style: .continuous))
             .transition(.card(from: .bottom))
         }
     }

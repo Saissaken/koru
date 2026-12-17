@@ -682,7 +682,7 @@ public struct AdBlockSites: Codable, Hashable, Sendable {
     static func site(host: String) -> String? {
         var host = host.lowercased()
         if host.hasSuffix(".") { host.removeLast() }
-        if host.hasPrefix("www.") && host.count > 4 { host.removeFirst(4) }
+        host = HostName.withoutWWW(host)
         return FilterListConverter.plainDomain(Substring(host))
     }
 }

@@ -16,7 +16,7 @@ public final class BrowserApplication: NSObject, NSApplicationDelegate {
     private var handoff: HandoffPublisher?
     private var lastChannel: UpdateChannel?
     /// Links handed over while Koru starts: AppKit delivers them before `applicationDidFinishLaunching`.
-    private var launchURLs: [URL] = []
+    private var launchURLs: [(url: URL, app: String?)] = []
 
     private let features: [any BrowserFeature]
 
@@ -57,9 +57,10 @@ public final class BrowserApplication: NSObject, NSApplicationDelegate {
         crashReporter.registerCommands(on: model)
         self.crashReporter = crashReporter
         model.loadReleaseNotes(Self.bundledReleaseNotes, version: Self.version, channel: Self.channel)
+        model.startProfileLocks()
         showMainWindow()
         handoff = HandoffPublisher(model: model)
-        for url in launchURLs { model.openInNewTab(url) }
+        for link in launchURLs { model.openInNewTab(link.url, fromApp: link.app) }
         launchURLs = []
         NSApp.activate()
         let agentServer = AgentServer(model: model)
@@ -67,6 +68,7 @@ public final class BrowserApplication: NSObject, NSApplicationDelegate {
         #if DEBUG
         if PerformanceRun.isRequested { PerformanceRun.run(model: model); return }
         if ExtensionCheck.isRequested { ExtensionCheck.run(model: model); return }
+        if SiteSweepRun.isRequested { SiteSweepRun.run(model: model); return }
         if Walkthrough.isRequested { Walkthrough.run(model: model); return }
         if UXScreenshots.isRequested { UXScreenshots.run(model: model); return }
         if SmokeTest.isRequested { SmokeTest.run(model: model, agentServer: agentServer); return }
@@ -89,11 +91,14 @@ public final class BrowserApplication: NSObject, NSApplicationDelegate {
     public func applicationSupportsSecureRestorableState(_ app: NSApplication) -> Bool { true }
 
     /// Opens links when the app is the default browser or another app hands one over.
+    /// Links from an app with a profile rule open in that profile.
     public func application(_ application: NSApplication, open urls: [URL]) {
-        guard model != nil else { launchURLs += urls; return }
+        let source = LinkSource.ofCurrentEvent()
+        if let source { LinkSource.last = source }
+        guard model != nil else { launchURLs += urls.map { ($0, source?.bundleID) }; return }
         showMainWindow()
         for url in urls {
-            model?.openInNewTab(url)
+            model?.openInNewTab(url, fromApp: source?.bundleID)
         }
     }
 
@@ -252,7 +257,8 @@ public final class BrowserApplication: NSObject, NSApplicationDelegate {
     @objc func showSettings(_ sender: Any?) { openSettings(at: nil) }
 
     private func openSettings(at pane: SettingsPane?) {
-        guard let model else { return }
+        // Settings shows the profile's sites and sign-ins: not while it's locked.
+        guard let model, !model.isLocked else { return }
         NSApp.activate()
         let controller = settingsController ?? SettingsWindowController(model: model)
         settingsController = controller

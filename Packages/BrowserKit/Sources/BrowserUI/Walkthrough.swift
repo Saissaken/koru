@@ -28,6 +28,7 @@ enum Walkthrough {
     static func run(model: BrowserModel) {
         Task { @MainActor in
             fitWindowToScreen()
+            quietFundraisingBanners(model)
             try? await pause(2)
             var failed: [String] = []
             for scene in scenes {
@@ -62,6 +63,54 @@ enum Walkthrough {
             try await waitForPage(model, titled: "Koru")
             hero(.page)
             try await scroll(model)
+        },
+        Scene(title: "One bar for everything", detail: "Search a site, change a setting, find a page by what it's about") { model in
+            // A site's keyword searches that site.
+            model.newTab()
+            hero(.commandBar)
+            try await typeInCommandBar(model, "wiki fern", submit: false)
+            try await choose(model, "wiki fern") { if case .searchSite = $0 { true } else { false } }
+            try await waitForLoad(model)
+            try await pause(1.2)
+            hero(.page)
+            try await pause(2)
+            // A setting by name: the page turns dark.
+            model.openCommandBar(.currentTab)
+            hero(.commandBar)
+            try await typeInCommandBar(model, "dark", submit: false)
+            try await choose(model, "dark") { if case .command(let entry) = $0 { entry.invocation.id == .darkPagesToggleForSite } else { false } }
+            try await pause(0.3)
+            hero(.page)
+            try await pause(2.5)
+            // Any action is a command: the sidebar moves to the other side.
+            model.openCommandBar(.currentTab)
+            hero(.commandBar)
+            try await typeInCommandBar(model, "move sidebar", submit: false)
+            try await choose(model, "move sidebar") { if case .command(let entry) = $0 { entry.invocation.id == .sidebarSwitchSide } else { false } }
+            try await pause(0.3)
+            hero(.window)
+            try await pause(2.5)
+            try await model.run(CommandInvocation(.sidebarSwitchSide))
+            try await model.run(CommandInvocation(.darkPagesToggleForSite))
+            try await pause(1)
+            // By meaning: words that aren't in the title find the Koru page, once it's indexed.
+            try? await SmokeTest.waitUntil("the Koru page is indexed", timeout: .seconds(20)) { !model.session.semantic.index.isEmpty }
+            model.openCommandBar(.currentTab)
+            hero(.commandBar)
+            let meaning = "spiral shape of a new fern"
+            try await typeInCommandBar(model, meaning, submit: false)
+            try await pause(1.5)
+            let related = await model.relatedSuggestions(for: meaning)
+            if let koru = related.first(where: { $0.pageURL?.absoluteString.contains("Koru") == true }) {
+                model.perform(koru)
+                try await pause(0.3)
+                hero(.page)
+                try await pause(2.5)
+            } else {
+                // Search by meaning found nothing on this Mac: the tour goes on without it.
+                SmokeTest.say("WALKTHROUGH-NOTE search by meaning found no Koru page")
+                model.dismissCommandBar()
+            }
         },
         Scene(title: "Search as you type", detail: "Your search engine, without leaving the keyboard") { model in
             model.newTab()
@@ -242,6 +291,32 @@ enum Walkthrough {
         guard submit else { return }
         guard let first = model.suggestions(for: text).first else { return try SmokeTest.expect(false, "suggestions for \(text)") }
         model.perform(first)
+    }
+
+    /// Runs the line of ⌘T that `wanted` picks for what was typed, as Return would on the first line.
+    static func choose(_ model: BrowserModel, _ text: String, _ wanted: (CommandSuggestion) -> Bool) async throws {
+        let lines = model.suggestions(for: text)
+        guard let line = lines.first(where: wanted) else { return try SmokeTest.expect(false, "⌘T offers what \(text) asks for") }
+        model.perform(line)
+    }
+
+    /// Wikipedia's seasonal fundraising banner covers half the page in the films. While the tour
+    /// runs, the page on screen hides it (a style rule, so a banner added later stays hidden too).
+    static func quietFundraisingBanners(_ model: BrowserModel) {
+        let hide = """
+            if (location.hostname.endsWith('wikipedia.org') && !document.getElementById('koru-walkthrough-quiet')) {
+              const style = document.createElement('style');
+              style.id = 'koru-walkthrough-quiet';
+              style.textContent = '#siteNotice, #centralNotice, .frb, .cn-fundraising { display: none !important; }';
+              (document.head || document.documentElement).appendChild(style);
+            }
+            """
+        Task { @MainActor in
+            while true {
+                _ = try? await model.selectedPage?.webView.evaluateJavaScript(hide)
+                try? await pause(0.1)
+            }
+        }
     }
 
     static func open(_ model: BrowserModel, _ address: String) async throws {

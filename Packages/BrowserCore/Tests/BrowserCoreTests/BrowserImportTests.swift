@@ -303,7 +303,7 @@ import Testing
 
     /// Imports read the Keychain and other browsers' sign-ins: only the person may start one.
     @Test func importsAreForThePersonOnly() {
-        for id in [CommandID.importSources, .importArc, .importArcFolders, .importChrome, .importSafari] {
+        for id in [CommandID.importSources, .importArc, .importArcFolders, .importChrome, .importSafari, .importFromBrowser] {
             #expect(CommandCatalog.builtIn.first { $0.id == id }?.availableToAgents == false)
         }
     }

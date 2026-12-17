@@ -5,8 +5,7 @@
     {
       "from": "keys0.start-1.6", "to": "keys0.end+0.7", "keys": 0,
       "camera": [[0.2, "commandBar"]],
-      "pill": "Type an *address*, a *search* or a *command*", "pillAt": 1.25,
-      "sounds": [{ "at": -0.12, "sound": "thock", "pitch": -3, "gain": 0.8 }]
+      "pill": "Type an *address*, a *search* or a *command*", "pillAt": 1.25
     },
     {
       "from": "change(keys0.end+1)+0.05", "to": "change(keys0.end+1)+0.3", "hold": 2.5,

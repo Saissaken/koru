@@ -34,13 +34,20 @@ sound belongs to something on screen.
 - **Every sound has a frame.** It lands on the frame of its impact or 10 ms before it (people
   accept sound up to 45 ms early, but only a few ms late). Key clicks come from the frames where
   letters appear, not from a guess.
-- **Soft attacks** (1 to 5 ms), short decays for clicks (20 to 60 ms), bells ring under 1.5 s.
+- **Real instruments, not noise.** Every sound is a struck object: a few damped modes, each
+  decaying at its own rate, plus a few ms of contact noise. Keys are a muted press and a
+  quieter release 55 to 75 ms later; Return is a deeper wooden key; captions are a soft marimba
+  note stepping up the scale; "done" is a rising C-E-G on an electric piano tine, in the
+  music's key; moves are air that rises with the speed and pans across.
+- **Soft attacks** (1 to 5 ms), short decays for clicks (20 to 60 ms), bells ring under 2 s.
 - **Pleasant ranges.** Body between 150 Hz and 2 kHz; the harsh 2 to 5 kHz band is cut 3 dB on
   the master; rumble under 70 Hz is filtered.
 - **Consonant intervals only.** A finished action is two bell notes a fifth apart, rising.
 - **Variation.** Repeated sounds shift ±1.5 semitones and ±1 dB so they never sound like a
   machine gun.
-- **Space.** A small room (0.9 s), clicks almost centered, air and pads wide.
+- **Space.** A small warm room (1.1 s) with early reflections, whose highs die first; clicks
+  almost centered, air and pads wide. The music bed loses its low end (under 170 Hz) so it
+  never muddies the sounds on top, and a gentle 2:1 bus compressor glues it all.
 - **Ducking.** The music steps back 3 dB under each sound (20 ms down, 450 ms back).
 - **Loudness.** −14 LUFS integrated, peaks under −1 dBTP, measured then applied linearly.
 

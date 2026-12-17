@@ -59,8 +59,6 @@ extension BrowserModel {
             return try runHistory(invocation, on: session.page(for: id))
         case .pageGoToHistory:
             return try runHistory(invocation, on: agentPage(agentID))
-        case .pageZoomIn, .pageZoomOut, .pageActualSize:
-            throw CommandError.unavailable("Zoom is the user's choice.")
         case .pageRead, .pageSnapshot:
             let id = try invocation.string("id").map { try agentTab($0, in: session) } ?? requireAgentFocus(agentID)
             return try await readPage(invocation, in: id, of: session)
@@ -83,6 +81,9 @@ extension BrowserModel {
         case .pageConsole:
             let id = try invocation.string("id").map { try agentTab($0, in: session) } ?? requireAgentFocus(agentID)
             return try readConsole(invocation, in: id, of: session)
+        case .pageDialog:
+            let id = try invocation.string("id").map { try agentTab($0, in: session) } ?? requireAgentFocus(agentID)
+            return try runPageDialog(invocation, in: id, of: session)
         case .pageNetwork:
             let id = try invocation.string("id").map { try agentTab($0, in: session) } ?? requireAgentFocus(agentID)
             return try await readNetwork(invocation, in: id, of: session)
@@ -104,8 +105,6 @@ extension BrowserModel {
             }
             session.moveFavorite(favorite.id, to: try index(invocation, count: session.library.favorites.count))
             return try .json(session.library.favorites)
-        case .favoritesToggle:
-            throw CommandError.unavailable("Favorites are the user's choice.")
         case .appWhatsNew:
             return showWhatsNew(onScreen: false)
         case .appReleaseNotes:
@@ -114,8 +113,17 @@ extension BrowserModel {
             // Agents get the filled-in address to hand to the person; nothing opens on screen.
             guard let feedback = try feedback(from: invocation) else { throw CommandError.missingArgument("text") }
             return try .json(FeedbackInfo(feedback))
-        case .downloadsStart, .downloadsResume:
-            return try await runDownloads(invocation, in: agentSession, showPanel: false)
+        // Agents see and touch only the downloads they started, never the user's or a private window's.
+        case .downloadsStart:
+            return try await runDownloads(invocation, in: agentSession, byAgent: true)
+        case .downloadsList:
+            return try .json(downloads.items.filter { agentDownloads.contains($0.id) }
+                .map { DownloadInfo($0, secondsLeft: downloadSpeed.timeLeft(for: $0, at: Date())) })
+        case .downloadsCancel, .downloadsResume:
+            guard let raw = invocation.string("id"), let id = UUID(uuidString: raw), agentDownloads.contains(id) else {
+                throw CommandError.unavailable("Agents can only use the downloads they started.")
+            }
+            return try await runDownloads(invocation, in: agentSession, byAgent: true)
         case .siteInfo:
             let id = try invocation.string("id").map { try agentTab($0, in: session) } ?? requireAgentFocus(agentID)
             return try .json(await siteInfo(for: id, of: session))
@@ -130,7 +138,7 @@ extension BrowserModel {
     private func agentTab(_ raw: String?, in session: ProfileSession) throws -> Tab.ID {
         let id = try tabID(raw, in: session)
         guard agent.mayUse(id) else {
-            throw CommandError.unavailable("That tab is the user's. Ask them to share it with ⌘T Share Tab with Agents.")
+            throw CommandError.unavailable("That tab is the user's. Ask them to share it with Share Tab with Agents in \(commandBarKeys).")
         }
         return id
     }

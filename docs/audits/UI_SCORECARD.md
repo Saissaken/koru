@@ -20,7 +20,7 @@ states.
 | Piece | Interaction | Score | To get to 9 | Batch |
 |---|---|---|---|---|
 | Window | Top row, traffic lights | 8 | Fade the buttons with the sidebar instead of hiding them at once (`BrowserWindowController.swift`) | 2 |
-| Window | With the sidebar hidden | 5 | A 12 pt drag strip at the page's top edge; traffic lights on hover | 2 |
+| Window | With the sidebar hidden | 5 → 6 | Site chip after navigation (done in #227); a 12 pt drag strip at the page's top edge; traffic lights on hover | 2, 4 |
 | Window | Full screen | 6 | Check the top-row inset when the menu bar slides down | 2 |
 | Top row | Back, forward, reload | 7 | Pressed state, `CornerRadius`, Reload and Stop swap with a symbol transition | 2 |
 | Top row | Stop | 5 | A `page.stop` command (UX-19) | 2 |
@@ -28,7 +28,7 @@ states.
 | Sidebar | Peek | 5 | 150 ms dwell, never while dragging; close on leaving the window, Esc or a click; a shadow | 2 |
 | Page card | Single card | 7 | Radius concentric with the window (UX-29) | 2 |
 | Page card | Switching tabs and profiles | 6 | 0.15 s cross-fade of a snapshot, none under Reduce Motion | 2 |
-| Split view | Resize | 6 | A grip on hover, a haptic at 50 %, `split.resize` (UX-25) | 2 |
+| Split view | Resize | 6 → 8 | Grip on hover, haptic when panes are even, `split.resize` (done in #226) | 4 |
 | Loading bar | Progress | 7 | Run to 100 % then fade; no inset with square corners; follow the focused card in a split | 2 |
 | Empty state | No tabs | 8 | Reopen Closed Tab button (finishes UX-02) | 2 |
 | Address pill | Click, hover | 7 | Run `tabs.editAddress`; tooltip with ⌘L; VoiceOver hint | 2 |
@@ -40,7 +40,7 @@ states.
 | Tab row | Keyboard, VoiceOver | 6 | Focusable rows with Return (UX-25) | 3 |
 | Favorites | Open, hover | 6 | Show open and loading state on the tile; 8 pt grid; `title — host` tooltip | 2 |
 | Favorites | Add, remove | 6 | A `favorites.remove` command | 2 |
-| Profiles | Switch | 6 | Through commands, bigger targets, one translatable tooltip (UX-22, UX-39) | 2 |
+| Profiles | Switch | 6 → 7 | Active name shown, naming on + (done in #223); bigger targets (UX-39) | 2, 4 |
 | Favicon | Load, Dark Mode | 6 | Fade in; load off the main thread; backing behind black icons in Dark Mode | 2 |
 | Sidebar | Spacing and type | 7 | 8 pt grid; text styles (UX-31) | 2 |
 
@@ -60,10 +60,10 @@ states.
 | Agent status | Bar | 7 → 8 | One name, Pause Agents (done in 1); tick only while an agent works (UX-41) | 1, 2 |
 | What's New | Card | 5 | Owned by #46: close button name, 24 pt target, `card(from:)` | #46 |
 | Downloads | Open, close | 5 | Animate like ⌘T; close is a command; Esc closes | 2 |
-| Downloads | Rows, progress | 7 | "12 MB of 40 MB"; Clear looks like a button (UX-36, UX-38) | 2 |
+| Downloads | Rows, progress | 7 → 8 | Time left, Retry, drag out, sidebar ring (done in #228); Clear looks like a button | 2, 4 |
 | Site security button | Hover, click | 7 → 8 | `CornerRadius.row` (done in 1); animated hover | 1, 2 |
 | Site info popover | Content | 7 → 9 | Plain sections, no boxes in glass; per-site permissions shown; "Clear Data" | **1** |
-| Permission prompt | Ask | 7 → 8 | Esc picks Don't Allow (done in 1); popover instead of a window sheet (UX-23) | 1, 3 |
+| Permission prompt | Ask | 7 → 8 | Esc picks Don't Allow (done in 1); popover instead of a window sheet (#231) | 1, 4 |
 | Web notifications | Banners | 8 → 9 | Ask only for what's used (done in 1) | **1** |
 | Agent connect | Dialogs | 7 → 9 | Pause Agents wording | **1** |
 | Error page | Look | 5 → 8 | Drawn symbols, pill button with hover and focus, Increase Contrast, fade-in | **1** |
@@ -99,9 +99,9 @@ states.
 
 Status 2026-12-16: batch 1 merged in #71, batch 2 in #106, batch 3 in #158 (error page actions,
 empty favorites), #159 (tab menu, keyboard focus on tabs) and #160 (fuzzy ⌘T). Rescore from the
-`ux-screenshots` artifact and a real Mac before moving scores to 9. Still open: UX-23 permission
-popover, UX-11 recently closed across launches, UX-20 confirmations, UX-22 profile names, UX-24
-site chip with the sidebar hidden.
+`ux-screenshots` artifact and a real Mac before moving scores to 9. Batch 4 (2026-12-17): #222 (UX-11),
+#223 (UX-22), #226 (split resize), #227 (UX-24), #228 (UX-38), #229 (UX-20, UX-21, UX-34), #231
+(UX-23). Then #234 (UX-31 text styles), #243 (`window.prompt()`), #244 (UX-37 right to left), #245 (blank error page on refused ports). Every UX_AUDIT finding is fixed except small parts of UX-14, UX-16 and UX-29; next is a rescore from the screen captures CI prints in its log.
 
 1. **Settings, menus, command feedback, error page** (this PR). Files #59 doesn't touch, so it can
    merge first.
