@@ -48,8 +48,9 @@ benchmark tool) and `project.yml`, and fails the build when:
    count; this is about what Koru contacts by itself (updates, filter lists, search).
 3. **A plain `http://` address** appears, other than this Mac or the local network.
 4. **An analytics, crash-reporting or ad SDK** is mentioned in code or in a package manifest.
-5. **App Transport Security is turned off**, or a device permission (camera, microphone,
-   location) has no usage description.
+5. **App Transport Security is turned off**, or a permission listed in
+   `security/usage-descriptions.txt` (camera, microphone, location, Contacts) has no usage
+   description. A new permission adds its line there, so the script itself doesn't change.
 6. **Tracking prevention would turn off** (`NSCrossWebsiteTrackingUsageDescription` in Info.plist
    disables WebKit's tracking prevention on macOS), or update checks would send a system profile
    (`SUEnableSystemProfiling`). See [audits/PRIVACY_AUDIT.md](audits/PRIVACY_AUDIT.md).
