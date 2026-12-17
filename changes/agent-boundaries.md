@@ -1,2 +1,0 @@
-- Fixed: a page in a background tab can no longer open a file picker or a question over the whole app.
-- Improved: after you refuse to connect an app, Koru doesn't ask again for a minute.

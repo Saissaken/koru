@@ -7,6 +7,15 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 205
+_2026-12-17_
+
+- Fixed: a page in a background tab can no longer open a file picker or a question over the whole app.
+- Improved: after you refuse to connect an app, Koru doesn't ask again for a minute.
+- Fixed: In Arabic, Hebrew and other right-to-left languages, the sidebar starts on the right, and peeking, resizing it and split view follow the reading direction.
+- Fixed: a damaged tab in a saved session no longer loses every other tab, and a damaged profile list brings back your profiles instead of starting over.
+- New: The sidebar can take the color of the page in front (Settings › Appearance › "Sidebar in the page's color"). Off by default.
+
 ## 203
 _2026-12-17_
 
