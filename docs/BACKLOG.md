@@ -136,7 +136,8 @@ together.
 
 - **Quiet polish, the rest** (accepted one by one; [FEATURES.md](FEATURES.md) when each ships):
   - A background tab's `alert()` or `confirm()` waits until you go back to it, with a dot on the tab.
-  - Closing a tab with unsent text: Undo brings it back with the text, if WebKit allows it reliably.
+  - ~~Closing a tab with unsent text: Undo brings it back with the text.~~ Dropped: WebKit's saved
+    tab state brings back no typed text after a close (probed in the smoke test on #79).
 
 - **Brand, the rest:** website and Homebrew page with the icon and "A quiet browser for Mac.", onboarding
   in the brand colours, a dark-appearance tweak to the icon once it's checked on a real Mac.
