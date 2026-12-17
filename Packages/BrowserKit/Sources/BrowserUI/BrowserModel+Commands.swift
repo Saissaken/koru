@@ -30,6 +30,10 @@ extension BrowserModel {
         let descriptor = try commands.validate(invocation)
         lastCommand = descriptor.id
         defer { pruneAgentTabs() }
+        // While the window is locked, agents wait and the user can only unlock or leave.
+        if isLocked, source.agentID != nil || !ProfileLock.allowedWhileLocked.contains(descriptor.id) {
+            throw CommandError.unavailable(source.agentID != nil ? "The user locked Koru. Try again later." : "Unlock first with the button on the window.")
+        }
         if let agentID = source.agentID {
             guard descriptor.availableToAgents else { throw CommandError.unavailable("Only the user can run \(descriptor.id).") }
             guard !agent.isPaused else { throw CommandError.unavailable("The user paused agents. Wait until they resume, then try again.") }
@@ -44,11 +48,7 @@ extension BrowserModel {
             if let result = try await runForAgent(invocation, as: agentID) { return result }
         } else if !PrivateBrowsing.allows(descriptor.id, isPrivate: isPrivate) {
             throw CommandError.unavailable(descriptor.id == .privateClose ? PrivateBrowsing.notOpen : PrivateBrowsing.refusal)
-        } else if isLocked, !ProfileLock.allowedWhileLocked.contains(descriptor.id) {
-            throw CommandError.unavailable("Unlock first: ⌘T Unlock Profile, or the button on the window.")
         }
-        // A private window that closes takes its lock with it.
-        if descriptor.id == .privateClose { lockedTargets.remove(.privateWindow) }
         if let feature = features.first(where: { $0.commandIDs.contains(descriptor.id) }) { return try await feature.run(invocation, from: source) }
         if let handler = commandHandlers[descriptor.id] { return try await handler(invocation) }
         return try await runBuiltIn(invocation, from: source)

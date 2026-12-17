@@ -285,6 +285,7 @@ final class BrowserLayoutView: NSView {
             showCommandBar(model.commandBar != nil)
             showOnboarding(model.onboarding != nil)
             showLockCover(model.isLocked)
+            keepKeyboardOnLockCover(model.isLocked)
             showDownloads(model.isShowingDownloads)
             showScreenshotPicker(model.screenshotPicker)
             showFeatureCard(model.featureCard != nil)
@@ -787,6 +788,12 @@ final class BrowserLayoutView: NSView {
         guard lockCover.isHidden == locked else { return }
         lockCover.isHidden = !locked
         window?.makeFirstResponder(locked ? lockCover : focusedWebView)
+    }
+
+    /// Whatever else gave the keyboard back to the page meanwhile, the cover takes it again.
+    private func keepKeyboardOnLockCover(_ locked: Bool) {
+        guard locked, (window?.firstResponder as? NSView)?.isDescendant(of: lockCover) != true else { return }
+        window?.makeFirstResponder(lockCover)
     }
 
     /// Like the command bar: on screen at once, hidden only after it has faded away.

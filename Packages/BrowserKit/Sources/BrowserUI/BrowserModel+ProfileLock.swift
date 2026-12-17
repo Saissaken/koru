@@ -17,6 +17,7 @@ extension BrowserModel {
     public func startProfileLocks() {
         lockNowWhatLocksByItself()
         let app = NotificationCenter.default, workspace = NSWorkspace.shared.notificationCenter
+        let screen = DistributedNotificationCenter.default()
         let away: @Sendable (Notification) -> Void = { _ in Task { @MainActor [weak self] in self?.wentAway() } }
         let back: @Sendable (Notification) -> Void = { _ in Task { @MainActor [weak self] in self?.cameBack() } }
         lockObservers = [
@@ -26,6 +27,9 @@ extension BrowserModel {
             app.addObserver(forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main, using: back),
             workspace.addObserver(forName: NSWorkspace.screensDidWakeNotification, object: nil, queue: .main, using: back),
             workspace.addObserver(forName: NSWorkspace.sessionDidBecomeActiveNotification, object: nil, queue: .main, using: back),
+            // Locking the Mac (⌃⌘Q, a hot corner) while Koru is in front, with the screen still on.
+            screen.addObserver(forName: Notification.Name("com.apple.screenIsLocked"), object: nil, queue: .main, using: away),
+            screen.addObserver(forName: Notification.Name("com.apple.screenIsUnlocked"), object: nil, queue: .main, using: back),
         ]
     }
 
@@ -100,6 +104,8 @@ extension BrowserModel {
 struct LockCover: View {
     let model: BrowserModel
     @State private var asked = false
+    /// Why the last try didn't unlock. Shown here: toasts sit under the cover.
+    @State private var problem: String?
 
     var body: some View {
         ZStack {
@@ -110,9 +116,10 @@ struct LockCover: View {
                     .foregroundStyle(.secondary)
                 Text(model.isPrivate ? String(localized: "Private Window Locked") : String(localized: "\(model.activeProfile.name) Is Locked"))
                     .font(.title2.weight(.semibold))
-                Button {
-                    model.perform(CommandInvocation(.profilesUnlock))
-                } label: {
+                if let problem {
+                    Text(problem).font(.callout).foregroundStyle(.secondary)
+                }
+                Button(action: unlock) {
                     Label("Unlock with Touch ID", systemImage: "touchid")
                 }
                 .buttonStyle(.borderedProminent)
@@ -132,6 +139,17 @@ struct LockCover: View {
     private func askOnce() {
         guard model.isLocked, !asked, NSApp.isActive else { return }
         asked = true
-        model.perform(CommandInvocation(.profilesUnlock))
+        unlock()
+    }
+
+    private func unlock() {
+        Task {
+            do {
+                try await model.run(CommandInvocation(.profilesUnlock))
+                problem = nil
+            } catch {
+                problem = (error as? CommandError)?.description ?? error.localizedDescription
+            }
+        }
     }
 }

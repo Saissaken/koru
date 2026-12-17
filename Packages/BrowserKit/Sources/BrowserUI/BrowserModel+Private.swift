@@ -31,6 +31,8 @@ extension BrowserModel {
     public func closePrivate() -> Bool {
         guard let session = privateSession else { return false }
         commandBar = nil
+        // A new private window starts unlocked.
+        lockedTargets.remove(.privateWindow)
         session.discardAllPages()
         // The store is in memory and goes away with its last page; clear it anyway, in case WebKit keeps it a while.
         session.dataStore.removeData(ofTypes: WKWebsiteDataStore.allWebsiteDataTypes(), modifiedSince: .distantPast) {}
