@@ -402,17 +402,17 @@ public final class ProfileSession {
     }
 
     /// Forgets the pages last visited at or after `start`, with their searches by meaning and
-    /// the site searches learned on their sites. Returns how many pages went.
-    func clearHistory(since start: Date) -> Int {
+    /// the site searches learned on their sites. Returns the pages that went.
+    func clearHistory(since start: Date) -> [HistoryEntry] {
         let removed = history.removeVisits(since: start)
-        guard !removed.isEmpty else { return 0 }
+        guard !removed.isEmpty else { return [] }
         semantic.forgetPagesNoLongerInHistory()
         siteSearches.forgetSites(of: removed.map(\.url))
-        guard !isEphemeral else { return removed.count }
+        guard !isEphemeral else { return removed }
         historySaveTask?.cancel()
         historySaveTask = nil
         saveHistory()
-        return removed.count
+        return removed
     }
 
     /// Encodes the history here and writes it off the main thread.

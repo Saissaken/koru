@@ -1,6 +1,7 @@
 import AppKit
 import BrowserCore
 import Foundation
+import WebEngine
 
 /// Commands that can't be taken back ask first when a person picks them: in a menu, in ⌘T or in
 /// Settings (`CommandConfirmation` says which). Agents and the `koru` CLI call `run(_:)` and never
@@ -78,8 +79,10 @@ extension BrowserModel {
             FaviconStore.shared.clear()
             return CommandResult(String(localized: "History cleared."))
         }
-        let count = session.clearHistory(since: start)
-        return CommandResult(count == 0 ? String(localized: "No pages visited in that time.") : String(localized: "Forgot \(count) pages."))
+        let removed = session.clearHistory(since: start)
+        guard !removed.isEmpty else { return CommandResult(String(localized: "No pages visited in that time.")) }
+        FaviconStore.shared.forget(removed.map(\.url), keeping: session.history.entries.map(\.url))
+        return CommandResult(String(localized: "Forgot \(removed.count) pages."))
     }
 }
 
