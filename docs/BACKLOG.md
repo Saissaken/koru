@@ -92,7 +92,7 @@ together.
 | 41 | ⌥-click a tab opens it in split view next to the current one | Split view | Planned |
 | 42 | Full-screen video can fill only the page, keeping the window and sidebar (a setting) | Media | Planned |
 | 43 | Sleep a tab now, or every other tab (`tabs.sleep`, `tabs.sleepOthers`) | Hibernation | Done |
-| 44 | A background tab burning CPU shows a notice and sleeps after 2 minutes. After 43 | Hibernation | Planned |
+| 44 | A background tab burning CPU shows a notice and sleeps after 2 minutes. After 43 | Hibernation | Done |
 | 45 | Go back to the previous version when an update goes wrong, data kept (`updates.rollback`) | Updates | Planned |
 | 46 | Fill forms from your own Contacts card: name, email, phone, address; nothing stored, no cards (`autofill.fromContacts`) | Forms | Planned |
 | 47 | Library: history grouped by time of day and site, downloads, archive and closed tabs in one panel (`library.show`) | Library | Planned |
