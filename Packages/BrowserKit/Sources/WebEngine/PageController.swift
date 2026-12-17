@@ -78,12 +78,12 @@ public final class PageController: NSObject {
         didSet { refreshState() }
     }
     /// What the error page on screen stands for, so Reload tries the real address again.
-    private var failure: (kind: PageFailure, url: URL?)?
-    private var errorNavigation: WKNavigation?
+    var failure: (kind: PageFailure, url: URL?)?
+    var errorNavigation: WKNavigation?
     /// The page shown for `failure`, kept to show it again at a stand-in if its address is refused.
-    private var errorPageHTML = ""
+    var errorPageHTML = ""
     /// The `ErrorPageAddress` stand-in Koru is loading its error page at; no other load may go there.
-    private var errorPageStandIn: URL?
+    var errorPageStandIn: URL?
     /// The page on screen came over a certificate accepted with Visit Anyway. Set when it commits.
     var certificateBypassed = false
     /// What the error page on screen offers besides Try Again; a click runs nothing else.
@@ -236,38 +236,6 @@ public final class PageController: NSObject {
     }
 
     // MARK: Errors
-
-    /// Shows Koru's own page for a failure, keeping the failed address in the address bar.
-    public func showError(_ kind: PageFailure, for url: URL?) {
-        let text = Self.text(for: kind)
-        errorActions = kind.actions(for: url, canGoBack: errorPageCanGoBack(for: url), hasCertificate: serverTrust != nil,
-                                    canVisitAnyway: offersVisitAnyway)
-        let buttons = errorActions.map { ErrorPageButton($0, title: Self.buttonTitle(for: $0)) }
-        let html = ErrorPage.html(text, url: url, symbol: kind.symbol, retriesWhenOnline: kind.retriesWhenOnline, buttons: buttons)
-        failure = (kind, url)
-        errorPageHTML = html
-        // WebKit refuses the error page at an address it refused to load (a restricted port).
-        if let url, !ErrorPageAddress.loadsAt(url) {
-            loadErrorPage(at: ErrorPageAddress.standIn(for: url))
-        } else if let pageURL = url ?? URL(string: "about:blank") {
-            loadErrorPage(at: pageURL)
-        }
-        refreshState()
-    }
-
-    private func loadErrorPage(at pageURL: URL) {
-        guard let response = HTTPURLResponse(url: pageURL, statusCode: 200, httpVersion: "HTTP/1.1",
-                                             headerFields: ["Content-Type": "text/html; charset=utf-8"]) else { return }
-        errorPageStandIn = ErrorPageAddress.isStandIn(pageURL) ? pageURL : nil
-        errorNavigation = webView.loadSimulatedRequest(URLRequest(url: pageURL), response: response, responseData: Data(errorPageHTML.utf8))
-    }
-
-    /// A button of the error page on screen was clicked: runs it only if that page offered it.
-    func errorActionClicked(_ identifier: String) {
-        guard failure != nil, errorNavigation == nil,
-              let action = errorActions.first(where: { $0.identifier == identifier }) else { return }
-        onErrorAction?(action)
-    }
 
     /// A load failed. Before anything showed, Koru shows why; a page already on screen stays as it is.
     private func handleLoadFailure(_ error: any Error, afterCommit: Bool) {
@@ -701,7 +669,7 @@ public final class PageController: NSObject {
         ]
     }
 
-    private func refreshState() {
+    func refreshState() {
         // While a new page hasn't arrived, the address stays the one on screen. A tab with nothing
         // on screen yet (a popup) shows only an address Koru asked for itself, never the one a page
         // asked for: its opener can write into the blank popup while that load hangs.
@@ -986,19 +954,7 @@ extension PageController: WKNavigationDelegate {
         // doesn't end the wait: otherwise the newer, still pending address would show.
         let startedUnder = navigation.flatMap { provisionalLoads.removeValue(forKey: ObjectIdentifier($0)) }
         if startedUnder == nil || startedUnder == allowedLoads { loadIsPending = false }
-        if navigation === errorNavigation {
-            // WebKit refused the error page at the failing address too: show it at a stand-in,
-            // once, instead of failing again (and again) on the same address.
-            errorNavigation = nil
-            let error = error as NSError
-            let triedStandIn = errorPageStandIn != nil
-            errorPageStandIn = nil
-            if !triedStandIn, let url = failure?.url, !PageFailure.isIgnorable(domain: error.domain, code: error.code) {
-                loadErrorPage(at: ErrorPageAddress.standIn(for: url))
-            }
-            refreshState()
-            return
-        }
+        if navigation === errorNavigation { return errorPageFailed(error) }
         handleLoadFailure(error, afterCommit: false)
     }
 

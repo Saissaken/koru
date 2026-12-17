@@ -43,6 +43,51 @@ extension PageController {
         controller.add(ErrorActionListener.shared, contentWorld: errorActionsWorld, name: errorActionsMessage)
     }
 
+    /// Shows Koru's own page for a failure, keeping the failed address in the address bar.
+    public func showError(_ kind: PageFailure, for url: URL?) {
+        let text = Self.text(for: kind)
+        errorActions = kind.actions(for: url, canGoBack: errorPageCanGoBack(for: url), hasCertificate: serverTrust != nil,
+                                    canVisitAnyway: offersVisitAnyway)
+        let buttons = errorActions.map { ErrorPageButton($0, title: Self.buttonTitle(for: $0)) }
+        let html = ErrorPage.html(text, url: url, symbol: kind.symbol, retriesWhenOnline: kind.retriesWhenOnline, buttons: buttons)
+        failure = (kind, url)
+        errorPageHTML = html
+        // WebKit refuses the error page at an address it refused to load (a restricted port).
+        if let url, !ErrorPageAddress.loadsAt(url) {
+            loadErrorPage(at: ErrorPageAddress.standIn(for: url))
+        } else if let pageURL = url ?? URL(string: "about:blank") {
+            loadErrorPage(at: pageURL)
+        }
+        refreshState()
+    }
+
+    func loadErrorPage(at pageURL: URL) {
+        guard let response = HTTPURLResponse(url: pageURL, statusCode: 200, httpVersion: "HTTP/1.1",
+                                             headerFields: ["Content-Type": "text/html; charset=utf-8"]) else { return }
+        errorPageStandIn = ErrorPageAddress.isStandIn(pageURL) ? pageURL : nil
+        errorNavigation = webView.loadSimulatedRequest(URLRequest(url: pageURL), response: response, responseData: Data(errorPageHTML.utf8))
+    }
+
+    /// A button of the error page on screen was clicked: runs it only if that page offered it.
+    func errorActionClicked(_ identifier: String) {
+        guard failure != nil, errorNavigation == nil,
+              let action = errorActions.first(where: { $0.identifier == identifier }) else { return }
+        onErrorAction?(action)
+    }
+
+    /// WebKit refused the error page at the failing address too: show it at a stand-in, once,
+    /// instead of failing again (and again) on the same address.
+    func errorPageFailed(_ error: any Error) {
+        errorNavigation = nil
+        let error = error as NSError
+        let triedStandIn = errorPageStandIn != nil
+        errorPageStandIn = nil
+        if !triedStandIn, let url = failure?.url, !PageFailure.isIgnorable(domain: error.domain, code: error.code) {
+            loadErrorPage(at: ErrorPageAddress.standIn(for: url))
+        }
+        refreshState()
+    }
+
     /// Connects the buttons of the error page that just finished loading.
     func attachErrorActions() {
         guard !errorActions.isEmpty else { return }
