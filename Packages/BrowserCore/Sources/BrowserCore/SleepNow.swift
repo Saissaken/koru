@@ -16,6 +16,9 @@ public enum SleepNow {
         /// The tab is on screen: show this one first, the one used most recently that isn't on
         /// screen, as closing a tab does.
         case show(Tab.ID)
+        /// The tab is in the split on screen: the split ends and this tab of it fills the window,
+        /// so going back to the split doesn't wake the tab again at once.
+        case leaveSplit(show: Tab.ID)
         /// Every tab is on screen, so the tab stays awake.
         case keepAwake
     }
@@ -23,6 +26,10 @@ public enum SleepNow {
     public static func before(sleeping id: Tab.ID, in tabs: TabList) -> Before {
         let onScreen = Set(tabs.visibleIDs)
         guard onScreen.contains(id) else { return .nothing }
+        if onScreen.count > 1 {
+            let partner = id == tabs.selectedID ? tabs.recentlyUsedIDs.first { onScreen.contains($0) && $0 != id } : tabs.selectedID
+            return partner.map { .leaveSplit(show: $0) } ?? .keepAwake
+        }
         return tabs.recentlyUsedIDs.first { !onScreen.contains($0) }.map(Before.show) ?? .keepAwake
     }
 }

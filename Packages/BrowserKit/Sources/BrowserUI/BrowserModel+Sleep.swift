@@ -15,6 +15,9 @@ extension BrowserModel {
             switch SleepNow.before(sleeping: id, in: session.tabs) {
             case .nothing: break
             case .show(let other): select(other)
+            case .leaveSplit(let other):
+                closeSplit()
+                select(other)
             case .keepAwake: throw CommandError.unavailable("Open another tab first: the tab on screen stays awake.")
             }
             guard await session.sleep([id]) == 1 else { throw CommandError.unavailable("The tab came back on screen, so it stays awake.") }

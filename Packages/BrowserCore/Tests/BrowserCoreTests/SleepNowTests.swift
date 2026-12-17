@@ -44,4 +44,13 @@ import Testing
         let only = tabs.open(Tab(), at: now)
         #expect(SleepNow.before(sleeping: only, in: tabs) == .keepAwake)
     }
+
+    @Test func aTabInTheSplitOnScreenEndsTheSplit() {
+        var (tabs, a, _, c) = list()
+        #expect(tabs.openSplit(with: a, at: now))
+        // c is selected: the partner fills the window.
+        #expect(SleepNow.before(sleeping: c, in: tabs) == .leaveSplit(show: a))
+        // a is the partner: the selected tab stays.
+        #expect(SleepNow.before(sleeping: a, in: tabs) == .leaveSplit(show: c))
+    }
 }
