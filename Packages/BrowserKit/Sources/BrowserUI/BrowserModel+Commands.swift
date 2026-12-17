@@ -91,101 +91,7 @@ extension BrowserModel {
 
     private func runBuiltIn(_ invocation: CommandInvocation, from source: CommandSource) async throws -> CommandResult {
         switch invocation.id {
-        // Tabs
-        case .tabsNew:
-            if let text = invocation.string("text"), !text.isEmpty {
-                try openText(text, inNewTab: true)
-            } else {
-                newTab()
-            }
-        case .tabsOpen:
-            try openText(invocation.string("text") ?? "", inNewTab: invocation.boolean("newTab") ?? false)
-        case .tabsPasteAndGo:
-            try pasteAndGo()
-        case .tabsList:
-            return try .json(tabInfos(of: session))
-        case .tabsClose:
-            close(try invocation.string("id").map(tabID) ?? requireSelected(), undoable: !source.isAgent)
-        case .tabsCloseDuplicates:
-            return try closeDuplicateTabs()
-        case .tabsReopen:
-            if let raw = invocation.string("id") { session.reopenClosedTab(try closedTabID(raw, in: session)) } else { reopenClosedTab() }
-        case .tabsRecentlyClosed:
-            openCommandBar(.recentlyClosed)
-        case .tabsNext:
-            selectListedTab(offset: 1)
-        case .tabsPrevious:
-            selectListedTab(offset: -1)
-        case .tabsRecentNext:
-            try switchToRecentTab(step: 1)
-        case .tabsRecentPrevious:
-            try switchToRecentTab(step: -1)
-        case .tabsEditAddress:
-            openCommandBar(.currentTab)
-        case .tabsSelectPosition:
-            selectListedTab(position: try position(invocation))
-        case .tabsMove:
-            let id = try tabID(invocation.string("id"))
-            moveTab(id, to: try index(invocation, count: tabs.tabs.count))
-            if let folder = invocation.string("folder") { session.editFolders { $0.setFolder(of: id, to: folder) } }
-            return try .json(tabInfos(of: session))
-        // Page
-        case .pageReload: try requirePage().reload()
-        case .pageBack: try requirePage().goBack()
-        case .pageForward: try requirePage().goForward()
-        case .pageStop: try requirePage().stopLoading()
-        case .pageHistory:
-            let page = try invocation.string("id").map { session.page(for: try tabID($0)) } ?? requirePage()
-            return try runHistory(invocation, on: page)
-        case .pageGoToHistory:
-            return try runHistory(invocation, on: requirePage())
-        // Favorites
-        case .favoritesRemove: return try removeFavorite(invocation)
-        case .favoritesList:
-            return try .json(favorites)
-        case .favoritesOpen:
-            let id = invocation.string("id")
-            guard let favorite = favorites.first(where: { $0.id.uuidString == id }) else {
-                throw CommandError.invalidValue("favorite id", id ?? "")
-            }
-            openFavorite(favorite)
-        case .favoritesResetToSaved: try resetFavorite(invocation)
-        case .favoritesMove:
-            let id = invocation.string("id")
-            guard let favorite = favorites.first(where: { $0.id.uuidString == id }) else {
-                throw CommandError.invalidValue("favorite id", id ?? "")
-            }
-            moveFavorite(favorite.id, to: try index(invocation, count: favorites.count))
-            return try .json(favorites)
-        // History
-        case .historySearch:
-            let limit = min(max(invocation.integer("limit") ?? 20, 1), 100)
-            return try .json(session.history.search(invocation.string("query") ?? "", limit: limit))
-        case .historyClear:
-            return try clearHistory(invocation)
-        case .privacyClearWebsiteData:
-            return try await clearWebsiteData(site: invocation.string("site"))
-        // Window
-        case .sidebarToggle:
-            settings.isSidebarVisible.toggle()
-        case .sidebarSwitchSide:
-            settings.sidebarPosition = settings.sidebarPosition == .leading ? .trailing : .leading
-        case .sidebarSetWidth: return setSidebarWidth(invocation)
-        case .sidebarShowIcons: return showSidebarIcons(invocation)
-        // Page content
-        case .pageRead, .pageSnapshot:
-            let id = try invocation.string("id").map(tabID) ?? requireSelected()
-            return try await readPage(invocation, in: id)
-        case .pageFind, .pageClick, .pageType, .pageScroll, .pageScreenshot, .pageWait, .pagePress:
-            return try await runPageTool(invocation, in: try invocation.string("id").map(tabID) ?? requireSelected())
-        // App
-        case .appWhatsNew:
-            return showWhatsNew()
-        case .appReleaseNotes:
-            return showReleaseNotes()
-        // Mac integration and developer tools
-        case .appMakeDefaultBrowser:
-            return try await makeDefaultBrowser()
+        // Developer tools
         case .pageInspect:
             try requirePage().showInspector()
         case .devShowConsole:
@@ -204,25 +110,6 @@ extension BrowserModel {
             return try readConsole(invocation, in: try invocation.string("id").map(tabID) ?? requireSelected(), of: session)
         case .pageDialog:
             return try runPageDialog(invocation, in: try invocation.string("id").map(tabID) ?? requireSelected(), of: session)
-        // Screenshots
-        case .screenshotCapture, .screenshotCopyPage:
-            let id = try invocation.string("id").map(tabID) ?? requireSelected()
-            return try await runScreenshot(invocation, in: session, tab: id, canPick: invocation.string("id") == nil)
-        // Undo
-        case .toastUndo:
-            try undoFromToast()
-        // Keyboard shortcuts
-        case .shortcutsShow:
-            return try await run(CommandInvocation(.settingsOpen, ["pane": .string(SettingsPane.shortcuts.rawValue)]))
-        // Ask
-        case .commandBarAsk:
-            return try await ask(invocation.string("text") ?? "")
-        case .settingsNaturalLanguage:
-            settings.naturalLanguageCommands = invocation.boolean("enabled") ?? !settings.naturalLanguageCommands
-            return CommandResult(settings.naturalLanguageCommands ? "⌘T offers to do what a sentence asks." : "Natural-language commands are off.")
-        // Help
-        case .commandsList:
-            return try .json(commands.descriptors.map(CommandInfo.init))
         default:
             throw CommandError.unavailable("\(invocation.id) isn't available here.")
         }
@@ -338,30 +225,6 @@ extension BrowserModel {
         return position - 1
     }
 
-    /// ⌥⌘V: the clipboard's web address in a new tab, or its text searched. Searched even when it
-    /// reads like another address: a page may have put data: or file: text there.
-    private func pasteAndGo() throws {
-        let url: URL?
-        switch PasteAndGo.target(from: NSPasteboard.general.string(forType: .string)) {
-        case .url(let address)?: url = address
-        case .search(let query)?: url = settings.searchEngine.url(for: query)
-        case nil: url = nil
-        }
-        guard let url else { throw CommandError.unavailable(String(localized: "The clipboard has no address or text to open.")) }
-        commandBar = nil
-        openInNewTab(url)
-    }
-
-    private func openText(_ text: String, inNewTab: Bool) throws {
-        guard let url = settings.searchShortcuts.url(for: text) ?? AddressInput.url(for: text, searchEngine: settings.searchEngine) else {
-            throw CommandError.invalidValue("address or search", text)
-        }
-        commandBar = nil
-        // A page that's already open: go to its tab instead of opening it twice.
-        if inNewTab, selectOpenTab(showing: url) { return }
-        if inNewTab { openInNewTab(url) } else { go(to: text) }
-    }
-
     func tabID(_ raw: String?) throws -> Tab.ID { try tabID(raw, in: session) }
 
     func tabID(_ raw: String?, in session: ProfileSession) throws -> Tab.ID {
@@ -394,34 +257,6 @@ extension BrowserModel {
     func requireSelected() throws -> Tab.ID {
         guard let id = tabs.selectedID else { throw CommandError.unavailable("No tab is open.") }
         return id
-    }
-
-    /// `favorites.remove`: the active profile's favorite with the `id` argument; answers the favorites left.
-    private func removeFavorite(_ invocation: CommandInvocation) throws -> CommandResult {
-        let id = invocation.string("id")
-        guard let favorite = favorites.first(where: { $0.id.uuidString == id }) else {
-            throw CommandError.invalidValue("favorite id", id ?? "")
-        }
-        removeFavorite(favorite.id)
-        return try .json(favorites)
-    }
-
-    /// `favorites.resetToSaved`: the favorite with the `id` argument, or the one owning the current tab.
-    private func resetFavorite(_ invocation: CommandInvocation) throws {
-        let favorite: Favorite?
-        if let id = invocation.string("id") {
-            favorite = favorites.first { $0.id.uuidString == id }
-            guard favorite != nil else { throw CommandError.invalidValue("favorite id", id) }
-        } else {
-            favorite = tabs.selectedID.flatMap { session.library.favorite(owning: $0) }
-        }
-        guard let favorite else { throw CommandError.unavailable("The current tab isn't a favorite.") }
-        resetFavorite(favorite)
-    }
-
-    private func requirePage() throws -> PageController {
-        guard let page = selectedPage else { throw CommandError.unavailable("No page is open.") }
-        return page
     }
 
     /// ⌘T entries for `agents.profile`: every profile agents could move to, a new one, or back to the active one.
@@ -513,21 +348,5 @@ struct CommandInfo: Encodable {
         title = descriptor.title
         summary = descriptor.summary
         arguments = ArgumentSchema(descriptor)
-    }
-}
-
-extension BrowserModel {
-    /// `sidebar.setWidth`: the width in points, or the default without one.
-    func showSidebarIcons(_ invocation: CommandInvocation) -> CommandResult {
-        settings.sidebarShowsIcons = invocation.boolean("on") ?? !settings.sidebarShowsIcons
-        if settings.sidebarShowsIcons { settings.isSidebarVisible = true }
-        return CommandResult(settings.sidebarShowsIcons ? String(localized: "Sidebar shows icons.") : String(localized: "Sidebar shows names."))
-    }
-
-    func setSidebarWidth(_ invocation: CommandInvocation) -> CommandResult {
-        // A width unfolds a sidebar showing icons.
-        settings.sidebarShowsIcons = false
-        settings.sidebarWidth = invocation.integer("width").map(Double.init) ?? BrowserSettings.defaultSidebarWidth
-        return CommandResult(String(localized: "Sidebar width: \(Int(settings.sidebarWidth)) points."))
     }
 }

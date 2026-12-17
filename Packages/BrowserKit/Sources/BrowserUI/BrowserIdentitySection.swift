@@ -35,7 +35,7 @@ struct BrowserIdentitySection: View {
             Text("Browser identity")
         } footer: {
             VStack(alignment: .leading, spacing: 4) {
-                Text("Koru uses Safari's engine, so it presents as Safari \(WebEngine.safariVersion), the version on this Mac. If a site says your browser isn't supported, ⌘T “Present as Chrome on This Site”. Streaming sites like Netflix need Safari.")
+                Text("Koru uses Safari's engine, so it presents as Safari \(WebEngine.safariVersion), the version on this Mac. If a site says your browser isn't supported, use “Present as Chrome on This Site” in \(model.commandBarKeys). Streaming sites like Netflix need Safari.")
                 Text(UserAgent.string(for: model.settings.userAgents.defaultIdentity, safariVersion: WebEngine.safariVersion))
                     .font(.caption.monospaced())
                     .textSelection(.enabled)

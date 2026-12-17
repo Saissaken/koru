@@ -152,6 +152,9 @@
         }
       }
     },
+    "%@ Is Locked" : {
+
+    },
     "%@ Settings" : {
 
     },
@@ -1222,6 +1225,9 @@
           }
         }
       }
+    },
+    "%lld min away" : {
+
     },
     "%lld pop-ups blocked. Click to open one." : {
 
@@ -17486,6 +17492,18 @@
         }
       }
     },
+    "Lock After %lld Minutes" : {
+
+    },
+    "Lock after" : {
+
+    },
+    "Lock with Touch ID" : {
+
+    },
+    "Locked" : {
+
+    },
     "Make Default" : {
       "localizations" : {
         "de" : {
@@ -22143,6 +22161,9 @@
         }
       }
     },
+    "Private Window Locked" : {
+
+    },
     "Private window closed. Its tabs and site data are gone." : {
       "localizations" : {
         "de" : {
@@ -22212,6 +22233,9 @@
           }
         }
       }
+    },
+    "Private windows" : {
+
     },
     "Private: nothing is saved, and it's gone when you close it" : {
 
@@ -33388,6 +33412,9 @@
         }
       }
     },
+    "Unlock with Touch ID" : {
+
+    },
     "Unmute Tab" : {
 
     },
@@ -35350,6 +35377,9 @@
         }
       }
     },
+    "What you turn on here is covered at launch and when you come back to Koru after that long away, until Touch ID or your Mac's password unlocks it. Lock now with ⌘T “Lock Profile Now”." : {
+
+    },
     "What's New" : {
       "comment" : "A command's name in menus and the command bar.",
       "localizations" : {
@@ -36583,7 +36613,13 @@
         }
       }
     },
+    "the private window" : {
+
+    },
     "this app" : {
+
+    },
+    "unlock %@" : {
 
     },
     "yt" : {

@@ -45,7 +45,7 @@ struct SearchShortcutsSection: View {
         } header: {
             Text("Search shortcuts")
         } footer: {
-            Text("Type a keyword, a space and a search in ⌘T: “yt cats” searches YouTube. In the address, %s is where the search goes. A keyword you already have changes that shortcut.")
+            Text("Type a keyword, a space and a search in \(model.commandBarKeys): “yt cats” searches YouTube. In the address, %s is where the search goes. A keyword you already have changes that shortcut.")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
         }

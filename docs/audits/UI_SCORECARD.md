@@ -101,7 +101,7 @@ Status 2026-12-16: batch 1 merged in #71, batch 2 in #106, batch 3 in #158 (erro
 empty favorites), #159 (tab menu, keyboard focus on tabs) and #160 (fuzzy ⌘T). Rescore from the
 `ux-screenshots` artifact and a real Mac before moving scores to 9. Batch 4 (2026-12-17): #222 (UX-11),
 #223 (UX-22), #226 (split resize), #227 (UX-24), #228 (UX-38), #229 (UX-20, UX-21, UX-34), #231
-(UX-23). Still open: UX-31 text styles, UX-37 right to left, `window.prompt()`.
+(UX-23). Then #234 (UX-31 text styles), #243 (`window.prompt()`), #244 (UX-37 right to left), #245 (blank error page on refused ports). Every UX_AUDIT finding is fixed except small parts of UX-14, UX-16 and UX-29; next is a rescore from the screen captures CI prints in its log.
 
 1. **Settings, menus, command feedback, error page** (this PR). Files #59 doesn't touch, so it can
    merge first.

@@ -13,7 +13,7 @@ extension BrowserModel {
             id = try tabID(raw, in: session)
             // ai.summarize, ai.translate and ai.ask take an id: agents read only their own and shared tabs.
             if source.isAgent, !agent.mayUse(id) {
-                throw CommandError.unavailable("That tab is the user's. Ask them to share it with ⌘T Share Tab with Agents.")
+                throw CommandError.unavailable("That tab is the user's. Ask them to share it with Share Tab with Agents in \(commandBarKeys).")
             }
         } else {
             id = try source.agentID.map(requireAgentFocus) ?? requireSelected()

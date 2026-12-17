@@ -87,7 +87,8 @@ struct FeedbackSheet: View {
                 .font(.system(size: 18, weight: .semibold))
                 .foregroundStyle(.white)
                 .frame(width: 36, height: 36)
-                .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(Self.color(form.kind).gradient))
+                // A quarter of its size, like the Settings pane icons.
+                .background(RoundedRectangle(cornerRadius: 36 * 0.25, style: .continuous).fill(Self.color(form.kind).gradient))
                 .contentTransition(.symbolEffect(.replace))
             VStack(alignment: .leading, spacing: 2) {
                 Text("Send Feedback").font(.headline)
