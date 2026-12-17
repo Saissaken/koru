@@ -1,0 +1,28 @@
+import Foundation
+
+/// Which tabs `tabs.sleep` and `tabs.sleepOthers` put to sleep right away, and where the window
+/// goes when the tab on screen is the one going to sleep. See docs/features/sleep-tabs.md.
+public enum SleepNow {
+    /// Every awake tab but `kept`, the ones on screen and the protected ones, in tab order.
+    public static func others(than kept: Tab.ID, in tabs: TabList, awake: Set<Tab.ID>, protected: Set<Tab.ID> = []) -> [Tab.ID] {
+        let spared = Set(tabs.visibleIDs).union(protected).union([kept])
+        return tabs.tabs.filter { awake.contains($0.id) && !spared.contains($0.id) }.map(\.id)
+    }
+
+    /// What the window does before a tab goes to sleep.
+    public enum Before: Equatable, Sendable {
+        /// The tab isn't on screen: nothing changes.
+        case nothing
+        /// The tab is on screen: show this one first, the one used most recently that isn't on
+        /// screen, as closing a tab does.
+        case show(Tab.ID)
+        /// Every tab is on screen, so the tab stays awake.
+        case keepAwake
+    }
+
+    public static func before(sleeping id: Tab.ID, in tabs: TabList) -> Before {
+        let onScreen = Set(tabs.visibleIDs)
+        guard onScreen.contains(id) else { return .nothing }
+        return tabs.recentlyUsedIDs.first { !onScreen.contains($0) }.map(Before.show) ?? .keepAwake
+    }
+}
