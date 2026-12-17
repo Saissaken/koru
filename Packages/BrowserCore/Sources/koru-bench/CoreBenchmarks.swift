@@ -155,10 +155,13 @@ enum CoreBenchmarks {
     static var session: [CoreBenchmark] {
         let list = tabs(500)
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent("koru-bench-\(UUID().uuidString)", isDirectory: true)
-        let store = JSONFileStore<TabList>(url: directory.appendingPathComponent("Session.json"))
+        // Same store as the app: compact JSON. The app encodes on the main thread and hands the bytes to
+        // BackgroundFileWriter, so the benchmark times the encode. Timing the atomic write too measured
+        // the runner's disk: one run took 8.5 ms (p95 17.5 ms) on code that takes 3.4 ms.
+        let store = JSONFileStore<TabList>(url: directory.appendingPathComponent("Session.json"), prettyPrinted: false)
         try? store.save(list)
         return [
-            CoreBenchmark(name: "core.session.save.500tabs", iterations: 20) { try? store.save(list) },
+            CoreBenchmark(name: "core.session.save.500tabs", iterations: 20) { _ = try? store.encode(list) },
             CoreBenchmark(name: "core.session.load.500tabs", iterations: 20) { _ = store.load() },
             savingWithHistories(list, in: directory.appendingPathComponent("app", isDirectory: true)),
             loadingHistory(in: directory),

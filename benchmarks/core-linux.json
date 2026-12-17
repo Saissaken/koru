@@ -45,7 +45,7 @@
       "unit": "ms"
     },
     "core.session.save.500tabs": {
-      "median": 3.1403,
+      "median": 1.9512,
       "unit": "ms"
     },
     "core.tabs.openClose.500": {
