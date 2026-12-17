@@ -33,6 +33,8 @@ final class BrowserLayoutView: NSView {
     private let emptyState: NSHostingView<EmptyPageView>
     /// A thin line on the page's top edge while it loads, shown with or without the sidebar.
     private let loadingBar: PassThroughHostingView<LoadingBar>
+    /// With the sidebar hidden, the site and its lock at the page's top edge for a moment.
+    private let siteChip: SiteChipHostingView
     private let commandBar: NSHostingView<CommandBarOverlay>
     /// The welcome tour, over everything else while it's open.
     private let onboarding: NSHostingView<OnboardingOverlay>
@@ -107,11 +109,15 @@ final class BrowserLayoutView: NSView {
         toast = ToastHostingView(rootView: ToastView(model: model))
         emptyState = NSHostingView(rootView: EmptyPageView(model: model))
         loadingBar = PassThroughHostingView(rootView: LoadingBar(model: model))
+        siteChip = SiteChipHostingView(rootView: SiteChipView(model: model, presence: SiteChipPresence(), isFullScreenVideo: { false }))
         let cardHost = FeatureCardHostingView(rootView: FeatureCardOverlay(model: model, onFrame: { _ in }))
         featureCardHost = cardHost
         recentTabs = PassThroughHostingView(rootView: RecentTabsOverlay(model: model))
         super.init(frame: .zero)
         screenshotOverlay.target = { [weak self] in self?.focusedWebView }
+        siteChip.rootView = SiteChipView(model: model, presence: siteChip.rootView.presence) { [weak self] in
+            self?.isPlayingFullScreenVideo ?? false
+        }
         screenshotOverlay.isHidden = true
         cardHost.rootView = FeatureCardOverlay(model: model) { [weak cardHost] frame in cardHost?.cardFrame = frame }
         cardHost.sizingOptions = []
@@ -157,7 +163,7 @@ final class BrowserLayoutView: NSView {
         updateColors()
 
         // The sidebar is above the page so it can float over it when it peeks.
-        for view in [background, card, screenshotOverlay, loadingBar, featureCardHost, peekShadow, peekBackground, sidebar, edgeHandle, downloadsPanel, toast, recentTabs, releaseNotesPanel, commandBar, confetti, onboarding] as [NSView] {
+        for view in [background, card, screenshotOverlay, loadingBar, siteChip, featureCardHost, peekShadow, peekBackground, sidebar, edgeHandle, downloadsPanel, toast, recentTabs, releaseNotesPanel, commandBar, confetti, onboarding] as [NSView] {
             view.translatesAutoresizingMaskIntoConstraints = false
             addSubview(view)
         }
@@ -211,6 +217,8 @@ final class BrowserLayoutView: NSView {
             loadingBar.trailingAnchor.constraint(equalTo: card.trailingAnchor),
             loadingBar.topAnchor.constraint(equalTo: card.topAnchor),
             loadingBar.heightAnchor.constraint(equalToConstant: LoadingBar.height),
+            siteChip.centerXAnchor.constraint(equalTo: card.centerXAnchor),
+            siteChip.topAnchor.constraint(equalTo: card.topAnchor, constant: 4),
             // A strip down the page's side, as wide as the card and its glow. Hidden without a card.
             featureCardHost.widthAnchor.constraint(equalToConstant: FeatureCardView.width + 48),
             featureCardHost.trailingAnchor.constraint(equalTo: card.trailingAnchor),
@@ -432,6 +440,12 @@ final class BrowserLayoutView: NSView {
     }
 
     private var focusedWebView: NSView? { hostedWebViews[card.focusedCard] }
+
+    /// A page on screen shows an element full screen, like a video: the site chip stays away.
+    /// Every card, not just the focused one, so a tab switch the layout hasn't caught up with yet still counts.
+    private var isPlayingFullScreenVideo: Bool {
+        hostedWebViews.contains { ($0 as? WKWebView).map { $0.fullscreenState != .notInFullscreen } ?? false }
+    }
 
     /// The two-finger swipe back and forward, on the pages on screen (and set again whenever they change).
     private func applySwipe(_ enabled: Bool) {
