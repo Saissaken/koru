@@ -78,7 +78,7 @@ together.
 | 29 | Security page in the docs: WebKit's per-site processes and sandbox, Koru's entitlements, what's next | Production readiness | In review (PR 28) |
 | 31 | Confetti the first time Koru opens after an update; What's New redesigned (lines by kind, full width, build and date) and a Release Notes view with every build | Updates | In review |
 | 41 | ⌥-click a tab opens it in split view next to the current one | Split view | Done |
-| 42 | Full-screen video can fill only the page, keeping the window and sidebar (a setting) | Media | Planned |
+| 42 | Full-screen video can fill only the page, keeping the window and sidebar (a setting) | Media | Done |
 | 45 | Go back to the previous version when an update goes wrong, data kept (`updates.rollback`) | Updates | Planned |
 | 46 | Fill forms from your own Contacts card: name, email, phone, address; nothing stored, no cards (`autofill.fromContacts`) | Forms | Planned |
 | 51 | Import from Orion. After 50 | Import | Done |
