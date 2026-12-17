@@ -421,15 +421,18 @@ public final class ProfileSession {
     }
 
     @discardableResult
-    func close(_ id: Tab.ID) -> Bool {
-        guard let closed = tabs.closeRemembering(id) else { return false }
+    func close(_ id: Tab.ID) -> Bool { closeRemembering(id) != nil }
+
+    /// Closes a tab and returns where it was, for an Undo that outlives the 25 tabs ⇧⌘T keeps.
+    func closeRemembering(_ id: Tab.ID) -> ClosedTab? {
+        guard let closed = tabs.closeRemembering(id) else { return nil }
         library.unbind(id)
         discardPage(id)
         sessionStorageSnapshots[id] = nil
         recentlyClosed.append(closed)
         if recentlyClosed.count > 25 { recentlyClosed.removeFirst() }
         scheduleSave()
-        return true
+        return closed
     }
 
     // MARK: Pinned tabs
@@ -476,6 +479,16 @@ public final class ProfileSession {
     func reopenClosedTab() {
         guard let closed = recentlyClosed.popLast() else { return }
         tabs.restore(closed)
+        scheduleSave()
+    }
+
+    /// Puts closed tabs back, last closed first, for Edit › Undo of a close of several tabs.
+    /// Tabs already reopened are skipped.
+    func restoreClosed(_ closed: [ClosedTab]) {
+        for tab in closed.reversed() where tabs.tab(tab.tab.id) == nil {
+            recentlyClosed.removeAll { $0.tab.id == tab.tab.id }
+            tabs.restore(tab)
+        }
         scheduleSave()
     }
 

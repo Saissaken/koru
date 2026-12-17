@@ -32,7 +32,7 @@ extension BrowserModel {
     /// Clean Up, like Arc's: closes every tab below the line as one step, so ⌘Z brings them all back.
     /// Pinned tabs, favorites' tabs and the tabs agents work in stay.
     private func cleanUp() throws -> CommandResult {
-        let closing = TabList.cleanUpIDs(in: listedTabs, keeping: agent.tabs)
+        let closing = TabList.cleanUpIDs(in: listedTabs, keeping: agent.tabs.union(agent.sharedTabs).union(agent.focusedTabs))
         guard !closing.isEmpty else { throw CommandError.unavailable("There are no tabs to clean up.") }
         return closeTabs(closing)
     }
