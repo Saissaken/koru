@@ -13,7 +13,8 @@ import Testing
 
     @Test func learnsTheSiteSearch() throws {
         var searches = SiteSearches()
-        #expect(searches.learn(Self.amazon))
+        let learned = searches.learn(Self.amazon)
+        #expect(learned)
         let shortcut = try #require(searches.shortcuts.first)
         #expect(shortcut.keyword == "amazon")
         #expect(shortcut.name == "amazon.com")
@@ -23,8 +24,9 @@ import Testing
 
     @Test func subdomainsBelongToTheSite() throws {
         var searches = SiteSearches()
-        #expect(searches.learn(Self.form("https://en.wikipedia.org/wiki/Swift", "https://en.wikipedia.org/w/index.php",
-                                         [("search", "koru")], search: "search")))
+        let learned = searches.learn(Self.form("https://en.wikipedia.org/wiki/Swift", "https://en.wikipedia.org/w/index.php",
+                                         [("search", "koru")], search: "search"))
+        #expect(learned)
         #expect(searches.shortcuts.first?.keyword == "wikipedia")
         #expect(searches.shortcuts.first?.name == "wikipedia.org")
     }
@@ -49,7 +51,8 @@ import Testing
     ])
     func ignores(page: String, action: String, field: String) {
         var searches = SiteSearches()
-        #expect(!searches.learn(Self.form(page, action, [("q", "x")], search: field)))
+        let learned = searches.learn(Self.form(page, action, [("q", "x")], search: field))
+        #expect(!learned)
         #expect(searches.shortcuts.isEmpty)
     }
 
@@ -97,14 +100,17 @@ import Testing
 
     @Test func sharedHostingTeachesNothing() {
         var searches = SiteSearches()
-        #expect(!searches.learn(Self.form("https://someone.github.io/", "https://someone.github.io/search", [("q", "x")], search: "q")))
+        let learned = searches.learn(Self.form("https://someone.github.io/", "https://someone.github.io/search", [("q", "x")], search: "q"))
+        #expect(!learned)
         #expect(SearchShortcutSettings().including(searches).tabTarget(for: "github")?.keyword == "gh")
     }
 
     @Test func forgetsOneSite() {
         var searches = learned
-        #expect(searches.forget("ETSY"))
-        #expect(!searches.forget("etsy"))
+        let forgot = searches.forget("ETSY")
+        #expect(forgot)
+        let forgotAgain = searches.forget("etsy")
+        #expect(!forgotAgain)
         #expect(searches.shortcuts.map(\.keyword) == ["github"])
     }
 
