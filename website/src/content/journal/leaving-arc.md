@@ -2,6 +2,7 @@
 title: "Arc shuts down December 22: how to move to Koru"
 description: Arc stops working on December 22, 2026. How to bring your spaces, pinned tabs, favorites, history, bookmarks and sign-ins into Koru, and what stays behind.
 date: 2026-12-16
+updated: 2026-12-17
 author: The Koru team
 tags: [arc, import, migration, guide]
 draft: false
@@ -64,8 +65,9 @@ your sign-ins. Results give counts only, never cookie values.
 - **Saved passwords.** Koru doesn't import passwords, and it can't fill from Apple Passwords or
   use passkeys yet: that needs an Apple Developer ID the project doesn't have yet. Move your
   passwords to the Passwords app or your password manager before December 22.
-- **Extensions.** Koru doesn't run Chrome extensions yet. Support is in progress. Until then it
-  has its own ad blocker, cookie banner rejection and dark pages.
+- **Extensions.** Arc's extensions don't come over, so install them again. Koru runs Chrome
+  extensions from the Chrome Web Store, but not all of them yet: links to a desktop app (native
+  messaging, which some password managers use) and automatic updates are still missing.
 - **Arc-only features.** Anything that exists only in Arc stays behind.
 - **Sync.** Koru has no sync. Each Mac imports on its own.
 
