@@ -6,6 +6,7 @@ import FeatureKit
 import Foundation
 import Network
 import os
+import WebEngine
 import WebKit
 
 /// Launch with `-Benchmark YES` to time the main flows of docs/PERFORMANCE.md in the real app,
@@ -240,10 +241,13 @@ enum PerformanceRun {
 
     /// Flows are measured as a returning user sees them: no welcome tour on screen, and the ad
     /// blocker's rules compiled (on a clean install it downloads and compiles them at launch, which
-    /// slows every page load for a minute). Either one left running made page loads 15 times slower
-    /// without anything in the app being slower, so the run stops instead of measuring that.
+    /// competes with every page load). The run stops rather than measure behind the tour or next to
+    /// that compile. A failed download only logs: nothing compiles then, and the run must not
+    /// depend on the internet.
     private static func requireSteadyState(_ model: BrowserModel) async throws {
         guard model.onboarding == nil else { throw Failure("the welcome tour is on screen: benchmarks measure the browser behind it") }
+        // Left out with -SkipPageScripts, the ad blocker never builds: nothing to wait for.
+        guard !PageScriptSkips.skips("adblock") else { return }
         struct AdBlockStatus: Decodable { var state: String }
         let clock = ContinuousClock()
         let start = clock.now
@@ -254,7 +258,7 @@ enum PerformanceRun {
             if state == "loading" { try await Task.sleep(for: .milliseconds(250)) }
         }
         SmokeTest.say("  ad blocker \(state) after \(PerformanceComparison.format((clock.now - start).milliseconds)) ms")
-        guard state == "ready" else { throw Failure("the ad blocker's rules aren't ready (state: \(state))") }
+        guard state != "loading" else { throw Failure("the ad blocker is still building its rules after 150 s") }
         await settle()
     }
 

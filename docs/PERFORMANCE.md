@@ -66,7 +66,7 @@ change is on screen: one run loop turn, a display pass, another turn. Each sampl
 recorded with Instruments' Points of Interest and os_signpost instruments. It starts from a
 clean install without the welcome tour, and waits for the ad blocker's first download and compile
 before the flows: it stops with an error rather than measure a page behind the tour or next to
-that compile, which made page loads 15 times slower in December 2026.
+that compile, which made page loads much slower in December 2026. A failed list download only logs, so the run never depends on the internet.
 
 ```sh
 Koru.app/Contents/MacOS/Koru -Benchmark YES -BenchmarkBaseline64 "$(base64 < benchmarks/app-macos.json)"
