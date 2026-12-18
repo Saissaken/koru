@@ -110,7 +110,7 @@ import Testing
         let q = fold(query)
         guard !q.isEmpty else { return nil }
         let folded = fold(title)
-        let host = fold(url?.host ?? "").replacingOccurrences(of: "www.", with: "")
+        let host = HostName.withoutWWW(fold(url?.host ?? ""))
         let anyWord = folded.split { !$0.isLetter && !$0.isNumber }.contains { $0.hasPrefix(q) }
         return firstScore([
             (host.hasPrefix(q), 120), (folded.hasPrefix(q), 110), (anyWord, 90),

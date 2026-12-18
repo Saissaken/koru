@@ -66,7 +66,7 @@ extension BrowserModel {
         case .arc: CommandInvocation(.importArc)
         case .chrome: CommandInvocation(.importChrome)
         case .safari: CommandInvocation(.importSafari)
-        case .dia, .brave, .edge, .vivaldi, .firefox, .zen: CommandInvocation(.importFromBrowser, ["browser": .string(source.rawValue)])
+        case .dia, .brave, .edge, .vivaldi, .firefox, .zen, .orion: CommandInvocation(.importFromBrowser, ["browser": .string(source.rawValue)])
         }
         Task {
             do {
@@ -153,4 +153,10 @@ extension BrowserModel {
         guard let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles") else { return }
         NSWorkspace.shared.open(url)
     }
+}
+
+extension BrowserModel {
+    static let importCommands = [
+        CommandRunner([.importSources, .importArc, .importArcFolders, .importChrome, .importSafari, .importFromBrowser]) { model, invocation, source in try await model.runImportCommand(invocation, from: source) },
+    ]
 }

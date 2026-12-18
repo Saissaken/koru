@@ -31,6 +31,7 @@ struct FavoritesGrid: View {
                         isCurrent: model.isShowing(favorite),
                         isOpen: tab != nil,
                         isLoading: tab.flatMap { model.state(of: $0.id) }?.isLoading == true,
+                        hasWaitingDialog: tab.flatMap { model.state(of: $0.id) }?.hasWaitingDialog == true,
                         open: { run(.favoritesOpen, favorite) },
                         remove: { run(.favoritesRemove, favorite) }
                     )
@@ -103,6 +104,7 @@ private struct FavoriteTile: View {
     /// Its tab is open (awake or asleep): a dot under the icon, like an app running in the Dock.
     let isOpen: Bool
     let isLoading: Bool
+    let hasWaitingDialog: Bool
     let open: () -> Void
     let remove: () -> Void
     @State private var hovering = false
@@ -130,6 +132,9 @@ private struct FavoriteTile: View {
                 tint: isCurrent ? .accentColor.opacity(0.35) : nil,
                 fallback: isCurrent ? AnyShapeStyle(.background.opacity(0.85)) : AnyShapeStyle(.primary.opacity(hovering ? 0.1 : 0.06))
             )
+            .overlay(alignment: .topTrailing) {
+                if hasWaitingDialog { WaitingDialogDot().padding(5) }
+            }
             .contentShape(Rectangle())
             .onTapGesture(perform: open)
             // Full Keyboard Access: Return or Space opens it, Delete removes it.
@@ -158,11 +163,12 @@ private struct FavoriteTile: View {
     /// "Title — host", so two favorites on one site can be told apart.
     private var tooltip: String {
         guard let host = favorite.url.host, !host.isEmpty else { return favorite.title }
-        let site = host.hasPrefix("www.") ? String(host.dropFirst(4)) : host
+        let site = HostName.withoutWWW(host)
         return String(localized: "\(favorite.title) — \(site)")
     }
 
     private var accessibilityState: String {
+        if hasWaitingDialog { return String(localized: "Has a message") }
         if isLoading { return String(localized: "Loading") }
         return isOpen ? String(localized: "Open") : ""
     }

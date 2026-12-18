@@ -61,6 +61,8 @@ public enum BrowserDataReader {
             return ImportSourceInfo(source: source, found: true, readable: true, profiles: chromiumProfiles(source).count)
         case .firefox, .zen:
             return firefoxInfo(source)
+        case .orion:
+            return orionInfo()
         case .safari:
             let folder = url(source.dataFolder)
             guard exists(folder) else { return ImportSourceInfo(source: source, found: false, readable: false) }
@@ -78,6 +80,7 @@ public enum BrowserDataReader {
         case .arc: return try readArc()
         case .chrome, .dia, .brave, .edge, .vivaldi: return try readChromium(source)
         case .firefox, .zen: return try readFirefox(source)
+        case .orion: return try readOrion()
         case .safari: return try readSafari()
         }
     }
@@ -180,6 +183,8 @@ public enum BrowserDataReader {
         switch source {
         case .firefox, .zen:
             return firefoxCookies(source, folders: folders, now: now)
+        case .orion:
+            return try orionCookies(folders: folders, now: now)
         case .safari:
             let candidates = ["Library/Containers/com.apple.Safari/Data/Library/Cookies/Cookies.binarycookies",
                               "Library/Cookies/Cookies.binarycookies"].map(url)

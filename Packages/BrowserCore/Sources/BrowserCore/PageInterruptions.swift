@@ -1,9 +1,9 @@
 import Foundation
 
-/// What a page may do to interrupt you by itself: JavaScript dialogs (`alert`, `confirm`) and
-/// downloads it starts without being asked. One per tab, kept while the tab stays on the same
-/// site, so `for (;;) alert()` or a reload loop can't lock the window, and a page can't drop
-/// hundreds of files in Downloads.
+/// What a page may do to interrupt you by itself: JavaScript dialogs (`alert`, `confirm`,
+/// `prompt`) and downloads it starts without being asked. One per tab, kept while the tab stays
+/// on the same site, so `for (;;) alert()` or a reload loop can't lock the window, and a page
+/// can't drop hundreds of files in Downloads.
 public struct PageInterruptions: Sendable, Equatable {
     /// Downloads a page may start before Koru asks "Allow … to download several files?".
     public static let downloadsWithoutAsking = 1
@@ -20,16 +20,28 @@ public struct PageInterruptions: Sendable, Equatable {
     public init() {}
 
     public enum DialogOutcome: Equatable, Sendable {
-        /// Don't show it: the page isn't on screen, or the person blocked its dialogs.
+        /// Don't show it: the person blocked the page's dialogs, or an agent got enough of them.
         case refuse
         /// Show it; from the second one on, with a "Don't show more dialogs" box.
         case show(offersToBlock: Bool)
+        /// Keep the page waiting for the agent working in it to answer (`AgentDialog`).
+        case holdForAgent
+        /// Keep the page waiting, with a dot on its tab, until you go back to the tab; then ask again.
+        case waitUntilShown
     }
 
-    /// A page wants to show a dialog. Pages that aren't on screen never do: their dialog would
-    /// block the whole app over another tab.
-    public mutating func dialog(isOnScreen: Bool) -> DialogOutcome {
-        guard isOnScreen, !dialogsBlocked else { return .refuse }
+    /// A page wants to show a dialog. Pages that aren't on screen never show one: their dialog
+    /// would block the whole app over another tab. It waits until you open the tab instead (the
+    /// page waits with it, so a dialog loop waits too). An agent working in such a page answers
+    /// it, up to `AgentDialog.maxPerSite` of them.
+    public mutating func dialog(isOnScreen: Bool, agentIsWorking: Bool = false) -> DialogOutcome {
+        guard !dialogsBlocked else { return .refuse }
+        guard isOnScreen else {
+            guard agentIsWorking else { return .waitUntilShown }
+            guard dialogsShown < AgentDialog.maxPerSite else { return .refuse }
+            dialogsShown += 1
+            return .holdForAgent
+        }
         dialogsShown += 1
         return .show(offersToBlock: dialogsShown > 1)
     }

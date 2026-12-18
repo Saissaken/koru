@@ -203,6 +203,13 @@ public struct AgentAccess: Codable, Equatable, Sendable {
         return client
     }
 
+    /// The connected app with this id or name, like "Claude Code" (any case).
+    public func client(matching key: String) -> AgentClient? {
+        let text = key.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let id = UUID(uuidString: text), let client = clients.first(where: { $0.id == id }) { return client }
+        return clients.first { $0.name.compare(text, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame }
+    }
+
     public mutating func remove(_ id: UUID) { clients.removeAll { $0.id == id } }
     public mutating func removeAll() { clients.removeAll() }
 }

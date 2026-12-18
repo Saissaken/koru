@@ -30,7 +30,12 @@ public final class ProfileSession {
     @ObservationIgnored private var pages: [Tab.ID: PageController] = [:]
     /// Sleeping tabs' `sessionStorage`, in memory only, put back when they wake.
     @ObservationIgnored private var sessionStorageSnapshots: [Tab.ID: SessionStorageSnapshot] = [:]
-    @ObservationIgnored private var recentlyClosed: [ClosedTab] = []
+    /// Tabs ⇧⌘T can bring back, saved with the session so they outlive a relaunch.
+    @ObservationIgnored private var recentlyClosed = RecentlyClosedTabs() {
+        didSet { recentlyClosedChanged = true }
+    }
+    @ObservationIgnored private var recentlyClosedChanged = false
+    @ObservationIgnored private let recentlyClosedStore: JSONFileStore<RecentlyClosedTabs>
     /// Tabs that closed themselves after going unused, shown at the bottom of the sidebar.
     public private(set) var tabArchive: TabArchive {
         didSet { if tabArchive != oldValue, !isEphemeral { try? archiveStore.save(tabArchive) } }
@@ -110,6 +115,11 @@ public final class ProfileSession {
     @ObservationIgnored var onSoundChange: ((Tab.ID, Bool) -> Void)?
     /// A secondary button of an error page was clicked (Go Back, Search). Set by the model, which runs its command.
     @ObservationIgnored var onErrorAction: ((ErrorPageAction, Tab.ID) -> Void)?
+    /// A site's passkey request failed and the person should hear why. Set by the model; true when it told them.
+    @ObservationIgnored var onPasskeyNotice: ((Tab.ID) -> Bool)?
+    @ObservationIgnored private var passkeyNotice = PasskeyNotice()
+    /// A page on screen reloaded after its web process ended. Set by the model, which says so.
+    @ObservationIgnored var onReloadAfterCrash: ((Tab.ID) -> Void)?
 
     init(profileID: Profile.ID, directory: URL, tabs initial: TabList? = nil, library initialLibrary: ProfileLibrary? = nil, isEphemeral: Bool = false) {
         self.profileID = profileID
@@ -125,6 +135,7 @@ public final class ProfileSession {
         archiveStore = JSONFileStore(url: directory.appendingPathComponent("Archive.json"), prettyPrinted: false)
         containersStore = Self.containersStore(in: directory)
         siteSearchesStore = JSONFileStore(url: directory.appendingPathComponent("SiteSearches.json"))
+        recentlyClosedStore = JSONFileStore(url: directory.appendingPathComponent("RecentlyClosed.json"), prettyPrinted: false)
         if isEphemeral {
             history = BrowsingHistory()
             dataStore = WKWebsiteDataStore.nonPersistent()
@@ -138,13 +149,19 @@ public final class ProfileSession {
         } else {
             history = historyStore.load() ?? BrowsingHistory()
             dataStore = WKWebsiteDataStore(forIdentifier: profileID)
-            tabs = initial ?? sessionStore.load() ?? TabList()
+            let saved = initial ?? sessionStore.load() ?? TabList()
+            // Some tabs couldn't be read (a newer Koru's save, a damaged entry): keep the file as it was.
+            if initial == nil, saved.unreadableOnLoad > 0 { sessionStore.keepCopy() }
+            tabs = saved
             library = initialLibrary ?? libraryStore.load() ?? ProfileLibrary()
             permissions = permissionsStore.load() ?? SitePermissionStore()
             zooms = zoomStore.load() ?? SiteZoomStore()
             tabArchive = archiveStore.load() ?? TabArchive()
             containers = containersStore.load() ?? ContainerList()
             siteSearches = siteSearchesStore.load() ?? SiteSearches()
+            if initial == nil, let saved = recentlyClosedStore.load() {
+                recentlyClosed = saved.restorable(openTabs: Set(tabs.tabs.map(\.id)), containers: Set(containers.containers.map(\.id)))
+            }
             if initial != nil { scheduleSave() }
             if let initialLibrary { try? libraryStore.save(initialLibrary) }
         }
@@ -161,6 +178,7 @@ public final class ProfileSession {
         PageController.installPageSignals(in: userContentController)
         PageController.installErrorActions(in: userContentController)
         PageController.installPopUpWatch(in: userContentController)
+        PageController.installPasskeyFallback(in: userContentController)
     }
 
     func clearConsole(_ id: Tab.ID) {
@@ -231,6 +249,12 @@ public final class ProfileSession {
             blockedPopUps.add(url, tab: id, pageSite: SitePermissionStore.site(of: page.webView.url))
         }
         page.onErrorAction = { [weak self] action in self?.onErrorAction?(action, id) }
+        page.onPasskeyFailure = { [weak self, weak page] in
+            guard let self, let page, let site = SitePermissionStore.site(of: page.webView.url),
+                  passkeyNotice.mayShow(for: site), onPasskeyNotice?(id) == true else { return }
+            passkeyNotice.shown(for: site)
+        }
+        page.onReloadAfterCrash = { [weak self] in self?.onReloadAfterCrash?(id) }
         page.onOpenNewPage = { [weak self] newPage, inBackground in
 
             guard let self else { return }
@@ -340,7 +364,7 @@ public final class ProfileSession {
         let closing = tabs.tabs.filter { $0.containerID == id }.map(\.id)
         for tab in closing { _ = close(tab) }
         // Closed tabs must not come back with ⇧⌘T into a store that is about to be deleted.
-        recentlyClosed.removeAll { $0.tab.containerID == id }
+        recentlyClosed.removeAll(inContainer: id)
         containerStores[id] = nil
         return closing
     }
@@ -392,10 +416,27 @@ public final class ProfileSession {
         history.clear()
         semantic.clear()
         siteSearches.clear()
+        // Closed tabs are pages you visited: they go with the history, from disk too.
+        recentlyClosed.removeAll()
         historySaveTask?.cancel()
         historySaveTask = nil
         guard !isEphemeral else { return }
         saveHistory()
+        saveNow()
+    }
+
+    /// Forgets the pages last visited at or after `start`, with their searches by meaning and
+    /// the site searches learned on their sites. Returns the pages that went.
+    func clearHistory(since start: Date) -> [HistoryEntry] {
+        let removed = history.removeVisits(since: start)
+        guard !removed.isEmpty else { return [] }
+        semantic.forgetPagesNoLongerInHistory()
+        siteSearches.forgetSites(of: removed.map(\.url))
+        guard !isEphemeral else { return removed }
+        historySaveTask?.cancel()
+        historySaveTask = nil
+        saveHistory()
+        return removed
     }
 
     /// Encodes the history here and writes it off the main thread.
@@ -456,8 +497,7 @@ public final class ProfileSession {
         library.unbind(id)
         discardPage(id)
         sessionStorageSnapshots[id] = nil
-        recentlyClosed.append(closed)
-        if recentlyClosed.count > 25 { recentlyClosed.removeFirst() }
+        recentlyClosed.add(closed)
         scheduleSave()
         return closed
     }
@@ -500,8 +540,8 @@ public final class ProfileSession {
 
     /// Whether ⌘⇧T has a tab to bring back. Not observed: read it beside `tabs`, which changes with it.
     var canReopenClosedTab: Bool { !recentlyClosed.isEmpty }
-    /// Tabs closed in this session, latest first, for ⌘T and `tabs.recentlyClosed`.
-    var recentlyClosedTabs: [Tab] { recentlyClosed.reversed().map(\.tab) }
+    /// Closed tabs, latest first, kept across launches, for ⌘T and `tabs.recentlyClosed`.
+    var recentlyClosedTabs: [Tab] { recentlyClosed.latestFirst }
 
     func reopenClosedTab() {
         guard let closed = recentlyClosed.popLast() else { return }
@@ -513,7 +553,7 @@ public final class ProfileSession {
     /// Tabs already reopened are skipped.
     func restoreClosed(_ closed: [ClosedTab]) {
         for tab in closed.reversed() where tabs.tab(tab.tab.id) == nil {
-            recentlyClosed.removeAll { $0.tab.id == tab.tab.id }
+            recentlyClosed.remove(tab.tab.id)
             tabs.restore(tab)
         }
         scheduleSave()
@@ -521,8 +561,8 @@ public final class ProfileSession {
 
     /// Reopens one closed tab, for Edit › Undo. Nothing if it was already reopened.
     func reopenClosedTab(_ id: Tab.ID) {
-        guard let index = recentlyClosed.lastIndex(where: { $0.tab.id == id }) else { return }
-        tabs.restore(recentlyClosed.remove(at: index))
+        guard let closed = recentlyClosed.remove(id) else { return }
+        tabs.restore(closed)
         scheduleSave()
     }
 
@@ -736,25 +776,29 @@ public final class ProfileSession {
         for permission in request.permissions {
             effective.set(permission, decision(permission, for: request.site), for: request.site)
         }
-        switch request.outcome(in: effective) {
+        let outcome = request.outcome(in: effective)
+        switch outcome {
         case .decided(let allowed):
             return allowed
-        case .ask:
-            guard let answer = await PermissionPrompt.ask(request, in: webView) else { return false }
-            return apply(answer, to: request)
-        case .quiet:
+        case .ask, .quiet:
+            // Only the asking tab waits: its question shows while it's on screen (`PermissionPopover`).
             guard let tab = tabID(of: webView) else { return false }
-            return await quietRequests.wait(for: request, tab: tab, pageSite: SitePermissionStore.site(of: webView.url))
+            let pageSite = SitePermissionStore.site(of: webView.url)
+            return await quietRequests.wait(for: request, tab: tab, pageSite: pageSite, prompting: outcome == .ask)
         }
     }
 
-    /// Shows the prompt for a request waiting behind the address icon, then answers the page.
-    /// Without a window to ask in it keeps waiting.
-    func review(_ entry: QuietPermissionQueue.Entry, in webView: WKWebView) async -> Bool {
-        guard let answer = await PermissionPrompt.ask(entry.request, in: webView) else { return false }
+    /// Brings up the question for a request waiting behind the address icon; returns its answer.
+    func review(_ entry: QuietPermissionQueue.Entry) async -> Bool {
+        await quietRequests.wait(for: entry.request, tab: entry.tab, pageSite: entry.pageSite, prompting: true)
+    }
+
+    /// Answers the question a tab shows. Nil when it shows none.
+    func answerPrompt(in tab: Tab.ID, _ answer: PermissionPrompt.Answer) -> PermissionRequest? {
+        guard let entry = quietRequests.prompt(in: tab) else { return nil }
         let allowed = apply(answer, to: entry.request)
         quietRequests.answer(entry.id, allowed: allowed)
-        return allowed
+        return entry.request
     }
 
     private func apply(_ answer: PermissionPrompt.Answer, to request: PermissionRequest) -> Bool {
@@ -812,13 +856,15 @@ public final class ProfileSession {
         // Koru's own bridges (notifications, console) go back first, then each feature's.
         notifications.installHandler(in: userContentController)
         console.installHandler(in: userContentController)
-        userContentController.addUserScript(NotificationBridge.userScript)
-        userContentController.addUserScript(ConsoleBridge.userScript)
-        for feature in features { feature.install(in: userContentController) }
-        PageController.installAgentTools(in: userContentController)
-        PageController.installPageSignals(in: userContentController)
+        let own = { (name: String) in !PageScriptSkips.skipsOwn(name) }
+        if own("notifications") { userContentController.addUserScript(NotificationBridge.userScript) }
+        if own("console") { userContentController.addUserScript(ConsoleBridge.userScript) }
+        for feature in features where !PageScriptSkips.skips(feature.id) { feature.install(in: userContentController) }
+        if own("agent") { PageController.installAgentTools(in: userContentController) }
+        if own("signals") { PageController.installPageSignals(in: userContentController) }
         PageController.installErrorActions(in: userContentController)
-        PageController.installPopUpWatch(in: userContentController)
+        if own("popups") { PageController.installPopUpWatch(in: userContentController) }
+        if own("passkeys") { PageController.installPasskeyFallback(in: userContentController) }
     }
 
     /// Scripts features installed, not counting Koru's own notifications and console scripts or the one agents' page tools use.
@@ -826,7 +872,7 @@ public final class ProfileSession {
         let own: Set<String> = [NotificationBridge.userScript.source, ConsoleBridge.userScript.source]
         return userContentController.userScripts.filter {
             !own.contains($0.source) && !PageController.isAgentScript($0) && !PageController.isPageSignalScript($0)
-                && !PageController.isPopUpWatchScript($0)
+                && !PageController.isPopUpWatchScript($0) && !PageController.isPasskeyFallbackScript($0)
                 && !$0.source.contains(SessionStorageSnapshot.restoreMarker)
         }.count
     }
@@ -840,6 +886,7 @@ public final class ProfileSession {
         if let page = pages.removeValue(forKey: id) {
             tabHistories.capture(page.sessionState, for: id)
             changedPages.remove(id)
+            page.dismissWaitingDialogs()
             page.stopLoading()
             page.webView.removeFromSuperview()
         }
@@ -863,7 +910,11 @@ public final class ProfileSession {
             if let page = pages[id] { tabHistories.capture(page.sessionState, for: id) }
         }
         changedPages = []
-        tabHistories.save(keeping: Set(tabs.tabs.map(\.id)).union(recentlyClosed.map(\.tab.id)).union(tabArchive.tabs.map(\.id)))
+        if recentlyClosedChanged, let data = try? recentlyClosedStore.encode(recentlyClosed) {
+            writer.write(data, to: recentlyClosedStore.url)
+            recentlyClosedChanged = false
+        }
+        tabHistories.save(keeping: Set(tabs.tabs.map(\.id)).union(recentlyClosed.ids).union(tabArchive.tabs.map(\.id)))
         if historySaveTask != nil {
             historySaveTask?.cancel()
             historySaveTask = nil

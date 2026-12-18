@@ -3,7 +3,9 @@ import CookieBanners
 import DarkPages
 import Extensions
 import FeatureKit
+import FullScreenInPage
 import HideElements
+import LinkHints
 import Reader
 import PageAssistant
 import WebRTCProtection
@@ -19,4 +21,6 @@ let features: [any BrowserFeature] = [
     PageAssistantFeature(),
     WebRTCProtectionFeature(),
     HideElementsFeature(),
+    LinkHintsFeature(),
+    FullScreenInPageFeature(),
 ]

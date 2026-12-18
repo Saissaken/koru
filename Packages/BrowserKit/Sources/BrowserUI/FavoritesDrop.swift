@@ -85,7 +85,7 @@ struct FavoritesDropOverlay: View {
                     .overlay {
                         if favorites.isEmpty {
                             Label("Add to Favorites", systemImage: "star")
-                                .font(.system(size: 12, weight: .medium))
+                                .font(.callout.weight(.medium))
                                 .foregroundStyle(Color.accentColor)
                         }
                     }

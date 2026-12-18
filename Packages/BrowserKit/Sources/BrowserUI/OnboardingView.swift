@@ -1,5 +1,6 @@
 import AppKit
 import BrowserCore
+import FeatureKit
 import SwiftUI
 
 /// The welcome tour, over the whole window: a glass card on a slow wash of Koru's greens.
@@ -81,7 +82,7 @@ private struct OnboardingCard: View {
             footer
         }
         .frame(width: 600, height: 540)
-        .floatingGlass(in: RoundedRectangle(cornerRadius: 32, style: .continuous))
+        .floatingGlass(in: RoundedRectangle(cornerRadius: CornerRadius.floatingPanel, style: .continuous))
         .motion(Motion.standard, value: step)
         .accessibilityElement(children: .contain)
         .accessibilityAddTraits(.isModal)
@@ -293,8 +294,8 @@ private struct CommandBarPage: View {
                 .transition(.opacity.combined(with: .offset(y: 4)))
             }
             .frame(width: 420)
-            .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(.background.opacity(0.6)))
-            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(.primary.opacity(0.08)))
+            .background(RoundedRectangle(cornerRadius: CornerRadius.card, style: .continuous).fill(.background.opacity(0.6)))
+            .overlay(RoundedRectangle(cornerRadius: CornerRadius.card, style: .continuous).strokeBorder(.primary.opacity(0.08)))
             .shadow(color: .black.opacity(0.12), radius: 18, y: 8)
             .motion(Motion.quick, value: example)
             .accessibilityHidden(true)
@@ -346,6 +347,10 @@ private struct SidePreview: View {
     let side: SidebarPosition
     let isSelected: Bool
     let choose: () -> Void
+    @Environment(\.layoutDirection) private var layoutDirection
+
+    /// Where `side` puts the sidebar on screen; the previews mirror in a right-to-left language.
+    private var screenSide: ScreenSide { side.side(in: ReadingDirection(layoutDirection)) }
 
     var body: some View {
         Button(action: choose) {
@@ -364,51 +369,68 @@ private struct SidePreview: View {
                 }
                 .padding(4)
                 .frame(width: 170, height: 106)
-                .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(.primary.opacity(0.06)))
+                .background(RoundedRectangle(cornerRadius: CornerRadius.tile, style: .continuous).fill(.primary.opacity(0.06)))
                 .overlay(
-                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    RoundedRectangle(cornerRadius: CornerRadius.tile, style: .continuous)
                         .strokeBorder(isSelected ? Color.accentColor : .primary.opacity(0.1), lineWidth: isSelected ? 2.5 : 1)
                 )
                 .scaleEffect(isSelected ? 1 : 0.97)
-                Text(side == .leading ? "Left" : "Right")
+                Text(screenSide.name)
                     .font(.callout.weight(isSelected ? .semibold : .regular))
                     .foregroundStyle(isSelected ? .primary : .secondary)
             }
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(side == .leading ? Text("Sidebar on the left") : Text("Sidebar on the right"))
+        .accessibilityLabel(screenSide == .left ? Text("Sidebar on the left") : Text("Sidebar on the right"))
         .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
     }
 
     private var pageBlock: some View {
-        RoundedRectangle(cornerRadius: 7, style: .continuous).fill(.background.opacity(0.9))
+        RoundedRectangle(cornerRadius: CornerRadius.small, style: .continuous).fill(.background.opacity(0.9))
             .shadow(color: .black.opacity(0.08), radius: 2, y: 1)
     }
 }
 
-/// The optional features, as switches: ads, cookie banners, dark pages.
+/// The features that make pages calmer, as switches. The rest live in Settings › Features: a tour
+/// page that lists every feature runs past its card as the list grows.
 private struct CalmPage: View {
     let model: BrowserModel
+
+    /// In this order, with their icon and color. A feature not built in is left out.
+    private static let shown: [(id: String, symbol: String, color: Color)] = [
+        ("adblock", "hand.raised.fill", .red),
+        ("cookie-banners", "checkmark.shield.fill", .orange),
+        ("dark-pages", "moon.fill", .indigo),
+        ("reader", "doc.plaintext.fill", .blue),
+    ]
+
+    private var rows: [(feature: any BrowserFeature, symbol: String, color: Color)] {
+        Self.shown.compactMap { entry in
+            model.features.first { $0.id == entry.id }.map { ($0, entry.symbol, entry.color) }
+        }
+    }
 
     var body: some View {
         VStack(spacing: 26) {
             TourText(title: "Calmer pages",
-                     message: "Koru can quietly remove what gets between you and the page. Change these any time in Settings.")
+                     message: "Koru can quietly remove what gets between you and the page. Change these and more any time in Settings › Features.")
             VStack(spacing: 0) {
-                ForEach(Array(model.features.enumerated()), id: \.element.id) { index, feature in
-                    if index > 0 { Divider().padding(.leading, 48) }
-                    Toggle(isOn: Binding(get: { model.isEnabled(feature) }, set: { model.setEnabled(feature, $0) })) {
+                ForEach(Array(rows.enumerated()), id: \.element.feature.id) { index, row in
+                    if index > 0 { Divider().padding(.leading, 54) }
+                    Toggle(isOn: Binding(get: { model.isEnabled(row.feature) }, set: { model.setEnabled(row.feature, $0) })) {
                         HStack(spacing: 12) {
-                            Image(systemName: symbol(for: feature.id))
+                            Image(systemName: row.symbol)
                                 .font(.system(size: 15, weight: .semibold))
                                 .foregroundStyle(.white)
                                 .frame(width: 28, height: 28)
-                                .background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(color(for: feature.id).gradient))
+                                .background(RoundedRectangle(cornerRadius: 28 * 0.25, style: .continuous).fill(row.color.gradient))
+                                .accessibilityHidden(true)
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(feature.displayName).font(.body.weight(.medium))
-                                Text(feature.summary).font(.callout).foregroundStyle(.secondary).lineLimit(2)
+                                Text(row.feature.displayName).font(.body.weight(.medium))
+                                Text(row.feature.summary).font(.callout).foregroundStyle(.secondary).lineLimit(2)
                             }
                         }
+                        .frame(maxWidth: .infinity, alignment: .leading)
                     }
                     .toggleStyle(.switch)
                     .padding(.vertical, 10)
@@ -416,25 +438,7 @@ private struct CalmPage: View {
                 }
             }
             .frame(width: 460)
-            .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(.primary.opacity(0.05)))
-        }
-    }
-
-    private func symbol(for id: String) -> String {
-        switch id {
-        case let id where id.localizedCaseInsensitiveContains("ad"): "hand.raised.fill"
-        case let id where id.localizedCaseInsensitiveContains("cookie"): "checkmark.shield.fill"
-        case let id where id.localizedCaseInsensitiveContains("dark"): "moon.fill"
-        default: "puzzlepiece.fill"
-        }
-    }
-
-    private func color(for id: String) -> Color {
-        switch symbol(for: id) {
-        case "hand.raised.fill": .red
-        case "checkmark.shield.fill": .orange
-        case "moon.fill": .indigo
-        default: .gray
+            .background(RoundedRectangle(cornerRadius: CornerRadius.card, style: .continuous).fill(.primary.opacity(0.05)))
         }
     }
 }
@@ -479,9 +483,10 @@ private struct ReadyPage: View {
                     Text(engine.name).tag(engine)
                 }
             }
-            .pickerStyle(.segmented)
+            // Six engines don't fit as segments.
+            .pickerStyle(.menu)
             .labelsHidden()
-            .frame(width: 280)
+            .frame(width: 200)
             if !model.isDefaultBrowser && !askedForDefault {
                 Button("Make Koru Your Default Browser") {
                     askedForDefault = true

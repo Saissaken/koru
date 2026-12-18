@@ -148,12 +148,12 @@ private struct LibraryHistory: View {
         LibraryList(isEmpty: days.isEmpty, empty: query.isEmpty ? "Pages you visit show here." : "No pages match.") {
             ForEach(days) { day in
                 Text(day.day, format: .dateTime.weekday(.wide).month(.wide).day())
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.body.weight(.semibold))
                     .padding(.top, 10)
                     .accessibilityAddTraits(.isHeader)
                 ForEach(day.parts) { part in
                     Text(part.part.title)
-                        .font(.system(size: 11, weight: .medium))
+                        .font(.subheadline.weight(.medium))
                         .foregroundStyle(.secondary)
                         .padding(.top, 4)
                     ForEach(part.sites) { site in
@@ -166,7 +166,7 @@ private struct LibraryHistory: View {
                                 }
                             } label: {
                                 Text("\(site.site) · \(site.entries.count) pages")
-                                    .font(.system(size: 13))
+                                    .font(.body)
                             }
                         }
                     }
@@ -219,11 +219,11 @@ private struct LibraryRow: View {
                     .truncationMode(.tail)
                 Spacer(minLength: 8)
                 Text(url?.host ?? "")
-                    .font(.system(size: 11))
+                    .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
             }
-            .font(.system(size: 13))
+            .font(.body)
             .padding(.horizontal, 6)
             .frame(height: 28)
             .background { RowHighlight(isSelected: false, hovering: hovering) }
@@ -244,4 +244,10 @@ extension PartOfDay {
         case .evening: String(localized: "Evening")
         }
     }
+}
+
+extension BrowserModel {
+    static let libraryCommands = [
+        CommandRunner([.libraryShow]) { model, invocation, _ in try model.runLibraryCommand(invocation) },
+    ]
 }

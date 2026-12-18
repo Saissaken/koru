@@ -74,3 +74,9 @@ extension BrowserModel {
         return CommandResult(message)
     }
 }
+
+extension BrowserModel {
+    static let tabSelectionCommands = [
+        CommandRunner([.tabsSelect, .tabsCloseSelected, .tabsMoveSelected]) { model, invocation, _ in try model.runTabSelection(invocation) },
+    ]
+}

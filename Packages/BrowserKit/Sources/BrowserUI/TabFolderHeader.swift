@@ -19,7 +19,7 @@ struct TabFolderHeader: View {
     var body: some View {
         HStack(spacing: 6) {
             Image(systemName: "chevron.right")
-                .font(.system(size: 9, weight: .semibold))
+                .font(.system(size: 10, weight: .semibold))
                 .rotationEffect(.degrees(isCollapsed ? 0 : 90))
                 .frame(width: 10)
             Image(systemName: isCollapsed ? "folder" : "folder.fill")
@@ -43,7 +43,7 @@ struct TabFolderHeader: View {
                 Text(verbatim: "\(header.tabCount)").monospacedDigit().foregroundStyle(.tertiary)
             }
         }
-        .font(.system(size: 11, weight: .medium))
+        .font(.subheadline.weight(.medium))
         .foregroundStyle(.secondary)
         .padding(.horizontal, 8)
         .frame(height: 24)

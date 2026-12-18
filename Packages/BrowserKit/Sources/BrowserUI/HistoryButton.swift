@@ -34,6 +34,7 @@ struct HistoryButton: View {
             .font(.system(size: 13, weight: .medium))
             .frame(width: 26, height: 24)
             .background(RoundedRectangle(cornerRadius: CornerRadius.row, style: .continuous).fill(.primary.opacity(hovering && enabled ? 0.08 : 0)))
+            .contrastEdge(in: RoundedRectangle(cornerRadius: CornerRadius.row, style: .continuous), strength: hovering && enabled ? .hover : .off)
             .contentShape(Rectangle())
             .foregroundStyle(.secondary)
             .opacity(enabled ? 1 : 0.35)

@@ -17,7 +17,7 @@ struct DeveloperModeBar: View {
                 Button { model.perform(CommandInvocation(.devShowConsole)) } label: {
                     HStack(spacing: 2) {
                         Image(systemName: "exclamationmark.triangle.fill").font(.system(size: 10))
-                        Text(errors, format: .number).font(.system(size: 11)).monospacedDigit()
+                        Text(errors, format: .number).font(.subheadline).monospacedDigit()
                     }
                     .foregroundStyle(.red)
                     .padding(.horizontal, 4)
@@ -69,15 +69,15 @@ private struct PhoneQRCode: View {
                     .resizable()
                     .frame(width: 180, height: 180)
                     .accessibilityLabel(Text("QR code for \(url.absoluteString)"))
-                Text(url.absoluteString).font(.system(size: 12).monospaced()).textSelection(.enabled)
+                Text(url.absoluteString).font(.callout.monospaced()).textSelection(.enabled)
                 Text("Scan with your phone's camera on the same Wi-Fi. The dev server must listen on the network, not only on localhost.")
-                    .font(.system(size: 11))
+                    .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
                     .frame(width: 220)
             } else {
                 Text("Connect this Mac to Wi-Fi to open the page on your phone.")
-                    .font(.system(size: 12))
+                    .font(.callout)
                     .foregroundStyle(.secondary)
                     .frame(width: 220)
             }

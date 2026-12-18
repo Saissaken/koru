@@ -11,9 +11,10 @@ import WebKit
 /// CI uses it so every change is checked in a running browser, not only compiled.
 @MainActor
 enum SmokeTest {
-    /// Benchmarks, screenshots and the walkthrough use the same throwaway storage, so they start from a first launch too.
+    /// Benchmarks, screenshots, the walkthrough and the site sweep use the same throwaway storage, so they start from a first launch too.
     static var isRequested: Bool {
         UserDefaults.standard.bool(forKey: "SmokeTest") || PerformanceRun.isRequested || UXScreenshots.isRequested || Walkthrough.isRequested
+            || SiteSweepRun.isRequested
     }
 
     static func storageDirectory() -> URL {
@@ -132,6 +133,7 @@ enum SmokeTest {
         try await checkDownloads(model: model)
         try await checkCookieBanners(model: model)
         try await checkWebRTCProtection(model: model)
+        try await checkTrackingPrevention(model: model)
         try await checkHideElements(model: model)
         try await checkCommands(model: model)
         try await checkShortcuts(model: model)
@@ -214,14 +216,26 @@ enum SmokeTest {
         }
     }
 
-    private static func checkFeatures(model: BrowserModel) async throws {
-        guard let dark = model.features.first(where: { $0.id == "dark-pages" }) else { return try expect(false, "dark pages is built in") }
+    static func checkFeatures(model: BrowserModel) async throws {
         try await waitUntil("enabled features install their scripts") { model.installedScriptCount > 0 }
-        // Other features (the ad blocker's counter) keep their scripts, so compare with the count before.
+        // Some features add scripts only when a page needs them (dark pages only while the Mac is in
+        // Dark Mode), so turn off each feature in turn until one takes its scripts away. Other
+        // features keep theirs, so compare with the count before.
         let installed = model.installedScriptCount
-        model.setEnabled(dark, false)
-        try await waitUntil("turning a feature off removes its scripts") { model.installedScriptCount < installed }
-        model.setEnabled(dark, true)
+        var turnedOff: (any BrowserFeature)?
+        for feature in model.features where model.isEnabled(feature) {
+            model.setEnabled(feature, false)
+            for _ in 0..<15 where model.installedScriptCount >= installed {
+                try await Task.sleep(for: .milliseconds(200))
+            }
+            if model.installedScriptCount < installed {
+                turnedOff = feature
+                break
+            }
+            model.setEnabled(feature, true)
+        }
+        try expect(turnedOff != nil, "turning a feature off removes its scripts")
+        if let turnedOff { model.setEnabled(turnedOff, true) }
         try await waitUntil("turning it back on reinstalls them") { model.installedScriptCount == installed }
         // Reported, not checked: whether a page holds an article depends on the page.
         do {
@@ -358,7 +372,8 @@ enum SmokeTest {
         try expect(model.downloads.items[0].fileName != model.downloads.items[1].fileName, "the same file twice gets a new name (\(model.downloads.items[0].fileName))")
 
         let list = try await model.run(CommandInvocation(.downloadsList), from: .agent("Smoke")).text
-        try expect(list.contains(first.id.uuidString) && list.contains("\"finished\""), "downloads.list returns them as JSON")
+        try expect(list.contains(model.downloads.items[0].id.uuidString) && list.contains("\"finished\""), "downloads.list returns the agent's as JSON")
+        try expect(!list.contains(first.id.uuidString), "agents don't see the user's downloads")
         do {
             try await model.run(CommandInvocation(.downloadsCancel, ["id": .string(first.id.uuidString)]))
             try expect(false, "a finished download can't be cancelled")
@@ -461,7 +476,7 @@ enum SmokeTest {
     }
 
     /// Runs JavaScript and describes the result, for checks and failure messages.
-    private static func evaluate(_ source: String, in webView: WKWebView, world: WKContentWorld) async -> String {
+    static func evaluate(_ source: String, in webView: WKWebView, world: WKContentWorld) async -> String {
         await withCheckedContinuation { (continuation: CheckedContinuation<String, Never>) in
             webView.evaluateJavaScript(source, in: nil, in: world) { result in
                 switch result {
@@ -1106,6 +1121,7 @@ enum SmokeTest {
         try await waitUntil("Try Again shows the error again, still on the address", timeout: .seconds(60)) {
             model.state(of: failing)?.failure == "hostNotFound" && model.state(of: failing)?.isLoading == false
         }
+        try await checkRefusedAddressErrorPage(model: model)
 
         await model.hibernateIdleTabs(now: Date().addingTimeInterval(24 * 3600))
         try expect(!model.isAwake(id), "the first tab went to sleep")

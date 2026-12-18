@@ -20,6 +20,7 @@ extension BrowserModel {
             session.install(enabled)
             watchDownloads(of: session)
             watchMedia(of: session)
+            connectPasskeyNotice(session)
             privateSession = session
         }
         openCommandBar(.newTab)
@@ -30,6 +31,8 @@ extension BrowserModel {
     public func closePrivate() -> Bool {
         guard let session = privateSession else { return false }
         commandBar = nil
+        // A new private window starts unlocked.
+        lockedTargets.remove(.privateWindow)
         session.discardAllPages()
         // The store is in memory and goes away with its last page; clear it anyway, in case WebKit keeps it a while.
         session.dataStore.removeData(ofTypes: WKWebsiteDataStore.allWebsiteDataTypes(), modifiedSince: .distantPast) {}
@@ -54,4 +57,10 @@ extension BrowserModel {
 
     /// The active profile's own session, behind the private one. Agents read from it while the user is private.
     var profileSession: ProfileSession { session(for: profiles.activeID) }
+}
+
+extension BrowserModel {
+    static let privateCommands = [
+        CommandRunner([.privateOpen, .privateClose]) { model, invocation, _ in try model.runPrivateCommand(invocation) },
+    ]
 }

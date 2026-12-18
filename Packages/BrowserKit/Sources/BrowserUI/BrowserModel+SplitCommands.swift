@@ -56,3 +56,12 @@ extension BrowserModel {
         resizeSplit(divider: divider, to: target)
     }
 }
+
+extension BrowserModel {
+    static let splitCommands = [
+        CommandRunner([.splitOpen, .splitAdd, .splitClose, .splitSwap, .splitFocusOther, .splitResize]) { model, invocation, _ in
+            try model.runSplit(invocation)
+            return CommandResult()
+        },
+    ]
+}

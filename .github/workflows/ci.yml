@@ -17,7 +17,7 @@ on:
         type: boolean
         default: false
       smoke_only:
-        description: 'Run only this smoke area on the Mac (like cpuWatch), without the rest of the smoke test and the benchmarks.'
+        description: 'Run only these smoke areas on the Mac, comma-separated (like cpuWatch,fingerprinting), without the rest of the smoke test and the benchmarks.'
         type: string
         default: ''
 
@@ -156,11 +156,12 @@ jobs:
     # There are only 5 macOS runners and the nightly needs one, so pull requests only check that
     # the app builds, launches signed and has its command line helper (a few minutes). The smoke
     # test and the app benchmarks run on main every day. On main, release.yml builds the nightly,
-    # so the Mac build isn't paid twice.
+    # so the Mac build isn't paid twice. A run started by hand for the smoke test always builds.
     if: >-
       always() && (
         ((github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch')
           && github.ref != 'refs/heads/main' && needs.changes.outputs.mac == 'true')
+        || (github.event_name == 'workflow_dispatch' && (inputs.smoke_only != '' || inputs.full))
         || github.event.schedule == '23 6 * * *')
     runs-on: macos-26
     timeout-minutes: 30
@@ -327,6 +328,17 @@ jobs:
           done
           cp "$(cat ux-dir.txt)"/*.png ux-screenshots/ 2>/dev/null || true
           ls ux-screenshots ux-screenshots/screen
+          # Small copies of the real screen captures in the log too: reviewers and agents that
+          # can't download artifacts decode them (BEGIN-UXSHOT name / base64 / END-UXSHOT).
+          for f in ux-screenshots/screen/*.png; do
+            [ -f "$f" ] || continue
+            sips -Z 1200 -s format jpeg -s formatOptions 60 "$f" --out "${f%.png}.jpg" >/dev/null || continue
+            echo "::group::$(basename "${f%.png}").jpg base64"
+            echo "BEGIN-UXSHOT $(basename "${f%.png}")"
+            base64 -i "${f%.png}.jpg" | fold -w 2000
+            echo "END-UXSHOT"
+            echo "::endgroup::"
+          done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:
@@ -361,3 +373,36 @@ jobs:
         with:
           name: build-log
           path: build.log
+
+  # A run started by hand (workflow_dispatch) reports to nobody: whoever started it doesn't hear
+  # when it ends, and #213 sat green as a draft for six hours. This comments the result on the
+  # branch's pull request, which reaches whoever watches it.
+  report:
+    name: Report a run started by hand
+    needs: [changes, core, bench, lint, duplication, mac]
+    if: always() && github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write  # the comment
+    timeout-minutes: 5
+    steps:
+      - name: Comment the result on the pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.ref_name }}
+          RESULTS: ${{ toJSON(needs) }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          PR=$(gh api "repos/$GITHUB_REPOSITORY/pulls?head=$GITHUB_REPOSITORY_OWNER:$BRANCH&state=open" --jq '.[0].number // empty')
+          if [[ -z "$PR" ]]; then
+            echo "No open pull request for $BRANCH."
+            exit 0
+          fi
+          LINES=$(jq -r 'to_entries | map(select(.key != "changes")) | map("- \(.key): \(.value.result)") | join("\n")' <<< "$RESULTS")
+          if jq -e 'to_entries | any(.value.result == "failure" or .value.result == "cancelled")' <<< "$RESULTS" > /dev/null; then
+            VERDICT="failed"
+          else
+            VERDICT="passed"
+          fi
+          printf -v BODY '<!-- ci-report -->\nCI started by hand %s on %s ([run](%s)):\n%s' "$VERDICT" "${GITHUB_SHA:0:7}" "$RUN_URL" "$LINES"
+          gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" -f body="$BODY" --jq .html_url

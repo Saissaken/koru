@@ -68,7 +68,7 @@ public struct LinkPreview: Equatable, Sendable {
         guard scheme == "https" || scheme == "http",
               let parts = URLComponents(url: url, resolvingAgainstBaseURL: false), var host = parts.percentEncodedHost,
               parts.percentEncodedUser == nil, parts.percentEncodedPassword == nil else { return url.absoluteString }
-        if host.lowercased().hasPrefix("www.") { host.removeFirst(4) }
+        host = HostName.withoutWWW(host)
         if let port = parts.port { host += ":\(port)" }
         var rest = parts.percentEncodedPath
         if let query = parts.percentEncodedQuery { rest += "?" + query }

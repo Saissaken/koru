@@ -21,6 +21,7 @@ Standard library only. Python 3.9 or later.
 """
 import argparse
 import datetime
+import faulthandler
 import http.server
 import json
 import os
@@ -29,6 +30,7 @@ import platform
 import plistlib
 import queue
 import re
+import shlex
 import shutil
 import signal
 import statistics
@@ -124,6 +126,9 @@ BROWSERS = {
     "vivaldi": chromium("Vivaldi", "Vivaldi", "vivaldi"),
     "opera": chromium("Opera", "Opera", "opera"),
     "duckduckgo": webkit("DuckDuckGo", "DuckDuckGo", "duckduckgo"),
+    # Not a browser people use: one WKWebView in a window (plain-webview/), the floor for any app
+    # on the system WebKit. Only for comparisons (speed-bisect.yml); never published.
+    "plain": webkit("Plain WKWebView", "PlainWebView", None, tier=9, build="plain-webview/build.sh"),
     # Tier 2: small Mac browsers, most of them Arc replacements. App names come from the cask
     # when they differ from the browser's name.
     "search": webkit("Search", "Search", "search-browser", tier=2),
@@ -162,10 +167,14 @@ TABS = 40
 SETTLE_SECONDS = 60        # after the last tab opens, before memory is read
 ENERGY_SECONDS = 120       # idle with every tab open, for the energy proxy
 TAB_GAP_SECONDS = 2
+OPEN_TIMEOUT = 60           # `open` normally returns in a second
+STUCK_SECONDS = 20 * 60    # print every thread's stack if the run makes no progress for this long
 
 
 def say(message):
     print(message, flush=True)
+    # Each line is progress: if none comes for a long time, the log shows where the run is stuck.
+    faulthandler.dump_traceback_later(STUCK_SECONDS, repeat=True)
 
 
 # MARK: Serving the suites
@@ -319,8 +328,9 @@ def processes():
 
 
 class Browser:
-    def __init__(self, browser_id, app=None):
+    def __init__(self, browser_id, app=None, extra_args=()):
         self.id = browser_id
+        self.extra_args = list(extra_args)
         self.spec = BROWSERS[browser_id]
         self.app = app or self.spec["app"]
         if not pathlib.Path(self.app).exists() and self.spec.get("cask"):
@@ -340,7 +350,7 @@ class Browser:
         except OSError:
             return {}
         return {"version": plist.get("CFBundleShortVersionString", ""), "build": plist.get("CFBundleVersion", ""),
-                "bundleId": plist.get("CFBundleIdentifier", "")}
+                "bundleId": plist.get("CFBundleIdentifier", ""), "executable": plist.get("CFBundleExecutable", "")}
 
     def installed(self):
         return pathlib.Path(self.app).exists()
@@ -390,15 +400,34 @@ class Browser:
         self.before = set(processes())
         args = [a.format(profile=self.profile) for a in self.spec.get("args", [])]
         if args:
-            command = ["open", "-n", "-a", self.app, "--args", *args, url]
-        else:
-            # Ignore saved windows, so a relaunch never reopens the last run's page.
-            command = ["open", "-a", self.app, url, "--args", "-ApplePersistenceIgnoreState", "YES"]
-        subprocess.run(command, check=True)
+            # Browsers that take a profile on the command line start from their own executable:
+            # `open -n -a … --args` could wait forever on the CI Mac and never return.
+            executable = pathlib.Path(self.app) / "Contents/MacOS" / self.info().get("executable", "")
+            subprocess.Popen([str(executable), *args, url], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                             stderr=subprocess.DEVNULL, start_new_session=True)
+            return
+        # Ignore saved windows, so a relaunch never reopens the last run's page.
+        command = ["open", "-a", self.app, url, "--args", "-ApplePersistenceIgnoreState", "YES", *self.extra_args]
+        subprocess.run(command, check=True, timeout=OPEN_TIMEOUT)
 
     def open(self, url):
         """Opens another tab in the running browser, the way clicking a link in another app does."""
-        subprocess.run(["open", "-a", self.app, url], check=False)
+        try:
+            subprocess.run(["open", "-a", self.app, url], check=False, timeout=OPEN_TIMEOUT)
+        except subprocess.TimeoutExpired:
+            say(f"  `open` didn't return in {OPEN_TIMEOUT} s")
+
+    def settle(self, limit=120, quiet=0.5, window=5):
+        """Waits until the browser's processes use less than `quiet` CPU seconds in `window`
+        seconds: first-launch work (Koru downloads and compiles its blocking lists) is over."""
+        deadline = time.monotonic() + limit
+        while time.monotonic() < deadline:
+            pids = self.pids()
+            start = cpu_seconds(pids)
+            time.sleep(window)
+            if pids and cpu_seconds(pids) - start < quiet:
+                return True
+        return False
 
     def quit(self, keep=False):
         main = [pid for pid, command in processes().items() if self.is_main(command)]
@@ -541,6 +570,11 @@ def install(args):
     """Installs the chosen browsers with Homebrew. One that fails is reported and skipped."""
     for browser_id in args.browsers.split(","):
         spec = BROWSERS[browser_id]
+        if spec.get("build") and not Browser(browser_id).installed():
+            say(f"Building {spec['name']}")
+            if subprocess.run([str(HERE / spec["build"])]).returncode != 0:
+                say(f"::warning::{spec['name']} didn't build")
+            continue
         if not spec.get("cask") or Browser(browser_id).installed():
             continue
         say(f"Installing {spec['name']} ({spec['cask']})")
@@ -582,8 +616,42 @@ def machine():
     return info
 
 
+WINDOWS_SWIFT = """
+import CoreGraphics
+let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as? [[String: Any]] ?? []
+for w in list where (w["kCGWindowLayer"] as? Int) == 0 {
+    print(w["kCGWindowOwnerName"] ?? "?", w["kCGWindowName"] ?? "", w["kCGWindowBounds"] ?? "")
+}
+"""
+
+
+def diagnose(browser, suite, folder, delay):
+    """A small screenshot, the windows on screen and 5 seconds of `sample` of the browser's own
+    process and of its busiest helper, to see where time goes while a suite runs."""
+    folder = pathlib.Path(folder)
+    folder.mkdir(parents=True, exist_ok=True)
+    stem = folder / f"{browser.id}-{suite}-{delay}s"
+    windows = subprocess.run(["swift", "-"], input=WINDOWS_SWIFT, capture_output=True, text=True)
+    (folder / f"{stem.name}-windows.txt").write_text(windows.stdout + windows.stderr[-500:])
+    subprocess.run(["screencapture", "-x", "-t", "jpg", f"{stem}.jpg"], check=False)
+    subprocess.run(["sips", "-Z", "900", f"{stem}.jpg"], capture_output=True, check=False)
+    pids = browser.pids()
+    main = [pid for pid in pids if browser.is_main(processes().get(pid, ""))]
+    out = subprocess.run(["ps", "-o", "pid=,%cpu=,comm=", "-p", ",".join(map(str, pids))],
+                         capture_output=True, text=True).stdout if pids else ""
+    (folder / f"{stem.name}-ps.txt").write_text(out)
+    busiest = sorted((line.split(None, 2) for line in out.splitlines() if line.strip()),
+                     key=lambda f: -float(f[1]) if len(f) > 1 else 0)
+    helper = next((int(f[0]) for f in busiest if int(f[0]) not in main), None)
+    for name, pid in (("app", main[0] if main else None), ("busiest-helper", helper)):
+        if pid:
+            subprocess.run(["sample", str(pid), "5", "-file", f"{stem}-{name}.sample.txt"],
+                           capture_output=True, check=False)
+
+
 def run(args):
     suites_dir = pathlib.Path(args.suites)
+    koru_args = shlex.split(args.koru_args)
     chosen = [b.strip() for b in args.browsers.split(",") if b.strip()]
     urls = [line.strip() for line in (HERE / "tabs.txt").read_text().splitlines()
             if line.strip() and not line.startswith("#")][: args.tabs]
@@ -601,9 +669,13 @@ def run(args):
     }
     tests = [t for t in args.tests.split(",") if t]
     for browser_id in chosen:
-        browser = Browser(browser_id, args.koru_app if browser_id == "koru" else None)
-        entry = {"id": browser_id, "name": browser.name, "engine": browser.spec["engine"], **browser.info(),
-                 "results": {}}
+        koru = browser_id == "koru"
+        browser = Browser(browser_id, args.koru_app if koru else None, koru_args if koru else ())
+        info = browser.info()
+        info.pop("executable", None)
+        entry = {"id": browser_id, "name": browser.name, "engine": browser.spec["engine"], **info, "results": {}}
+        if koru and koru_args:
+            entry["args"] = koru_args
         report["browsers"].append(entry)
         if not browser.installed():
             entry["error"] = "not installed"
@@ -613,11 +685,24 @@ def run(args):
             say(f"{browser.name}: {SUITES[suite]['title']}")
             server.drain()
             try:
-                browser.launch(server.url(suite, args.quick))
                 url = server.url(suite, args.quick)
+                if args.warm:
+                    # As people use a browser: not its first minute, when it sets itself up, and
+                    # a page opened in it while it runs (a new tab), as a link from another app does.
+                    browser.launch(server.hello("warm"))
+                    browser.settle()
+                    server.drain()
+                    browser.open(url)
+                else:
+                    browser.launch(url)
+                if args.diagnose:
+                    for delay in (20, 60):
+                        timer = threading.Timer(delay, diagnose, (browser, suite, args.diagnose, delay))
+                        timer.daemon = True
+                        timer.start()
                 result = server.wait(suite, SUITES[suite]["timeout"] // (3 if args.quick else 1),
                                      nudge=lambda: browser.open(url))
-            except subprocess.CalledProcessError as error:
+            except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as error:
                 result = {"error": f"couldn't start: {error}"}
             if "error" in result and args.screenshots:
                 pathlib.Path(args.screenshots).mkdir(parents=True, exist_ok=True)
@@ -631,12 +716,20 @@ def run(args):
             write(report, args.output)
         if "launch" in tests:
             say(f"{browser.name}: launch")
-            entry["results"]["launch"] = measure_launch(browser, server, 3 if args.quick else 5)
+            try:
+                entry["results"]["launch"] = measure_launch(browser, server, 3 if args.quick else 5)
+            except subprocess.SubprocessError as error:
+                browser.quit()
+                entry["results"]["launch"] = {"error": f"couldn't start: {error}"}
             say(f"  {entry['results']['launch']}")
             write(report, args.output)
         if "memory" in tests:
             say(f"{browser.name}: {len(urls)} tabs")
-            memory, energy = measure_tabs(browser, urls, args.settle, args.energy)
+            try:
+                memory, energy = measure_tabs(browser, urls, args.settle, args.energy)
+            except subprocess.SubprocessError as error:
+                browser.quit()
+                memory = energy = {"error": f"couldn't start: {error}"}
             entry["results"]["memory"], entry["results"]["energy"] = memory, energy
             say(f"  {memory.get('totalMB', memory.get('error'))} MB, energy impact {energy.get('energyImpact')}")
             write(report, args.output)
@@ -771,6 +864,11 @@ def main():
     p.add_argument("--browsers", default=",".join(BROWSERS))
     p.add_argument("--tests", default="speedometer,jetstream,motionmark,launch,memory")
     p.add_argument("--koru-app", default=None, help="path to Koru.app (default /Applications/Koru.app)")
+    p.add_argument("--koru-args", default="", help="extra launch arguments for Koru, e.g. '-SkipPageScripts adblock'")
+    p.add_argument("--warm", action="store_true",
+                   help="start each browser and wait until it is idle, then open the suite in it as a new tab")
+    p.add_argument("--diagnose", default=None,
+                   help="folder for screenshots, windows and a 5-second `sample` of each browser 20 and 60 seconds into a suite")
     p.add_argument("--quick", action="store_true", help="fewer iterations, to check the setup")
     p.add_argument("--screenshots", default=None, help="folder for a screenshot of each test that fails")
     p.add_argument("--tabs", type=int, default=TABS)

@@ -65,6 +65,12 @@ extension BrowserModel {
         shortcuts.chords(for: CommandInvocation(id)).first?.symbols
     }
 
+    /// The keys that open the command bar (New Tab, ⌘T unless rebound), for hints in sentences.
+    /// "the command bar" when New Tab has no keys, so a hint never names keys that do nothing.
+    var commandBarKeys: String {
+        shortcutSymbols(for: .tabsNew) ?? String(localized: "the command bar", comment: "Said in hints where the keys that open it would go, when it has none")
+    }
+
     /// Every command a person can give keys to, in the order of the command list, for Settings.
     var shortcutRows: [ShortcutRow] {
         var rows: [ShortcutRow] = []
@@ -134,11 +140,13 @@ extension BrowserModel {
             }
         case .profilesSetColor:
             ProfileColor.allCases.map { CommandChoice(.string($0.rawValue), title: String(localized: "Profile Color: \($0.displayName)")) }
+        case .settingsLockAfter:
+            ProfileLock.afterChoices.map { CommandChoice(.integer($0), title: String(localized: "Lock After \($0) Minutes")) }
         case .settingsArchiveAfter:
             ArchiveAfter.allCases.map { CommandChoice(.string($0.rawValue), title: $0.choiceTitle) }
         case .updatesChannel:
             UpdateChannel.allCases.map { CommandChoice(.string($0.rawValue), title: $0 == .nightly ? String(localized: "Nightly Builds") : String(localized: "Stable Releases")) }
-        case .sitesSetProfile, .permissionsSet, .permissionsOpenBlockedPopUp, .agentsProfile, .downloadsStart, .downloadsOpen, .downloadsReveal, .downloadsCancel:
+        case .sitesSetProfile, .sitesSetProfileForApp, .sitesClearProfileForApp, .permissionsSet, .permissionsOpenBlockedPopUp, .agentsProfile, .agentsRevoke, .downloadsStart, .downloadsOpen, .downloadsReveal, .downloadsCancel:
             []
         default:
             commandChoices(for: descriptor)
@@ -153,4 +161,10 @@ struct ShortcutRow: Identifiable, Hashable {
     var subtitle: String?
     var symbol: String
     var id: CommandInvocation { invocation }
+}
+
+extension BrowserModel {
+    static let shortcutCommands = [
+        CommandRunner([.shortcutsList, .shortcutsSet, .shortcutsRemove, .shortcutsReset]) { model, invocation, _ in try model.runShortcutCommand(invocation) },
+    ]
 }

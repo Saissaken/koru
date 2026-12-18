@@ -19,20 +19,24 @@ extension BrowserModel {
     }
 
     func runPageWatch(_ invocation: CommandInvocation, from source: CommandSource) async throws -> CommandResult {
+        // Agents see, check and remove only the watches agents added, never the user's.
+        let isAgent = source.isAgent
+        let mine = { (watch: PageWatch) in !isAgent || watch.addedByAgent == true }
         switch invocation.id {
         case .watchAdd:
             return try await addWatch(invocation, from: source)
         case .watchList:
-            return try .json(pageWatcher.list.watches.map(WatchInfo.init))
+            return try .json(pageWatcher.list.watches.filter(mine).map(WatchInfo.init))
         case .watchRemove:
-            guard let raw = invocation.string("id"), let id = UUID(uuidString: raw), let removed = pageWatcher.remove(id) else {
+            guard let raw = invocation.string("id"), let id = UUID(uuidString: raw), pageWatcher.list.watch(id).map(mine) == true,
+                  let removed = pageWatcher.remove(id) else {
                 throw CommandError.invalidValue("watch id", invocation.string("id") ?? "")
             }
             if !source.isAgent { showToast(String(localized: "Stopped Watching"), symbol: "bell.slash") }
             return CommandResult(String(localized: "Stopped watching \(removed.url.absoluteString)."))
         case .watchCheck:
-            guard !pageWatcher.list.active.isEmpty else { throw CommandError.unavailable("No page is being watched.") }
-            let results = await pageWatcher.checkDue(everything: true)
+            guard pageWatcher.list.active.contains(where: mine) else { throw CommandError.unavailable("No page is being watched.") }
+            let results = await pageWatcher.checkDue(everything: true, where: mine)
             if !source.isAgent { showToast(String(localized: "Checked Watched Pages"), symbol: "bell.badge") }
             return try .json(results)
         default:
@@ -67,7 +71,8 @@ extension BrowserModel {
             if let page = workspace.awakePage(current.id) { baseline = PageWatchText.normalized(await page.visibleText(limit: 100_000)) }
         }
         let watch = PageWatch(url: url, title: title, profileID: profileID, condition: invocation.string("condition"),
-                              everyMinutes: invocation.integer("everyMinutes") ?? PageWatch.defaultMinutes, baseline: baseline)
+                              everyMinutes: invocation.integer("everyMinutes") ?? PageWatch.defaultMinutes, baseline: baseline,
+                              addedByAgent: source.isAgent)
         guard pageWatcher.add(watch) else {
             throw CommandError.unavailable("Koru watches at most \(PageWatchList.maxWatches) pages. Stop watching one first.")
         }
@@ -143,4 +148,10 @@ struct WatchInfo: Encodable {
         notifiedAt = watch.notifiedAt
         isFinished = watch.isFinished
     }
+}
+
+extension BrowserModel {
+    static let pageWatchCommands = [
+        CommandRunner([.watchAdd, .watchList, .watchRemove, .watchCheck]) { model, invocation, source in try await model.runPageWatch(invocation, from: source) },
+    ]
 }

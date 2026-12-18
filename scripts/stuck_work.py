@@ -3,6 +3,7 @@
 
 - Pull requests open for more than two hours.
 - Pull requests with failing checks or merge conflicts.
+- Drafts whose checks are all green: nobody marked them ready.
 - Rows of the Now table in docs/BACKLOG.md that are Planned with no pull request.
 - How fast work ships: time from opening to merging each pull request in the last 7 days.
 
@@ -45,6 +46,8 @@ def report():
         failed = sorted({r["name"] for r in runs if r["conclusion"] not in OK})
         if failed:
             problems.append("failing: " + ", ".join(failed))
+        elif pr["draft"] and runs and all(r["status"] == "completed" for r in runs):
+            problems.append("draft with green checks: mark it ready or label it hold")
         if problems:
             lines.append(f"- [ ] #{number} {title} ({'; '.join(problems)})")
 
