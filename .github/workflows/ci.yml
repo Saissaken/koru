@@ -309,6 +309,20 @@ jobs:
             if [[ "${{ github.event_name }}" == "schedule" ]]; then exit 1; fi
             echo "::warning::App benchmarks are slower than the baseline (see the summary). Not failing on a PR runner."
           fi
+      - name: TEMP old main benchmark (PR 263 diagnosis)
+        if: inputs.full
+        continue-on-error: true
+        timeout-minutes: 12
+        run: |
+          git fetch -q --depth 1 origin 0986f51d81d2a47b048bed958131cb4109ea76e8 || git fetch -q origin
+          git worktree add -q /tmp/old FETCH_HEAD
+          cd /tmp/old && xcodegen generate >/dev/null
+          xcodebuild build -project Koru.xcodeproj -scheme Koru -configuration Debug -destination 'platform=macOS' \
+            -derivedDataPath "$GITHUB_WORKSPACE/build-old" -skipPackagePluginValidation -skipMacroValidation \
+            COMPILER_INDEX_STORE_ENABLE=NO 2>&1 | grep -E "BUILD (SUCCEEDED|FAILED)"
+          "$GITHUB_WORKSPACE/build-old/Build/Products/Debug/Koru.app/Contents/MacOS/Koru" -Benchmark YES \
+            -BenchmarkBaseline64 "$(base64 < benchmarks/app-macos.json | tr -d '\n')" 2>&1 \
+            | grep -E "app\.(calibration|memory\.launch|page\.load|tab\.new\.toLoaded |commandBar\.openURL|tab\.wake)" | sed 's/^/OLD /'
       - name: Benchmark summary
         if: always() && (github.event_name == 'schedule' || inputs.full)
         run: cat app-summary.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
