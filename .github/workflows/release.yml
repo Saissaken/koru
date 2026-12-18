@@ -80,7 +80,7 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       # The last nightly's build folder (packages, objects, products), so only what changed since
@@ -184,7 +184,7 @@ jobs:
       attestations: write  # records that signature as the zip's build provenance
     steps:
       # Keeps the token: the appcast and the notes are pushed with git.
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
         with:
           name: koru-${{ github.run_number }}
@@ -303,7 +303,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       BUILD: ${{ inputs.promote }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Check out the build being promoted
@@ -362,7 +362,7 @@ jobs:
       attestations: write  # records that signature as the zip's build provenance
     steps:
       # Keeps the token: the appcast and the cask are pushed with git.
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
         with:
           name: koru-${{ inputs.promote }}-stable
