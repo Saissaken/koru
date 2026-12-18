@@ -296,8 +296,11 @@ jobs:
         timeout-minutes: 8
         run: |
           # The app is sandboxed: the baseline goes in as an argument, results come out of its container.
+          # TEMP diagnosis (PR 263): sample the main thread while pages load.
+          (sleep 20; sample Koru 12 1 -mayDie -file /tmp/koru-sample.txt >/dev/null 2>&1; echo "SAMPLE-DONE") &
           build/Build/Products/Debug/Koru.app/Contents/MacOS/Koru -Benchmark YES \
             -BenchmarkBaseline64 "$(base64 < benchmarks/app-macos.json | tr -d '\n')" | tee benchmark.log
+          echo "BEGIN-SAMPLE"; sed -n '/Call graph:/,/Total number in stack/p' /tmp/koru-sample.txt | grep -E '^ +[0-9]+ ' | awk '$1 >= 300' | head -150 | cut -c1-220; echo "END-SAMPLE"
           DIR=$(sed -n 's/^BENCHMARK FILES: //p' benchmark.log | tail -1)
           cp "$DIR/report.json" app-report.json && cp "$DIR/summary.md" app-summary.md
           # On PRs the macOS runners are shared and vary 2-3x, so a slow flow is a warning there.
