@@ -7,6 +7,9 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 227
+_2026-12-18_
+
 ## 226
 _2026-12-18_
 
