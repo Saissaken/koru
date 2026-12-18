@@ -90,10 +90,12 @@ enum PerformanceRun {
         recorder.record("app.page.load.first", [first])
         var loads: [Double] = []
         for i in 1...10 {
+            let started = Date().timeIntervalSince1970 * 1000
             loads.append(try await time("page.load") {
                 try await model.run(CommandInvocation(.tabsOpen, ["text": .string(site.url(i).absoluteString), "newTab": .boolean(false)]))
                 try await waitForPage(model, title: LocalSite.title(i))
             })
+            try await logLoadPhases(model, started: started, total: loads[loads.count - 1])
         }
         recorder.record("app.page.load", loads)
     }
@@ -260,6 +262,22 @@ enum PerformanceRun {
         SmokeTest.say("  ad blocker \(state) after \(PerformanceComparison.format((clock.now - start).milliseconds)) ms")
         guard state != "loading" else { throw Failure("the ad blocker is still building its rules after 150 s") }
         await settle()
+    }
+
+    /// Splits a load the page's own Navigation Timing can see into: before WebKit started the
+    /// navigation (Koru's policy and tab work), the page's own load, and after its load event until
+    /// Koru's state said so. Only logged, to tell where a slow `app.page.load` spends its time.
+    private static func logLoadPhases(_ model: BrowserModel, started: Double, total: Double) async throws {
+        guard let webView = model.session.selectedPage?.webView else { return }
+        let script = "const n = performance.getEntriesByType('navigation')[0]; "
+            + "return [performance.timeOrigin, n.fetchStart, n.responseEnd, n.domContentLoadedEventEnd, n.loadEventEnd];"
+        guard let values = try await webView.callAsyncJavaScript(script, arguments: [:], in: nil, contentWorld: .page) as? [Double],
+              values.count == 5 else { return }
+        let before = values[0] - started
+        let after = total - before - values[4]
+        let parts = [("before navigation", before), ("fetch", values[1]), ("response", values[2]),
+                     ("DOMContentLoaded", values[3]), ("load event", values[4]), ("after load", after)]
+        SmokeTest.say("    load phases: " + parts.map { "\($0.0) \(PerformanceComparison.format($0.1))" }.joined(separator: ", ") + " ms")
     }
 
     struct Failure: Error, CustomStringConvertible {
