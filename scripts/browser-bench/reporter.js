@@ -86,6 +86,11 @@
         if (!window.benchmarkController || (!waited && (!button || button.disabled))) return false;
         Promise.resolve(window.benchmarkController.startBenchmark())
           .catch(error => post({ error: "MotionMark didn't start: " + String(error && error.stack || error) }));
+        // Safari can stay on the intro after the call: press the button itself then.
+        setTimeout(() => {
+          const intro = document.querySelector("#intro");
+          if (button && intro && intro.classList.contains("selected")) button.click();
+        }, 15000);
         every(2000, () => {
           const results = window.benchmarkRunnerClient && window.benchmarkRunnerClient.results;
           if (!results || !results._results) return false;

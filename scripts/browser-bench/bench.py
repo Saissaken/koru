@@ -21,6 +21,7 @@ Standard library only. Python 3.9 or later.
 """
 import argparse
 import datetime
+import faulthandler
 import http.server
 import json
 import os
@@ -166,10 +167,14 @@ TABS = 40
 SETTLE_SECONDS = 60        # after the last tab opens, before memory is read
 ENERGY_SECONDS = 120       # idle with every tab open, for the energy proxy
 TAB_GAP_SECONDS = 2
+OPEN_TIMEOUT = 60           # `open` normally returns in a second
+STUCK_SECONDS = 20 * 60    # print every thread's stack if the run makes no progress for this long
 
 
 def say(message):
     print(message, flush=True)
+    # Each line is progress: if none comes for a long time, the log shows where the run is stuck.
+    faulthandler.dump_traceback_later(STUCK_SECONDS, repeat=True)
 
 
 # MARK: Serving the suites
@@ -345,7 +350,7 @@ class Browser:
         except OSError:
             return {}
         return {"version": plist.get("CFBundleShortVersionString", ""), "build": plist.get("CFBundleVersion", ""),
-                "bundleId": plist.get("CFBundleIdentifier", "")}
+                "bundleId": plist.get("CFBundleIdentifier", ""), "executable": plist.get("CFBundleExecutable", "")}
 
     def installed(self):
         return pathlib.Path(self.app).exists()
@@ -395,15 +400,22 @@ class Browser:
         self.before = set(processes())
         args = [a.format(profile=self.profile) for a in self.spec.get("args", [])]
         if args:
-            command = ["open", "-n", "-a", self.app, "--args", *args, url]
-        else:
-            # Ignore saved windows, so a relaunch never reopens the last run's page.
-            command = ["open", "-a", self.app, url, "--args", "-ApplePersistenceIgnoreState", "YES", *self.extra_args]
-        subprocess.run(command, check=True)
+            # Browsers that take a profile on the command line start from their own executable:
+            # `open -n -a … --args` could wait forever on the CI Mac and never return.
+            executable = pathlib.Path(self.app) / "Contents/MacOS" / self.info().get("executable", "")
+            subprocess.Popen([str(executable), *args, url], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                             stderr=subprocess.DEVNULL, start_new_session=True)
+            return
+        # Ignore saved windows, so a relaunch never reopens the last run's page.
+        command = ["open", "-a", self.app, url, "--args", "-ApplePersistenceIgnoreState", "YES", *self.extra_args]
+        subprocess.run(command, check=True, timeout=OPEN_TIMEOUT)
 
     def open(self, url):
         """Opens another tab in the running browser, the way clicking a link in another app does."""
-        subprocess.run(["open", "-a", self.app, url], check=False)
+        try:
+            subprocess.run(["open", "-a", self.app, url], check=False, timeout=OPEN_TIMEOUT)
+        except subprocess.TimeoutExpired:
+            say(f"  `open` didn't return in {OPEN_TIMEOUT} s")
 
     def settle(self, limit=120, quiet=0.5, window=5):
         """Waits until the browser's processes use less than `quiet` CPU seconds in `window`
@@ -659,8 +671,9 @@ def run(args):
     for browser_id in chosen:
         koru = browser_id == "koru"
         browser = Browser(browser_id, args.koru_app if koru else None, koru_args if koru else ())
-        entry = {"id": browser_id, "name": browser.name, "engine": browser.spec["engine"], **browser.info(),
-                 "results": {}}
+        info = browser.info()
+        info.pop("executable", None)
+        entry = {"id": browser_id, "name": browser.name, "engine": browser.spec["engine"], **info, "results": {}}
         if koru and koru_args:
             entry["args"] = koru_args
         report["browsers"].append(entry)
@@ -689,7 +702,7 @@ def run(args):
                         timer.start()
                 result = server.wait(suite, SUITES[suite]["timeout"] // (3 if args.quick else 1),
                                      nudge=lambda: browser.open(url))
-            except subprocess.CalledProcessError as error:
+            except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as error:
                 result = {"error": f"couldn't start: {error}"}
             if "error" in result and args.screenshots:
                 pathlib.Path(args.screenshots).mkdir(parents=True, exist_ok=True)
@@ -703,12 +716,20 @@ def run(args):
             write(report, args.output)
         if "launch" in tests:
             say(f"{browser.name}: launch")
-            entry["results"]["launch"] = measure_launch(browser, server, 3 if args.quick else 5)
+            try:
+                entry["results"]["launch"] = measure_launch(browser, server, 3 if args.quick else 5)
+            except subprocess.SubprocessError as error:
+                browser.quit()
+                entry["results"]["launch"] = {"error": f"couldn't start: {error}"}
             say(f"  {entry['results']['launch']}")
             write(report, args.output)
         if "memory" in tests:
             say(f"{browser.name}: {len(urls)} tabs")
-            memory, energy = measure_tabs(browser, urls, args.settle, args.energy)
+            try:
+                memory, energy = measure_tabs(browser, urls, args.settle, args.energy)
+            except subprocess.SubprocessError as error:
+                browser.quit()
+                memory = energy = {"error": f"couldn't start: {error}"}
             entry["results"]["memory"], entry["results"]["energy"] = memory, energy
             say(f"  {memory.get('totalMB', memory.get('error'))} MB, energy impact {energy.get('energyImpact')}")
             write(report, args.output)
