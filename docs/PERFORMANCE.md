@@ -63,7 +63,14 @@ does: it opens pages from a small server on 127.0.0.1 (so the network adds no no
 types, switches tabs and profiles, puts tabs to sleep and wakes them. A flow ends when the
 change is on screen: one run loop turn, a display pass, another turn. Each sample is also an
 `os_signpost` interval (subsystem `com.saissaken.koru`, category `Benchmark`), so a run can be
-recorded with Instruments' Points of Interest and os_signpost instruments.
+recorded with Instruments' Points of Interest and os_signpost instruments. It starts from a
+clean install without the welcome tour, and waits for the ad blocker's first download and compile
+before the flows: it stops with an error rather than measure a page behind the tour or next to
+that compile. A failed list download only logs, so the run never depends on the internet. Each
+page load also logs its phases (before WebKit starts the navigation, the page's own load event,
+after it) and the longest the main thread didn't answer, so a slow `app.page.load` says where.
+`benchmarks/app-macos.runner` names the runner image the baseline was measured on; CI warns when
+a run uses another one.
 
 ```sh
 Koru.app/Contents/MacOS/Koru -Benchmark YES -BenchmarkBaseline64 "$(base64 < benchmarks/app-macos.json)"
@@ -131,6 +138,13 @@ on Saturdays the workflow runs Koru from main next to the plain app and fails un
 App runs on macOS 26 CI runners, Debug build (baseline from the third run): typing in ⌘T 2.7 ms a
 keystroke with 30 tabs, tab switch 17 ms, ⌘T open 19 ms, profile switch 36 ms, page load 64 ms,
 wake a tab 460 ms, 47 MB a second after launch. Runners differ by up to 2× (`app.calibration` 28 to 52 ms).
+
+- **Runner image macos-26 20261215 (2026-12-17):** every page load went from 64 ms to about
+  980 ms and memory after launch from 47 to about 100 MB, with no code change: main from
+  2026-12-16 measures the same on the new image. The page itself loads in about 45 ms; the rest is
+  the app's main thread waiting for the window server to take a frame (`CAContext
+  waitForCommitId`, seen with `sample`), up to about a second. Features, search by meaning, the
+  sidebar and the loading bar don't change it. Baselines moved to the new image (PR 263).
 
 - **New tab with a page** went from about 310 to 770 ms on CI as main gained per-page features
   (cookie banners, agent page tools) and a heavier sidebar. Part of it: a new tab's web view was

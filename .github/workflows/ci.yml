@@ -292,7 +292,8 @@ jobs:
           test -f "$APP/Contents/Resources/Assets.car"
       - name: Benchmarks (runs the real app, compares with benchmarks/app-macos.json)
         if: (github.event_name == 'schedule' || inputs.full)
-        timeout-minutes: 5
+        # About 4 minutes of flows, plus up to 2.5 for the ad blocker's first download and compile.
+        timeout-minutes: 8
         run: |
           # The app is sandboxed: the baseline goes in as an argument, results come out of its container.
           build/Build/Products/Debug/Koru.app/Contents/MacOS/Koru -Benchmark YES \
@@ -301,6 +302,13 @@ jobs:
           cp "$DIR/report.json" app-report.json && cp "$DIR/summary.md" app-summary.md
           # On PRs the macOS runners are shared and vary 2-3x, so a slow flow is a warning there.
           # The weekly scheduled run fails on it.
+          # A new runner image can move every flow at once (macos-26 20261215 made page loads ~1 s:
+          # the window server answers slower). Say so next to the failure, so it isn't chased as code.
+          BASE_IMAGE=$(cat benchmarks/app-macos.runner)
+          echo "Runner image: $ImageOS/$ImageVersion (baseline: $BASE_IMAGE)"
+          if [[ "$ImageOS/$ImageVersion" != "$BASE_IMAGE" ]]; then
+            echo "::warning::The baseline was measured on $BASE_IMAGE, this run on $ImageOS/$ImageVersion. If every flow moved together, the runner changed: rerun and update benchmarks/app-macos.json and .runner together."
+          fi
           if ! grep -q "^BENCHMARK OK" benchmark.log; then
             if [[ "${{ github.event_name }}" == "schedule" ]]; then exit 1; fi
             echo "::warning::App benchmarks are slower than the baseline (see the summary). Not failing on a PR runner."

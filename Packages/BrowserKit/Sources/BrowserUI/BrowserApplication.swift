@@ -36,7 +36,7 @@ public final class BrowserApplication: NSObject, NSApplicationDelegate {
         var storage = Self.storageDirectory()
         var downloadsFolder: URL?
         #if DEBUG
-        if SmokeTest.isRequested || ExtensionCheck.isRequested {
+        if SmokeTest.isRequested || ExtensionCheck.isRequested || PerformanceRun.isRequested {
             storage = SmokeTest.storageDirectory()
             downloadsFolder = storage.appendingPathComponent("Downloads", isDirectory: true)
         }
@@ -45,7 +45,9 @@ public final class BrowserApplication: NSObject, NSApplicationDelegate {
         self.model = model
         #if DEBUG
         // Test and benchmark runs start from a clean install, but not in the welcome tour.
-        if SmokeTest.isRequested && !UXScreenshots.isRequested { model.settings.hasCompletedOnboarding = true }
+        if (SmokeTest.isRequested || PerformanceRun.isRequested) && !UXScreenshots.isRequested {
+            model.settings.hasCompletedOnboarding = true
+        }
         #endif
         remoteAgentServer = RemoteAgentServer(model: model)
         NSApp.mainMenu = MainMenu.make(appName: Self.appName)

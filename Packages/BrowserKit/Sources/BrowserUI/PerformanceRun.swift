@@ -6,6 +6,7 @@ import FeatureKit
 import Foundation
 import Network
 import os
+import WebEngine
 import WebKit
 
 /// Launch with `-Benchmark YES` to time the main flows of docs/PERFORMANCE.md in the real app,
@@ -49,7 +50,9 @@ enum PerformanceRun {
 
         func record(_ name: String, _ values: [Double], unit: PerformanceUnit = .milliseconds) {
             let metric = PerformanceMetric(name: name, unit: unit, values: values)
-            SmokeTest.say("  \(name): median \(PerformanceComparison.format(metric.median)) \(unit.rawValue) (\(values.count) samples)")
+            let range = values.count > 1
+                ? ", \(PerformanceComparison.format(values.min() ?? 0)) to \(PerformanceComparison.format(values.max() ?? 0))" : ""
+            SmokeTest.say("  \(name): median \(PerformanceComparison.format(metric.median)) \(unit.rawValue) (\(values.count) samples\(range))")
             metrics.append(metric)
         }
     }
@@ -62,6 +65,7 @@ enum PerformanceRun {
         await settle()
         if let interactive = timeSinceProcessStart() { recorder.record("app.launch.toInteractive", [interactive]) }
         recorder.record("app.memory.launch", [await settledFootprint()], unit: .megabytes)
+        try await requireSteadyState(model)
 
         let site = try await LocalSite.start()
         defer { site.stop() }
@@ -84,14 +88,25 @@ enum PerformanceRun {
             try await waitForPage(model, title: LocalSite.title(0))
         }
         recorder.record("app.page.load.first", [first])
+        recorder.record("app.page.load", try await loadInPlace(model, site, from: 1))
+    }
+
+    /// Ten pages loaded one after another in the selected tab.
+    private static func loadInPlace(_ model: BrowserModel, _ site: LocalSite, from first: Int) async throws -> [Double] {
         var loads: [Double] = []
-        for i in 1...10 {
+        for i in first..<first + 10 {
+            let started = Date().timeIntervalSince1970 * 1000
+            var command = 0.0
+            longestPoll = .zero
             loads.append(try await time("page.load") {
-                try await model.run(CommandInvocation(.tabsOpen, ["text": .string(site.url(i).absoluteString), "newTab": .boolean(false)]))
+                command = try await time("page.load.command") {
+                    try await model.run(CommandInvocation(.tabsOpen, ["text": .string(site.url(i).absoluteString), "newTab": .boolean(false)]))
+                }
                 try await waitForPage(model, title: LocalSite.title(i))
             })
+            try await logLoadPhases(model, started: started, command: command, total: loads[loads.count - 1])
         }
-        recorder.record("app.page.load", loads)
+        return loads
     }
 
     /// ⌘T: opening the bar, typing an address and Enter, and the suggestions for each keystroke.
@@ -235,6 +250,45 @@ enum PerformanceRun {
 
     // MARK: Helpers
 
+    /// Flows are measured as a returning user sees them: no welcome tour on screen, and the ad
+    /// blocker's rules compiled (on a clean install it downloads and compiles them at launch, which
+    /// competes with every page load). The run stops rather than measure behind the tour or next to
+    /// that compile. A failed download only logs: nothing compiles then, and the run must not
+    /// depend on the internet.
+    private static func requireSteadyState(_ model: BrowserModel) async throws {
+        guard model.onboarding == nil else { throw Failure("the welcome tour is on screen: benchmarks measure the browser behind it") }
+        // Left out with -SkipPageScripts, the ad blocker never builds: nothing to wait for.
+        guard !PageScriptSkips.skips("adblock") else { return }
+        struct AdBlockStatus: Decodable { var state: String }
+        let clock = ContinuousClock()
+        let start = clock.now
+        var state = "loading"
+        while state == "loading", clock.now - start < .seconds(150) {
+            let text = try await model.run(CommandInvocation(.adblockStatus)).text
+            state = try JSONDecoder().decode(AdBlockStatus.self, from: Data(text.utf8)).state
+            if state == "loading" { try await Task.sleep(for: .milliseconds(250)) }
+        }
+        SmokeTest.say("  ad blocker \(state) after \(PerformanceComparison.format((clock.now - start).milliseconds)) ms")
+        guard state != "loading" else { throw Failure("the ad blocker is still building its rules after 150 s") }
+        await settle()
+    }
+
+    /// Splits a load the page's own Navigation Timing can see into: before WebKit started the
+    /// navigation (Koru's policy and tab work), the page's own load, and after its load event until
+    /// Koru's state said so. Only logged, to tell where a slow `app.page.load` spends its time.
+    private static func logLoadPhases(_ model: BrowserModel, started: Double, command: Double, total: Double) async throws {
+        guard let webView = model.session.selectedPage?.webView else { return }
+        let script = "const n = performance.getEntriesByType('navigation')[0]; "
+            + "return [performance.timeOrigin, n.fetchStart, n.responseEnd, n.domContentLoadedEventEnd, n.loadEventEnd];"
+        guard let values = try await webView.callAsyncJavaScript(script, arguments: [:], in: nil, contentWorld: .page) as? [Double],
+              values.count == 5 else { return }
+        let before = values[0] - started
+        let after = total - before - values[4]
+        let parts = [("command", command), ("before navigation", before), ("fetch", values[1]), ("response", values[2]),
+                     ("DOMContentLoaded", values[3]), ("load event", values[4]), ("after load", after)]
+        SmokeTest.say("    load phases (longest main thread wait \(PerformanceComparison.format(longestPoll.milliseconds))): " + parts.map { "\($0.0) \(PerformanceComparison.format($0.1))" }.joined(separator: ", ") + " ms")
+    }
+
     struct Failure: Error, CustomStringConvertible {
         let description: String
         init(_ description: String) { self.description = description }
@@ -333,9 +387,15 @@ enum PerformanceRun {
         let deadline = ContinuousClock.now + timeout
         while !condition() {
             if ContinuousClock.now > deadline { throw Failure("timed out: \(what)") }
+            let asleep = ContinuousClock.now
             try await Task.sleep(for: .milliseconds(2))
+            longestPoll = max(longestPoll, ContinuousClock.now - asleep)
         }
     }
+
+    /// The longest a 2 ms poll took to come back since it was reset: far longer means the main
+    /// thread was busy, not WebKit.
+    private static var longestPoll: Duration = .zero
 
     /// Milliseconds since the kernel started this process.
     private static func timeSinceProcessStart() -> Double? {
