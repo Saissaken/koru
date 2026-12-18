@@ -21,13 +21,13 @@ struct LoadingBar: View {
         let progress = max(0.08, state?.progress ?? 0)
         // The card's corners are round with the sidebar or a split: keep the line inside them.
         let rounded = model.settings.isSidebarVisible || model.tabs.visibleSplit != nil
-        // Grows by scaling, not by resizing: a new width each animation frame would lay out and
-        // redraw the line every frame, and the window waits for each redraw while a page loads.
-        Capsule()
-            .fill(Color.accentColor)
-            .scaleEffect(x: shown, y: 1, anchor: .leading)
-            .opacity(visible ? 1 : 0)
-            .frame(height: Self.height)
+        GeometryReader { proxy in
+            Capsule()
+                .fill(Color.accentColor)
+                .frame(width: proxy.size.width * shown)
+                .opacity(visible ? 1 : 0)
+        }
+        .frame(height: Self.height)
         .padding(.horizontal, rounded ? PageArea.cornerRadius : 0)
         .onAppear { if loading { start(at: progress) } }
         .onChange(of: loading) { _, now in
