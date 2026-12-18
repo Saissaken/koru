@@ -89,15 +89,16 @@ enum PerformanceRun {
         }
         recorder.record("app.page.load.first", [first])
         recorder.record("app.page.load", try await loadInPlace(model, site, from: 1))
-        // Diagnosis: the same loads with every feature off, and with search by meaning off.
+        // Diagnosis: the same loads with every feature off, and with the sidebar hidden.
         let features = featureVariants(model)
         model.session.install(features[1].features)
         recorder.record("app.page.load.featuresOff", try await loadInPlace(model, site, from: 40))
         model.session.install(features[0].features)
-        let meaning = model.settings.searchesByMeaning
-        model.settings.searchesByMeaning = false
-        recorder.record("app.page.load.withoutMeaning", try await loadInPlace(model, site, from: 60))
-        model.settings.searchesByMeaning = meaning
+        model.settings.isSidebarVisible = false
+        await settle()
+        recorder.record("app.page.load.sidebarHidden", try await loadInPlace(model, site, from: 60))
+        model.settings.isSidebarVisible = true
+        await settle()
     }
 
     /// Ten pages loaded one after another in the selected tab.
