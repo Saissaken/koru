@@ -2,6 +2,7 @@
 title: "Koru vs Safari: an honest comparison"
 description: Koru and Safari share one engine, WebKit. How they differ on commands, agents, passwords, sync, extensions and privacy, and where Safari is ahead.
 date: 2026-12-16
+updated: 2026-12-16
 author: The Koru team
 tags: [comparison, safari, webkit, mac, browsers]
 draft: false
@@ -29,7 +30,7 @@ keyboard-first browser that agents can drive, try Koru.
 ## The short verdict
 
 **Choose Koru if** you want every action in a ⌘T command bar, a browser that AI agents and
-scripts can drive safely, profiles with their own sign-ins, and open source code.
+scripts can drive through one set of commands, profiles with their own sign-ins, and open source code.
 
 **Choose Safari if** you need Apple Passwords and passkeys, iCloud sync with your iPhone and
 iPad, Safari extensions, Netflix in Ultra HD, or a browser that is already mature and notarized.
@@ -44,8 +45,9 @@ iPad, Safari extensions, Netflix in Ultra HD, or a browser that is already matur
 | DRM video | FairPlay; Netflix often fails | FairPlay; Netflix up to Ultra HD |
 | Passwords and passkeys | Not yet; needs an Apple Developer ID | Apple Passwords and passkeys |
 | Sync | None | iCloud: tabs, bookmarks, history, Tab Groups, profiles, Reading List |
-| Privacy | No telemetry, no account; ad and tracker blocker built in | Intelligent Tracking Prevention, third-party cookies blocked by default |
-| AI and agents | No built-in AI; Claude, Codex and ChatGPT connect over MCP | Apple Intelligence summaries in Reader; Siri can organize tabs (macOS 27.3) |
+| Privacy | No telemetry, no account; ad and tracker blocker built in; Global Privacy Control on macOS 27 | Intelligent Tracking Prevention, third-party cookies blocked by default; a Global Privacy Control toggle (Safari 27.3) |
+| Vertical tabs | Sidebar, hide with ⌘S | Since Safari 27.3: icons by default, resizable to show titles |
+| AI and agents | No built-in AI; Claude, Codex and ChatGPT connect over MCP, each in its own background tabs | Apple Intelligence summaries in Reader; Siri can act on tabs (Safari 27.3); a local Safari MCP server for coding agents (Safari 27.0) |
 | Price and source | Free, open source (Apache 2.0) | Free with macOS; its engine, WebKit, is open source |
 | Status | Early, new builds most days | Mature, ships with macOS |
 
@@ -55,7 +57,7 @@ iPad, Safari extensions, Netflix in Ultra HD, or a browser that is already matur
 and history, and runs any command, from "Split View" to "Clear History". Any command can have
 keyboard shortcuts.
 
-**Built for agents and scripts.** The same commands are open to the `koru` command line and to
+**Built for agents and scripts.** Safari 27.0 added a local MCP server for coding agents, so agents are no longer a Koru-only idea. The difference is the surface: in Koru the same commands are open to the `koru` command line and to
 AI agents over MCP. Claude, Claude Code and Codex connect from Settings; ChatGPT through a
 temporary tunnel. Agents work in their own background tabs, never in yours. You can watch them,
 pause them, and give them a profile of their own so they never see your sign-ins. Agents never
@@ -82,9 +84,11 @@ Safari is a very good browser, and we use its engine for a reason. Today it is a
   List across Mac, iPhone and iPad. Koru has no sync and runs only on the Mac.
 - **Extensions.** Safari has extensions from the Mac App Store. Koru doesn't run extensions yet.
 - **Video.** Netflix lists Safari on Mac with up to Ultra HD. In Koru, Netflix often fails.
-- **Vertical tabs and dark pages, too.** Since Safari 27.3, released with macOS 27.3 on
-  December 14, 2026, Safari can show tabs in a vertical sidebar and darken light websites with
-  Adaptive Dark Mode. Koru has had both, and now Safari does too.
+- **Vertical tabs, dark pages and Siri.** Since Safari 27.3, released with macOS 27.3 on
+  December 14, 2026, Safari can show tabs in a vertical sidebar (icons by default, resizable to
+  show titles) and darken light websites with adaptive dark mode. Siri can act on your tabs, and
+  there is a Global Privacy Control toggle. Koru has a sidebar, dark pages and Global Privacy
+  Control on macOS 27, but Safari now covers all three, with Siri on top.
 - **Privacy tools.** Intelligent Tracking Prevention, third-party cookie blocking by default,
   HTTPS upgrades and alerts when a saved password shows up in a data leak.
 - **Maturity.** Safari ships with every Mac, is signed and notarized by Apple, and has the basics
@@ -108,4 +112,6 @@ ones Koru loses. Until then, Koru's own numbers are on the [benchmarks page](/ko
 - [Netflix Help: Supported browsers and system requirements](https://help.netflix.com/en/node/30081)
 - [9to5Mac: Apple releases macOS 27.3](https://9to5mac.com/2026/12/14/apple-releases-macos-27-3-golden-gate-heres-everything-new/)
 - [MacRumors: Apple releases macOS 27.3](https://macrumors.com/2026/12/14/apple-releases-macos-27-3)
+- [WebKit blog: WebKit features for Safari 27.3](https://webkit.org/blog/18661/webkit-features-for-safari-27-3/)
+- [WebKit blog: WebKit features for Safari 27.0](https://webkit.org/blog/18325/webkit-features-for-safari-27-0/)
 - [9to5Mac: Safari summaries with Apple Intelligence](https://9to5mac.com/2024/07/30/safari-gets-apple-intelligence-upgrade-in-ios-181-with-new-summarize-feature)

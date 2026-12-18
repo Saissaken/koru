@@ -1,0 +1,123 @@
+---
+import Site from '../../layouts/Site.astro';
+import { browsers, compare, groups, koruRows, verdict, snapshot, type Browser, type Cell } from '../../lib/compare';
+import { posts } from '../../lib/journal';
+
+export async function getStaticPaths() {
+  return browsers.map((b) => ({ params: { slug: b.slug }, props: { b } }));
+}
+
+const { b } = Astro.props as { b: Browser };
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const repo = 'https://github.com/Saissaken/koru/blob/main/';
+const clean = (c?: Cell) => (c?.note ? { ...c, note: c.note.replace(/`/g, '') } : c);
+const cmp = compare(b);
+const tidy = (list: typeof cmp.koruWins) => list.map((d) => ({ ...d, koru: clean(d.koru)!, them: clean(d.them)! }));
+const koruWins = tidy(cmp.koruWins);
+const theyWin = tidy(cmp.theyWin);
+const both = cmp.both;
+const summary = verdict(b);
+const post = (await posts()).find((p) => p.data.compare === b.slug);
+const gone = /discontinued/i.test(b.status);
+const date = new Date(`${b.snapshot || snapshot}T00:00:00Z`).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+
+const title = `Koru vs ${b.name}: features compared on Mac`;
+const description = `${b.name} and Koru side by side: ${groups.flatMap((g) => g.rows).length} features, where each one is ahead, and the sources. Checked ${date}.`;
+const faq = [
+  { q: `Is Koru better than ${b.name}?`, a: `It depends on what you need. ${summary}` },
+  { q: `What engine do Koru and ${b.name} use?`, a: `Koru uses WebKit, the engine that ships with macOS. ${b.name} uses ${b.engine}.` },
+  { q: `Is ${b.name} free?`, a: `${b.name}: ${b.price}. Koru is free and open source (Apache 2.0).` },
+];
+const jsonLd = [
+  { '@context': 'https://schema.org', '@type': 'WebPage', name: title, description, dateModified: `${b.snapshot || snapshot}T00:00:00Z` },
+  { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) },
+];
+const show = (c?: Cell) => c?.value ?? 'unknown';
+const mark: Record<string, string> = { yes: 'Yes', no: 'No', partial: 'Partly', paid: 'Paid', extension: 'Extension', unknown: 'Not confirmed' };
+const others = browsers.filter((o) => o.slug !== b.slug);
+---
+
+<Site title={title} description={description} image={`og/compare-${b.slug}.png`} jsonLd={jsonLd}>
+  <article class="page">
+    <header class="page-head">
+      <p class="post-meta"><a href={`${base}/compare/`}>Compare</a><span>·</span><span>Checked {date}</span></p>
+      <h1>Koru vs {b.name}</h1>
+      <p class="lede">{summary}</p>
+    </header>
+    <div class="prose">
+      {gone && <p><strong>{b.name} is {b.status}.</strong> This page stays for people choosing what to use next.</p>}
+      <p>{b.summary}</p>
+      <table>
+        <thead><tr><th></th><th>Koru</th><th>{b.name}</th></tr></thead>
+        <tbody>
+          <tr><td>Engine</td><td>WebKit</td><td>{b.engine}</td></tr>
+          <tr><td>Made by</td><td>The Koru team, open source</td><td>{b.maker}</td></tr>
+          <tr><td>Runs on</td><td>Mac</td><td>{b.platforms}</td></tr>
+          <tr><td>Price</td><td>Free</td><td>{b.price}</td></tr>
+          <tr><td>Source code</td><td>Open (Apache 2.0)</td><td>{b.source}</td></tr>
+        </tbody>
+      </table>
+
+      <h2>Where {b.name} is ahead</h2>
+      {theyWin.length ? (
+        <ul>{theyWin.map((d) => <li><strong>{d.label}.</strong> {b.name}: {mark[show(d.them)].toLowerCase()}{d.them.note && ` (${d.them.note})`}. Koru: {mark[show(d.koru)].toLowerCase()}{d.koru.note && ` (${d.koru.note})`}.</li>)}</ul>
+      ) : <p>Nothing on this list.</p>}
+
+      <h2>Where Koru is ahead</h2>
+      {koruWins.length ? (
+        <ul>{koruWins.map((d) => <li><strong>{d.label}.</strong> Koru: {mark[show(d.koru)].toLowerCase()}{d.koru.note && ` (${d.koru.note})`}. {b.name}: {mark[show(d.them)].toLowerCase()}{d.them.note && ` (${d.them.note})`}.</li>)}</ul>
+      ) : <p>Nothing on this list.</p>}
+      <p>Both do {both} more of the things below. Rows marked "not confirmed" are left out of these counts.</p>
+
+      {post && <p>Want the longer version, with what it feels like to use? Read <a href={`${base}/journal/${post.id}/`}>{post.data.title}</a>.</p>}
+
+      <h2>Every feature</h2>
+      {groups.map((g) => (
+        <>
+          <h3>{g.title}</h3>
+          <table>
+            <thead><tr><th>Feature</th><th>Koru</th><th>{b.name}</th></tr></thead>
+            <tbody>
+              {g.rows.map(([key, name]) => {
+                const k = clean(koruRows[key]);
+                const t = clean(b.rows?.[key]);
+                return (
+                  <tr>
+                    <td>{name}</td>
+                    <td>{k?.doc ? <a href={`${repo}${k.doc}`}>{mark[show(k)]}</a> : mark[show(k)]}{k?.note && <small> {k.note}</small>}</td>
+                    <td>{mark[show(t)]}{t?.note && <small> {t.note}</small>}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </>
+      ))}
+
+      <h2>How we checked</h2>
+      <p>
+        Koru's column links to its own docs on GitHub, which describe what is on the main branch
+        today, not plans. {b.name}'s column comes from its own site, release notes and coverage,
+        checked {date} and refreshed every week. If something here is wrong or out of date,
+        <a href="https://github.com/Saissaken/koru/issues/new?title=Compare%20page%20correction">tell us</a> and we will fix it.
+      </p>
+      {(b.sources?.length ?? 0) > 0 && (
+        <>
+          <h3>Sources for {b.name}</h3>
+          <ul>{b.sources!.map((u) => <li><a href={u}>{u.replace(/^https?:\/\//, '').slice(0, 90)}</a></li>)}</ul>
+        </>
+      )}
+      {(b.recent?.length ?? 0) > 0 && (
+        <>
+          <h3>New in {b.name} lately</h3>
+          <ul>{b.recent!.map((r) => <li>{r.date && `${r.date}: `}<a href={r.url}>{r.text}</a></li>)}</ul>
+        </>
+      )}
+    </div>
+    <section class="post-faq">
+      <h2 style="font-size: 30px; margin: 0 0 16px">Questions</h2>
+      <div class="faq-list">{faq.map((f) => (<details><summary>{f.q}</summary><p>{f.a}</p></details>))}</div>
+    </section>
+    <p class="muted">Other comparisons: {others.map((o, i) => (<>{i > 0 && ', '}<a href={`${base}/compare/${o.slug}/`}>{o.name}</a></>))}.</p>
+  </article>
+</Site>

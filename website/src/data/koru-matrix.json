@@ -1,0 +1,194 @@
+{
+ "snapshot": "2026-12-16",
+ "rows": {
+  "vertical-tabs": {
+   "value": "yes",
+   "note": "sidebar, hide with ⌘S",
+   "doc": "docs/FEATURES.md#window-and-sidebar"
+  },
+  "tab-sidebar-arc-style": {
+   "value": "partial",
+   "note": "favorites grid and Arc-style sidebar; no user folders yet",
+   "doc": "docs/FEATURES.md#favorites"
+  },
+  "workspaces-spaces": {
+   "value": "partial",
+   "note": "profiles with swipe to switch, like Arc spaces",
+   "doc": "docs/FEATURES.md#window-and-sidebar"
+  },
+  "profiles": {
+   "value": "yes",
+   "note": "own cookies, tabs, favorites; site rules",
+   "doc": "docs/FEATURES.md#profiles"
+  },
+  "containers": {
+   "value": "no"
+  },
+  "split-view": {
+   "value": "yes",
+   "note": "2 panes, ⌘\\",
+   "doc": "docs/FEATURES.md#split-view"
+  },
+  "tab-folders-nested": {
+   "value": "partial",
+   "note": "only imported from Arc; none made in Koru",
+   "doc": "docs/FEATURES.md#import-from-arc-chrome-and-safari"
+  },
+  "auto-archive-tabs": {
+   "value": "no"
+  },
+  "tab-sleep-hibernation": {
+   "value": "yes",
+   "note": "sleeps after 15 min, on by default",
+   "doc": "docs/FEATURES.md#tabs-and-hibernation"
+  },
+  "mru-tab-switch": {
+   "value": "no",
+   "note": "tab switching follows list order"
+  },
+  "command-bar": {
+   "value": "yes",
+   "note": "⌘T runs every command",
+   "doc": "docs/FEATURES.md#command-bar"
+  },
+  "peek-glance-preview": {
+   "value": "no"
+  },
+  "reader-mode": {
+   "value": "no",
+   "note": "planned"
+  },
+  "picture-in-picture": {
+   "value": "partial",
+   "note": "WebKit's button in video controls; no command",
+   "doc": "docs/FEATURE_GAPS.md"
+  },
+  "ad-blocker-built-in": {
+   "value": "yes",
+   "note": "EasyList and EasyPrivacy, per-site switch",
+   "doc": "docs/FEATURES.md#ad-blocker"
+  },
+  "tracker-blocking": {
+   "value": "yes",
+   "note": "filter lists, WebKit tracking prevention, utm_* removed",
+   "doc": "docs/PRIVACY.md#what-koru-does-against-tracking"
+  },
+  "fingerprint-protection": {
+   "value": "no",
+   "note": "no fingerprint noise; looks like Safari",
+   "doc": "docs/PRIVACY.md#what-koru-doesnt-do-yet"
+  },
+  "https-only": {
+   "value": "partial",
+   "note": "tries HTTPS first, falls back to HTTP",
+   "doc": "docs/FEATURES.md#https-first"
+  },
+  "doh-custom-dns": {
+   "value": "no",
+   "note": "DNS goes through macOS",
+   "doc": "docs/PRIVACY.md#what-koru-doesnt-do-yet"
+  },
+  "no-telemetry-default": {
+   "value": "yes",
+   "note": "no telemetry, no server of its own",
+   "doc": "docs/PRIVACY.md#what-koru-never-does"
+  },
+  "account-required": {
+   "value": "no",
+   "note": "no account",
+   "doc": "docs/PRIVACY.md#what-koru-never-does"
+  },
+  "sync": {
+   "value": "no"
+  },
+  "mobile-app": {
+   "value": "no",
+   "note": "Mac only"
+  },
+  "password-manager-built-in": {
+   "value": "no",
+   "note": "needs a Developer ID for Apple Passwords",
+   "doc": "docs/FEATURE_GAPS.md"
+  },
+  "passkeys": {
+   "value": "no",
+   "note": "needs Apple entitlement, planned",
+   "doc": "docs/FEATURE_GAPS.md"
+  },
+  "chrome-extensions": {
+   "value": "no",
+   "note": "planned"
+  },
+  "firefox-extensions": {
+   "value": "no"
+  },
+  "drm-widevine-fairplay": {
+   "value": "partial",
+   "note": "FairPlay via WebKit; Netflix often fails",
+   "doc": "docs/FEATURE_GAPS.md"
+  },
+  "translate-page": {
+   "value": "no",
+   "note": "planned"
+  },
+  "ai-assistant-built-in": {
+   "value": "no",
+   "note": "agents connect over MCP; no built-in chat",
+   "doc": "docs/FEATURES.md#agents-mcp"
+  },
+  "ai-agent-acts-on-pages": {
+   "value": "yes",
+   "note": "external agents click, type, read in background tabs",
+   "doc": "docs/FEATURES.md#agents-mcp"
+  },
+  "mcp-or-automation-api": {
+   "value": "yes",
+   "note": "local MCP server",
+   "doc": "docs/FEATURES.md#agents-mcp"
+  },
+  "cli": {
+   "value": "yes",
+   "note": "`koru` command line",
+   "doc": "docs/FEATURES.md#command-line"
+  },
+  "import-from-arc": {
+   "value": "yes",
+   "note": "spaces, pinned tabs, history, sign-ins",
+   "doc": "docs/FEATURES.md#import-from-arc-chrome-and-safari"
+  },
+  "custom-css-mods-themes": {
+   "value": "no",
+   "note": "no user CSS or themes"
+  },
+  "keyboard-hints-vim": {
+   "value": "no"
+  },
+  "screenshots-built-in": {
+   "value": "partial",
+   "note": "agents and `koru` only; no user capture tool",
+   "doc": "docs/COMMANDS.md#mcp-server"
+  },
+  "vpn-proxy-built-in": {
+   "value": "no"
+  },
+  "crypto-wallet": {
+   "value": "no"
+  },
+  "web-panels-sidebar-apps": {
+   "value": "no"
+  },
+  "email-calendar-built-in": {
+   "value": "no"
+  },
+  "open-source": {
+   "value": "yes",
+   "note": "Apache 2.0",
+   "doc": "README.md"
+  },
+  "native-ui": {
+   "value": "yes",
+   "note": "Swift, AppKit and SwiftUI on WebKit",
+   "doc": "README.md"
+  }
+ }
+}

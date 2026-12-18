@@ -1,0 +1,4980 @@
+{
+ "snapshot": "2026-12-16",
+ "browsers": [
+  {
+   "slug": "chrome",
+   "name": "Google Chrome",
+   "maker": "Google",
+   "engine": "Blink",
+   "source": "mixed (Chromium BSD-3-Clause; Chrome builds closed)",
+   "platforms": "mac, win, linux, ios, android",
+   "price": "free (agentic \"auto browse\" needs Google AI Pro/Ultra)",
+   "status": "active",
+   "snapshot": "2026-12-16",
+   "site": "https://www.google.com/chrome/",
+   "summary": "The default Blink browser for most people; now pushing Gemini and agent features into the browser itself.",
+   "brew": 491413,
+   "rows": {
+    "vertical-tabs": {
+     "value": "yes",
+     "note": "since 2026-04 rollout; auto-expand on hover and resizable in 157 (https://9to5google.com/2026/11/16/chrome-157-googlebook/)"
+    },
+    "tab-sidebar-arc-style": {
+     "value": "no"
+    },
+    "workspaces-spaces": {
+     "value": "no"
+    },
+    "profiles": {
+     "value": "yes"
+    },
+    "containers": {
+     "value": "no"
+    },
+    "split-view": {
+     "value": "yes",
+     "note": "2 panes (https://www.techrepublic.com/fr/article/news-chrome-split-view-pdf-annotations-save-to-drive/)"
+    },
+    "tab-folders-nested": {
+     "value": "no",
+     "note": "tab groups only, one level"
+    },
+    "auto-archive-tabs": {
+     "value": "no"
+    },
+    "tab-sleep-hibernation": {
+     "value": "yes",
+     "note": "Memory Saver"
+    },
+    "mru-tab-switch": {
+     "value": "no"
+    },
+    "command-bar": {
+     "value": "partial",
+     "note": "address bar actions"
+    },
+    "peek-glance-preview": {
+     "value": "no"
+    },
+    "reader-mode": {
+     "value": "yes",
+     "note": "immersive full-page reading mode 2026-04-07 (https://blog.google/products-and-platforms/products/chrome/new-chrome-productivity-features/)"
+    },
+    "picture-in-picture": {
+     "value": "yes"
+    },
+    "ad-blocker-built-in": {
+     "value": "no",
+     "note": "MV3 limits content blockers"
+    },
+    "tracker-blocking": {
+     "value": "partial"
+    },
+    "fingerprint-protection": {
+     "value": "unknown"
+    },
+    "https-only": {
+     "value": "yes",
+     "note": "optional setting"
+    },
+    "doh-custom-dns": {
+     "value": "yes"
+    },
+    "no-telemetry-default": {
+     "value": "no"
+    },
+    "account-required": {
+     "value": "no"
+    },
+    "sync": {
+     "value": "yes",
+     "note": "Google account"
+    },
+    "mobile-app": {
+     "value": "yes"
+    },
+    "password-manager-built-in": {
+     "value": "yes"
+    },
+    "passkeys": {
+     "value": "yes"
+    },
+    "chrome-extensions": {
+     "value": "yes"
+    },
+    "firefox-extensions": {
+     "value": "no"
+    },
+    "drm-widevine-fairplay": {
+     "value": "yes"
+    },
+    "translate-page": {
+     "value": "yes"
+    },
+    "ai-assistant-built-in": {
+     "value": "yes",
+     "note": "Gemini in Chrome side panel (https://blog.google/products-and-platforms/products/chrome/gemini-3-auto-browse/?hl=ja)"
+    },
+    "ai-agent-acts-on-pages": {
+     "value": "paid",
+     "note": "auto browse, US preview, AI Pro/Ultra (same source)"
+    },
+    "mcp-or-automation-api": {
+     "value": "partial",
+     "note": "DevTools MCP server for developers (https://releasebot.io/updates/google/google-chrome)"
+    },
+    "cli": {
+     "value": "no"
+    },
+    "import-from-arc": {
+     "value": "unknown"
+    },
+    "custom-css-mods-themes": {
+     "value": "partial",
+     "note": "themes only"
+    },
+    "keyboard-hints-vim": {
+     "value": "extension"
+    },
+    "screenshots-built-in": {
+     "value": "unknown"
+    },
+    "vpn-proxy-built-in": {
+     "value": "no"
+    },
+    "crypto-wallet": {
+     "value": "no"
+    },
+    "web-panels-sidebar-apps": {
+     "value": "no"
+    },
+    "email-calendar-built-in": {
+     "value": "no",
+     "note": "Gemini \"Connected Apps\" to Gmail/Calendar"
+    },
+    "open-source": {
+     "value": "partial",
+     "note": "Chromium"
+    },
+    "native-ui": {
+     "value": "no"
+    }
+   },
+   "sources": [
+    "https://9to5google.com/2026/12/01/chrome-158-googlebook",
+    "https://9to5google.com/2026/11/16/chrome-157-googlebook/",
+    "https://www.pcworld.com/article/3266107/chrome-156-lets-you-ask-gemini-about-videos-youre-watching.html",
+    "https://releasebot.io/updates/google/google-chrome"
+   ],
+   "recent": [
+    {
+     "key": "floating-autofill-suggestions",
+     "date": "2026-12-01",
+     "text": "Chrome 158: autofill suggestions float beside the field; Ctrl+O opens files; EyeDropper API on",
+     "url": "https://9to5google.com/2026/12/01/chrome-158-googlebook"
+    },
+    {
+     "key": "vertical-tabs-hover-expand",
+     "date": "2026-11-16",
+     "text": "Chrome 157: collapsed vertical tab bar expands on hover",
+     "url": "https://9to5google.com/2026/11/16/chrome-157-googlebook/"
+    },
+    {
+     "key": "gemini-media-understanding",
+     "date": "2026-10-21",
+     "text": "Chrome 156: ask Gemini about the video/audio playing",
+     "url": "https://www.pcworld.com/article/3266107/chrome-156-lets-you-ask-gemini-about-videos-youre-watching.html"
+    },
+    {
+     "key": "devtools-mcp-agents",
+     "date": "2026-10-20",
+     "text": "DevTools CSS inspection for agents; 2026-11-13 logpoints and virtual WebAuthn in DevTools MCP",
+     "url": "https://releasebot.io/updates/google/google-chrome"
+    }
+   ],
+   "page": true
+  },
+  {
+   "slug": "firefox",
+   "name": "Mozilla Firefox",
+   "maker": "Mozilla",
+   "engine": "Gecko",
+   "source": "open (MPL-2.0)",
+   "platforms": "mac, win, linux, ios, android",
+   "price": "free",
+   "status": "active",
+   "snapshot": "2026-12-16",
+   "site": "https://www.firefox.com/",
+   "summary": "The main independent-engine browser; privacy and customization, now shipping every two weeks with opt-in AI.",
+   "brew": 216338,
+   "rows": {
+    "vertical-tabs": {
+     "value": "yes"
+    },
+    "tab-sidebar-arc-style": {
+     "value": "no"
+    },
+    "workspaces-spaces": {
+     "value": "no",
+     "note": "synced workspaces is a top ask"
+    },
+    "profiles": {
+     "value": "yes"
+    },
+    "containers": {
+     "value": "extension",
+     "note": "Multi-Account Containers (Mozilla)"
+    },
+    "split-view": {
+     "value": "yes",
+     "note": "2 panes; \"open in split tab\" delivered in 150 (https://connect.mozilla.org/t5/discussions/mozilla-connect-monthly-recap-top-voted-ideas-for-april-2026/m-p/124789)"
+    },
+    "tab-folders-nested": {
+     "value": "no",
+     "note": "tab groups, now in app menu (161)"
+    },
+    "auto-archive-tabs": {
+     "value": "no"
+    },
+    "tab-sleep-hibernation": {
+     "value": "yes",
+     "note": "tab unloading"
+    },
+    "mru-tab-switch": {
+     "value": "yes",
+     "note": "optional setting"
+    },
+    "command-bar": {
+     "value": "partial",
+     "note": "address bar actions; tab search Ctrl+Shift+A (159)"
+    },
+    "peek-glance-preview": {
+     "value": "no"
+    },
+    "reader-mode": {
+     "value": "yes"
+    },
+    "picture-in-picture": {
+     "value": "yes",
+     "note": "speed control in 160"
+    },
+    "ad-blocker-built-in": {
+     "value": "no"
+    },
+    "tracker-blocking": {
+     "value": "yes"
+    },
+    "fingerprint-protection": {
+     "value": "yes"
+    },
+    "https-only": {
+     "value": "yes"
+    },
+    "doh-custom-dns": {
+     "value": "yes"
+    },
+    "no-telemetry-default": {
+     "value": "no"
+    },
+    "account-required": {
+     "value": "no"
+    },
+    "sync": {
+     "value": "yes",
+     "note": "Mozilla account"
+    },
+    "mobile-app": {
+     "value": "yes"
+    },
+    "password-manager-built-in": {
+     "value": "yes",
+     "note": "Passwords sidebar default (159)"
+    },
+    "passkeys": {
+     "value": "yes"
+    },
+    "chrome-extensions": {
+     "value": "no"
+    },
+    "firefox-extensions": {
+     "value": "yes"
+    },
+    "drm-widevine-fairplay": {
+     "value": "yes"
+    },
+    "translate-page": {
+     "value": "yes",
+     "note": "on-device"
+    },
+    "ai-assistant-built-in": {
+     "value": "yes",
+     "note": "opt-in chatbot sidebar, Smart Window beta, kill switch"
+    },
+    "ai-agent-acts-on-pages": {
+     "value": "partial",
+     "note": "Smart Window /watch, Smart Pages (beta)"
+    },
+    "mcp-or-automation-api": {
+     "value": "unknown"
+    },
+    "cli": {
+     "value": "partial",
+     "note": "command-line flags (e.g. --start-maximized, 162)"
+    },
+    "import-from-arc": {
+     "value": "yes",
+     "note": "162 (https://www.omgubuntu.co.uk/2026/12/firefox-162-released)"
+    },
+    "custom-css-mods-themes": {
+     "value": "yes",
+     "note": "userChrome.css, themes, Classic themes (161)"
+    },
+    "keyboard-hints-vim": {
+     "value": "extension"
+    },
+    "screenshots-built-in": {
+     "value": "yes"
+    },
+    "vpn-proxy-built-in": {
+     "value": "yes",
+     "note": "free, per-site toggle (161)"
+    },
+    "crypto-wallet": {
+     "value": "no"
+    },
+    "web-panels-sidebar-apps": {
+     "value": "partial",
+     "note": "sidebar tools, no arbitrary sites"
+    },
+    "email-calendar-built-in": {
+     "value": "no"
+    },
+    "open-source": {
+     "value": "yes"
+    },
+    "native-ui": {
+     "value": "partial",
+     "note": "own XUL/HTML UI, not native AppKit"
+    }
+   },
+   "sources": [
+    "https://www.omgubuntu.co.uk/2026/12/firefox-162-released",
+    "https://alternativeto.net/news/2026/11/firefox-161-brings-per-site-vpn-controls-one-click-browser-data-cleaning-and-new-themes/",
+    "https://www.omgubuntu.co.uk/2026/11/firefox-160-released-mini-window",
+    "https://www.omgubuntu.co.uk/2026/10/firefox-159-released",
+    "https://www.omgubuntu.co.uk/2026/09/firefox-157-released-nova-theme"
+   ],
+   "recent": [
+    {
+     "key": "import-from-arc",
+     "date": "2026-12-08",
+     "text": "Firefox 162: import data from Arc",
+     "url": "https://www.omgubuntu.co.uk/2026/12/firefox-162-released"
+    },
+    {
+     "key": "per-site-vpn",
+     "date": "2026-11-25",
+     "text": "Firefox 161: built-in VPN on/off per site",
+     "url": "https://alternativeto.net/news/2026/11/firefox-161-brings-per-site-vpn-controls-one-click-browser-data-cleaning-and-new-themes/"
+    },
+    {
+     "key": "mini-window",
+     "date": "2026-11-09",
+     "text": "Firefox 160: tab or page section in a floating always-on-top window (beta)",
+     "url": "https://www.omgubuntu.co.uk/2026/11/firefox-160-released-mini-window"
+    },
+    {
+     "key": "tab-search-shortcut",
+     "date": "2026-10-27",
+     "text": "Firefox 159: Ctrl+Shift+A tab search incl. synced devices; Smart Window /watch page changes",
+     "url": "https://www.omgubuntu.co.uk/2026/10/firefox-159-released"
+    },
+    {
+     "key": "nova-redesign",
+     "date": "2026-09-28",
+     "text": "Firefox 157: Nova theme default, compact mode back",
+     "url": "https://www.omgubuntu.co.uk/2026/09/firefox-157-released-nova-theme"
+    }
+   ],
+   "page": true
+  },
+  {
+   "slug": "brave",
+   "name": "Brave",
+   "maker": "Brave Software",
+   "engine": "Blink",
+   "source": "open (MPL-2.0)",
+   "platforms": "mac, win, linux, ios, android",
+   "price": "free (Brave Origin $60 one-time, free on Linux; VPN paid)",
+   "status": "active",
+   "snapshot": "2026-12-16",
+   "site": "https://brave.com/",
+   "summary": "Privacy-first Chromium browser with built-in ad blocking, plus its own search, AI (Leo), wallet and rewards.",
+   "brew": 92162,
+   "rows": {
+    "vertical-tabs": {
+     "value": "yes"
+    },
+    "tab-sidebar-arc-style": {
+     "value": "no"
+    },
+    "workspaces-spaces": {
+     "value": "no"
+    },
+    "profiles": {
+     "value": "yes"
+    },
+    "containers": {
+     "value": "yes",
+     "note": "since 1.92 (2026-07-02), reorderable in 1.98 (https://brave.com/blog/containers/)"
+    },
+    "split-view": {
+     "value": "yes",
+     "note": "stacked mode added 1.100"
+    },
+    "tab-folders-nested": {
+     "value": "no"
+    },
+    "auto-archive-tabs": {
+     "value": "no"
+    },
+    "tab-sleep-hibernation": {
+     "value": "yes",
+     "note": "memory saver, \"always keep running\" list"
+    },
+    "mru-tab-switch": {
+     "value": "unknown"
+    },
+    "command-bar": {
+     "value": "partial",
+     "note": "address bar commands, calculator"
+    },
+    "peek-glance-preview": {
+     "value": "partial",
+     "note": "QuickView tab support (1.99) — https://releasebot.io/updates/brave"
+    },
+    "reader-mode": {
+     "value": "yes",
+     "note": "Speedreader"
+    },
+    "picture-in-picture": {
+     "value": "yes"
+    },
+    "ad-blocker-built-in": {
+     "value": "yes",
+     "note": "Shields"
+    },
+    "tracker-blocking": {
+     "value": "yes"
+    },
+    "fingerprint-protection": {
+     "value": "yes"
+    },
+    "https-only": {
+     "value": "yes"
+    },
+    "doh-custom-dns": {
+     "value": "yes"
+    },
+    "no-telemetry-default": {
+     "value": "partial",
+     "note": "P3A on; off in Origin"
+    },
+    "account-required": {
+     "value": "no"
+    },
+    "sync": {
+     "value": "yes",
+     "note": "sync chain, no account"
+    },
+    "mobile-app": {
+     "value": "yes"
+    },
+    "password-manager-built-in": {
+     "value": "yes"
+    },
+    "passkeys": {
+     "value": "unknown"
+    },
+    "chrome-extensions": {
+     "value": "yes"
+    },
+    "firefox-extensions": {
+     "value": "no"
+    },
+    "drm-widevine-fairplay": {
+     "value": "yes",
+     "note": "off in Tor windows"
+    },
+    "translate-page": {
+     "value": "yes"
+    },
+    "ai-assistant-built-in": {
+     "value": "yes",
+     "note": "Leo, BYO model"
+    },
+    "ai-agent-acts-on-pages": {
+     "value": "unknown"
+    },
+    "mcp-or-automation-api": {
+     "value": "unknown"
+    },
+    "cli": {
+     "value": "no"
+    },
+    "import-from-arc": {
+     "value": "unknown"
+    },
+    "custom-css-mods-themes": {
+     "value": "partial",
+     "note": "themes; \"advanced customization\" is top ask"
+    },
+    "keyboard-hints-vim": {
+     "value": "extension"
+    },
+    "screenshots-built-in": {
+     "value": "yes",
+     "note": "Ctrl+Shift+S with preview (1.96)"
+    },
+    "vpn-proxy-built-in": {
+     "value": "paid",
+     "note": "plus free Tor windows"
+    },
+    "crypto-wallet": {
+     "value": "yes"
+    },
+    "web-panels-sidebar-apps": {
+     "value": "partial",
+     "note": "sidebar"
+    },
+    "email-calendar-built-in": {
+     "value": "no"
+    },
+    "open-source": {
+     "value": "yes"
+    },
+    "native-ui": {
+     "value": "no"
+    }
+   },
+   "sources": [
+    "https://www.brave.com/latest/",
+    "https://releasebot.io/updates/brave",
+    "https://piunikaweb.com/2026/10/28/brave-1-98-60-exif-metadata-removal-private-windows/",
+    "https://piunikaweb.com/2026/09/25/brave-browser-1-96-59-bug-fixes/",
+    "https://brave.com/category/new-features/"
+   ],
+   "recent": [
+    {
+     "key": "containers-new-tab-placement",
+     "date": "2026-12-09",
+     "text": "1.101: choose where new tabs open for Containers; Focus Mode persists",
+     "url": "https://www.brave.com/latest/"
+    },
+    {
+     "key": "top-sites-switcher",
+     "date": "2026-12-09",
+     "text": "1.101: onboarding customization screen; top sites switcher on New Tab",
+     "url": "https://releasebot.io/updates/brave"
+    },
+    {
+     "key": "exif-strip",
+     "date": "2026-10-28",
+     "text": "1.98: removes EXIF (GPS, device) from uploaded/downloaded images; private windows don't inherit permissions",
+     "url": "https://piunikaweb.com/2026/10/28/brave-1-98-60-exif-metadata-removal-private-windows/"
+    },
+    {
+     "key": "screenshot-preview",
+     "date": "2026-09-25",
+     "text": "1.96: screenshot preview before save; \"always keep running\" sites list",
+     "url": "https://piunikaweb.com/2026/09/25/brave-browser-1-96-59-bug-fixes/"
+    },
+    {
+     "key": "brave-accounts-opaque",
+     "date": "2026-08-27",
+     "text": "Brave Accounts with OPAQUE (password never leaves device)",
+     "url": "https://brave.com/category/new-features/"
+    }
+   ],
+   "page": true
+  },
+  {
+   "slug": "edge",
+   "name": "Microsoft Edge",
+   "maker": "Microsoft",
+   "engine": "Blink",
+   "source": "closed (on Chromium)",
+   "platforms": "mac, win, linux, ios, android",
+   "price": "free (higher Copilot limits with Microsoft 365)",
+   "status": "active",
+   "snapshot": "2026-12-16",
+   "site": "https://www.microsoft.com/edge/features/vertical-tabs",
+   "summary": "Windows' default Chromium browser, aimed at Microsoft 365 users and enterprises, now built around Copilot.",
+   "brew": 62963,
+   "rows": {
+    "vertical-tabs": {
+     "value": "yes",
+     "note": "https://www.microsoft.com/edge/features/vertical-tabs"
+    },
+    "tab-sidebar-arc-style": {
+     "value": "no"
+    },
+    "workspaces-spaces": {
+     "value": "yes",
+     "note": "Workspaces; new UI disliked (https://techcommunity.microsoft.com/discussions/edgeinsiderdiscussions/new-workspace-ui/4504005/replies/4540931)"
+    },
+    "profiles": {
+     "value": "yes"
+    },
+    "containers": {
+     "value": "no"
+    },
+    "split-view": {
+     "value": "yes",
+     "note": "2 panes"
+    },
+    "tab-folders-nested": {
+     "value": "no"
+    },
+    "auto-archive-tabs": {
+     "value": "no"
+    },
+    "tab-sleep-hibernation": {
+     "value": "yes",
+     "note": "sleeping tabs"
+    },
+    "mru-tab-switch": {
+     "value": "unknown"
+    },
+    "command-bar": {
+     "value": "partial",
+     "note": "Copilot new tab page routes text/URL/question"
+    },
+    "peek-glance-preview": {
+     "value": "no"
+    },
+    "reader-mode": {
+     "value": "yes",
+     "note": "Immersive Reader"
+    },
+    "picture-in-picture": {
+     "value": "yes"
+    },
+    "ad-blocker-built-in": {
+     "value": "no"
+    },
+    "tracker-blocking": {
+     "value": "yes",
+     "note": "tracking prevention"
+    },
+    "fingerprint-protection": {
+     "value": "unknown"
+    },
+    "https-only": {
+     "value": "unknown"
+    },
+    "doh-custom-dns": {
+     "value": "yes"
+    },
+    "no-telemetry-default": {
+     "value": "no"
+    },
+    "account-required": {
+     "value": "no"
+    },
+    "sync": {
+     "value": "yes",
+     "note": "Microsoft account"
+    },
+    "mobile-app": {
+     "value": "yes"
+    },
+    "password-manager-built-in": {
+     "value": "yes",
+     "note": "redesigned in 156/159 (relnotes)"
+    },
+    "passkeys": {
+     "value": "unknown"
+    },
+    "chrome-extensions": {
+     "value": "yes"
+    },
+    "firefox-extensions": {
+     "value": "no"
+    },
+    "drm-widevine-fairplay": {
+     "value": "yes"
+    },
+    "translate-page": {
+     "value": "yes"
+    },
+    "ai-assistant-built-in": {
+     "value": "yes",
+     "note": "Copilot sidepane, multi-tab reasoning, Journeys (https://explore.microsoft.com/en-us/edge/copilot?cs=909571841&ep=2514&es=415&form=MA13SQ&rd=cm)"
+    },
+    "ai-agent-acts-on-pages": {
+     "value": "partial",
+     "note": "Cowork (preview) browses and acts (same source)"
+    },
+    "mcp-or-automation-api": {
+     "value": "unknown"
+    },
+    "cli": {
+     "value": "no"
+    },
+    "import-from-arc": {
+     "value": "unknown"
+    },
+    "custom-css-mods-themes": {
+     "value": "partial",
+     "note": "themes"
+    },
+    "keyboard-hints-vim": {
+     "value": "extension"
+    },
+    "screenshots-built-in": {
+     "value": "yes",
+     "note": "web capture"
+    },
+    "vpn-proxy-built-in": {
+     "value": "unknown"
+    },
+    "crypto-wallet": {
+     "value": "no"
+    },
+    "web-panels-sidebar-apps": {
+     "value": "no",
+     "note": "sidebar apps being removed (https://www.windowscentral.com/software-apps/microsoft-edge-is-removing-its-sidebar-to-cut-clutter-while-leaving-the-ever-controversial-copilot-untouched)"
+    },
+    "email-calendar-built-in": {
+     "value": "no"
+    },
+    "open-source": {
+     "value": "no"
+    },
+    "native-ui": {
+     "value": "no"
+    }
+   },
+   "sources": [
+    "https://learn.microsoft.com/en-us/deployedge/microsoft-edge-relnote-stable-channel",
+    "https://windowsreport.com/edge-is-now-up-to-33-faster-on-windows-11-thanks-to-accelerated-app-launches-microsoft-confirms/",
+    "https://explore.microsoft.com/en-us/edge/copilot?cs=909571841&ep=2514&es=415&form=MA13SQ&rd=cm"
+   ],
+   "recent": [
+    {
+     "key": "keep-open-last-tab",
+     "date": "2026-12-10",
+     "text": "Edge 159: option to keep the browser open after closing the last tab",
+     "url": "https://learn.microsoft.com/en-us/deployedge/microsoft-edge-relnote-stable-channel"
+    },
+    {
+     "key": "accelerated-app-launch",
+     "date": "2026-10-30",
+     "text": "Windows 11 makes Edge launch ~15% faster, up to 33% under load",
+     "url": "https://windowsreport.com/edge-is-now-up-to-33-faster-on-windows-11-thanks-to-accelerated-app-launches-microsoft-confirms/"
+    },
+    {
+     "key": "address-bar-key-icon",
+     "date": "2026-10-22",
+     "text": "Edge 156: key icon in the address bar shows saved credential, copy actions and notes",
+     "url": "https://learn.microsoft.com/en-us/deployedge/microsoft-edge-relnote-stable-channel"
+    },
+    {
+     "key": "copilot-cowork-preview",
+     "date": "",
+     "text": "2026 Cowork: Copilot browses and acts, user can take over",
+     "url": "https://explore.microsoft.com/en-us/edge/copilot?cs=909571841&ep=2514&es=415&form=MA13SQ&rd=cm"
+    }
+   ],
+   "page": true
+  },
+  {
+   "slug": "chromium",
+   "name": "Chromium",
+   "maker": "The Chromium Projects (Google-led)",
+   "engine": "Blink",
+   "source": "open (BSD-3-Clause)",
+   "platforms": "mac, win, linux, android",
+   "price": "free",
+   "status": "active",
+   "snapshot": "2026-12-16",
+   "site": "https://www.chromium.org/",
+   "summary": "The open-source browser Chrome, Edge, Brave, Arc, Dia and most others are built on; for Koru it is the \"plain Blink\" benchmark baseline, not a consumer product.",
+   "brew": 40273,
+   "page": false
+  },
+  {
+   "slug": "librewolf",
+   "name": "LibreWolf",
+   "maker": "LibreWolf community",
+   "engine": "Gecko",
+   "source": "open (MPL-2.0)",
+   "platforms": "mac, win, linux",
+   "price": "free",
+   "status": "active",
+   "snapshot": "2026-12-16",
+   "site": "https://librewolf.net",
+   "summary": "Privacy-hardened build of current Firefox: no telemetry, uBlock Origin bundled, resistFingerprinting on, for people who want safe defaults without setup.",
+   "brew": 39845,
+   "rows": {
+    "vertical-tabs": {
+     "value": "yes",
+     "note": "Firefox base"
+    },
+    "tab-sidebar-arc-style": {
+     "value": "no"
+    },
+    "workspaces-spaces": {
+     "value": "no"
+    },
+    "profiles": {
+     "value": "yes",
+     "note": "Firefox profiles"
+    },
+    "containers": {
+     "value": "extension",
+     "note": "Multi-Account Containers"
+    },
+    "split-view": {
+     "value": "unknown"
+    },
+    "tab-folders-nested": {
+     "value": "no"
+    },
+    "auto-archive-tabs": {
+     "value": "no"
+    },
+    "tab-sleep-hibernation": {
+     "value": "yes",
+     "note": "Firefox tab unloading"
+    },
+    "mru-tab-switch": {
+     "value": "yes",
+     "note": "Firefox setting"
+    },
+    "command-bar": {
+     "value": "no"
+    },
+    "peek-glance-preview": {
+     "value": "unknown"
+    },
+    "reader-mode": {
+     "value": "yes"
+    },
+    "picture-in-picture": {
+     "value": "yes"
+    },
+    "ad-blocker-built-in": {
+     "value": "yes",
+     "note": "uBlock Origin bundled"
+    },
+    "tracker-blocking": {
+     "value": "yes"
+    },
+    "fingerprint-protection": {
+     "value": "yes",
+     "note": "RFP on by default"
+    },
+    "https-only": {
+     "value": "yes"
+    },
+    "doh-custom-dns": {
+     "value": "yes"
+    },
+    "no-telemetry-default": {
+     "value": "yes"
+    },
+    "account-required": {
+     "value": "no"
+    },
+    "sync": {
+     "value": "yes",
+     "note": "Firefox Sync, opt-in"
+    },
+    "mobile-app": {
+     "value": "no",
+     "note": "FAQ points to IronFox"
+    },
+    "password-manager-built-in": {
+     "value": "yes"
+    },
+    "passkeys": {
+     "value": "yes",
+     "note": "Firefox base"
+    },
+    "chrome-extensions": {
+     "value": "no"
+    },
+    "firefox-extensions": {
+     "value": "yes"
+    },
+    "drm-widevine-fairplay": {
+     "value": "partial",
+     "note": "off by default, toggle in settings"
+    },
+    "translate-page": {
+     "value": "yes",
+     "note": "local models, opt-in download"
+    },
+    "ai-assistant-built-in": {
+     "value": "unknown"
+    },
+    "ai-agent-acts-on-pages": {
+     "value": "no"
+    },
+    "mcp-or-automation-api": {
+     "value": "no"
+    },
+    "cli": {
+     "value": "no"
+    },
+    "import-from-arc": {
+     "value": "no"
+    },
+    "custom-css-mods-themes": {
+     "value": "yes",
+     "note": "userChrome via Firefox"
+    },
+    "keyboard-hints-vim": {
+     "value": "no"
+    },
+    "screenshots-built-in": {
+     "value": "yes",
+     "note": "Firefox base"
+    },
+    "vpn-proxy-built-in": {
+     "value": "no"
+    },
+    "crypto-wallet": {
+     "value": "no"
+    },
+    "web-panels-sidebar-apps": {
+     "value": "no"
+    },
+    "email-calendar-built-in": {
+     "value": "no"
+    },
+    "open-source": {
+     "value": "yes"
+    },
+    "native-ui": {
+     "value": "no"
+    }
+   },
+   "sources": [
+    "https://librewolf.dev/librewolf/bsys6/releases",
+    "https://www.neowin.net/software/librewolf-15801/",
+    "https://librewolf.dev/librewolf/issues"
+   ],
+   "recent": [
+    {
+     "key": "ff162-base",
+     "date": "2026-12-09",
+     "text": "Firefox 162.0 base, no LibreWolf changes",
+     "url": "https://librewolf.dev/librewolf/bsys6/releases"
+    },
+    {
+     "key": "jxl-default",
+     "date": "2026-10-14",
+     "text": "JPEG XL on by default (UI toggle removed), Windows Start-menu fix",
+     "url": "https://www.neowin.net/software/librewolf-15801/"
+    },
+    {
+     "key": "forge-move",
+     "date": "",
+     "text": "2026 (date unknown) Releases and issues moved from Codeberg to own Forgejo at librewolf.dev",
+     "url": "https://librewolf.dev/librewolf/issues"
+    }
+   ],
+   "page": true
+  },
+  {
+   "slug": "zen",
+   "name": "Zen Browser",
+   "maker": "Zen Browser project (community)",
+   "engine": "Gecko",
+   "source": "open (MPL-2.0)",
+   "platforms": "mac, win, linux",
+   "price": "free",
+   "status": "beta",
+   "snapshot": "2026-12-16",
+   "site": "https://zen-browser.app",
+   "summary": "Firefox-based, Arc-style browser (sidebar, Spaces, Essentials, Glance) for people who want Arc's workflow without Chromium; the most-named Arc replacement.",
+   "brew": 37438,
+   "rows": {
+    "vertical-tabs": {
+     "value": "yes"
+    },
+    "tab-sidebar-arc-style": {
+     "value": "yes",
+     "note": "Essentials + pinned + folders"
+    },
+    "workspaces-spaces": {
+     "value": "yes",
+     "note": "lockable with Touch ID (1.26b)"
+    },
+    "profiles": {
+     "value": "partial",
+     "note": "Firefox profiles; per-space profiles is ask #2337"
+    },
+    "containers": {
+     "value": "yes",
+     "note": "Firefox containers"
+    },
+    "split-view": {
+     "value": "yes",
+     "note": "reworked 1.26b with per-pane toolbars; max unknown"
+    },
+    "tab-folders-nested": {
+     "value": "partial",
+     "note": "folders, Live Folders; tree style is ask #891"
+    },
+    "auto-archive-tabs": {
+     "value": "no",
+     "note": "asks #2326, #5414"
+    },
+    "tab-sleep-hibernation": {
+     "value": "yes",
+     "note": "Firefox tab unloading"
+    },
+    "mru-tab-switch": {
+     "value": "unknown"
+    },
+    "command-bar": {
+     "value": "yes",
+     "note": "command palette (1.23.2b)"
+    },
+    "peek-glance-preview": {
+     "value": "yes",
+     "note": "Glance"
+    },
+    "reader-mode": {
+     "value": "yes",
+     "note": "Firefox"
+    },
+    "picture-in-picture": {
+     "value": "yes",
+     "note": "with speed control (1.24.2b)"
+    },
+    "ad-blocker-built-in": {
+     "value": "no"
+    },
+    "tracker-blocking": {
+     "value": "yes",
+     "note": "Firefox ETP"
+    },
+    "fingerprint-protection": {
+     "value": "partial",
+     "note": "Firefox"
+    },
+    "https-only": {
+     "value": "yes",
+     "note": "Firefox"
+    },
+    "doh-custom-dns": {
+     "value": "yes",
+     "note": "Firefox"
+    },
+    "no-telemetry-default": {
+     "value": "unknown"
+    },
+    "account-required": {
+     "value": "no"
+    },
+    "sync": {
+     "value": "partial",
+     "note": "Firefox Sync; instant tab sync is ask #2400"
+    },
+    "mobile-app": {
+     "value": "no",
+     "note": "Android ask #4629"
+    },
+    "password-manager-built-in": {
+     "value": "yes",
+     "note": "saves CVV since 1.25b"
+    },
+    "passkeys": {
+     "value": "yes",
+     "note": "fixes in 1.24.1b"
+    },
+    "chrome-extensions": {
+     "value": "no"
+    },
+    "firefox-extensions": {
+     "value": "yes"
+    },
+    "drm-widevine-fairplay": {
+     "value": "partial",
+     "note": "MakeUseOf (2026-12-11) says DRM content \"can't yet\" play"
+    },
+    "translate-page": {
+     "value": "yes",
+     "note": "Firefox"
+    },
+    "ai-assistant-built-in": {
+     "value": "unknown"
+    },
+    "ai-agent-acts-on-pages": {
+     "value": "no"
+    },
+    "mcp-or-automation-api": {
+     "value": "no"
+    },
+    "cli": {
+     "value": "partial",
+     "note": "`--space` flag (1.23.3b)"
+    },
+    "import-from-arc": {
+     "value": "yes",
+     "note": "Spaces and Profiles from Arc and Dia (1.24b)"
+    },
+    "custom-css-mods-themes": {
+     "value": "yes",
+     "note": "Zen Mods, shareable Boosts (1.24b)"
+    },
+    "keyboard-hints-vim": {
+     "value": "no",
+     "note": "ask #2017"
+    },
+    "screenshots-built-in": {
+     "value": "yes",
+     "note": "Firefox"
+    },
+    "vpn-proxy-built-in": {
+     "value": "no"
+    },
+    "crypto-wallet": {
+     "value": "no"
+    },
+    "web-panels-sidebar-apps": {
+     "value": "unknown"
+    },
+    "email-calendar-built-in": {
+     "value": "partial",
+     "note": "Integrations previews (Gmail, Calendar) in Twilight 1.27t only"
+    },
+    "open-source": {
+     "value": "yes"
+    },
+    "native-ui": {
+     "value": "partial",
+     "note": "Firefox UI, SF Symbols icons on Mac (1.24.1b)"
+    }
+   },
+   "sources": [
+    "https://zen-browser.app/release-notes",
+    "https://www.makeuseof.com/arc-shutdown-best-replacements/"
+   ],
+   "recent": [
+    {
+     "key": "split-view-rework",
+     "date": "2026-12-08",
+     "text": "Split views reworked with per-pane toolbars (1.26b)",
+     "url": "https://zen-browser.app/release-notes"
+    },
+    {
+     "key": "lockable-spaces",
+     "date": "2026-12-08",
+     "text": "Lock a space with Touch ID / Windows Hello (1.26b)",
+     "url": "https://zen-browser.app/release-notes"
+    },
+    {
+     "key": "dev-mode-toolbar",
+     "date": "2026-12-08",
+     "text": "Developer Mode toolbar for localhost (1.26b)",
+     "url": "https://zen-browser.app/release-notes"
+    },
+    {
+     "key": "little-zen",
+     "date": "2026-11-27",
+     "text": "Little Zen secondary window; Alt+click opens link in split (1.25b)",
+     "url": "https://zen-browser.app/release-notes"
+    },
+    {
+     "key": "multi-tab-copy-url",
+     "date": "2026-11-17",
+     "text": "Copy-URL shortcuts work on several selected tabs; zoom toast (1.24.3b)",
+     "url": "https://zen-browser.app/release-notes"
+    }
+   ],
+   "page": true
+  },
+  {
+   "slug": "arc",
+   "name": "Arc",
+   "maker": "The Browser Company (Atlassian)",
+   "engine": "Blink",
+   "source": "closed",
+   "platforms": "mac, win, ios, android (Arc Search)",
+   "price": "free",
+   "status": "discontinued (2026-12-22)",
+   "snapshot": "2026-12-16",
+   "site": "",
+   "summary": "Sidebar-first Chromium browser for Mac and Windows that defined Spaces, pinned tabs and auto-archive; stops working on 2026-12-22.",
+   "brew": 32311,
+   "rows": {
+    "vertical-tabs": {
+     "value": "yes"
+    },
+    "tab-sidebar-arc-style": {
+     "value": "yes",
+     "note": "the original"
+    },
+    "workspaces-spaces": {
+     "value": "yes"
+    },
+    "profiles": {
+     "value": "yes",
+     "note": "one per Space"
+    },
+    "containers": {
+     "value": "no"
+    },
+    "split-view": {
+     "value": "yes"
+    },
+    "tab-folders-nested": {
+     "value": "yes"
+    },
+    "auto-archive-tabs": {
+     "value": "yes"
+    },
+    "tab-sleep-hibernation": {
+     "value": "unknown"
+    },
+    "mru-tab-switch": {
+     "value": "unknown"
+    },
+    "command-bar": {
+     "value": "yes"
+    },
+    "peek-glance-preview": {
+     "value": "yes",
+     "note": "Peek / Little Arc"
+    },
+    "reader-mode": {
+     "value": "unknown"
+    },
+    "picture-in-picture": {
+     "value": "yes"
+    },
+    "ad-blocker-built-in": {
+     "value": "no"
+    },
+    "tracker-blocking": {
+     "value": "unknown"
+    },
+    "fingerprint-protection": {
+     "value": "unknown"
+    },
+    "https-only": {
+     "value": "unknown"
+    },
+    "doh-custom-dns": {
+     "value": "unknown"
+    },
+    "no-telemetry-default": {
+     "value": "unknown"
+    },
+    "account-required": {
+     "value": "yes"
+    },
+    "sync": {
+     "value": "yes"
+    },
+    "mobile-app": {
+     "value": "partial",
+     "note": "Arc Search, sync ended 2026-11-23"
+    },
+    "password-manager-built-in": {
+     "value": "yes",
+     "note": "Chromium"
+    },
+    "passkeys": {
+     "value": "unknown"
+    },
+    "chrome-extensions": {
+     "value": "yes"
+    },
+    "firefox-extensions": {
+     "value": "no"
+    },
+    "drm-widevine-fairplay": {
+     "value": "yes"
+    },
+    "translate-page": {
+     "value": "unknown"
+    },
+    "ai-assistant-built-in": {
+     "value": "partial",
+     "note": "Arc Max"
+    },
+    "ai-agent-acts-on-pages": {
+     "value": "no"
+    },
+    "mcp-or-automation-api": {
+     "value": "no"
+    },
+    "cli": {
+     "value": "no"
+    },
+    "custom-css-mods-themes": {
+     "value": "yes",
+     "note": "Boosts, themes"
+    },
+    "keyboard-hints-vim": {
+     "value": "no"
+    },
+    "screenshots-built-in": {
+     "value": "unknown"
+    },
+    "vpn-proxy-built-in": {
+     "value": "no"
+    },
+    "crypto-wallet": {
+     "value": "no"
+    },
+    "web-panels-sidebar-apps": {
+     "value": "no"
+    },
+    "email-calendar-built-in": {
+     "value": "no"
+    },
+    "open-source": {
+     "value": "no"
+    },
+    "native-ui": {
+     "value": "partial",
+     "note": "SwiftUI on Mac"
+    }
+   },
+   "sources": [
+    "https://techcrunch.com/2026/10/22/arc-browser-sunsets-december-22-as-the-browser-company-doubles-down-on-dia/"
+   ],
+   "recent": [
+    {
+     "key": "sunset-announced",
+     "date": "2026-10-22",
+     "text": "Sunset date set: Arc stops on Mac and Windows 2026-12-22; no new accounts; data deleted within 30 days",
+     "url": "https://techcrunch.com/2026/10/22/arc-browser-sunsets-december-22-as-the-browser-company-doubles-down-on-dia/"
+    }
+   ],
+   "page": true
+  },
+  {
+   "slug": "ungoogled-chromium",
+   "name": "ungoogled-chromium",
+   "maker": "ungoogled-software (community project)",
+   "engine": "Blink",
+   "source": "open (BSD-3-Clause)",
+   "platforms": "mac, win, linux",
+   "price": "free",
+   "status": "active",
+   "snapshot": "2026-12-16",
+   "site": "https://ungoogled-software.github.io/",
+   "summary": "Chromium with every Google service, request and binary removed, for privacy users who want stock Chromium with no Google traffic and are fine with manual setup.",
+   "brew": 27804,
+   "page": false
+  },
+  {
+   "slug": "tor",
+   "name": "Tor Browser",
+   "maker": "The Tor Project",
+   "engine": "Gecko",
+   "source": "open (MPL-2.0 and others)",
+   "platforms": "mac, win, linux, android",
+   "price": "free",
+   "status": "active",
+   "snapshot": "2026-12-16",
+   "site": "https://www.torproject.org",
+   "summary": "Firefox ESR routed through the Tor network with strong anti-fingerprinting, for people who need anonymity and censorship circumvention.",
+   "brew": 24294,
+   "rows": {
+    "vertical-tabs": {
+     "value": "unknown"
+    },
+    "tab-sidebar-arc-style": {
+     "value": "no"
+    },
+    "workspaces-spaces": {
+     "value": "no"
+    },
+    "profiles": {
+     "value": "no"
+    },
+    "containers": {
+     "value": "no"
+    },
+    "split-view": {
+     "value": "no"
+    },
+    "tab-folders-nested": {
+     "value": "no"
+    },
+    "auto-archive-tabs": {
+     "value": "no"
+    },
+    "tab-sleep-hibernation": {
+     "value": "unknown"
+    },
+    "mru-tab-switch": {
+     "value": "unknown"
+    },
+    "command-bar": {
+     "value": "no"
+    },
+    "peek-glance-preview": {
+     "value": "no"
+    },
+    "reader-mode": {
+     "value": "unknown"
+    },
+    "picture-in-picture": {
+     "value": "unknown"
+    },
+    "ad-blocker-built-in": {
+     "value": "no",
+     "note": "forum asks why Tails gets uBlock and Tor Browser doesn't"
+    },
+    "tracker-blocking": {
+     "value": "yes"
+    },
+    "fingerprint-protection": {
+     "value": "yes",
+     "note": "core purpose"
+    },
+    "https-only": {
+     "value": "unknown"
+    },
+    "doh-custom-dns": {
+     "value": "no",
+     "note": "DNS goes over Tor"
+    },
+    "no-telemetry-default": {
+     "value": "yes",
+     "note": "Android keeps only Mozilla Telemetry, disabled at runtime"
+    },
+    "account-required": {
+     "value": "no"
+    },
+    "sync": {
+     "value": "no"
+    },
+    "mobile-app": {
+     "value": "yes",
+     "note": "Android"
+    },
+    "password-manager-built-in": {
+     "value": "unknown"
+    },
+    "passkeys": {
+     "value": "unknown"
+    },
+    "chrome-extensions": {
+     "value": "no"
+    },
+    "firefox-extensions": {
+     "value": "partial",
+     "note": "allowed but discouraged"
+    },
+    "drm-widevine-fairplay": {
+     "value": "no",
+     "note": "video playback complaints"
+    },
+    "translate-page": {
+     "value": "unknown"
+    },
+    "ai-assistant-built-in": {
+     "value": "unknown"
+    },
+    "ai-agent-acts-on-pages": {
+     "value": "no"
+    },
+    "mcp-or-automation-api": {
+     "value": "no"
+    },
+    "cli": {
+     "value": "no"
+    },
+    "import-from-arc": {
+     "value": "no"
+    },
+    "custom-css-mods-themes": {
+     "value": "no"
+    },
+    "keyboard-hints-vim": {
+     "value": "no"
+    },
+    "screenshots-built-in": {
+     "value": "unknown"
+    },
+    "vpn-proxy-built-in": {
+     "value": "yes",
+     "note": "Tor network, bridges"
+    },
+    "crypto-wallet": {
+     "value": "no"
+    },
+    "web-panels-sidebar-apps": {
+     "value": "no"
+    },
+    "email-calendar-built-in": {
+     "value": "no"
+    },
+    "open-source": {
+     "value": "yes"
+    },
+    "native-ui": {
+     "value": "no"
+    }
+   },
+   "sources": [
+    "https://alternativeto.net/news/2026/10/tor-browser-16-0-arrives-with-native-support-for-linux-on-arm-and-generic-window-titles/",
+    "https://blog.torproject.org/category/releases/"
+   ],
+   "recent": [
+    {
+     "key": "ff-esr153-tor-16",
+     "date": "2026-10-30",
+     "text": "Tor Browser 16.0 on ESR 153.4, Tor 0.4.9.13",
+     "url": "https://alternativeto.net/news/2026/10/tor-browser-16-0-arrives-with-native-support-for-linux-on-arm-and-generic-window-titles/"
+    },
+    {
+     "key": "alpha-17",
+     "date": "2026-12-02",
+     "text": "Tor Browser 17.0a1 alpha starts next cycle (details unknown)",
+     "url": "https://blog.torproject.org/category/releases/"
+    }
+   ],
+   "page": true
+  },
+  {
+   "slug": "helium",
+   "name": "Helium",
+   "maker": "imput (imputnet)",
+   "engine": "Blink",
+   "source": "open (GPL-3.0; imported code keeps BSD-3-Clause etc.)",
+   "platforms": "mac, win, linux",
+   "price": "free (crowdfunded; sponsorships paused)",
+   "status": "beta",
+   "snapshot": "2026-12-16",
+   "site": "https://helium.computer",
+   "summary": "Private, de-Googled Chromium browser (from ungoogled-chromium) with uBlock Origin built in; for people who want Chrome extensions without Google or bloat.",
+   "brew": 22510,
+   "rows": {
+    "vertical-tabs": {
+     "value": "yes"
+    },
+    "tab-sidebar-arc-style": {
+     "value": "partial",
+     "note": "persistent pinned tabs, shared across windows (0.22.2); no Spaces"
+    },
+    "workspaces-spaces": {
+     "value": "no",
+     "note": "ask (64)"
+    },
+    "profiles": {
+     "value": "yes",
+     "note": "compact profile menu (0.22.7)"
+    },
+    "containers": {
+     "value": "yes",
+     "note": "container tabs incl. temporary (0.22.6)"
+    },
+    "split-view": {
+     "value": "yes",
+     "note": "max unknown"
+    },
+    "tab-folders-nested": {
+     "value": "partial",
+     "note": "tab groups"
+    },
+    "auto-archive-tabs": {
+     "value": "unknown"
+    },
+    "tab-sleep-hibernation": {
+     "value": "yes"
+    },
+    "mru-tab-switch": {
+     "value": "yes"
+    },
+    "command-bar": {
+     "value": "no",
+     "note": "ask (30)"
+    },
+    "peek-glance-preview": {
+     "value": "no",
+     "note": "link preview ask (33)"
+    },
+    "reader-mode": {
+     "value": "unknown"
+    },
+    "picture-in-picture": {
+     "value": "yes",
+     "note": "Chromium"
+    },
+    "ad-blocker-built-in": {
+     "value": "yes",
+     "note": "uBlock Origin fork"
+    },
+    "tracker-blocking": {
+     "value": "yes"
+    },
+    "fingerprint-protection": {
+     "value": "yes",
+     "note": "noise on some APIs"
+    },
+    "https-only": {
+     "value": "yes"
+    },
+    "doh-custom-dns": {
+     "value": "unknown"
+    },
+    "no-telemetry-default": {
+     "value": "yes",
+     "note": "no requests without consent"
+    },
+    "account-required": {
+     "value": "no"
+    },
+    "sync": {
+     "value": "partial",
+     "note": "opt-in private sync vault / custom backends in releases; site still says \"not yet\""
+    },
+    "mobile-app": {
+     "value": "no"
+    },
+    "password-manager-built-in": {
+     "value": "no",
+     "note": "per site"
+    },
+    "passkeys": {
+     "value": "yes"
+    },
+    "chrome-extensions": {
+     "value": "yes"
+    },
+    "firefox-extensions": {
+     "value": "no"
+    },
+    "drm-widevine-fairplay": {
+     "value": "yes",
+     "note": "Widevine on demand with prompt (0.22.7, 0.23.1)"
+    },
+    "translate-page": {
+     "value": "no",
+     "note": "ask (62)"
+    },
+    "ai-assistant-built-in": {
+     "value": "no"
+    },
+    "ai-agent-acts-on-pages": {
+     "value": "no"
+    },
+    "mcp-or-automation-api": {
+     "value": "no"
+    },
+    "cli": {
+     "value": "unknown"
+    },
+    "import-from-arc": {
+     "value": "unknown"
+    },
+    "custom-css-mods-themes": {
+     "value": "partial",
+     "note": "color themes, 4 layouts, frameless mode"
+    },
+    "keyboard-hints-vim": {
+     "value": "no"
+    },
+    "screenshots-built-in": {
+     "value": "unknown"
+    },
+    "vpn-proxy-built-in": {
+     "value": "no",
+     "note": "proxy flags only (0.19.4)"
+    },
+    "crypto-wallet": {
+     "value": "no"
+    },
+    "web-panels-sidebar-apps": {
+     "value": "partial",
+     "note": "Chromium side panel"
+    },
+    "email-calendar-built-in": {
+     "value": "no"
+    },
+    "open-source": {
+     "value": "yes"
+    },
+    "native-ui": {
+     "value": "no",
+     "note": "Chromium UI"
+    }
+   },
+   "sources": [
+    "https://helium.computer",
+    "https://releasebot.io/updates/imputnet/helium",
+    "https://supasidebar.com/blog/helium-browser-mac-review-2026"
+   ],
+   "recent": [
+    {
+     "key": "widevine-prompt",
+     "date": "2026-12-09",
+     "text": "Asks before installing or using Widevine (0.23.1)",
+     "url": "https://releasebot.io/updates/imputnet/helium"
+    },
+    {
+     "key": "chromium-159",
+     "date": "2026-12-07",
+     "text": "Chromium 159; safer hibernation for protected tabs; more Google features off (0.23.0)",
+     "url": "https://releasebot.io/updates/imputnet/helium"
+    },
+    {
+     "key": "widevine-drm",
+     "date": "2026-12-04",
+     "text": "Widevine VMP support, Netflix/Spotify play (0.22.7)",
+     "url": "https://releasebot.io/updates/imputnet/helium"
+    },
+    {
+     "key": "container-tabs",
+     "date": "2026-12-02",
+     "text": "Container tabs, temporary containers, restore in place; sync with custom backends (0.22.6)",
+     "url": "https://releasebot.io/updates/imputnet/helium"
+    },
+    {
+     "key": "clear-data-on-exit",
+     "date": "2026-11-25",
+     "text": "Option to clear data on exit (0.22.5)",
+     "url": "https://releasebot.io/updates/imputnet/helium"
+    }
+   ],
+   "page": true
+  },
+  {
+   "slug": "vivaldi",
+   "name": "Vivaldi",
+   "maker": "Vivaldi Technologies",
+   "engine": "Blink",
+   "source": "mixed (Chromium open; UI closed)",
+   "platforms": "mac, win, linux, ios, android",
+   "price": "free",
+   "status": "active",
+   "snapshot": "2026-12-16",
+   "site": "https://vivaldi.com/",
+   "summary": "Power-user Chromium browser: deep customization, tab stacks and tiling, built-in mail/calendar, and no AI by choice.",
+   "brew": 20947,
+   "rows": {
+    "vertical-tabs": {
+     "value": "yes",
+     "note": "pinned tabs in compact grid (8.3)"
+    },
+    "tab-sidebar-arc-style": {
+     "value": "no"
+    },
+    "workspaces-spaces": {
+     "value": "yes",
+     "note": "pin across workspaces is a top ask"
+    },
+    "profiles": {
+     "value": "yes"
+    },
+    "containers": {
+     "value": "no",
+     "note": "#1 ask (695)"
+    },
+    "split-view": {
+     "value": "yes",
+     "note": "tab tiling, several panes (https://vivaldi.com/press/vivaldi-8-1-rowing-in-calm-waters/)"
+    },
+    "tab-folders-nested": {
+     "value": "partial",
+     "note": "two-level tab stacks; tree tabs asked (284)"
+    },
+    "auto-archive-tabs": {
+     "value": "unknown"
+    },
+    "tab-sleep-hibernation": {
+     "value": "yes"
+    },
+    "mru-tab-switch": {
+     "value": "yes"
+    },
+    "command-bar": {
+     "value": "yes",
+     "note": "Quick Commands"
+    },
+    "peek-glance-preview": {
+     "value": "unknown"
+    },
+    "reader-mode": {
+     "value": "yes"
+    },
+    "picture-in-picture": {
+     "value": "yes"
+    },
+    "ad-blocker-built-in": {
+     "value": "yes",
+     "note": "rebuilt in 8.3 with per-site control"
+    },
+    "tracker-blocking": {
+     "value": "yes"
+    },
+    "fingerprint-protection": {
+     "value": "unknown"
+    },
+    "https-only": {
+     "value": "unknown"
+    },
+    "doh-custom-dns": {
+     "value": "unknown"
+    },
+    "no-telemetry-default": {
+     "value": "unknown"
+    },
+    "account-required": {
+     "value": "no"
+    },
+    "sync": {
+     "value": "yes",
+     "note": "Vivaldi account"
+    },
+    "mobile-app": {
+     "value": "yes"
+    },
+    "password-manager-built-in": {
+     "value": "yes"
+    },
+    "passkeys": {
+     "value": "unknown"
+    },
+    "chrome-extensions": {
+     "value": "yes"
+    },
+    "firefox-extensions": {
+     "value": "no"
+    },
+    "drm-widevine-fairplay": {
+     "value": "yes"
+    },
+    "translate-page": {
+     "value": "yes"
+    },
+    "ai-assistant-built-in": {
+     "value": "no",
+     "note": "by policy (https://alternativeto.net/news/2026/5/vivaldi-8-0-introduces-major-design-overhaul-and-new-layout-presets-still-no-ai-features/)"
+    },
+    "ai-agent-acts-on-pages": {
+     "value": "no"
+    },
+    "mcp-or-automation-api": {
+     "value": "unknown"
+    },
+    "cli": {
+     "value": "no"
+    },
+    "import-from-arc": {
+     "value": "unknown"
+    },
+    "custom-css-mods-themes": {
+     "value": "yes",
+     "note": "themes, layout presets, CSS mods"
+    },
+    "keyboard-hints-vim": {
+     "value": "unknown"
+    },
+    "screenshots-built-in": {
+     "value": "yes"
+    },
+    "vpn-proxy-built-in": {
+     "value": "yes",
+     "note": "free VPN per TechRadar (https://techradar.com/best/browser)"
+    },
+    "crypto-wallet": {
+     "value": "no"
+    },
+    "web-panels-sidebar-apps": {
+     "value": "yes"
+    },
+    "email-calendar-built-in": {
+     "value": "yes",
+     "note": "mail, calendar, feeds, notes (https://vivaldi.com/press/vivaldi-8-1-rowing-in-calm-waters/)"
+    },
+    "open-source": {
+     "value": "partial"
+    },
+    "native-ui": {
+     "value": "no"
+    }
+   },
+   "sources": [
+    "https://vivaldi.com/blog/latest/",
+    "https://alternativeto.net/news/2026/11/vivaldi-8-3-brings-a-more-powerful-ad-and-tracker-blocker-and-more-polished-vertical-tabs/",
+    "https://www.thurrott.com/?p=341094",
+    "https://alternativeto.net/news/2026/5/vivaldi-8-0-introduces-major-design-overhaul-and-new-layout-presets-still-no-ai-features/"
+   ],
+   "recent": [
+    {
+     "key": "radio-speed-dial",
+     "date": "2026-12-10",
+     "text": "8.3 minor 8: Vivaldi Radio on Speed Dial",
+     "url": "https://vivaldi.com/blog/latest/"
+    },
+    {
+     "key": "ad-blocker-rebuilt",
+     "date": "2026-11-06",
+     "text": "8.3: rebuilt ad/tracker blocker, per-site control, same on all devices",
+     "url": "https://alternativeto.net/news/2026/11/vivaldi-8-3-brings-a-more-powerful-ad-and-tracker-blocker-and-more-polished-vertical-tabs/"
+    },
+    {
+     "key": "address-bar-calculator",
+     "date": "2026-09-03",
+     "text": "8.2: local calculator in the address bar, Enter copies result",
+     "url": "https://www.thurrott.com/?p=341094"
+    },
+    {
+     "key": "unified-ui-presets",
+     "date": "2026-05-22",
+     "text": "8.0: \"Unified\" UI and six layout presets",
+     "url": "https://alternativeto.net/news/2026/5/vivaldi-8-0-introduces-major-design-overhaul-and-new-layout-presets-still-no-ai-features/"
+    }
+   ],
+   "page": true
+  },
+  {
+   "slug": "duckduckgo",
+   "name": "DuckDuckGo Browser",
+   "maker": "DuckDuckGo",
+   "engine": "WebKit (Mac, iOS); Windows uses WebView2 (Blink)",
+   "source": "open (Apache-2.0, apple-browsers repo)",
+   "platforms": "mac, win, ios, android",
+   "price": "free (subscription Plus $9.99/mo, Pro $19.99/mo)",
+   "status": "active",
+   "snapshot": "2026-12-16",
+   "site": "https://duckduckgo.com/mac",
+   "summary": "Simple privacy browser with protections on by default, Fire button, YouTube ad blocking and optional Duck.ai; native WebKit app on Mac.",
+   "brew": 15652,
+   "rows": {
+    "vertical-tabs": {
+     "value": "unknown"
+    },
+    "tab-sidebar-arc-style": {
+     "value": "no"
+    },
+    "workspaces-spaces": {
+     "value": "no"
+    },
+    "profiles": {
+     "value": "no",
+     "note": "staff point to Fire Windows instead"
+    },
+    "containers": {
+     "value": "partial",
+     "note": "Fire Windows are temporary isolated containers (same Reddit mirror)"
+    },
+    "split-view": {
+     "value": "unknown"
+    },
+    "tab-folders-nested": {
+     "value": "no"
+    },
+    "auto-archive-tabs": {
+     "value": "no"
+    },
+    "tab-sleep-hibernation": {
+     "value": "unknown"
+    },
+    "mru-tab-switch": {
+     "value": "unknown"
+    },
+    "command-bar": {
+     "value": "partial",
+     "note": "Option+Space Duck.ai prompt bar (Mac, off by default)"
+    },
+    "peek-glance-preview": {
+     "value": "no"
+    },
+    "reader-mode": {
+     "value": "unknown"
+    },
+    "picture-in-picture": {
+     "value": "yes",
+     "note": "Duck Player / system PiP"
+    },
+    "ad-blocker-built-in": {
+     "value": "partial",
+     "note": "YouTube video ads blocked by default (Q3 2026) (https://bleepingcomputer.com/news/software/duckduckgo-browser-now-blocks-youtube-video-ads)"
+    },
+    "tracker-blocking": {
+     "value": "yes"
+    },
+    "fingerprint-protection": {
+     "value": "yes"
+    },
+    "https-only": {
+     "value": "yes"
+    },
+    "doh-custom-dns": {
+     "value": "unknown"
+    },
+    "no-telemetry-default": {
+     "value": "unknown"
+    },
+    "account-required": {
+     "value": "no"
+    },
+    "sync": {
+     "value": "yes",
+     "note": "no account"
+    },
+    "mobile-app": {
+     "value": "yes"
+    },
+    "password-manager-built-in": {
+     "value": "yes"
+    },
+    "passkeys": {
+     "value": "unknown"
+    },
+    "chrome-extensions": {
+     "value": "partial",
+     "note": "only password managers (1Password, Bitwarden, LastPass; Mac 15.4+) (https://duckduckgo.com/duckduckgo-help-pages/passwords-autofill/adding-third-party-extensions)"
+    },
+    "firefox-extensions": {
+     "value": "no"
+    },
+    "drm-widevine-fairplay": {
+     "value": "unknown"
+    },
+    "translate-page": {
+     "value": "unknown"
+    },
+    "ai-assistant-built-in": {
+     "value": "yes",
+     "note": "Duck.ai, one-click off (https://duckduckgo.com/updates)"
+    },
+    "ai-agent-acts-on-pages": {
+     "value": "no"
+    },
+    "mcp-or-automation-api": {
+     "value": "no",
+     "note": "AppleScript support is an open ask"
+    },
+    "cli": {
+     "value": "no"
+    },
+    "import-from-arc": {
+     "value": "unknown"
+    },
+    "custom-css-mods-themes": {
+     "value": "no"
+    },
+    "keyboard-hints-vim": {
+     "value": "no"
+    },
+    "screenshots-built-in": {
+     "value": "unknown"
+    },
+    "vpn-proxy-built-in": {
+     "value": "paid",
+     "note": "in subscription"
+    },
+    "crypto-wallet": {
+     "value": "no"
+    },
+    "web-panels-sidebar-apps": {
+     "value": "no"
+    },
+    "email-calendar-built-in": {
+     "value": "no",
+     "note": "Email Protection aliases only"
+    },
+    "open-source": {
+     "value": "yes"
+    },
+    "native-ui": {
+     "value": "yes",
+     "note": "Mac app in apple-browsers repo"
+    }
+   },
+   "sources": [
+    "https://duckduckgo.com/duckduckgo-help-pages/passwords-autofill/adding-third-party-extensions",
+    "https://piunikaweb.com/2026/11/11/duckduckgo-password-manager-extensions-windows/",
+    "https://bleepingcomputer.com/news/software/duckduckgo-browser-now-blocks-youtube-video-ads",
+    "https://duckduckgo.com/updates"
+   ],
+   "recent": [
+    {
+     "key": "icloud-passwords-extension",
+     "date": "2026-12",
+     "text": "(seen 2026-12-15) Mac direct build supports iCloud Passwords extension (macOS 26+), plus 1Password, Bitwarden, LastPass",
+     "url": "https://duckduckgo.com/duckduckgo-help-pages/passwords-autofill/adding-third-party-extensions"
+    },
+    {
+     "key": "password-extensions-windows",
+     "date": "2026-11-11",
+     "text": "Windows: Bitwarden and LastPass extensions",
+     "url": "https://piunikaweb.com/2026/11/11/duckduckgo-password-manager-extensions-windows/"
+    },
+    {
+     "key": "youtube-ad-blocking",
+     "date": "2026-07-08",
+     "text": "Blocks most YouTube video ads, on by default on Mac/Windows/iOS",
+     "url": "https://bleepingcomputer.com/news/software/duckduckgo-browser-now-blocks-youtube-video-ads"
+    },
+    {
+     "key": "one-click-ai-off",
+     "date": "",
+     "text": "2026-Q3 One button turns off Duck.ai, AI answers and AI image spam",
+     "url": "https://duckduckgo.com/updates"
+    }
+   ],
+   "page": true
+  },
+  {
+   "slug": "opera",
+   "name": "Opera (Opera One)",
+   "maker": "Opera",
+   "engine": "Blink",
+   "source": "closed",
+   "platforms": "mac, win, linux, ios, android",
+   "price": "free (Opera Neon agent browser $19.90/mo)",
+   "status": "active",
+   "snapshot": "2026-12-16",
+   "site": "",
+   "summary": "Feature-packed Chromium browser with free VPN, ad blocker, sidebar messengers, Tab Islands and the Aria AI; sibling apps GX, Air and Neon.",
+   "brew": 12357,
+   "rows": {
+    "vertical-tabs": {
+     "value": "yes",
+     "note": "new tabs now at top (2026-09-10) (https://press.opera.com/category/desktop/)"
+    },
+    "tab-sidebar-arc-style": {
+     "value": "no"
+    },
+    "workspaces-spaces": {
+     "value": "yes"
+    },
+    "profiles": {
+     "value": "yes"
+    },
+    "containers": {
+     "value": "no"
+    },
+    "split-view": {
+     "value": "yes",
+     "note": "up to 4 in GX Early Bird; Opera One unknown"
+    },
+    "tab-folders-nested": {
+     "value": "no",
+     "note": "Tab Islands, one level"
+    },
+    "auto-archive-tabs": {
+     "value": "unknown"
+    },
+    "tab-sleep-hibernation": {
+     "value": "yes"
+    },
+    "mru-tab-switch": {
+     "value": "yes"
+    },
+    "command-bar": {
+     "value": "unknown"
+    },
+    "peek-glance-preview": {
+     "value": "unknown"
+    },
+    "reader-mode": {
+     "value": "unknown"
+    },
+    "picture-in-picture": {
+     "value": "yes",
+     "note": "video pop-out"
+    },
+    "ad-blocker-built-in": {
+     "value": "yes"
+    },
+    "tracker-blocking": {
+     "value": "yes"
+    },
+    "fingerprint-protection": {
+     "value": "unknown"
+    },
+    "https-only": {
+     "value": "unknown"
+    },
+    "doh-custom-dns": {
+     "value": "unknown"
+    },
+    "no-telemetry-default": {
+     "value": "no"
+    },
+    "account-required": {
+     "value": "no"
+    },
+    "sync": {
+     "value": "yes",
+     "note": "Opera account"
+    },
+    "mobile-app": {
+     "value": "yes"
+    },
+    "password-manager-built-in": {
+     "value": "yes"
+    },
+    "passkeys": {
+     "value": "unknown"
+    },
+    "chrome-extensions": {
+     "value": "yes"
+    },
+    "firefox-extensions": {
+     "value": "no"
+    },
+    "drm-widevine-fairplay": {
+     "value": "yes"
+    },
+    "translate-page": {
+     "value": "yes",
+     "note": "built-in translation (https://betanews.com/article/opera-browser-built-in-translation)"
+    },
+    "ai-assistant-built-in": {
+     "value": "yes",
+     "note": "Aria / Opera AI, local models preview (2026-10-27)"
+    },
+    "ai-agent-acts-on-pages": {
+     "value": "paid",
+     "note": "in Opera Neon (https://wetheflywheel.com/en/radar/opera-neon-review/)"
+    },
+    "mcp-or-automation-api": {
+     "value": "yes",
+     "note": "Browser Connector (MCP) for ChatGPT/Claude (2026-04-16); WebMCP (2026-12-10) (https://press.opera.com/tag/opera-gx/)"
+    },
+    "cli": {
+     "value": "partial",
+     "note": "Opera Browser CLI drives Neon, free (same Neon source)"
+    },
+    "import-from-arc": {
+     "value": "unknown"
+    },
+    "custom-css-mods-themes": {
+     "value": "partial",
+     "note": "themes; mods in GX"
+    },
+    "keyboard-hints-vim": {
+     "value": "extension"
+    },
+    "screenshots-built-in": {
+     "value": "yes"
+    },
+    "vpn-proxy-built-in": {
+     "value": "yes",
+     "note": "free browser VPN (https://techradar.com/best/browser)"
+    },
+    "crypto-wallet": {
+     "value": "yes"
+    },
+    "web-panels-sidebar-apps": {
+     "value": "yes",
+     "note": "messengers in sidebar"
+    },
+    "email-calendar-built-in": {
+     "value": "no"
+    },
+    "open-source": {
+     "value": "no"
+    },
+    "native-ui": {
+     "value": "no"
+    }
+   },
+   "sources": [
+    "https://press.opera.com/category/desktop/",
+    "https://press.opera.com/tag/opera-gx/",
+    "https://wetheflywheel.com/en/radar/opera-neon-review/"
+   ],
+   "recent": [
+    {
+     "key": "webmcp-support",
+     "date": "2026-12-10",
+     "text": "Opera AI and Neon Chat use tools that websites expose via WebMCP, cloud or local model",
+     "url": "https://press.opera.com/category/desktop/"
+    },
+    {
+     "key": "local-ai-models",
+     "date": "2026-10-27",
+     "text": "Local AI models shipped in the browser (Web AI preview); HTML-in-Canvas",
+     "url": "https://press.opera.com/tag/opera-gx/"
+    },
+    {
+     "key": "opera-air-launch",
+     "date": "2026-10-15",
+     "text": "Opera Air, minimalist focus browser, announced",
+     "url": "https://press.opera.com/category/desktop/"
+    },
+    {
+     "key": "neon-mcp-cli",
+     "date": "2026-08",
+     "text": "Your own agents can drive Opera Neon as MCP server or via the Opera Browser CLI (free tier)",
+     "url": "https://wetheflywheel.com/en/radar/opera-neon-review/"
+    },
+    {
+     "key": "paste-protect",
+     "date": "2026-07-02",
+     "text": "Clipboard protection against pastejacking",
+     "url": "https://press.opera.com/category/desktop/"
+    }
+   ],
+   "page": true
+  },
+  {
+   "slug": "dia",
+   "name": "Dia",
+   "maker": "The Browser Company (Atlassian)",
+   "engine": "Blink",
+   "source": "closed",
+   "platforms": "mac, win",
+   "price": "free; Pro $20/mo for unlimited AI (price seen in 2025 coverage, not re-checked)",
+   "status": "active",
+   "snapshot": "2026-12-16",
+   "site": "https://www.diabrowser.com/",
+   "summary": "AI-first Chromium browser from the Arc team, now the official home for Arc users; aimed at work (Slack, Notion, Figma, meetings).",
+   "brew": 10742,
+   "rows": {
+    "vertical-tabs": {
+     "value": "yes",
+     "note": "optional sidebar layout (1.16.0)"
+    },
+    "tab-sidebar-arc-style": {
+     "value": "yes",
+     "note": "Arc-style pinned tabs 1.52.0, Pinned Tab Groups"
+    },
+    "workspaces-spaces": {
+     "value": "partial",
+     "note": "Spaces renamed Profiles"
+    },
+    "profiles": {
+     "value": "yes"
+    },
+    "containers": {
+     "value": "unknown"
+    },
+    "split-view": {
+     "value": "yes",
+     "note": "\"Splits\", Add menu in 1.62.0; max panes unknown"
+    },
+    "tab-folders-nested": {
+     "value": "yes",
+     "note": "nested tab groups up to 8 levels (1.57.0)"
+    },
+    "auto-archive-tabs": {
+     "value": "yes",
+     "note": "every 2 h (1.61.0)"
+    },
+    "tab-sleep-hibernation": {
+     "value": "partial",
+     "note": "tab discard protection (1.8.0)"
+    },
+    "mru-tab-switch": {
+     "value": "partial",
+     "note": "5-tab switcher (1.51.0)"
+    },
+    "command-bar": {
+     "value": "yes"
+    },
+    "peek-glance-preview": {
+     "value": "yes",
+     "note": "Peek (1.59.0)"
+    },
+    "reader-mode": {
+     "value": "unknown"
+    },
+    "picture-in-picture": {
+     "value": "yes",
+     "note": "automatic PiP (1.60.0)"
+    },
+    "ad-blocker-built-in": {
+     "value": "yes",
+     "note": "\"ad block coverage\" (1.13.1)"
+    },
+    "tracker-blocking": {
+     "value": "unknown"
+    },
+    "fingerprint-protection": {
+     "value": "unknown"
+    },
+    "https-only": {
+     "value": "unknown"
+    },
+    "doh-custom-dns": {
+     "value": "unknown"
+    },
+    "no-telemetry-default": {
+     "value": "unknown"
+    },
+    "account-required": {
+     "value": "unknown"
+    },
+    "sync": {
+     "value": "yes",
+     "note": "end-to-end encrypted"
+    },
+    "mobile-app": {
+     "value": "no",
+     "note": "iPhone tab handoff only (1.15.0)"
+    },
+    "password-manager-built-in": {
+     "value": "yes",
+     "note": "passwords import from Arc"
+    },
+    "passkeys": {
+     "value": "unknown"
+    },
+    "chrome-extensions": {
+     "value": "yes",
+     "note": "MV2 disabled (1.17.0)"
+    },
+    "firefox-extensions": {
+     "value": "no"
+    },
+    "drm-widevine-fairplay": {
+     "value": "unknown"
+    },
+    "translate-page": {
+     "value": "unknown"
+    },
+    "ai-assistant-built-in": {
+     "value": "yes",
+     "note": "core of the product"
+    },
+    "ai-agent-acts-on-pages": {
+     "value": "yes",
+     "note": "Autopilot, scheduled tasks (1.62.0)"
+    },
+    "mcp-or-automation-api": {
+     "value": "yes",
+     "note": "MCP connections (1.56.0)"
+    },
+    "cli": {
+     "value": "unknown"
+    },
+    "import-from-arc": {
+     "value": "yes"
+    },
+    "custom-css-mods-themes": {
+     "value": "unknown"
+    },
+    "keyboard-hints-vim": {
+     "value": "unknown"
+    },
+    "screenshots-built-in": {
+     "value": "unknown"
+    },
+    "vpn-proxy-built-in": {
+     "value": "unknown"
+    },
+    "crypto-wallet": {
+     "value": "unknown"
+    },
+    "web-panels-sidebar-apps": {
+     "value": "unknown"
+    },
+    "email-calendar-built-in": {
+     "value": "partial",
+     "note": "Morning Brief, meeting tab groups"
+    },
+    "open-source": {
+     "value": "no"
+    },
+    "native-ui": {
+     "value": "unknown"
+    }
+   },
+   "sources": [
+    "https://diabrowser.com/changelog",
+    "https://www.diabrowser.com/",
+    "https://techcrunch.com/2026/10/22/arc-browser-sunsets-december-22-as-the-browser-company-doubles-down-on-dia/"
+   ],
+   "recent": [
+    {
+     "key": "autopilot-scheduled-tasks",
+     "date": "2026-12-15",
+     "text": "Autopilot does browser tasks; scheduled tasks; Splits Add menu; automatic context gathering (Mac 1.62.0)",
+     "url": "https://diabrowser.com/changelog"
+    },
+    {
+     "key": "auto-archive-2h",
+     "date": "2026-12-10",
+     "text": "Inactive tabs auto-archive every two hours; Trello tools (Mac 1.61.0)",
+     "url": "https://diabrowser.com/changelog"
+    },
+    {
+     "key": "auto-pip",
+     "date": "2026-12-03",
+     "text": "Automatic PiP for videos; Esc closes an empty new tab (Mac 1.60.0)",
+     "url": "https://diabrowser.com/changelog"
+    },
+    {
+     "key": "peek",
+     "date": "2026-11-30",
+     "text": "Peek opens links in a quick preview (Mac 1.59.0, Win 1.9.0)",
+     "url": "https://diabrowser.com/changelog"
+    },
+    {
+     "key": "markdown-export",
+     "date": "2026-11-19",
+     "text": "Export tabs, profiles and groups as Markdown (Mac 1.58.0, Win 1.7.0)",
+     "url": "https://diabrowser.com/changelog"
+    }
+   ],
+   "page": true
+  },
+  {
+   "slug": "orion",
+   "name": "Orion",
+   "maker": "Kagi",
+   "engine": "WebKit",
+   "source": "closed (mac/iOS); Linux/Windows ports open-sourced read-only (Apache-2.0)",
+   "platforms": "mac, ios",
+   "price": "free; Orion Plus subscription or lifetime (prices not shown on site)",
+   "status": "active",
+   "snapshot": "2026-12-16",
+   "site": "https://orionbrowser.com/",
+   "summary": "Kagi's WebKit browser for Mac, iPhone and iPad that runs Chrome and Firefox extensions, with zero telemetry and no AI; for Safari-efficiency fans who want extensions.",
+   "brew": 8742,
+   "rows": {
+    "vertical-tabs": {
+     "value": "yes"
+    },
+    "tab-sidebar-arc-style": {
+     "value": "partial",
+     "note": "vertical tabs, pinned; sidebar changes are top-3 ask"
+    },
+    "workspaces-spaces": {
+     "value": "unknown"
+    },
+    "profiles": {
+     "value": "yes"
+    },
+    "containers": {
+     "value": "yes",
+     "note": "multi-account containers (1.1)"
+    },
+    "split-view": {
+     "value": "no",
+     "note": "top-10 ask d/80"
+    },
+    "tab-folders-nested": {
+     "value": "partial",
+     "note": "nested tabs (1.0.6 notes)"
+    },
+    "auto-archive-tabs": {
+     "value": "unknown"
+    },
+    "tab-sleep-hibernation": {
+     "value": "unknown"
+    },
+    "mru-tab-switch": {
+     "value": "unknown"
+    },
+    "command-bar": {
+     "value": "unknown"
+    },
+    "peek-glance-preview": {
+     "value": "no",
+     "note": "ask d/4610"
+    },
+    "reader-mode": {
+     "value": "yes",
+     "note": "Reading List / reader (not re-verified)"
+    },
+    "picture-in-picture": {
+     "value": "yes",
+     "note": "timeline and skip buttons (RC 1.1.4.153.1)"
+    },
+    "ad-blocker-built-in": {
+     "value": "yes"
+    },
+    "tracker-blocking": {
+     "value": "yes"
+    },
+    "fingerprint-protection": {
+     "value": "unknown"
+    },
+    "https-only": {
+     "value": "unknown"
+    },
+    "doh-custom-dns": {
+     "value": "unknown"
+    },
+    "no-telemetry-default": {
+     "value": "yes",
+     "note": "\"zero-telemetry\""
+    },
+    "account-required": {
+     "value": "no"
+    },
+    "sync": {
+     "value": "yes",
+     "note": "iCloud-based sync (bugs fixed 1.0.8)"
+    },
+    "mobile-app": {
+     "value": "yes",
+     "note": "iOS/iPadOS"
+    },
+    "password-manager-built-in": {
+     "value": "yes",
+     "note": "macOS passwords"
+    },
+    "passkeys": {
+     "value": "partial",
+     "note": "ask d/3025 still open"
+    },
+    "chrome-extensions": {
+     "value": "partial",
+     "note": "about 70% of WebExtensions API"
+    },
+    "firefox-extensions": {
+     "value": "partial",
+     "note": "same"
+    },
+    "drm-widevine-fairplay": {
+     "value": "partial",
+     "note": "Netflix errors are top bugs"
+    },
+    "translate-page": {
+     "value": "yes",
+     "note": "built in (1.1)"
+    },
+    "ai-assistant-built-in": {
+     "value": "no",
+     "note": "by design"
+    },
+    "ai-agent-acts-on-pages": {
+     "value": "no"
+    },
+    "mcp-or-automation-api": {
+     "value": "unknown"
+    },
+    "cli": {
+     "value": "unknown"
+    },
+    "import-from-arc": {
+     "value": "unknown"
+    },
+    "custom-css-mods-themes": {
+     "value": "partial",
+     "note": "Page Tweaks (auto dark mode)"
+    },
+    "keyboard-hints-vim": {
+     "value": "extension",
+     "note": "Vimium partly broken (d/697)"
+    },
+    "screenshots-built-in": {
+     "value": "unknown"
+    },
+    "vpn-proxy-built-in": {
+     "value": "no"
+    },
+    "crypto-wallet": {
+     "value": "no"
+    },
+    "web-panels-sidebar-apps": {
+     "value": "unknown"
+    },
+    "email-calendar-built-in": {
+     "value": "no"
+    },
+    "open-source": {
+     "value": "no",
+     "note": "mac/iOS closed"
+    },
+    "native-ui": {
+     "value": "yes"
+    }
+   },
+   "sources": [
+    "https://orionbrowser.com/",
+    "https://cdn.kagi.com/updates/orion-release-notes.html",
+    "https://supasidebar.com/blog/orion-browser-mac-review-2026",
+    "https://orionfeedback.org/?sort=top",
+    "https://releasebot.io/updates/orion/orion-browser"
+   ],
+   "recent": [
+    {
+     "key": "ios-dark-mode-compat-mode",
+     "date": "2026-12-14",
+     "text": "iOS: built-in dark mode, Compatibility Mode (site with extensions off), lower memory in long sessions (1.5.9)",
+     "url": "https://releasebot.io/updates/orion/orion-browser"
+    },
+    {
+     "key": "page-tweaks-dark",
+     "date": "2026-12-09",
+     "text": "Automatic website dark mode (Page Tweaks), drag URLs into vertical tabs, low-power work (RC 1.1.4.153.3)",
+     "url": "https://releasebot.io/updates/orion/orion-browser"
+    },
+    {
+     "key": "webkit-safari-27-2",
+     "date": "2026-11-24",
+     "text": "WebKit from Safari 27.2, 104 security fixes, ~26% faster Speedometer 3.1 on Apple silicon (RC 1.1.4.153.2)",
+     "url": "https://releasebot.io/updates/orion/orion-browser"
+    },
+    {
+     "key": "bulk-tab-select",
+     "date": "2026-11-16",
+     "text": "Bulk tab selection, PiP timeline/skip, smaller PDF export (RC 1.1.4.153.1)",
+     "url": "https://releasebot.io/updates/orion/orion-browser"
+    },
+    {
+     "key": "memory-fixes-114",
+     "date": "2026-11-16",
+     "text": "Broad memory, media, tab and download fixes; more extension APIs (1.1.4)",
+     "url": "https://releasebot.io/updates/orion/orion-browser"
+    }
+   ],
+   "page": true
+  },
+  {
+   "slug": "comet",
+   "name": "Comet",
+   "maker": "Perplexity AI",
+   "engine": "Blink",
+   "source": "closed",
+   "platforms": "mac, win, ios, android",
+   "price": "free browser; agent \"Control browser\" needs Perplexity Computer credits (Pro $20/mo gets a one-time 4,000 credits; Max $200/mo gets 35,000 + 10,000/mo)",
+   "status": "active (desktop quiet since 2026-02; mobile still moving)",
+   "snapshot": "2026-12-16",
+   "site": "https://www.perplexity.ai/comet",
+   "summary": "Perplexity's Chromium browser with a built-in assistant and page agent; for Perplexity subscribers who want AI answers in the address bar.",
+   "brew": 6646,
+   "page": false
+  },
+  {
+   "slug": "mullvad",
+   "name": "Mullvad Browser",
+   "maker": "Mullvad VPN with the Tor Project",
+   "engine": "Gecko",
+   "source": "open (MPL-2.0)",
+   "platforms": "mac, win, linux",
+   "price": "free (no VPN subscription needed)",
+   "status": "active",
+   "snapshot": "2026-12-16",
+   "site": "https://mullvad.net/browser",
+   "summary": "Tor Browser's anti-fingerprinting without the Tor network, meant to be used with a VPN, for people who want to look like every other user.",
+   "brew": 5352,
+   "rows": {
+    "vertical-tabs": {
+     "value": "unknown"
+    },
+    "tab-sidebar-arc-style": {
+     "value": "no"
+    },
+    "workspaces-spaces": {
+     "value": "no"
+    },
+    "profiles": {
+     "value": "no"
+    },
+    "containers": {
+     "value": "no"
+    },
+    "split-view": {
+     "value": "no"
+    },
+    "tab-folders-nested": {
+     "value": "no"
+    },
+    "auto-archive-tabs": {
+     "value": "no"
+    },
+    "tab-sleep-hibernation": {
+     "value": "unknown"
+    },
+    "mru-tab-switch": {
+     "value": "unknown"
+    },
+    "command-bar": {
+     "value": "no"
+    },
+    "peek-glance-preview": {
+     "value": "no"
+    },
+    "reader-mode": {
+     "value": "unknown"
+    },
+    "picture-in-picture": {
+     "value": "unknown"
+    },
+    "ad-blocker-built-in": {
+     "value": "unknown",
+     "note": "not verified this week"
+    },
+    "tracker-blocking": {
+     "value": "yes"
+    },
+    "fingerprint-protection": {
+     "value": "yes",
+     "note": "core purpose, letterboxing"
+    },
+    "https-only": {
+     "value": "unknown"
+    },
+    "doh-custom-dns": {
+     "value": "yes",
+     "note": "DoH (Quad9 default after Mullvad DNS shut down) or OS default"
+    },
+    "no-telemetry-default": {
+     "value": "yes"
+    },
+    "account-required": {
+     "value": "no"
+    },
+    "sync": {
+     "value": "no"
+    },
+    "mobile-app": {
+     "value": "no"
+    },
+    "password-manager-built-in": {
+     "value": "partial",
+     "note": "import from file broken (#604)"
+    },
+    "passkeys": {
+     "value": "unknown"
+    },
+    "chrome-extensions": {
+     "value": "no"
+    },
+    "firefox-extensions": {
+     "value": "yes"
+    },
+    "drm-widevine-fairplay": {
+     "value": "unknown"
+    },
+    "translate-page": {
+     "value": "unknown"
+    },
+    "ai-assistant-built-in": {
+     "value": "unknown"
+    },
+    "ai-agent-acts-on-pages": {
+     "value": "no"
+    },
+    "mcp-or-automation-api": {
+     "value": "no"
+    },
+    "cli": {
+     "value": "no"
+    },
+    "import-from-arc": {
+     "value": "no"
+    },
+    "custom-css-mods-themes": {
+     "value": "no"
+    },
+    "keyboard-hints-vim": {
+     "value": "no"
+    },
+    "screenshots-built-in": {
+     "value": "unknown"
+    },
+    "vpn-proxy-built-in": {
+     "value": "partial",
+     "note": "works with Mullvad extension/proxies (#607, #615)"
+    },
+    "crypto-wallet": {
+     "value": "no"
+    },
+    "web-panels-sidebar-apps": {
+     "value": "no"
+    },
+    "email-calendar-built-in": {
+     "value": "no"
+    },
+    "open-source": {
+     "value": "yes"
+    },
+    "native-ui": {
+     "value": "no"
+    }
+   },
+   "sources": [
+    "https://mullvad.net/uk/blog/2026/11/6/mullvad-browser-160"
+   ],
+   "recent": [
+    {
+     "key": "esr153-base",
+     "date": "2026-11-06",
+     "text": "Moves to Firefox ESR 153 after a year of audited upstream changes",
+     "url": "https://mullvad.net/uk/blog/2026/11/6/mullvad-browser-160"
+    }
+   ],
+   "page": true
+  },
+  {
+   "slug": "waterfox",
+   "name": "Waterfox",
+   "maker": "BrowserWorks (one main developer)",
+   "engine": "Gecko",
+   "source": "open (MPL-2.0)",
+   "platforms": "mac, win, linux, android",
+   "price": "free",
+   "status": "active",
+   "snapshot": "2026-12-16",
+   "site": "https://www.waterfox.com",
+   "summary": "Firefox ESR-based browser with no AI, a built-in ad blocker, native tree tabs and a built-in feed reader, for people who want Firefox with a slower, calmer release pace.",
+   "brew": 3308,
+   "rows": {
+    "vertical-tabs": {
+     "value": "yes",
+     "note": "native, auto-hide option (6.7.3)"
+    },
+    "tab-sidebar-arc-style": {
+     "value": "no"
+    },
+    "workspaces-spaces": {
+     "value": "no"
+    },
+    "profiles": {
+     "value": "yes",
+     "note": "Firefox profiles"
+    },
+    "containers": {
+     "value": "extension"
+    },
+    "split-view": {
+     "value": "yes",
+     "note": "works with tree tabs (6.7.1); panes unknown"
+    },
+    "tab-folders-nested": {
+     "value": "yes",
+     "note": "native tree tabs (6.7.0)"
+    },
+    "auto-archive-tabs": {
+     "value": "no"
+    },
+    "tab-sleep-hibernation": {
+     "value": "yes",
+     "note": "Firefox tab unloading"
+    },
+    "mru-tab-switch": {
+     "value": "yes",
+     "note": "Firefox setting"
+    },
+    "command-bar": {
+     "value": "no"
+    },
+    "peek-glance-preview": {
+     "value": "partial",
+     "note": "tab previews (6.7.7)"
+    },
+    "reader-mode": {
+     "value": "yes",
+     "note": "plus feed article reader"
+    },
+    "picture-in-picture": {
+     "value": "yes"
+    },
+    "ad-blocker-built-in": {
+     "value": "yes",
+     "note": "native, with destination-domain rules (6.7.10)"
+    },
+    "tracker-blocking": {
+     "value": "yes"
+    },
+    "fingerprint-protection": {
+     "value": "partial",
+     "note": "Firefox base"
+    },
+    "https-only": {
+     "value": "yes"
+    },
+    "doh-custom-dns": {
+     "value": "yes",
+     "note": "DNS over Oblivious HTTP default (OpenReplay)"
+    },
+    "no-telemetry-default": {
+     "value": "unknown"
+    },
+    "account-required": {
+     "value": "no"
+    },
+    "sync": {
+     "value": "yes",
+     "note": "Firefox Sync"
+    },
+    "mobile-app": {
+     "value": "yes",
+     "note": "Android"
+    },
+    "password-manager-built-in": {
+     "value": "yes",
+     "note": "plus experimental iCloud Passwords (6.7.8)"
+    },
+    "passkeys": {
+     "value": "yes",
+     "note": "Firefox base"
+    },
+    "chrome-extensions": {
+     "value": "no"
+    },
+    "firefox-extensions": {
+     "value": "yes",
+     "note": "plus legacy and unsigned system add-ons"
+    },
+    "drm-widevine-fairplay": {
+     "value": "unknown"
+    },
+    "translate-page": {
+     "value": "yes",
+     "note": "Firefox base"
+    },
+    "ai-assistant-built-in": {
+     "value": "no",
+     "note": "\"no AI\" (The Register); setting to disable AI answers in search (6.7.4)"
+    },
+    "ai-agent-acts-on-pages": {
+     "value": "no"
+    },
+    "mcp-or-automation-api": {
+     "value": "no"
+    },
+    "cli": {
+     "value": "no"
+    },
+    "import-from-arc": {
+     "value": "no"
+    },
+    "custom-css-mods-themes": {
+     "value": "yes",
+     "note": "Nova/Proton/Photon styles, 12 palettes, 120+ options"
+    },
+    "keyboard-hints-vim": {
+     "value": "no"
+    },
+    "screenshots-built-in": {
+     "value": "yes",
+     "note": "Firefox base"
+    },
+    "vpn-proxy-built-in": {
+     "value": "no"
+    },
+    "crypto-wallet": {
+     "value": "no"
+    },
+    "web-panels-sidebar-apps": {
+     "value": "partial",
+     "note": "Feeds sidebar"
+    },
+    "email-calendar-built-in": {
+     "value": "no"
+    },
+    "open-source": {
+     "value": "yes"
+    },
+    "native-ui": {
+     "value": "no"
+    }
+   },
+   "sources": [
+    "https://www.waterfox.com/releases/",
+    "https://piunikaweb.com/2026/10/28/waterfox-6-7-7-update-rust-brotli-jpeg-xl/"
+   ],
+   "recent": [
+    {
+     "key": "feeds-mark-read",
+     "date": "2026-12-06",
+     "text": "Mark feed/folder/all as read; keep old articles across restarts",
+     "url": "https://www.waterfox.com/releases/"
+    },
+    {
+     "key": "rust-brotli-jxl",
+     "date": "2026-10-28",
+     "text": "Rust Brotli decoder; multi-core JPEG XL",
+     "url": "https://piunikaweb.com/2026/10/28/waterfox-6-7-7-update-rust-brotli-jpeg-xl/"
+    },
+    {
+     "key": "feed-open-options",
+     "date": "2026-10-12",
+     "text": "Live Bookmarks settings, open articles in tab/window, double-click closes tab",
+     "url": "https://www.waterfox.com/releases/"
+    }
+   ],
+   "page": true
+  },
+  {
+   "slug": "ladybird",
+   "name": "Ladybird",
+   "maker": "Ladybird Browser Initiative (non-profit, sponsor-funded)",
+   "engine": "own (LibWeb / LibJS)",
+   "source": "open (BSD-2-Clause)",
+   "platforms": "mac, linux",
+   "price": "free",
+   "status": "alpha",
+   "snapshot": "2026-12-16",
+   "site": "https://ladybird.org",
+   "summary": "Independent browser with a from-scratch engine, no ads or search deals; alpha since 2026-11-23 for early adopters on macOS (Apple Silicon) and Linux.",
+   "brew": 3108,
+   "rows": {
+    "vertical-tabs": {
+     "value": "partial",
+     "note": "\"sidebar-only layout\" (Nov 2026)"
+    },
+    "tab-sidebar-arc-style": {
+     "value": "no"
+    },
+    "workspaces-spaces": {
+     "value": "no"
+    },
+    "profiles": {
+     "value": "yes",
+     "note": "mentioned on ladybird.org"
+    },
+    "containers": {
+     "value": "no"
+    },
+    "split-view": {
+     "value": "no"
+    },
+    "tab-folders-nested": {
+     "value": "no"
+    },
+    "auto-archive-tabs": {
+     "value": "no"
+    },
+    "tab-sleep-hibernation": {
+     "value": "yes",
+     "note": "background tab discarding"
+    },
+    "mru-tab-switch": {
+     "value": "unknown"
+    },
+    "command-bar": {
+     "value": "no"
+    },
+    "peek-glance-preview": {
+     "value": "no"
+    },
+    "reader-mode": {
+     "value": "unknown"
+    },
+    "picture-in-picture": {
+     "value": "unknown"
+    },
+    "ad-blocker-built-in": {
+     "value": "unknown"
+    },
+    "tracker-blocking": {
+     "value": "unknown"
+    },
+    "fingerprint-protection": {
+     "value": "unknown"
+    },
+    "https-only": {
+     "value": "unknown"
+    },
+    "doh-custom-dns": {
+     "value": "unknown"
+    },
+    "no-telemetry-default": {
+     "value": "partial",
+     "note": "crash reports opt-in per crash"
+    },
+    "account-required": {
+     "value": "no"
+    },
+    "sync": {
+     "value": "no"
+    },
+    "mobile-app": {
+     "value": "no"
+    },
+    "password-manager-built-in": {
+     "value": "unknown"
+    },
+    "passkeys": {
+     "value": "yes",
+     "note": "WebAuthn via macOS keychain, USB keys, phone QR"
+    },
+    "chrome-extensions": {
+     "value": "no",
+     "note": "top HN ask"
+    },
+    "firefox-extensions": {
+     "value": "no"
+    },
+    "drm-widevine-fairplay": {
+     "value": "unknown"
+    },
+    "translate-page": {
+     "value": "yes",
+     "note": "Apple Translation on macOS 26.4+"
+    },
+    "ai-assistant-built-in": {
+     "value": "no"
+    },
+    "ai-agent-acts-on-pages": {
+     "value": "no"
+    },
+    "mcp-or-automation-api": {
+     "value": "partial",
+     "note": "WebDriver and Firefox DevTools protocol"
+    },
+    "cli": {
+     "value": "yes",
+     "note": "`ladybird --headless=terminal` renders pages in the terminal"
+    },
+    "import-from-arc": {
+     "value": "no"
+    },
+    "custom-css-mods-themes": {
+     "value": "partial",
+     "note": "color themes"
+    },
+    "keyboard-hints-vim": {
+     "value": "no"
+    },
+    "screenshots-built-in": {
+     "value": "unknown"
+    },
+    "vpn-proxy-built-in": {
+     "value": "no"
+    },
+    "crypto-wallet": {
+     "value": "no"
+    },
+    "web-panels-sidebar-apps": {
+     "value": "no"
+    },
+    "email-calendar-built-in": {
+     "value": "no"
+    },
+    "open-source": {
+     "value": "yes"
+    },
+    "native-ui": {
+     "value": "yes",
+     "note": "AppKit on macOS, Qt on Linux (issue labels \"macos\", \"qt\")"
+    }
+   },
+   "sources": [
+    "https://ladybird.org/posts/alpha/",
+    "https://buttondown.com/ladybird/archive/this-month-in-ladybird-november-2026/"
+   ],
+   "recent": [
+    {
+     "key": "ladybird-alpha",
+     "date": "2026-11-23",
+     "text": "First alpha for macOS and Linux, rolling auto-updates, in-browser broken-site reports",
+     "url": "https://ladybird.org/posts/alpha/"
+    },
+    {
+     "key": "apple-translation",
+     "date": "2026-11",
+     "text": "Page translation via Apple Translation framework",
+     "url": "https://buttondown.com/ladybird/archive/this-month-in-ladybird-november-2026/"
+    }
+   ],
+   "page": true
+  },
+  {
+   "slug": "floorp",
+   "name": "Floorp",
+   "maker": "Floorp Projects (Japan, community)",
+   "engine": "Gecko",
+   "source": "open (MPL-2.0; Wikipedia also lists a Floorp Shared Source License)",
+   "platforms": "mac, win, linux, ios (beta)",
+   "price": "free",
+   "status": "active",
+   "snapshot": "2026-12-16",
+   "site": "https://floorp.app",
+   "summary": "Firefox fork from Japan for power users who want sidebars, workspaces, split view and deep UI customization without Mozilla's AI and redesign.",
+   "brew": 3012,
+   "rows": {
+    "vertical-tabs": {
+     "value": "yes",
+     "note": "https://en.wikipedia.org/wiki/Floorp"
+    },
+    "tab-sidebar-arc-style": {
+     "value": "partial",
+     "note": "vertical tabs + pinned tabs, no Arc-style favorites grid seen"
+    },
+    "workspaces-spaces": {
+     "value": "yes",
+     "note": "discussions on pinned tabs per workspace"
+    },
+    "profiles": {
+     "value": "yes",
+     "note": "Firefox profiles"
+    },
+    "containers": {
+     "value": "yes",
+     "note": "\"Select Container Tab\" setting (r/Floorp)"
+    },
+    "split-view": {
+     "value": "yes",
+     "note": "panes: unknown"
+    },
+    "tab-folders-nested": {
+     "value": "unknown"
+    },
+    "auto-archive-tabs": {
+     "value": "unknown"
+    },
+    "tab-sleep-hibernation": {
+     "value": "yes",
+     "note": "issue #2912 \"tab sleep exclusions\""
+    },
+    "mru-tab-switch": {
+     "value": "yes",
+     "note": "Firefox setting"
+    },
+    "command-bar": {
+     "value": "yes",
+     "note": "command palette with its own settings (12.20.0)"
+    },
+    "peek-glance-preview": {
+     "value": "partial",
+     "note": "floating Panel Sidebar \"display over the page\" (12.20.0)"
+    },
+    "reader-mode": {
+     "value": "yes",
+     "note": "Firefox base"
+    },
+    "picture-in-picture": {
+     "value": "yes",
+     "note": "Firefox base"
+    },
+    "ad-blocker-built-in": {
+     "value": "unknown"
+    },
+    "tracker-blocking": {
+     "value": "yes",
+     "note": "Firefox ETP"
+    },
+    "fingerprint-protection": {
+     "value": "yes",
+     "note": "Wikipedia"
+    },
+    "https-only": {
+     "value": "yes",
+     "note": "Firefox base"
+    },
+    "doh-custom-dns": {
+     "value": "yes",
+     "note": "Firefox base"
+    },
+    "no-telemetry-default": {
+     "value": "yes",
+     "note": "\"no Mozilla telemetry\" (Wikipedia)"
+    },
+    "account-required": {
+     "value": "no"
+    },
+    "sync": {
+     "value": "yes",
+     "note": "Firefox Sync"
+    },
+    "mobile-app": {
+     "value": "partial",
+     "note": "iOS beta"
+    },
+    "password-manager-built-in": {
+     "value": "yes",
+     "note": "Firefox base"
+    },
+    "passkeys": {
+     "value": "yes",
+     "note": "Firefox base"
+    },
+    "chrome-extensions": {
+     "value": "no"
+    },
+    "firefox-extensions": {
+     "value": "yes"
+    },
+    "drm-widevine-fairplay": {
+     "value": "partial",
+     "note": "issues: Prime Video freeze #2955, Twitch #2973"
+    },
+    "translate-page": {
+     "value": "yes",
+     "note": "Firefox base"
+    },
+    "ai-assistant-built-in": {
+     "value": "unknown"
+    },
+    "ai-agent-acts-on-pages": {
+     "value": "no"
+    },
+    "mcp-or-automation-api": {
+     "value": "unknown"
+    },
+    "cli": {
+     "value": "no"
+    },
+    "import-from-arc": {
+     "value": "unknown"
+    },
+    "custom-css-mods-themes": {
+     "value": "yes",
+     "note": "userChrome loader, Lepton/Fluerial themes"
+    },
+    "keyboard-hints-vim": {
+     "value": "no"
+    },
+    "screenshots-built-in": {
+     "value": "yes",
+     "note": "Firefox base"
+    },
+    "vpn-proxy-built-in": {
+     "value": "no"
+    },
+    "crypto-wallet": {
+     "value": "no"
+    },
+    "web-panels-sidebar-apps": {
+     "value": "yes",
+     "note": "Panel Sidebar web panels with mobile mode"
+    },
+    "email-calendar-built-in": {
+     "value": "no"
+    },
+    "open-source": {
+     "value": "yes"
+    },
+    "native-ui": {
+     "value": "no",
+     "note": "Firefox XUL/HTML chrome"
+    }
+   },
+   "sources": [
+    "https://piunikaweb.com/2026/12/10/floorp-12-21-5-firefox-162-sidebar-refinements",
+    "https://piunikaweb.com/2026/11/29/latest-floorp-release-brings-improvements-to-the-backup-feature/",
+    "https://piunikaweb.com/2026/11/16/floorp-pauses-new-features-firefox-two-week-release-cycle/",
+    "https://piunikaweb.com/2026/10/10/floorp-update-fixes-memory-issues-previous-feature-update/",
+    "https://www.neowin.net/software/floorp-browser-12202/"
+   ],
+   "recent": [
+    {
+     "key": "ff162-sidebar-refinements",
+     "date": "2026-12-09",
+     "text": "Firefox 162 base; localized panel names, steadier floating-panel resize",
+     "url": "https://piunikaweb.com/2026/12/10/floorp-12-21-5-firefox-162-sidebar-refinements"
+    },
+    {
+     "key": "workspace-backup",
+     "date": "2026-11-29",
+     "text": "Workspace Backup (alpha): save windows, tabs and workspaces to a file and restore",
+     "url": "https://piunikaweb.com/2026/11/29/latest-floorp-release-brings-improvements-to-the-backup-feature/"
+    },
+    {
+     "key": "feature-freeze-stability",
+     "date": "2026-11-16",
+     "text": "New features paused for months to fix crashes; blames Firefox's two-week cycle",
+     "url": "https://piunikaweb.com/2026/11/16/floorp-pauses-new-features-firefox-two-week-release-cycle/"
+    },
+    {
+     "key": "command-palette-settings",
+     "date": "2026-10-09",
+     "text": "Command palette gets size, position and source settings",
+     "url": "https://piunikaweb.com/2026/10/10/floorp-update-fixes-memory-issues-previous-feature-update/"
+    },
+    {
+     "key": "seekbar-settings",
+     "date": "2026-10-18",
+     "text": "Seekbar settings wired up; macOS PWA shim fixes",
+     "url": "https://www.neowin.net/software/floorp-browser-12202/"
+    }
+   ],
+   "page": true
+  },
+  {
+   "slug": "yandex",
+   "name": "Yandex Browser",
+   "maker": "Yandex",
+   "engine": "Blink",
+   "source": "closed",
+   "platforms": "mac, win, linux, ios, android",
+   "price": "free",
+   "status": "active",
+   "snapshot": "2026-12-16",
+   "site": "https://browser.yandex.com/",
+   "summary": "Russia's number two browser (after Chrome), built around Yandex services and the Alice AI assistant; for Russian-speaking users.",
+   "brew": 2706,
+   "page": false
+  },
+  {
+   "slug": "thorium",
+   "name": "Thorium",
+   "maker": "Alex313031 (community project; builds now by collaborator gz83)",
+   "engine": "Blink",
+   "source": "open (BSD-3-Clause)",
+   "platforms": "mac, win, linux, android",
+   "price": "free",
+   "status": "beta (maintainer inactive; M150-M159 builds published as \"Beta\" by gz83)",
+   "snapshot": "2026-12-16",
+   "site": "https://thorium.rocks/",
+   "summary": "A Chromium fork compiled with CPU-specific optimizations (AVX/AVX2, PGO, ThinLTO), marketed as \"the fastest browser on Earth\", for power users and old hardware (Win7/XP, Raspberry Pi).",
+   "brew": 1633,
+   "page": false
+  },
+  {
+   "slug": "opera-gx",
+   "name": "Opera GX",
+   "maker": "Opera",
+   "engine": "Blink",
+   "source": "closed",
+   "platforms": "mac, win, linux, ios, android",
+   "price": "free",
+   "status": "active",
+   "snapshot": "2026-12-16",
+   "site": "",
+   "summary": "Opera's \"gaming browser\": RAM/CPU/network limiters, mods, Twitch/Discord sidebar, game rewards and heavy theming.",
+   "brew": 1412,
+   "rows": {
+    "vertical-tabs": {
+     "value": "unknown"
+    },
+    "tab-sidebar-arc-style": {
+     "value": "no"
+    },
+    "workspaces-spaces": {
+     "value": "yes"
+    },
+    "profiles": {
+     "value": "yes"
+    },
+    "containers": {
+     "value": "no"
+    },
+    "split-view": {
+     "value": "yes",
+     "note": "drag to split, up to 4 tabs (Early Bird, 2026-10-29)"
+    },
+    "tab-folders-nested": {
+     "value": "no",
+     "note": "Tab Islands"
+    },
+    "auto-archive-tabs": {
+     "value": "no"
+    },
+    "tab-sleep-hibernation": {
+     "value": "yes",
+     "note": "Hot Tab Killer, GX Control"
+    },
+    "mru-tab-switch": {
+     "value": "yes",
+     "note": "rapid tab switching in Playground"
+    },
+    "command-bar": {
+     "value": "unknown"
+    },
+    "peek-glance-preview": {
+     "value": "unknown"
+    },
+    "reader-mode": {
+     "value": "unknown"
+    },
+    "picture-in-picture": {
+     "value": "yes"
+    },
+    "ad-blocker-built-in": {
+     "value": "yes",
+     "note": "rebuilt, supports uBlock lists (2026-06-25)"
+    },
+    "tracker-blocking": {
+     "value": "yes"
+    },
+    "fingerprint-protection": {
+     "value": "unknown"
+    },
+    "https-only": {
+     "value": "unknown"
+    },
+    "doh-custom-dns": {
+     "value": "unknown"
+    },
+    "no-telemetry-default": {
+     "value": "no"
+    },
+    "account-required": {
+     "value": "no"
+    },
+    "sync": {
+     "value": "yes"
+    },
+    "mobile-app": {
+     "value": "yes"
+    },
+    "password-manager-built-in": {
+     "value": "yes"
+    },
+    "passkeys": {
+     "value": "unknown"
+    },
+    "chrome-extensions": {
+     "value": "yes"
+    },
+    "firefox-extensions": {
+     "value": "no"
+    },
+    "drm-widevine-fairplay": {
+     "value": "yes"
+    },
+    "translate-page": {
+     "value": "unknown"
+    },
+    "ai-assistant-built-in": {
+     "value": "yes",
+     "note": "Opera AI, Gemini in sidebar"
+    },
+    "ai-agent-acts-on-pages": {
+     "value": "unknown"
+    },
+    "mcp-or-automation-api": {
+     "value": "yes",
+     "note": "Browser Connector MCP; WebMCP (2026-12-10)"
+    },
+    "cli": {
+     "value": "no"
+    },
+    "import-from-arc": {
+     "value": "unknown"
+    },
+    "custom-css-mods-themes": {
+     "value": "yes",
+     "note": "GX Mods, advanced UI customization"
+    },
+    "keyboard-hints-vim": {
+     "value": "extension"
+    },
+    "screenshots-built-in": {
+     "value": "yes"
+    },
+    "vpn-proxy-built-in": {
+     "value": "yes"
+    },
+    "crypto-wallet": {
+     "value": "unknown"
+    },
+    "web-panels-sidebar-apps": {
+     "value": "yes",
+     "note": "Twitch, Discord, messengers"
+    },
+    "email-calendar-built-in": {
+     "value": "no"
+    },
+    "open-source": {
+     "value": "no"
+    },
+    "native-ui": {
+     "value": "no"
+    }
+   },
+   "sources": [
+    "https://press.opera.com/category/desktop/",
+    "https://www.elevenforum.com/t/opera-gx-the-first-to-combine-volume-booster-audio-equalizer-in-new-browser-booster-update.50469/",
+    "https://press.opera.com/tag/opera-gx/",
+    "https://blogs.opera.com/news/?p=5033"
+   ],
+   "recent": [
+    {
+     "key": "webmcp-support",
+     "date": "2026-12-10",
+     "text": "WebMCP in Opera AI across One, GX, Air, Neon",
+     "url": "https://press.opera.com/category/desktop/"
+    },
+    {
+     "key": "volume-booster-eq",
+     "date": "2026-10-29",
+     "text": "Per-tab volume booster up to 500% and 8-preset audio equalizer",
+     "url": "https://www.elevenforum.com/t/opera-gx-the-first-to-combine-volume-booster-audio-equalizer-in-new-browser-booster-update.50469/"
+    },
+    {
+     "key": "local-ai-models",
+     "date": "2026-10-27",
+     "text": "Local AI models shipped in the browser (preview)",
+     "url": "https://press.opera.com/tag/opera-gx/"
+    },
+    {
+     "key": "summer-update",
+     "date": "2026-06-25",
+     "text": "Playground, Mini Player, rebuilt ad blocker, 2x faster start, official Linux",
+     "url": "https://blogs.opera.com/news/?p=5033"
+    }
+   ],
+   "page": true
+  },
+  {
+   "slug": "crest",
+   "name": "Crest",
+   "maker": "Crest (open-source project, crest-browser on GitHub)",
+   "engine": "Blink",
+   "source": "open (MPL-2.0)",
+   "platforms": "mac, ios",
+   "price": "free (Ko-fi donations)",
+   "status": "active",
+   "snapshot": "2026-12-16",
+   "site": "https://crestbrowser.com/",
+   "summary": "Open-source SwiftUI browser for Mac, iPhone and iPad built around isolated Spaces; on Mac pages open in Chromium by default and any site can switch to WebKit (Reader, translation, FairPlay). Shared C# NativeAOT core; Windows/Linux in early development.",
+   "brew": 1273,
+   "rows": {
+    "vertical-tabs": {
+     "value": "yes",
+     "note": "sidebar on either edge"
+    },
+    "tab-sidebar-arc-style": {
+     "value": "yes",
+     "note": "pins, saved tabs with home URL, current tabs"
+    },
+    "workspaces-spaces": {
+     "value": "yes",
+     "note": "each Space isolated; Sub-Spaces share sign-ins"
+    },
+    "profiles": {
+     "value": "partial",
+     "note": "Spaces are the profiles (own cookies, history, extensions)"
+    },
+    "containers": {
+     "value": "partial",
+     "note": "via Spaces/Sub-Spaces only"
+    },
+    "split-view": {
+     "value": "yes",
+     "note": "2 to 4 panes"
+    },
+    "tab-folders-nested": {
+     "value": "yes",
+     "note": "nested folders"
+    },
+    "auto-archive-tabs": {
+     "value": "yes",
+     "note": "recoverable archive, cleaned-up tabs"
+    },
+    "tab-sleep-hibernation": {
+     "value": "yes",
+     "note": "tabs unload (PR #1728)"
+    },
+    "mru-tab-switch": {
+     "value": "unknown"
+    },
+    "command-bar": {
+     "value": "yes",
+     "note": "URL, search, tabs, history, commands"
+    },
+    "peek-glance-preview": {
+     "value": "yes"
+    },
+    "reader-mode": {
+     "value": "partial",
+     "note": "WebKit pages only"
+    },
+    "picture-in-picture": {
+     "value": "yes",
+     "note": "own player, auto PiP optional"
+    },
+    "ad-blocker-built-in": {
+     "value": "yes",
+     "note": "Off/Balanced/Strict, both engines"
+    },
+    "tracker-blocking": {
+     "value": "yes"
+    },
+    "fingerprint-protection": {
+     "value": "unknown"
+    },
+    "https-only": {
+     "value": "unknown"
+    },
+    "doh-custom-dns": {
+     "value": "unknown"
+    },
+    "no-telemetry-default": {
+     "value": "unknown"
+    },
+    "account-required": {
+     "value": "no"
+    },
+    "sync": {
+     "value": "yes",
+     "note": "iCloud (CloudKit); passwords stay out"
+    },
+    "mobile-app": {
+     "value": "yes",
+     "note": "iPhone and iPad, App Store"
+    },
+    "password-manager-built-in": {
+     "value": "yes",
+     "note": "Autofill with cards, addresses, one-time codes (0.12)"
+    },
+    "passkeys": {
+     "value": "unknown"
+    },
+    "chrome-extensions": {
+     "value": "yes",
+     "note": "Chromium pages only, per Space"
+    },
+    "firefox-extensions": {
+     "value": "no"
+    },
+    "drm-widevine-fairplay": {
+     "value": "yes",
+     "note": "protected video auto-switches to WebKit; Netflix worked for igor"
+    },
+    "translate-page": {
+     "value": "partial",
+     "note": "whole page on WebKit, selection on Chromium"
+    },
+    "ai-assistant-built-in": {
+     "value": "partial",
+     "note": "Tidy groups tabs with on-device Apple Intelligence"
+    },
+    "ai-agent-acts-on-pages": {
+     "value": "no"
+    },
+    "mcp-or-automation-api": {
+     "value": "unknown"
+    },
+    "cli": {
+     "value": "unknown"
+    },
+    "import-from-arc": {
+     "value": "yes",
+     "note": "with onboarding bugs (#535, #1132)"
+    },
+    "custom-css-mods-themes": {
+     "value": "yes",
+     "note": "Crest Studio colours, gradients, custom app icon"
+    },
+    "keyboard-hints-vim": {
+     "value": "unknown"
+    },
+    "screenshots-built-in": {
+     "value": "yes",
+     "note": "developer toolbar captures pages"
+    },
+    "vpn-proxy-built-in": {
+     "value": "no"
+    },
+    "crypto-wallet": {
+     "value": "no"
+    },
+    "web-panels-sidebar-apps": {
+     "value": "partial",
+     "note": "Now Playing widget, extension side panels"
+    },
+    "email-calendar-built-in": {
+     "value": "no"
+    },
+    "open-source": {
+     "value": "yes"
+    },
+    "native-ui": {
+     "value": "yes"
+    }
+   },
+   "sources": [
+    "https://crestbrowser.com/releases/",
+    "https://github.com/crest-browser/Crest/pull/1645",
+    "https://github.com/crest-browser/Crest/blob/main/Documentation/ReleaseNotes/0.11/0.11.0.json",
+    "https://github.com/crest-browser/Crest/pull/792"
+   ],
+   "recent": [
+    {
+     "key": "autofill-rebuild",
+     "date": "2026-12-04",
+     "text": "Passwords become Autofill: cards, addresses, one-time codes, weak/reused checks (0.12.0)",
+     "url": "https://crestbrowser.com/releases/"
+    },
+    {
+     "key": "library-space-manager",
+     "date": "2026-12-05",
+     "text": "Library and Space manager (PR #1645)",
+     "url": "https://github.com/crest-browser/Crest/pull/1645"
+    },
+    {
+     "key": "site-controls-intel",
+     "date": "2026-11-23",
+     "text": "New look, Site Controls, Space templates, Intel and macOS 15 support, Chromium 158 (0.11.0)",
+     "url": "https://github.com/crest-browser/Crest/blob/main/Documentation/ReleaseNotes/0.11/0.11.0.json"
+    },
+    {
+     "key": "styles-hover-previews",
+     "date": "2026-11-16",
+     "text": "Three styles, address bar above page, tab hover previews, groups (0.10.8)",
+     "url": "https://crestbrowser.com/releases/"
+    },
+    {
+     "key": "quick-window-any-app",
+     "date": "2026-11-03",
+     "text": "Open a Quick Window from any app by shortcut (PR #792)",
+     "url": "https://github.com/crest-browser/Crest/pull/792"
+    }
+   ],
+   "page": true
+  },
+  {
+   "slug": "brave-origin",
+   "name": "Brave Origin",
+   "maker": "Brave Software",
+   "engine": "Blink (Chromium)",
+   "source": "closed binary (built from open brave-core, MPL-2.0; features stripped at compile time)",
+   "platforms": "mac, win, linux (and in-app upgrade on Brave; mobile unknown)",
+   "price": "$59.99 one-time (10 devices); free on Linux",
+   "status": "active (since 2026-06-04 per browsers.md; announced ~2026-04-21)",
+   "snapshot": "2026-12-16",
+   "site": "https://brave.com/",
+   "summary": "Paid, bloat-free build of Brave: keeps Shields (ad/tracker blocking) and removes Leo AI, Rewards, Wallet, News, VPN, Tor, Talk, telemetry (P3A, usage pings, crash logs). For privacy users who want Brave without the extras.",
+   "brew": 1075,
+   "page": false
+  },
+  {
+   "slug": "browseros",
+   "name": "BrowserOS",
+   "maker": "BrowserOS (YC company)",
+   "engine": "Blink",
+   "source": "open (AGPL-3.0)",
+   "platforms": "mac, win, linux",
+   "price": "free; \"ultrafast\" skills offered as a 7-day trial (paid tier, price unknown)",
+   "status": "active",
+   "snapshot": "2026-12-16",
+   "site": "https://www.browseros.com",
+   "summary": "Open-source Chromium browser \"built for your agents\": Claude Code, Codex, Cursor or any MCP client drive your signed-in sessions in their own tab groups, with live view and replay.",
+   "brew": 983,
+   "page": false
+  },
+  {
+   "slug": "naver-whale",
+   "name": "NAVER Whale",
+   "maker": "NAVER",
+   "engine": "Blink",
+   "source": "closed",
+   "platforms": "mac, win, linux, ios, android",
+   "price": "free",
+   "status": "active",
+   "snapshot": "2026-12-16",
+   "site": "https://whale.naver.com/",
+   "summary": "South Korea's home-grown Chromium browser, tied to Naver search, Papago and Naver services; for Korean users.",
+   "brew": 693,
+   "page": false
+  },
+  {
+   "slug": "ardia",
+   "name": "Ardia",
+   "maker": "Ardia (open-source project, ardia-browser on GitHub)",
+   "engine": "Blink",
+   "source": "open (GPL-3.0)",
+   "platforms": "mac, win, linux, ios, android",
+   "price": "free",
+   "status": "active",
+   "snapshot": "2026-12-16",
+   "site": "https://ardia.dev",
+   "summary": "\"Arc's sidebar and Dia's polish on real Chromium\": de-Googled Chromium (Helium patches) with a Rust/GPUI native UI, full uBlock Origin, no built-in AI, and an `ardia` CLI for your own agents.",
+   "brew": 633,
+   "page": false
+  },
+  {
+   "slug": "polypane",
+   "name": "Polypane",
+   "maker": "Polypane (Firstversionist, NL)",
+   "engine": "Blink (Electron)",
+   "source": "closed",
+   "platforms": "mac, win, linux",
+   "price": "paid subscription after a 14-day free trial (exact prices not seen this week)",
+   "status": "active (developer browser)",
+   "snapshot": "2026-12-16",
+   "site": "https://polypane.app/",
+   "summary": "A developer browser that shows one site in many synced panes (sizes, devices, media queries) with built-in accessibility, SEO and CSS tooling, for web developers and QA.",
+   "brew": 612,
+   "page": false
+  },
+  {
+   "slug": "opera-air",
+   "name": "Opera Air",
+   "maker": "Opera",
+   "engine": "Blink (Chromium)",
+   "source": "closed",
+   "platforms": "mac, win",
+   "price": "free",
+   "status": "active",
+   "snapshot": "2026-12-16",
+   "site": "https://www.opera.com/air",
+   "summary": "Opera's minimalist \"focus\" browser: clean start, ads and notifications hidden by default, Soundscapes, guided Breaks (breathing, neck stretches), plus Opera's ad blocker, free VPN and Opera AI. For people who want a calm browser.",
+   "brew": 450,
+   "page": false
+  },
+  {
+   "slug": "nook",
+   "name": "Nook",
+   "maker": "Nook (open-source project; new maintainer since 2026-09)",
+   "engine": "WebKit",
+   "source": "open (GPL-3.0)",
+   "platforms": "mac",
+   "price": "free",
+   "status": "active",
+   "snapshot": "2026-12-16",
+   "site": "https://browsewithnook.com/",
+   "summary": "Fast, minimal, sidebar-first SwiftUI/WebKit browser for macOS 15.5+ (Apple silicon only), \"not owned by Atlassian\"; revived in September 2026 after a maintainer search.",
+   "brew": 427,
+   "page": false
+  },
+  {
+   "slug": "wavebox",
+   "name": "Wavebox",
+   "maker": "Wavebox Ltd (bookry)",
+   "engine": "Blink",
+   "source": "closed",
+   "platforms": "mac, win, linux",
+   "price": "free Basic (2 groups x 2 apps, 1 extension); Pro $8.33/mo billed yearly; Teams $12.50/user/mo",
+   "status": "active",
+   "snapshot": "2026-12-16",
+   "site": "https://wavebox.io/",
+   "summary": "A Chromium \"productivity browser\" for people juggling many web apps and accounts: Spaces, app groups in a webdock, link rules, Brainbox AI, focus mode and a team chat (Connect).",
+   "brew": 380,
+   "page": false
+  },
+  {
+   "slug": "glide",
+   "name": "Glide",
+   "maker": "Robert Craigie (glide-browser project)",
+   "engine": "Gecko",
+   "source": "open (MPL-2.0)",
+   "platforms": "mac, linux, win (experimental, unsigned)",
+   "price": "free",
+   "status": "alpha",
+   "snapshot": "2026-12-16",
+   "site": "https://glide-browser.app/",
+   "summary": "Keyboard-first, hackable Firefox fork configured in TypeScript: modal keymaps, hint mode, fuzzy tab manager, extension API without the usual limits. For Vim users who outgrew Tridactyl/Vimium.",
+   "brew": 355,
+   "page": false
+  },
+  {
+   "slug": "pale-moon",
+   "name": "Pale Moon",
+   "maker": "Moonchild Productions (Pale Moon project)",
+   "engine": "own (Goanna, UXP)",
+   "source": "open (MPL-2.0)",
+   "platforms": "mac, win, linux",
+   "price": "free",
+   "status": "active",
+   "snapshot": "2026-12-16",
+   "site": "https://www.palemoon.org",
+   "summary": "Single-process browser on its own Goanna engine (forked before Firefox Quantum), with XUL add-ons and NPAPI plugins, for users who want the old Firefox look and control.",
+   "brew": 306,
+   "page": false
+  },
+  {
+   "slug": "phi",
+   "name": "Phi Browser",
+   "maker": "Phi (\"a funded company\", phi.cc)",
+   "engine": "Blink",
+   "source": "mixed (Mac client Apache-2.0; Chromium engine framework and AI servers closed)",
+   "platforms": "mac, win, linux",
+   "price": "free (AI plan terms not stated)",
+   "status": "active",
+   "snapshot": "2026-12-16",
+   "site": "https://phibrowser.com",
+   "summary": "Native AppKit/SwiftUI Mac browser on Phi's own Chromium build: clean everyday browser with Spaces, profiles, split view and Peek, plus optional \"local-first\" AI (own models, LM Studio/Ollama, or outside agents). Windows and Linux are technical previews.",
+   "brew": 195,
+   "page": false
+  },
+  {
+   "slug": "shift",
+   "name": "Shift",
+   "maker": "Shift (Redbrick portfolio, Victoria BC, Canada; Certified B Corp)",
+   "engine": "Blink",
+   "source": "closed",
+   "platforms": "mac, win",
+   "price": "free (5 Spaces, 10 apps per Space); Advanced $199.99/yr; Teams $199.99/user/yr (third-party snapshot 2026-08-30)",
+   "status": "active",
+   "snapshot": "2026-12-16",
+   "site": "https://tryshift.com/",
+   "summary": "A Chromium \"workstation\" browser that puts many email/web-app accounts, Spaces and a drag-and-drop layout Builder in one window, now with Shift AI, for people juggling many accounts.",
+   "brew": 193,
+   "page": false
+  },
+  {
+   "slug": "vieb",
+   "name": "Vieb",
+   "maker": "Jelmer van Arnhem (Jelmerro)",
+   "engine": "Blink (Electron)",
+   "source": "open (GPL-3.0)",
+   "platforms": "mac, win, linux",
+   "price": "free",
+   "status": "active (small, one maintainer)",
+   "snapshot": "2026-12-16",
+   "site": "https://vieb.dev/",
+   "summary": "\"Vim Inspired Electron Browser\": a keyboard-only browser with Vim modes, follow-mode hints, marks and colorschemes, for Vim users.",
+   "brew": 188,
+   "page": false
+  },
+  {
+   "slug": "ulaa",
+   "name": "Ulaa",
+   "maker": "Zoho",
+   "engine": "Blink",
+   "source": "closed",
+   "platforms": "mac, win, linux, ios, android",
+   "price": "free (Enterprise edition, price not shown)",
+   "status": "active",
+   "snapshot": "2026-12-16",
+   "site": "https://ulaa.com/",
+   "summary": "Zoho's privacy-first Chromium browser with \"modes\" for work, developer, personal and kids; for privacy-minded users and Zoho customers, made in India.",
+   "brew": 182,
+   "page": false
+  },
+  {
+   "slug": "360",
+   "name": "360 Secure Browser / 360 Extreme Browser / 360 AI Browser",
+   "maker": "Qihoo 360",
+   "engine": "Blink (Chromium 148 per site) + Trident compatibility mode",
+   "source": "closed",
+   "platforms": "mac, win, android",
+   "price": "free",
+   "status": "active",
+   "snapshot": "2026-12-16",
+   "site": "https://browser.360.cn/",
+   "summary": "Qihoo 360's family of Windows-first browsers (secure, \"extreme\" speed, and AI), strong in Chinese offices and government (Xinchuang edition).",
+   "brew": 0,
+   "page": false
+  },
+  {
+   "slug": "ace",
+   "name": "Ace",
+   "maker": "Arpeely",
+   "engine": "Blink (Chromium)",
+   "source": "closed",
+   "platforms": "mac, win (plus an iPhone AI chat app, not a browser)",
+   "price": "free (2,000 messages + 20 images/day); Premium $20/mo",
+   "status": "active",
+   "snapshot": "2026-12-16",
+   "site": "https://www.arpeely.com/browser",
+   "summary": "Free Chromium AI browser from Israeli ad-tech firm Arpeely: \"Ask Ace\" sidebar that summarizes pages and videos, compares products across tabs, writes text and images, groups tabs by topic. For mainstream users who want a free AI helper with no setup.",
+   "brew": 0,
+   "page": false
+  },
+  {
+   "slug": "arx",
+   "name": "Arx",
+   "maker": "CaptureContext (Maxim Krouk)",
+   "engine": "Blink",
+   "source": "open (GPL-3.0)",
+   "platforms": "mac",
+   "price": "free",
+   "status": "beta",
+   "snapshot": "2026-12-16",
+   "site": "https://arxbrowser.net/",
+   "summary": "Free, open-source Arc clone for macOS 27+ on Apple silicon: Swift (Composable Architecture) app on an embedded Helium/Chromium engine, with WebKit for streaming and a local MCP server for agents.",
+   "brew": 0,
+   "page": false
+  },
+  {
+   "slug": "aside",
+   "name": "Aside",
+   "maker": "Aside (YC F25, San Francisco)",
+   "engine": "Blink",
+   "source": "closed",
+   "platforms": "mac, win",
+   "price": "unknown (no public prices; bring your ChatGPT/Claude plan, API key, or Aside credits; \"Max\" plan exists)",
+   "status": "active (launched ~2026-06-23)",
+   "snapshot": "2026-12-16",
+   "site": "https://aside.com/",
+   "summary": "Small-team Chromium AI browser whose agent works in your logged-in sites; fast-moving, with Arc-like profiles and an agent-aware password manager.",
+   "brew": 0,
+   "page": false
+  },
+  {
+   "slug": "blisk",
+   "name": "Blisk",
+   "maker": "Blisk (UA)",
+   "engine": "Blink",
+   "source": "closed",
+   "platforms": "mac, win, linux",
+   "price": "paid after a free trial (tiers not seen)",
+   "status": "active (developer browser)",
+   "snapshot": "2026-12-16",
+   "site": "https://blisk.io/",
+   "summary": "A developer browser that shows a site on many emulated phones, tablets and desktops side by side with scroll/URL sync and hot reload, for web developers and QA.",
+   "brew": 0,
+   "page": false
+  },
+  {
+   "slug": "chatgpt-atlas",
+   "name": "ChatGPT Atlas",
+   "maker": "OpenAI",
+   "engine": "Blink",
+   "source": "closed",
+   "platforms": "mac",
+   "price": "unknown (not re-verified; product gone)",
+   "status": "discontinued (2026-08-09)",
+   "snapshot": "2026-12-16",
+   "site": "",
+   "summary": "OpenAI's Mac browser with ChatGPT and an agent mode, launched 2025-10-21; shut down 2026-08-09.",
+   "brew": 0,
+   "page": false
+  },
+  {
+   "slug": "coc-coc",
+   "name": "Cốc Cốc",
+   "maker": "Cốc Cốc Company",
+   "engine": "Blink",
+   "source": "closed",
+   "platforms": "mac, win, ios, android",
+   "price": "free",
+   "status": "active",
+   "snapshot": "2026-12-16",
+   "site": "https://coccoc.com/",
+   "summary": "Vietnam's local Chromium browser and search engine, known for built-in video download and ad blocking; for Vietnamese users.",
+   "brew": 0,
+   "page": false
+  },
+  {
+   "slug": "cra",
+   "name": "Cra",
+   "maker": "Victor Kildahl (open-source project)",
+   "engine": "Blink",
+   "source": "open (MIT)",
+   "platforms": "mac, ios",
+   "price": "free",
+   "status": "active",
+   "snapshot": "2026-12-16",
+   "site": "https://crabrowser.app",
+   "summary": "\"Built to replace Arc one to one\": Swift (AppKit + SwiftUI) app on Chrome's own framework, with Arc's shortcuts, Little Windows, Boosts, Easels, Arc Max-style features on Apple Intelligence, and an Arc Search-like iPhone app.",
+   "brew": 0,
+   "page": false
+  },
+  {
+   "slug": "cromite",
+   "name": "Cromite",
+   "maker": "uazo (community project, successor to Bromite)",
+   "engine": "Blink",
+   "source": "open (GPL-3.0 patches on Chromium; license not re-checked this week)",
+   "platforms": "android, win, linux",
+   "price": "free",
+   "status": "active on paper, stalled since 2026-09-15 (no release; maintainer silent; fork \"Kromite\" started 2026-12-10)",
+   "snapshot": "2026-12-16",
+   "site": "https://www.cromite.org/",
+   "summary": "A privacy-patched Chromium with built-in ad blocking and anti-fingerprinting, mainly for Android users (Bromite's successor), with Windows and Linux builds.",
+   "brew": 0,
+   "page": false
+  },
+  {
+   "slug": "deta-surf",
+   "name": "Deta Surf",
+   "maker": "Deta",
+   "engine": "Blink (Electron)",
+   "source": "open (Apache-2.0; adblocker patch MPL-2.0)",
+   "platforms": "mac, win, linux",
+   "price": "free (open beta)",
+   "status": "beta (quiet since 2026-05)",
+   "snapshot": "2026-12-16",
+   "site": "https://deta.surf/",
+   "summary": "Open-source, local-first \"intelligent notebook\" browser: collect pages, PDFs, videos and notes into notebooks, ask an AI (any provider, own key or local model) with citations. For students and researchers.",
+   "brew": 0,
+   "page": false
+  },
+  {
+   "slug": "falkon",
+   "name": "Falkon",
+   "maker": "KDE",
+   "engine": "Blink (QtWebEngine)",
+   "source": "open (GPL-3.0)",
+   "platforms": "linux, win",
+   "price": "free",
+   "status": "active (slow: last release on falkon.org is 25.04.1)",
+   "snapshot": "2026-12-16",
+   "site": "https://www.falkon.org/",
+   "summary": "KDE's lightweight QtWebEngine browser with built-in ad blocker, password manager, vertical-tabs and GreaseMonkey plugins, for KDE Plasma users.",
+   "brew": 0,
+   "page": false
+  },
+  {
+   "slug": "fellou",
+   "name": "Fellou",
+   "maker": "Fellou (founder Xie Yang)",
+   "engine": "unknown",
+   "source": "mixed (agent framework Eko is open source; browser closed)",
+   "platforms": "mac, win",
+   "price": "Free 1,000 one-time credits (~4 tasks); Plus $19/mo; Pro $39.90/mo; Ultra $199.90/mo (2026-10)",
+   "status": "unknown — fellou.ai now redirects to eazo.ai, a new personal agent by the same founder",
+   "snapshot": "2026-12-16",
+   "site": "https://fellou.ai/",
+   "summary": "\"Agentic browser\" that plans and runs multi-step Deep Action tasks in logged-in sites; credit-priced. Its site now redirects to the founder's new product, Eazo.",
+   "brew": 0,
+   "page": false
+  },
+  {
+   "slug": "genspark",
+   "name": "Genspark AI Browser",
+   "maker": "Genspark",
+   "engine": "Blink",
+   "source": "closed",
+   "platforms": "mac, win",
+   "price": "free browser with on-device models; Genspark agents use credits (Free 100/day, Plus $24.99/mo, Pro $249.99/mo)",
+   "status": "active",
+   "snapshot": "2026-12-16",
+   "site": "https://www.genspark.ai/",
+   "summary": "Free Chromium browser from the Genspark \"AI workspace\" company: on-device models, Autopilot browsing, MCP store; the front door to Genspark's paid Super Agent.",
+   "brew": 0,
+   "page": false
+  },
+  {
+   "slug": "ghost-browser",
+   "name": "Ghost Browser",
+   "maker": "Ghost Browser (US)",
+   "engine": "Blink",
+   "source": "closed",
+   "platforms": "mac, win, linux",
+   "price": "free up to 3 identities; paid plans (prices not seen)",
+   "status": "active",
+   "snapshot": "2026-12-16",
+   "site": "https://ghostbrowser.com/",
+   "summary": "A Chromium browser for working in many accounts of the same site at once: each \"identity\" is a colour-coded tab with its own cookies and optional proxy, for support, QA and social-media teams.",
+   "brew": 0,
+   "page": false
+  },
+  {
+   "slug": "gnome-web",
+   "name": "GNOME Web (Epiphany)",
+   "maker": "GNOME",
+   "engine": "WebKit (WebKitGTK)",
+   "source": "open (GPL-3.0)",
+   "platforms": "linux",
+   "price": "free",
+   "status": "active",
+   "snapshot": "2026-12-16",
+   "site": "https://apps.gnome.org/Epiphany/",
+   "summary": "GNOME's default browser: a simple, clean WebKitGTK browser tightly integrated with the GNOME desktop, for Linux users who want a calm native browser.",
+   "brew": 0,
+   "page": false
+  },
+  {
+   "slug": "google-disco",
+   "name": "Google Disco",
+   "maker": "Google Labs",
+   "engine": "Blink (Chromium, per browsers.md; not stated by Google)",
+   "source": "closed",
+   "platforms": "mac",
+   "price": "free (experiment)",
+   "status": "beta (waitlist; small group of testers)",
+   "snapshot": "2026-12-16",
+   "site": "https://labs.google/disco",
+   "summary": "Google Labs' experimental macOS browser for testing AI web features. GenTabs (Gemini 3) turns open tabs and chat into small interactive web apps; an \"AI-Enabled Pointer\" answers questions about a page and scrolls to the right section.",
+   "brew": 0,
+   "page": false
+  },
+  {
+   "slug": "horse",
+   "name": "Horse",
+   "maker": "Superpencil OÜ (Pascal Pixel, Tallinn)",
+   "engine": "Blink (Electron; Chromium 156 since v3.3.9)",
+   "source": "closed",
+   "platforms": "mac, win, linux",
+   "price": "14-day trial, then $70/yr (card required)",
+   "status": "active",
+   "snapshot": "2026-12-16",
+   "site": "https://browser.horse/",
+   "summary": "A research browser with no tabs: every page sits in a \"Trail\" under the page that opened it, kept across restarts. For people with tab overload who browse in long research chains.",
+   "brew": 0,
+   "page": false
+  },
+  {
+   "slug": "mercury",
+   "name": "Mercury",
+   "maker": "Alex313031 (one developer, also makes Thorium)",
+   "engine": "Gecko",
+   "source": "open (MPL-2.0)",
+   "platforms": "mac, win, linux",
+   "price": "free",
+   "status": "discontinued (2024-09-17, last release; no announcement found)",
+   "snapshot": "2026-12-16",
+   "site": "",
+   "summary": "Compiler-optimized Firefox fork (AVX/SSE builds) with patches from LibreWolf, Waterfox and others. No release for over two years.",
+   "brew": 0,
+   "page": false
+  },
+  {
+   "slug": "meridian",
+   "name": "Meridian",
+   "maker": "Undermove (GitHub account; person or company not named on the site)",
+   "engine": "Blink",
+   "source": "open (MIT)",
+   "platforms": "mac, win, linux",
+   "price": "free",
+   "status": "active (1.0 on 2026-11-24; 1.10.0 on 2026-12-15)",
+   "snapshot": "2026-12-16",
+   "site": "https://meridianbrowser.app/",
+   "summary": "An open-source, Arc-style Chromium browser built around AI agents (MCP server, Claude Code workbench, Mission Control), for ex-Arc users and developers who work with coding agents.",
+   "brew": 0,
+   "page": false
+  },
+  {
+   "slug": "min",
+   "name": "Min",
+   "maker": "PalmerAL and contributors (minbrowser project)",
+   "engine": "Blink (Electron)",
+   "source": "open (Apache-2.0)",
+   "platforms": "mac, win, linux",
+   "price": "free",
+   "status": "active (maintenance mode: Chromium updates and fixes only, no new features)",
+   "snapshot": "2026-12-16",
+   "site": "https://minbrowser.org/",
+   "summary": "A small, minimal Electron browser with \"tasks\" (tab groups), full-text history search and automatic reader view, for people who want a quiet, simple browser.",
+   "brew": 0,
+   "page": false
+  },
+  {
+   "slug": "norton-neo",
+   "name": "Norton Neo",
+   "maker": "Gen Digital (Norton)",
+   "engine": "Blink",
+   "source": "closed",
+   "platforms": "mac, win, ios, android",
+   "price": "free (premium features \"may come later\")",
+   "status": "active",
+   "snapshot": "2026-12-16",
+   "site": "https://us.norton.com/blog/privacy/introducing-norton-neo-ai-browser",
+   "summary": "Security-first AI browser from Norton: AI side panel, tab grouping, built-in adaptive VPN and anti-phishing; agent in early access.",
+   "brew": 0,
+   "page": false
+  },
+  {
+   "slug": "nyxt",
+   "name": "Nyxt",
+   "maker": "Atlas Engineer",
+   "engine": "Blink (CEF, default since 5.0.0 on 2026-11-15; was WebKitGTK)",
+   "source": "open (license folder in repo; type not checked this week)",
+   "platforms": "linux (mac and win \"in development\")",
+   "price": "free (pay-what-you-can $10/$20/$30)",
+   "status": "active",
+   "snapshot": "2026-12-16",
+   "site": "https://nyxt.atlas.engineer/",
+   "summary": "A keyboard-driven \"hacker's browser\" written and extended in Common Lisp, with Emacs/Vim keybindings, for programmers who want to reprogram the browser itself.",
+   "brew": 0,
+   "page": false
+  },
+  {
+   "slug": "openarch",
+   "name": "OpenArch",
+   "maker": "unknown (not named on AlternativeTo)",
+   "engine": "Blink (\"built on real Chrome\")",
+   "source": "open (MIT)",
+   "platforms": "mac",
+   "price": "free",
+   "status": "active (listing updated 2026-11)",
+   "snapshot": "2026-12-16",
+   "site": "",
+   "summary": "A free, open-source Arc-style sidebar browser for Mac on Chromium that migrates Arc spaces, logins and extensions locally, for ex-Arc users. Compact profile: little public info.",
+   "brew": 0,
+   "page": false
+  },
+  {
+   "slug": "opera-neon",
+   "name": "Opera Neon",
+   "maker": "Opera",
+   "engine": "Blink",
+   "source": "closed",
+   "platforms": "mac, win",
+   "price": "free (browser + your own agents via MCP/CLI); Standard $19.90/mo for Neon's own agents, monthly only",
+   "status": "active",
+   "snapshot": "2026-12-16",
+   "site": "https://operaneon.com/",
+   "summary": "Opera's paid agentic browser (Chat, Do, Make, Deep Research agents) that since 2026-08 also lets your own agents drive it for free.",
+   "brew": 0,
+   "page": false
+  },
+  {
+   "slug": "ora",
+   "name": "Ora",
+   "maker": "the-ora (open-source project)",
+   "engine": "WebKit",
+   "source": "open (GPL-3.0 since v0.2.13)",
+   "platforms": "mac",
+   "price": "free",
+   "status": "alpha",
+   "snapshot": "2026-12-16",
+   "site": "https://www.orabrowser.com",
+   "summary": "Native SwiftUI/WebKit Arc-style browser for macOS 15+, open source; README says \"not ready for daily use yet\". Closest in shape to Koru.",
+   "brew": 0,
+   "page": false
+  },
+  {
+   "slug": "ortix",
+   "name": "Ortix",
+   "maker": "SystemBionic",
+   "engine": "WebKit",
+   "source": "closed",
+   "platforms": "mac",
+   "price": "free; Ortix Pro upgrade (AlternativeTo lists $5/mo; price not on the official page)",
+   "status": "active",
+   "snapshot": "2026-12-16",
+   "site": "https://systembionic.com/ortix",
+   "summary": "Native macOS 26 / Apple silicon WebKit browser with spaces, on-device AI (EVVE), an agent mode (\"Mia\"), media mixer and Chrome extensions; aimed at Arc/Dia refugees who want an all-in-one workspace.",
+   "brew": 0,
+   "page": false
+  },
+  {
+   "slug": "qq",
+   "name": "QQ Browser",
+   "maker": "Tencent",
+   "engine": "Blink (X5 core on mobile)",
+   "source": "closed",
+   "platforms": "mac, win, ios, android",
+   "price": "free",
+   "status": "active",
+   "snapshot": "2026-12-16",
+   "site": "https://browser.qq.com/",
+   "summary": "Tencent's browser with the Yuanbao AI assistant, file tools and video tools, for Chinese users.",
+   "brew": 0,
+   "page": false
+  },
+  {
+   "slug": "quark",
+   "name": "Quark",
+   "maker": "Alibaba",
+   "engine": "Blink",
+   "source": "closed",
+   "platforms": "mac, win, ios, android",
+   "price": "free (paid tiers for cloud drive/scanner not verified)",
+   "status": "active",
+   "snapshot": "2026-12-16",
+   "site": "https://www.quark.cn/",
+   "summary": "Alibaba's AI-first browser and super-app (search, KBot agent, cloud drive, scanner) for Chinese users.",
+   "brew": 0,
+   "page": false
+  },
+  {
+   "slug": "qutebrowser",
+   "name": "qutebrowser",
+   "maker": "Florian Bruhin (The-Compiler) and contributors",
+   "engine": "Blink (QtWebEngine)",
+   "source": "open (GPL-3.0)",
+   "platforms": "mac, win, linux",
+   "price": "free (donations)",
+   "status": "active (slow: last release 2026-04-03)",
+   "snapshot": "2026-12-16",
+   "site": "https://www.qutebrowser.org",
+   "summary": "A keyboard-only, Vim-style browser written in Python on Qt/QtWebEngine, configured in Python, for developers and Vim users who never want to touch the mouse.",
+   "brew": 0,
+   "page": false
+  },
+  {
+   "slug": "refrax",
+   "name": "Refrax",
+   "maker": "Kagerou (kageroumado, solo developer)",
+   "engine": "WebKit (Chromium engine installable alongside)",
+   "source": "open (GPL-3.0)",
+   "platforms": "mac",
+   "price": "free",
+   "status": "active",
+   "snapshot": "2026-12-16",
+   "site": "https://kagerou.glass/refrax/",
+   "summary": "Young open-source SwiftUI/WebKit Arc replacement for macOS 26 on Apple silicon, with Liquid Glass UI, spaces, a \"command lens\" and a CLI so coding agents (Claude Code) can drive it.",
+   "brew": 0,
+   "page": false
+  },
+  {
+   "slug": "safari",
+   "name": "Safari",
+   "maker": "Apple",
+   "engine": "WebKit",
+   "source": "mixed (WebKit open, Safari app closed)",
+   "platforms": "mac, ios",
+   "price": "free",
+   "status": "active",
+   "snapshot": "2026-12-16",
+   "site": "https://www.apple.com/safari/",
+   "summary": "Apple's built-in browser; the default for most Mac users and the battery/efficiency baseline every Mac browser is measured against.",
+   "brew": 0,
+   "rows": {
+    "vertical-tabs": {
+     "value": "yes",
+     "note": "since 27.3, icons or titles, Mac/iPad"
+    },
+    "tab-sidebar-arc-style": {
+     "value": "partial",
+     "note": "tab groups in sidebar; no pinned-section/archive"
+    },
+    "workspaces-spaces": {
+     "value": "partial",
+     "note": "Tab Groups"
+    },
+    "profiles": {
+     "value": "yes"
+    },
+    "containers": {
+     "value": "no"
+    },
+    "split-view": {
+     "value": "no"
+    },
+    "tab-folders-nested": {
+     "value": "no"
+    },
+    "auto-archive-tabs": {
+     "value": "partial",
+     "note": "auto-close tabs after day/week/month"
+    },
+    "tab-sleep-hibernation": {
+     "value": "yes",
+     "note": "system-managed"
+    },
+    "mru-tab-switch": {
+     "value": "no"
+    },
+    "command-bar": {
+     "value": "no"
+    },
+    "peek-glance-preview": {
+     "value": "partial",
+     "note": "Force Touch link preview"
+    },
+    "reader-mode": {
+     "value": "yes"
+    },
+    "picture-in-picture": {
+     "value": "yes"
+    },
+    "ad-blocker-built-in": {
+     "value": "no",
+     "note": "content-blocker extensions only"
+    },
+    "tracker-blocking": {
+     "value": "yes",
+     "note": "ITP"
+    },
+    "fingerprint-protection": {
+     "value": "yes",
+     "note": "advanced protection"
+    },
+    "https-only": {
+     "value": "unknown"
+    },
+    "doh-custom-dns": {
+     "value": "partial",
+     "note": "system profiles"
+    },
+    "no-telemetry-default": {
+     "value": "partial",
+     "note": "Apple analytics opt-in"
+    },
+    "account-required": {
+     "value": "no"
+    },
+    "sync": {
+     "value": "yes",
+     "note": "iCloud"
+    },
+    "mobile-app": {
+     "value": "yes"
+    },
+    "password-manager-built-in": {
+     "value": "yes",
+     "note": "Passwords app; iOS 27 auto-fixes weak passwords"
+    },
+    "passkeys": {
+     "value": "yes"
+    },
+    "chrome-extensions": {
+     "value": "no",
+     "note": "Safari Web Extensions (App Store)"
+    },
+    "firefox-extensions": {
+     "value": "no"
+    },
+    "drm-widevine-fairplay": {
+     "value": "yes",
+     "note": "FairPlay"
+    },
+    "translate-page": {
+     "value": "yes"
+    },
+    "ai-assistant-built-in": {
+     "value": "yes",
+     "note": "Siri answers about a page, acts on tabs (27.3)"
+    },
+    "ai-agent-acts-on-pages": {
+     "value": "partial",
+     "note": "Siri organizes/closes tabs; Safari MCP for dev agents"
+    },
+    "mcp-or-automation-api": {
+     "value": "yes",
+     "note": "Safari MCP server (27.0), local, opt-in in Developer settings"
+    },
+    "cli": {
+     "value": "partial",
+     "note": "safaridriver"
+    },
+    "import-from-arc": {
+     "value": "unknown"
+    },
+    "custom-css-mods-themes": {
+     "value": "no"
+    },
+    "keyboard-hints-vim": {
+     "value": "no"
+    },
+    "screenshots-built-in": {
+     "value": "no",
+     "note": "system screenshot"
+    },
+    "vpn-proxy-built-in": {
+     "value": "paid",
+     "note": "iCloud Private Relay (iCloud+)"
+    },
+    "crypto-wallet": {
+     "value": "no"
+    },
+    "web-panels-sidebar-apps": {
+     "value": "no",
+     "note": "web apps in Dock instead"
+    },
+    "email-calendar-built-in": {
+     "value": "no"
+    },
+    "open-source": {
+     "value": "partial",
+     "note": "WebKit"
+    },
+    "native-ui": {
+     "value": "yes"
+    }
+   },
+   "sources": [
+    "https://www.macrumors.com/guide/ios-27-safari/",
+    "https://www.bgr.com/2227073/disadvantages-apple-safari/",
+    "https://webkit.org/blog/18661/webkit-features-for-safari-27-3/"
+   ],
+   "recent": [
+    {
+     "key": "vertical-tabs",
+     "date": "2026-12-14",
+     "text": "Vertical tabs, icons by default, resizable to titles (27.3)",
+     "url": "https://webkit.org/blog/18661/webkit-features-for-safari-27-3/"
+    },
+    {
+     "key": "adaptive-dark-mode",
+     "date": "2026-12-14",
+     "text": "Light sites shown dark in dark mode; dark-aware sites untouched (27.3)",
+     "url": "https://webkit.org/blog/18661/webkit-features-for-safari-27-3/"
+    },
+    {
+     "key": "siri-page-and-tabs",
+     "date": "2026-12-14",
+     "text": "Siri answers about a page, moves/sorts/closes tabs, manages history (27.3)",
+     "url": "https://webkit.org/blog/18661/webkit-features-for-safari-27-3/"
+    },
+    {
+     "key": "global-privacy-control",
+     "date": "2026-12-14",
+     "text": "GPC toggle in advanced settings (27.3)",
+     "url": "https://webkit.org/blog/18661/webkit-features-for-safari-27-3/"
+    },
+    {
+     "key": "threaded-animations",
+     "date": "2026-12-14",
+     "text": "Threaded Animations take animations off the main thread (27.3)",
+     "url": "https://webkit.org/blog/18661/webkit-features-for-safari-27-3/"
+    }
+   ],
+   "page": true
+  },
+  {
+   "slug": "samsung-internet",
+   "name": "Samsung Internet (Samsung Browser)",
+   "maker": "Samsung Electronics",
+   "engine": "Blink",
+   "source": "closed",
+   "platforms": "win, android",
+   "price": "free",
+   "status": "active",
+   "snapshot": "2026-12-16",
+   "site": "https://www.samsung.com/internet",
+   "summary": "The default browser on Galaxy phones, now also on Windows, with a Perplexity-built assistant; for Galaxy owners.",
+   "brew": 0,
+   "page": false
+  },
+  {
+   "slug": "search",
+   "name": "Search",
+   "maker": "Office Commun (design studio, Paris; GitHub driceroland)",
+   "engine": "WebKit",
+   "source": "open (MIT)",
+   "platforms": "mac",
+   "price": "free",
+   "status": "active",
+   "snapshot": "2026-12-16",
+   "site": "https://searchbrowser.app",
+   "summary": "Small, fast, minimal native SwiftUI/WebKit Mac browser (macOS 14+) with spaces, split view and Chrome Web Store extensions on WKWebExtension; the \"Search\" in three Arc-refugee videos.",
+   "brew": 0,
+   "page": false
+  },
+  {
+   "slug": "searxly",
+   "name": "Searxly",
+   "maker": "unknown",
+   "engine": "WebKit (SwiftUI app)",
+   "source": "closed (AlternativeTo card says \"Proprietary\")",
+   "platforms": "mac, ios",
+   "price": "free (AlternativeTo card)",
+   "status": "unknown (listed on AlternativeTo; nothing else found)",
+   "snapshot": "2026-12-16",
+   "site": "",
+   "summary": "A \"privacy-respecting native macOS and iPhone browser built with SwiftUI and WebKit\". Compact profile: almost nothing public; the name suggests SearXNG search, unverified.",
+   "brew": 0,
+   "page": false
+  },
+  {
+   "slug": "servo",
+   "name": "Servo (servoshell)",
+   "maker": "Servo project (Linux Foundation Europe; Igalia leads work)",
+   "engine": "own (Servo, Rust)",
+   "source": "open (MPL-2.0)",
+   "platforms": "mac, win, linux, android",
+   "price": "free",
+   "status": "alpha",
+   "snapshot": "2026-12-16",
+   "site": "https://servo.org",
+   "summary": "Embeddable Rust web engine with a demo browser (servoshell); for developers embedding web content, not yet a daily browser.",
+   "brew": 0,
+   "page": false
+  },
+  {
+   "slug": "sigma-ai",
+   "name": "Sigma AI Browser",
+   "maker": "Sigmabrowser OÜ (Tallinn, Estonia)",
+   "engine": "Blink (site not explicit; version 149.0.7827.117 matches Chromium)",
+   "source": "closed (site claims \"open-source code\"; only an LLM repo seen)",
+   "platforms": "mac, win, ios (android waitlist/APK; linux \"coming soon\")",
+   "price": "free core; paid Premium plans (prices not seen)",
+   "status": "active",
+   "snapshot": "2026-12-16",
+   "site": "https://www.sigmabrowser.com/",
+   "summary": "A free AI browser (not SigmaOS) with chat, page summaries, deep research and an agent that fills forms, with cloud or on-device models, for mainstream users who want AI built in.",
+   "brew": 0,
+   "page": false
+  },
+  {
+   "slug": "sigmaos",
+   "name": "SigmaOS",
+   "maker": "SigmaOS",
+   "engine": "WebKit",
+   "source": "closed",
+   "platforms": "mac",
+   "price": "free Basic; Personal Pro $20/mo, Personal Max $30/mo (help docs still say Pro $10/mo)",
+   "status": "active (stalled: no public release since 2025-02-04, site and paid plans still live)",
+   "snapshot": "2026-12-16",
+   "site": "https://sigmaos.com",
+   "summary": "WebKit browser for Mac with workspaces, tabs-as-tasks and the Airis AI assistant; development looks stalled for ~22 months. Note: sigmabrowser.com (\"Sigma AI Browser\", Chromium, Mac/Win/iOS/Android) is a different product; do not mix them up — https://www.sigmabrowser.com/updates",
+   "brew": 0,
+   "page": false
+  },
+  {
+   "slug": "strawberry",
+   "name": "Strawberry",
+   "maker": "Strawberry (Sweden)",
+   "engine": "unknown",
+   "source": "closed",
+   "platforms": "mac, win, linux",
+   "price": "free (500 credits/mo); Intern $20 (6,000); Part-time $85 (25,000); Full-time $250 (75,000); browsing uses no credits",
+   "status": "active (1.0 on 2026-10-26)",
+   "snapshot": "2026-12-16",
+   "site": "https://strawberrybrowser.com/",
+   "summary": "Browser built around trained \"companions\" (agents) for sales and ops work: scheduled/triggered tasks, sub-agents, local meeting recording.",
+   "brew": 0,
+   "page": false
+  },
+  {
+   "slug": "supermium",
+   "name": "Supermium",
+   "maker": "Shane Fournier (win32ss, Legacy Software Corporation)",
+   "engine": "Blink",
+   "source": "open (BSD-3-Clause)",
+   "platforms": "win",
+   "price": "free (Patreon donations)",
+   "status": "active",
+   "snapshot": "2026-12-16",
+   "site": "https://supermium.net",
+   "summary": "A Chromium fork that keeps modern Chromium running on Windows XP, Vista, 7 and 8, with classic UI styles; for people on old Windows or old hardware.",
+   "brew": 0,
+   "page": false
+  },
+  {
+   "slug": "tabbit",
+   "name": "Tabbit",
+   "maker": "Meituan (GN06 team)",
+   "engine": "Blink (Chromium, per browsers.md; not stated on site)",
+   "source": "closed",
+   "platforms": "mac, win",
+   "price": "free (public beta; built-in models need no API key)",
+   "status": "beta",
+   "snapshot": "2026-12-16",
+   "site": "https://go.tabbit.ai/",
+   "summary": "Meituan's AI-native browser: chat with pages and many open tabs, an agent for multi-step tasks, reusable \"Skills\", free access to GPT/Claude/Gemini/DeepSeek/Kimi models, and a CLI for outside agents.",
+   "brew": 0,
+   "page": false
+  },
+  {
+   "slug": "tap",
+   "name": "Tap",
+   "maker": "Alan Xie (solo maker)",
+   "engine": "unknown (not named; macOS-native window, likely WebKit, unverified)",
+   "source": "closed",
+   "platforms": "mac (Apple Silicon, macOS 13+)",
+   "price": "free",
+   "status": "active (4.3.6)",
+   "snapshot": "2026-12-16",
+   "site": "https://tapbrowser.com/",
+   "summary": "A Mac browser that lays open pages, notes, to-dos and contacts side by side on one scrolling canvas instead of tabs, for people juggling projects (and coding agents).",
+   "brew": 0,
+   "page": false
+  },
+  {
+   "slug": "uc",
+   "name": "UC Browser",
+   "maker": "UCWeb (Alibaba)",
+   "engine": "Blink (U4 core)",
+   "source": "closed",
+   "platforms": "mac, win, ios, android",
+   "price": "free",
+   "status": "active",
+   "snapshot": "2026-12-16",
+   "site": "https://www.ucweb.com/",
+   "summary": "A long-running mobile-first browser with video download, VPN and data saving, for China and emerging markets.",
+   "brew": 0,
+   "page": false
+  },
+  {
+   "slug": "yab",
+   "name": "Yab (Yet Another Browser)",
+   "maker": "Serafim Korablev (per browsers.md; site names no maker)",
+   "engine": "WebKit",
+   "source": "open (Apache-2.0, repo public since 2026-11-14)",
+   "platforms": "mac, ios, android",
+   "price": "free",
+   "status": "active",
+   "snapshot": "2026-12-16",
+   "site": "https://yetanotherbrowser.com",
+   "summary": "Quiet Arc-style Mac browser on WebKit with optional Chromium per tab or site (Apple silicon), built around agents from your own Claude/ChatGPT plan that work in their own tabs; iPhone TestFlight and Android alpha.",
+   "brew": 0,
+   "page": false
+  },
+  {
+   "slug": "zigzag",
+   "name": "Zigzag",
+   "maker": "Zigao Wang (solo, high-school student in Shanghai)",
+   "engine": "WebKit",
+   "source": "open (Apache-2.0)",
+   "platforms": "mac",
+   "price": "free",
+   "status": "active",
+   "snapshot": "2026-12-16",
+   "site": "https://zigzagbrowser.com",
+   "summary": "Native Swift/WebKit Arc replacement for macOS 15.4+ (~55 MB installed, no account, no telemetry) with spaces, profiles, Chrome and Firefox extensions, live folders, web apps and MCP for local AI apps.",
+   "brew": 0,
+   "page": false
+  }
+ ]
+}
