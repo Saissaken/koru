@@ -292,7 +292,8 @@ jobs:
           test -f "$APP/Contents/Resources/Assets.car"
       - name: Benchmarks (runs the real app, compares with benchmarks/app-macos.json)
         if: (github.event_name == 'schedule' || inputs.full)
-        timeout-minutes: 5
+        # About 4 minutes of flows, plus up to 2.5 for the ad blocker's first download and compile.
+        timeout-minutes: 8
         run: |
           # The app is sandboxed: the baseline goes in as an argument, results come out of its container.
           build/Build/Products/Debug/Koru.app/Contents/MacOS/Koru -Benchmark YES \

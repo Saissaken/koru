@@ -63,7 +63,10 @@ does: it opens pages from a small server on 127.0.0.1 (so the network adds no no
 types, switches tabs and profiles, puts tabs to sleep and wakes them. A flow ends when the
 change is on screen: one run loop turn, a display pass, another turn. Each sample is also an
 `os_signpost` interval (subsystem `com.saissaken.koru`, category `Benchmark`), so a run can be
-recorded with Instruments' Points of Interest and os_signpost instruments.
+recorded with Instruments' Points of Interest and os_signpost instruments. It starts from a
+clean install without the welcome tour, and waits for the ad blocker's first download and compile
+before the flows: it stops with an error rather than measure a page behind the tour or next to
+that compile, which made page loads 15 times slower in December 2026.
 
 ```sh
 Koru.app/Contents/MacOS/Koru -Benchmark YES -BenchmarkBaseline64 "$(base64 < benchmarks/app-macos.json)"

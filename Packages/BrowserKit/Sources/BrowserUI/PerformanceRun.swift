@@ -49,7 +49,9 @@ enum PerformanceRun {
 
         func record(_ name: String, _ values: [Double], unit: PerformanceUnit = .milliseconds) {
             let metric = PerformanceMetric(name: name, unit: unit, values: values)
-            SmokeTest.say("  \(name): median \(PerformanceComparison.format(metric.median)) \(unit.rawValue) (\(values.count) samples)")
+            let range = values.count > 1
+                ? ", \(PerformanceComparison.format(values.min() ?? 0)) to \(PerformanceComparison.format(values.max() ?? 0))" : ""
+            SmokeTest.say("  \(name): median \(PerformanceComparison.format(metric.median)) \(unit.rawValue) (\(values.count) samples\(range))")
             metrics.append(metric)
         }
     }
@@ -62,6 +64,7 @@ enum PerformanceRun {
         await settle()
         if let interactive = timeSinceProcessStart() { recorder.record("app.launch.toInteractive", [interactive]) }
         recorder.record("app.memory.launch", [await settledFootprint()], unit: .megabytes)
+        try await requireSteadyState(model)
 
         let site = try await LocalSite.start()
         defer { site.stop() }
@@ -234,6 +237,26 @@ enum PerformanceRun {
     }
 
     // MARK: Helpers
+
+    /// Flows are measured as a returning user sees them: no welcome tour on screen, and the ad
+    /// blocker's rules compiled (on a clean install it downloads and compiles them at launch, which
+    /// slows every page load for a minute). Either one left running made page loads 15 times slower
+    /// without anything in the app being slower, so the run stops instead of measuring that.
+    private static func requireSteadyState(_ model: BrowserModel) async throws {
+        guard model.onboarding == nil else { throw Failure("the welcome tour is on screen: benchmarks measure the browser behind it") }
+        struct AdBlockStatus: Decodable { var state: String }
+        let clock = ContinuousClock()
+        let start = clock.now
+        var state = "loading"
+        while state == "loading", clock.now - start < .seconds(150) {
+            let text = try await model.run(CommandInvocation(.adblockStatus)).text
+            state = try JSONDecoder().decode(AdBlockStatus.self, from: Data(text.utf8)).state
+            if state == "loading" { try await Task.sleep(for: .milliseconds(250)) }
+        }
+        SmokeTest.say("  ad blocker \(state) after \(PerformanceComparison.format((clock.now - start).milliseconds)) ms")
+        guard state == "ready" else { throw Failure("the ad blocker's rules aren't ready (state: \(state))") }
+        await settle()
+    }
 
     struct Failure: Error, CustomStringConvertible {
         let description: String
