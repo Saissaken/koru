@@ -216,7 +216,7 @@ enum SmokeTest {
         }
     }
 
-    private static func checkFeatures(model: BrowserModel) async throws {
+    static func checkFeatures(model: BrowserModel) async throws {
         try await waitUntil("enabled features install their scripts") { model.installedScriptCount > 0 }
         // Some features add scripts only when a page needs them (dark pages only while the Mac is in
         // Dark Mode), so turn off each feature in turn until one takes its scripts away. Other
