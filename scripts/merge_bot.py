@@ -90,11 +90,14 @@ def checks(sha):
 
 
 def main_is_red():
-    """The latest finished run on main failed, for any of the workflows that check main."""
+    """The latest finished run on main failed, for any of the workflows that check main.
+
+    Scheduled runs don't count: they look for drift (the smoke test, app benchmarks on a Mac) that
+    no merge caused, and holding every merge until someone pushes to main doesn't fix it."""
     red = False
     for workflow in MAIN_CHECKS:
-        runs = api(f"actions/workflows/{workflow}/runs?branch=main&status=completed&per_page=5")["workflow_runs"]
-        finished = [r for r in runs if r["conclusion"] in ("success", "failure")]
+        runs = api(f"actions/workflows/{workflow}/runs?branch=main&status=completed&per_page=10")["workflow_runs"]
+        finished = [r for r in runs if r["conclusion"] in ("success", "failure") and r["event"] != "schedule"]
         if finished and finished[0]["conclusion"] == "failure":
             print(f"Main is red: {workflow} failed ({finished[0]['html_url']}).")
             red = True
