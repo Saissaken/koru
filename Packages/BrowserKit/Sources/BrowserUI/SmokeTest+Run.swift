@@ -14,6 +14,7 @@ extension SmokeTest {
         "backgroundDialogs": { try await checkBackgroundDialogs(model: $0) },
         "fullScreenInPage": { try await checkFullScreenInPage(model: $0) },
         "videoSpeed": { try await checkVideoSpeed(model: $0) },
+        "features": { try await checkFeatures(model: $0) },
     ]
 
     static func run(model: BrowserModel, agentServer: AgentServer) {
