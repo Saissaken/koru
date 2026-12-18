@@ -2,6 +2,7 @@
 title: "Koru vs Chrome: an honest comparison"
 description: How Koru, a native WebKit browser for Mac, compares with Google Chrome on engine, platforms, extensions, video, passwords, privacy, AI and agents.
 date: 2026-12-16
+updated: 2026-12-18
 author: The Koru team
 tags: [comparison, chrome, chromium, mac, browsers]
 draft: false
@@ -10,7 +11,7 @@ faq:
   - q: "Why use Koru instead of Chrome on a Mac?"
     a: "Koru is a native Mac app on WebKit, the engine that ships with macOS, with no account and no telemetry. Every action is a command that you, the koru command line and AI agents over MCP all share. Chrome is ahead on extensions, platforms, sync and maturity."
   - q: "Does Koru run Chrome extensions?"
-    a: "Not yet. Support for Chrome-style extensions through WebKit's web extension API is in progress. Until then, Koru has its own ad and tracker blocker, cookie banner rejection and dark pages."
+    a: "Yes, many of them. Koru installs extensions from the Chrome Web Store and runs them through WebKit's web extension API. Automatic updates and the apps some password managers use to talk to the browser are not supported yet. Koru also has its own ad and tracker blocker, cookie banner rejection and dark pages."
   - q: "Does Chrome send data to Google by default?"
     a: "Google says Chrome sends usage statistics and crash reports by default, and that you can turn this off in Settings, under You and Google, Google services. Koru has no telemetry; crash reports stay on your Mac unless you choose to send one."
   - q: "Can sites that only work in Chrome work in Koru?"
@@ -31,7 +32,7 @@ and scripts can run too.
 want tabs in a sidebar and a command bar for everything, or want AI agents to work in your
 browser without touching your tabs.
 
-**Choose Chrome if** you rely on Chrome extensions, use Windows, Linux, Android or ChromeOS too,
+**Choose Chrome if** you rely on extensions that need automatic updates or a desktop app, use Windows, Linux, Android or ChromeOS too,
 want Google's sync for passwords and passkeys, or need a browser with years of polish today.
 
 ## At a glance
@@ -40,7 +41,7 @@ want Google's sync for passwords and passkeys, or need a browser with years of p
 |---|---|---|
 | Engine | WebKit, the system engine of macOS | Blink (Chromium) |
 | Platforms | Mac (macOS 15.4 or later) | Windows, macOS, Linux, ChromeOS, Android, iOS |
-| Extensions | Not yet; WebKit web extensions in progress | Chrome Web Store (Manifest V3) |
+| Extensions | Chrome extensions from the Chrome Web Store, through WebKit; no automatic updates yet | Chrome Web Store (Manifest V3) |
 | DRM video | FairPlay through WebKit; Netflix often fails | Netflix on Mac up to Full HD |
 | Passwords and passkeys | Not yet; needs an Apple Developer ID | Google Password Manager, passkeys synced across Chrome devices |
 | Telemetry | None | Usage statistics and crash reports on by default; can be turned off |
@@ -78,8 +79,9 @@ command bar that opens addresses, finds tabs and history, and runs every command
 
 Chrome is mature and everywhere, and it does a lot Koru can't yet.
 
-- **Extensions.** Chrome runs extensions from the Chrome Web Store. Koru doesn't run extensions
-  yet.
+- **Extensions.** Both install from the Chrome Web Store, but Chrome runs every extension as its
+  authors test it. Koru runs them through WebKit, without automatic updates or password
+  managers' desktop apps yet.
 - **Everywhere.** Chrome runs on Windows, macOS, Linux, ChromeOS, Android and iOS. Koru runs only
   on the Mac.
 - **Passwords, passkeys and sync.** Google Password Manager saves passwords and passkeys and syncs
@@ -88,8 +90,7 @@ Chrome is mature and everywhere, and it does a lot Koru can't yet.
 - **Video.** Netflix lists Chrome on Mac with up to Full HD. In Koru, Netflix often fails.
 - **Site compatibility.** Sites built only for Chrome just work. Koru can present as Chrome, but
   its engine is still WebKit.
-- **Maturity.** Chrome has the basics Koru still lacks: find in page, printing and private
-  windows are in progress in Koru. Koru builds are signed ad hoc, so macOS warns the first time
+- **Maturity.** Chrome has years of releases behind it. Koru builds are signed ad hoc, so macOS warns the first time
   you open a downloaded copy. Homebrew skips that step.
 
 ## Benchmarks

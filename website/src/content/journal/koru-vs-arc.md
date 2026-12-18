@@ -2,6 +2,7 @@
 title: "Koru vs Arc: an honest comparison"
 description: Arc stops working on December 22, 2026. How Koru compares on engine, extensions, passwords, privacy and agents, and what Arc still does better.
 date: 2026-12-16
+updated: 2026-12-18
 author: The Koru team
 tags: [comparison, arc, mac, browsers]
 draft: false
@@ -14,7 +15,7 @@ faq:
   - q: "Can I import my Arc spaces and tabs into Koru?"
     a: "Yes. Press ⌘T and choose Import from Arc, or use the card in the sidebar. Each space comes over as a profile, with pinned tabs, folders, favorites, history, bookmarks and sign-ins. See the guide: Arc shuts down on December 22. Here's how to move to Koru."
   - q: "Does Koru run Chrome extensions like Arc?"
-    a: "Not yet. Arc runs Chrome extensions because it is built on Chromium. Koru runs on WebKit, and support for extensions through WebKit's web extension API is in progress."
+    a: "Yes, many of them. Koru installs extensions from the Chrome Web Store and runs them through WebKit's web extension API. Automatic updates and the apps some password managers use to talk to the browser are not supported yet."
   - q: "Is Koru faster than Arc?"
     a: "We don't know, and we won't claim it until we measure it. Koru measures its own main flows on every change. Head-to-head benchmarks against Safari, Chrome, Zen and Dia are coming."
 ---
@@ -31,7 +32,7 @@ work that ships new builds most days.
 developed, with no account, no telemetry, open source code, and every action available to
 keyboard, scripts and AI agents.
 
-**Stay with Arc until December 22 if** you depend on Chrome extensions, saved passwords filled
+**Stay with Arc until December 22 if** you depend on extensions that need automatic updates or a desktop app, saved passwords filled
 by the browser, or Arc-only features, and need a few more days to plan your move.
 
 ## At a glance
@@ -40,7 +41,7 @@ by the browser, or Arc-only features, and need a few more days to plan your move
 |---|---|---|
 | Engine | WebKit, the system engine of macOS | Chromium (Blink) |
 | Platforms | Mac (macOS 15.4 or later) | Mac and Windows, until December 22, 2026 |
-| Extensions | Not yet; WebKit web extensions in progress | Chrome extensions |
+| Extensions | Chrome extensions from the Chrome Web Store, through WebKit; no automatic updates yet | Chrome extensions |
 | DRM video | FairPlay through WebKit; Netflix often fails | Not checked for this post |
 | Passwords and passkeys | Not yet; needs an Apple Developer ID | Saved in Arc |
 | Account | None | Arc account; deactivated after shutdown |
@@ -74,11 +75,12 @@ each optional.
 
 Arc earned its fans, and some of what it does Koru can't match yet.
 
-- **Chrome extensions.** Arc runs them. Koru doesn't yet.
+- **Chrome extensions.** Arc runs them as Chrome does. Koru runs them through WebKit, without
+  automatic updates or password managers' desktop apps yet.
 - **Passwords.** Arc keeps saved passwords. Koru can't fill from Apple Passwords or use
   passkeys until the project has an Apple Developer ID.
-- **Maturity.** Arc had years of public releases behind it. Koru is young: find in
-  page, printing and private windows are still in progress.
+- **Maturity.** Arc had years of public releases behind it. Koru is young, and builds are
+  signed ad hoc, so macOS warns the first time you open a downloaded copy.
 - **Arc's own ideas.** Some features exist only in Arc. Koru takes some of Arc's ideas, but not
   all of them.
 - **Signed and notarized.** Koru builds are signed ad hoc, so macOS warns the first time you open
