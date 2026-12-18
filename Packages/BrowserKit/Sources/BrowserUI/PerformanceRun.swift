@@ -88,16 +88,33 @@ enum PerformanceRun {
             try await waitForPage(model, title: LocalSite.title(0))
         }
         recorder.record("app.page.load.first", [first])
+        recorder.record("app.page.load", try await loadInPlace(model, site, from: 1))
+        // Diagnosis: the same loads with every feature off, and with search by meaning off.
+        let features = featureVariants(model)
+        model.session.install(features[1].features)
+        recorder.record("app.page.load.featuresOff", try await loadInPlace(model, site, from: 40))
+        model.session.install(features[0].features)
+        let meaning = model.settings.searchesByMeaning
+        model.settings.searchesByMeaning = false
+        recorder.record("app.page.load.withoutMeaning", try await loadInPlace(model, site, from: 60))
+        model.settings.searchesByMeaning = meaning
+    }
+
+    /// Ten pages loaded one after another in the selected tab.
+    private static func loadInPlace(_ model: BrowserModel, _ site: LocalSite, from first: Int) async throws -> [Double] {
         var loads: [Double] = []
-        for i in 1...10 {
+        for i in first..<first + 10 {
             let started = Date().timeIntervalSince1970 * 1000
+            var command = 0.0
             loads.append(try await time("page.load") {
-                try await model.run(CommandInvocation(.tabsOpen, ["text": .string(site.url(i).absoluteString), "newTab": .boolean(false)]))
+                command = try await time("page.load.command") {
+                    try await model.run(CommandInvocation(.tabsOpen, ["text": .string(site.url(i).absoluteString), "newTab": .boolean(false)]))
+                }
                 try await waitForPage(model, title: LocalSite.title(i))
             })
-            try await logLoadPhases(model, started: started, total: loads[loads.count - 1])
+            try await logLoadPhases(model, started: started, command: command, total: loads[loads.count - 1])
         }
-        recorder.record("app.page.load", loads)
+        return loads
     }
 
     /// ⌘T: opening the bar, typing an address and Enter, and the suggestions for each keystroke.
@@ -267,7 +284,7 @@ enum PerformanceRun {
     /// Splits a load the page's own Navigation Timing can see into: before WebKit started the
     /// navigation (Koru's policy and tab work), the page's own load, and after its load event until
     /// Koru's state said so. Only logged, to tell where a slow `app.page.load` spends its time.
-    private static func logLoadPhases(_ model: BrowserModel, started: Double, total: Double) async throws {
+    private static func logLoadPhases(_ model: BrowserModel, started: Double, command: Double, total: Double) async throws {
         guard let webView = model.session.selectedPage?.webView else { return }
         let script = "const n = performance.getEntriesByType('navigation')[0]; "
             + "return [performance.timeOrigin, n.fetchStart, n.responseEnd, n.domContentLoadedEventEnd, n.loadEventEnd];"
@@ -275,7 +292,7 @@ enum PerformanceRun {
               values.count == 5 else { return }
         let before = values[0] - started
         let after = total - before - values[4]
-        let parts = [("before navigation", before), ("fetch", values[1]), ("response", values[2]),
+        let parts = [("command", command), ("before navigation", before), ("fetch", values[1]), ("response", values[2]),
                      ("DOMContentLoaded", values[3]), ("load event", values[4]), ("after load", after)]
         SmokeTest.say("    load phases: " + parts.map { "\($0.0) \(PerformanceComparison.format($0.1))" }.joined(separator: ", ") + " ms")
     }
