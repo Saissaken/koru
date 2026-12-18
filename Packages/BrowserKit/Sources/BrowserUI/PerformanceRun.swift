@@ -106,6 +106,7 @@ enum PerformanceRun {
         for i in first..<first + 10 {
             let started = Date().timeIntervalSince1970 * 1000
             var command = 0.0
+            longestPoll = .zero
             loads.append(try await time("page.load") {
                 command = try await time("page.load.command") {
                     try await model.run(CommandInvocation(.tabsOpen, ["text": .string(site.url(i).absoluteString), "newTab": .boolean(false)]))
@@ -294,7 +295,7 @@ enum PerformanceRun {
         let after = total - before - values[4]
         let parts = [("command", command), ("before navigation", before), ("fetch", values[1]), ("response", values[2]),
                      ("DOMContentLoaded", values[3]), ("load event", values[4]), ("after load", after)]
-        SmokeTest.say("    load phases: " + parts.map { "\($0.0) \(PerformanceComparison.format($0.1))" }.joined(separator: ", ") + " ms")
+        SmokeTest.say("    load phases (longest main thread wait \(PerformanceComparison.format(longestPoll.milliseconds))): " + parts.map { "\($0.0) \(PerformanceComparison.format($0.1))" }.joined(separator: ", ") + " ms")
     }
 
     struct Failure: Error, CustomStringConvertible {
@@ -395,9 +396,15 @@ enum PerformanceRun {
         let deadline = ContinuousClock.now + timeout
         while !condition() {
             if ContinuousClock.now > deadline { throw Failure("timed out: \(what)") }
+            let asleep = ContinuousClock.now
             try await Task.sleep(for: .milliseconds(2))
+            longestPoll = max(longestPoll, ContinuousClock.now - asleep)
         }
     }
+
+    /// The longest a 2 ms poll took to come back since it was reset: far longer means the main
+    /// thread was busy, not WebKit.
+    private static var longestPoll: Duration = .zero
 
     /// Milliseconds since the kernel started this process.
     private static func timeSinceProcessStart() -> Double? {
