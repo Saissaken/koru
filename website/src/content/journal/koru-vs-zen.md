@@ -2,6 +2,7 @@
 title: "Koru vs Zen: an honest comparison"
 description: Koru and Zen are both open-source, sidebar-first browsers. How they differ on engine, platforms, extensions, DRM, sync, privacy and agents.
 date: 2026-12-16
+updated: 2026-12-18
 author: The Koru team
 tags: [comparison, zen, firefox, mac, browsers]
 draft: false
@@ -12,7 +13,7 @@ faq:
   - q: "Does Netflix work in Zen or Koru?"
     a: "Zen's FAQ says it lacks DRM support on Windows and macOS because it doesn't have a Widevine license yet, so Netflix, Spotify and similar services don't play. Koru uses Apple's FairPlay through WebKit; many services work, but Netflix often refuses WebKit browsers other than Safari."
   - q: "Does Koru support Firefox or Chrome extensions?"
-    a: "Not yet. Support for Chrome-style extensions through WebKit's web extension API is in progress. Zen runs Firefox extensions today."
+    a: "Chrome extensions, yes: Koru installs them from the Chrome Web Store and runs them through WebKit's web extension API, without automatic updates yet. Firefox extensions, no. Zen runs Firefox extensions."
   - q: "Do Koru and Zen sync between computers?"
     a: "Zen syncs through Firefox Sync with a Mozilla account. Koru has no sync and none is planned; profiles move between Macs with export and import."
   - q: "Is Koru faster than Zen?"
@@ -39,7 +40,7 @@ computers, or want deep customization of the browser's look.
 |---|---|---|
 | Engine | WebKit, the system engine of macOS | Firefox's engine (Gecko), as a fork of Firefox |
 | Platforms | Mac (macOS 15.4 or later) | Windows, macOS and Linux; no mobile planned |
-| Extensions | Not yet; WebKit web extensions in progress | Firefox extensions |
+| Extensions | Chrome extensions from the Chrome Web Store, through WebKit | Firefox extensions |
 | DRM video | FairPlay through WebKit; Netflix often fails | None on Windows and macOS yet (no Widevine license) |
 | Passwords and passkeys | Not yet; needs an Apple Developer ID | Firefox's saved passwords, synced with a Mozilla account |
 | Sync | None | Firefox Sync, with a Mozilla account |
@@ -73,7 +74,8 @@ pages come with Koru, each optional.
 Zen is a strong browser, and in several ways it is further along than Koru.
 
 - **More platforms.** Zen runs on Windows, macOS and Linux, on Intel and ARM. Koru is Mac only.
-- **Extensions.** Zen runs Firefox extensions today. Koru doesn't run extensions yet.
+- **Extensions.** Zen runs Firefox extensions. Koru runs Chrome extensions, without automatic
+  updates or password managers' desktop apps yet.
 - **Sync.** Zen syncs bookmarks, history, passwords and add-ons with Firefox Sync. Koru has no
   sync.
 - **Passwords.** Zen saves passwords. Koru can't fill from Apple Passwords or use passkeys until
@@ -82,7 +84,7 @@ Zen is a strong browser, and in several ways it is further along than Koru.
   all there. Koru has profiles, split view and a sidebar you can hide, but no tab folders or
   link previews yet.
 - **Maturity.** Zen has had public releases since 2024 and builds on Firefox's long history.
-  Koru is young: find in page, printing and private windows are still in progress.
+  Koru is young.
 - **Signed builds.** Koru builds are signed ad hoc, so macOS warns the first time you open a
   downloaded copy. Homebrew skips that step.
 

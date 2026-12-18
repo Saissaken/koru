@@ -41,7 +41,7 @@ iPad, Safari extensions, Netflix in Ultra HD, or a browser that is already matur
 |---|---|---|
 | Engine | WebKit (system copy) | WebKit |
 | Platforms | Mac (macOS 15.4 or later) | Mac, iPhone and iPad |
-| Extensions | Not yet; WebKit web extensions in progress | Safari extensions from the Mac App Store |
+| Extensions | Chrome extensions from the Chrome Web Store, through WebKit | Safari extensions from the Mac App Store |
 | DRM video | FairPlay; Netflix often fails | FairPlay; Netflix up to Ultra HD |
 | Passwords and passkeys | Not yet; needs an Apple Developer ID | Apple Passwords and passkeys |
 | Sync | None | iCloud: tabs, bookmarks, history, Tab Groups, profiles, Reading List |
@@ -81,15 +81,16 @@ Safari is a very good browser, and we use its engine for a reason. Today it is a
   until the project has an Apple Developer ID and Apple's permission.
 - **iCloud.** Safari syncs open tabs, bookmarks, history, Tab Groups, profiles and the Reading
   List across Mac, iPhone and iPad. Koru has no sync and runs only on the Mac.
-- **Extensions.** Safari has extensions from the Mac App Store. Koru doesn't run extensions yet.
+- **Extensions.** Safari has extensions from the Mac App Store, signed and reviewed by Apple.
+  Koru installs Chrome Web Store extensions instead, without automatic updates yet.
 - **Video.** Netflix lists Safari on Mac with up to Ultra HD. In Koru, Netflix often fails.
 - **Vertical tabs and dark pages, too.** Since Safari 27.3, released with macOS 27.3 on
   December 14, 2026, Safari can show tabs in a vertical sidebar and darken light websites with
   Adaptive Dark Mode. Koru has had both, and now Safari does too.
 - **Privacy tools.** Intelligent Tracking Prevention, third-party cookie blocking by default,
   HTTPS upgrades and alerts when a saved password shows up in a data leak.
-- **Maturity.** Safari ships with every Mac, is signed and notarized by Apple, and has the basics
-  Koru still lacks: find in page, printing and private windows are in progress in Koru. Koru's
+- **Maturity.** Safari ships with every Mac, is signed and notarized by Apple, and has years of
+  releases behind it. Koru's
   builds are signed ad hoc, so macOS warns the first time you open a downloaded copy.
 
 ## Benchmarks
