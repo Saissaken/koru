@@ -86,7 +86,28 @@ def checks(sha):
     latest = {}
     for run in sorted(runs, key=lambda r: r["id"]):
         latest[run["name"]] = run
-    return [(r["name"], r["status"], r["conclusion"]) for r in latest.values()]
+    return [(r["name"], *settled(r)) for r in latest.values()]
+
+
+def settled(run):
+    """A check run's (status, conclusion), trusting what finished over a status GitHub didn't update.
+
+    GitHub sometimes leaves a check run "in_progress" after its job ended: #232 sat green a day on
+    a gitleaks run that had a conclusion and whose workflow run had completed. A run with a
+    conclusion is done; one still running after an hour is done if its check suite is."""
+    status, conclusion = run["status"], run["conclusion"]
+    if status == "completed":
+        return status, conclusion
+    if conclusion:
+        print(f"  {run['name']}: GitHub says {status} but it ended {conclusion}; counting it as done.")
+        return "completed", conclusion
+    started = run.get("started_at")
+    if started and minutes_since(started) > 60 and run.get("check_suite"):
+        suite = api(f"check-suites/{run['check_suite']['id']}")
+        if suite["status"] == "completed":
+            print(f"  {run['name']}: GitHub says {status}, but its workflow ended {suite['conclusion']}; counting that.")
+            return "completed", suite["conclusion"]
+    return status, conclusion
 
 
 def main_is_red():
@@ -189,8 +210,12 @@ def hold_minutes(sha):
     started = [r["started_at"] for r in latest.values() if r.get("started_at")]
     if not started:
         return 0
-    first = datetime.fromisoformat(min(started).replace("Z", "+00:00"))
-    return (datetime.now(timezone.utc) - first).total_seconds() / 60
+    return minutes_since(min(started))
+
+
+def minutes_since(stamp):
+    """Minutes from a GitHub timestamp ("2026-12-17T11:26:24Z") to now."""
+    return (datetime.now(timezone.utc) - datetime.fromisoformat(stamp.replace("Z", "+00:00"))).total_seconds() / 60
 
 
 def files_of(number):
