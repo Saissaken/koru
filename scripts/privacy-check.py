@@ -72,12 +72,12 @@ for name in sorted(set(allowed_entitlements) - requested):
 # 5. ATS and permission prompts
 if "NSAllowsArbitraryLoads" in project:
     errors.append("project.yml turns off App Transport Security (NSAllowsArbitraryLoads).")
-for entitlement, key in [
-    ("com.apple.security.device.camera", "NSCameraUsageDescription"),
-    ("com.apple.security.device.audio-input", "NSMicrophoneUsageDescription"),
-    ("com.apple.security.personal-information.location", "NSLocationUsageDescription"),
-]:
-    if entitlement in requested and key not in project:
+for pair in listed("security/usage-descriptions.txt"):
+    entitlement, _, key = pair.partition(" ")
+    key = key.strip()
+    if not key:
+        errors.append(f"security/usage-descriptions.txt: '{entitlement}' needs its Info.plist key.")
+    elif entitlement in requested and key not in project:
         errors.append(f"project.yml asks for {entitlement} without {key}.")
 
 # 6. Tracking prevention and update privacy (docs/audits/PRIVACY_AUDIT.md, PA-09 and PA-14)
