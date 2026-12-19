@@ -1,0 +1,16 @@
+{
+  "about": "Main's architecture score, checked by scripts/architecture_score.py. Values only tighten: lower a limit when a change improves it (--write-baseline), never loosen one. Slack absorbs rounding from small changes.",
+  "metrics": {
+    "big_files": 8,
+    "docs": 56.9,
+    "duplication": 0.45,
+    "layering": 0,
+    "score": 80.2,
+    "todos": 0,
+    "undocumented": 354
+  },
+  "slack": {
+    "coverage": 0.3,
+    "duplication": 0.05
+  }
+}
