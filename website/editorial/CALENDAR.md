@@ -34,7 +34,7 @@ what was in the news, and never repeating a published topic.
 | 2026-12-17 | `timely` | Arc stops working in five days: what to save tonight | Export checklist (spaces, pinned tabs, passwords, Boosts); TechCrunch and The Browser Company's notice; what Koru imports today and what it doesn't | published: arc-export-checklist.md |
 | 2026-12-18 | `compare` | Arc alternatives for Mac, compared honestly | Zen, Dia, Safari, Chrome, Helium, Koru: one line each on who it fits; links to the 1v1 posts | published: arc-alternatives-mac.md |
 | 2026-12-19 | `tip` | Ten things to type into ⌘T | Commands from `docs/COMMANDS.md` that people miss | published: things-to-type-into-command-bar.md |
-| 2026-12-20 | `timely` | Fallback: Why we built Koru on WebKit | Week's news on browsers or the web; fallback is the engine choice, its trade-offs (extensions, DRM) | planned |
+| 2026-12-20 | `timely` | Fallback: Why we built Koru on WebKit | Week's news on browsers or the web; fallback is the engine choice, its trade-offs (extensions, DRM) | published: why-koru-uses-webkit.md |
 | 2026-12-21 | `weekly` | This week in Koru | `RELEASE_NOTES.md`, last seven days | planned |
 | 2026-12-22 | `timely` | Arc's last day | A thank-you to what Arc got right, what to do if you missed the export, where Koru fits and where it doesn't | planned |
 | 2026-12-23 | `timely` | Fallback: Tabs that sleep | News of the week; fallback explains tab hibernation and when a tab wakes | planned |
