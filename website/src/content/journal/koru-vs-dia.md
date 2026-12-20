@@ -2,7 +2,7 @@
 title: "Koru vs Dia: an honest comparison"
 description: Dia builds an AI assistant into the browser. Koru has none and lets your own agents drive it over MCP. How they compare on privacy, price and more.
 date: 2026-12-16
-updated: 2026-12-18
+updated: 2026-12-20
 author: The Koru team
 tags: [comparison, dia, ai, agents, mac, browsers]
 draft: false
@@ -17,7 +17,7 @@ faq:
   - q: "Can I move from Arc to Dia or to Koru?"
     a: "The Browser Company says passwords, bookmarks, extensions and history transfer from Arc to Dia. Koru imports Arc spaces, pinned tabs, folders, history, bookmarks and sign-ins: press ⌘T and choose Import from Arc."
   - q: "Is Koru faster than Dia?"
-    a: "We don't know yet, and we won't claim it until we measure it. Head-to-head benchmarks against Dia are coming, and this post will be updated with the results."
+    a: "We don't know yet. Dia is in our weekly benchmark, but it hasn't installed on the test Mac so far. We won't claim anything until it does, and this post will be updated with the results."
 ---
 
 Dia and Koru both think AI will change how people use a browser, and they take opposite paths.
@@ -96,10 +96,8 @@ Dia comes from the team that made Arc, and today it does a lot Koru doesn't.
 
 ## Benchmarks
 
-We haven't measured Koru against Dia yet, so we make no speed claims here. Head-to-head
-benchmarks against Dia, Safari, Chrome and Zen, with standard suites like Speedometer, are
-coming. We will publish the results here and update this post, including the ones Koru loses.
-Until then, Koru's own numbers are on the [benchmarks page](/koru/docs/benchmarks/).
+Dia is in our weekly benchmark, but in the December 2026 runs its download from Homebrew failed
+on the test Mac, so we have no numbers for it yet. We make no speed claims until we do. The [benchmarks page](/koru/docs/browser-benchmarks/) has every browser we test, the method, and a new run every week.
 
 ## Sources
 

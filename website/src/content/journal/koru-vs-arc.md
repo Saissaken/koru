@@ -2,7 +2,7 @@
 title: "Koru vs Arc: an honest comparison"
 description: Arc stops working on December 22, 2026. How Koru compares on engine, extensions, passwords, privacy and agents, and what Arc still does better.
 date: 2026-12-16
-updated: 2026-12-18
+updated: 2026-12-20
 author: The Koru team
 tags: [comparison, arc, mac, browsers]
 draft: false
@@ -17,7 +17,7 @@ faq:
   - q: "Does Koru run Chrome extensions like Arc?"
     a: "Yes, many of them. Koru installs extensions from the Chrome Web Store and runs them through WebKit's web extension API. Automatic updates and the apps some password managers use to talk to the browser are not supported yet."
   - q: "Is Koru faster than Arc?"
-    a: "We don't know, and we won't claim it until we measure it. Koru measures its own main flows on every change. Head-to-head benchmarks against Safari, Chrome, Zen and Dia are coming."
+    a: "We don't know: Arc wouldn't open our test pages without a sign-in, so we have no numbers for it. Koru's results against Chrome, Safari, Zen and more are on the benchmarks page."
 ---
 
 Koru and Arc look alike on purpose: tabs in a sidebar, a command bar on ⌘T, favorites that keep
@@ -95,10 +95,9 @@ doesn't.
 
 ## Benchmarks
 
-We haven't measured Koru against Arc, and we don't plan to: Arc stops working in a few days.
-Head-to-head benchmarks against Safari, Chrome, Zen and Dia are coming, and we will publish them
-here, including the ones Koru loses. Until then, Koru's own numbers and the hot spots we are
-working on are on the [benchmarks page](/koru/docs/benchmarks/).
+Arc is in our weekly benchmark, but on the test Mac it never opened our test pages: it asks you
+to sign in first, and nobody signs in there. So we have no numbers for Arc, and with Arc
+stopping on December 22 we won't chase them. The [benchmarks page](/koru/docs/browser-benchmarks/) has every browser we test, the method, and a new run every week.
 
 ## Sources
 

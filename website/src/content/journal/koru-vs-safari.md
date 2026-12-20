@@ -2,7 +2,7 @@
 title: "Koru vs Safari: an honest comparison"
 description: Koru and Safari share one engine, WebKit. How they differ on commands, agents, passwords, sync, extensions and privacy, and where Safari is ahead.
 date: 2026-12-16
-updated: 2026-12-18
+updated: 2026-12-20
 author: The Koru team
 tags: [comparison, safari, webkit, mac, browsers]
 draft: false
@@ -17,7 +17,7 @@ faq:
   - q: "Does Netflix play in Koru like in Safari?"
     a: "Not reliably. Netflix lists Safari on Mac with up to Ultra HD. Koru gets the same FairPlay DRM from WebKit and many services work, but Netflix often refuses WebKit browsers other than Safari."
   - q: "Is Koru faster than Safari?"
-    a: "Not on every test. In our first run on the same Mac, Safari scored about 46% higher on Speedometer 3.1, Koru scored about 9% higher on JetStream 3, and Koru used less than half the memory with 40 tabs open. Both use the same engine, so the Speedometer gap is Koru's own cost, and we are working on it."
+    a: "No. On December 20, 2026, Safari scored more than twice Koru's Speedometer 3.1 result and was ahead on JetStream 3. Both use the same engine, so the gap is Koru's own cost, and we are working on it. Koru started sooner and used less than half the memory with 40 tabs open."
 ---
 
 Koru and Safari use the same engine: WebKit, the copy that ships with macOS. So the difference
@@ -95,24 +95,24 @@ Safari is a very good browser, and we use its engine for a reason. Today it is a
 
 ## Benchmarks
 
-Because Koru and Safari share WebKit, we expected page rendering to be close. What Koru adds on
-top, like its sidebar, scripts and features, has a cost, and that's what we measure. First
-results, from one run on a GitHub Actions Mac on December 18, 2026 (higher is better, except
-memory and energy):
+Measured on December 20, 2026, in one run on a GitHub Actions Mac (Apple M1, virtual), with
+each browser in a fresh profile. Higher is better for the three suites; lower is better for
+launch, memory and energy.
 
 | Test | Koru | Safari |
 | --- | --- | --- |
-| Speedometer 3.1 | 7.89 | **11.5** |
-| JetStream 3 | **110.7** | 101.9 |
-| MotionMark 1.3 | 3217 | no result yet |
-| Memory, 40 tabs | **4.6 GB** | 9.9 GB |
-| Energy impact, 40 idle tabs | **60.7** | 76.2 |
+| Speedometer 3.1 | 8.1 | **18.4** |
+| JetStream 3 | 119.2 | **163.9** |
+| MotionMark 1.3 | 3942 | no result yet |
+| Launch | **4,577 ms** | 5,284 ms |
+| Memory, 40 tabs | **3,981 MB** | 9,348 MB |
+| Energy impact, 40 idle tabs | **57.9** | 68.9 |
 
-Safari wins Speedometer, the test closest to using web apps, by a wide margin. Since the engine
-is the same, that gap is Koru's own overhead, and closing it is our top performance work. Koru
-is ahead on JetStream and uses less than half the memory with 40 tabs, though one run on a
-cloud Mac is a first look, not a verdict. The [benchmarks page](/koru/docs/browser-benchmarks/)
-explains the method and is updated every week, with more browsers.
+Safari is more than twice as fast on Speedometer, the suite closest to using web apps, and ahead
+on JetStream. Since the engine is the same, that gap is Koru's own overhead, and closing it is
+our top performance work. Koru starts sooner and uses less than half the memory with 40 tabs.
+Cloud Macs are noisy: in a run two days earlier Safari scored 11.5 on Speedometer and Koru was
+ahead on JetStream, so read one run as a first look, not a verdict. The [benchmarks page](/koru/docs/browser-benchmarks/) has every browser we test, the method, and a new run every week.
 
 ## Sources
 
