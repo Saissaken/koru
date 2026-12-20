@@ -402,13 +402,22 @@ class Browser:
         if args:
             # Browsers that take a profile on the command line start from their own executable:
             # `open -n -a … --args` could wait forever on the CI Mac and never return.
-            executable = pathlib.Path(self.app) / "Contents/MacOS" / self.info().get("executable", "")
-            subprocess.Popen([str(executable), *args, url], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-                             stderr=subprocess.DEVNULL, start_new_session=True)
+            self.start_executable([*args, url])
             return
         # Ignore saved windows, so a relaunch never reopens the last run's page.
-        command = ["open", "-a", self.app, url, "--args", "-ApplePersistenceIgnoreState", "YES", *self.extra_args]
-        subprocess.run(command, check=True, timeout=OPEN_TIMEOUT)
+        persistence = ["-ApplePersistenceIgnoreState", "YES", *self.extra_args]
+        try:
+            subprocess.run(["open", "-a", self.app, url, "--args", *persistence], check=True, timeout=OPEN_TIMEOUT)
+        except subprocess.TimeoutExpired:
+            # Some apps never answer `open` on the CI Mac; started directly they do.
+            say(f"  `open` didn't return in {OPEN_TIMEOUT} s; starting the executable")
+            self.quit(keep=True)
+            self.start_executable([*persistence, url])
+
+    def start_executable(self, args):
+        executable = pathlib.Path(self.app) / "Contents/MacOS" / self.info().get("executable", "")
+        subprocess.Popen([str(executable), *args], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                         stderr=subprocess.DEVNULL, start_new_session=True)
 
     def open(self, url):
         """Opens another tab in the running browser, the way clicking a link in another app does."""
@@ -580,6 +589,11 @@ def install(args):
         say(f"Installing {spec['name']} ({spec['cask']})")
         if subprocess.run(["brew", "install", "--cask", spec["cask"]]).returncode != 0:
             say(f"::warning::{spec['name']} didn't install")
+            continue
+        # A downloaded app asks "are you sure you want to open it?" on first launch, and on the
+        # CI Mac nobody answers: `open` then never returns. Homebrew no longer skips that itself.
+        app = Browser(browser_id).app
+        subprocess.run(["xattr", "-dr", "com.apple.quarantine", app], check=False)
 
 
 def list_browsers(args):

@@ -2,7 +2,7 @@
 title: "Koru vs Chrome: an honest comparison"
 description: How Koru, a native WebKit browser for Mac, compares with Google Chrome on engine, platforms, extensions, video, passwords, privacy, AI and agents.
 date: 2026-12-16
-updated: 2026-12-18
+updated: 2026-12-20
 author: The Koru team
 tags: [comparison, chrome, chromium, mac, browsers]
 draft: false
@@ -17,7 +17,7 @@ faq:
   - q: "Can sites that only work in Chrome work in Koru?"
     a: "Often. Koru can present as the latest Chrome, everywhere or on one site. Only the name changes; the engine is still WebKit, so a site that needs a Chrome-only feature still won't work."
   - q: "Is Koru faster than Chrome?"
-    a: "We don't know yet, and we won't claim it until we measure it. Head-to-head benchmarks against Chrome are coming, and this post will be updated with the results."
+    a: "Not on page speed. On December 20, 2026, Chrome scored more than twice Koru's Speedometer 3.1 result and was ahead on JetStream 3 and launch time. Koru scored higher on MotionMark 1.3 and used less memory and energy with 40 tabs open."
 ---
 
 Chrome is the most used browser in the world, and it runs almost everywhere. Koru is a small,
@@ -95,10 +95,23 @@ Chrome is mature and everywhere, and it does a lot Koru can't yet.
 
 ## Benchmarks
 
-We haven't measured Koru against Chrome yet, so we make no speed or memory claims here.
-Head-to-head benchmarks against Chrome, Safari, Zen and Dia, with standard suites like
-Speedometer, are coming. We will publish the results here and update this post, including the
-ones Koru loses. Until then, Koru's own numbers are on the [benchmarks page](/koru/docs/benchmarks/).
+Measured on December 20, 2026, in one run on a GitHub Actions Mac (Apple M1, virtual), with
+each browser in a fresh profile. Higher is better for the three suites; lower is better for
+launch, memory and energy.
+
+| Test | Koru | Chrome |
+| --- | --- | --- |
+| Speedometer 3.1 | 8.1 | **18.8** |
+| JetStream 3 | 119.2 | **197.6** |
+| MotionMark 1.3 | **3942** | 2288 |
+| Launch | 4,577 ms | **3,219 ms** |
+| Memory, 40 tabs | **3,981 MB** | 6,510 MB |
+| Energy impact, 40 idle tabs | **57.9** | 158.8 |
+
+Chrome is much faster on Speedometer, the suite closest to using web apps, and on JetStream,
+and it starts sooner. Koru draws graphics faster on MotionMark, uses about 40% less memory with
+40 tabs open and much less energy while they sit idle. Closing the Speedometer gap is Koru's top
+performance work. One run on a cloud Mac is a first look, not a verdict. The [benchmarks page](/koru/docs/browser-benchmarks/) has every browser we test, the method, and a new run every week.
 
 ## Sources
 
