@@ -22,7 +22,8 @@ on:
         default: ''
 
 concurrency:
-  group: ci-${{ github.ref }}-${{ github.event_name }}
+  # Each schedule apart: the 06:23 run must not cancel the 06:17 one, which alone times the core.
+  group: ci-${{ github.ref }}-${{ github.event_name }}-${{ github.event.schedule }}
   cancel-in-progress: true
 
 permissions:

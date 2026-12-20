@@ -264,10 +264,11 @@ extension Duration {
 }
 
 extension PerformanceReport {
-    /// Measures each flow that looks slower than its baseline again, up to `attempts` more times,
-    /// and keeps its fastest run. A shared runner slows down for seconds at a time, after the
-    /// calibration already ran: main went red at +116% on code that hadn't changed. A real
-    /// regression is slow every time, so it still fails. `remeasure` times one flow by name.
+    /// Times each flow that looks slower than its baseline `attempts` more times and keeps the
+    /// middle of all its runs. A shared runner slows down for seconds at a time, after the
+    /// calibration already ran: main went red at +116% on code that hadn't changed. One slow run
+    /// out of three is that; a real regression is slow in most runs, so the middle one still fails.
+    /// `remeasure` times one flow by name.
     public func confirmingRegressions(
         against baseline: PerformanceBaseline,
         tolerance: Double,
@@ -275,14 +276,11 @@ extension PerformanceReport {
         remeasure: (String) -> PerformanceMetric?
     ) -> PerformanceReport {
         var report = self
-        for _ in 0..<attempts {
-            let suspects = PerformanceComparison(report: report, baseline: baseline, tolerance: tolerance).regressions.map(\.metric.name)
-            if suspects.isEmpty { break }
-            for name in suspects {
-                guard let index = report.metrics.firstIndex(where: { $0.name == name }),
-                      let again = remeasure(name), again.median < report.metrics[index].median else { continue }
-                report.metrics[index] = again
-            }
+        let suspects = PerformanceComparison(report: self, baseline: baseline, tolerance: tolerance).regressions.map(\.metric.name)
+        for name in suspects {
+            guard let index = report.metrics.firstIndex(where: { $0.name == name }) else { continue }
+            let runs = ([report.metrics[index]] + (0..<attempts).compactMap { _ in remeasure(name) }).sorted { $0.median < $1.median }
+            report.metrics[index] = runs[runs.count / 2]
         }
         return report
     }

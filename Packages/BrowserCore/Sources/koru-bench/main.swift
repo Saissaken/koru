@@ -1,7 +1,7 @@
 // koru-bench: times the core's hot paths and checks them against a baseline.
 //
 //   koru-bench run [--output report.json] [--filter name] [--baseline baseline.json]
-//       with a baseline, a flow that looks slower is timed up to twice more and keeps its fastest run
+//       with a baseline, a flow that looks slower is timed twice more and keeps the middle of its three runs
 //   koru-bench compare report.json baseline.json [--summary summary.md] [--tolerance 1.5]
 //   koru-bench baseline report.json baseline.json     write the report as the new baseline
 //
