@@ -9,7 +9,7 @@ draft: false
 compare: safari
 faq:
   - q: "Does Koru use the same engine as Safari?"
-    a: "Yes. Koru draws pages with WebKit, the copy that ships with macOS, the same engine Safari uses. Engine updates and security fixes arrive with macOS updates, and sites see Koru as the Safari on your Mac."
+    a: "Yes. Koru draws pages with WebKit, the engine Safari uses. Koru uses the copy macOS gives every app; Safari carries its own, often newer, copy. Engine updates and security fixes arrive with macOS updates, and sites see Koru as the Safari on your Mac."
   - q: "Why use Koru instead of Safari?"
     a: "For the way it works, not the engine. Koru is built around a sidebar you can hide and a ⌘T command bar that runs every action, and the same commands are open to the koru command line and to AI agents over MCP. It is open source, with no account."
   - q: "Does Koru work with Apple Passwords, passkeys and iCloud?"
@@ -17,11 +17,11 @@ faq:
   - q: "Does Netflix play in Koru like in Safari?"
     a: "Not reliably. Netflix lists Safari on Mac with up to Ultra HD. Koru gets the same FairPlay DRM from WebKit and many services work, but Netflix often refuses WebKit browsers other than Safari."
   - q: "Is Koru faster than Safari?"
-    a: "No. On December 20, 2026, Safari scored more than twice Koru's Speedometer 3.1 result and was ahead on JetStream 3. Both use the same engine, so the gap is Koru's own cost, and we are working on it. Koru started sooner and used less than half the memory with 40 tabs open."
+    a: "No. On December 20, 2026, Safari scored more than twice Koru's Speedometer 3.1 result and was ahead on JetStream 3. Part of the gap is that Safari runs a newer copy of WebKit than other apps get; the rest is Koru's own cost, and we are working on it. Koru started sooner and used less than half the memory with 40 tabs open."
 ---
 
-Koru and Safari use the same engine: WebKit, the copy that ships with macOS. So the difference
-isn't how pages are drawn, it's everything around them. Safari is Apple's browser, tied into
+Koru and Safari use the same engine, WebKit, though Safari carries its own newer copy of it. So
+the big difference isn't how pages are drawn, it's everything around them. Safari is Apple's browser, tied into
 iCloud, Apple Passwords, passkeys and Apple Pay, on Mac, iPhone and iPad. Koru is a small,
 open-source Mac app built around a sidebar, a command bar, and commands that people, scripts and
 AI agents share. If you rely on Apple's ecosystem, Safari is hard to beat. If you want a
@@ -109,8 +109,9 @@ launch, memory and energy.
 | Energy impact, 40 idle tabs | **57.9** | 68.9 |
 
 Safari is more than twice as fast on Speedometer, the suite closest to using web apps, and ahead
-on JetStream. Since the engine is the same, that gap is Koru's own overhead, and closing it is
-our top performance work. Koru starts sooner and uses less than half the memory with 40 tabs.
+on JetStream. Part of that is Safari's own copy of WebKit: Safari ships a newer WebKit than the
+one macOS gives other apps, so a plain web view in any app scores below Safari. The rest is
+Koru's own overhead, and closing it is our top performance work. Koru starts sooner and uses less than half the memory with 40 tabs.
 Cloud Macs are noisy: in a run two days earlier Safari scored 11.5 on Speedometer and Koru was
 ahead on JetStream, so read one run as a first look, not a verdict. The [benchmarks page](/koru/docs/browser-benchmarks/) has every browser we test, the method, and a new run every week.
 
