@@ -50,10 +50,10 @@ web content processes are separate and not counted yet (see "Gaps").
 **Core (`koru-bench`, Linux and Mac).** A release-mode executable in `Packages/BrowserCore`
 times the pure logic with synthetic data: 500 tabs, a fixed catalog of 100 commands (so a new
 feature's commands don't read as a regression), a 20,000-line filter list. Each benchmark runs 3 warm-up rounds, then 5 to 50 timed rounds; the median is
-compared. CI passes the baseline to `run`, so a flow that looks slower is timed up to twice more and
-keeps its fastest run: a shared runner slows down for seconds after the calibration has already
-run (main went red at +116% on unchanged code in December 2026), while a real regression is slow
-every time. The daily core run is the 06:17 one only.
+compared. CI passes the baseline to `run`, so a flow that looks slower is timed twice more and keeps
+the middle of its three runs: a shared runner slows down for seconds after the calibration has already
+run (main went red at +116% on unchanged code in December 2026), while a real regression is slow in
+most runs. The daily core run is the 06:17 one only.
 
 ```sh
 cd Packages/BrowserCore
