@@ -49,8 +49,11 @@ jobs:
   bench:
     name: Core benchmarks (Linux)
     needs: changes
-    # Only when Swift code, or a file the Swift tests read, changed (scheduled runs always).
-    if: always() && (github.event_name == 'schedule' || needs.changes.outputs.swift == 'true')
+    # Only when Swift code, or a file the Swift tests read, changed. Scheduled: once a day, in the
+    # 06:17 run; the 06:23 run is for the Mac and timing the same commit twice only doubles the noise.
+    if: >-
+      always() && ((github.event_name == 'schedule' && github.event.schedule != '23 6 * * *')
+      || needs.changes.outputs.swift == 'true')
     runs-on: ubuntu-latest
     # The runner already has a Swift toolchain; pulling the swift container cost 30s a job.
     timeout-minutes: 15
@@ -65,7 +68,8 @@ jobs:
         working-directory: Packages/BrowserCore
         run: |
           BENCH=$(swift build -c release --show-bin-path)/koru-bench
-          "$BENCH" run --output "$GITHUB_WORKSPACE/core-report.json"
+          # A flow that looks slower is timed twice more before it counts: runners slow down for seconds.
+          "$BENCH" run --output "$GITHUB_WORKSPACE/core-report.json" --baseline "$GITHUB_WORKSPACE/benchmarks/core-linux.json"
           "$BENCH" compare "$GITHUB_WORKSPACE/core-report.json" "$GITHUB_WORKSPACE/benchmarks/core-linux.json" \
             --summary "$GITHUB_WORKSPACE/core-summary.md"
       - name: Summary
