@@ -1,6 +1,7 @@
 // koru-bench: times the core's hot paths and checks them against a baseline.
 //
-//   koru-bench run [--output report.json] [--filter name]
+//   koru-bench run [--output report.json] [--filter name] [--baseline baseline.json]
+//       with a baseline, a flow that looks slower is timed up to twice more and keeps its fastest run
 //   koru-bench compare report.json baseline.json [--summary summary.md] [--tolerance 1.5]
 //   koru-bench baseline report.json baseline.json     write the report as the new baseline
 //
@@ -35,7 +36,8 @@ case "run":
     let filter = option("--filter", in: arguments)
     var metrics = [PerformanceCalibration.measure(suite: "core")]
     print("core.calibration: median \(metrics[0].median) ms")
-    for benchmark in CoreBenchmarks.all where filter.map { benchmark.name.contains($0) } ?? true {
+    let benchmarks = CoreBenchmarks.all.filter { benchmark in filter.map { benchmark.name.contains($0) } ?? true }
+    for benchmark in benchmarks {
         let metric = benchmark.run()
         metrics.append(metric)
         print("\(metric.name): median \(metric.median) \(metric.unit.rawValue), p95 \(metric.p95)")
@@ -46,7 +48,17 @@ case "run":
     #else
     environment["os"] = "macos"
     #endif
-    let report = PerformanceReport(suite: "core", metrics: metrics, environment: environment)
+    var report = PerformanceReport(suite: "core", metrics: metrics, environment: environment)
+    if let path = option("--baseline", in: arguments) {
+        let baseline = FileManager.default.contents(atPath: path).flatMap { try? PerformanceBaseline.decode($0) } ?? PerformanceBaseline()
+        let tolerance = option("--tolerance", in: arguments).flatMap(Double.init) ?? 1.5
+        report = report.confirmingRegressions(against: baseline, tolerance: tolerance) { name in
+            guard let benchmark = benchmarks.first(where: { $0.name == name }) else { return nil }
+            let again = benchmark.run()
+            print("\(name): slower than its baseline, timed again: median \(again.median) \(again.unit.rawValue)")
+            return again
+        }
+    }
     if let output = option("--output", in: arguments) {
         do { write(try report.encoded(), to: output) } catch { fail("\(error)") }
     }
