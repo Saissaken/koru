@@ -95,11 +95,8 @@ together.
   agents confirm submits on payment and sign-in forms (AGT-3); the owner deletes the old repository
   Sparkle secret and gets a Developer ID so the cask keeps quarantine.
 
-- **Quiet polish: media keys, Back history, link address.** In review: hold Back or Forward
-  for the tab's history (`page.goToHistory`), the link address at the bottom of the page, and
-  `media.playPause` / `media.showPlaying` on the tab that played last. Left: check on a Mac that
-  WebKit's Now Playing follows the last tab with two tabs playing.
-- **Gaps before 1.0**, from [FEATURE_GAPS.md](FEATURE_GAPS.md): crash banner polish. Checklist: [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md).
+- **Quiet polish: media keys.** Left: check on a Mac that WebKit's Now Playing follows the last
+  tab with two tabs playing.
 - **Web compatibility fixes, from [audits/COMPAT_AUDIT.md](audits/COMPAT_AUDIT.md):**
   check client certificates on a real site. Passkeys wait for the Developer ID.
 
@@ -120,11 +117,6 @@ together.
     Apple's on-device model for the rest (`watch.add`, `watch.list`, `watch.remove`, `watch.check`).
     Watched pages are in Settings › Websites; pages due while Koru was closed are checked on launch.
     Next: keep checking while Koru is closed, with a login-item helper (needs a Developer ID).
-
-- **Quiet polish, the rest** (accepted one by one; [FEATURES.md](FEATURES.md) when each ships):
-  - A background tab's `alert()` or `confirm()` waits until you go back to it, with a dot on the tab.
-  - ~~Closing a tab with unsent text: Undo brings it back with the text.~~ Dropped: WebKit's saved
-    tab state brings back no typed text after a close (probed in the smoke test on #79).
 
 - **Brand, the rest:** a dark-appearance tweak to the icon once it's checked on a real Mac. (Website
   icon and touch icon, the cask's desc and the tour in the brand colours shipped.)

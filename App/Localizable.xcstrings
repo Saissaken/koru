@@ -628,6 +628,16 @@
     "%@. Press Command-Z to undo." : {
 
     },
+    "%@: %lld items." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@: %2$lld items."
+          }
+        }
+      }
+    },
     "%lld Downloads Cleared" : {
 
     },
@@ -1229,6 +1239,9 @@
     "%lld min away" : {
 
     },
+    "%lld new items." : {
+
+    },
     "%lld pop-ups blocked. Click to open one." : {
 
     },
@@ -1322,6 +1335,9 @@
 
     },
     "1 hidden element shows on %@ again." : {
+
+    },
+    "1 new item." : {
 
     },
     "A key can run only one command." : {
@@ -6059,6 +6075,9 @@
         }
       }
     },
+    "Cancelled." : {
+
+    },
     "Capture" : {
 
     },
@@ -6489,6 +6508,12 @@
       "comment" : "A command's name in menus and the command bar."
     },
     "Check Grammar With Spelling" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Check Live Folder Now" : {
+
+    },
+    "Check Live Folders Now" : {
       "comment" : "A command's name in menus and the command bar."
     },
     "Check Now" : {
@@ -6924,6 +6949,12 @@
           }
         }
       }
+    },
+    "Choose a folder for the %lld links." : {
+
+    },
+    "Choose a folder for the link." : {
+
     },
     "Choose an extension's folder, or a .zip or .crx file." : {
 
@@ -9605,6 +9636,12 @@
         }
       }
     },
+    "Copied %lld links as Markdown." : {
+
+    },
+    "Copied 1 link as Markdown." : {
+
+    },
     "Copy" : {
       "localizations" : {
         "de" : {
@@ -9674,6 +9711,9 @@
           }
         }
       }
+    },
+    "Copy %lld Links as Markdown" : {
+
     },
     "Copy Address" : {
       "localizations" : {
@@ -9891,6 +9931,9 @@
       }
     },
     "Copy Screenshot of Full Page" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Copy Tabs as Markdown Links" : {
       "comment" : "A command's name in menus and the command bar."
     },
     "Copy Tunnel Command" : {
@@ -13236,6 +13279,18 @@
           }
         }
       }
+    },
+    "GitHub login or feed address" : {
+
+    },
+    "GitHub: Issues Assigned to Me" : {
+
+    },
+    "GitHub: My Pull Requests" : {
+
+    },
+    "GitHub: Review Requests" : {
+
     },
     "Give any command the keys you like, or take keys away." : {
       "localizations" : {
@@ -18662,6 +18717,9 @@
     "New Folder with Tab" : {
 
     },
+    "New Live Folder" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
     "New Private Window" : {
       "comment" : "A command's name in menus and the command bar.",
       "localizations" : {
@@ -19017,6 +19075,9 @@
           }
         }
       }
+    },
+    "New since you last looked" : {
+
     },
     "Next Profile" : {
       "comment" : "A command's name in menus and the command bar."
@@ -23101,6 +23162,9 @@
         }
       }
     },
+    "RSS or Atom Feed" : {
+
+    },
     "Read Page" : {
       "comment" : "A command's name in menus and the command bar.",
       "localizations" : {
@@ -25213,6 +25277,15 @@
         }
       }
     },
+    "Save" : {
+
+    },
+    "Save %lld Tabs to Folder…" : {
+
+    },
+    "Save Tabs to Folder" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
     "Save as PDF…" : {
       "comment" : "A command's name in menus and the command bar.",
       "localizations" : {
@@ -25283,6 +25356,19 @@
           }
         }
       }
+    },
+    "Saved %lld links to %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Saved %1$lld links to %2$@."
+          }
+        }
+      }
+    },
+    "Saved 1 link to %@." : {
+
     },
     "Scan with your phone's camera on the same Wi-Fi. The dev server must listen on the network, not only on localhost." : {
 
@@ -28636,6 +28722,9 @@
         }
       }
     },
+    "Source" : {
+
+    },
     "Spaces, pinned tabs, favorites, history and sign-ins come over as they are. Nothing leaves your Mac." : {
 
     },
@@ -31230,6 +31319,9 @@
           }
         }
       }
+    },
+    "The folder fills itself and checks again every 30 minutes. For GitHub, type your login: Koru reads GitHub's public search, with no token. For a feed, type its address." : {
+
     },
     "The page changed: %@" : {
       "localizations" : {

@@ -7,6 +7,19 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 260
+_2026-12-21_
+
+- New: Copy tabs as Markdown links, or save them as link files in a Finder folder (⌘T, or right-click picked tabs).
+
+## 259
+_2026-12-21_
+
+## 258
+_2026-12-21_
+
+- New: Live folders. A sidebar folder that fills itself from your GitHub pull requests, review requests or issues, or from an RSS or Atom feed, and marks new items with a dot (⌘T › New Live Folder).
+
 ## 257
 _2026-12-21_
 
