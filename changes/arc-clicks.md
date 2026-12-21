@@ -1,3 +1,0 @@
-- New: ⌘-click Back or Forward to open that page in a new tab; ⌘-click Reload to duplicate the tab.
-- New: Drag a favorite down into your tabs to remove it from Favorites.
-- Improved: A favorite's title shows sooner when you rest the pointer on it.

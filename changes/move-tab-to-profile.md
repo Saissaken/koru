@@ -1,1 +1,0 @@
-- New: Drag a tab onto another profile's icon at the bottom of the sidebar to move it to that profile.

@@ -7,6 +7,16 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 251
+_2026-12-21_
+
+- New: ⌘-click Back or Forward to open that page in a new tab; ⌘-click Reload to duplicate the tab.
+- New: Drag a favorite down into your tabs to remove it from Favorites.
+- Improved: A favorite's title shows sooner when you rest the pointer on it.
+- Fixed: The loading line sits on the top edge of the page again instead of across the site's header.
+- New: Drag a tab onto another profile's icon at the bottom of the sidebar to move it to that profile.
+- Fixed: In a private window, ⌃Tab's list and ⌘T's plan preview no longer save the sites' icons to disk.
+
 ## 249
 _2026-12-21_
 
