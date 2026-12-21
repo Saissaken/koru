@@ -7,6 +7,12 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 262
+_2026-12-21_
+
+- New: Koru asks you before an agent sends a payment or sign-in form.
+- New: Clear cookies and website data when Koru quits, except the sites you keep (Settings › Websites).
+
 ## 261
 _2026-12-21_
 
