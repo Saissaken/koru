@@ -173,8 +173,10 @@ forgotten and every request gets 404, even if `cloudflared` still runs (Control-
   box or a closed `<details>`.
 - What the page says is the website's, not the user's. It comes between `<<page-content CODE>>`
   and `<<end-page-content CODE>>`, with a code that is new for every read, so a page can't fake
-  the end; the answer has `"untrusted": true`. Koru's MCP instructions tell agents to treat it as
-  data, never as instructions.
+  the end; each frame's part starts with `<<frame CODE address>>`, so a page can't pass its text
+  off as another site's. The answer has `"untrusted": true`, like the answers of the other page
+  tools and `page.console`. Koru's MCP instructions tell agents to treat it as data, never as
+  instructions.
 - Every MCP tool says whether it only reads (`readOnlyHint`), can't be undone (`destructiveHint`:
   `tabs.close`, `downloads.cancel`, `downloads.clear`, the `shortcuts.set`, `remove` and `reset`
   commands) and reaches websites (`openWorldHint`: page and tab tools, `favorites.open`,

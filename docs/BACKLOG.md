@@ -92,8 +92,8 @@ together.
 ## Next
 
 - **Security audit, what is still open** ([audits/SECURITY_AUDIT.md](audits/SECURITY_AUDIT.md)):
-  agents limited to their own tabs, page text marked as untrusted for agents, the Sparkle key
-  in a protected environment, a versioned cask with a checksum, private favicons in memory, extension permissions asked at run time.
+  agents confirm submits on payment and sign-in forms (AGT-3); the owner deletes the old repository
+  Sparkle secret and gets a Developer ID so the cask keeps quarantine.
 
 - **Search by meaning in ⌘T** (approved 2026-12-16, in progress). ⌘T finds pages by what they're
   about, not only their words, from fingerprints made on the Mac by Apple's language models

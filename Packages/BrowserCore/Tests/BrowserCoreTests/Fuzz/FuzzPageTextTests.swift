@@ -139,7 +139,7 @@ extension FuzzTests {
                     if let ref = PageFrames.first(in: merged) { check.require(PageRef(ref.description) == ref, "ref \(ref) reads back differently") }
                 }
                 _ = PageFrames.adjust(["clicked": .object(["ref": .string("e1")]), "token": .string("t")], frame: 1, layouts: layouts)
-                check.require(!PageFrames.content(.snapshot, answers: answers).contains("[ref=f0:"), "a ref into frame 0")
+                check.require(!PageFrames.content(.snapshot, answers: answers, marker: "m").contains("[ref=f0:"), "a ref into frame 0")
                 if let point = PageFrames.viewPoint(PagePoint(x: 10, y: 10), zoom: answers.count == 1 ? 0 : 2, width: 100, height: 100) {
                     check.require(point.x >= 0 && point.y >= 0 && point.x < 100 && point.y < 100, "point outside the view")
                 }
