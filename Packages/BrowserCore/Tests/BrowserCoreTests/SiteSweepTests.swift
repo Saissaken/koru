@@ -82,3 +82,4 @@ import Testing
         #expect(!SiteSweep.markdown(SiteSweep.Report(date: Date(), environment: "", results: [])).contains("Video calls"))
     }
 }
+#endif
