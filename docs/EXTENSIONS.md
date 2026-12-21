@@ -22,7 +22,6 @@ each from the Chrome Web Store, checks its signature, starts it and flags the ru
 - Unlocking a password manager with its Mac app (native messaging).
 - DevTools panels (`devtools_page`).
 - Updates from the Web Store on their own: install the extension again to update it.
-- Optional permissions you allow are asked again after Koru restarts.
 - Extension keyboard shortcuts (`commands`) and right-click menu items.
 
 To add an extension to the list, add it to `SupportedExtensions.tested` and to this table in the same PR.

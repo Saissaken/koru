@@ -39,10 +39,14 @@ struct ExtensionsSettings: View {
                 Button("Install from File…") { feature.perform(CommandInvocation(.extensionsInstall)) }
                     .disabled(state.busy)
             }
+            Toggle("Developer mode: install unsigned folders and .zip files", isOn: Binding(
+                get: { state.preferences.developerMode },
+                set: { on in feature.perform(CommandInvocation(.extensionsDeveloperMode, ["on": .boolean(on)])) }
+            ))
         } header: {
             Text("Add an Extension")
         } footer: {
-            note("On a Chrome Web Store page, ⌘T › Install Extension adds the extension you're looking at. A file can be a folder, a .zip or a .crx.")
+            note("On a Chrome Web Store page, ⌘T › Install Extension adds the extension you're looking at. A file can be a .crx, or a folder or .zip in developer mode.")
         }
     }
 
