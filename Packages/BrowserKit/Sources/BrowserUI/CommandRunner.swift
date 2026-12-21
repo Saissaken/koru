@@ -26,7 +26,7 @@ extension BrowserModel {
             tabSelectionCommands, pinnedTabCommands, libraryCommands, archiveCommands, sleepCommands, folderCommands,
             tabMenuCommands, containerCommands, soundAndZoomCommands, mediaCommands, splitCommands, agentControlCommands,
             tabCommands, pageCommands, libraryItemCommands, profileLockCommands, appCommands, screenshotCommands, askCommands,
-            taskManagerCommands, developerCommands,
+            taskManagerCommands, developerCommands, askClaudeCommands,
         ]
     }
 
