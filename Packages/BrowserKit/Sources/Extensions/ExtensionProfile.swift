@@ -114,7 +114,14 @@ final class ExtensionProfile: NSObject {
         case .sites(let hosts):
             var chosen: Set<WKWebExtension.MatchPattern> = []
             for host in hosts {
-                let urls = ["https://\(host)/", "https://www.\(host)/"].compactMap(URL.init(string:))
+                // The site and its www. name, as pages to check against what it asked for. Nothing is fetched.
+                let urls = [host, "www." + host].compactMap { name -> URL? in
+                    var page = URLComponents()
+                    page.scheme = "https"
+                    page.host = name
+                    page.path = "/"
+                    return page.url
+                }
                 guard urls.contains(where: { url in requested.contains { $0.matches(url) } }),
                       let pattern = try? WKWebExtension.MatchPattern(string: "*://*.\(host)/*") else { continue }
                 context.setPermissionStatus(.grantedExplicitly, for: pattern)
