@@ -1,0 +1,1 @@
+- New: Clear cookies and website data when Koru quits, except the sites you keep (Settings › Websites).
