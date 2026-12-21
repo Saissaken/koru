@@ -70,7 +70,7 @@ public struct AddressCompletion: Sendable {
         let tail = key.dropFirst(typed.count)
         let labels = typed.split(separator: ".", omittingEmptySubsequences: false)
         guard labels.count > 1, let last = labels.last, tail.first != ":" else { return true }
-        if labels.count == 4, labels.allSatisfy({ UInt8($0) != nil }) { return false }
+        if labels.allSatisfy({ UInt8($0) != nil }) { return labels.count < 4 }
         if tail.first == "." {
             let country = tail.dropFirst().prefix { $0 != ":" }
             return country.count == 2 && country.allSatisfy(\.isLetter) && secondLevels.contains(last)
