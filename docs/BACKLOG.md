@@ -123,7 +123,6 @@ together.
 ## Later
 
 - Open a link beside in split with synced scrolling.
-- Tab drag feedback with trackpad haptics (see [DESIGN.md](DESIGN.md)).
 
 - Extensions, next: updates from the Chrome Web Store on their own, a developer-mode switch
   before installing unsigned folders and zips, remembering allowed optional permissions across
