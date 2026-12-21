@@ -1,1 +1,0 @@
-- Improved: The welcome tour's buttons, switches and choices are in Koru's green.
