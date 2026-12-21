@@ -376,8 +376,28 @@ public enum RemoteMCP {
         }
     }
 
+    /// An Origin header is exactly `https://host[:port]`, so anything else is refused before it
+    /// reaches a URL parser: user info, a path, odd or non-ASCII characters (Foundation on Linux
+    /// and on the Mac read those differently).
     static func allowsOrigin(_ origin: String) -> Bool {
-        guard let url = URL(string: origin), url.scheme == "https", let host = url.host?.lowercased() else { return false }
+        let scheme = "https://"
+        guard origin.utf8.starts(with: scheme.utf8) else { return false }
+        let rest = origin.utf8.dropFirst(scheme.utf8.count)
+        let hostAndPort = rest.split(separator: UInt8(ascii: ":"), maxSplits: 1, omittingEmptySubsequences: false)
+        guard let hostBytes = hostAndPort.first, !hostBytes.isEmpty,
+              hostBytes.allSatisfy({ isHostByte($0) }) else { return false }
+        if hostAndPort.count == 2 {
+            let port = hostAndPort[1]
+            guard (1...5).contains(port.count), port.allSatisfy({ (0x30...0x39).contains($0) }) else { return false }
+        }
+        let host = String(decoding: hostBytes, as: UTF8.self).lowercased()
         return ["chatgpt.com", "openai.com"].contains { host == $0 || host.hasSuffix("." + $0) }
+    }
+
+    private static func isHostByte(_ byte: UInt8) -> Bool {
+        switch byte {
+        case 0x30...0x39, 0x41...0x5A, 0x61...0x7A, UInt8(ascii: "-"), UInt8(ascii: "."): true
+        default: false
+        }
     }
 }

@@ -11,6 +11,10 @@ extension SmokeTest {
         "trackingPrevention": { try await checkTrackingPrevention(model: $0) },
         "fingerprinting": { try await checkFingerprinting(model: $0) },
         "agentDialogs": { try await checkAgentDialogs(model: $0) },
+        "backgroundDialogs": { try await checkBackgroundDialogs(model: $0) },
+        "fullScreenInPage": { try await checkFullScreenInPage(model: $0) },
+        "videoSpeed": { try await checkVideoSpeed(model: $0) },
+        "features": { try await checkFeatures(model: $0) },
     ]
 
     static func run(model: BrowserModel, agentServer: AgentServer) {
@@ -34,6 +38,7 @@ extension SmokeTest {
                 try await checkReleaseNotesLook(model: model)
                 try await checkPageTools(model: model)
                 try await checkAgentDialogs(model: model)
+                try await checkBackgroundDialogs(model: model)
                 try await checkFindAndPDF(model: model)
                 try await checkPrivate(model: model)
                 try await checkHTTPSUpgrade(model: model)
@@ -45,6 +50,8 @@ extension SmokeTest {
                 try await checkWebPlatform(model: model)
                 try await checkAssistant(model: model)
                 try await checkCPUWatch(model: model)
+                try await checkFullScreenInPage(model: model)
+                try await checkVideoSpeed(model: model)
                 say("SMOKE OK")
                 exit(0)
             } catch {

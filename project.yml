@@ -61,6 +61,8 @@ targets:
         product: HideElements
       - package: BrowserKit
         product: LinkHints
+      - package: BrowserKit
+        product: FullScreenInPage
       # The command line and MCP bridge, at Koru.app/Contents/Helpers/koru.
       - target: KoruCLI
         embed: true

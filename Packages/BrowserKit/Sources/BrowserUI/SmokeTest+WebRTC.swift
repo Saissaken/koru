@@ -35,11 +35,11 @@ extension SmokeTest {
         const inHTML = new frames[0].RTCPeerConnection(stun);
         const framed = new frames[1].RTCPeerConnection(stun);
         const base = Object.getPrototypeOf(RTCPeerConnection) === Function.prototype ? 'wrapped' : 'native';
-        return [own, inHTML, framed].map((c) => c.getConfiguration().iceTransportPolicy).concat(base, typeof koruWebRTCProtection).join(',');
+        return [own, inHTML, framed].map((c) => c.getConfiguration().iceTransportPolicy).concat(base, typeof koruWebRTCProtection, typeof koruWebRTCHandler).join(',');
         """
         try await load()
         let protected = await page.pageValue(policies)
-        try expect(protected == "relay,relay,relay,wrapped,undefined", "connections are relay-only, in frames too, and the page can't read the allowed sites (\(protected ?? "nil"))")
+        try expect(protected == "relay,relay,relay,wrapped,undefined,undefined", "connections are relay-only, in frames too, and the page can't read the allowed sites or the handler's name (\(protected ?? "nil"))")
 
         let candidates = await page.pageValue("""
         const connection = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.example.com:3478' }] });

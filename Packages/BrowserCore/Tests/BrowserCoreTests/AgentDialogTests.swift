@@ -11,7 +11,7 @@ import Testing
 
     @Test func hiddenPagesWaitOnlyForAWorkingAgent() {
         var page = PageInterruptions()
-        #expect(page.dialog(isOnScreen: false) == .refuse)
+        #expect(page.dialog(isOnScreen: false) == .waitUntilShown)
         #expect(page.dialog(isOnScreen: false, agentIsWorking: true) == .holdForAgent)
         // On screen, the person answers, as before.
         #expect(page.dialog(isOnScreen: true, agentIsWorking: true) == .show(offersToBlock: true))

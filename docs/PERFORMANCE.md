@@ -34,7 +34,7 @@ are slower and use Debug builds.
 | Ad blocker lists | `core.adblock.convert.20k`, `core.adblock.encode.20k` | core | 250 ms, 100 ms (off the main thread) | Runs after each filter list update |
 | ⌘T by meaning | `core.semantic.search.5000`, `core.semantic.blend`, `app.semantic.embedQuery` | core, app | 5 ms search off the main thread; 30 ms to read a query | Related pages must arrive within a beat of typing |
 | Search by meaning quality | `app.semantic.recallMiss.<model>`, `app.semantic.shownMiss.<model>`, `app.semantic.falseRelated.<model>` (counts) | app | 0 misses of 25, 0 false of 10 | Fixed English and Spanish pages and queries (`SemanticEval.swift`); also prints raw, centered and other weightings, so the model and thresholds are picked from data |
-| Work inside pages | `app.page.dom`, `app.page.script`, `app.page.frames20.toLoaded`, each also `.featuresOff` and `.without.<feature>` | app | Same with features on as off | Speedometer and JetStream run inside pages; on the same WebKit as Safari any gap is Koru's |
+| Work inside pages | `app.page.dom`, `app.page.script`, `app.page.frames20.toLoaded`, each also `.featuresOff` and `.without.<feature>` | app | Same with features on as off | Speedometer and JetStream run inside pages; Safari brings its own newer WebKit, so compare with a plain WKWebView (Speedometer gap, below) |
 | Commands, MCP | `core.commands.validate.10000`, `core.commands.entries.100`, `core.mcp.toolsList.100` | core | 1 ms | Every ⌘T line, agent call and CLI call |
 | On-device AI: prepare a page | `core.assistant.prepare.longPage` (cut a 100,000-character page into parts and pick the passages for a question) | core | 20 ms | Runs before every Summarize, Translate and Ask; the model's own time is Apple's and runs on the Neural Engine |
 
@@ -50,7 +50,10 @@ web content processes are separate and not counted yet (see "Gaps").
 **Core (`koru-bench`, Linux and Mac).** A release-mode executable in `Packages/BrowserCore`
 times the pure logic with synthetic data: 500 tabs, a fixed catalog of 100 commands (so a new
 feature's commands don't read as a regression), a 20,000-line filter list. Each benchmark runs 3 warm-up rounds, then 5 to 50 timed rounds; the median is
-compared.
+compared. CI passes the baseline to `run`, so a flow that looks slower is timed twice more and keeps
+the middle of its three runs: a shared runner slows down for seconds after the calibration has already
+run (main went red at +116% on unchanged code in December 2026), while a real regression is slow in
+most runs. The daily core run is the 06:17 one only.
 
 ```sh
 cd Packages/BrowserCore
@@ -63,7 +66,14 @@ does: it opens pages from a small server on 127.0.0.1 (so the network adds no no
 types, switches tabs and profiles, puts tabs to sleep and wakes them. A flow ends when the
 change is on screen: one run loop turn, a display pass, another turn. Each sample is also an
 `os_signpost` interval (subsystem `com.saissaken.koru`, category `Benchmark`), so a run can be
-recorded with Instruments' Points of Interest and os_signpost instruments.
+recorded with Instruments' Points of Interest and os_signpost instruments. It starts from a
+clean install without the welcome tour, and waits for the ad blocker's first download and compile
+before the flows: it stops with an error rather than measure a page behind the tour or next to
+that compile. A failed list download only logs, so the run never depends on the internet. Each
+page load also logs its phases (before WebKit starts the navigation, the page's own load event,
+after it) and the longest the main thread didn't answer, so a slow `app.page.load` says where.
+`benchmarks/app-macos.runner` names the runner image the baseline was measured on; CI warns when
+a run uses another one.
 
 ```sh
 Koru.app/Contents/MacOS/Koru -Benchmark YES -BenchmarkBaseline64 "$(base64 < benchmarks/app-macos.json)"
@@ -111,11 +121,33 @@ The same command works with an app report from the `performance-app` artifact. I
 3. Change one thing. Run the benchmark again and compare.
 4. Keep the change only if the median moves past noise. Update the baseline in the same PR.
 
+**Speedometer gap with Safari.** The `speed-bisect` label on a pull request (or Actions › Speed
+bisect) builds that branch and runs Speedometer 3.1 three times per variant, each with some of
+Koru's additions left out (`-SkipPageScripts <feature id>`, `koru` for Koru's own page scripts,
+`all` for everything, see `PageScriptSkips.swift`), next to Safari on the same runner. A line
+`Speed variants: none, all` in the PR description picks variants; `Speed controls: plain` adds
+`PlainWebView` (scripts/browser-bench/plain-webview: one window, one WKWebView); `Speed diagnose: on`
+adds screenshots and `sample` output to the log. What it found (December 2026, macOS 26 runners):
+Safari doesn't run on the system WebKit apps get but on its own newer copy
+(`/System/Cryptexes/App/.../StagedFrameworks/Safari`), and the plain WKWebView app scores about 85%
+of Safari, so about 15 points of Koru's gap aren't Koru's. Koru scored about 90% of the plain app
+with everything it adds on and about the same with everything off: page scripts, blocking rules and
+WebKit settings each cost less than the noise (one run varies 15% or more). The rest is in the app
+around the page, not in it: next to look at is the app's own 10% CPU during the suite. **Gate:**
+on Saturdays the workflow runs Koru from main next to the plain app and fails under 80%.
+
 ## Known hot spots (first measurements, 2026-12)
 
 App runs on macOS 26 CI runners, Debug build (baseline from the third run): typing in ⌘T 2.7 ms a
 keystroke with 30 tabs, tab switch 17 ms, ⌘T open 19 ms, profile switch 36 ms, page load 64 ms,
 wake a tab 460 ms, 47 MB a second after launch. Runners differ by up to 2× (`app.calibration` 28 to 52 ms).
+
+- **Runner image macos-26 20261215 (2026-12-17):** every page load went from 64 ms to about
+  980 ms and memory after launch from 47 to about 100 MB, with no code change: main from
+  2026-12-16 measures the same on the new image. The page itself loads in about 45 ms; the rest is
+  the app's main thread waiting for the window server to take a frame (`CAContext
+  waitForCommitId`, seen with `sample`), up to about a second. Features, search by meaning, the
+  sidebar and the loading bar don't change it. Baselines moved to the new image (PR 263).
 
 - **New tab with a page** went from about 310 to 770 ms on CI as main gained per-page features
   (cookie banners, agent page tools) and a heavier sidebar. Part of it: a new tab's web view was

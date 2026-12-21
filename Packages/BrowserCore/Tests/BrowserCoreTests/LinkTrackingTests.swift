@@ -42,4 +42,13 @@ struct LinkTrackingTests {
         #expect(LinkTracking.stripped(url) { store.decision(.cleanLinks, for: $0) } == nil, "turned off for this site")
         #expect(LinkTracking.stripped(URL(string: "https://other.example/?fbclid=1")!) { store.decision(.cleanLinks, for: $0) } != nil)
     }
+
+    /// FUZZ-12: with every parameter gone but the empty piece of "&&", a bare "?" was left.
+    @Test func emptyPiecesGoWithTheTracking() {
+        #expect(LinkTracking.stripped(URL(string: "https://example.com/?fbclid=%26&&fbclid=x#y")!)?.absoluteString == "https://example.com/#y")
+        #expect(LinkTracking.stripped(URL(string: "https://example.com/?fbclid=1&&a=b&")!)?.absoluteString == "https://example.com/?a=b")
+        if let url = URL(string: "HTTPS://-a.com?fbclid=%26&&fbclid=x#y&&gm_H2=_0~D-&&yu=%"), let clean = LinkTracking.stripped(url) {
+            #expect(clean.query == nil && clean.fragment == url.fragment)
+        }
+    }
 }

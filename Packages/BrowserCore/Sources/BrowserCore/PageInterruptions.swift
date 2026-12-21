@@ -20,21 +20,25 @@ public struct PageInterruptions: Sendable, Equatable {
     public init() {}
 
     public enum DialogOutcome: Equatable, Sendable {
-        /// Don't show it: the page isn't on screen, or the person blocked its dialogs.
+        /// Don't show it: the person blocked the page's dialogs, or an agent got enough of them.
         case refuse
         /// Show it; from the second one on, with a "Don't show more dialogs" box.
         case show(offersToBlock: Bool)
         /// Keep the page waiting for the agent working in it to answer (`AgentDialog`).
         case holdForAgent
+        /// Keep the page waiting, with a dot on its tab, until you go back to the tab; then ask again.
+        case waitUntilShown
     }
 
     /// A page wants to show a dialog. Pages that aren't on screen never show one: their dialog
-    /// would block the whole app over another tab. An agent working in such a page answers it
-    /// instead, up to `AgentDialog.maxPerSite` of them.
+    /// would block the whole app over another tab. It waits until you open the tab instead (the
+    /// page waits with it, so a dialog loop waits too). An agent working in such a page answers
+    /// it, up to `AgentDialog.maxPerSite` of them.
     public mutating func dialog(isOnScreen: Bool, agentIsWorking: Bool = false) -> DialogOutcome {
         guard !dialogsBlocked else { return .refuse }
         guard isOnScreen else {
-            guard agentIsWorking, dialogsShown < AgentDialog.maxPerSite else { return .refuse }
+            guard agentIsWorking else { return .waitUntilShown }
+            guard dialogsShown < AgentDialog.maxPerSite else { return .refuse }
             dialogsShown += 1
             return .holdForAgent
         }

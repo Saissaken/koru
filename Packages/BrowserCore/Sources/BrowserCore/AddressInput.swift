@@ -9,8 +9,12 @@ public enum AddressInput {
 
     private static let explicitSchemes = ["http://", "https://", "file://", "about:", "data:"]
 
+    /// Spaces, line breaks and the invisible characters a paste can bring along (a byte order
+    /// mark, zero-width spaces and joiners): text made only of these is nothing typed.
+    static let blank = CharacterSet.whitespacesAndNewlines.union(CharacterSet(charactersIn: "\u{FEFF}\u{200B}\u{200C}\u{200D}\u{2060}\u{180E}"))
+
     public static func resolve(_ raw: String) -> Resolution? {
-        let text = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        let text = raw.trimmingCharacters(in: blank)
         guard !text.isEmpty else { return nil }
         // An address pasted from an email or a document still opens: quotes or angle brackets
         // around it, or wrapped over lines. Only when what's left is an address, so a search
@@ -30,7 +34,7 @@ public enum AddressInput {
         var text = text
         while text.count >= 2, let first = text.first, let last = text.last,
               wrappingPairs.contains(where: { $0.0 == first && $0.1 == last }) {
-            text = String(text.dropFirst().dropLast()).trimmingCharacters(in: .whitespacesAndNewlines)
+            text = String(text.dropFirst().dropLast()).trimmingCharacters(in: blank)
         }
         guard text.contains(where: \.isNewline) else { return text }
         let joined = text.split(whereSeparator: \.isNewline).map { $0.trimmingCharacters(in: .whitespaces) }.joined()

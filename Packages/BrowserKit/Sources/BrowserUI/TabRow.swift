@@ -48,6 +48,7 @@ struct TabRow: View {
                     .opacity(state == nil && !isSelected ? 0.65 : 1)
             }
             Spacer(minLength: 0)
+            if state?.hasWaitingDialog == true && !hovering { WaitingDialogDot() }
             if let container { ContainerDot(container: container) }
             if isMuted || state?.isPlayingSound == true { speaker }
             if isAgentTab && !hovering {
@@ -306,5 +307,16 @@ private struct ContainerDot: View {
             .frame(width: 7, height: 7)
             .help(String(localized: "Container: \(container.name)"))
             .accessibilityHidden(true)
+    }
+}
+
+/// The page of a tab off screen has a message for you. It shows when you open the tab.
+struct WaitingDialogDot: View {
+    var body: some View {
+        Circle()
+            .fill(Color.accentColor)
+            .frame(width: 7, height: 7)
+            .help("This page has a message for you")
+            .accessibilityLabel("Has a message")
     }
 }

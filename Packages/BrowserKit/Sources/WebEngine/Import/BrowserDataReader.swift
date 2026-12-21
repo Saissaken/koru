@@ -47,13 +47,18 @@ public enum BrowserDataReader {
     static func info(_ source: ImportSource) -> ImportSourceInfo {
         switch source {
         case .arc:
-            let sidebar = url(source.dataFolder).appendingPathComponent("StorableSidebar.json")
-            guard exists(sidebar) else { return ImportSourceInfo(source: source, found: false, readable: false) }
-            guard let data = try? Data(contentsOf: sidebar), let contents = try? ArcSidebar.parse(data) else {
-                return ImportSourceInfo(source: source, found: true, readable: false, note: "Arc's sidebar file couldn't be read.")
+            // Only files: Arc doesn't have to be installed, running or able to open (it stops on 2026-12-22).
+            let profiles = chromiumProfiles(.arc).count
+            switch arcSidebar() {
+            case .read(let contents):
+                return ImportSourceInfo(source: source, found: true, readable: true, spaces: contents.spaces.count,
+                                        profiles: max(profiles, Set(contents.spaces.map(\.profileFolder)).count))
+            case .missing where profiles == 0:
+                return ImportSourceInfo(source: source, found: false, readable: false)
+            case .missing, .unreadable:
+                return ImportSourceInfo(source: source, found: true, readable: profiles > 0, spaces: 0, profiles: profiles,
+                                        note: profiles > 0 ? arcWithoutSpaces : "Arc's sidebar file couldn't be read.")
             }
-            return ImportSourceInfo(source: source, found: true, readable: true, spaces: contents.spaces.count,
-                                    profiles: Set(contents.spaces.map(\.profileFolder)).count)
         case .chrome, .dia, .brave, .edge, .vivaldi:
             guard let userData = userData(source), exists(userData.appendingPathComponent("Local State")) else {
                 return ImportSourceInfo(source: source, found: false, readable: false)
@@ -85,20 +90,38 @@ public enum BrowserDataReader {
         }
     }
 
-    private static func readArc() throws -> ImportedBrowser {
+    /// Said when Arc's profiles are on disk but its spaces file isn't readable: the rest still comes over.
+    static let arcWithoutSpaces = "Arc's spaces file is missing or unreadable: history, bookmarks and sign-ins come over, spaces and pinned tabs don't."
+
+    enum ArcSidebarFile {
+        case read(ArcSidebar.Contents)
+        case missing
+        case unreadable(String)
+    }
+
+    static func arcSidebar() -> ArcSidebarFile {
         let sidebar = url(ImportSource.arc.dataFolder).appendingPathComponent("StorableSidebar.json")
-        guard exists(sidebar) else { throw Failure.notInstalled(.arc) }
-        let contents: ArcSidebar.Contents
+        guard exists(sidebar) else { return .missing }
         do {
-            contents = try ArcSidebar.parse(Data(contentsOf: sidebar))
+            return .read(try ArcSidebar.parse(Data(contentsOf: sidebar)))
         } catch {
-            throw Failure.unreadable("Arc's sidebar file couldn't be read: \(error.localizedDescription)")
+            return .unreadable("Arc's sidebar file couldn't be read: \(error.localizedDescription)")
         }
-        let names = Dictionary(chromiumProfiles(.arc).map { ($0.folder, $0.name) }, uniquingKeysWith: { a, _ in a })
-        var folders: [String] = []
-        for folder in contents.spaces.map(\.profileFolder) + contents.favorites.keys.sorted() where !folders.contains(folder) {
-            folders.append(folder)
+    }
+
+    /// Reads Arc's files only. Without its spaces file, Arc's profiles still bring history,
+    /// bookmarks and sign-ins, one Koru profile each.
+    private static func readArc() throws -> ImportedBrowser {
+        let found = chromiumProfiles(.arc)
+        let contents: ArcSidebar.Contents
+        switch arcSidebar() {
+        case .read(let read): contents = read
+        case .missing where found.isEmpty: throw Failure.notInstalled(.arc)
+        case .unreadable(let reason) where found.isEmpty: throw Failure.unreadable(reason)
+        case .missing, .unreadable: contents = .empty
         }
+        let names = Dictionary(found.map { ($0.folder, $0.name) }, uniquingKeysWith: { a, _ in a })
+        let folders = ArcSidebar.profileFolders(contents, onDisk: found.map(\.folder))
         let profiles = folders.map { folder in
             var profile = chromiumProfile(.arc, folder: folder, name: names[folder] ?? folder)
             profile.favorites = contents.favorites[folder] ?? []

@@ -19,7 +19,8 @@ public final class WebRTCProtectionFeature: BrowserFeature {
     public let isEnabledByDefault = true
     public let commandIDs: Set<CommandID> = [.webRTCAllowForSite, .webRTCStatus]
 
-    static let handlerName = "koruWebRTC"
+    /// Random for each launch, so a page can't look for it to tell that you use Koru (WEB3-1).
+    static let handlerName = PageScriptName.random()
 
     private weak var host: (any FeatureHost)?
     private var sites = FeatureSites(in: FileManager.default.temporaryDirectory.appendingPathComponent("koru-webrtc", isDirectory: true))
@@ -42,7 +43,8 @@ public final class WebRTCProtectionFeature: BrowserFeature {
         controller.add(messages, contentWorld: .page, name: Self.handlerName)
         controller.addUserScript(WKUserScript(
             // One function, so the page can't read the allowed sites.
-            source: "(() => {\n" + WebRTCProtectionScript.settings(allowing: sites.list) + engine + "\n})();\n",
+            source: "(() => {\n" + WebRTCProtectionScript.handler(named: Self.handlerName)
+                + WebRTCProtectionScript.settings(allowing: sites.list) + engine + "\n})();\n",
             injectionTime: .atDocumentStart,
             forMainFrameOnly: false,
             in: .page

@@ -177,7 +177,9 @@ extension FuzzTests {
             }, check: { text, check in
                 if RemoteMCP.allowsOrigin(text) {
                     let host = URL(string: text)?.host?.lowercased() ?? ""
-                    check.require(text.lowercased().hasPrefix("https://"), "allowed a page that isn't HTTPS")
+                    // Bytes, not Characters: "/" and a tag character after it are one Character.
+                    check.require(text.lowercased().utf8.starts(with: "https://".utf8), "allowed a page that isn't HTTPS")
+                    check.require(!text.unicodeScalars.contains("@") && text.unicodeScalars.allSatisfy(\.isASCII), "allowed an origin with user info or odd characters")
                     check.require(["chatgpt.com", "openai.com"].contains { host == $0 || host.hasSuffix("." + $0) }, "allowed \(host)")
                 }
                 let outputs = [RemoteAccess.tunnelURL(inOutput: "| " + text + " |"),

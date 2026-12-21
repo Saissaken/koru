@@ -26,7 +26,7 @@ extension FuzzTests {
                 let typed = parts.prefix(gen.int(1...4)).joined()
                 return gen.chance(20) ? gen.pick(["<", "\"", "\u{201C}", " "]) + typed + gen.pick([">", "\"", "\u{201D}", "\n"]) : typed
             }, check: { raw, check in
-                let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+                let trimmed = raw.trimmingCharacters(in: AddressInput.blank)
                 let candidates = [trimmed, AddressInput.unwrapped(trimmed)]
                 let explicit = candidates.contains { text in Self.explicitSchemes.contains { text.lowercased().hasPrefix($0) } }
                 switch AddressInput.resolve(raw) {
@@ -110,7 +110,9 @@ extension FuzzTests {
                     parts?.scheme = "https"
                     parts?.port = nil
                     let shouldUpgrade = url.scheme?.lowercased() == "http" && !host.isEmpty && (url.port ?? 80) == 80 && !HTTPSUpgrade.isLocal(host)
-                    check.require(!shouldUpgrade || parts?.url == nil, "didn't upgrade")
+                    // Foundation may rewrite a host it can't parse; then the address loads as it is.
+                    let keepsHost = parts?.url.map { $0.host?.lowercased() == host } ?? false
+                    check.require(!shouldUpgrade || !keepsHost, "didn't upgrade")
                     return
                 }
                 let before = URLComponents(url: url, resolvingAgainstBaseURL: false), after = URLComponents(url: secure, resolvingAgainstBaseURL: false)
@@ -129,9 +131,11 @@ extension FuzzTests {
                 let before = URLComponents(url: url, resolvingAgainstBaseURL: false), after = URLComponents(url: clean, resolvingAgainstBaseURL: false)
                 let pairs = { (items: [URLQueryItem]?) in (items ?? []).map { [$0.name, $0.value ?? "\u{0}"] } }
                 let isTracking = { (item: URLQueryItem) in LinkTracking.isTracking(item.name.removingPercentEncoding ?? item.name) }
+                // The empty pieces of "&&" go with the tracking ones.
+                let isKept = { (item: URLQueryItem) in !isTracking(item) && (!item.name.isEmpty || item.value != nil) }
                 check.require(["http", "https"].contains(url.scheme?.lowercased() ?? ""), "stripped a \(url.scheme ?? "") address")
                 check.require(!(after?.percentEncodedQueryItems ?? []).contains(where: isTracking), "tracking left in \(clean.absoluteString)")
-                check.require(pairs(after?.percentEncodedQueryItems) == pairs(before?.percentEncodedQueryItems?.filter { !isTracking($0) }), "other parameters changed")
+                check.require(pairs(after?.percentEncodedQueryItems) == pairs(before?.percentEncodedQueryItems?.filter(isKept)), "other parameters changed")
                 check.require(before?.percentEncodedHost == after?.percentEncodedHost && before?.percentEncodedPath == after?.percentEncodedPath
                     && before?.percentEncodedFragment == after?.percentEncodedFragment && url.scheme == clean.scheme, "changed more than the query")
                 check.require(LinkTracking.stripped(clean) == nil, "stripped twice")

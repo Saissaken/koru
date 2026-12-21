@@ -44,10 +44,13 @@ struct SQLiteSnapshot {
         folder = FileManager.default.temporaryDirectory.appendingPathComponent("import-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let copy = folder.appendingPathComponent("db.sqlite")
+        // copyItem copies a symbolic link as a link: the copy would then be opened read-write at
+        // the link's target. Copy what the link points to, so only the copy is ever opened.
+        let file = file.resolvingSymlinksInPath()
         do {
             try FileManager.default.copyItem(at: file, to: copy)
             for suffix in ["-wal", "-journal"] {
-                let side = URL(fileURLWithPath: file.path + suffix)
+                let side = URL(fileURLWithPath: file.path + suffix).resolvingSymlinksInPath()
                 if FileManager.default.fileExists(atPath: side.path) {
                     try? FileManager.default.copyItem(at: side, to: URL(fileURLWithPath: copy.path + suffix))
                 }

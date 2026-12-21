@@ -39,11 +39,13 @@ public enum OrionData {
             ["index", "position", "order"].lazy.compactMap { number(item[$0]) }.first ?? 0
         }
         /// Folder names and indexes from the top down to `item`.
-        func place(_ item: [String: Any]) -> (names: [String], order: [Int]) {
+        func place(_ item: [String: Any]) -> (names: [String], order: [Int])? {
             var names: [String] = [], order = [index(item)]
             var seen = Set<String>()
             var next = parent(item)
             while let id = next, seen.insert(id).inserted, let folder = byID[id] {
+                // A hostile file can chain folders without end: deeper than any real tree, it's left out.
+                guard order.count <= SafariData.maxFolderDepth else { return nil }
                 if let title = string(folder["title"]), !title.isEmpty { names.insert(title, at: 0) }
                 order.insert(index(folder), at: 0)
                 next = parent(folder)
@@ -51,8 +53,7 @@ public enum OrionData {
             return (names, order)
         }
         let placed: [(page: ImportedPage, order: [Int], id: String)] = items.compactMap { id, item in
-            guard let url = BrowserImport.webURL(urlString(item["url"])) else { return nil }
-            let place = place(item)
+            guard let url = BrowserImport.webURL(urlString(item["url"])), let place = place(item) else { return nil }
             let title = string(item["title"]) ?? ""
             return (ImportedPage(url: url, title: title.isEmpty ? url.host ?? url.absoluteString : title, folder: place.names), place.order, id)
         }

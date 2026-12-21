@@ -59,6 +59,23 @@ extension BrowserModel {
         return CommandResult(message)
     }
 
+    /// `media.speedUp`, `media.slowDown`, `media.resetSpeed`: the video in front, else the tab you
+    /// hear. The new speed shows for a moment.
+    func changeVideoSpeed(_ invocation: CommandInvocation) async throws -> CommandResult {
+        let change: VideoSpeed.Change = switch invocation.id {
+        case .mediaSpeedUp: .faster
+        case .mediaSlowDown: .slower
+        default: .reset
+        }
+        var rate: Double?
+        if let page = selectedPage { rate = await page.changeVideoSpeed(change) }
+        if rate == nil, let target = mediaTarget(), target.page !== selectedPage { rate = await target.page.changeVideoSpeed(change) }
+        guard let rate else { throw CommandError.unavailable("No video on this page.") }
+        let label = VideoSpeed.label(rate)
+        showToast(label, symbol: "gauge.with.dots.needle.67percent")
+        return CommandResult(label)
+    }
+
     // MARK: Back and forward history
 
     /// The selected tab's earlier and later pages, for the menu on Back and Forward.
@@ -96,5 +113,6 @@ extension BrowserModel {
     static let mediaCommands = [
         CommandRunner([.mediaPlayPause, .mediaShowPlaying]) { model, invocation, _ in try await model.runMedia(invocation) },
         CommandRunner([.mediaPictureInPicture]) { model, _, _ in await model.togglePictureInPicture() },
+        CommandRunner([.mediaSpeedUp, .mediaSlowDown, .mediaResetSpeed]) { model, invocation, _ in try await model.changeVideoSpeed(invocation) },
     ]
 }

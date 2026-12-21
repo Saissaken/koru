@@ -1,5 +1,6 @@
 import AppKit
 import BrowserCore
+import FeatureKit
 import SwiftUI
 
 /// The welcome tour, over the whole window: a glass card on a slow wash of Koru's greens.
@@ -390,29 +391,46 @@ private struct SidePreview: View {
     }
 }
 
-/// The optional features, as switches: ads, cookie banners, dark pages.
+/// The features that make pages calmer, as switches. The rest live in Settings › Features: a tour
+/// page that lists every feature runs past its card as the list grows.
 private struct CalmPage: View {
     let model: BrowserModel
+
+    /// In this order, with their icon and color. A feature not built in is left out.
+    private static let shown: [(id: String, symbol: String, color: Color)] = [
+        ("adblock", "hand.raised.fill", .red),
+        ("cookie-banners", "checkmark.shield.fill", .orange),
+        ("dark-pages", "moon.fill", .indigo),
+        ("reader", "doc.plaintext.fill", .blue),
+    ]
+
+    private var rows: [(feature: any BrowserFeature, symbol: String, color: Color)] {
+        Self.shown.compactMap { entry in
+            model.features.first { $0.id == entry.id }.map { ($0, entry.symbol, entry.color) }
+        }
+    }
 
     var body: some View {
         VStack(spacing: 26) {
             TourText(title: "Calmer pages",
-                     message: "Koru can quietly remove what gets between you and the page. Change these any time in Settings.")
+                     message: "Koru can quietly remove what gets between you and the page. Change these and more any time in Settings › Features.")
             VStack(spacing: 0) {
-                ForEach(Array(model.features.enumerated()), id: \.element.id) { index, feature in
-                    if index > 0 { Divider().padding(.leading, 48) }
-                    Toggle(isOn: Binding(get: { model.isEnabled(feature) }, set: { model.setEnabled(feature, $0) })) {
+                ForEach(Array(rows.enumerated()), id: \.element.feature.id) { index, row in
+                    if index > 0 { Divider().padding(.leading, 54) }
+                    Toggle(isOn: Binding(get: { model.isEnabled(row.feature) }, set: { model.setEnabled(row.feature, $0) })) {
                         HStack(spacing: 12) {
-                            Image(systemName: symbol(for: feature.id))
+                            Image(systemName: row.symbol)
                                 .font(.system(size: 15, weight: .semibold))
                                 .foregroundStyle(.white)
                                 .frame(width: 28, height: 28)
-                                .background(RoundedRectangle(cornerRadius: 28 * 0.25, style: .continuous).fill(color(for: feature.id).gradient))
+                                .background(RoundedRectangle(cornerRadius: 28 * 0.25, style: .continuous).fill(row.color.gradient))
+                                .accessibilityHidden(true)
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(feature.displayName).font(.body.weight(.medium))
-                                Text(feature.summary).font(.callout).foregroundStyle(.secondary).lineLimit(2)
+                                Text(row.feature.displayName).font(.body.weight(.medium))
+                                Text(row.feature.summary).font(.callout).foregroundStyle(.secondary).lineLimit(2)
                             }
                         }
+                        .frame(maxWidth: .infinity, alignment: .leading)
                     }
                     .toggleStyle(.switch)
                     .padding(.vertical, 10)
@@ -421,24 +439,6 @@ private struct CalmPage: View {
             }
             .frame(width: 460)
             .background(RoundedRectangle(cornerRadius: CornerRadius.card, style: .continuous).fill(.primary.opacity(0.05)))
-        }
-    }
-
-    private func symbol(for id: String) -> String {
-        switch id {
-        case let id where id.localizedCaseInsensitiveContains("ad"): "hand.raised.fill"
-        case let id where id.localizedCaseInsensitiveContains("cookie"): "checkmark.shield.fill"
-        case let id where id.localizedCaseInsensitiveContains("dark"): "moon.fill"
-        default: "puzzlepiece.fill"
-        }
-    }
-
-    private func color(for id: String) -> Color {
-        switch symbol(for: id) {
-        case "hand.raised.fill": .red
-        case "checkmark.shield.fill": .orange
-        case "moon.fill": .indigo
-        default: .gray
         }
     }
 }

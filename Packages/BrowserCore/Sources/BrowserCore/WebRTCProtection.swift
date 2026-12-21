@@ -11,6 +11,13 @@ public enum WebRTCProtectionScript {
     public static func settings(allowing sites: AdBlockSites) -> String {
         sites.scriptVariable("koruWebRTCProtection", key: "allowedSites")
     }
+
+    /// `const koruWebRTCHandler = "…";`: the name of the page-world handler the script reports to.
+    /// Random for each launch (`PageScriptName`): a fixed name let any site tell that you use Koru
+    /// (ZZ-2, again in WEB3-1). Set inside the script's own function, so the page can't read it.
+    public static func handler(named name: String) -> String {
+        "const koruWebRTCHandler = \(PageScriptName.literal(name));\n"
+    }
 }
 
 extension AdBlockSites {

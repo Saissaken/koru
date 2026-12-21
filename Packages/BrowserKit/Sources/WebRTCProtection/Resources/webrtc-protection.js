@@ -1,6 +1,6 @@
 // Koru WebRTC IP protection. Runs in the page's own world, in every frame, before the page's
 // scripts. `koruWebRTCProtection` (set right before this file, in the same function, so the page
-// can't read it) lists the sites that are allowed.
+// can't read it) lists the sites that are allowed; `koruWebRTCHandler` names the handler.
 // Every RTCPeerConnection is made relay-only (iceTransportPolicy "relay"): it can only connect
 // through the site's TURN servers, so no STUN request and no local or other-network address can
 // show your IP. Same-origin frames the page makes get the same guard before it can reach them.
@@ -15,13 +15,21 @@
       return location.hostname.replace(/^www\./, '');
     }
   })();
-  const handler = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.koruWebRTC;
+  // The handler's name is random for each launch (`koruWebRTCHandler`, set like the settings).
+  const handlers = window.webkit && window.webkit.messageHandlers;
+  const handler = handlers && typeof koruWebRTCHandler === 'string' ? handlers[koruWebRTCHandler] : undefined;
   const report = (message) => { try { handler && handler.postMessage(message); } catch (error) {} };
   // A new page clears the badge, on allowed sites too.
   if (window === window.top) report({ type: 'page' });
   if (settings.allowedSites.some((site) => topHost === site || topHost.endsWith('.' + site))) return;
 
   const guarded = new WeakSet();
+  // Taken before the page's scripts run, so a page can't swap them to get around the guard.
+  const apply = Reflect.apply;
+  const sourceOf = Function.prototype.toString;
+  const isNative = (fn) => {
+    try { return /\{\s*\[native code\]\s*\}\s*$/.test(apply(sourceOf, fn, [])); } catch (error) { return false; }
+  };
   const hasTURN = (config) => {
     const servers = config && Array.isArray(config.iceServers) ? config.iceServers : [];
     return servers.some((server) => [].concat(server && server.urls || server && server.url || [])
@@ -33,6 +41,9 @@
     let Native;
     try { Native = win.RTCPeerConnection; } catch (error) { return; }
     if (typeof Native !== 'function' || guarded.has(Native)) return;
+    // Not WebKit's own: this script's copy in that frame guarded it already. Hooking that frame
+    // again would wrap every DOM call there twice.
+    if (!isNative(Native)) { guarded.add(Native); return; }
     const nativeSetConfiguration = Native.prototype.setConfiguration;
     function RTCPeerConnection(config, ...rest) {
       if (!new.target) throw new TypeError("Constructor RTCPeerConnection requires 'new'");
@@ -87,8 +98,10 @@
       if (!original || typeof original.value !== 'function') return;
       Object.defineProperty(proto, name, {
         ...original,
-        value: function (...args) {
-          const result = original.value.apply(this, args);
+        // `arguments`, not rest and spread: JavaScriptCore forwards it without making an array,
+        // and these run on every DOM insert a page makes.
+        value: function () {
+          const result = apply(original.value, this, arguments);
           guardFrames(win);
           return result;
         },
@@ -100,7 +113,7 @@
       Object.defineProperty(proto, name, {
         ...original,
         set(value) {
-          original.set.call(this, value);
+          apply(original.set, this, [value]);
           guardFrames(win);
         },
       });
@@ -111,7 +124,7 @@
       Object.defineProperty(proto, name, {
         ...original,
         get() {
-          const value = original.get.call(this);
+          const value = apply(original.get, this, []);
           if (value) guard(name === 'contentWindow' ? value : value.defaultView);
           return value;
         },
@@ -119,18 +132,38 @@
     };
     try {
       for (const name of ['appendChild', 'insertBefore', 'replaceChild']) after(win.Node.prototype, name);
-      for (const name of ['append', 'prepend', 'before', 'after', 'replaceWith', 'insertAdjacentElement', 'insertAdjacentHTML', 'setHTMLUnsafe']) {
+      for (const name of ['append', 'prepend', 'before', 'after', 'replaceWith', 'replaceChildren', 'moveBefore',
+        'insertAdjacentElement', 'insertAdjacentHTML', 'setHTML', 'setHTMLUnsafe']) {
         after(win.Element.prototype, name);
       }
-      for (const name of ['append', 'prepend', 'write', 'writeln', 'execCommand']) after(win.Document.prototype, name);
-      for (const name of ['append', 'prepend', 'setHTMLUnsafe']) after(win.ShadowRoot && win.ShadowRoot.prototype, name);
+      for (const name of ['before', 'after', 'replaceWith']) after(win.CharacterData && win.CharacterData.prototype, name);
+      for (const name of ['append', 'prepend', 'replaceChildren', 'moveBefore', 'write', 'writeln', 'execCommand']) {
+        after(win.Document.prototype, name);
+      }
+      for (const name of ['append', 'prepend', 'replaceChildren', 'moveBefore', 'setHTML', 'setHTMLUnsafe']) {
+        after(win.ShadowRoot && win.ShadowRoot.prototype, name);
+      }
       for (const name of ['insertNode', 'surroundContents']) after(win.Range && win.Range.prototype, name);
       for (const name of ['innerHTML', 'outerHTML']) afterSetter(win.Element.prototype, name);
       afterSetter(win.ShadowRoot && win.ShadowRoot.prototype, 'innerHTML');
       // Frames in the page's own HTML: mutation records arrive before the parser runs the next
-      // script. A frame's load event can fire inside the insert itself; capture sees it first.
+      // script. Only while the parser runs: after that, every insert goes through the hooks above,
+      // and an observer on the whole document would make every DOM change the page makes cost a
+      // record (Speedometer: docs/PERFORMANCE.md). A frame's load event can fire inside the insert
+      // itself; capture sees it first.
       const doc = win.document;
-      new win.MutationObserver(() => guardFrames(win)).observe(doc, { childList: true, subtree: true });
+      if (doc.readyState === 'loading') {
+        const parsing = new win.MutationObserver(() => guardFrames(win));
+        parsing.observe(doc, { childList: true, subtree: true });
+        // Trusted only: a page firing its own DOMContentLoaded mustn't stop the observer early.
+        const parsed = (event) => {
+          if (!event.isTrusted) return;
+          doc.removeEventListener('DOMContentLoaded', parsed, true);
+          parsing.disconnect();
+          guardFrames(win);
+        };
+        doc.addEventListener('DOMContentLoaded', parsed, true);
+      }
       doc.addEventListener('load', () => guardFrames(win), true);
       for (const type of ['HTMLIFrameElement', 'HTMLFrameElement', 'HTMLObjectElement']) {
         const proto = win[type] && win[type].prototype;
