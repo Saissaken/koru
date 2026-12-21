@@ -1,0 +1,2 @@
+- New: Settings › Websites lists your watched pages, with a button to stop watching each one.
+- Improved: Watched pages that came due while Koru was closed are checked soon after it opens.

@@ -323,6 +323,7 @@ private struct SettingsPaneView: View {
         case .websites:
             WebsitesSettingsSection(model: model)
             WebsiteDataSection(model: model)
+            WatchedPagesSection(model: model)
         case .privacy:
             Section {
                 Toggle("Protect from fingerprinting", isOn: Binding(
@@ -440,7 +441,7 @@ extension SettingsPane {
         case .appearance: String(localized: "Place the sidebar and choose when it shows.")
         case .shortcuts: String(localized: "Give any command the keys you like, or take keys away.")
         case .profiles: String(localized: "Keep work and personal browsing apart, each with its own sign-ins and tabs.")
-        case .websites: String(localized: "Choose which sites may use your camera, microphone, location and notifications, and clear what they stored.")
+        case .websites: String(localized: "Choose which sites may use your camera, microphone, location and notifications, clear what they stored, and see the pages Koru watches.")
         case .privacy: String(localized: "Protect from fingerprinting, and see the crash reports kept on this Mac.")
         case .performance: String(localized: "Let tabs you aren't using sleep to save memory and battery.")
         case .features: String(localized: "Turn optional parts of Koru on or off.")
