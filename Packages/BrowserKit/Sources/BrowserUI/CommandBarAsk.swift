@@ -17,7 +17,7 @@ struct CommandBarAskPanel: View {
                 AskThinkingRow(request: request)
                     .transition(.opacity)
             case .preview(let plan):
-                AskPreview(plan: plan, reopenKeys: reopenKeys)
+                AskPreview(plan: plan, reopenKeys: reopenKeys, keepsIconsOnDisk: !model.isPrivate)
                     .transition(.opacity.combined(with: .scale(scale: 0.98, anchor: .top)))
             case .failed(_, let message):
                 AskFailure(message: message)
@@ -57,6 +57,8 @@ private struct AskThinkingRow: View {
 private struct AskPreview: View {
     let plan: CommandPlan
     let reopenKeys: String?
+    /// False in a private window: its sites' icons stay in memory.
+    let keepsIconsOnDisk: Bool
     @State private var appeared = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private static let maxRows = 6
@@ -73,7 +75,7 @@ private struct AskPreview: View {
 
             VStack(spacing: 2) {
                 ForEach(Array(plan.steps.prefix(Self.maxRows).enumerated()), id: \.element.id) { index, step in
-                    AskStepRow(step: step)
+                    AskStepRow(step: step, keepsIconOnDisk: keepsIconsOnDisk)
                         .opacity(appeared ? 1 : 0)
                         .offset(y: appeared || reduceMotion ? 0 : 6)
                         .animation(reduceMotion ? .easeOut(duration: 0.15)
@@ -120,12 +122,13 @@ private struct AskPreview: View {
 
 private struct AskStepRow: View {
     let step: CommandPlan.Step
+    let keepsIconOnDisk: Bool
 
     var body: some View {
         HStack(spacing: 10) {
             Group {
                 if let tab = step.tab {
-                    FaviconView(url: tab.url, size: 16)
+                    FaviconView(url: tab.url, size: 16, keepsOnDisk: keepsIconOnDisk)
                 } else {
                     Image(systemName: step.descriptor.symbol).font(.system(size: 13)).foregroundStyle(.secondary)
                 }
