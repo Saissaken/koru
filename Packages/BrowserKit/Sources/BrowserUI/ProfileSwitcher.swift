@@ -3,9 +3,12 @@ import SwiftUI
 
 /// Profile icons at the foot of the sidebar, with the active profile's name beside them, so it's
 /// clear which one you're signing in to. Click to switch, ⌃1…⌃9 from the keyboard. "+" asks for a
-/// name first. While browsing privately, a "Private" badge takes their place.
+/// name first. While browsing privately, a "Private" badge takes their place. A tab dragged onto
+/// another profile's icon moves there (`tabs.moveToProfile`).
 struct ProfileSwitcher: View {
     let model: BrowserModel
+    /// Measures the icons, so a tab dragged from the list knows which one it's over.
+    var drop: ProfileDrop?
     /// The private profile shows only while the pointer is over the switcher, so it stays out of the way.
     @State private var hovering = false
     @State private var reorder = ReorderState<Profile.ID>()
@@ -28,8 +31,10 @@ struct ProfileSwitcher: View {
                         profile: profile,
                         keys: model.shortcuts.chords(for: CommandInvocation(.profilesSwitchPosition, ["position": .integer(index + 1)])).first?.symbols,
                         isActive: profile.id == model.profiles.activeID,
-                        isAgentProfile: profile.id == model.profiles.agentProfileID
+                        isAgentProfile: profile.id == model.profiles.agentProfileID,
+                        isDropTarget: drop?.target == profile.id
                     ) { model.perform(CommandInvocation(.profilesSwitch, ["profile": .string(profile.id.uuidString)])) }
+                    .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(FavoritesDrop.space)) } action: { drop?.icons[profile.id] = $0 }
                     .reorderable(profile.id, in: order, state: reorder, space: "profiles") { id, index in
                         model.perform(CommandInvocation(.profilesMove, ["profile": .string(id.uuidString), "index": .integer(index)]))
                     }
@@ -166,6 +171,8 @@ private struct ProfileButton: View {
     let help: String
     var isActive = false
     var isAgentProfile = false
+    /// A tab dragged from the list is over this icon: letting go moves it to this profile.
+    var isDropTarget = false
     /// The profile's color: a dot under inactive icons, a tint on the active one's glass.
     var tint: Color?
     let action: () -> Void
@@ -178,11 +185,12 @@ private struct ProfileButton: View {
         self.action = action
     }
 
-    init(profile: Profile, keys: String?, isActive: Bool, isAgentProfile: Bool, action: @escaping () -> Void) {
+    init(profile: Profile, keys: String?, isActive: Bool, isAgentProfile: Bool, isDropTarget: Bool = false, action: @escaping () -> Void) {
         let name = profile.name
         let help = isAgentProfile ? String(localized: "\(name) · agents work here", comment: "Tooltip of the profile agents use") : name
         self.init(symbol: profile.symbol, help: ProfileSwitcher.withKeys(help, keys), isActive: isActive, action: action)
         self.isAgentProfile = isAgentProfile
+        self.isDropTarget = isDropTarget
         tint = profile.color?.color
     }
 
@@ -194,7 +202,16 @@ private struct ProfileButton: View {
             .foregroundStyle(isActive ? .primary : .secondary)
             // At least 32 × 28 points, so the icons are easy to hit.
             .frame(width: 32, height: 28)
-            .modifier(ProfileBackground(isActive: isActive, hovering: hovering, tint: tint))
+            .modifier(ProfileBackground(isActive: isActive, hovering: hovering || isDropTarget, tint: tint))
+            .overlay {
+                if isDropTarget {
+                    RoundedRectangle(cornerRadius: CornerRadius.row, style: .continuous)
+                        .strokeBorder(Color.accentColor, lineWidth: 2)
+                        .transition(.opacity)
+                }
+            }
+            .scaleEffect(isDropTarget ? 1.12 : 1)
+            .motion(Motion.quick, value: isDropTarget)
             .overlay(alignment: .bottom) {
                 if let tint, !isActive {
                     Circle().fill(tint).frame(width: 4, height: 4).offset(y: -2)

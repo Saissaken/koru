@@ -10,6 +10,7 @@ struct SidebarView: View {
     @State private var folderDrop = FolderDrop()
     @State private var pinnedReorder = ReorderState<Tab.ID>()
     @State private var pinDrop = PinDrop()
+    @State private var profileDrop = ProfileDrop()
     /// Where the favorites are, or the New Tab row when there are none: the drop zone's highlight.
     @State private var favoritesZone = CGRect.zero
     @State private var newTabZone = CGRect.zero
@@ -38,7 +39,7 @@ struct SidebarView: View {
                 ImportCard(model: model)
                 AgentStatusBar(model: model)
                 UpdateReadyBar(model: model)
-                ProfileSwitcher(model: model)
+                ProfileSwitcher(model: model, drop: profileDrop)
             }
             .glassContainer(spacing: 10)
         }
@@ -155,11 +156,17 @@ struct SidebarView: View {
         .accessibilityLabel(Text("Pinned Tabs"))
     }
 
-    /// A pinned tab dragged below the line comes back to the list.
+    /// A pinned tab dragged below the line comes back to the list; onto another profile's icon,
+    /// it moves to that profile.
     private var unpinning: OutsideDrop<Tab.ID> {
         OutsideDrop(group: "pinned", space: FavoritesDrop.space) { _, point in
-            pinDrop.trackLeaving(point)
+            if profileDrop.track(point, among: otherProfileIDs) {
+                pinDrop.clear()
+                return true
+            }
+            return pinDrop.trackLeaving(point)
         } drop: { id in
+            if moveToDroppedProfile(id) { return true }
             guard pinDrop.finishLeaving() else { return false }
             withAnimation(Motion.resolved(Motion.standard)) { run(.tabsUnpin, ["id": .string(id.uuidString)]) }
             return true
@@ -289,13 +296,34 @@ struct SidebarView: View {
             .id(TabFolderHeader.scrollID(header.folder.name))
     }
 
+    /// The profiles a tab can be dragged to: every one but this. None in a private window.
+    private var otherProfileIDs: [Profile.ID] {
+        model.isPrivate ? [] : model.profiles.profiles.map(\.id).filter { $0 != model.profiles.activeID }
+    }
+
+    /// Moves the tab to the profile whose icon it was let go over, if any.
+    private func moveToDroppedProfile(_ id: Tab.ID) -> Bool {
+        guard let profile = profileDrop.finish() else { return false }
+        withAnimation(Motion.resolved(Motion.standard)) {
+            run(.tabsMoveToProfile, ["id": .string(id.uuidString), "profile": .string(profile.uuidString)])
+        }
+        return true
+    }
+
     /// A tab dragged up out of the list lands in the favorites; dragged onto the page's edge, it
-    /// joins the split view there.
+    /// joins the split view there; onto another profile's icon, it moves to that profile.
     private var toFavorites: OutsideDrop<Tab.ID> {
         OutsideDrop(group: "tabs", space: FavoritesDrop.space) { id, point in
             guard let tab = model.tabs.tab(id) else { return false }
             // The page's edge first: past the sidebar, above the list is the page too.
             if chrome.trackPageDrop?(id, point) == true {
+                favoritesDrop.clear()
+                folderDrop.clear()
+                pinDrop.clear()
+                profileDrop.clear()
+                return true
+            }
+            if profileDrop.track(point, among: otherProfileIDs) {
                 favoritesDrop.clear()
                 folderDrop.clear()
                 pinDrop.clear()
@@ -315,6 +343,7 @@ struct SidebarView: View {
             pinDrop.clear()
             return !model.isPrivate && favoritesDrop.track(tab, at: point, favorites: model.favorites)
         } drop: { id in
+            if moveToDroppedProfile(id) { return true }
             if let folder = folderDrop.finish() {
                 run(.tabsMoveToFolder, ["id": .string(id.uuidString), "folder": .string(folder)])
                 return true
