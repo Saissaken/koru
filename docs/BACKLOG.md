@@ -112,8 +112,6 @@ together.
     copying links; off per site (`site.cleanLinks`). Done, except the page's own right-click Copy Link.
 9. **Quiet permission prompts.** A site asking for notifications or location without a click
     shows a small icon in the address field instead of a prompt (`permissions.reviewRequest`). Done.
-10. **Ask Claude about this page.** ⌘T sends the current tab to your connected Claude through
-    MCP (`agents.askAboutPage`). No API key, no AI inside Koru.
 11. **Picture in Picture on demand.** A shortcut and ⌘T command pop the playing video out
     (`media.pictureInPicture`, ⌃⌘P). Never automatic. Done.
 12. **Tab keys.** Done: ⌘1–⌘9, ⌥⌘↓ / ⌥⌘↑ and ⌃Tab by recent use (see Done).
