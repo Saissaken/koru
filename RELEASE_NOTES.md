@@ -7,6 +7,11 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 236
+_2026-12-21_
+
+- Fixed: Pasting only a line break and invisible characters in the address bar no longer runs an empty search.
+
 ## 235
 _2026-12-21_
 
