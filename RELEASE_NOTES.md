@@ -7,6 +7,12 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 253
+_2026-12-21_
+
+- New: Fill a form with your own Contacts card: Edit › Fill Form from My Card. Nothing is stored.
+- Improved: The sidebar shows profiles as icons only. Hover one to see its name and shortcut.
+
 ## 252
 _2026-12-21_
 
