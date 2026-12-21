@@ -180,6 +180,11 @@ public struct LiveFolder: Codable, Hashable, Sendable {
         public var open: [LiveItem] = []
         public var close: [Tab.ID] = []
         public var isEmpty: Bool { open.isEmpty && close.isEmpty }
+
+        public init(open: [LiveItem] = [], close: [Tab.ID] = []) {
+            self.open = open
+            self.close = close
+        }
     }
 
     /// Records a check that downloaded `items`, given the tabs now in the folder. Items seen
