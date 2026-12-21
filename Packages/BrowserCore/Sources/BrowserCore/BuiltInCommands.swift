@@ -39,6 +39,7 @@ extension CommandID {
     // Several tabs at once
     public static let tabsCloseSelected: CommandID = "tabs.closeSelected"
     public static let tabsMoveSelected: CommandID = "tabs.moveSelected"
+    public static let tabsMoveToProfile: CommandID = "tabs.moveToProfile"
     // Archive
     public static let tabsArchive: CommandID = "tabs.archive"
     public static let tabsRestoreArchived: CommandID = "tabs.restoreArchived"
@@ -443,6 +444,12 @@ extension CommandCatalog {
               arguments: [.init("folder", required: false, summary: "The folder's name; empty: out of folders."),
                           .init("profile", required: false, summary: "Another profile, by id or name.")],
               symbol: "folder", showsInCommandBar: false, availableToAgents: false),
+        .init(.tabsMoveToProfile, title: "Move Tab to Profile",
+              summary: "Opens a tab again in another profile, with that profile's sign-ins, and closes it here. In the sidebar, drag the tab onto the profile's icon.",
+              keywords: ["move", "profile", "send", "sign in", "account"],
+              arguments: [.init("id", required: false, summary: "The tab id. Default: the current tab."),
+                          .init("profile", summary: "Another profile, by id or name.")],
+              symbol: "person.crop.circle", showsInCommandBar: false, availableToAgents: false),
         // Tab keys
         .init(.tabsRecentNext, title: "Previous Tab Used",
               summary: "Switches to the tab used before this one. Hold ⌃ and press Tab again to go further back; let go to switch.",
