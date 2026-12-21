@@ -15,7 +15,11 @@ public final class ProfileSession {
     /// non-persistent store, no history is kept and notifications are refused.
     public let isEphemeral: Bool
     public var tabs: TabList {
-        didSet { onPagesChange?() }
+        didSet {
+            // Opening a live folder's new item takes its dot away (`LiveFolders.swift`).
+            if tabs.selectedID != oldValue.selectedID, let id = tabs.selectedID { tabs.markLiveTabSeen(id) }
+            onPagesChange?()
+        }
     }
     public private(set) var pageStates: [Tab.ID: PageState] = [:]
     /// Sidebar tabs picked with ⌘-click or ⇧-click, to close or move together. Empty most of the time.

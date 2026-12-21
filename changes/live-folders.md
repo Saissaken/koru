@@ -1,0 +1,1 @@
+- New: Live folders. A sidebar folder that fills itself from your GitHub pull requests, review requests or issues, or from an RSS or Atom feed, and marks new items with a dot (⌘T › New Live Folder).

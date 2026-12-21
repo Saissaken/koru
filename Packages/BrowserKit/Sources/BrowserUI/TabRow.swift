@@ -33,6 +33,8 @@ struct TabRow: View {
     var picked = PickedTabs()
     /// The container whose sign-ins the tab uses; nil for the profile's own.
     var container: TabContainer?
+    /// A live folder's item that came in since you last looked: it gets a dot.
+    var isNewLiveItem = false
     @State private var hovering = false
 
     var body: some View {
@@ -49,6 +51,10 @@ struct TabRow: View {
             }
             Spacer(minLength: 0)
             if state?.hasWaitingDialog == true && !hovering { WaitingDialogDot() }
+            if isNewLiveItem && !hovering {
+                // A live folder's new item; the dot goes when you open the tab.
+                Circle().fill(Color.accentColor).frame(width: 7, height: 7).help("New since you last looked").accessibilityHidden(true)
+            }
             if let container { ContainerDot(container: container) }
             if isMuted || state?.isPlayingSound == true { speaker }
             if isAgentTab && !hovering {
@@ -221,6 +227,7 @@ struct TabRow: View {
         if state?.isLoading == true { parts.append(String(localized: "Loading")) }
         if state == nil { parts.append(String(localized: "Asleep")) }
         if isAgentTab { parts.append(String(localized: "Opened by an agent")) }
+        if isNewLiveItem { parts.append(String(localized: "New")) }
         if let container { parts.append(String(localized: "In container \(container.name)")) }
         if picked.isPicked { parts.append(String(localized: "In the selection")) }
         if isMuted {
