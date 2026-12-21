@@ -1,7 +1,8 @@
 ## Site icons
 
 - Each site's icon is fetched like a private page (no cookies, no shared cache) and cached on disk;
-  icons seen only in a private window stay in memory.
+  icons seen only in a private window stay in memory, also when ⌃Tab's list or a ⌘T plan shows
+  them first.
 - Icons are decoded by `IconDecoder`, an XPC service inside the app with its own sandbox and no
   network or file access. The app gets back at most 64×64 pixels and never decodes the file
   itself: if the service fails or takes more than 5 seconds, the site keeps the globe.
