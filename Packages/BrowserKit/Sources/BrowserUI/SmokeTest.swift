@@ -536,6 +536,8 @@ enum SmokeTest {
             try expect(error == .unknownCommand("tabs.fly"), "unknown commands fail")
         }
         try await checkSettings(model: model)
+        let orphans = model.commandsWithoutRunner
+        try expect(orphans.isEmpty, "every command has a runner (missing: \(orphans.map(\.rawValue).joined(separator: ", ")))")
         let all = try await model.run(CommandInvocation(.commandsList)).text
         try expect(model.commands.descriptors.allSatisfy { all.contains("\"\($0.id.rawValue)\"") }, "commands.list lists every command")
     }

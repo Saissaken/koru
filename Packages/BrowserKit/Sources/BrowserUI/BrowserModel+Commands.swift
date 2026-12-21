@@ -55,8 +55,10 @@ extension BrowserModel {
         return try await CommandCaller.$agent.withValue(source.agentID) { () async throws -> CommandResult in
             if let feature = features.first(where: { $0.commandIDs.contains(descriptor.id) }) { return try await feature.run(invocation, from: source) }
             if let handler = commandHandlers[descriptor.id] { return try await handler(invocation) }
-            if let runner = Self.commandRunners[descriptor.id] { return try await runner.run(self, invocation, source) }
-            return try await runBuiltIn(invocation, from: source)
+            guard let runner = Self.commandRunners[descriptor.id] else {
+                throw CommandError.unavailable("\(invocation.id) isn't available here.")
+            }
+            return try await runner.run(self, invocation, source)
         }
     }
 
@@ -92,33 +94,6 @@ extension BrowserModel {
     static func message(for error: any Error) -> String {
         if let error = error as? CommandError { return error.description }
         return error.localizedDescription
-    }
-
-    private func runBuiltIn(_ invocation: CommandInvocation, from source: CommandSource) async throws -> CommandResult {
-        switch invocation.id {
-        // Developer tools
-        case .pageInspect:
-            try requirePage().showInspector()
-        case .devShowConsole:
-            try requirePage().showConsole()
-        case .devEmptyCaches:
-            return await emptyCaches()
-        case .devDisableCaches:
-            return await disableCaches(invocation)
-        case .devResponsive:
-            return try setResponsive(invocation)
-        case .devMode:
-            return setDeveloperMode(invocation)
-        case .pageNetwork:
-            return try await readNetwork(invocation, in: try invocation.string("id").map(tabID) ?? requireSelected(), of: session)
-        case .pageConsole:
-            return try readConsole(invocation, in: try invocation.string("id").map(tabID) ?? requireSelected(), of: session)
-        case .pageDialog:
-            return try runPageDialog(invocation, in: try invocation.string("id").map(tabID) ?? requireSelected(), of: session)
-        default:
-            throw CommandError.unavailable("\(invocation.id) isn't available here.")
-        }
-        return CommandResult()
     }
 
     // MARK: Command bar
