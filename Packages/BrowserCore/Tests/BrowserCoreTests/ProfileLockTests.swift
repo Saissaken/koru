@@ -42,6 +42,30 @@ import Testing
         #expect(!ProfileLock.allowedWhileLocked.contains(.historySearch))
     }
 
+    @Test func aLockedWindowRefusesAgentsAndAllButLeaving() {
+        let locked: Set<ProfileLock.Target> = [.profile(work)]
+        let shown = ProfileLock.Target.profile(work)
+        #expect(ProfileLock.refusal(for: .tabsList, byAgent: true, shown: shown, agentProfile: home, locked: locked) != nil)
+        #expect(ProfileLock.refusal(for: .profilesSwitch, byAgent: true, shown: shown, agentProfile: home, locked: locked) != nil)
+        #expect(ProfileLock.refusal(for: .profilesSwitch, byAgent: false, shown: shown, agentProfile: home, locked: locked) == nil)
+        #expect(ProfileLock.refusal(for: .historySearch, byAgent: false, shown: shown, agentProfile: home, locked: locked) != nil)
+    }
+
+    /// PLK-2: the user (or someone at the Mac) switches the window to an unlocked profile while
+    /// agents work in the locked one. Agents still wait; the user works in the profile on screen.
+    @Test func agentsWaitWhileTheirProfileIsLockedOffScreen() {
+        let locked: Set<ProfileLock.Target> = [.profile(work)]
+        let shown = ProfileLock.Target.profile(home)
+        #expect(ProfileLock.refusal(for: .pageRead, byAgent: true, shown: shown, agentProfile: work, locked: locked) != nil)
+        #expect(ProfileLock.refusal(for: .historySearch, byAgent: true, shown: shown, agentProfile: work, locked: locked) != nil)
+        #expect(ProfileLock.refusal(for: .historySearch, byAgent: false, shown: shown, agentProfile: work, locked: locked) == nil)
+        // Agents in the unlocked profile on screen go on.
+        #expect(ProfileLock.refusal(for: .pageRead, byAgent: true, shown: shown, agentProfile: home, locked: locked) == nil)
+        // A locked private window doesn't stop agents, who never work in it, once it's off screen.
+        #expect(ProfileLock.refusal(for: .pageRead, byAgent: true, shown: shown, agentProfile: home, locked: [.privateWindow]) == nil)
+        #expect(ProfileLock.refusal(for: .pageRead, byAgent: true, shown: .privateWindow, agentProfile: home, locked: [.privateWindow]) != nil)
+    }
+
     @Test func lockSettingsAreSaved() throws {
         var settings = BrowserSettings()
         settings.lockedProfiles = [work]

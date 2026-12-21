@@ -4,8 +4,8 @@ import BrowserCore
 /// (`BrowserModel+Downloads.swift` declares `downloadCommands`, and so on). Adding a command to a
 /// group touches its descriptor in `BuiltInCommands.swift` and this one file, nothing else.
 ///
-/// `run(_:from:)` looks a command up here after features and app handlers, and before the
-/// `runBuiltIn` switch, which keeps the commands not moved yet (AR-01 in ARCHITECTURE_REVIEW.md).
+/// `run(_:from:)` looks a command up here after features and app handlers. A built-in command
+/// with no runner is refused at run time and fails the smoke test (`commandsWithoutRunner`).
 struct CommandRunner {
     let ids: [CommandID]
     let run: @MainActor (BrowserModel, CommandInvocation, CommandSource) async throws -> CommandResult
@@ -26,7 +26,7 @@ extension BrowserModel {
             tabSelectionCommands, pinnedTabCommands, libraryCommands, archiveCommands, sleepCommands, folderCommands,
             tabMenuCommands, containerCommands, soundAndZoomCommands, mediaCommands, splitCommands, agentControlCommands,
             tabCommands, pageCommands, libraryItemCommands, profileLockCommands, appCommands, screenshotCommands, askCommands,
-            contactAutofillCommands,
+            taskManagerCommands, developerCommands, contactAutofillCommands,
         ]
     }
 
@@ -42,4 +42,12 @@ extension BrowserModel {
         }
         return table
     }()
+
+    /// Built-in commands nothing can run: no runner, no feature and no app or window handler.
+    /// Empty once the app and its window are up; the smoke test checks it.
+    var commandsWithoutRunner: [CommandID] {
+        commands.descriptors.map(\.id).filter { id in
+            Self.commandRunners[id] == nil && commandHandlers[id] == nil && !features.contains { $0.commandIDs.contains(id) }
+        }
+    }
 }

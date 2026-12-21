@@ -195,6 +195,21 @@ import Testing
         #expect(status(RemoteMCP.handle(post(path, ping, headers: ["origin": "https://evil.example"]), access: access, mcp: mcp, now: now)) == 403)
         #expect(status(RemoteMCP.handle(post(path, ping, headers: ["origin": "https://chatgpt.com"]), access: access, mcp: mcp, now: now)) == 200)
     }
+
+    /// FUZZ-13: an Origin with user info and a tag character passed. Its host was chatgpt.com, so it
+    /// opened nothing, but an Origin is only ever `https://host[:port]`.
+    @Test func originsAreOnlySchemeHostAndPort() {
+        for origin in ["https://chatgpt.com", "https://CHATGPT.COM", "https://a.openai.com:443", "https://chat.openai.com"] {
+            #expect(RemoteMCP.allowsOrigin(origin), "\(origin)")
+        }
+        for origin in [
+            "https://\u{E002E}AYRYJ9~@chatgpt.com", "https://x@chatgpt.com", "https://chatgpt.com/", "https://chatgpt.com:",
+            "https://chatgpt.com:443x", "https://chatgpt.com\u{E002E}", "https://chatgpt.com?x", "https://chatgpt.com#x",
+            "HTTPS://chatgpt.com", "https://chatgpt.com.evil.example", "https://evilchatgpt.com", "https://", "null",
+        ] {
+            #expect(!RemoteMCP.allowsOrigin(origin), "\(origin.debugDescription)")
+        }
+    }
 }
 
 @Suite struct ChatGPTClientKindTests {

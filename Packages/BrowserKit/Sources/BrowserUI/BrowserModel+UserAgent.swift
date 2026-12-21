@@ -21,11 +21,12 @@ extension BrowserModel {
     /// Whether a tab has a live page, or is asleep. For checks and diagnostics.
     public func isAwake(_ id: Tab.ID) -> Bool { session.isAwake(id) }
 
-    /// The site of the current page, as rules store it.
-    var currentSite: String? { tabs.selected?.url.flatMap(AdBlockSites.site(for:)) }
+    /// The site of the current page, as rules store it. For an agent, its own tab's.
+    var currentSite: String? { commandPageURL.flatMap(AdBlockSites.site(for:)) }
 
     var userAgentStatus: UserAgentStatus {
-        let url = tabs.selected?.url
+        // An agent asking gets its own tab's page, never the user's (or a private window's).
+        let url = commandPageURL
         let rules = settings.userAgents
         return UserAgentStatus(
             defaultIdentity: rules.defaultIdentity.rawValue,

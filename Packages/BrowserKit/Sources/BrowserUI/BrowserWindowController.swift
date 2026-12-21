@@ -200,6 +200,9 @@ public final class BrowserWindowController: NSWindowController, NSWindowDelegate
     @objc public func reloadPage(_ sender: Any?) { run(.pageReload) }
     @objc public func toggleReaderMode(_ sender: Any?) { run(.readerToggle) }
     @objc public func togglePictureInPicture(_ sender: Any?) { run(.mediaPictureInPicture) }
+    @objc public func speedUpVideo(_ sender: Any?) { run(.mediaSpeedUp) }
+    @objc public func slowDownVideo(_ sender: Any?) { run(.mediaSlowDown) }
+    @objc public func resetVideoSpeed(_ sender: Any?) { run(.mediaResetSpeed) }
     @objc public func goBackPage(_ sender: Any?) { run(.pageBack) }
     @objc public func goForwardPage(_ sender: Any?) { run(.pageForward) }
     @objc public func zoomInPage(_ sender: Any?) { run(.pageZoomIn) }
@@ -228,6 +231,7 @@ public final class BrowserWindowController: NSWindowController, NSWindowDelegate
     @objc public func addToSplitView(_ sender: Any?) { run(.splitAdd) }
     @objc public func showDownloads(_ sender: Any?) { run(.downloadsShow) }
     @objc public func showLibrary(_ sender: Any?) { run(.libraryShow) }
+    @objc public func showTaskManager(_ sender: Any?) { run(.tabsTaskManager) }
     @objc public func takeScreenshot(_ sender: Any?) { run(.screenshotCapture) }
     @objc public func copyFullPageScreenshot(_ sender: Any?) { run(.screenshotCopyPage) }
     @objc public func closeSplitView(_ sender: Any?) { run(.splitClose) }

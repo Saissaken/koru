@@ -22,7 +22,8 @@ on:
         default: ''
 
 concurrency:
-  group: ci-${{ github.ref }}-${{ github.event_name }}
+  # Each schedule apart: the 06:23 run must not cancel the 06:17 one, which alone times the core.
+  group: ci-${{ github.ref }}-${{ github.event_name }}-${{ github.event.schedule }}
   cancel-in-progress: true
 
 permissions:
@@ -49,8 +50,11 @@ jobs:
   bench:
     name: Core benchmarks (Linux)
     needs: changes
-    # Only when Swift code, or a file the Swift tests read, changed (scheduled runs always).
-    if: always() && (github.event_name == 'schedule' || needs.changes.outputs.swift == 'true')
+    # Only when Swift code, or a file the Swift tests read, changed. Scheduled: once a day, in the
+    # 06:17 run; the 06:23 run is for the Mac and timing the same commit twice only doubles the noise.
+    if: >-
+      always() && ((github.event_name == 'schedule' && github.event.schedule != '23 6 * * *')
+      || needs.changes.outputs.swift == 'true')
     runs-on: ubuntu-latest
     # The runner already has a Swift toolchain; pulling the swift container cost 30s a job.
     timeout-minutes: 15
@@ -65,7 +69,8 @@ jobs:
         working-directory: Packages/BrowserCore
         run: |
           BENCH=$(swift build -c release --show-bin-path)/koru-bench
-          "$BENCH" run --output "$GITHUB_WORKSPACE/core-report.json"
+          # A flow that looks slower is timed twice more before it counts: runners slow down for seconds.
+          "$BENCH" run --output "$GITHUB_WORKSPACE/core-report.json" --baseline "$GITHUB_WORKSPACE/benchmarks/core-linux.json"
           "$BENCH" compare "$GITHUB_WORKSPACE/core-report.json" "$GITHUB_WORKSPACE/benchmarks/core-linux.json" \
             --summary "$GITHUB_WORKSPACE/core-summary.md"
       - name: Summary
@@ -292,7 +297,8 @@ jobs:
           test -f "$APP/Contents/Resources/Assets.car"
       - name: Benchmarks (runs the real app, compares with benchmarks/app-macos.json)
         if: (github.event_name == 'schedule' || inputs.full)
-        timeout-minutes: 5
+        # About 4 minutes of flows, plus up to 2.5 for the ad blocker's first download and compile.
+        timeout-minutes: 8
         run: |
           # The app is sandboxed: the baseline goes in as an argument, results come out of its container.
           build/Build/Products/Debug/Koru.app/Contents/MacOS/Koru -Benchmark YES \
@@ -301,6 +307,13 @@ jobs:
           cp "$DIR/report.json" app-report.json && cp "$DIR/summary.md" app-summary.md
           # On PRs the macOS runners are shared and vary 2-3x, so a slow flow is a warning there.
           # The weekly scheduled run fails on it.
+          # A new runner image can move every flow at once (macos-26 20261215 made page loads ~1 s:
+          # the window server answers slower). Say so next to the failure, so it isn't chased as code.
+          BASE_IMAGE=$(cat benchmarks/app-macos.runner)
+          echo "Runner image: $ImageOS/$ImageVersion (baseline: $BASE_IMAGE)"
+          if [[ "$ImageOS/$ImageVersion" != "$BASE_IMAGE" ]]; then
+            echo "::warning::The baseline was measured on $BASE_IMAGE, this run on $ImageOS/$ImageVersion. If every flow moved together, the runner changed: rerun and update benchmarks/app-macos.json and .runner together."
+          fi
           if ! grep -q "^BENCHMARK OK" benchmark.log; then
             if [[ "${{ github.event_name }}" == "schedule" ]]; then exit 1; fi
             echo "::warning::App benchmarks are slower than the baseline (see the summary). Not failing on a PR runner."
@@ -373,3 +386,36 @@ jobs:
         with:
           name: build-log
           path: build.log
+
+  # A run started by hand (workflow_dispatch) reports to nobody: whoever started it doesn't hear
+  # when it ends, and #213 sat green as a draft for six hours. This comments the result on the
+  # branch's pull request, which reaches whoever watches it.
+  report:
+    name: Report a run started by hand
+    needs: [changes, core, bench, lint, duplication, mac]
+    if: always() && github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write  # the comment
+    timeout-minutes: 5
+    steps:
+      - name: Comment the result on the pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.ref_name }}
+          RESULTS: ${{ toJSON(needs) }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          PR=$(gh api "repos/$GITHUB_REPOSITORY/pulls?head=$GITHUB_REPOSITORY_OWNER:$BRANCH&state=open" --jq '.[0].number // empty')
+          if [[ -z "$PR" ]]; then
+            echo "No open pull request for $BRANCH."
+            exit 0
+          fi
+          LINES=$(jq -r 'to_entries | map(select(.key != "changes")) | map("- \(.key): \(.value.result)") | join("\n")' <<< "$RESULTS")
+          if jq -e 'to_entries | any(.value.result == "failure" or .value.result == "cancelled")' <<< "$RESULTS" > /dev/null; then
+            VERDICT="failed"
+          else
+            VERDICT="passed"
+          fi
+          printf -v BODY '<!-- ci-report -->\nCI started by hand %s on %s ([run](%s)):\n%s' "$VERDICT" "${GITHUB_SHA:0:7}" "$RUN_URL" "$LINES"
+          gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" -f body="$BODY" --jq .html_url

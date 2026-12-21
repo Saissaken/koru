@@ -80,6 +80,8 @@ public struct KeyChord: Hashable, Sendable, Codable, CustomStringConvertible {
             return nil
         }
         self.init(key, modifiers)
+        // A key that joins the "+" before it (a lone combining mark like U+031F) couldn't be read back from `text`.
+        guard Self.namedKeys[self.key] != nil || ("+" + self.key).count == 2 else { return nil }
     }
 
     private static let modifierNames: [String: Modifiers] = [
@@ -205,6 +207,9 @@ public struct Shortcuts: Hashable, Codable, Sendable {
             .init(.pageLinkHints, ["newTab": .boolean(true)], "shift+cmd+j"),
             .init(.readerToggle, [:], "shift+cmd+r"),
             .init(.mediaPictureInPicture, [:], "ctrl+cmd+p"),
+            .init(.mediaSpeedUp, [:], "ctrl+cmd+."),
+            .init(.mediaSlowDown, [:], "ctrl+cmd+,"),
+            .init(.mediaResetSpeed, [:], "ctrl+cmd+0"),
             .init(.screenshotCapture, [:], "shift+cmd+2"),
             .init(.pageBack, [:], "cmd+["),
             .init(.pageForward, [:], "cmd+]"),

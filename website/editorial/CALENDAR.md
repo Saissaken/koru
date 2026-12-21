@@ -31,11 +31,11 @@ what was in the news, and never repeating a published topic.
 | Date | Kind | Working title | Angle and sources | Status |
 |---|---|---|---|---|
 | 2026-12-16 | `timely` | Safari vertical tabs: enough to replace Arc? | News: macOS 27.3 shipped Safari vertical tabs, Adaptive Dark Mode and Siri tab control (9to5Mac, TechRadar); what it covers for people leaving Arc | published: safari-vertical-tabs-arc.md |
-| 2026-12-17 | `timely` | Arc stops working in five days: what to save tonight | Export checklist (spaces, pinned tabs, passwords, Boosts); TechCrunch and The Browser Company's notice; what Koru imports today and what it doesn't | planned |
-| 2026-12-18 | `compare` | Arc alternatives for Mac, compared honestly | Zen, Dia, Safari, Chrome, Helium, Koru: one line each on who it fits; links to the 1v1 posts | planned |
-| 2026-12-19 | `tip` | Ten things to type into ⌘T | Commands from `docs/COMMANDS.md` that people miss | planned |
-| 2026-12-20 | `timely` | Fallback: Why we built Koru on WebKit | Week's news on browsers or the web; fallback is the engine choice, its trade-offs (extensions, DRM) | planned |
-| 2026-12-21 | `weekly` | This week in Koru | `RELEASE_NOTES.md`, last seven days | planned |
+| 2026-12-17 | `timely` | Arc stops working in five days: what to save tonight | Export checklist (spaces, pinned tabs, passwords, Boosts); TechCrunch and The Browser Company's notice; what Koru imports today and what it doesn't | published: arc-export-checklist.md |
+| 2026-12-18 | `compare` | Arc alternatives for Mac, compared honestly | Zen, Dia, Safari, Chrome, Helium, Koru: one line each on who it fits; links to the 1v1 posts | published: arc-alternatives-mac.md |
+| 2026-12-19 | `tip` | Ten things to type into ⌘T | Commands from `docs/COMMANDS.md` that people miss | published: things-to-type-into-command-bar.md |
+| 2026-12-20 | `timely` | Fallback: Why we built Koru on WebKit | Week's news on browsers or the web; fallback is the engine choice, its trade-offs (extensions, DRM) | published: why-koru-uses-webkit.md |
+| 2026-12-21 | `weekly` | This week in Koru | `RELEASE_NOTES.md`, last seven days | published: this-week-in-koru-2026-12-21.md |
 | 2026-12-22 | `timely` | Arc's last day | A thank-you to what Arc got right, what to do if you missed the export, where Koru fits and where it doesn't | planned |
 | 2026-12-23 | `timely` | Fallback: Tabs that sleep | News of the week; fallback explains tab hibernation and when a tab wakes | planned |
 | 2026-12-24 | `engineering` | Every action is a command | Why the command bar, menus, MCP and the CLI share one list (`docs/COMMANDS.md`) | planned |

@@ -7,6 +7,120 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 241
+_2026-12-21_
+
+## 240
+_2026-12-21_
+
+## 239
+_2026-12-21_
+
+## 238
+_2026-12-21_
+
+- Fixed: ⌘T no longer fills in an address you typed in full, like github.com, to a look-alike site you visited once.
+- Fixed: importing from Firefox, Zen or Orion reads only folders inside the browser's own data, and very deep bookmark folders no longer slow it down.
+
+## 237
+_2026-12-21_
+
+- Fixed: Pasting only a line break and invisible characters in the address bar no longer runs an empty search.
+- Fixed: Locking a profile also closes the Library, the Task Manager and Settings, and agents can't reach a locked profile from another profile's window.
+- Fixed: Agents' status commands describe the agent's own tab, never the page you're looking at, and no longer list sites where cookie banners were handled.
+
+## 236
+_2026-12-21_
+
+- Fixed: Pasting only a line break and invisible characters in the address bar no longer runs an empty search.
+
+## 235
+_2026-12-21_
+
+## 234
+_2026-12-21_
+
+- Fixed: Import from Arc still brings history, bookmarks and sign-ins when Arc's spaces file is gone; Arc doesn't need to open.
+
+## 233
+_2026-12-21_
+
+- Fixed: Import from Arc still brings history, bookmarks and sign-ins when Arc's spaces file is gone; Arc doesn't need to open.
+
+## 232
+_2026-12-20_
+
+## 231
+_2026-12-20_
+
+## 230
+_2026-12-20_
+
+## 229
+_2026-12-19_
+
+## 228
+_2026-12-18_
+
+## 227
+_2026-12-18_
+
+## 226
+_2026-12-18_
+
+## 225
+_2026-12-18_
+
+## 224
+_2026-12-18_
+
+## 223
+_2026-12-18_
+
+## 222
+_2026-12-17_
+
+- Improved: An alert from a tab in the background waits for you. A dot marks the tab, and the message shows when you open it.
+
+## 221
+_2026-12-17_
+
+- Improved: An alert from a tab in the background waits for you. A dot marks the tab, and the message shows when you open it.
+- New: Change a video's speed from the keyboard: ⌃⌘. faster, ⌃⌘, slower, ⌃⌘0 back to normal.
+
+## 220
+_2026-12-17_
+
+- New: Change a video's speed from the keyboard: ⌃⌘. faster, ⌃⌘, slower, ⌃⌘0 back to normal.
+
+## 219
+_2026-12-17_
+
+## 218
+_2026-12-17_
+
+- New: A setting to make full-screen videos fill only the page, keeping the window and sidebar (Settings › Features).
+
+## 217
+_2026-12-17_
+
+- New: Task Manager shows which tab uses the most memory and processor, to put it to sleep or close it (Window menu or ⌘T).
+- Fixed: The welcome tour's Calmer pages step fits its card again, with the right icon for each switch.
+
+## 215
+_2026-12-17_
+
+- Improved: With Increase Contrast on, hovered and selected buttons, rows and the agent bar get a clear edge, not just a faint fill.
+- Improved: More hints in Settings, tooltips and messages show your own keys for the command bar after you change them.
+- Improved: Corners across the app follow one set of system-matched radii, a little rounder on macOS 26.
+
+## 214
+_2026-12-17_
+
+- Improved: With Increase Contrast on, hovered and selected buttons, rows and the agent bar get a clear edge, not just a faint fill.
+- Improved: More hints in Settings, tooltips and messages show your own keys for the command bar after you change them.
+- Improved: Corners across the app follow one set of system-matched radii, a little rounder on macOS 26.
+
 ## 213
 _2026-12-17_
 

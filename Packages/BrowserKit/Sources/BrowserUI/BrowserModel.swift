@@ -784,8 +784,12 @@ extension BrowserModel: FeatureHost {
         features.first { $0.id == featureID }.map { isEnabled($0) } ?? false
     }
 
-    /// Nil while private, so features never remember a private page's site.
-    public var currentURL: URL? { isPrivate ? nil : tabs.selected?.url }
+    /// Nil while private, so features never remember a private page's site. For an agent's
+    /// command, the agent's own tab: never the user's (AGT3-2).
+    public var currentURL: URL? {
+        if CommandCaller.agent != nil { return commandPageURL }
+        return isPrivate ? nil : tabs.selected?.url
+    }
 
     public func reloadCurrentPage() { selectedPage?.reload() }
 

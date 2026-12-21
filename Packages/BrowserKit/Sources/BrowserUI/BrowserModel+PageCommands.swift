@@ -5,7 +5,7 @@ import WebEngine
 extension BrowserModel {
     static let pageCommands = [
         CommandRunner([.pageReload, .pageBack, .pageForward, .pageStop, .pageHistory, .pageGoToHistory, .pageRead, .pageSnapshot,
-                       .pageFind, .pageClick, .pageType, .pageScroll, .pageScreenshot, .pageWait, .pagePress]) { model, invocation, _ in
+                       .pageFind, .pageClick, .pageType, .pageScroll, .pageScreenshot, .pageWait, .pagePress, .pageDialog]) { model, invocation, _ in
             try await model.runPageCommand(invocation)
         },
     ]
@@ -27,6 +27,8 @@ extension BrowserModel {
             return try await readPage(invocation, in: id)
         case .pageFind, .pageClick, .pageType, .pageScroll, .pageScreenshot, .pageWait, .pagePress:
             return try await runPageTool(invocation, in: try invocation.string("id").map(tabID) ?? requireSelected())
+        case .pageDialog:
+            return try runPageDialog(invocation, in: try invocation.string("id").map(tabID) ?? requireSelected(), of: session)
         default:
             throw CommandError.unavailable("\(invocation.id) isn't available here.")
         }

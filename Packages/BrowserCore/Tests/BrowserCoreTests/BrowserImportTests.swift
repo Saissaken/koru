@@ -79,6 +79,17 @@ import Testing
         #expect(contents.spaces[1].pinned.map(\.url.host) == ["x.example.com"])
     }
 
+    /// Arc stops working on 2026-12-22: with its spaces file gone, its profiles on disk still come over.
+    @Test func withoutTheSpacesFileEveryProfileOnDiskComesOver() throws {
+        #expect(ArcSidebar.profileFolders(.empty, onDisk: ["Default", "Profile 1"]) == ["Default", "Profile 1"])
+        let contents = try ArcSidebar.parse(Data(Self.sidebar.utf8))
+        let folders = ArcSidebar.profileFolders(contents, onDisk: ["Default", "Profile 9"])
+        #expect(!folders.contains("Profile 9"))
+        #expect(Set(folders) == Set(contents.spaces.map(\.profileFolder) + contents.favorites.keys))
+        let plan = BrowserImport.plan(ImportedBrowser(source: .arc, profiles: [ImportedProfile(folder: "Default", name: "Work")]))
+        #expect(plan.profiles.count == 1)
+    }
+
     @Test func rejectsOtherFiles() {
         #expect(throws: ArcSidebar.ParseError.notArcSidebar) { try ArcSidebar.parse(Data("[1, 2]".utf8)) }
         #expect(throws: ArcSidebar.ParseError.notArcSidebar) { try ArcSidebar.parse(Data("{\"a\": 1}".utf8)) }

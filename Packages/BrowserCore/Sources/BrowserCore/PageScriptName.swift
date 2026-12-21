@@ -6,7 +6,7 @@ import Foundation
 /// Handlers in Koru's own isolated worlds are invisible to pages and keep their fixed names.
 public enum PageScriptName {
     /// Fixed names earlier builds used in the page world. New names never match them.
-    public static let retiredNames: Set<String> = ["koruConsole", "koruNotifications", "__koruNotificationEvent"]
+    public static let retiredNames: Set<String> = ["koruConsole", "koruNotifications", "__koruNotificationEvent", "koruWebRTC"]
 
     private static let letters = Array("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ")
     private static let digits = Array("0123456789")

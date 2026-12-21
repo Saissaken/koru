@@ -214,6 +214,10 @@ changes never edit the same lines. Edit a section here only to change that featu
   in the profile's `TabHistory/` folder (WebKit's own saved state, at most 512 KB a tab). Only
   tabs whose page changed are written, off the main thread, and a tab's file is read when its
   page is first shown. An older `TabHistory.json` is moved to the folder once.
+- A tab that isn't on screen can't interrupt you: its `alert()`, `confirm()` or `prompt()` waits,
+  with a dot on the tab (or its favorite tile), and shows when you go back to it. The page waits
+  too, as it would for any dialog, and stays awake. Closing the tab answers Cancel. An agent
+  working in the tab answers instead (`page.dialog`).
 - Links opened from a page (⌘-click or a new window) go right below it, in the order you
   opened them. Close one you went to straight away and you're back on the page that opened it;
   after using another tab, closing picks the tab you used last.
@@ -278,6 +282,8 @@ changes never edit the same lines. Edit a section here only to change that featu
   profile with a folder per space; ⌘T "Import Arc Spaces as Folders"). Pinned tabs keep their nested folders, which show as headers
   in the tab list; open tabs come after them. Favorites (Arc's top grid) go to every profile made
   from that Arc profile. History, bookmarks and sign-ins come from the Arc profile the space uses.
+  Only Arc's files are read: Arc doesn't need to run or open. Without its spaces file, each Arc
+  profile still brings its history, bookmarks and sign-ins.
 - **Chrome:** each Chrome profile becomes a Koru profile with its history, bookmarks and
   sign-ins. **Safari:** one profile with history, bookmarks, Reading List and sign-ins; Koru
   needs Full Disk Access (it opens that page of System Settings when it's missing).

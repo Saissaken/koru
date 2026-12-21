@@ -5681,6 +5681,9 @@
         }
       }
     },
+    "CPU" : {
+
+    },
     "Calls and other WebRTC connections can't show your IP address, even with a VPN." : {
 
     },
@@ -11194,6 +11197,9 @@
         }
       }
     },
+    "Double-click a tab to open it. Delete closes the selected tabs." : {
+
+    },
     "Download" : {
       "comment" : "A command's name in menus and the command bar.",
       "localizations" : {
@@ -12030,6 +12036,9 @@
 
     },
     "Extensions run in every profile, each with its own data. Use one from ⌘T by typing its name." : {
+
+    },
+    "Faster" : {
 
     },
     "Favorites" : {
@@ -13119,6 +13128,9 @@
     "Full Window" : {
 
     },
+    "Full screen in the window" : {
+
+    },
     "General" : {
       "localizations" : {
         "de" : {
@@ -13281,6 +13293,9 @@
       "comment" : "A command's name in menus and the command bar."
     },
     "Hang" : {
+
+    },
+    "Has a message" : {
 
     },
     "Help" : {
@@ -15701,6 +15716,9 @@
         }
       }
     },
+    "Koru can quietly remove what gets between you and the page. Change these and more any time in Settings › Features." : {
+
+    },
     "Koru can quietly remove what gets between you and the page. Change these any time in Settings." : {
 
     },
@@ -16059,6 +16077,16 @@
     },
     "Koru tried HTTPS first, but the site doesn't support it. Over HTTP, anyone on your network could read or change what you see and send." : {
 
+    },
+    "Koru uses Safari's engine, so it presents as Safari %@, the version on this Mac. If a site says your browser isn't supported, use “Present as Chrome on This Site” in %@. Streaming sites like Netflix need Safari." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Koru uses Safari's engine, so it presents as Safari %1$@, the version on this Mac. If a site says your browser isn't supported, use “Present as Chrome on This Site” in %2$@. Streaming sites like Netflix need Safari."
+          }
+        }
+      }
     },
     "Koru uses Safari's engine, so it presents as Safari %@, the version on this Mac. If a site says your browser isn't supported, ⌘T “Present as Chrome on This Site”. Streaming sites like Netflix need Safari." : {
       "localizations" : {
@@ -16556,7 +16584,13 @@
         }
       }
     },
+    "Links you open from that app, like Slack or Mail, open in that profile. A site's own rule wins. Or use “Always Open Links from App in Profile” in %@ after opening a link from it." : {
+
+    },
     "Links you open from that app, like Slack or Mail, open in that profile. A site's own rule wins. Or use ⌘T “Always Open Links from App in Profile” after opening a link from it." : {
+
+    },
+    "Links, typed addresses and links from other apps open in that profile, subdomains too. Or use “Always Open Site in Profile” in %@ on the site." : {
 
     },
     "Links, typed addresses and links from other apps open in that profile, subdomains too. Or use ⌘T “Always Open Site in Profile” on the site." : {
@@ -17647,6 +17681,9 @@
           }
         }
       }
+    },
+    "Memory" : {
+
     },
     "Microphone" : {
       "localizations" : {
@@ -19525,6 +19562,9 @@
 
     },
     "No video on this page." : {
+
+    },
+    "Normal Speed" : {
 
     },
     "Not Private" : {
@@ -22896,6 +22936,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "要退出 %@ 吗？"
+          }
+        }
+      }
+    },
+    "Quit and reopen %@ to see Koru's tools. Agents work in their own tabs; use Follow Agent or Pause Agents in %@ at any time." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Quit and reopen %1$@ to see Koru's tools. Agents work in their own tabs; use Follow Agent or Pause Agents in %2$@ at any time."
           }
         }
       }
@@ -26537,6 +26587,9 @@
     "Share Tab with Agents" : {
       "comment" : "A command's name in menus and the command bar."
     },
+    "Shared with %lld" : {
+
+    },
     "Share…" : {
       "comment" : "A command's name in menus and the command bar."
     },
@@ -27942,6 +27995,9 @@
     "Skip" : {
 
     },
+    "Sleep" : {
+
+    },
     "Sleep Other Tabs" : {
       "comment" : "A command's name in menus and the command bar."
     },
@@ -28214,6 +28270,9 @@
           }
         }
       }
+    },
+    "Slower" : {
+
     },
     "Snapshot Page" : {
       "comment" : "A command's name in menus and the command bar.",
@@ -30246,6 +30305,9 @@
         }
       }
     },
+    "Tab" : {
+
+    },
     "Tab %lld" : {
       "localizations" : {
         "de" : {
@@ -30317,6 +30379,9 @@
       }
     },
     "Tab Name" : {
+
+    },
+    "Tab archived. Find it again in %@." : {
 
     },
     "Tab archived. ⌘T finds it." : {
@@ -30486,11 +30551,17 @@
     "Tabs you don't use for a while are archived here." : {
 
     },
+    "Tabs you haven't used for a while. Find them in %@ too." : {
+
+    },
     "Tabs you haven't used for a while. ⌘T finds them too." : {
 
     },
     "Take Screenshot" : {
       "comment" : "A command's name in menus and the command bar."
+    },
+    "Task Manager" : {
+
     },
     "Teal" : {
 
@@ -31995,6 +32066,9 @@
     "The tab is already asleep." : {
 
     },
+    "These tabs share one web process, so they show the same numbers." : {
+
+    },
     "Thinking…" : {
 
     },
@@ -32432,6 +32506,9 @@
           }
         }
       }
+    },
+    "This page has a message for you" : {
+
     },
     "This site doesn't allow Picture in Picture." : {
 
@@ -33190,6 +33267,9 @@
           }
         }
       }
+    },
+    "Type a keyword, a space and a search in %@: “yt cats” searches YouTube. In the address, %%s is where the search goes. A keyword you already have changes that shortcut." : {
+
     },
     "Type a keyword, a space and a search in ⌘T: “yt cats” searches YouTube. In the address, %s is where the search goes. A keyword you already have changes that shortcut." : {
 
@@ -34435,7 +34515,13 @@
         }
       }
     },
+    "Video Speed" : {
+
+    },
     "Video in Picture in Picture." : {
+
+    },
+    "Videos and games that go full screen fill the page instead of the whole screen. The window and sidebar stay." : {
 
     },
     "View" : {
@@ -36612,6 +36698,9 @@
           }
         }
       }
+    },
+    "the command bar" : {
+      "comment" : "Said in hints where the keys that open it would go, when it has none"
     },
     "the private window" : {
 
