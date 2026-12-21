@@ -143,7 +143,6 @@ together.
 - Apple Passwords and passkeys. Needs an Apple Developer account and Apple's browser
   entitlement; blocked until then. Address and card autofill wait for this too: no password or card store
   of Koru's own.
-- Cookie banners: a count per page in the sidebar or the address field.
 - Sleeping tabs stay readable: a static copy of the page you can read and scroll, woken on click.
 - A proxy and DNS-over-HTTPS of its own for each profile.
 

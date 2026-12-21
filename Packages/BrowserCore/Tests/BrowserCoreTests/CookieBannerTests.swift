@@ -65,3 +65,27 @@ import Testing
         #expect(report == .init(type: "optOutResult", site: "example.com", cmp: "onetrust", result: true, mainFrame: false))
     }
 }
+
+@Suite struct CookieBannerPageCountTests {
+    @Test func countsEachHandledBannerOnce() {
+        var page = CookieBannerPageCount()
+        let found = page.record(.init(type: "popupFound", site: "a.com", cmp: "onetrust"))
+        #expect(!found)
+        let rejected = page.record(.init(type: "optOutResult", site: "a.com", cmp: "onetrust", result: true))
+        #expect(rejected)
+        let hiddenToo = page.record(.init(type: "autoconsentDone", site: "a.com", cmp: "onetrust", isCosmetic: true))
+        #expect(!hiddenToo, "the same banner hidden after its rejection")
+        let another = page.record(.init(type: "autoconsentDone", site: "a.com", cmp: "generic", isCosmetic: true))
+        #expect(another)
+        #expect(page.count == 2)
+    }
+
+    @Test func failuresAndClicksDontCount() {
+        var page = CookieBannerPageCount()
+        let failed = page.record(.init(type: "optOutResult", site: "a.com", cmp: "x", result: false))
+        let clicked = page.record(.init(type: "autoconsentDone", site: "a.com", cmp: "x", isCosmetic: false))
+        let error = page.record(.init(type: "autoconsentError", site: "a.com"))
+        #expect(!failed && !clicked && !error)
+        #expect(page.count == 0)
+    }
+}
