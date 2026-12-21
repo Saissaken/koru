@@ -1,0 +1,7 @@
+# Entitlements that macOS only grants with a usage description in Info.plist, and that key.
+# scripts/privacy-check.py fails when project.yml asks for the entitlement without the key.
+# A new permission adds its line here; the check itself doesn't change.
+com.apple.security.device.camera                     NSCameraUsageDescription      # camera prompt
+com.apple.security.device.audio-input                NSMicrophoneUsageDescription  # microphone prompt
+com.apple.security.personal-information.location     NSLocationUsageDescription    # location prompt
+com.apple.security.personal-information.addressbook  NSContactsUsageDescription    # Contacts prompt
