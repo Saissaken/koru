@@ -7,6 +7,13 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 237
+_2026-12-21_
+
+- Fixed: Pasting only a line break and invisible characters in the address bar no longer runs an empty search.
+- Fixed: Locking a profile also closes the Library, the Task Manager and Settings, and agents can't reach a locked profile from another profile's window.
+- Fixed: Agents' status commands describe the agent's own tab, never the page you're looking at, and no longer list sites where cookie banners were handled.
+
 ## 236
 _2026-12-21_
 
