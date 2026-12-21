@@ -80,7 +80,7 @@ together.
 | 41 | ⌥-click a tab opens it in split view next to the current one | Split view | Done |
 | 42 | Full-screen video can fill only the page, keeping the window and sidebar (a setting) | Media | Done |
 | 45 | Go back to the previous version when an update goes wrong, data kept (`updates.rollback`) | Updates | Planned |
-| 46 | Fill forms from your own Contacts card: name, email, phone, address; nothing stored, no cards (`autofill.fromContacts`) | Forms | Planned |
+| 46 | Fill forms from your own Contacts card: name, email, phone, address; nothing stored, no cards (`autofill.fromContacts`) | Forms | Done |
 | 51 | Import from Orion. After 50 | Import | Done |
 | 52 | Links from other apps open in the profile you pick for that app: Slack in Work, WhatsApp in Personal, like Arc's Air Traffic Control (`sites.setProfileForApp`) | Profiles | Done |
 | 53 | Video speed from the keyboard and ⌘T: faster, slower, back to 1×, shown for a second (`media.speedUp`, `media.slowDown`, `media.resetSpeed`) | Media | Done |

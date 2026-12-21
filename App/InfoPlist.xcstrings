@@ -79,6 +79,84 @@
         }
       }
     },
+    "NSContactsUsageDescription" : {
+      "comment" : "Shown by macOS the first time you fill a form from your Contacts card.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Koru füllt Formulare mit deiner eigenen Karte aus, wenn du es möchtest. Nichts wird gespeichert."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Koru fills forms with your own card when you ask. Nothing is stored."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Koru rellena formularios con tu propia tarjeta cuando se lo pides. No se guarda nada."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Koru completa formularios con tu propia tarjeta cuando se lo pides. No se guarda nada."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Koru remplit les formulaires avec votre propre fiche quand vous le demandez. Rien n’est enregistré."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Koru compila i moduli con la tua scheda quando lo chiedi. Non viene salvato nulla."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "依頼したときに、Koruが自分のカードでフォームに入力します。何も保存されません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "요청할 때 Koru가 내 카드로 양식을 채웁니다. 아무것도 저장되지 않습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Koru vult formulieren in met je eigen kaart wanneer je dat vraagt. Er wordt niets bewaard."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Koru preenche formulários com seu próprio cartão quando você pede. Nada é armazenado."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Koru заполняет формы данными вашей карточки, когда вы просите. Ничего не сохраняется."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在你要求时，Koru 会用你自己的名片填写表单。不会存储任何内容。"
+          }
+        }
+      }
+    },
     "NSLocationUsageDescription" : {
       "comment" : "Shown by macOS when a website asks for this; the permission belongs to Koru.",
       "extractionState" : "manual",

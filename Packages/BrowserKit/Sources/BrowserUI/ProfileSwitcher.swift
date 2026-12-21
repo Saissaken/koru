@@ -1,10 +1,10 @@
 import BrowserCore
 import SwiftUI
 
-/// Profile icons at the foot of the sidebar, with the active profile's name beside them, so it's
-/// clear which one you're signing in to. Click to switch, ⌃1…⌃9 from the keyboard. "+" asks for a
-/// name first. While browsing privately, a "Private" badge takes their place. A tab dragged onto
-/// another profile's icon moves there (`tabs.moveToProfile`).
+/// Profile icons at the foot of the sidebar. Hovering one shows its name on a glass label above it
+/// (`ProfileNameTip`). Click to switch, ⌃1…⌃9 from the keyboard. "+" asks for a name first. While
+/// browsing privately, a "Private" badge takes their place. A tab dragged onto another profile's
+/// icon moves there (`tabs.moveToProfile`).
 struct ProfileSwitcher: View {
     let model: BrowserModel
     /// Measures the icons, so a tab dragged from the list knows which one it's over.
@@ -43,7 +43,10 @@ struct ProfileSwitcher: View {
             }
             .coordinateSpace(.named("profiles"))
             .motion(Motion.standard, value: order)
-            ActiveProfileName(name: model.activeProfile.name)
+            // No name over an icon being dragged.
+            .transformPreference(ProfileNameTipKey.self) { [isDragging = reorder.dragging != nil] tip in
+                if isDragging { tip = nil }
+            }
             if hovering {
                 ProfileButton(symbol: "eye.slash", help: Self.withKeys(String(localized: "Private: nothing is saved, and it's gone when you close it"), model.shortcutSymbols(for: .privateOpen))) {
                     model.perform(CommandInvocation(.privateOpen))
@@ -74,27 +77,6 @@ struct ProfileSwitcher: View {
     nonisolated static func withKeys(_ help: String, _ keys: String?) -> String {
         guard let keys else { return help }
         return String(localized: "\(help) (\(keys))", comment: "A tooltip followed by its keyboard shortcut")
-    }
-}
-
-/// The active profile's name, beside the icons. It takes what room is left and truncates in a
-/// narrow sidebar. A new name crossfades in; nothing moves while it stays the same, and the icons'
-/// glass isn't animated, so switching stays as fast as before.
-private struct ActiveProfileName: View {
-    let name: String
-
-    var body: some View {
-        Text(name)
-            .font(.callout.weight(.semibold))
-            .foregroundStyle(.secondary)
-            .lineLimit(1)
-            .truncationMode(.tail)
-            .padding(.leading, 2)
-            .contentTransition(.opacity)
-            .motion(Motion.quick, value: name)
-            // The active profile's button already says its name to VoiceOver.
-            .accessibilityHidden(true)
-            .help(name)
     }
 }
 
@@ -175,8 +157,12 @@ private struct ProfileButton: View {
     var isDropTarget = false
     /// The profile's color: a dot under inactive icons, a tint on the active one's glass.
     var tint: Color?
+    /// A profile's name and keys, for the glass label. The other buttons have a plain tooltip.
+    private var tip: (name: String, keys: String?)?
     let action: () -> Void
     @State private var hovering = false
+    /// The icon's middle across the bottom of the sidebar, where the label points.
+    @State private var middle: CGFloat = 0
 
     init(symbol: String, help: String, isActive: Bool = false, action: @escaping () -> Void) {
         self.symbol = symbol
@@ -192,6 +178,7 @@ private struct ProfileButton: View {
         self.isAgentProfile = isAgentProfile
         self.isDropTarget = isDropTarget
         tint = profile.color?.color
+        tip = (help, keys)
     }
 
     var body: some View {
@@ -225,8 +212,10 @@ private struct ProfileButton: View {
             .contentShape(Rectangle())
             .onTapGesture(perform: action)
             .activatesFromKeyboard(activate: action)
-            .help(help)
+            .modifier(PlainTooltip(text: tip == nil ? help : nil))
             .onHover { hovering = $0 }
+            .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(ProfileNameTip.space)).midX } action: { middle = $0 }
+            .preference(key: ProfileNameTipKey.self, value: hovering ? tip.map { ProfileNameTip(name: $0.name, keys: $0.keys, middle: middle) } : nil)
             .motion(Motion.quick, value: hovering)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(help)
@@ -236,6 +225,16 @@ private struct ProfileButton: View {
 
     private func filled(_ symbol: String) -> String {
         symbol == "plus" || symbol == Profile.agentSymbol ? symbol : symbol + ".fill"
+    }
+}
+
+/// The system's tooltip, or none at all.
+private struct PlainTooltip: ViewModifier {
+    let text: String?
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if let text { content.help(text) } else { content }
     }
 }
 

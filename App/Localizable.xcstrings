@@ -12193,6 +12193,12 @@
         }
       }
     },
+    "Fill Form from My Card" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Filled %lld fields from your card." : {
+
+    },
     "Find" : {
       "localizations" : {
         "de" : {
@@ -15735,6 +15741,9 @@
 
     },
     "Koru can't do that yet. Press Esc to search for it instead." : {
+
+    },
+    "Koru can't read Contacts. Allow it in System Settings > Privacy & Security > Contacts." : {
 
     },
     "Koru copies it. On GitHub, paste it with ⌘V." : {
@@ -19296,6 +19305,9 @@
     "No extensions yet." : {
 
     },
+    "No form to fill on this page." : {
+
+    },
     "No open tab matches “%@”." : {
 
     },
@@ -19809,6 +19821,9 @@
           }
         }
       }
+    },
+    "Nothing on this form matches your card." : {
+
     },
     "Nothing to Click Here" : {
 
@@ -32106,6 +32121,9 @@
 
     },
     "The tab is already asleep." : {
+
+    },
+    "There's no card for you in Contacts. In Contacts, pick yours and choose Card > Make This My Card." : {
 
     },
     "These tabs share one web process, so they show the same numbers." : {
