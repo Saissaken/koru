@@ -36,9 +36,6 @@ extension CommandID {
     public static let foldersToggle: CommandID = "folders.toggle"
     public static let foldersMoveToFolder: CommandID = "folders.moveToFolder"
     public static let tabsMoveToFolder: CommandID = "tabs.moveToFolder"
-    // Several tabs at once
-    public static let tabsCloseSelected: CommandID = "tabs.closeSelected"
-    public static let tabsMoveSelected: CommandID = "tabs.moveSelected"
     // Archive
     public static let tabsArchive: CommandID = "tabs.archive"
     public static let tabsRestoreArchived: CommandID = "tabs.restoreArchived"
@@ -289,7 +286,7 @@ extension CommandID {
 extension CommandCatalog {
     /// The commands the browser ships with. Features add their own on top.
     /// Every command. Areas with a file of their own add their list at the end.
-    public static let builtIn: [CommandDescriptor] = core + siteRuleCommands + linkHintCommands + profileLockCommands + taskManagerCommands + videoSpeedCommands + contactAutofillCommands
+    public static let builtIn: [CommandDescriptor] = core + tabSelectionCommands + siteRuleCommands + linkHintCommands + profileLockCommands + taskManagerCommands + videoSpeedCommands + contactAutofillCommands
 
     private static let core: [CommandDescriptor] = [
         // Tabs
@@ -432,17 +429,6 @@ extension CommandCatalog {
               arguments: [.init("id", required: false, summary: "The tab id. Default: the current tab."),
                           .init("folder", required: false, summary: "The folder's name. Default: out of its folder.")],
               symbol: "folder", showsInCommandBar: false, availableToAgents: false),
-        // Several tabs at once
-        .init(.tabsCloseSelected, title: "Close Selected Tabs",
-              summary: "Closes the tabs picked with ⌘-click or ⇧-click in the sidebar; ⌘Z brings them back.",
-              keywords: ["close", "several", "multiple", "selected", "picked"], symbol: "xmark.square", showsInCommandBar: false,
-              availableToAgents: false, isDestructive: true),
-        .init(.tabsMoveSelected, title: "Move Selected Tabs",
-              summary: "Moves the tabs picked in the sidebar to a folder, made if it doesn't exist, or to another profile, where they open again.",
-              keywords: ["move", "several", "multiple", "selected", "folder", "profile"],
-              arguments: [.init("folder", required: false, summary: "The folder's name; empty: out of folders."),
-                          .init("profile", required: false, summary: "Another profile, by id or name.")],
-              symbol: "folder", showsInCommandBar: false, availableToAgents: false),
         // Tab keys
         .init(.tabsRecentNext, title: "Previous Tab Used",
               summary: "Switches to the tab used before this one. Hold ⌃ and press Tab again to go further back; let go to switch.",
@@ -503,9 +489,10 @@ extension CommandCatalog {
               keywords: ["back", "forward", "history"], arguments: [.init("id", required: false, summary: "The tab id. Default: the current tab.")],
               symbol: "clock.arrow.circlepath", showsInCommandBar: false),
         .init(.pageGoToHistory, title: "Go Back or Forward To",
-              summary: "Jumps several pages back or forward in the current tab: -1 is Back, 1 is Forward. Hold or right-click Back and Forward for the same list.",
-              keywords: ["back", "forward", "history", "earlier", "previous page"],
-              arguments: [.init("offset", .integer, summary: "Steps from the current page, from page.history: negative goes back, positive forward.")],
+              summary: "Jumps several pages back or forward in the current tab: -1 is Back, 1 is Forward. Hold or right-click Back and Forward for the same list; ⌘-click Back or Forward opens the page in a new tab.",
+              keywords: ["back", "forward", "history", "earlier", "previous page", "new tab"],
+              arguments: [.init("offset", .integer, summary: "Steps from the current page, from page.history: negative goes back, positive forward."),
+                          .init("newTab", .boolean, required: false, summary: "true opens that page in a new tab below, in the background, and this tab stays where it is. Default false.")],
               symbol: "clock.arrow.circlepath"),
         // Media
         .init(.mediaPlayPause, title: "Play or Pause Media",

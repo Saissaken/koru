@@ -123,9 +123,12 @@ final class TaskManagerWindowController: NSWindowController, NSWindowDelegate {
     private init() {
         let controller = NSHostingController(rootView: TaskManagerView(state: state))
         controller.sizingOptions = []
+        // Sleep and Close sit in the window's toolbar, as Activity Monitor's Stop does.
+        controller.sceneBridgingOptions = [.toolbars]
         let window = NSWindow(contentViewController: controller)
         window.title = String(localized: "Task Manager")
-        window.styleMask = [.titled, .closable, .miniaturizable, .resizable]
+        window.styleMask = [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView]
+        window.toolbarStyle = .unified
         window.isReleasedWhenClosed = false
         window.contentMinSize = NSSize(width: 420, height: 240)
         window.setContentSize(NSSize(width: 560, height: 440))
@@ -187,16 +190,24 @@ struct TaskManagerView: View {
             }
             .onDeleteCommand { state.run(.tabsClose, on: state.selection) }
             Divider()
-            HStack {
-                Text("Double-click a tab to open it. Delete closes the selected tabs.")
-                    .font(.caption).foregroundStyle(.secondary)
-                Spacer()
-                Button("Sleep") { state.run(.tabsSleep, on: state.selection) }
-                    .disabled(!awakeSelected)
-                Button("Close") { state.run(.tabsClose, on: state.selection) }
-                    .disabled(state.selection.isEmpty)
+            Text("Double-click a tab to open it. Delete closes the selected tabs.")
+                .font(.caption).foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(10)
+        }
+        .toolbar {
+            ToolbarItemGroup(placement: .primaryAction) {
+                Button { state.run(.tabsSleep, on: state.selection) } label: {
+                    Label("Sleep", systemImage: "moon.zzz")
+                }
+                .disabled(!awakeSelected)
+                .help("Sleep")
+                Button { state.run(.tabsClose, on: state.selection) } label: {
+                    Label("Close", systemImage: "xmark")
+                }
+                .disabled(state.selection.isEmpty)
+                .help("Close")
             }
-            .padding(10)
         }
     }
 

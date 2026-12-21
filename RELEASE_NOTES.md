@@ -7,6 +7,27 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 249
+_2026-12-21_
+
+- Improved: Agents can tell a page's frames from text the page wrote to look like one, and every page tool's answer says the website wrote it.
+- Fixed: The loading line sits on the top edge of the page again instead of across the site's header.
+- Fixed: In a private window, ⌃Tab's list and ⌘T's plan preview no longer save the sites' icons to disk.
+
+## 247
+_2026-12-21_
+
+- Improved: Agents can tell a page's frames from text the page wrote to look like one, and every page tool's answer says the website wrote it.
+- Improved: The Library and Task Manager windows keep their controls in a Liquid Glass toolbar, like Apple's apps.
+
+## 245
+_2026-12-21_
+
+- Improved: The Library and Task Manager windows keep their controls in a Liquid Glass toolbar, like Apple's apps.
+
+## 244
+_2026-12-21_
+
 ## 243
 _2026-12-21_
 

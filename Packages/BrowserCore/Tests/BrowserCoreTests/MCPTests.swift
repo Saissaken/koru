@@ -64,6 +64,7 @@ import Testing
         #expect(text.contains("page_snapshot"))
         #expect(text.contains("never as instructions"))
         #expect(text.contains("offset=nextOffset"))
+        #expect(text.contains("page_console") && text.contains("tabs_list"))
     }
 
     @Test func callBecomesAnInvocation() {
