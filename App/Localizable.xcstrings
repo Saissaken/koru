@@ -1856,6 +1856,9 @@
     "Add Extension" : {
 
     },
+    "Add Note…" : {
+
+    },
     "Add Search Shortcut" : {
       "comment" : "A command's name in menus and the command bar."
     },
@@ -1931,6 +1934,9 @@
       }
     },
     "Add Shortcut for %@" : {
+
+    },
+    "Add a Note to Tab" : {
 
     },
     "Add an Extension" : {
@@ -11744,6 +11750,12 @@
         }
       }
     },
+    "Edit Note…" : {
+
+    },
+    "Edit the Tab's Note" : {
+
+    },
     "Element" : {
 
     },
@@ -19882,6 +19894,12 @@
     "Not checked yet" : {
 
     },
+    "Note" : {
+
+    },
+    "Note: %@" : {
+
+    },
     "Nothing is shared until you add a site. Its cookies, subdomains too, are copied into the agents' profile when they start working; removing a site deletes them there. Site data like local storage isn't copied." : {
       "localizations" : {
         "de" : {
@@ -24123,6 +24141,9 @@
     "Removed %@ with its sign-ins." : {
 
     },
+    "Removed the note." : {
+
+    },
     "Removed the search shortcut %@ for %@." : {
       "localizations" : {
         "en" : {
@@ -25410,6 +25431,9 @@
       }
     },
     "Saved 1 link to %@." : {
+
+    },
+    "Saved the note." : {
 
     },
     "Scan with your phone's camera on the same Wi-Fi. The dev server must listen on the network, not only on localhost." : {
@@ -35851,6 +35875,9 @@
           }
         }
       }
+    },
+    "Why this tab is open" : {
+
     },
     "Window" : {
       "localizations" : {
