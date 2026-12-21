@@ -21,6 +21,8 @@ public final class CookieBannersFeature: BrowserFeature {
     private weak var host: (any FeatureHost)?
     private var sites = FeatureSites(in: FileManager.default.temporaryDirectory.appendingPathComponent("koru-cookie-banners", isDirectory: true))
     private var activity = CookieBannerActivity()
+    /// Banners handled on the page each web view shows, for the number by the address.
+    private var pageCounts: [ObjectIdentifier: CookieBannerPageCount] = [:]
     private lazy var messages = CookieBannerMessages(feature: self)
 
     private lazy var engine: String? = Bundle.module.url(forResource: "autoconsent", withExtension: "js")
@@ -57,11 +59,45 @@ public final class CookieBannersFeature: BrowserFeature {
             in: Self.world
         )
         controller.addUserScript(script)
+        controller.addUserScript(WKUserScript(source: pageScript, injectionTime: .atDocumentStart, forMainFrameOnly: true, in: Self.world))
+    }
+
+    /// Tells the feature a new page starts, also on sites left alone and on pages back from the cache.
+    private var pageScript: String {
+        """
+        (() => {
+          const post = () => webkit.messageHandlers.\(Self.handlerName).postMessage({ type: "page" }).catch(() => {});
+          post();
+          addEventListener("pageshow", (event) => { if (event.persisted) post(); });
+        })();
+        """
     }
 
     func record(_ report: CookieBannerReport) {
-        guard host?.isEnabled(featureID: id) ?? false else { return }
+        guard isOn else { return }
         activity.record(report)
+    }
+
+    /// A new page in the main frame: its count starts again.
+    func pageStarted(in webView: WKWebView) {
+        pageCounts[ObjectIdentifier(webView)] = nil
+        host?.setBadge(nil, featureID: id, for: webView)
+    }
+
+    /// Counts a banner handled on the page `webView` shows. Kept in memory only.
+    func count(_ report: CookieBannerReport, in webView: WKWebView) {
+        guard isOn else { return }
+        let key = ObjectIdentifier(webView)
+        var page = pageCounts[key] ?? CookieBannerPageCount()
+        guard page.record(report) else { return }
+        pageCounts[key] = page
+        if pageCounts.count > 64 { pageCounts = [key: page] }
+        let count = page.count
+        host?.setBadge(PageBadge(
+            symbol: "hand.raised.slash",
+            count: count,
+            help: String(localized: "\(count) cookie banners rejected or hidden on this page")
+        ), featureID: id, for: webView)
     }
 
     // MARK: Commands
@@ -100,6 +136,7 @@ public final class CookieBannersFeature: BrowserFeature {
             site: site,
             isRejectingOnSite: site.map { isOn && !sites.contains($0) },
             lastOnSite: site.flatMap(activity.latest(for:)),
+            handledOnPage: isOn && site != nil ? host?.pageBadge(featureID: id)?.count ?? 0 : nil,
             handledSinceLaunch: activity.handledCount,
             recent: Array(activity.entries.prefix(20)),
             skippedSites: sites.list.allowed
@@ -113,6 +150,8 @@ public final class CookieBannersFeature: BrowserFeature {
         var site: String?
         var isRejectingOnSite: Bool?
         var lastOnSite: CookieBannerActivity.Entry?
+        /// Banners rejected or hidden on the page you're looking at, since it loaded.
+        var handledOnPage: Int?
         /// Banners rejected or hidden since launch.
         var handledSinceLaunch: Int
         /// Newest first.
@@ -161,13 +200,16 @@ final class CookieBannerMessages: NSObject, WKScriptMessageHandlerWithReply {
             }
             return
         }
+        if type == "page" {
+            if message.frameInfo.isMainFrame, let webView = message.webView { feature?.pageStarted(in: webView) }
+            return replyHandler(nil, nil)
+        }
+        guard let data = try? JSONSerialization.data(withJSONObject: body),
+              let report = try? JSONDecoder().decode(CookieBannerReport.self, from: data) else { return replyHandler(nil, nil) }
+        if let webView = message.webView { feature?.count(report, in: webView) }
         // A private window's banners are handled but never remembered: the list would keep the
         // sites visited there after the window closed (AGT3-1).
-        if message.webView?.configuration.websiteDataStore.isPersistent == false { return replyHandler(nil, nil) }
-        if let data = try? JSONSerialization.data(withJSONObject: body),
-           let report = try? JSONDecoder().decode(CookieBannerReport.self, from: data) {
-            feature?.record(report)
-        }
+        if message.webView?.configuration.websiteDataStore.isPersistent != false { feature?.record(report) }
         replyHandler(nil, nil)
     }
 }

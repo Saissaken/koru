@@ -463,6 +463,8 @@ enum SmokeTest {
                    "a Cookiebot banner is rejected (reported: \(seen); page: \(inPage); eval probe: \(probe); state: \(engineState))")
         let page = try await model.run(CommandInvocation(.pageRead, ["id": .string(tab.uuidString)])).text
         try expect(page.contains("Declined"), "Decline was clicked in the page")
+        let onPage = model.pageBadge(featureID: "cookie-banners")?.count
+        try expect((onPage ?? 0) >= 1, "the address counts the banner handled on the page (\(onPage.map(String.init) ?? "no badge"))")
         try await model.run(CommandInvocation(.tabsClose, ["id": .string(tab.uuidString)]))
         try expect(model.tabs.tabs.count == count, "the test page closes")
 
