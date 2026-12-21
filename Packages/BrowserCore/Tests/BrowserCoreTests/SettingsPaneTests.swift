@@ -13,6 +13,7 @@ import Testing
         #expect(SettingsPane.matching("Nightly") == [.updates])
         #expect(SettingsPane.matching("claude") == [.agents])
         #expect(SettingsPane.matching("duckduckgo") == [.general])
+        #expect(SettingsPane.matching("crash") == [.privacy])
     }
 
     @Test func everyWordMustMatch() {
@@ -21,7 +22,7 @@ import Testing
     }
 
     @Test func usesLocalizedTitles() {
-        #expect(SettingsPane.matching("ajustes", titles: [.general: "Ajustes"]) == [.general])
+        #expect(SettingsPane.matching("options", titles: [.general: "Options"]) == [.general])
     }
 
     @Test func settingsOpenTakesAPane() throws {

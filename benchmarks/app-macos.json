@@ -1,0 +1,95 @@
+{
+  "metrics": {
+    "app.calibration": {
+      "median": 51.8,
+      "unit": "ms"
+    },
+    "app.commandBar.keystroke": {
+      "median": 2.74,
+      "unit": "ms"
+    },
+    "app.commandBar.open": {
+      "median": 19.4,
+      "unit": "ms"
+    },
+    "app.commandBar.openURL.toLoaded": {
+      "median": 620,
+      "unit": "ms"
+    },
+    "app.launch.toInteractive": {
+      "median": 2037,
+      "tolerance": 4,
+      "unit": "ms"
+    },
+    "app.launch.toWindow": {
+      "median": 910,
+      "tolerance": 4,
+      "unit": "ms"
+    },
+    "app.memory.10tabs": {
+      "median": 157,
+      "tolerance": 1.6,
+      "unit": "MB"
+    },
+    "app.memory.20tabs": {
+      "median": 152,
+      "tolerance": 1.6,
+      "unit": "MB"
+    },
+    "app.memory.20tabs.hibernated": {
+      "median": 144,
+      "tolerance": 1.6,
+      "unit": "MB"
+    },
+    "app.memory.launch": {
+      "median": 102,
+      "tolerance": 1.6,
+      "unit": "MB"
+    },
+    "app.page.load": {
+      "median": 980,
+      "unit": "ms"
+    },
+    "app.page.load.first": {
+      "median": 2422,
+      "tolerance": 4,
+      "unit": "ms"
+    },
+    "app.profile.switch": {
+      "median": 35.8,
+      "unit": "ms"
+    },
+    "app.semantic.embedQuery": {
+      "median": 27.5,
+      "unit": "ms"
+    },
+    "app.semantic.falseRelated.contextual": {
+      "median": 0,
+      "tolerance": 1,
+      "unit": "count"
+    },
+    "app.semantic.recallMiss.contextual": {
+      "median": 9,
+      "tolerance": 1.25,
+      "unit": "count"
+    },
+    "app.semantic.shownMiss.contextual": {
+      "median": 11,
+      "tolerance": 1.2,
+      "unit": "count"
+    },
+    "app.tab.hibernate.20tabs": {
+      "median": 304,
+      "tolerance": 4,
+      "unit": "ms"
+    },
+    "app.tab.switch": {
+      "median": 16.7,
+      "unit": "ms"
+    },
+    "app.tab.wake.toLoaded": {
+      "median": 460,
+      "unit": "ms"
+    }
+  }
+}

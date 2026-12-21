@@ -14,7 +14,7 @@ import Testing
     }
 
     @Test func pageToolsAreAgentTools() throws {
-        for id in [CommandID.pageFind, .pageClick, .pageType, .pageScroll, .pageScreenshot] {
+        for id in [CommandID.pageRead, .pageSnapshot, .pageFind, .pageClick, .pageType, .pageScroll, .pageScreenshot] {
             let descriptor = try #require(CommandCatalog().descriptor(id))
             #expect(descriptor.availableToAgents)
             #expect(!descriptor.showsInCommandBar)
@@ -44,6 +44,9 @@ import Testing
         #expect(click["target"]?["ref"] == .string("e3"))
         let next = try #require(try action(.pageClick, ["text": .string("Next")]))
         #expect(next.mayNavigate)
+        #expect(next == .click(PageTarget(match: "Next"), trusted: true))
+        #expect(try action(.pageClick, ["ref": .string("f2:e3"), "trusted": .boolean(false)]) == .click(PageTarget(ref: "f2:e3"), trusted: false))
+        #expect(throws: CommandError.self) { try action(.pageClick, ["ref": .string("f:e3")]) }
     }
 
     @Test func typeDefaults() throws {
@@ -62,6 +65,26 @@ import Testing
         let plain = try #require(try action(.pageType, ["text": .string("x")]))
         #expect(!plain.mayNavigate)
         #expect(throws: CommandError.missingArgument("text")) { try action(.pageType) }
+        #expect(try action(.pageType, ["text": .string("x"), "trusted": .boolean(false)])
+            == .type(text: "x", target: nil, clear: true, submit: false, trusted: false))
+    }
+
+    @Test func stepsAimAtOneElement() throws {
+        let click = try #require(try action(.pageClick, ["text": .string("Accept")]))
+        let prepare = try #require(PageAction.answer(click.input(element: "e4", step: .prepare)))
+        #expect(prepare["action"] == .string("click"))
+        #expect(prepare["phase"] == .string("prepare"))
+        #expect(prepare["target"] == .object(["ref": .string("e4")]))
+        // Without an element, the frame finds the target itself.
+        #expect(PageAction.answer(click.input(element: nil))?["target"]?["match"] == .string("Accept"))
+        #expect(PageAction.answer(click.input(element: nil))?["phase"] == nil)
+
+        let locate = try #require(PageAction.answer(PageAction.locateInput(PageTarget(match: "Email", editable: true))))
+        #expect(locate["action"] == .string("find") && locate["limit"] == .number(1) && locate["editable"] == .bool(true))
+        let reveal = try #require(PageAction.answer(PageAction.revealInput(child: 2, point: PagePoint(x: 10.5, y: 20))))
+        #expect(reveal["child"] == .number(2) && reveal["x"] == .number(10.5) && reveal["y"] == .number(20))
+        #expect(PageAction.answer(PageAction.confirmInput(token: "abc"))?["token"] == .string("abc"))
+        #expect(PageAction.answer(PageAction.layoutInput)?["action"] == .string("layout"))
     }
 
     @Test func scrollDirections() throws {
@@ -76,6 +99,7 @@ import Testing
 
     @Test func otherCommandsAreNotPageActions() throws {
         #expect(try PageAction(CommandInvocation(.pageRead)) == nil)
+        #expect(try PageAction(CommandInvocation(.pageSnapshot)) == nil)
         #expect(try PageAction(CommandInvocation(.pageScreenshot)) == nil)
     }
 
@@ -92,6 +116,9 @@ import Testing
         #expect(script.contains("JSON.parse(input)"))
         #expect(script.contains("globalThis.__koruAgent"))
         #expect(script.contains("type === 'password'"))
+        #expect(script.contains("shadowRoot"))
+        #expect(script.contains("isTrusted"))
+        #expect(PageFrames.helloScript.contains("messageHandlers.\(PageFrames.messageName).postMessage"))
     }
 
     @Test func screenshotsTravelAsMCPImages() throws {
@@ -109,7 +136,9 @@ import Testing
         let tool = MCPServer().tool(try #require(CommandCatalog().descriptor(.pageScreenshot)))
         #expect(tool["annotations"]?["readOnlyHint"] == .bool(true))
         let click = MCPServer().tool(try #require(CommandCatalog().descriptor(.pageClick)))
-        #expect(click["annotations"] == nil)
+        #expect(click["annotations"]?["readOnlyHint"] == .bool(false))
+        #expect(click["annotations"]?["destructiveHint"] == .bool(false))
+        #expect(click["annotations"]?["openWorldHint"] == .bool(true))
     }
 
     @Test func commandLineNamesScreenshotFiles() {

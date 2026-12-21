@@ -1,0 +1,16 @@
+node_modules/
+dist/
+.astro/
+
+# Written by scripts/sync.mjs from the repo's docs on every build. Edit the sources instead.
+src/content/docs/docs/features/
+src/content/docs/docs/commands/
+src/content/docs/docs/changelog.mdx
+src/content/docs/docs/benchmarks.md
+src/content/docs/docs/browser-benchmarks.md
+src/content/docs/docs/security.md
+src/content/docs/docs/roadmap.md
+src/data/commands.json
+src/data/releases.json
+src/data/benchmarks.json
+src/data/browser-benchmarks.json

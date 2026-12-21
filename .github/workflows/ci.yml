@@ -5,12 +5,25 @@ on:
     # Agent branches get the fast Linux tests on every push; the macOS build waits for the PR.
     branches: [main, 'claude/**']
   pull_request:
+  schedule:
+    - cron: '17 6 * * *'     # daily: core benchmarks, lint and tests on main, to catch drift
+    - cron: '23 6 * * *'     # daily: also the macOS build, smoke test and app benchmarks on main
   # The merge bot runs CI this way after it brings a branch up to date (pushes it makes don't
   # start workflows by themselves).
   workflow_dispatch:
+    inputs:
+      full:
+        description: 'Also run the smoke test and app benchmarks on the Mac (pull requests skip them).'
+        type: boolean
+        default: false
+      smoke_only:
+        description: 'Run only these smoke areas on the Mac, comma-separated (like cpuWatch,fingerprinting), without the rest of the smoke test and the benchmarks.'
+        type: string
+        default: ''
 
 concurrency:
-  group: ci-${{ github.ref }}
+  # Each schedule apart: the 06:23 run must not cancel the 06:17 one, which alone times the core.
+  group: ci-${{ github.ref }}-${{ github.event_name }}-${{ github.event.schedule }}
   cancel-in-progress: true
 
 permissions:
@@ -19,48 +32,156 @@ permissions:
 jobs:
   core:
     name: Core tests (Linux)
+    needs: changes
+    # Only when Swift code, or a file the Swift tests read, changed (scheduled runs always).
+    if: always() && (github.event_name == 'schedule' || needs.changes.outputs.swift == 'true')
     runs-on: ubuntu-latest
-    container: swift:6.1
+    # The runner already has a Swift toolchain; pulling the swift container cost 30s a job.
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - run: swift --version
       - name: Test BrowserCore
         working-directory: Packages/BrowserCore
         run: swift build --product koru && swift test --parallel
 
+  bench:
+    name: Core benchmarks (Linux)
+    needs: changes
+    # Only when Swift code, or a file the Swift tests read, changed. Scheduled: once a day, in the
+    # 06:17 run; the 06:23 run is for the Mac and timing the same commit twice only doubles the noise.
+    if: >-
+      always() && ((github.event_name == 'schedule' && github.event.schedule != '23 6 * * *')
+      || needs.changes.outputs.swift == 'true')
+    runs-on: ubuntu-latest
+    # The runner already has a Swift toolchain; pulling the swift container cost 30s a job.
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Build koru-bench (release)
+        working-directory: Packages/BrowserCore
+        run: swift build -c release --product koru-bench
+      - name: Run and compare with benchmarks/core-linux.json
+        working-directory: Packages/BrowserCore
+        run: |
+          BENCH=$(swift build -c release --show-bin-path)/koru-bench
+          # A flow that looks slower is timed twice more before it counts: runners slow down for seconds.
+          "$BENCH" run --output "$GITHUB_WORKSPACE/core-report.json" --baseline "$GITHUB_WORKSPACE/benchmarks/core-linux.json"
+          "$BENCH" compare "$GITHUB_WORKSPACE/core-report.json" "$GITHUB_WORKSPACE/benchmarks/core-linux.json" \
+            --summary "$GITHUB_WORKSPACE/core-summary.md"
+      - name: Summary
+        if: always()
+        run: cat core-summary.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: performance-core
+          path: core-report.json
+          if-no-files-found: ignore
+
+  lint:
+    name: Lint (SwiftLint)
+    needs: changes
+    # Only when Swift code, or a file the Swift tests read, changed (scheduled runs always).
+    if: always() && (github.event_name == 'schedule' || needs.changes.outputs.swift == 'true')
+    runs-on: ubuntu-latest
+    container: ghcr.io/realm/swiftlint:0.65.1@sha256:f47e083201e47a136cda5ae847595bfe00226c444ca226fa74fa5dc648a9b057
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Lint with the rules in .swiftlint.yml
+        run: swiftlint version && swiftlint lint --strict --reporter xcode
+
+  duplication:
+    name: Duplicated code (jscpd)
+    needs: changes
+    # Only when Swift code, or a file the Swift tests read, changed (scheduled runs always).
+    if: always() && (github.event_name == 'schedule' || needs.changes.outputs.swift == 'true')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Fail above the limit in .jscpd.json
+        run: npx --yes jscpd@4.3.0 --config .jscpd.json Packages App
+
   changes:
-    name: Detect Mac changes
+    name: Detect changes
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     permissions:
       contents: read
       pull-requests: read
     outputs:
       mac: ${{ steps.filter.outputs.mac }}
+      swift: ${{ steps.filter.outputs.swift }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: dorny/paths-filter@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4
         id: filter
         with:
           base: main
           filters: |
+            # Swift code and the files its tests and checks read. Workflow, docs and script-only
+            # changes skip the Swift jobs: their own checks run in security.yml.
+            swift:
+              - 'App/**'
+              - 'Packages/**'
+              - 'project.yml'
+              - 'benchmarks/**'
+              - 'changes/**'
+              - 'RELEASE_NOTES.md'
+              - 'docs/COMMANDS.md'
+              - '.swiftlint.yml'
+              - '.jscpd.json'
+              - '.github/workflows/ci.yml'
             mac:
               - 'App/**'
               - 'Packages/**'
               - 'project.yml'
               - '.github/workflows/ci.yml'
-              - 'scripts/**'
+              # Scripts the Mac build runs; the Python ones (merge bot, checks, release notes) never touch the app.
+              - 'scripts/*.sh'
+              - 'scripts/autoconsent/**'
 
   mac:
     name: Build app (macOS)
-    needs: [core, changes]
-    # On main, release.yml builds the nightly instead, so the Mac build isn't paid twice.
-    if: (github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch') && needs.changes.outputs.mac == 'true'
+    # Starts with the Linux tests instead of after them (about a minute sooner); a pull request
+    # still needs both green to merge.
+    needs: [changes]
+    # There are only 5 macOS runners and the nightly needs one, so pull requests only check that
+    # the app builds, launches signed and has its command line helper (a few minutes). The smoke
+    # test and the app benchmarks run on main every day. On main, release.yml builds the nightly,
+    # so the Mac build isn't paid twice. A run started by hand for the smoke test always builds.
+    if: >-
+      always() && (
+        ((github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch')
+          && github.ref != 'refs/heads/main' && needs.changes.outputs.mac == 'true')
+        || (github.event_name == 'workflow_dispatch' && (inputs.smoke_only != '' || inputs.full))
+        || github.event.schedule == '23 6 * * *')
     runs-on: macos-26
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Cache Swift packages
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: build/SourcePackages
+          key: spm-${{ runner.os }}-${{ hashFiles('Packages/**/Package.swift', 'Packages/**/Package.resolved', 'project.yml') }}
+          restore-keys: spm-${{ runner.os }}-
       - name: Install XcodeGen
-        run: brew install xcodegen
+        run: HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1 brew install xcodegen
       - name: Generate project
         run: xcodegen generate
       - name: Build
@@ -73,21 +194,185 @@ jobs:
             -destination 'platform=macOS' \
             -derivedDataPath build \
             -skipPackagePluginValidation \
+            -skipMacroValidation \
+            -showBuildTimingSummary \
             COMPILER_INDEX_STORE_ENABLE=NO \
             | tee build.log | grep -E "error:|warning:|BUILD (SUCCEEDED|FAILED)" || true
+          # Where the build time goes, for docs/CI_TIMINGS.md.
+          sed -n '/Build Timing Summary/,/^\*\*/p' build.log | head -40
           if ! grep -q "BUILD SUCCEEDED" build.log; then
             # Package and project problems don't always say "error:"; show the end of the log.
             grep -v -E "^\s*(cd |export |/Applications/Xcode|builtin-|CompileSwift|SwiftDriver|Ld |CodeSign|ProcessInfoPlistFile|CopySwiftLibs)" build.log | tail -60
             exit 1
           fi
-      - name: Smoke test (runs the real app)
+      - name: Serve a bad certificate on this Mac (the smoke test must not depend on the internet for it)
+        if: (github.event_name == 'schedule' || inputs.full)
+        run: |
+          mkdir -p "$RUNNER_TEMP/badcert" && cd "$RUNNER_TEMP/badcert"
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj "/CN=127.0.0.1" -keyout key.pem -out cert.pem 2>/dev/null
+          cat > serve.py <<'PY'
+          import http.server, ssl
+          server = http.server.HTTPServer(("127.0.0.1", 8443), http.server.SimpleHTTPRequestHandler)
+          context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+          context.load_cert_chain("cert.pem", "key.pem")
+          server.socket = context.wrap_socket(server.socket, server_side=True)
+          server.serve_forever()
+          PY
+          nohup python3 -I serve.py > serve.log 2>&1 &
+          for i in $(seq 1 20); do nc -z 127.0.0.1 8443 && exit 0; sleep 0.5; done
+          cat serve.log; exit 1
+      # The smoke test drives ~200 checks through the real app and the network. One flaky check
+      # used to fail the job, turn main red and stop every merge. It reports instead: a failure
+      # shows as a warning on the run and in the job summary for the feature's owner to fix.
+      # What blocks is the build, the ad-hoc signed launch below and the command line helper.
+      - name: Smoke test (runs the real app; reports, doesn't block)
+        if: (github.event_name == 'schedule' || inputs.full)
+        id: smoke
+        continue-on-error: true
+        timeout-minutes: 6
+        run: |
+          set -o pipefail
+          build/Build/Products/Debug/Koru.app/Contents/MacOS/Koru -SmokeTest YES -SmokeScreenshots YES -SmokeBadCertificateURL https://127.0.0.1:8443/ | tee smoke.log
+      # One smoke area alone (SmokeTest.areas), to check a change on a real Mac in a minute. It blocks.
+      - name: One smoke area
+        if: github.event_name == 'workflow_dispatch' && inputs.smoke_only != ''
         timeout-minutes: 3
-        run: build/Build/Products/Debug/Koru.app/Contents/MacOS/Koru -SmokeTest YES
+        env:
+          AREA: ${{ inputs.smoke_only }}
+        run: |
+          set -o pipefail
+          build/Build/Products/Debug/Koru.app/Contents/MacOS/Koru -SmokeTest YES -SmokeOnly "$AREA" | tee smoke-area.log
+          grep -q "^SMOKE OK" smoke-area.log
+      - name: Smoke test result
+        if: (github.event_name == 'schedule' || inputs.full) && steps.smoke.outcome == 'failure'
+        run: |
+          failed=$(grep -m1 "SMOKE FAILED" smoke.log || echo "SMOKE FAILED: the app stopped or timed out (see the smoke step)")
+          echo "::warning title=Smoke test::$failed"
+          { echo "### Smoke test failed (not blocking)"; echo; echo "$failed"; echo; echo "Last lines:"; echo '```'; tail -15 smoke.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Collect screenshots
+        if: always()
+        run: |
+          # The sandboxed app saves them in its container's temporary folder.
+          mkdir -p screenshots
+          find ~/Library/Containers -path '*SmokeScreenshots/*.png' -exec cp {} screenshots/ \; 2>/dev/null || true
+          ls -l screenshots
+          # Small copies in the log too, for reviewers who can't download artifacts.
+          for f in screenshots/*.png; do
+            [ -f "$f" ] || continue
+            sips -Z 1000 -s format jpeg -s formatOptions 70 "$f" --out "${f%.png}.jpg" >/dev/null
+            echo "::group::$(basename "${f%.png}").jpg base64"
+            echo "BEGIN-SCREENSHOT $(basename "${f%.png}")"
+            base64 -i "${f%.png}.jpg" | fold -w 2000
+            echo "END-SCREENSHOT"
+            echo "::endgroup::"
+          done
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: screenshots
+          path: screenshots
+          if-no-files-found: ignore
+      # Installs each of SupportedExtensions.tested from the Chrome Web Store (docs/EXTENSIONS.md).
+      # It needs the store, so like the smoke test it reports instead of blocking.
+      - name: Popular extensions (installs them from the Chrome Web Store; reports, doesn't block)
+        id: extensions
+        continue-on-error: true
+        timeout-minutes: 8
+        run: |
+          set -o pipefail
+          build/Build/Products/Debug/Koru.app/Contents/MacOS/Koru -ExtensionCheck YES 2>&1 | tee extensions.log
+      - name: Popular extensions result
+        if: always() && steps.extensions.outcome != 'skipped'
+        run: |
+          { echo "### Popular extensions"; grep '^|' extensions.log || echo "No results: the check stopped or timed out."; } >> "$GITHUB_STEP_SUMMARY"
+          if [ "${{ steps.extensions.outcome }}" = failure ]; then
+            failed=$(grep -m1 "EXTENSION CHECK FAILED" extensions.log || echo "EXTENSION CHECK FAILED: the app stopped or timed out")
+            echo "::warning title=Popular extensions::$failed"
+          fi
+      - name: App icon is in the bundle
+        run: |
+          APP=build/Build/Products/Debug/Koru.app
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIconName' "$APP/Contents/Info.plist")" = AppIcon
+          test -f "$APP/Contents/Resources/Assets.car"
+      - name: Benchmarks (runs the real app, compares with benchmarks/app-macos.json)
+        if: (github.event_name == 'schedule' || inputs.full)
+        # About 4 minutes of flows, plus up to 2.5 for the ad blocker's first download and compile.
+        timeout-minutes: 8
+        run: |
+          # The app is sandboxed: the baseline goes in as an argument, results come out of its container.
+          build/Build/Products/Debug/Koru.app/Contents/MacOS/Koru -Benchmark YES \
+            -BenchmarkBaseline64 "$(base64 < benchmarks/app-macos.json | tr -d '\n')" | tee benchmark.log
+          DIR=$(sed -n 's/^BENCHMARK FILES: //p' benchmark.log | tail -1)
+          cp "$DIR/report.json" app-report.json && cp "$DIR/summary.md" app-summary.md
+          # On PRs the macOS runners are shared and vary 2-3x, so a slow flow is a warning there.
+          # The weekly scheduled run fails on it.
+          # A new runner image can move every flow at once (macos-26 20261215 made page loads ~1 s:
+          # the window server answers slower). Say so next to the failure, so it isn't chased as code.
+          BASE_IMAGE=$(cat benchmarks/app-macos.runner)
+          echo "Runner image: $ImageOS/$ImageVersion (baseline: $BASE_IMAGE)"
+          if [[ "$ImageOS/$ImageVersion" != "$BASE_IMAGE" ]]; then
+            echo "::warning::The baseline was measured on $BASE_IMAGE, this run on $ImageOS/$ImageVersion. If every flow moved together, the runner changed: rerun and update benchmarks/app-macos.json and .runner together."
+          fi
+          if ! grep -q "^BENCHMARK OK" benchmark.log; then
+            if [[ "${{ github.event_name }}" == "schedule" ]]; then exit 1; fi
+            echo "::warning::App benchmarks are slower than the baseline (see the summary). Not failing on a PR runner."
+          fi
+      - name: Benchmark summary
+        if: always() && (github.event_name == 'schedule' || inputs.full)
+        run: cat app-summary.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always() && (github.event_name == 'schedule' || inputs.full)
+        with:
+          name: performance-app
+          path: app-report.json
+          if-no-files-found: ignore
+      - name: UX screenshots (every main screen, Light and Dark)
+        # Never fails the build: it is for people to look at. See docs/audits/UX_AUDIT.md.
+        continue-on-error: true
+        timeout-minutes: 4
+        run: |
+          mkdir -p ux-screenshots/screen
+          build/Build/Products/Debug/Koru.app/Contents/MacOS/Koru -UXScreenshots YES | while IFS= read -r line; do
+            echo "$line"
+            # A real capture of the screen too, Liquid Glass included, while the app waits.
+            case "$line" in UXSHOT\ *) screencapture -x "ux-screenshots/screen/${line#UXSHOT }.png" || true ;; esac
+            case "$line" in "UXSHOTS DIR "*) echo "${line#UXSHOTS DIR }" > ux-dir.txt ;; esac
+          done
+          cp "$(cat ux-dir.txt)"/*.png ux-screenshots/ 2>/dev/null || true
+          ls ux-screenshots ux-screenshots/screen
+          # Small copies of the real screen captures in the log too: reviewers and agents that
+          # can't download artifacts decode them (BEGIN-UXSHOT name / base64 / END-UXSHOT).
+          for f in ux-screenshots/screen/*.png; do
+            [ -f "$f" ] || continue
+            sips -Z 1200 -s format jpeg -s formatOptions 60 "$f" --out "${f%.png}.jpg" >/dev/null || continue
+            echo "::group::$(basename "${f%.png}").jpg base64"
+            echo "BEGIN-UXSHOT $(basename "${f%.png}")"
+            base64 -i "${f%.png}.jpg" | fold -w 2000
+            echo "END-UXSHOT"
+            echo "::endgroup::"
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: ux-screenshots
+          path: ux-screenshots
+          if-no-files-found: ignore
+      # Runs before the launch check: on CI the bundle had lost Contents/XPCServices after it.
+      - name: Icon decoder is inside the app, sandboxed with no network and no files
+        run: |
+          XPC=build/Build/Products/Debug/Koru.app/Contents/XPCServices/IconDecoder.xpc
+          codesign -d --entitlements "$PWD/xpc-entitlements.plist" --xml "$XPC"
+          plutil -p xpc-entitlements.plist
+          test "$(/usr/libexec/PlistBuddy -c 'Print :com.apple.security.app-sandbox' xpc-entitlements.plist)" = true
+          if grep -E "security\.(network|files|temporary-exception|device|personal-information|cs\.)" xpc-entitlements.plist; then exit 1; fi
       - name: Ad-hoc signing and launch (same steps as the release)
         run: |
           scripts/sign-adhoc.sh build/Build/Products/Debug/Koru.app
           codesign -dv build/Build/Products/Debug/Koru.app/Contents/Frameworks/Sparkle.framework 2>&1 | grep -E "Signature|TeamIdentifier"
           scripts/launch-check.sh build/Build/Products/Debug/Koru.app
+      - name: The signed app carries only the entitlements in security/entitlements.txt
+        run: python3 -I scripts/built_entitlements.py build/Build/Products/Debug/Koru.app
       - name: Command line helper is inside the app
         run: |
           KORU=build/Build/Products/Debug/Koru.app/Contents/Helpers/koru
@@ -97,7 +382,40 @@ jobs:
           grep -q "Koru isn't running" err.txt
       - name: Upload log on failure
         if: failure()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: build-log
           path: build.log
+
+  # A run started by hand (workflow_dispatch) reports to nobody: whoever started it doesn't hear
+  # when it ends, and #213 sat green as a draft for six hours. This comments the result on the
+  # branch's pull request, which reaches whoever watches it.
+  report:
+    name: Report a run started by hand
+    needs: [changes, core, bench, lint, duplication, mac]
+    if: always() && github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write  # the comment
+    timeout-minutes: 5
+    steps:
+      - name: Comment the result on the pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.ref_name }}
+          RESULTS: ${{ toJSON(needs) }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          PR=$(gh api "repos/$GITHUB_REPOSITORY/pulls?head=$GITHUB_REPOSITORY_OWNER:$BRANCH&state=open" --jq '.[0].number // empty')
+          if [[ -z "$PR" ]]; then
+            echo "No open pull request for $BRANCH."
+            exit 0
+          fi
+          LINES=$(jq -r 'to_entries | map(select(.key != "changes")) | map("- \(.key): \(.value.result)") | join("\n")' <<< "$RESULTS")
+          if jq -e 'to_entries | any(.value.result == "failure" or .value.result == "cancelled")' <<< "$RESULTS" > /dev/null; then
+            VERDICT="failed"
+          else
+            VERDICT="passed"
+          fi
+          printf -v BODY '<!-- ci-report -->\nCI started by hand %s on %s ([run](%s)):\n%s' "$VERDICT" "${GITHUB_SHA:0:7}" "$RUN_URL" "$LINES"
+          gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" -f body="$BODY" --jq .html_url

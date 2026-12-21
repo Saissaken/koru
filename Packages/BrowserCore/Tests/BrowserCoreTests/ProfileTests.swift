@@ -30,6 +30,13 @@ import Testing
         #expect(list.suggestedName() == "Profile 3")
     }
 
+    @Test func typedNameIsCleaned() {
+        #expect(ProfileList.cleanedName("  Work \n") == "Work")
+        #expect(ProfileList.cleanedName("Side project") == "Side project")
+        #expect(ProfileList.cleanedName(" \n ") == nil)
+        #expect(ProfileList.cleanedName(nil) == nil)
+    }
+
     @Test func blankNameGetsReplaced() {
         var list = ProfileList()
         let id = list.activeID
@@ -107,5 +114,13 @@ import Testing
         #expect(tabs.tabs.map(\.url) == backup.tabs.tabs.map(\.url))
         #expect(Set(tabs.tabs.map(\.id)).isDisjoint(with: backup.tabs.tabs.map(\.id)))
         #expect(tabs.selected?.title == "B")
+    }
+
+    @Test func importKeepsTabNames() throws {
+        var backup = sample()
+        let first = try #require(backup.tabs.tabs.first?.id)
+        backup.tabs.update(first) { $0.customTitle = "Taxes" }
+        let (_, tabs, _) = backup.importable(existingNames: [])
+        #expect(tabs.tabs.first?.displayTitle == "Taxes")
     }
 }

@@ -1,0 +1,107 @@
+---
+title: FAQ
+description: Short answers about Koru, from extensions and DRM to passwords, privacy and Arc.
+---
+
+## Is Koru free?
+
+Yes. Koru is open source under the [Apache 2.0 license](https://github.com/Saissaken/koru/blob/main/LICENSE).
+There is no account, no subscription and nothing to sign up for.
+
+## Is it ready for daily use?
+
+It is early work, and a new build ships most days. Tabs, profiles, favorites, split view,
+history, downloads, an ad blocker and site permissions work today. Some basics are still
+missing, among them find in page (⌘F), printing and private windows. They are first on the
+[roadmap](/koru/docs/roadmap/#next).
+
+## Why WebKit and not Chromium?
+
+WebKit is the engine that ships with macOS and that Safari uses. It is light on memory and
+battery, it is already on your Mac, and its security fixes arrive with macOS updates. Koru is
+written in Swift on top of it: no Chromium and no Electron.
+
+## A site says my browser isn't supported
+
+Koru tells sites it is the Safari of your Mac, so most sites treat it as current Safari. For
+a site that only lets in Chrome, Firefox or Edge, Koru can present as the latest version of
+one of them, on that site or everywhere: ⌘T **Present As**, or Settings › General › Browser
+identity. Only the name changes; the engine is still WebKit.
+[More on web compatibility](/koru/docs/features/web-compatibility/).
+
+## Does Koru run Chrome extensions?
+
+Not yet. WebKit can run web extensions (`WKWebExtensionController`, macOS 15.4), and support
+is planned for later. Until then, Koru has its own optional features: an ad blocker
+(EasyList and EasyPrivacy), cookie banner rejection and dark pages. Each can be turned off in
+Settings › Features.
+
+## Do Netflix, Spotify and other DRM video work?
+
+Partly. WebKit gives every app Apple's FairPlay DRM, and many services offer it to browsers
+that present as Safari, which Koru does by default. Netflix often refuses WebKit browsers
+other than Safari, and there is no public fix for that. Widevine, the DRM Chrome uses, isn't
+possible in WebKit. If a service won't play, keep its site on Safari's identity, or use Safari
+for it.
+
+## Does Koru work with Apple Passwords and passkeys?
+
+Not yet, and it can't today. A browser needs a special entitlement from Apple to fill
+passwords from Apple Passwords and to use passkeys, and Apple grants it only to apps signed
+with an Apple Developer ID. The project doesn't have one yet. Until then, copy a password
+from the Passwords app. It is on the [roadmap](/koru/docs/roadmap/#later).
+
+## What does Koru send, and to whom?
+
+No telemetry, no account and no server of our own. Koru connects only to the sites you open
+and, by itself, to:
+
+- GitHub, for updates and release notes;
+- easylist.to, for the ad blocker's filter lists, when the ad blocker is on;
+- your search engine (Google or DuckDuckGo), when you search, or the site of a search shortcut
+  like "yt cats", when you use one.
+
+Crash reports stay on your Mac. ⌘T **Report a Crash** opens a GitHub issue filled in with
+one report, for you to read and send yourself; nothing is sent on its own.
+[Privacy and security](/koru/docs/security/).
+
+## Why does macOS warn me the first time I open Koru?
+
+Builds are signed ad hoc and not notarized, because the project has no Apple Developer ID
+yet. The [install guide](/koru/docs/install/#the-first-open) shows how to open it the first
+time. Homebrew installs skip that step. Updates are always checked against the project's own
+signing key.
+
+## How do updates work?
+
+Koru checks every hour and downloads new builds quietly. An update installs when you quit;
+Koru never restarts on its own. Pick **Stable** (tested builds, the default) or **Nightly**
+(every build) in Settings › Updates. [More on updates](/koru/docs/install/#updates).
+
+## Can AI agents use Koru?
+
+Yes. Claude, Claude Code and Codex connect from Settings › Agents, ChatGPT through a
+temporary tunnel. They run the same commands you do, over MCP, in their own background tabs:
+your tab never changes under you. You can watch them live (**Follow**), pause them (**Stop**),
+and give them a profile of their own so they never see your sign-ins. They never see what a
+password field holds. [Agents and MCP](/koru/docs/commands/agents/).
+
+## Is there Koru for Windows, Linux, iPhone or iPad?
+
+No. Koru is a Mac app, and nothing else is planned for now.
+
+## How does Koru compare with Arc?
+
+The Browser Company stopped adding features to Arc in 2025 to work on Dia. Koru shares many
+of Arc's ideas: tabs in a sidebar you can hide, a command bar on ⌘T, favorites that keep
+their tab, profiles, split view, and no title bar. It differs in what's underneath: WebKit
+instead of Chromium, written in Swift, open source, and no account. Arc's Spaces are covered
+by profiles. Folders in the sidebar and import from Arc are planned; Boosts and Peek are not.
+[Import from Arc](/koru/docs/import/).
+
+## How do I report a bug or ask for a feature?
+
+Open an issue on [GitHub](https://github.com/Saissaken/koru/issues). For a crash, ⌘T
+**Report a Crash** fills one in for you. Report security problems privately through
+[GitHub security advisories](https://github.com/Saissaken/koru/security/advisories/new),
+not in a public issue.

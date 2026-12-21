@@ -1,0 +1,96 @@
+name: Visibility
+
+# Weekly measure of how findable Koru is: do AI answer engines (Claude, ChatGPT, Perplexity,
+# Gemini) name or cite Koru when people ask about Mac browsers, plus the site's SEO check and
+# GitHub stars. Same frozen prompts, same models, same day every week; see
+# growth/README.md. An engine runs only when its API key secret is set.
+# Results go to the `metrics` branch (visibility/history.jsonl and one folder a week), so main
+# gets no commits from it.
+on:
+  schedule:
+    - cron: '0 12 * * 1'  # Mondays 12:00 UTC
+  workflow_dispatch:
+    inputs:
+      runs:
+        description: Runs per prompt and engine
+        default: '3'
+  pull_request:
+    paths:
+      - 'scripts/visibility/**'
+      - 'growth/**'
+      - '.github/workflows/visibility.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: visibility-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Visibility scoring tests
+    if: ${{ github.event_name == 'pull_request' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest discover -s scripts/visibility
+      - run: python3 scripts/visibility/run.py --out /tmp/visibility --dry-run --runs 1
+
+  measure:
+    name: Measure visibility
+    if: ${{ github.event_name != 'pull_request' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write  # Pushes results to the metrics branch.
+    steps:
+      # Keeps the token: this job pushes with git.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: website/package-lock.json
+      - name: Site SEO check
+        working-directory: website
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+          node scripts/seo-check.mjs --json /tmp/seo.json || true
+      - name: Check out the metrics branch
+        run: |
+          git fetch origin metrics || true
+          if git rev-parse -q --verify origin/metrics >/dev/null; then
+            git worktree add metrics origin/metrics
+          else
+            git worktree add --detach metrics
+            git -C metrics checkout --orphan metrics
+            git -C metrics rm -rfq .
+          fi
+      - name: Ask the answer engines
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          PERPLEXITY_API_KEY: ${{ secrets.PERPLEXITY_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          RUNS: ${{ inputs.runs || '3' }}
+        run: |
+          if [ -n "$ANTHROPIC_API_KEY" ]; then pip install --quiet --require-hashes -r .github/requirements/anthropic.txt; fi
+          mkdir -p metrics/visibility
+          python3 scripts/visibility/run.py --runs "$RUNS" --seo /tmp/seo.json \
+            --out "metrics/visibility/$(date -u +%F)" --history metrics/visibility/history.jsonl \
+            | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Save results
+        working-directory: metrics
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          git commit -qm "Visibility $(date -u +%F)" || exit 0
+          git push origin HEAD:metrics

@@ -1,0 +1,75 @@
+/* Starlight theme for the docs, in Koru's colours (docs/BRAND.md). */
+:root {
+  --sl-font: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', system-ui, sans-serif;
+  --sl-font-mono: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, monospace;
+  --sl-color-accent-low: #0b3527;
+  --sl-color-accent: #34c38f;
+  --sl-color-accent-high: #b6f5d3;
+  --sl-color-white: #ffffff;
+  --sl-color-gray-1: #eef4f1;
+  --sl-color-gray-2: #c6d2cc;
+  --sl-color-gray-3: #8ea198;
+  --sl-color-gray-4: #56685f;
+  --sl-color-gray-5: #2a3832;
+  --sl-color-gray-6: #15211c;
+  --sl-color-black: #07110d;
+}
+:root[data-theme='light'] {
+  --sl-color-accent-low: #d3f5e4;
+  --sl-color-accent: #0f7a57;
+  --sl-color-accent-high: #0b4532;
+  --sl-color-white: #07110d;
+  --sl-color-gray-1: #15211c;
+  --sl-color-gray-2: #2a3832;
+  --sl-color-gray-3: #56685f;
+  --sl-color-gray-4: #8ea198;
+  --sl-color-gray-5: #c6d2cc;
+  --sl-color-gray-6: #eaf1ed;
+  --sl-color-gray-7: #f4f7f5;
+  --sl-color-black: #ffffff;
+}
+.site-title { font-weight: 650; letter-spacing: -0.02em; color: var(--sl-color-white); }
+.site-title img { border-radius: 7px; }
+header.header { backdrop-filter: blur(20px) saturate(170%); -webkit-backdrop-filter: blur(20px) saturate(170%); background-color: color-mix(in srgb, var(--sl-color-black) 78%, transparent); }
+.sl-markdown-content h1, .sl-markdown-content h2, h1#_top { letter-spacing: -0.03em; }
+.sl-markdown-content table { font-size: 0.92em; }
+.kind { font-size: 0.72em; font-weight: 650; padding: 0.1em 0.6em; border-radius: 999px; }
+
+/* Same calm look as the landing page: lighter headings, hairlines instead of boxes, links that
+   don't rely on colour alone. */
+.sl-markdown-content h1, .sl-markdown-content h2, .sl-markdown-content h3, h1#_top { font-weight: 600; text-wrap: balance; }
+h1#_top { font-size: clamp(2rem, 5vw, 2.75rem); letter-spacing: -0.04em; }
+.sl-markdown-content h2 { letter-spacing: -0.03em; }
+.sl-markdown-content a:not(:where(.not-content *)) { text-decoration-color: color-mix(in srgb, var(--sl-color-text-accent) 45%, transparent); text-underline-offset: 3px; }
+.sl-markdown-content a:hover { text-decoration-color: currentColor; }
+
+/* Sidebar: the current page is a soft tint, as in macOS sidebars, not a solid block. */
+.sidebar-content a[aria-current='page'],
+.sidebar-content a[aria-current='page']:hover,
+.sidebar-content a[aria-current='page']:focus {
+  background-color: color-mix(in srgb, var(--sl-color-accent) 18%, transparent);
+  color: var(--sl-color-white);
+  font-weight: 600;
+  border-radius: 8px;
+}
+.sidebar-content a { border-radius: 8px; }
+.sidebar-content a:not([aria-current='page']):hover { background-color: color-mix(in srgb, var(--sl-color-gray-5) 45%, transparent); }
+
+/* Previous and next: hairline boxes without the drop shadow. */
+.pagination-links a { box-shadow: none; border: 1px solid var(--sl-color-hairline); border-radius: 14px; }
+.pagination-links a:hover { border-color: var(--sl-color-gray-4); }
+.pagination-links .link-title { font-size: 1.15rem; font-weight: 600; letter-spacing: -0.02em; }
+
+/* Code and tables: rounder, quieter. */
+.sl-markdown-content .expressive-code .frame { border-radius: 12px; overflow: hidden; }
+.sl-markdown-content table { border-radius: 12px; }
+.sl-markdown-content :not(pre) > code { border-radius: 6px; }
+
+/* Small screens: the menu button sits flat in the header. */
+button.sl-menu-button { background-color: transparent; color: var(--sl-color-white); box-shadow: none; }
+button.sl-menu-button:hover { background-color: color-mix(in srgb, var(--sl-color-gray-5) 50%, transparent); }
+
+/* The search button's "Ctrl K" hint isn't part of its name ("Search"), which screen readers and
+   voice control expect to match what's on screen. The shortcut is still announced
+   (aria-keyshortcuts) and still works. */
+button[data-open-modal] kbd { display: none; }

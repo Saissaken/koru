@@ -1,0 +1,30 @@
+name: Parallel work
+
+# Many pull requests are built at the same time. This keeps them from editing the same lines:
+# a pull request may grow the files in .github/hotspots.txt only a little. See CLAUDE.md,
+# "Working in parallel".
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+
+concurrency:
+  group: parallel-work-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  hotspots:
+    name: Hot files don't grow
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Compare with the base branch
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: python3 -I scripts/hotspot_check.py "origin/$BASE_REF"

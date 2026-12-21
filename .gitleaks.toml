@@ -1,0 +1,13 @@
+# Default gitleaks rules, plus values that are public on purpose.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Public values and Apple constants"
+regexTarget = "match"
+regexes = [
+  # Sparkle's public EdDSA key: it verifies updates and is meant to be published.
+  '''SUPublicEDKey:\s*\S+''',
+  # Security framework constants such as kSecOIDX509V1ValidityNotAfter.
+  '''=\s*kSec[A-Za-z0-9]+''',
+]

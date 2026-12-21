@@ -1,0 +1,60 @@
+{
+  "metrics": {
+    "core.adblock.convert.20k": {
+      "median": 322.056,
+      "unit": "ms"
+    },
+    "core.adblock.encode.20k": {
+      "median": 110.1519,
+      "unit": "ms"
+    },
+    "core.addressInput.resolve.1000": {
+      "median": 7.8366,
+      "unit": "ms"
+    },
+    "core.calibration": {
+      "median": 16.8835,
+      "unit": "ms"
+    },
+    "core.commandBar.keystroke.500tabs.100commands": {
+      "median": 77.35,
+      "unit": "ms"
+    },
+    "core.commandBar.open.500tabs": {
+      "median": 0.0525,
+      "unit": "ms"
+    },
+    "core.commands.entries.100": {
+      "median": 0.06,
+      "unit": "ms"
+    },
+    "core.commands.validate.10000": {
+      "median": 8.67,
+      "unit": "ms"
+    },
+    "core.hibernation.pick.500tabs": {
+      "median": 0.0357,
+      "unit": "ms"
+    },
+    "core.mcp.toolsList.100": {
+      "median": 5.75,
+      "unit": "ms"
+    },
+    "core.session.load.500tabs": {
+      "median": 2.5703,
+      "unit": "ms"
+    },
+    "core.session.save.500tabs": {
+      "median": 1.9512,
+      "unit": "ms"
+    },
+    "core.tabs.openClose.500": {
+      "median": 2.8038,
+      "unit": "ms"
+    },
+    "core.tabs.switch.500tabs": {
+      "median": 0.0166,
+      "unit": "ms"
+    }
+  }
+}
