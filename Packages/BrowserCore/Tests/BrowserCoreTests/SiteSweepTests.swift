@@ -69,5 +69,16 @@ import Testing
         let long = SiteSweep.cell(String(repeating: "x", count: 500))
         #expect(long.count == 160 && long.hasSuffix("…"))
     }
+
+    @Test func callSitesGetTheirOwnSection() {
+        #expect(SiteSweep.sites.contains { $0.isCall && $0.url.host == "meet.google.com" })
+        var call = SiteSweep.Result(site: SiteSweep.Site("Call", "https://call.example/", isCall: true), finalURL: nil,
+                                    status: 200, seconds: 1, timedOut: false, crashes: 0, errors: [])
+        call.camera = "playing 640x360 stopped 0x0"
+        call.pageText = "Join | now"
+        let markdown = SiteSweep.markdown(SiteSweep.Report(date: Date(timeIntervalSince1970: 0), environment: "Koru 1", results: [call]))
+        #expect(markdown.contains("#### Video calls"))
+        #expect(markdown.contains("- **Call**: camera playing 640x360 stopped 0x0. Page: Join \\| now"))
+        #expect(!SiteSweep.markdown(SiteSweep.Report(date: Date(), environment: "", results: [])).contains("Video calls"))
+    }
 }
-#endif

@@ -73,8 +73,15 @@ enum SiteSweepRun {
             let report = NetworkReport.make(from: await page.networkEntries(), type: "navigation", documentStatus: page.documentStatus)
             status = report.entries.last?.status
         }
-        let result = SiteSweep.Result(site: site, finalURL: page.webView.url ?? page.state.url, status: status, seconds: seconds,
+        var result = SiteSweep.Result(site: site, finalURL: page.webView.url ?? page.state.url, status: status, seconds: seconds,
                                       timedOut: !ended, crashes: page.webProcessTerminations, errors: errors)
+        if site.isCall && errors.isEmpty {
+            // Give a single-page app a moment to draw before reading what it says.
+            try await Task.sleep(for: .seconds(3))
+            result.pageText = await page.pageValue("return (document.body?.innerText ?? '').replace(/\\s+/g, ' ').trim().slice(0, 240)")
+            result.camera = try await SmokeTest.cameraProbe(model: model, page: page)
+            SmokeTest.say("    camera \(result.camera ?? "nil"); page: \(result.pageText ?? "nil")")
+        }
         model.close(tab, undoable: false)
         return result
     }

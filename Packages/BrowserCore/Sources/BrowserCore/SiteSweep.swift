@@ -12,9 +12,12 @@ public enum SiteSweep {
     public struct Site: Codable, Equatable, Sendable {
         public var name: String
         public var url: URL
+        /// A video call site: the sweep also opens the camera there and keeps what the page says.
+        public var isCall: Bool
 
-        public init(_ name: String, _ address: String) {
+        public init(_ name: String, _ address: String, isCall: Bool = false) {
             self.name = name
+            self.isCall = isCall
             // The list below is fixed and tested, so a bad address is a programming error.
             guard let url = URL(string: address) else { preconditionFailure("bad sweep address \(address)") }
             self.url = url
@@ -53,6 +56,11 @@ public enum SiteSweep {
         Site("BBC", "https://www.bbc.com/"),
         Site("The New York Times", "https://www.nytimes.com/"),
         Site("Yahoo", "https://www.yahoo.com/"),
+        // Video calls: does the site let WebKit in, and does the camera open on its page?
+        Site("Google Meet", "https://meet.google.com/", isCall: true),
+        Site("Zoom web client", "https://app.zoom.us/wc/join", isCall: true),
+        Site("Teams", "https://teams.live.com/v2/", isCall: true),
+        Site("Webcasts WebRTC check", "https://webcasts.com/webrtc/", isCall: true),
     ]
 
     /// Seconds a site gets before the sweep moves on.
@@ -86,6 +94,10 @@ public enum SiteSweep {
         /// Why the main frame didn't load, in words for the report.
         public var errors: [String]
         public var outcome: Outcome
+        /// Call sites only: what getUserMedia gave the page, e.g. "playing 640x360 stopped 0x0".
+        public var camera: String?
+        /// Call sites only: the start of the page's visible text, to spot "browser not supported".
+        public var pageText: String?
 
         public init(site: Site, finalURL: URL?, status: Int?, seconds: Double, timedOut: Bool, crashes: Int, errors: [String]) {
             name = site.name
@@ -162,6 +174,13 @@ public enum SiteSweep {
                 cell(problems.isEmpty ? "–" : problems.joined(separator: "; ")),
             ]
             lines.append("| " + columns.joined(separator: " | ") + " |")
+        }
+        let calls = report.results.filter { $0.camera != nil || $0.pageText != nil }
+        if !calls.isEmpty {
+            lines += ["", "#### Video calls", ""]
+            for result in calls {
+                lines.append("- **\(cell(result.name))**: camera \(cell(result.camera ?? "not tried")). Page: \(cell(result.pageText ?? "–"))")
+            }
         }
         return lines.joined(separator: "\n") + "\n"
     }
