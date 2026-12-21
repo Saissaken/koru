@@ -48,4 +48,12 @@ import Testing
         #expect(AddressInput.url(for: "hello world", searchEngine: .duckDuckGo)?.absoluteString == "https://duckduckgo.com/?q=hello%20world")
         #expect(AddressInput.url(for: "apple.com", searchEngine: .google)?.absoluteString == "https://apple.com")
     }
+
+    /// FUZZ-10: a pasted line break and byte order mark was searched for, and the engine got an empty query.
+    @Test func invisibleCharactersAloneAreNothing() {
+        #expect(AddressInput.resolve("\r\n\u{FEFF}") == nil)
+        #expect(AddressInput.resolve("\u{200B} \u{2060}\u{200D}") == nil)
+        #expect(AddressInput.resolve("\u{FEFF}hello\u{200B}") == .search("hello"))
+        #expect(AddressInput.resolve("\u{FEFF}apple.com") == .url(URL(string: "https://apple.com")!))
+    }
 }

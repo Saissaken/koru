@@ -25,7 +25,10 @@ public enum HTTPSUpgrade {
         guard var parts = URLComponents(url: url, resolvingAgainstBaseURL: false) else { return nil }
         parts.scheme = "https"
         parts.port = nil
-        return parts.url
+        // Only the scheme changes. Foundation can rewrite a host it can't parse (a long run of
+        // "(" did on Linux): then the page loads as it is rather than somewhere else.
+        guard let secure = parts.url, secure.host?.lowercased() == host else { return nil }
+        return secure
     }
 
     /// localhost, `.local`, `.test`, single-label names and IP addresses.

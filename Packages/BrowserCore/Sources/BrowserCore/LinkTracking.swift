@@ -33,7 +33,9 @@ public enum LinkTracking {
               let items = parts.percentEncodedQueryItems, !items.isEmpty else { return nil }
         let kept = items.filter { !isTracking($0.name.removingPercentEncoding ?? $0.name) }
         guard kept.count < items.count else { return nil }
-        parts.percentEncodedQueryItems = kept.isEmpty ? nil : kept
+        // The empty pieces of "&&" go too: kept alone they'd leave "?", which reads back as no parameters.
+        let rest = kept.filter { !$0.name.isEmpty || $0.value != nil }
+        parts.percentEncodedQueryItems = rest.isEmpty ? nil : rest
         return parts.url
     }
 
