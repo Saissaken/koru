@@ -1,0 +1,143 @@
+{
+  "meta": {
+    "date": "2026-12-21",
+    "engines": [],
+    "models": {},
+    "prompts_version": 1,
+    "runs": 3,
+    "github": {
+      "stargazers_count": 0,
+      "forks_count": 0,
+      "subscribers_count": 0
+    },
+    "answered_by": [],
+    "seo": {
+      "pages": 108,
+      "checks": 1728,
+      "passed": 1728,
+      "score": 100,
+      "byCheck": {
+        "lang": {
+          "passed": 108,
+          "failed": 0
+        },
+        "viewport": {
+          "passed": 108,
+          "failed": 0
+        },
+        "title": {
+          "passed": 108,
+          "failed": 0
+        },
+        "description": {
+          "passed": 108,
+          "failed": 0
+        },
+        "canonical": {
+          "passed": 108,
+          "failed": 0
+        },
+        "og:title": {
+          "passed": 108,
+          "failed": 0
+        },
+        "og:description": {
+          "passed": 108,
+          "failed": 0
+        },
+        "og:image": {
+          "passed": 108,
+          "failed": 0
+        },
+        "one-h1": {
+          "passed": 108,
+          "failed": 0
+        },
+        "img-alt": {
+          "passed": 108,
+          "failed": 0
+        },
+        "json-ld": {
+          "passed": 108,
+          "failed": 0
+        },
+        "internal-links": {
+          "passed": 108,
+          "failed": 0
+        },
+        "indexable": {
+          "passed": 107,
+          "failed": 0
+        },
+        "in-sitemap": {
+          "passed": 107,
+          "failed": 0
+        },
+        "unique-title": {
+          "passed": 107,
+          "failed": 0
+        },
+        "unique-description": {
+          "passed": 107,
+          "failed": 0
+        },
+        "sitemap": {
+          "passed": 1,
+          "failed": 0
+        },
+        "llms.txt": {
+          "passed": 1,
+          "failed": 0
+        },
+        "rss": {
+          "passed": 1,
+          "failed": 0
+        },
+        "indexnow-key": {
+          "passed": 1,
+          "failed": 0
+        }
+      }
+    }
+  },
+  "summary": {
+    "answers": 0,
+    "errors": 0,
+    "unbranded": {
+      "mention": {
+        "rate": 0.0,
+        "low": 0.0,
+        "high": 0.0,
+        "n": 0
+      },
+      "citation": {
+        "rate": 0.0,
+        "low": 0.0,
+        "high": 0.0,
+        "n": 0
+      },
+      "share_of_voice": 0.0,
+      "median_position": null,
+      "brands": {}
+    },
+    "branded": {
+      "mention": {
+        "rate": 0.0,
+        "low": 0.0,
+        "high": 0.0,
+        "n": 0
+      },
+      "citation": {
+        "rate": 0.0,
+        "low": 0.0,
+        "high": 0.0,
+        "n": 0
+      },
+      "share_of_voice": 0.0,
+      "median_position": null,
+      "brands": {}
+    },
+    "by_engine": {},
+    "by_intent": {}
+  }
+}
