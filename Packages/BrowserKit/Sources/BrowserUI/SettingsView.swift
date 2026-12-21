@@ -70,8 +70,7 @@ struct SettingsView: View {
                 if let pane = navigation.pane, visible.contains(pane) { return }
                 navigation.pane = visible.first
             }
-            // Wide enough for the longest pane name, so none is cut short.
-            .navigationSplitViewColumnWidth(min: 215, ideal: 235, max: 280)
+            .navigationSplitViewColumnWidth(min: 200, ideal: 220, max: 280)
             .toolbar(removing: .sidebarToggle)
         } detail: {
             Group {
