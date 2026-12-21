@@ -1,24 +1,24 @@
 {
   "version": 1,
-  "date": "2026-12-16T11:38:41+00:00",
-  "commit": "6d302e57f4a47b55651863224dc09a7320a7a0ba",
-  "score": 73.8,
+  "date": "2026-12-21T13:52:13+00:00",
+  "commit": "b5854549c4ce54ac3d7786cbc47da1dfc90a983b",
+  "score": 77.8,
   "areas": {
     "performance": {
       "title": "App performance",
-      "score": 75.9,
-      "measured": 5,
+      "score": 60.0,
+      "measured": 8,
       "metrics": 9
     },
     "quality": {
       "title": "Code quality",
-      "score": 89.3,
+      "score": 92.7,
       "measured": 1,
       "metrics": 2
     },
     "security": {
       "title": "Security",
-      "score": 65.0,
+      "score": 81.7,
       "measured": 3,
       "metrics": 3
     },
@@ -30,8 +30,8 @@
     },
     "accessibility": {
       "title": "Accessibility and UX",
-      "score": 36.7,
-      "measured": 3,
+      "score": 75.3,
+      "measured": 4,
       "metrics": 4
     },
     "website": {
@@ -48,13 +48,13 @@
     },
     "delivery": {
       "title": "Delivery speed",
-      "score": 89.1,
+      "score": 77.8,
       "measured": 4,
       "metrics": 4
     },
     "community": {
       "title": "Community and reach",
-      "score": 34.5,
+      "score": 39.2,
       "measured": 3,
       "metrics": 4
     }
@@ -69,8 +69,8 @@
       "floor": 80,
       "target": 100,
       "source": "benchmarks/browsers.json (weekly browser-bench)",
-      "value": null,
-      "score": null
+      "value": 43.9,
+      "score": 0
     },
     {
       "id": "perf.jetstream",
@@ -81,8 +81,8 @@
       "floor": 80,
       "target": 100,
       "source": "benchmarks/browsers.json",
-      "value": null,
-      "score": null
+      "value": 72.7,
+      "score": 0
     },
     {
       "id": "perf.motionmark",
@@ -105,8 +105,8 @@
       "floor": 150,
       "target": 100,
       "source": "benchmarks/browsers.json",
-      "value": null,
-      "score": null
+      "value": 42.6,
+      "score": 100
     },
     {
       "id": "perf.launch",
@@ -165,7 +165,7 @@
       "floor": 250,
       "target": 120,
       "source": "benchmarks/app-macos.json app.memory.launch",
-      "value": 47.1,
+      "value": 102,
       "score": 100
     },
     {
@@ -190,8 +190,8 @@
       "floor": 70,
       "target": 100,
       "source": "GitHub Actions API, workflow CI on main",
-      "value": 96.8,
-      "score": 89.3
+      "value": 97.8,
+      "score": 92.7
     },
     {
       "id": "security.openssf",
@@ -203,8 +203,8 @@
       "target": 9,
       "weight": 2,
       "source": "ossf/scorecard (docker), run by the workflow",
-      "value": 4.8,
-      "score": 30.0
+      "value": 6.8,
+      "score": 63.3
     },
     {
       "id": "security.codeScanning",
@@ -265,8 +265,8 @@
       "target": 0,
       "weight": 2,
       "source": "site.mjs, live site, every page",
-      "value": 95,
-      "score": 5.0
+      "value": 0,
+      "score": 100
     },
     {
       "id": "a11y.siteLighthouse",
@@ -277,8 +277,8 @@
       "floor": 70,
       "target": 100,
       "source": "site.mjs, live site, every page",
-      "value": 100,
-      "score": 100
+      "value": 98,
+      "score": 93.3
     },
     {
       "id": "a11y.ui",
@@ -289,8 +289,8 @@
       "floor": 5,
       "target": 9,
       "source": "docs/audits/UI_SCORECARD.md",
-      "value": 6.47,
-      "score": 36.7
+      "value": 6.53,
+      "score": 38.3
     },
     {
       "id": "a11y.translated",
@@ -301,8 +301,8 @@
       "floor": 0,
       "target": 100,
       "source": "String Catalogs (*.xcstrings)",
-      "value": null,
-      "score": null
+      "value": 45.1,
+      "score": 45.1
     },
     {
       "id": "web.perfMobile",
@@ -476,7 +476,7 @@
       "target": 30,
       "weight": 2,
       "source": "GitHub pulls API",
-      "value": 17,
+      "value": 27,
       "score": 100
     },
     {
@@ -488,8 +488,8 @@
       "floor": 30,
       "target": 8,
       "source": "GitHub Actions API, workflow CI",
-      "value": 0.2,
-      "score": 100
+      "value": 11.7,
+      "score": 83.2
     },
     {
       "id": "delivery.stalePRs",
@@ -500,8 +500,8 @@
       "floor": 15,
       "target": 0,
       "source": "GitHub pulls API",
-      "value": 6,
-      "score": 60.0
+      "value": 12,
+      "score": 20.0
     },
     {
       "id": "delivery.nightlies",
@@ -539,8 +539,8 @@
       "scale": "log",
       "weight": 2,
       "source": "GitHub releases API, asset download counts",
-      "value": 254,
-      "score": 60.2
+      "value": 608,
+      "score": 69.6
     },
     {
       "id": "community.contributors",
