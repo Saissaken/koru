@@ -1,0 +1,1 @@
+- Fixed: Import from Arc still brings history, bookmarks and sign-ins when Arc's spaces file is gone; Arc doesn't need to open.
