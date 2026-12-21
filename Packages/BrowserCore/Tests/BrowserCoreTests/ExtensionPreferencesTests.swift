@@ -70,3 +70,28 @@ import Testing
         #expect(ExtensionCommandName(parsing: "vimium/") == nil)
     }
 }
+
+@Suite struct ExtensionSiteAccessTests {
+    @Test func readsTheChoice() {
+        #expect(ExtensionSiteAccess("all") == .allSites)
+        #expect(ExtensionSiteAccess("On Click") == .onClick)
+        #expect(ExtensionSiteAccess("sites", sites: "https://www.Example.com/page, news.site example.com") == .sites(["example.com", "news.site"]))
+        #expect(ExtensionSiteAccess("sites") == nil)
+        #expect(ExtensionSiteAccess("sites", sites: "*.example.com") == nil)
+        #expect(ExtensionSiteAccess("sometimes") == nil)
+    }
+
+    @Test func defaultsToEverySiteAndIsForgotten() throws {
+        var preferences = ExtensionPreferences()
+        #expect(preferences.siteAccess(of: "ext") == .allSites)
+        preferences.setSiteAccess(.sites(["a.com"]), of: "ext")
+        let data = try JSONEncoder().encode(preferences)
+        let read = try JSONDecoder().decode(ExtensionPreferences.self, from: data)
+        #expect(read.siteAccess(of: "ext") == .sites(["a.com"]))
+        preferences.setSiteAccess(.allSites, of: "ext")
+        #expect(preferences.siteAccess.isEmpty)
+        preferences.setSiteAccess(.onClick, of: "ext")
+        preferences.forget("ext")
+        #expect(preferences.siteAccess(of: "ext") == .allSites)
+    }
+}
