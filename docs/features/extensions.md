@@ -4,13 +4,15 @@
   macOS 15.4, which is what Koru needs anyway. WebKit runs them (`WKWebExtensionController`),
   Manifest V2 and V3.
 - **Install** (`extensions.install`): a Chrome Web Store link or id, or a folder, a .zip or a
-  .crx. In ⌘T, **Install Extension…** on a Web Store page installs that extension; elsewhere it
+  .crx. Folders and zips aren't signed, so they need **extension developer mode**
+  (`extensions.developerMode`, a switch in Settings › Extensions), off by default. In ⌘T, **Install Extension…** on a Web Store page installs that extension; elsewhere it
   opens a file picker. Settings › Extensions has a field for a Web Store link, **Install from
   File…** and **Open Chrome Web Store**.
 - Before an extension is added, Koru asks, saying which sites it can read and change, what
   else it uses and what it may ask for later. What it asked for is granted then. Optional
   permissions and sites wait: when the extension asks, Koru asks you on the window, and only
-  what its manifest declared can be allowed. Nobody is asked in a profile that isn't on screen
+  what its manifest declared can be allowed. What you allow is remembered for that profile, so
+  you aren't asked again after a restart, until the extension gives it back or is removed. Nobody is asked in a profile that isn't on screen
   (like the agents' one), so it's refused there.
 - An extension installed from one place can't be replaced by a package from another with the
   same id (a zip with a copied `key`): remove it first.
