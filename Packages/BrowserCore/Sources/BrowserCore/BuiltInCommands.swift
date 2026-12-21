@@ -503,9 +503,10 @@ extension CommandCatalog {
               keywords: ["back", "forward", "history"], arguments: [.init("id", required: false, summary: "The tab id. Default: the current tab.")],
               symbol: "clock.arrow.circlepath", showsInCommandBar: false),
         .init(.pageGoToHistory, title: "Go Back or Forward To",
-              summary: "Jumps several pages back or forward in the current tab: -1 is Back, 1 is Forward. Hold or right-click Back and Forward for the same list.",
-              keywords: ["back", "forward", "history", "earlier", "previous page"],
-              arguments: [.init("offset", .integer, summary: "Steps from the current page, from page.history: negative goes back, positive forward.")],
+              summary: "Jumps several pages back or forward in the current tab: -1 is Back, 1 is Forward. Hold or right-click Back and Forward for the same list; ⌘-click Back or Forward opens the page in a new tab.",
+              keywords: ["back", "forward", "history", "earlier", "previous page", "new tab"],
+              arguments: [.init("offset", .integer, summary: "Steps from the current page, from page.history: negative goes back, positive forward."),
+                          .init("newTab", .boolean, required: false, summary: "true opens that page in a new tab below, in the background, and this tab stays where it is. Default false.")],
               symbol: "clock.arrow.circlepath"),
         // Media
         .init(.mediaPlayPause, title: "Play or Pause Media",

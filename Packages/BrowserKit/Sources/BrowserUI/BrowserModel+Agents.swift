@@ -58,6 +58,8 @@ extension BrowserModel {
             let id = try agentTab(invocation, as: agentID)
             return try runHistory(invocation, on: session.page(for: id))
         case .pageGoToHistory:
+            // An agent opens pages with tabs.open; newTab is ⌘-click on the user's own Back and Forward.
+            guard invocation.boolean("newTab") != true else { throw CommandError.unavailable("Agents open new tabs with tabs.open.") }
             return try runHistory(invocation, on: agentPage(agentID))
         case .pageRead, .pageSnapshot:
             let id = try agentTab(invocation, as: agentID)

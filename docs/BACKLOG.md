@@ -104,10 +104,6 @@ together.
   for the tab's history (`page.goToHistory`), the link address at the bottom of the page, and
   `media.playPause` / `media.showPlaying` on the tab that played last. Left: check on a Mac that
   WebKit's Now Playing follows the last tab with two tabs playing.
-- **Arc gesture parity, the rest** (bugs, from comparing with Arc): drag a tab onto a profile
-  icon to move it there (`tabs.moveToProfile`); drag a favorite down into the list to remove it;
-  ⌘-click Back or Forward opens it in a new tab and ⌘-click Reload duplicates; middle-click a tab
-  closes it; tabs animate when they close; hovering a favorite shows its title sooner.
 - **Gaps before 1.0**, from [FEATURE_GAPS.md](FEATURE_GAPS.md): crash banner polish. Checklist: [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md).
 - **Web compatibility fixes, from [audits/COMPAT_AUDIT.md](audits/COMPAT_AUDIT.md):**
   check client certificates on a real site. Passkeys wait for the Developer ID.
