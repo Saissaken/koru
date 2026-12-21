@@ -17,6 +17,9 @@ extension SmokeTest {
         page.webView.loadHTMLString(copyPage, baseURL: URL(string: "https://sleeping-copy-test.example/"))
         try await waitUntil("the copy page loads") { page.webView.title == "Copy test" && !page.webView.isLoading }
 
+        // Another tab on screen, so the copy page sleeps in the background, like after hibernation.
+        try await model.run(CommandInvocation(.tabsOpen, ["text": .string("about:blank"), "newTab": .boolean(true)]))
+        guard let other = model.tabs.selectedID, other != tab else { return try expect(false, "a second tab opens") }
         try await model.run(CommandInvocation(.tabsSleep, ["id": .string(tab.uuidString)]))
         try expect(!model.session.isAwake(tab), "the tab sleeps")
         try await waitUntil("the sleeping tab gets its copy", timeout: .seconds(20)) { model.session.sleepingCopies.hasCopy(tab) }
@@ -30,6 +33,7 @@ extension SmokeTest {
         try await model.run(CommandInvocation(.tabsShowLivePage))
         try expect(model.sleepingCopy(for: tab) == nil, "tabs.showLivePage shows the live page")
         try await model.run(CommandInvocation(.tabsClose, ["id": .string(tab.uuidString)]))
+        try await model.run(CommandInvocation(.tabsClose, ["id": .string(other.uuidString)]))
     }
 
     /// A page longer than the window, so the copy has something to scroll.
