@@ -7,6 +7,30 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 255
+_2026-12-21_
+
+- Improved: Search by meaning in ⌘T also finds your open tabs, even ones no longer in history.
+- New: Settings › Websites lists your watched pages, with a button to stop watching each one.
+- Improved: Watched pages that came due while Koru was closed are checked soon after it opens.
+
+## 254
+_2026-12-21_
+
+- New: Settings › Websites lists your watched pages, with a button to stop watching each one.
+- Improved: Watched pages that came due while Koru was closed are checked soon after it opens.
+
+## 253
+_2026-12-21_
+
+- New: Fill a form with your own Contacts card: Edit › Fill Form from My Card. Nothing is stored.
+- Improved: The sidebar shows profiles as icons only. Hover one to see its name and shortcut.
+
+## 252
+_2026-12-21_
+
+- New: Fill a form with your own Contacts card: Edit › Fill Form from My Card. Nothing is stored.
+
 ## 251
 _2026-12-21_
 

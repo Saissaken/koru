@@ -1,6 +1,7 @@
 #if DEBUG
 import AppKit
 import BrowserCore
+import SwiftUI
 import WebKit
 
 /// Launch with `-UXScreenshots YES` to walk the main screens and save a picture of each, in Light
@@ -45,6 +46,7 @@ enum UXScreenshots {
         await open(model, "https://example.com")
         await open(model, "https://www.apple.com")
         await shoot("03-tabs", suffix)
+        await shootProfileName(suffix)
         await shootPermissionPopover(model, suffix)
         model.openCommandBar(.currentTab)
         await shoot("04-command-bar-address", suffix)
@@ -75,6 +77,28 @@ enum UXScreenshots {
         }
         settingsWindow?.close()
         NSApp.windows.first { $0.isVisible && $0.canBecomeMain }?.makeKeyAndOrderFront(nil)
+    }
+
+    /// The pointer over the first profile's icon: its name on a glass label above it.
+    private static func shootProfileName(_ suffix: String) async {
+        guard let window = browserWindow, let root = window.contentView,
+              let sidebar = root.subviews.lazy.compactMap({ $0 as? NSHostingView<SidebarView> }).first else { return }
+        // The first icon: 8 points of margin, then the middle of a 32 × 30 button.
+        let bottom = sidebar.isFlipped ? sidebar.bounds.maxY - 23 : 23
+        hover(sidebar, at: sidebar.convert(NSPoint(x: 24, y: bottom), to: nil), in: window)
+        await shoot("03c-profile-name", suffix)
+        hover(sidebar, at: sidebar.convert(NSPoint(x: 24, y: sidebar.bounds.midY), to: nil), in: window)
+    }
+
+    /// Moves the pointer there and tells the view, since a warp alone sends no event.
+    private static func hover(_ view: NSView, at point: NSPoint, in window: NSWindow) {
+        let onScreen = window.convertPoint(toScreen: point)
+        CGWarpMouseCursorPosition(CGPoint(x: onScreen.x, y: (NSScreen.screens.first?.frame.maxY ?? 0) - onScreen.y))
+        guard let event = NSEvent.mouseEvent(
+            with: .mouseMoved, location: point, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+            windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 0, pressure: 0
+        ) else { return }
+        view.mouseMoved(with: event)
     }
 
     /// A site asking for the camera: the popover by the address pill, then with the sidebar hidden

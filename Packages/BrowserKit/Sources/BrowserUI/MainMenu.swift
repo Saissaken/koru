@@ -45,6 +45,7 @@ enum MainMenu {
             item("Paste", #selector(NSText.paste(_:)), "v"),
             command("Paste and Go", #selector(BrowserWindowController.pasteAndGo(_:)), .tabsPasteAndGo),
             item("Select All", #selector(NSText.selectAll(_:)), "a"),
+            command("Fill Form from My Card", #selector(BrowserWindowController.fillFromContacts(_:)), .autofillFromContacts),
             .separator(),
             submenu("Find", [
                 command("Find…", #selector(BrowserWindowController.findInPage(_:)), .pageFindText),

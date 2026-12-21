@@ -80,7 +80,7 @@ together.
 | 41 | ⌥-click a tab opens it in split view next to the current one | Split view | Done |
 | 42 | Full-screen video can fill only the page, keeping the window and sidebar (a setting) | Media | Done |
 | 45 | Go back to the previous version when an update goes wrong, data kept (`updates.rollback`) | Updates | Planned |
-| 46 | Fill forms from your own Contacts card: name, email, phone, address; nothing stored, no cards (`autofill.fromContacts`) | Forms | Planned |
+| 46 | Fill forms from your own Contacts card: name, email, phone, address; nothing stored, no cards (`autofill.fromContacts`) | Forms | Done |
 | 51 | Import from Orion. After 50 | Import | Done |
 | 52 | Links from other apps open in the profile you pick for that app: Slack in Work, WhatsApp in Personal, like Arc's Air Traffic Control (`sites.setProfileForApp`) | Profiles | Done |
 | 53 | Video speed from the keyboard and ⌘T: faster, slower, back to 1×, shown for a second (`media.speedUp`, `media.slowDown`, `media.resetSpeed`) | Media | Done |
@@ -95,11 +95,6 @@ together.
   agents confirm submits on payment and sign-in forms (AGT-3); the owner deletes the old repository
   Sparkle secret and gets a Developer ID so the cask keeps quarantine.
 
-- **Search by meaning in ⌘T** (approved 2026-12-16, in progress). ⌘T finds pages by what they're
-  about, not only their words, from fingerprints made on the Mac by Apple's language models
-  (`search.meaning`, `search.meaningStatus`). Tuned from the macOS eval: 14 of 25 paraphrased
-  queries found, 0 of 10 unrelated show anything. Next: index open tabs that aren't in history.
-  Private windows are never indexed.
 - **Quiet polish: media keys, Back history, link address.** In review: hold Back or Forward
   for the tab's history (`page.goToHistory`), the link address at the bottom of the page, and
   `media.playPause` / `media.showPlaying` on the tab that played last. Left: check on a Mac that
@@ -125,7 +120,8 @@ together.
 25. **Watch a page.** "Tell me when the price drops": Koru checks a page in the background and
     sends a notification when a plain-language condition is met; rules for prices, stock and text,
     Apple's on-device model for the rest (`watch.add`, `watch.list`, `watch.remove`, `watch.check`).
-    In review. Next: show the watched pages in Settings, and keep checking while Koru is closed.
+    Watched pages are in Settings › Websites; pages due while Koru was closed are checked on launch.
+    Next: keep checking while Koru is closed, with a login-item helper (needs a Developer ID).
 
 - **Quiet polish, the rest** (accepted one by one; [FEATURES.md](FEATURES.md) when each ships):
   - A background tab's `alert()` or `confirm()` waits until you go back to it, with a dot on the tab.
