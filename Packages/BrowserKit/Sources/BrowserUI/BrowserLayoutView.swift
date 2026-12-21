@@ -301,6 +301,8 @@ final class BrowserLayoutView: NSView {
     /// The tab's permission question: by the address pill, or hanging from the page's top edge
     /// when the full sidebar isn't showing.
     private func showPermissionPrompt() {
+        // The popover floats above the lock cover: a locked window asks nothing, and names no site (PLK-1).
+        guard !model.isLocked else { return permissionPopover.close() }
         let settings = model.settings
         if settings.isSidebarVisible, !settings.sidebarShowsIcons, let pill = chrome.addressAnchor, pill.window != nil {
             let edge: NSRectEdge = sidebarSide == .left ? .maxX : .minX
@@ -788,6 +790,19 @@ final class BrowserLayoutView: NSView {
         guard lockCover.isHidden == locked else { return }
         lockCover.isHidden = !locked
         window?.makeFirstResponder(locked ? lockCover : focusedWebView)
+        if locked { Self.closeWindowsShowingProfileData() }
+    }
+
+    /// The Library, the Task Manager and Settings show the profile's history, tabs and sites in
+    /// windows of their own, which the cover doesn't reach. They close when the window locks, and
+    /// their commands can't open them again until it's unlocked (PLK-1).
+    private static func closeWindowsShowingProfileData() {
+        for window in NSApp.windows {
+            let controller = window.windowController
+            if controller is LibraryWindowController || controller is TaskManagerWindowController || controller is SettingsWindowController {
+                window.close()
+            }
+        }
     }
 
     /// Whatever else gave the keyboard back to the page meanwhile, the cover takes it again.

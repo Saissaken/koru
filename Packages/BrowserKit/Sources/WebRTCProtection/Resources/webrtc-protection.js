@@ -1,6 +1,6 @@
 // Koru WebRTC IP protection. Runs in the page's own world, in every frame, before the page's
 // scripts. `koruWebRTCProtection` (set right before this file, in the same function, so the page
-// can't read it) lists the sites that are allowed.
+// can't read it) lists the sites that are allowed; `koruWebRTCHandler` names the handler.
 // Every RTCPeerConnection is made relay-only (iceTransportPolicy "relay"): it can only connect
 // through the site's TURN servers, so no STUN request and no local or other-network address can
 // show your IP. Same-origin frames the page makes get the same guard before it can reach them.
@@ -15,7 +15,9 @@
       return location.hostname.replace(/^www\./, '');
     }
   })();
-  const handler = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.koruWebRTC;
+  // The handler's name is random for each launch (`koruWebRTCHandler`, set like the settings).
+  const handlers = window.webkit && window.webkit.messageHandlers;
+  const handler = handlers && typeof koruWebRTCHandler === 'string' ? handlers[koruWebRTCHandler] : undefined;
   const report = (message) => { try { handler && handler.postMessage(message); } catch (error) {} };
   // A new page clears the badge, on allowed sites too.
   if (window === window.top) report({ type: 'page' });

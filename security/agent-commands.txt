@@ -26,12 +26,12 @@ app.feedback              app            returns a filled-in address; nothing op
 app.releaseNotes          app            Koru's release notes, not on screen
 app.whatsNew              app            Koru's release notes, not on screen
 commands.list             app            the command catalog
-containers.list           agent-profile  container names and tab counts, no addresses
-cookieBanners.status      app            counts for the agent's page
+containers.list           agent-profile  the agent profile's container names and tab counts, no addresses (AGT3-3)
+cookieBanners.status      app            the agent's own tab's site; no list of recent sites (AGT3-1, AGT3-2)
 darkPages.auto            site-setting   dark pages preference
 darkPages.resetSite       site-setting   one site's dark pages preference
 darkPages.status          site-setting   reads the preference
-darkPages.toggleForSite   site-setting   without site it uses the selected tab (open, Low)
+darkPages.toggleForSite   site-setting   without site, the agent's own tab's site (AGT3-2)
 downloads.cancel          agent-owned    only downloads agents started (AGT-12)
 downloads.list            agent-owned    only downloads agents started (AGT-12)
 downloads.resume          agent-owned    only downloads agents started (AGT-12)
@@ -71,7 +71,7 @@ shortcuts.list            app            key bindings
 shortcuts.remove          app            only keys of agent commands, no takeover (AGT-1, IPC2-1)
 shortcuts.reset           app            only keys of agent commands; never all at once (IPC2-1)
 shortcuts.set             app            only keys of agent commands, no arguments (AGT-1, IPC2-1)
-site.hiddenElements       site-setting   without site it uses the selected tab (open, Low)
+site.hiddenElements       site-setting   without site, the agent's own tab's site (AGT3-2)
 site.info                 own-tabs       agentTab
 sites.list                app            site → profile rules, no history
 tabs.close                own-tabs       agentTab; a pinned tab stays
@@ -86,7 +86,7 @@ tabs.recentlyClosed       agent-profile  closed tabs of the agent profile
 tabs.rename               own-tabs       only tabs the agent opened
 tabs.reopen               agent-profile  reopens in the agent profile; the tab stays unshared
 tabs.select               own-tabs       agentTab; focus moves only when the user follows
-userAgent.status          app            the user agent for the agent's page
+userAgent.status          app            the user agent for the agent's own tab, never the user's (AGT3-2)
 watch.add                 agent-owned    http(s) only, in the agent profile, marked addedByAgent
 watch.check               agent-owned    only watches agents added (AGT-11)
 watch.list                agent-owned    only watches agents added (AGT-11)

@@ -66,6 +66,15 @@ public final class CookieBannersFeature: BrowserFeature {
 
     // MARK: Commands
 
+    /// Agents get the status without `recent`: that list holds the sites of every profile, so it
+    /// would tell an agent where the user has been (AGT3-1).
+    public func run(_ invocation: CommandInvocation, from source: CommandSource) async throws -> CommandResult {
+        guard source.isAgent, invocation.id == .cookieBannersStatus else { return try await run(invocation) }
+        var forAgent = status
+        forAgent.recent = []
+        return try .json(forAgent)
+    }
+
     public func run(_ invocation: CommandInvocation) async throws -> CommandResult {
         switch invocation.id {
         case .cookieBannersStatus:
@@ -152,6 +161,9 @@ final class CookieBannerMessages: NSObject, WKScriptMessageHandlerWithReply {
             }
             return
         }
+        // A private window's banners are handled but never remembered: the list would keep the
+        // sites visited there after the window closed (AGT3-1).
+        if message.webView?.configuration.websiteDataStore.isPersistent == false { return replyHandler(nil, nil) }
         if let data = try? JSONSerialization.data(withJSONObject: body),
            let report = try? JSONDecoder().decode(CookieBannerReport.self, from: data) {
             feature?.record(report)

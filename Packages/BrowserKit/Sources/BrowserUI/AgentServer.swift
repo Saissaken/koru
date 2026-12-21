@@ -139,6 +139,9 @@ final class AgentServer {
             // One question at a time: nobody can stack prompts until one gets a stray Return.
             guard !isAsking else { return refuse(connection, "Koru is already asking about another app. Try again in a moment.") }
             guard Date() >= quietUntil else { return refuse(connection, "The user just said no. Try again in a minute.") }
+            // A locked window doesn't ask: whoever is at the Mac could allow an app that then
+            // reads the profile once it's unlocked (PLK-3).
+            guard !model.isLocked else { return refuse(connection, "Koru is locked. Try again once the user unlocks it.") }
             isAsking = true
             connection.isPairing = true
             let allowed = await askToAllow(name)

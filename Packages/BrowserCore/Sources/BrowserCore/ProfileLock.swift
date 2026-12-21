@@ -48,6 +48,24 @@ public enum ProfileLock {
         .profilesUnlock, .profilesLock, .profilesSwitch, .profilesSwitchPosition, .profilesNext, .profilesPrevious, .privateClose,
     ]
 
+    /// Why a command can't run now, or nil when it can. `shown` is what the window shows. While
+    /// it's locked, agents wait and the user can only unlock or leave. Agents also wait while the
+    /// profile they work in is locked, even when the window shows another one: otherwise switching
+    /// the window to an unlocked profile would let an agent (or someone at the Mac with the `koru`
+    /// CLI) read the locked one (PLK-2).
+    public static func refusal(
+        for id: CommandID, byAgent: Bool, shown: Target, agentProfile: Profile.ID, locked: Set<Target>
+    ) -> String? {
+        if locked.contains(shown) {
+            if byAgent { return "The user locked Koru. Try again later." }
+            return allowedWhileLocked.contains(id) ? nil : "Unlock first with the button on the window."
+        }
+        if byAgent, locked.contains(.profile(agentProfile)) {
+            return "The profile agents work in is locked. Try again once the user unlocks it."
+        }
+        return nil
+    }
+
     /// Turns a profile's lock on or off in the settings. Returns whether it changed.
     @discardableResult
     public static func setLocks(_ profileID: Profile.ID, _ locks: Bool, in settings: inout BrowserSettings) -> Bool {
