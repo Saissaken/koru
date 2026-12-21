@@ -1045,6 +1045,9 @@
     "%lld console errors. Show the console." : {
 
     },
+    "%lld cookie banners rejected or hidden on this page" : {
+
+    },
     "%lld cookies" : {
       "localizations" : {
         "de" : {
