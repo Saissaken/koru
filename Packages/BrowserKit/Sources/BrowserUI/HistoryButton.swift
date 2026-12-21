@@ -60,8 +60,11 @@ struct HistoryButton: View {
     }
 
     private func click() {
-        guard NSEvent.modifierFlags.contains(.command) else { return step() }
-        model.perform(CommandInvocation(.pageGoToHistory, ["offset": .integer(direction == .back ? -1 : 1), "newTab": .boolean(true)]))
+        if NSEvent.modifierFlags.contains(.command) {
+            model.perform(CommandInvocation(.pageGoToHistory, ["offset": .integer(direction == .back ? -1 : 1), "newTab": .boolean(true)]))
+        } else {
+            step()
+        }
     }
 
     private func step() {
