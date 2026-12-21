@@ -128,7 +128,8 @@ together.
 25. **Watch a page.** "Tell me when the price drops": Koru checks a page in the background and
     sends a notification when a plain-language condition is met; rules for prices, stock and text,
     Apple's on-device model for the rest (`watch.add`, `watch.list`, `watch.remove`, `watch.check`).
-    In review. Next: show the watched pages in Settings, and keep checking while Koru is closed.
+    Watched pages are in Settings › Websites; pages due while Koru was closed are checked on launch.
+    Next: keep checking while Koru is closed, with a login-item helper (needs a Developer ID).
 
 - **Quiet polish, the rest** (accepted one by one; [FEATURES.md](FEATURES.md) when each ships):
   - A background tab's `alert()` or `confirm()` waits until you go back to it, with a dot on the tab.
