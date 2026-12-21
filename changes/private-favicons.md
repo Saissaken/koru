@@ -1,1 +1,0 @@
-- Fixed: In a private window, ⌃Tab's list and ⌘T's plan preview no longer save the sites' icons to disk.
