@@ -7,6 +7,11 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 252
+_2026-12-21_
+
+- New: Fill a form with your own Contacts card: Edit › Fill Form from My Card. Nothing is stored.
+
 ## 251
 _2026-12-21_
 
