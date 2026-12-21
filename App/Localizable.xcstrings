@@ -2137,6 +2137,9 @@
         }
       }
     },
+    "Added by an agent" : {
+
+    },
     "Adds noise to what sites read to tell your Mac apart, like Safari's private browsing. Some sites may break, like drawing apps, captchas and sign-ins: turn it off if one misbehaves. Applies to pages you load next." : {
 
     },
@@ -3878,6 +3881,9 @@
     },
     "Answer Permission Request" : {
       "comment" : "A command's name in menus and the command bar."
+    },
+    "Any change" : {
+
     },
     "Anyone on your network could see or change this page. Don't enter passwords or card numbers." : {
       "localizations" : {
@@ -6482,6 +6488,9 @@
     "Check Grammar With Spelling" : {
       "comment" : "A command's name in menus and the command bar."
     },
+    "Check Now" : {
+
+    },
     "Check Spelling While Typing" : {
       "comment" : "A command's name in menus and the command bar."
     },
@@ -6696,6 +6705,9 @@
           }
         }
       }
+    },
+    "Checked %@" : {
+
     },
     "Checked Watched Pages" : {
       "localizations" : {
@@ -7204,6 +7216,9 @@
           }
         }
       }
+    },
+    "Choose which sites may use your camera, microphone, location and notifications, clear what they stored, and see the pages Koru watches." : {
+
     },
     "Choose…" : {
 
@@ -12193,6 +12208,12 @@
         }
       }
     },
+    "Fill Form from My Card" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Filled %lld fields from your card." : {
+
+    },
     "Find" : {
       "localizations" : {
         "de" : {
@@ -15735,6 +15756,12 @@
 
     },
     "Koru can't do that yet. Press Esc to search for it instead." : {
+
+    },
+    "Koru can't read Contacts. Allow it in System Settings > Privacy & Security > Contacts." : {
+
+    },
+    "Koru checks these pages and sends a notification when what you asked for happens. Add one with ⌘T \"Watch This Page for Changes\". Pages are checked only while Koru is open; any that came due while it was closed are checked soon after it opens." : {
 
     },
     "Koru copies it. On GitHub, paste it with ⌘V." : {
@@ -19296,6 +19323,9 @@
     "No extensions yet." : {
 
     },
+    "No form to fill on this page." : {
+
+    },
     "No open tab matches “%@”." : {
 
     },
@@ -19511,6 +19541,9 @@
           }
         }
       }
+    },
+    "No page is being watched." : {
+
     },
     "No pages match." : {
 
@@ -19740,6 +19773,9 @@
         }
       }
     },
+    "Not checked yet" : {
+
+    },
     "Nothing is shared until you add a site. Its cookies, subdomains too, are copied into the agents' profile when they start working; removing a site deletes them there. Site data like local storage isn't copied." : {
       "localizations" : {
         "de" : {
@@ -19809,6 +19845,9 @@
           }
         }
       }
+    },
+    "Nothing on this form matches your card." : {
+
     },
     "Nothing to Click Here" : {
 
@@ -29259,6 +29298,9 @@
         }
       }
     },
+    "Stop Watching %@" : {
+
+    },
     "Stop Watching %@%@" : {
       "localizations" : {
         "de" : {
@@ -32106,6 +32148,9 @@
 
     },
     "The tab is already asleep." : {
+
+    },
+    "There's no card for you in Contacts. In Contacts, pick yours and choose Card > Make This My Card." : {
 
     },
     "These tabs share one web process, so they show the same numbers." : {
@@ -35066,6 +35111,9 @@
           }
         }
       }
+    },
+    "Watched pages" : {
+
     },
     "Watching This Page" : {
       "localizations" : {

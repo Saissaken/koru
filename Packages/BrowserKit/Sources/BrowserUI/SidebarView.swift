@@ -43,6 +43,7 @@ struct SidebarView: View {
                 ProfileSwitcher(model: model, drop: profileDrop)
             }
             .glassContainer(spacing: 10)
+            .showsProfileNameTip()
         }
         .padding(.horizontal, 8)
         .padding(.bottom, 8)

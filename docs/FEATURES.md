@@ -149,7 +149,9 @@ changes never edit the same lines. Edit a section here only to change that featu
   line you're on never moves. At most three; an open page shows as its tab.
 - How: when a page finishes loading, Koru reads its title, description and the start of its main
   text (never a page with a password field) and keeps a fingerprint of its meaning in
-  `SemanticIndex.bin`, per profile, on this Mac only. Pages already in history are added by title.
+  `SemanticIndex.bin`, per profile, on this Mac only. Pages already in history, and open tabs
+  history doesn't have (it was cleared, or forgot them), are added by title; an open tab found by
+  meaning shows as its tab. Private windows are never indexed.
 - The fingerprints come from Apple's on-device language models (Natural Language: the contextual
   model for Latin-script languages, or the sentence model while macOS fetches it). Nothing leaves
   the Mac. The model loads when ⌘T opens and is let go after a few idle minutes.
@@ -508,27 +510,6 @@ changes never edit the same lines. Edit a section here only to change that featu
 - Only secure pages (HTTPS, or HTTP on this Mac) can ask or notify, checked in Koru itself, so an HTTP
   page that someone on the network rewrote can't. Titles and bodies lose invisible and direction
   characters, and a site can only replace or withdraw its own notifications.
-
-## Watched pages
-
-- Koru checks a page for you and sends a macOS notification when something you asked for happens:
-  ⌘T "Watch This Page for Changes", or type "watch" and a condition, like "watch price below 80",
-  "watch back in stock", "notify me when it says 'Tickets on sale'" (`watch.add`). Without a
-  condition, any change counts. Clicking the notification opens the page.
-- Clear conditions are read by rules, with no AI: a price that drops, rises, changes, or goes below
-  or above an amount (in $, €, £, ¥ and other currencies, either decimal style), back in stock, or
-  text that appears. Anything else, like "a new episode is out", is judged by Apple's on-device
-  model (macOS 26 with Apple Intelligence), only when the page changed; the page text is never sent
-  anywhere. Without the model, any change counts for those.
-- A watch with a condition stops once it's met; one without keeps telling you about changes.
-  `watch.list` says when each page was last checked; ⌘T "Stop Watching …" ends one; "Check Watched
-  Pages Now" (`watch.check`) doesn't wait.
-- Light on the battery: macOS schedules the checks (every 15 minutes at most, later on battery or
-  when the Mac is busy). Each page is checked every hour by default (`everyMinutes`, 15 to 1440),
-  loads once in a hidden, silent web view with the profile's sign-ins, gives up after 30 seconds and
-  is thrown away. Pages that fail are retried less often. Clocks and "5 minutes ago" lines don't
-  count as changes. Checks run only while Koru is open. At most 50 watches.
-- Agents can watch pages too (`watch.*`), in the agent profile. Private windows can't watch pages.
 
 ## Private browsing
 

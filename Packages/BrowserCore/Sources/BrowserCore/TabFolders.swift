@@ -6,10 +6,13 @@ public struct TabFolder: Codable, Sendable, Hashable {
     /// The folder's name, like "Work", or "Work / Docs" for one brought over nested from Arc.
     public var name: String
     public var isCollapsed: Bool
+    /// Where a live folder gets its tabs (`LiveFolders.swift`). Nil for a folder you fill yourself.
+    public var live: LiveFolder?
 
-    public init(name: String, isCollapsed: Bool = false) {
+    public init(name: String, isCollapsed: Bool = false, live: LiveFolder? = nil) {
         self.name = name
         self.isCollapsed = isCollapsed
+        self.live = live
     }
 
     /// The name a new folder gets when none is given.
@@ -166,7 +169,9 @@ extension TabList {
         var seen = Set<String>()
         folders = allFolders.compactMap { folder in
             guard let kept = replace(folder.name), seen.insert(kept).inserted else { return nil }
-            return TabFolder(name: kept, isCollapsed: folder.isCollapsed)
+            var moved = folder
+            moved.name = kept
+            return moved
         }
         for tab in tabs where tab.folder != nil {
             update(tab.id) { $0.folder = $0.folder.flatMap(replace) }

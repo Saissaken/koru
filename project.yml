@@ -98,6 +98,7 @@ targets:
         NSCameraUsageDescription: Websites you allow can use the camera.
         NSMicrophoneUsageDescription: Websites you allow can use the microphone.
         NSLocationUsageDescription: Websites you allow can use your location.
+        NSContactsUsageDescription: Koru fills forms with your own card when you ask. Nothing is stored.
         CFBundleURLTypes:
           - CFBundleURLName: Web site URL
             CFBundleURLSchemes: [http, https]
@@ -123,6 +124,8 @@ targets:
         com.apple.security.device.camera: true
         com.apple.security.device.audio-input: true
         com.apple.security.personal-information.location: true
+        # Fill Form from My Card reads your own Contacts card when you ask; nothing is stored.
+        com.apple.security.personal-information.addressbook: true
         com.apple.security.print: true
         # Certificates on smart cards (PIV, CAC) for sites that ask for one from this Mac.
         com.apple.security.smartcard: true
