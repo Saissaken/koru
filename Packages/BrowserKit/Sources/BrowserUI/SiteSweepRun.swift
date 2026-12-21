@@ -4,9 +4,10 @@ import Foundation
 import WebEngine
 
 /// Launch with `-SiteSweep <report.json>` to load every site of `SiteSweep.sites` in a real tab,
-/// one at a time, without signing in. Writes the JSON report there and the Markdown table next to
-/// it (`report.md`), then exits with 0. It exits with 1 only when the sweep itself breaks: a site
-/// that fails is a line in the report. `.github/workflows/site-sweep.yml` runs it weekly.
+/// one at a time, without signing in. Writes the JSON report under that file name, and the Markdown
+/// table next to it (`report.md`), in the app's temporary folder (it prints `SITE SWEEP FILES:`),
+/// then exits with 0. It exits with 1 only when the sweep itself breaks: a site that fails is a
+/// line in the report. `.github/workflows/site-sweep.yml` runs it weekly.
 @MainActor
 enum SiteSweepRun {
     static var outputPath: String? { UserDefaults.standard.string(forKey: "SiteSweep") }
@@ -27,11 +28,16 @@ enum SiteSweepRun {
                 let environment = "Koru \(BrowserApplication.version), Safari \(WebEngine.safariVersion), "
                     + ProcessInfo.processInfo.operatingSystemVersionString
                 let report = SiteSweep.Report(date: Date(), environment: environment, results: results)
-                let json = URL(fileURLWithPath: path)
+                // The app is sandboxed and can't write to the path it was given, so the report goes in
+                // its own temporary folder, named after that path; the workflow copies it out.
+                let folder = FileManager.default.temporaryDirectory.appendingPathComponent("site-sweep", isDirectory: true)
+                try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+                let json = folder.appendingPathComponent(URL(fileURLWithPath: path).lastPathComponent)
                 try SiteSweep.json(report).write(to: json, options: .atomic)
                 let markdown = SiteSweep.markdown(report)
                 try Data(markdown.utf8).write(to: json.deletingPathExtension().appendingPathExtension("md"), options: .atomic)
                 SmokeTest.say(markdown)
+                SmokeTest.say("SITE SWEEP FILES: \(folder.path)")
                 SmokeTest.say("SITE SWEEP DONE")
                 exit(0)
             } catch {
