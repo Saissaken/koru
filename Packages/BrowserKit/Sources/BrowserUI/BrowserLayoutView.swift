@@ -42,6 +42,8 @@ final class BrowserLayoutView: NSView {
     private let lockCover: NSHostingView<LockCover>
     /// The web view shown in each card, left to right.
     private var hostedWebViews = [NSView?](repeating: nil, count: TabSplit.maxTabs)
+    /// Static copies of tabs that slept, over their cards until the live page is wanted.
+    private let sleepingCopies = SleepingCopyOverlays()
     /// The tab shown in each card, so a click on a card can select it.
     private var shownTabs = [Tab.ID?](repeating: nil, count: TabSplit.maxTabs)
     /// The widths the last drag of a gap gave the split: showing them follows the pointer, no slide.
@@ -475,6 +477,8 @@ final class BrowserLayoutView: NSView {
         if selectionChanged, model.commandBar == nil, !model.isLocked, let webView = hostedWebViews[card.focusedCard] {
             window?.makeFirstResponder(webView)
         }
+        let keyboard = selectionChanged && model.commandBar == nil && !model.isLocked
+        sleepingCopies.show(ids, in: card.cards, focused: keyboard ? card.focusedCard : nil, model: model)
     }
 
     private var focusedWebView: NSView? { hostedWebViews[card.focusedCard] }

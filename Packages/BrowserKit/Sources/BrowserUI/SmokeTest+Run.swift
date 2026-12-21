@@ -15,6 +15,7 @@ extension SmokeTest {
         "fullScreenInPage": { try await checkFullScreenInPage(model: $0) },
         "videoSpeed": { try await checkVideoSpeed(model: $0) },
         "features": { try await checkFeatures(model: $0) },
+        "sleepingCopy": { try await checkSleepingCopy(model: $0) },
     ]
 
     static func run(model: BrowserModel, agentServer: AgentServer) {
@@ -52,6 +53,7 @@ extension SmokeTest {
                 try await checkCPUWatch(model: model)
                 try await checkFullScreenInPage(model: model)
                 try await checkVideoSpeed(model: model)
+                try await checkSleepingCopy(model: model)
                 say("SMOKE OK")
                 exit(0)
             } catch {
