@@ -86,6 +86,6 @@ import Testing
         let clicked = page.record(.init(type: "autoconsentDone", site: "a.com", cmp: "x", isCosmetic: false))
         let error = page.record(.init(type: "autoconsentError", site: "a.com"))
         #expect(!failed && !clicked && !error)
-        #expect(page.count == 0)
+        #expect(page == CookieBannerPageCount())
     }
 }
