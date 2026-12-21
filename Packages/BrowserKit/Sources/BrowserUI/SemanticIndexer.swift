@@ -10,10 +10,12 @@ final class SemanticIndexer {
     var isEnabled: () -> Bool = { false }
     /// The profile's history, to backfill pages by title and drop the ones it forgot.
     var history: () -> BrowsingHistory = { BrowsingHistory() }
+    /// The profile's open tabs: indexed and kept even when history doesn't have them.
+    var openTabs: () -> [Tab] = { [] }
 
     private(set) var index = SemanticIndex()
     private var queue = SemanticQueue()
-    /// History pages already embedded by title or found unreadable this launch.
+    /// Tab and history pages already embedded by title or found unreadable this launch.
     private var tried = Set<URL>()
     private var backfill: [PendingPage] = []
     private let store: SemanticIndexStore
@@ -94,7 +96,7 @@ final class SemanticIndexer {
     private func nextPage() -> PendingPage? {
         if let page = queue.next() { return page }
         if backfill.isEmpty {
-            backfill = SemanticQueue.backfill(from: history(), index: index, skipping: tried, limit: 50)
+            backfill = SemanticQueue.backfill(from: history(), openTabs: openTabs(), index: index, skipping: tried, limit: 50)
         }
         return backfill.isEmpty ? nil : backfill.removeFirst()
     }
@@ -134,10 +136,10 @@ final class SemanticIndexer {
         loading = nil
     }
 
-    /// Drops fingerprints of pages no longer in history. True if any went.
+    /// Drops fingerprints of pages no longer in history nor open in a tab. True if any went.
     @discardableResult
     private func forgetPagesHistoryForgot() -> Bool {
-        let known = Set(history().entries.map(\.url))
+        let known = SemanticQueue.keptPages(history: history(), openTabs: openTabs())
         let before = index.count
         index.retain { known.contains($0) }
         return index.count != before
