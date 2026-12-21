@@ -55,9 +55,12 @@ final class LibraryWindowController: NSWindowController {
     private init() {
         let controller = NSHostingController(rootView: LibraryView(state: state))
         controller.sizingOptions = []
+        // The section picker and the search field live in the window's toolbar, as in Apple's apps.
+        controller.sceneBridgingOptions = [.toolbars]
         let window = NSWindow(contentViewController: controller)
         window.title = String(localized: "Library")
-        window.styleMask = [.titled, .closable, .miniaturizable, .resizable]
+        window.styleMask = [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView]
+        window.toolbarStyle = .unified
         window.isReleasedWhenClosed = false
         window.contentMinSize = NSSize(width: 420, height: 360)
         window.setContentSize(NSSize(width: 560, height: 620))
@@ -81,8 +84,19 @@ struct LibraryView: View {
     @Bindable var state: LibraryState
 
     var body: some View {
-        VStack(spacing: 0) {
-            HStack(spacing: 10) {
+        Group {
+            if let model = state.model {
+                content(model)
+            } else {
+                // The window it spoke for closed.
+                Text("Open the Library from a browser window to see its pages.")
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+        }
+        .historySearch(isShown: state.section == .history, query: $state.query)
+        .toolbar {
+            ToolbarItem(placement: .principal) {
                 Picker("Section", selection: $state.section) {
                     Text("History").tag(LibrarySection.history)
                     Text("Downloads").tag(LibrarySection.downloads)
@@ -91,21 +105,7 @@ struct LibraryView: View {
                 }
                 .pickerStyle(.segmented)
                 .labelsHidden()
-                if state.section == .history {
-                    TextField("Search History", text: $state.query)
-                        .textFieldStyle(.roundedBorder)
-                        .frame(maxWidth: 200)
-                }
-            }
-            .padding(12)
-            Divider()
-            if let model = state.model {
-                content(model)
-            } else {
-                // The window it spoke for closed.
-                Text("Open the Library from a browser window to see its pages.")
-                    .foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .fixedSize()
             }
         }
         .accessibilityElement(children: .contain)
@@ -180,6 +180,18 @@ private struct LibraryHistory: View {
     }
 }
 
+private extension View {
+    /// The toolbar's search field, shown only while History is in front: the other sections have nothing to search.
+    @ViewBuilder
+    func historySearch(isShown: Bool, query: Binding<String>) -> some View {
+        if isShown {
+            searchable(text: query, placement: .toolbar, prompt: Text("Search History"))
+        } else {
+            self
+        }
+    }
+}
+
 private struct LibraryList<Rows: View>: View {
     let isEmpty: Bool
     let empty: LocalizedStringKey
@@ -194,6 +206,7 @@ private struct LibraryList<Rows: View>: View {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 2) { rows() }
                     .padding(.horizontal, 16)
+                    .padding(.top, 4)
                     .padding(.bottom, 12)
             }
         }

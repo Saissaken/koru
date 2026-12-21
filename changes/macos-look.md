@@ -1,0 +1,1 @@
+- Improved: The Library and Task Manager windows keep their controls in a Liquid Glass toolbar, like Apple's apps, and Settings no longer cuts off "Keyboard Shortcuts" in its sidebar.
