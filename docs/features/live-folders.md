@@ -12,7 +12,7 @@
   to 4 hours). New items open as tabs with a dot; opening the tab takes the dot away. Items that
   leave the source (merged, closed, dropped off the feed) close their tab, unless it's the tab on
   screen. A tab you closed doesn't come back, and tabs you put in the folder yourself stay.
-- Right-click a live folder › Refresh Live Folder, or ⌘T › Refresh Live Folders
+- Right-click a live folder › Check Live Folder Now, or ⌘T › Check Live Folders Now
   (`folders.refresh`), checks now.
 - Rename, nest, collapse or delete a live folder like any other; its source goes with it. Live
   folders are saved with the profile's tabs. A private window has none.

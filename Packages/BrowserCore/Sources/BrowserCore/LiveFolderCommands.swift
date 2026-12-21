@@ -16,9 +16,9 @@ extension CommandCatalog {
                           .init("feed", required: false, summary: "An RSS or Atom feed's address, instead of github."),
                           .init("name", required: false, summary: "The folder's name. Default: from the source.")],
               symbol: "antenna.radiowaves.left.and.right", availableToAgents: false),
-        .init(.foldersRefresh, title: "Refresh Live Folders",
+        .init(.foldersRefresh, title: "Check Live Folders Now",
               summary: "Checks live folders now instead of waiting for the next 30-minute check.",
-              keywords: ["folder", "live", "feed", "update", "reload", "check"],
+              keywords: ["folder", "live", "feed", "update", "refresh", "check"],
               arguments: [.init("name", required: false, summary: "One live folder. Default: all of them.")],
               symbol: "arrow.clockwise", availableToAgents: false),
     ]

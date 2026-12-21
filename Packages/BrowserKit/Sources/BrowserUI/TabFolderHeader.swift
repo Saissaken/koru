@@ -65,7 +65,7 @@ struct TabFolderHeader: View {
 
     @ViewBuilder private var menu: some View {
         Button(isCollapsed ? LocalizedStringKey("Expand Folder") : LocalizedStringKey("Collapse Folder"), action: toggle)
-        if header.folder.live != nil { Button("Refresh Live Folder") { run(.foldersRefresh, ["name": .string(name)]) } }
+        if header.folder.live != nil { Button("Check Live Folder Now") { run(.foldersRefresh, ["name": .string(name)]) } }
         Button("Rename Folder…") { run(.foldersRename, ["name": .string(name)]) }
         Button("New Folder Inside") { run(.foldersCreate, ["in": .string(name)]) }
         moveMenu
