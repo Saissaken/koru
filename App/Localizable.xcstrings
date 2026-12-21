@@ -27265,6 +27265,9 @@
     "Show Library" : {
       "comment" : "A command's name in menus and the command bar."
     },
+    "Show Live Page" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
     "Show Names" : {
 
     },
@@ -28506,6 +28509,12 @@
           }
         }
       }
+    },
+    "Sleeping copy of the page. Press a key to show the live page." : {
+
+    },
+    "Sleeping copy · click or press a key for the live page" : {
+
     },
     "Slow Down Video" : {
       "comment" : "A command's name in menus and the command bar."

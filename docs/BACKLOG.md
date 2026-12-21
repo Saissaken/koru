@@ -124,9 +124,7 @@ together.
 
 - Tab drag feedback with trackpad haptics (see [DESIGN.md](DESIGN.md)).
 
-- Extensions, next: updates from the Chrome Web Store on their own, a developer-mode switch
-  before installing unsigned folders and zips, remembering allowed optional permissions across
-  launches, an "Add to Koru" button on
+- Extensions, next: updates from the Chrome Web Store on their own, an "Add to Koru" button on
   Web Store pages, per-site access (on click, on some sites), native messaging for password
   managers (1Password, Bitwarden), keyboard shortcuts from `commands` in the manifest, and the
   extension's menu items in a page's right-click menu.

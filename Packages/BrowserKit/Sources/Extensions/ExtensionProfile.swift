@@ -21,6 +21,11 @@ final class ExtensionProfile: NSObject {
     private var told: [UUID: Told] = [:]
     private(set) lazy var window = ExtensionWindow(profile: self)
     private var windowOpened = false
+    /// Optional permissions and sites you allowed before, by extension id, and where to keep new answers.
+    private let remembered: (String) -> ExtensionGrants
+    private let remember: (String, ExtensionGrants) -> Void
+    /// Watches each running extension's permissions, to remember what you allow or it gives back.
+    private var permissionObservers: [String: [any NSObjectProtocol]] = [:]
 
     /// What extensions were last told about a tab, to tell them only what changed.
     private struct Told: Equatable {
@@ -30,9 +35,12 @@ final class ExtensionProfile: NSObject {
     }
 
     /// - Parameter store: the profile's website data store, the same object its pages use.
-    init(profileID: Profile.ID, store: WKWebsiteDataStore, host: any FeatureHost) {
+    init(profileID: Profile.ID, store: WKWebsiteDataStore, host: any FeatureHost,
+         remembered: @escaping (String) -> ExtensionGrants, remember: @escaping (String, ExtensionGrants) -> Void) {
         self.profileID = profileID
         self.host = host
+        self.remembered = remembered
+        self.remember = remember
         let configuration = WKWebExtensionController.Configuration(identifier: profileID)
         configuration.defaultWebsiteDataStore = store
         configuration.webViewConfiguration.websiteDataStore = store
@@ -61,11 +69,13 @@ final class ExtensionProfile: NSObject {
             let patterns = webExtension.allRequestedMatchPatterns.subtracting(webExtension.optionalPermissionMatchPatterns)
             for permission in permissions { context.setPermissionStatus(.grantedExplicitly, for: permission) }
             for pattern in patterns { context.setPermissionStatus(.grantedExplicitly, for: pattern) }
+            restoreGrants(of: installed.id, in: context)
             #if DEBUG
             context.isInspectable = true
             #endif
             try controller.load(context)
             contexts[installed.id] = context
+            observePermissions(of: installed.id, in: context)
             loadErrors[installed.id] = nil
             loadWarnings[installed.id] = webExtension.errors.map(\.localizedDescription)
             if !windowOpened {
@@ -80,7 +90,49 @@ final class ExtensionProfile: NSObject {
 
     func unload(_ id: String) {
         guard let context = contexts.removeValue(forKey: id) else { return }
+        for observer in permissionObservers.removeValue(forKey: id) ?? [] { NotificationCenter.default.removeObserver(observer) }
         try? controller.unload(context)
+    }
+
+    // MARK: Optional permissions you allowed
+
+    /// What you allowed it before, so you aren't asked again after Koru restarts. Only what its manifest
+    /// lets it ask for; sites were checked against it when you allowed them.
+    private func restoreGrants(of id: String, in context: WKWebExtensionContext) {
+        let grants = remembered(id)
+        let optional = context.webExtension.optionalPermissions
+        for name in grants.permissions {
+            let permission = WKWebExtension.Permission(rawValue: name)
+            if optional.contains(permission) { context.setPermissionStatus(.grantedExplicitly, for: permission) }
+        }
+        for site in grants.sites {
+            if let pattern = try? WKWebExtension.MatchPattern(string: site) { context.setPermissionStatus(.grantedExplicitly, for: pattern) }
+        }
+    }
+
+    private func observePermissions(of id: String, in context: WKWebExtensionContext) {
+        let names: [Notification.Name] = [
+            WKWebExtensionContext.permissionsWereGrantedNotification,
+            WKWebExtensionContext.grantedPermissionsWereRemovedNotification,
+            WKWebExtensionContext.permissionMatchPatternsWereGrantedNotification,
+            WKWebExtensionContext.grantedPermissionMatchPatternsWereRemovedNotification,
+        ]
+        permissionObservers[id] = names.map { name in
+            NotificationCenter.default.addObserver(forName: name, object: context, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.rememberGrants(of: id) }
+            }
+        }
+    }
+
+    /// Keeps what it holds beyond what it got at install, if it lasts: not a grant for one tab or a while.
+    private func rememberGrants(of id: String) {
+        guard let context = contexts[id] else { return }
+        let webExtension = context.webExtension
+        let required = webExtension.allRequestedMatchPatterns.subtracting(webExtension.optionalPermissionMatchPatterns)
+        let lasting = Date().addingTimeInterval(24 * 60 * 60)
+        let permissions = context.grantedPermissions.filter { webExtension.optionalPermissions.contains($0.key) && $0.value > lasting }
+        let sites = context.grantedPermissionMatchPatterns.filter { !required.contains($0.key) && $0.value > lasting }
+        remember(id, ExtensionGrants(permissions: permissions.keys.map(\.rawValue), sites: sites.keys.map(\.string)))
     }
 
     /// Deletes what an extension stored in this profile.

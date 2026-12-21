@@ -1,1 +1,0 @@
-- New: A sleeping tab shows a copy of its page right away, where you left it, while it reloads. Click or press a key for the live page.
