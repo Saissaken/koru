@@ -28,7 +28,7 @@ import Testing
         #expect(SensitiveForm.kind(of: []) == nil)
         #expect(SensitiveForm.kind(of: [Field(type: "search", name: "q")]) == nil)
         #expect(SensitiveForm.kind(of: [Field(type: "email", autocomplete: "email"), Field(name: "message")]) == nil)
-        #expect(SensitiveForm.kind(of: [Field(name: "discount", autocomplete: "off")]) == nil)
+        #expect(SensitiveForm.kind(of: [Field(autocomplete: "off", name: "discount")]) == nil)
     }
 
     @Test func readsThePagesAnswer() {
