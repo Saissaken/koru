@@ -34,6 +34,8 @@ public final class ProfileSession {
     @ObservationIgnored private var pages: [Tab.ID: PageController] = [:]
     /// Sleeping tabs' `sessionStorage`, in memory only, put back when they wake.
     @ObservationIgnored private var sessionStorageSnapshots: [Tab.ID: SessionStorageSnapshot] = [:]
+    /// Static copies of sleeping tabs' pages, shown when they're opened again.
+    @ObservationIgnored let sleepingCopies: SleepingCopies
     /// Tabs ⇧⌘T can bring back, saved with the session so they outlive a relaunch.
     @ObservationIgnored private var recentlyClosed = RecentlyClosedTabs() {
         didSet { recentlyClosedChanged = true }
@@ -129,6 +131,7 @@ public final class ProfileSession {
         self.profileID = profileID
         self.directory = directory
         self.isEphemeral = isEphemeral
+        sleepingCopies = SleepingCopies(profileID: profileID, isEphemeral: isEphemeral)
         sessionStore = JSONFileStore(url: directory.appendingPathComponent("Session.json"), prettyPrinted: false)
         tabHistories = TabHistoryJournal(folder: TabHistoryFolder(profileDirectory: directory), writer: .shared, readsSaved: initial == nil && !isEphemeral)
         libraryStore = JSONFileStore(url: directory.appendingPathComponent("Library.json"))
@@ -184,6 +187,10 @@ public final class ProfileSession {
         PageController.installErrorActions(in: userContentController)
         PageController.installPopUpWatch(in: userContentController)
         PageController.installPasskeyFallback(in: userContentController)
+        sleepingCopies.isAsleep = { [weak self] id in
+            guard let self else { return false }
+            return tabs.tab(id) != nil && pages[id] == nil
+        }
     }
 
     func clearConsole(_ id: Tab.ID) {
@@ -206,6 +213,7 @@ public final class ProfileSession {
         if let container = tabs.tab(id)?.containerID { configuration.websiteDataStore = dataStore(forContainer: container) }
         let page = PageController(configuration: configuration)
         adopt(page, for: id)
+        sleepingCopies.wake(id, onScreen: tabs.visibleIDs.contains(id))
         let url = tabs.tab(id)?.url
         if mutedTabs.contains(id) { page.setMuted(true) }
         page.zoom = zooms.zoom(for: SitePermissionStore.site(of: url))
@@ -685,7 +693,8 @@ public final class ProfileSession {
             let sleepers = Hibernation.tabsToHibernate(in: tabs, awake: Set(pages.keys), protected: busy, after: minutes, keepSelected: keepSelected, pressure: pressure, now: now)
             let unasked = sleepers.filter { !asked.contains($0) }
             if unasked.isEmpty {
-                await sleep(sleepers, sparingOnScreen: keepSelected)
+                // Short of memory, tabs sleep without a copy of their page.
+                await sleep(sleepers, sparingOnScreen: keepSelected, keepingCopies: pressure == .normal)
                 return
             }
             for id in unasked {
@@ -696,10 +705,11 @@ public final class ProfileSession {
     }
 
     /// Puts tabs to sleep now: idle ones, or the ones `tabs.sleep` and `tabs.sleepOthers` name.
-    /// With `sparingOnScreen`, a tab that came on screen meanwhile stays awake.
+    /// With `sparingOnScreen`, a tab that came on screen meanwhile stays awake. With `keepingCopies`,
+    /// each keeps a static copy of its page to show when it's opened again (`SleepingCopies`).
     /// - Returns: how many went to sleep.
     @discardableResult
-    func sleep(_ ids: [Tab.ID], sparingOnScreen: Bool = true) async -> Int {
+    func sleep(_ ids: [Tab.ID], sparingOnScreen: Bool = true, keepingCopies: Bool = true) async -> Int {
         var slept = 0
         for id in ids {
             guard let page = pages[id] else { continue }
@@ -709,6 +719,7 @@ public final class ProfileSession {
             guard pages[id] === page, !(sparingOnScreen && tabs.visibleIDs.contains(id)) else { continue }
             if let snapshot { sessionStorageSnapshots[id] = snapshot }
             discardPage(id)
+            if keepingCopies { sleepingCopies.take(page, for: id) }
             slept += 1
         }
         return slept
@@ -896,6 +907,7 @@ public final class ProfileSession {
             page.webView.removeFromSuperview()
         }
         pageStates[id] = nil
+        sleepingCopies.forget(id)
         clearConsole(id)
         quietRequests.leave(id, to: nil)
         if blockedPopUps.entries.contains(where: { $0.tab == id }) { blockedPopUps.leave(id, to: nil) }

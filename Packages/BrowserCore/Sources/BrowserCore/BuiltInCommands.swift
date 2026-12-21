@@ -286,7 +286,7 @@ extension CommandID {
 extension CommandCatalog {
     /// The commands the browser ships with. Features add their own on top.
     /// Every command. Areas with a file of their own add their list at the end.
-    public static let builtIn: [CommandDescriptor] = core + tabSelectionCommands + siteRuleCommands + linkHintCommands + profileLockCommands + taskManagerCommands + videoSpeedCommands + contactAutofillCommands + askClaudeCommands + liveFolderCommands
+    public static let builtIn: [CommandDescriptor] = core + tabSelectionCommands + siteRuleCommands + linkHintCommands + profileLockCommands + taskManagerCommands + videoSpeedCommands + contactAutofillCommands + askClaudeCommands + liveFolderCommands + sleepingCopyCommands
 
     private static let core: [CommandDescriptor] = [
         // Tabs
