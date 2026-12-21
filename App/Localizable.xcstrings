@@ -4366,6 +4366,9 @@
         }
       }
     },
+    "Ask Claude About This Page" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
     "Ask Koru" : {
       "comment" : "A command's name in menus and the command bar."
     },
@@ -20609,6 +20612,9 @@
     "Opened despite an invalid certificate" : {
 
     },
+    "Opened in Claude. Send it there." : {
+
+    },
     "Opens a new GitHub issue with this report, for you to read and submit" : {
 
     },
@@ -30792,6 +30798,9 @@
           }
         }
       }
+    },
+    "The Claude app isn't installed. The page is copied: paste it in Claude." : {
+
     },
     "The Last Hour" : {
 
