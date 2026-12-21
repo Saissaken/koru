@@ -101,6 +101,22 @@ extension BrowserModel {
         guard page.go(by: offset) else { throw CommandError.invalidValue("offset", String(offset)) }
         return CommandResult()
     }
+
+    /// ⌘-click Back or Forward: that page opens in a new tab below, in the background, like a
+    /// ⌘-clicked link, and this tab stays on its page.
+    func openHistoryInNewTab(_ offset: Int) throws -> CommandResult {
+        let session = session
+        let page = try requirePage()
+        guard let id = session.tabs.selectedID, let tab = session.tabs.tab(id),
+              let copy = BackForwardMenu.newTab(at: offset, in: page.historyEntries, from: tab) else {
+            throw CommandError.invalidValue("offset", String(offset))
+        }
+        let opened = session.tabs.open(copy, openedBy: id, selecting: false)
+        // Start loading now, not when the window next lays out the new tab.
+        _ = session.page(for: opened)
+        session.scheduleSave()
+        return try .json(tabInfos(of: session).first { $0.id == opened })
+    }
 }
 
 /// `page.history`'s answer.

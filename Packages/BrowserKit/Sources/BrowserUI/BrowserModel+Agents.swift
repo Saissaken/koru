@@ -58,6 +58,8 @@ extension BrowserModel {
             let id = try agentTab(invocation, as: agentID)
             return try runHistory(invocation, on: session.page(for: id))
         case .pageGoToHistory:
+            // An agent opens pages with tabs.open; newTab is ⌘-click on the user's own Back and Forward.
+            guard invocation.boolean("newTab") != true else { throw CommandError.unavailable("Agents open new tabs with tabs.open.") }
             return try runHistory(invocation, on: agentPage(agentID))
         case .pageRead, .pageSnapshot:
             let id = try agentTab(invocation, as: agentID)
@@ -206,9 +208,11 @@ extension BrowserModel {
         page.ensureViewport(selectedPage?.webView.bounds.size ?? .zero)
         // A page that is still loading has little text yet.
         for _ in 0..<50 where page.state.isLoading || page.state.url == nil { try await Task.sleep(for: .milliseconds(200)) }
-        let content = await page.agentContent(kind)
+        let marker = PageReading.newMarker()
+        let content = await page.agentContent(kind, marker: marker)
         let state = page.state
-        return try .json(PageReading(kind, id: id, title: state.title, url: state.url, isLoading: state.isLoading, content: content, range: range))
+        return try .json(PageReading(kind, id: id, title: state.title, url: state.url, isLoading: state.isLoading,
+                                     content: content, range: range, marker: marker))
     }
 
     var agentStatus: AgentStatus {

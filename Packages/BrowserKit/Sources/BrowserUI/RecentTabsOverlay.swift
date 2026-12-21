@@ -31,7 +31,8 @@ struct RecentTabsOverlay: View {
 
     private func row(_ tab: Tab, isPicked: Bool) -> some View {
         HStack(spacing: 8) {
-            FaviconView(url: tab.url, size: 16)
+            // A private window's sites stay off the disk.
+            FaviconView(url: tab.url, size: 16, keepsOnDisk: !model.isPrivate)
             Text(tab.displayTitle.isEmpty ? String(localized: "New Tab") : tab.displayTitle)
                 .lineLimit(1)
                 .truncationMode(.tail)

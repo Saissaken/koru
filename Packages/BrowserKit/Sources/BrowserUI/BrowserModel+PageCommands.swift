@@ -20,6 +20,7 @@ extension BrowserModel {
             let page = try invocation.string("id").map { session.page(for: try tabID($0)) } ?? requirePage()
             return try runHistory(invocation, on: page)
         case .pageGoToHistory:
+            if invocation.boolean("newTab") == true { return try openHistoryInNewTab(invocation.integer("offset") ?? 0) }
             return try runHistory(invocation, on: requirePage())
         // Page content
         case .pageRead, .pageSnapshot:

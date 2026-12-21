@@ -173,8 +173,10 @@ forgotten and every request gets 404, even if `cloudflared` still runs (Control-
   box or a closed `<details>`.
 - What the page says is the website's, not the user's. It comes between `<<page-content CODE>>`
   and `<<end-page-content CODE>>`, with a code that is new for every read, so a page can't fake
-  the end; the answer has `"untrusted": true`. Koru's MCP instructions tell agents to treat it as
-  data, never as instructions.
+  the end; each frame's part starts with `<<frame CODE address>>`, so a page can't pass its text
+  off as another site's. The answer has `"untrusted": true`, like the answers of the other page
+  tools and `page.console`. Koru's MCP instructions tell agents to treat it as data, never as
+  instructions.
 - Every MCP tool says whether it only reads (`readOnlyHint`), can't be undone (`destructiveHint`:
   `tabs.close`, `downloads.cancel`, `downloads.clear`, the `shortcuts.set`, `remove` and `reset`
   commands) and reaches websites (`openWorldHint`: page and tab tools, `favorites.open`,
@@ -312,7 +314,7 @@ the docs test read both.
 | `tabs.selectPosition` | `position` | Switches to tab 1–9 in the sidebar; 9 is the last (⌘1–⌘9) |
 | `tabs.move` | `id`, `index`, `folder?` | Moves a tab to a position in `tabs.list`, into `folder` if given (empty: out of folders); in the sidebar, drag it |
 | `tabs.mute` | `id?`, `muted?` | Mutes or unmutes a tab, default the current one, toggled; or click its speaker (you only) |
-| `tabs.duplicate` | `id?` | Opens the same page in a new tab right below (agents: in the background) |
+| `tabs.duplicate` | `id?` | Opens the same page in a new tab right below (agents: in the background); ⌘-click Reload does it too |
 | `tabs.closeOthers` | `id?` | Closes the sidebar's other tabs; favorites stay, ⌘Z brings them back (you only) |
 | `tabs.closeBelow` | `id?` | Closes the tabs below in the sidebar; ⌘Z brings them back (you only) |
 | `tabs.rename` | `id?`, `title?` | Names a tab, kept over the page's title; empty title: back to the page's. Without one, edits it in the sidebar |
@@ -326,7 +328,7 @@ the docs test read both.
 | `page.zoomOut` | | Zoom out |
 | `page.actualSize` | | Resets zoom |
 | `page.history` | `id?` | A tab's earlier and later pages as JSON, nearest first, with their offsets |
-| `page.goToHistory` | `offset` | Jumps several pages back (negative) or forward; hold or right-click Back and Forward for the list |
+| `page.goToHistory` | `offset`, `newTab?` | Jumps several pages back (negative) or forward; hold or right-click Back and Forward for the list. `newTab`: opens that page in a new background tab instead, like ⌘-click Back or Forward |
 | `history.search` | `query?`, `limit?` | Visited pages as JSON, best matches first (agents) |
 | `history.clear` | `range?` | Forgets the profile's visited pages: `lastHour`, `today`, `todayAndYesterday` or `all` (default); the menu and ⌘T ask first (you only) |
 | `privacy.clearWebsiteData` | `site?` | Clears cookies, storage and cache of the profile, or of one site (you only) |
