@@ -7,6 +7,11 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 260
+_2026-12-21_
+
+- New: Copy tabs as Markdown links, or save them as link files in a Finder folder (⌘T, or right-click picked tabs).
+
 ## 259
 _2026-12-21_
 

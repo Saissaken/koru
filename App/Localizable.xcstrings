@@ -6950,6 +6950,12 @@
         }
       }
     },
+    "Choose a folder for the %lld links." : {
+
+    },
+    "Choose a folder for the link." : {
+
+    },
     "Choose an extension's folder, or a .zip or .crx file." : {
 
     },
@@ -9630,6 +9636,12 @@
         }
       }
     },
+    "Copied %lld links as Markdown." : {
+
+    },
+    "Copied 1 link as Markdown." : {
+
+    },
     "Copy" : {
       "localizations" : {
         "de" : {
@@ -9699,6 +9711,9 @@
           }
         }
       }
+    },
+    "Copy %lld Links as Markdown" : {
+
     },
     "Copy Address" : {
       "localizations" : {
@@ -9916,6 +9931,9 @@
       }
     },
     "Copy Screenshot of Full Page" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Copy Tabs as Markdown Links" : {
       "comment" : "A command's name in menus and the command bar."
     },
     "Copy Tunnel Command" : {
@@ -25259,6 +25277,15 @@
         }
       }
     },
+    "Save" : {
+
+    },
+    "Save %lld Tabs to Folder…" : {
+
+    },
+    "Save Tabs to Folder" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
     "Save as PDF…" : {
       "comment" : "A command's name in menus and the command bar.",
       "localizations" : {
@@ -25329,6 +25356,19 @@
           }
         }
       }
+    },
+    "Saved %lld links to %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Saved %1$lld links to %2$@."
+          }
+        }
+      }
+    },
+    "Saved 1 link to %@." : {
+
     },
     "Scan with your phone's camera on the same Wi-Fi. The dev server must listen on the network, not only on localhost." : {
 
