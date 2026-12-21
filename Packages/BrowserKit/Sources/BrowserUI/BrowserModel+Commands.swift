@@ -30,9 +30,11 @@ extension BrowserModel {
         let descriptor = try commands.validate(invocation)
         lastCommand = descriptor.id
         defer { pruneAgentTabs() }
-        // While the window is locked, agents wait and the user can only unlock or leave.
-        if isLocked, source.agentID != nil || !ProfileLock.allowedWhileLocked.contains(descriptor.id) {
-            throw CommandError.unavailable(source.agentID != nil ? "The user locked Koru. Try again later." : "Unlock first with the button on the window.")
+        // While the window is locked, agents wait and the user can only unlock or leave. Agents
+        // also wait while the profile they work in is locked.
+        if let refusal = ProfileLock.refusal(for: descriptor.id, byAgent: source.agentID != nil, shown: lockTarget,
+                                             agentProfile: profiles.agentWorkspaceID, locked: lockedTargets) {
+            throw CommandError.unavailable(refusal)
         }
         if let agentID = source.agentID {
             guard descriptor.availableToAgents else { throw CommandError.unavailable("Only the user can run \(descriptor.id).") }
@@ -49,10 +51,13 @@ extension BrowserModel {
         } else if !PrivateBrowsing.allows(descriptor.id, isPrivate: isPrivate) {
             throw CommandError.unavailable(descriptor.id == .privateClose ? PrivateBrowsing.notOpen : PrivateBrowsing.refusal)
         }
-        if let feature = features.first(where: { $0.commandIDs.contains(descriptor.id) }) { return try await feature.run(invocation, from: source) }
-        if let handler = commandHandlers[descriptor.id] { return try await handler(invocation) }
-        if let runner = Self.commandRunners[descriptor.id] { return try await runner.run(self, invocation, source) }
-        return try await runBuiltIn(invocation, from: source)
+        // Features and runners that ask for "the current page" get the agent's own tab when an agent asks.
+        return try await CommandCaller.$agent.withValue(source.agentID) { () async throws -> CommandResult in
+            if let feature = features.first(where: { $0.commandIDs.contains(descriptor.id) }) { return try await feature.run(invocation, from: source) }
+            if let handler = commandHandlers[descriptor.id] { return try await handler(invocation) }
+            if let runner = Self.commandRunners[descriptor.id] { return try await runner.run(self, invocation, source) }
+            return try await runBuiltIn(invocation, from: source)
+        }
     }
 
     /// Runs a command from the command bar, a menu, a shortcut or a button. Errors show as a toast

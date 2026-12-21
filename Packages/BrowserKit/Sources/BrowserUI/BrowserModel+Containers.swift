@@ -4,8 +4,9 @@ import WebKit
 
 /// Containers: tabs with sign-ins of their own inside the active profile.
 extension BrowserModel {
-    func runContainerCommand(_ invocation: CommandInvocation) async throws -> CommandResult {
-        let session = session
+    func runContainerCommand(_ invocation: CommandInvocation, from source: CommandSource = .user) async throws -> CommandResult {
+        // Agents list the containers of the profile they work in, never a private window's (AGT3-3).
+        let session = source.isAgent ? agentSession : self.session
         switch invocation.id {
         case .tabsOpenInContainer:
             let url = try containerPageURL(invocation.string("text"))
@@ -62,6 +63,6 @@ struct ContainerInfo: Encodable {
 
 extension BrowserModel {
     static let containerCommands = [
-        CommandRunner([.tabsOpenInContainer, .containersList, .containersRemove]) { model, invocation, _ in try await model.runContainerCommand(invocation) },
+        CommandRunner([.tabsOpenInContainer, .containersList, .containersRemove]) { model, invocation, source in try await model.runContainerCommand(invocation, from: source) },
     ]
 }

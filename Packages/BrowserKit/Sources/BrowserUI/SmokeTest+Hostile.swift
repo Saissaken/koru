@@ -24,9 +24,25 @@ extension SmokeTest {
         try await loadHostile(page, from: "https://hostile.example/")
         try await checkOverriddenBuiltins(page, model: model, tab: tab)
 
+        try await checkAgentStatusScope(model: model)
+
         try await model.run(CommandInvocation(.permissionsReset, ["site": .string("hostile.example")]))
         try await model.run(CommandInvocation(.permissionsReset, ["site": .string("hostile-http.example")]))
         model.close(tab)
+    }
+
+    /// The user looks at the hostile page. Status commands an agent runs are about the agent's
+    /// own tab: none names the user's site, and the cookie banner status lists no recent sites
+    /// (AGT3-1, AGT3-2). The containers an agent lists are its profile's (AGT3-3).
+    private static func checkAgentStatusScope(model: BrowserModel) async throws {
+        let agent = CommandSource.agent("Smoke status")
+        for id in [CommandID.adblockStatus, .cookieBannersStatus, .webRTCStatus, .userAgentStatus, .darkPagesStatus] {
+            let text = try await model.run(CommandInvocation(id), from: agent).text
+            try expect(!text.contains("hostile.example"), "\(id) doesn't tell an agent the user's site (\(text.prefix(300)))")
+        }
+        let banners = try await model.run(CommandInvocation(.cookieBannersStatus), from: agent).text
+        let recent = (try? JSONSerialization.jsonObject(with: Data(banners.utf8)) as? [String: Any])?["recent"] as? [Any]
+        try expect(recent?.isEmpty == true, "an agent's cookie banner status lists no sites (\(banners.prefix(300)))")
     }
 
     /// Loads the hostile page as if it came from `address`, so no server is needed.
@@ -45,7 +61,7 @@ extension SmokeTest {
     private static func checkIsolatedWorlds(_ page: PageController) async throws {
         let reach = await page.pageValue("""
         const handlers = (window.webkit && window.webkit.messageHandlers) || {};
-        const reachable = ['koruAgentFrame', 'koruCookieBanners', 'koruDarkPages'].filter((name) => handlers[name] !== undefined);
+        const reachable = ['koruAgentFrame', 'koruCookieBanners', 'koruDarkPages', 'koruWebRTC'].filter((name) => handlers[name] !== undefined);
         const globals = [typeof window.__koruDarkPages, typeof window.koruAutoconsent, typeof window.KORU_DARK_CONFIG];
         return reachable.join(',') + '|' + globals.join(',');
         """)

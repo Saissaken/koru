@@ -230,6 +230,23 @@ extension BrowserModel {
     public func resumeAgents() { perform(CommandInvocation(.agentsResume)) }
 }
 
+/// Who runs the command in progress, for code that asks for "the current page" without being told
+/// whose: features' status commands and `userAgent.status`. Set by `BrowserModel.run(_:from:)` for
+/// the command's own task, so a user's command running at the same time isn't affected.
+enum CommandCaller {
+    /// The agent running the command, nil for the user.
+    @TaskLocal static var agent: AgentID?
+}
+
+extension BrowserModel {
+    /// The page a command is about: the agent's own tab when an agent runs it, otherwise the tab on
+    /// screen. An agent never learns which site the user is looking at (AGT3-2).
+    var commandPageURL: URL? {
+        guard let agentID = CommandCaller.agent else { return tabs.selected?.url }
+        return agent.focus(for: agentID).flatMap { agentSession.tabs.tab($0)?.url }
+    }
+}
+
 struct AgentStatus: Encodable {
     var client: String?
     var isWorking: Bool

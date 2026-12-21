@@ -9,6 +9,13 @@ import Testing
         #expect(WebRTCProtectionScript.settings(allowing: sites) == "var koruWebRTCProtection = {\"allowedSites\":[\"calls.org\",\"meet.example\"]};\n")
     }
 
+    /// WEB3-1: the handler's name is set per launch, as a string literal, never pasted as code.
+    @Test func theHandlerNameIsAStringLiteral() {
+        #expect(WebRTCProtectionScript.handler(named: "aB3") == "const koruWebRTCHandler = \"aB3\";\n")
+        #expect(WebRTCProtectionScript.handler(named: "x\"y") == "const koruWebRTCHandler = \"x\\\"y\";\n")
+        #expect(PageScriptName.retiredNames.contains("koruWebRTC"))
+    }
+
     @Test func anAllowedSiteCoversItsSubdomains() {
         var sites = AdBlockSites()
         sites.setAllowed("example.com", true)
