@@ -206,9 +206,11 @@ extension BrowserModel {
         page.ensureViewport(selectedPage?.webView.bounds.size ?? .zero)
         // A page that is still loading has little text yet.
         for _ in 0..<50 where page.state.isLoading || page.state.url == nil { try await Task.sleep(for: .milliseconds(200)) }
-        let content = await page.agentContent(kind)
+        let marker = PageReading.newMarker()
+        let content = await page.agentContent(kind, marker: marker)
         let state = page.state
-        return try .json(PageReading(kind, id: id, title: state.title, url: state.url, isLoading: state.isLoading, content: content, range: range))
+        return try .json(PageReading(kind, id: id, title: state.title, url: state.url, isLoading: state.isLoading,
+                                     content: content, range: range, marker: marker))
     }
 
     var agentStatus: AgentStatus {

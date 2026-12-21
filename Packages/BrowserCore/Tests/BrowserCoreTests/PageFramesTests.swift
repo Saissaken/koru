@@ -104,8 +104,8 @@ import Testing
         var answers = try page()
         answers[1] = try json(#"{"ok":true,"frame":{"token":"consent","path":[0],"url":"https://consent.example/"},"children":[],"text":" We use cookies. "}"#)
         answers[3] = try json(#"{"ok":true,"frame":{"token":"tracker","path":[1]},"children":[],"text":"hidden"}"#)
-        let text = PageFrames.text(main: "Hello", answers: answers)
-        #expect(text == "Hello\n\n[Frame: https://consent.example/]\nWe use cookies.")
+        let text = PageFrames.text(main: "Hello", answers: answers, marker: "abc123")
+        #expect(text == "Hello\n\n<<frame abc123 https://consent.example/>>\nWe use cookies.")
     }
 
     @Test func viewPointsFollowZoom() {

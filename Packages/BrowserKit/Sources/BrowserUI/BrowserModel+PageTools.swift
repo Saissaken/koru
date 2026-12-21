@@ -50,10 +50,12 @@ extension BrowserModel {
         return try .json(JSONValue.object(details))
     }
 
-    /// An action's details with the tab it happened in and where that tab is now.
+    /// An action's details with the tab it happened in and where that tab is now. The title and
+    /// the elements' names are the website's: `untrusted` says so.
     private func describe(_ page: PageController, _ id: Tab.ID, _ details: [String: JSONValue]) -> [String: JSONValue] {
         var details = details
         let state = page.state
+        details["untrusted"] = .bool(true)
         details["tab"] = .string(id.uuidString)
         details["title"] = .string(state.title)
         details["url"] = state.url.map { JSONValue.string($0.absoluteString) } ?? JSONValue.null

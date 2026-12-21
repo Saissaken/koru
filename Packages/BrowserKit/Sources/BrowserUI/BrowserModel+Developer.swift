@@ -11,6 +11,8 @@ extension BrowserModel {
         var entries: [ConsoleEntry]
         /// Older lines dropped because the log was full.
         var dropped: Int
+        /// The page wrote every line.
+        let untrusted = true
     }
 
     func readConsole(_ invocation: CommandInvocation, in id: Tab.ID, of session: ProfileSession) throws -> CommandResult {
