@@ -31,6 +31,14 @@ public enum BackForwardMenu {
         return (list(back, sign: -1), list(forward, sign: 1))
     }
 
+    /// ⌘-click Back or Forward: the page `offset` steps from `tab`'s, as a new tab in the same
+    /// folder and container. Nil when the history has no such page.
+    public static func newTab(at offset: Int, in entries: (back: [BackForwardItem], forward: [BackForwardItem]),
+                              from tab: Tab, at date: Date = Date()) -> Tab? {
+        guard let item = (offset < 0 ? entries.back : entries.forward).first(where: { $0.offset == offset }) else { return nil }
+        return Tab(url: item.url, title: item.title, lastActiveAt: date, folder: tab.folder, containerID: tab.containerID)
+    }
+
     /// The page's title, or its address without the scheme when it has none.
     public static func title(_ raw: String, url: URL) -> String {
         let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)

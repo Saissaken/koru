@@ -327,9 +327,10 @@ public final class PageController: NSObject {
     /// What agents read of the page and its visible frames: the text (`page.read`) or an outline
     /// with refs (`page.snapshot`), without what a person can't see. Runs in the agents' script
     /// world, so the page can't intercept it.
-    public func agentContent(_ kind: PageReadKind) async -> String {
+    /// `marker` is the read's code, for the lines that start each frame's part.
+    public func agentContent(_ kind: PageReadKind, marker: String) async -> String {
         let answers = await everyFrame(kind.input())
-        return String(PageFrames.content(kind, answers: answers).prefix(PageReadRange.collectLimit))
+        return String(PageFrames.content(kind, answers: answers, marker: marker).prefix(PageReadRange.collectLimit))
     }
 
     /// Search by meaning reads pages here, apart from the page, features and agents.

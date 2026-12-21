@@ -92,8 +92,8 @@ together.
 ## Next
 
 - **Security audit, what is still open** ([audits/SECURITY_AUDIT.md](audits/SECURITY_AUDIT.md)):
-  agents limited to their own tabs, page text marked as untrusted for agents, the Sparkle key
-  in a protected environment, a versioned cask with a checksum, private favicons in memory, extension permissions asked at run time.
+  agents confirm submits on payment and sign-in forms (AGT-3); the owner deletes the old repository
+  Sparkle secret and gets a Developer ID so the cask keeps quarantine.
 
 - **Search by meaning in ⌘T** (approved 2026-12-16, in progress). ⌘T finds pages by what they're
   about, not only their words, from fingerprints made on the Mac by Apple's language models
@@ -104,10 +104,6 @@ together.
   for the tab's history (`page.goToHistory`), the link address at the bottom of the page, and
   `media.playPause` / `media.showPlaying` on the tab that played last. Left: check on a Mac that
   WebKit's Now Playing follows the last tab with two tabs playing.
-- **Arc gesture parity, the rest** (bugs, from comparing with Arc): drag a tab onto a profile
-  icon to move it there (`tabs.moveToProfile`); drag a favorite down into the list to remove it;
-  ⌘-click Back or Forward opens it in a new tab and ⌘-click Reload duplicates; middle-click a tab
-  closes it; tabs animate when they close; hovering a favorite shows its title sooner.
 - **Gaps before 1.0**, from [FEATURE_GAPS.md](FEATURE_GAPS.md): crash banner polish. Checklist: [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md).
 - **Web compatibility fixes, from [audits/COMPAT_AUDIT.md](audits/COMPAT_AUDIT.md):**
   check client certificates on a real site. Passkeys wait for the Developer ID.
@@ -157,6 +153,8 @@ together.
   entitlement; blocked until then. Address and card autofill wait for this too: no password or card store
   of Koru's own.
 - Cookie banners: a count per page in the sidebar or the address field.
+- Sleeping tabs stay readable: a static copy of the page you can read and scroll, woken on click.
+- A proxy and DNS-over-HTTPS of its own for each profile.
 
 ## Done
 
