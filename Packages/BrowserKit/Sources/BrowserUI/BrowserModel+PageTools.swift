@@ -8,7 +8,8 @@ import WebKit
 /// web view, in the background, so the user's selection and focus never move. They reach into
 /// the page's frames and open shadow roots; see `PageController.perform(_:)`.
 extension BrowserModel {
-    func runPageTool(_ invocation: CommandInvocation, in id: Tab.ID, of session: ProfileSession? = nil) async throws -> CommandResult {
+    /// `byAgent`: an agent asked, so sending a payment or sign-in form waits for the person's yes.
+    func runPageTool(_ invocation: CommandInvocation, in id: Tab.ID, of session: ProfileSession? = nil, byAgent: Bool = false) async throws -> CommandResult {
         let page = (session ?? self.session).page(for: id)
         page.ensureViewport(selectedPage?.webView.bounds.size ?? .zero)
         // Waiting has its own clock, and words can show while the page still loads.
@@ -29,6 +30,9 @@ extension BrowserModel {
         guard let action = try PageAction(invocation) else {
             throw CommandError.unavailable("\(invocation.id) isn't a page tool.")
         }
+        if byAgent, let form = await page.sensitiveForm(sentBy: action) {
+            guard allowsAgentToSend(form) else { throw CommandError.unavailable(form.refusal) }
+        }
         let before = page.state.url
         let dialogWaited = page.agentDialog != nil
         var details: [String: JSONValue]
@@ -48,6 +52,26 @@ extension BrowserModel {
         details = describe(page, id, details)
         if action.mayNavigate { details["navigated"] = .bool(page.state.url != before) }
         return try .json(JSONValue.object(details))
+    }
+
+    /// Asks the person whether an agent may send a payment or sign-in form (security audit AGT-3).
+    /// Koru asks every time: a page an agent reads can tell it to buy or to sign in.
+    private func allowsAgentToSend(_ form: SensitiveForm) -> Bool {
+        let site = form.site.isEmpty ? String(localized: "this page") : form.site
+        let alert = NSAlert()
+        alert.alertStyle = .warning
+        switch form.kind {
+        case .payment:
+            alert.messageText = String(localized: "Let the agent send a payment form on \(site)?")
+            alert.informativeText = String(localized: "An agent is about to send card details or pay on this site. Only allow it if you asked the agent to buy this.")
+        case .signIn:
+            alert.messageText = String(localized: "Let the agent sign in on \(site)?")
+            alert.informativeText = String(localized: "An agent is about to send a password or a sign-in code on this site. Only allow it if you asked the agent to sign in here.")
+        }
+        alert.addButton(withTitle: String(localized: "Send"))
+        alert.addButton(withTitle: String(localized: "Don’t Send"))
+        NSApp.activate()
+        return alert.runModal() == .alertFirstButtonReturn
     }
 
     /// An action's details with the tab it happened in and where that tab is now. The title and

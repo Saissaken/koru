@@ -92,8 +92,7 @@ together.
 ## Next
 
 - **Security audit, what is still open** ([audits/SECURITY_AUDIT.md](audits/SECURITY_AUDIT.md)):
-  agents confirm submits on payment and sign-in forms (AGT-3); the owner deletes the old repository
-  Sparkle secret and gets a Developer ID so the cask keeps quarantine.
+  the owner deletes the old repository Sparkle secret and gets a Developer ID so the cask keeps quarantine.
 
 - **Quiet polish: media keys.** Left: check on a Mac that WebKit's Now Playing follows the last
   tab with two tabs playing.

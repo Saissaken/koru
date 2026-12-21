@@ -1,0 +1,1 @@
+- New: Koru asks you before an agent sends a payment or sign-in form.
