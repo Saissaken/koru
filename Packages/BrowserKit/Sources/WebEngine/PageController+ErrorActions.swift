@@ -47,7 +47,7 @@ extension PageController {
     public func showError(_ kind: PageFailure, for url: URL?) {
         let text = Self.text(for: kind)
         errorActions = kind.actions(for: url, canGoBack: errorPageCanGoBack(for: url), hasCertificate: serverTrust != nil,
-                                    canVisitAnyway: offersVisitAnyway)
+                                    canVisitAnyway: offersVisitAnyway, requiresHTTPS: kind == .httpsUnavailable && siteRequiresHTTPS(url?.host))
         let buttons = errorActions.map { ErrorPageButton($0, title: Self.buttonTitle(for: $0)) }
         let html = ErrorPage.html(text, url: url, symbol: kind.symbol, retriesWhenOnline: kind.retriesWhenOnline, buttons: buttons)
         failure = (kind, url)

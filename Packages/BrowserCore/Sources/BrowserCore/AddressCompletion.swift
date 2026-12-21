@@ -52,9 +52,37 @@ public struct AddressCompletion: Sendable {
         for prefix in ["https://", "http://", "www."] where rest.hasPrefix(prefix) { rest = rest.dropFirst(prefix.count) }
         guard !rest.isEmpty, !rest.hasPrefix(".") else { return nil }
         let candidates = rest.contains("/") ? pages : sites
-        guard let match = candidates.first(where: { $0.key.count > rest.count && $0.key.hasPrefix(rest) }) else { return nil }
-        return typed + match.text.dropFirst(rest.count)
+        for candidate in candidates where candidate.key.hasPrefix(rest) {
+            // The typed site itself ranks first: Return opens what was typed.
+            if candidate.key.count == rest.count { return nil }
+            if Self.mayExtend(rest, to: candidate.key) { return typed + candidate.text.dropFirst(rest.count) }
+        }
+        return nil
     }
+
+    /// Whether `typed` may be filled in to `key`. A whole host typed ("github.com") never turns
+    /// into another, longer host a page got into the history with one visit
+    /// ("github.com.attacker.example", "github.com-login.example", "github.company"): only into one
+    /// of its ports or its country's site ("google.com" to "google.com.ar"). A whole IPv4 address
+    /// never gets more digits.
+    static func mayExtend(_ typed: Substring, to key: String) -> Bool {
+        guard !typed.contains("/") else { return true }
+        let tail = key.dropFirst(typed.count)
+        let labels = typed.split(separator: ".", omittingEmptySubsequences: false)
+        guard labels.count > 1, let last = labels.last, tail.first != ":" else { return true }
+        if labels.count == 4, labels.allSatisfy({ UInt8($0) != nil }) { return false }
+        if tail.first == "." {
+            let country = tail.dropFirst().prefix { $0 != ":" }
+            return country.count == 2 && country.allSatisfy(\.isLetter) && secondLevels.contains(last)
+        }
+        return !wholeTopLevelDomains.contains(last)
+    }
+
+    /// Top-level domains no other one starts with in practice: typed in full, the host is whole.
+    /// ("co" isn't one: "github.co" still completes to "github.com".)
+    private static let wholeTopLevelDomains: Set<Substring> = [
+        "com", "net", "org", "edu", "gov", "mil", "int", "io", "info", "biz", "app", "dev", "ai", "me",
+    ]
 
     /// A page's host and port, lowercased, without "www.": nil for addresses without a host.
     static func site(of url: URL) -> String? {
