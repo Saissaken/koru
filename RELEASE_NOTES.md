@@ -7,6 +7,11 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 261
+_2026-12-21_
+
+- New: Clear cookies and website data when Koru quits, except the sites you keep (Settings › Websites).
+
 ## 260
 _2026-12-21_
 
