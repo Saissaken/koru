@@ -17,7 +17,8 @@ extension BrowserModel {
             guard settings.clearsSiteDataOnQuit else { return CommandResult(String(localized: "Website data stays when Koru quits.")) }
             let kept = settings.sitesKeptOnQuit
             if kept.isEmpty { return CommandResult(String(localized: "Koru clears cookies and website data when it quits.")) }
-            return CommandResult(String(localized: "Koru clears cookies and website data when it quits, except \(kept.joined(separator: ", ")).")
+            let sites = kept.joined(separator: ", ")
+            return CommandResult(String(localized: "Koru clears cookies and website data when it quits, except \(sites)."))
         case .privacyKeepSite:
             let typed = invocation.string("site") ?? (tabs.selected?.url?.host).map { SiteAddress.site(of: $0) }
             guard let typed, !typed.isEmpty else { throw CommandError.unavailable("No website is open.") }
