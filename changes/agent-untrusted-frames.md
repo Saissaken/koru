@@ -1,1 +1,0 @@
-- Improved: Agents can tell a page's frames from text the page wrote to look like one, and every page tool's answer says the website wrote it.
