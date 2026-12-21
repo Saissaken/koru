@@ -7,6 +7,11 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 245
+_2026-12-21_
+
+- Improved: The Library and Task Manager windows keep their controls in a Liquid Glass toolbar, like Apple's apps.
+
 ## 244
 _2026-12-21_
 
