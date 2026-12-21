@@ -7,6 +7,11 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 266
+_2026-12-21_
+
+- New: A sleeping tab shows a copy of its page right away, where you left it, while it reloads. Click or press a key for the live page.
+
 ## 265
 _2026-12-21_
 
