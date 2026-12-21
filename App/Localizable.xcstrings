@@ -628,6 +628,16 @@
     "%@. Press Command-Z to undo." : {
 
     },
+    "%@: %lld items." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@: %2$lld items."
+          }
+        }
+      }
+    },
     "%lld Downloads Cleared" : {
 
     },
@@ -1229,6 +1239,9 @@
     "%lld min away" : {
 
     },
+    "%lld new items." : {
+
+    },
     "%lld pop-ups blocked. Click to open one." : {
 
     },
@@ -1322,6 +1335,9 @@
 
     },
     "1 hidden element shows on %@ again." : {
+
+    },
+    "1 new item." : {
 
     },
     "A key can run only one command." : {
@@ -6059,6 +6075,9 @@
         }
       }
     },
+    "Cancelled." : {
+
+    },
     "Capture" : {
 
     },
@@ -6489,6 +6508,12 @@
       "comment" : "A command's name in menus and the command bar."
     },
     "Check Grammar With Spelling" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Check Live Folder Now" : {
+
+    },
+    "Check Live Folders Now" : {
       "comment" : "A command's name in menus and the command bar."
     },
     "Check Now" : {
@@ -13237,6 +13262,18 @@
         }
       }
     },
+    "GitHub login or feed address" : {
+
+    },
+    "GitHub: Issues Assigned to Me" : {
+
+    },
+    "GitHub: My Pull Requests" : {
+
+    },
+    "GitHub: Review Requests" : {
+
+    },
     "Give any command the keys you like, or take keys away." : {
       "localizations" : {
         "de" : {
@@ -18662,6 +18699,9 @@
     "New Folder with Tab" : {
 
     },
+    "New Live Folder" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
     "New Private Window" : {
       "comment" : "A command's name in menus and the command bar.",
       "localizations" : {
@@ -19017,6 +19057,9 @@
           }
         }
       }
+    },
+    "New since you last looked" : {
+
     },
     "Next Profile" : {
       "comment" : "A command's name in menus and the command bar."
@@ -23100,6 +23143,9 @@
           }
         }
       }
+    },
+    "RSS or Atom Feed" : {
+
     },
     "Read Page" : {
       "comment" : "A command's name in menus and the command bar.",
@@ -28636,6 +28682,9 @@
         }
       }
     },
+    "Source" : {
+
+    },
     "Spaces, pinned tabs, favorites, history and sign-ins come over as they are. Nothing leaves your Mac." : {
 
     },
@@ -31230,6 +31279,9 @@
           }
         }
       }
+    },
+    "The folder fills itself and checks again every 30 minutes. For GitHub, type your login: Koru reads GitHub's public search, with no token. For a feed, type its address." : {
+
     },
     "The page changed: %@" : {
       "localizations" : {
