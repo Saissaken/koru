@@ -1,1 +1,0 @@
-- New: A small number by the address shows how many cookie banners Koru rejected or hid on the page.

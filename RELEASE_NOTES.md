@@ -7,6 +7,11 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 265
+_2026-12-21_
+
+- New: A small number by the address shows how many cookie banners Koru rejected or hid on the page.
+
 ## 264
 _2026-12-21_
 
