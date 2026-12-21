@@ -3886,6 +3886,12 @@
         }
       }
     },
+    "An agent is about to send a password or a sign-in code on this site. Only allow it if you asked the agent to sign in here." : {
+
+    },
+    "An agent is about to send card details or pay on this site. Only allow it if you asked the agent to buy this." : {
+
+    },
     "An archived tab closes and waits at the bottom of the sidebar for 30 days. ⌘T still finds it. Favorites and tabs playing sound are never archived." : {
 
     },
@@ -11279,6 +11285,9 @@
         }
       }
     },
+    "Don’t Send" : {
+
+    },
     "Double-click a tab to open it. Delete closes the selected tabs." : {
 
     },
@@ -16561,6 +16570,12 @@
           }
         }
       }
+    },
+    "Let the agent send a payment form on %@?" : {
+
+    },
+    "Let the agent sign in on %@?" : {
+
     },
     "Library" : {
 
@@ -26277,6 +26292,9 @@
       }
     },
     "Selection · %@" : {
+
+    },
+    "Send" : {
 
     },
     "Send Feedback" : {
@@ -36933,6 +36951,9 @@
 
     },
     "this app" : {
+
+    },
+    "this page" : {
 
     },
     "unlock %@" : {
