@@ -1,3 +1,4 @@
+import AppKit
 import BrowserCore
 import SwiftUI
 import WebEngine
@@ -365,6 +366,7 @@ struct SidebarView: View {
 
 /// The row beside the window buttons, like Arc: sidebar toggle on the left, back, forward and
 /// reload on the right. Its empty space drags the window; the rest of the sidebar doesn't.
+/// ⌘-click Reload duplicates the tab (`tabs.duplicate`), as in Arc.
 private struct TopRow: View {
     let model: BrowserModel
     let chrome: WindowChrome
@@ -387,7 +389,13 @@ private struct TopRow: View {
                 help: loading ? "Stop" : "Reload",
                 keys: model.shortcutSymbols(for: loading ? .pageStop : .pageReload),
                 enabled: model.tabs.selectedID != nil
-            ) { run(loading ? .pageStop : .pageReload) }
+            ) {
+                if loading {
+                    run(.pageStop)
+                } else {
+                    run(NSEvent.modifierFlags.contains(.command) ? .tabsDuplicate : .pageReload)
+                }
+            }
         }
         .padding(.leading, max(0, chrome.topRowLeadingInset - 8))
         .frame(height: chrome.topRowHeight)
