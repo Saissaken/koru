@@ -320,6 +320,9 @@
     "%@ can no longer control Koru. Connect it again in Settings › Agents to bring it back." : {
 
     },
+    "%@ is cleared when Koru quits." : {
+
+    },
     "%@ is connected" : {
       "localizations" : {
         "de" : {
@@ -536,6 +539,9 @@
         }
       }
     },
+    "%@ keeps its data when Koru quits." : {
+
+    },
     "%@ needs more details. Try saying which one." : {
 
     },
@@ -627,6 +633,16 @@
     },
     "%@. Press Command-Z to undo." : {
 
+    },
+    "%@: %lld items." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@: %2$lld items."
+          }
+        }
+      }
     },
     "%lld Downloads Cleared" : {
 
@@ -1229,6 +1245,9 @@
     "%lld min away" : {
 
     },
+    "%lld new items." : {
+
+    },
     "%lld pop-ups blocked. Click to open one." : {
 
     },
@@ -1322,6 +1341,9 @@
 
     },
     "1 hidden element shows on %@ again." : {
+
+    },
+    "1 new item." : {
 
     },
     "A key can run only one command." : {
@@ -1834,6 +1856,9 @@
     "Add Extension" : {
 
     },
+    "Add Note…" : {
+
+    },
     "Add Search Shortcut" : {
       "comment" : "A command's name in menus and the command bar."
     },
@@ -1909,6 +1934,9 @@
       }
     },
     "Add Shortcut for %@" : {
+
+    },
+    "Add a Note to Tab" : {
 
     },
     "Add an Extension" : {
@@ -3863,6 +3891,12 @@
           }
         }
       }
+    },
+    "An agent is about to send a password or a sign-in code on this site. Only allow it if you asked the agent to sign in here." : {
+
+    },
+    "An agent is about to send card details or pay on this site. Only allow it if you asked the agent to buy this." : {
+
     },
     "An archived tab closes and waits at the bottom of the sidebar for 30 days. ⌘T still finds it. Favorites and tabs playing sound are never archived." : {
 
@@ -6059,6 +6093,9 @@
         }
       }
     },
+    "Cancelled." : {
+
+    },
     "Capture" : {
 
     },
@@ -6489,6 +6526,12 @@
       "comment" : "A command's name in menus and the command bar."
     },
     "Check Grammar With Spelling" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Check Live Folder Now" : {
+
+    },
+    "Check Live Folders Now" : {
       "comment" : "A command's name in menus and the command bar."
     },
     "Check Now" : {
@@ -6924,6 +6967,12 @@
           }
         }
       }
+    },
+    "Choose a folder for the %lld links." : {
+
+    },
+    "Choose a folder for the link." : {
+
     },
     "Choose an extension's folder, or a .zip or .crx file." : {
 
@@ -7890,6 +7939,9 @@
         }
       }
     },
+    "Clear Website Data When Koru Quits" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
     "Clear cookies and website data for every site in this profile?" : {
       "localizations" : {
         "de" : {
@@ -7959,6 +8011,9 @@
           }
         }
       }
+    },
+    "Clear cookies and website data when Koru quits" : {
+
     },
     "Clear data for %@?" : {
       "localizations" : {
@@ -9605,6 +9660,12 @@
         }
       }
     },
+    "Copied %lld links as Markdown." : {
+
+    },
+    "Copied 1 link as Markdown." : {
+
+    },
     "Copy" : {
       "localizations" : {
         "de" : {
@@ -9674,6 +9735,9 @@
           }
         }
       }
+    },
+    "Copy %lld Links as Markdown" : {
+
     },
     "Copy Address" : {
       "localizations" : {
@@ -9891,6 +9955,9 @@
       }
     },
     "Copy Screenshot of Full Page" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Copy Tabs as Markdown Links" : {
       "comment" : "A command's name in menus and the command bar."
     },
     "Copy Tunnel Command" : {
@@ -11224,6 +11291,9 @@
         }
       }
     },
+    "Don’t Send" : {
+
+    },
     "Double-click a tab to open it. Delete closes the selected tabs." : {
 
     },
@@ -11680,6 +11750,12 @@
         }
       }
     },
+    "Edit Note…" : {
+
+    },
+    "Edit the Tab's Note" : {
+
+    },
     "Element" : {
 
     },
@@ -11898,6 +11974,9 @@
       }
     },
     "Every page visited in this profile is forgotten. This can't be undone." : {
+
+    },
+    "Every profile and container. Kept sites stay signed in." : {
 
     },
     "Expand Folder" : {
@@ -13236,6 +13315,18 @@
           }
         }
       }
+    },
+    "GitHub login or feed address" : {
+
+    },
+    "GitHub: Issues Assigned to Me" : {
+
+    },
+    "GitHub: My Pull Requests" : {
+
+    },
+    "GitHub: Review Requests" : {
+
     },
     "Give any command the keys you like, or take keys away." : {
       "localizations" : {
@@ -15170,6 +15261,12 @@
     "JavaScript" : {
 
     },
+    "Keep Data for %@" : {
+
+    },
+    "Keep This Site's Data When Koru Quits" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
     "Keep or Remove Tracking in Links to This Site" : {
       "comment" : "A command's name in menus and the command bar."
     },
@@ -15765,6 +15862,12 @@
 
     },
     "Koru checks these pages and sends a notification when what you asked for happens. Add one with ⌘T \"Watch This Page for Changes\". Pages are checked only while Koru is open; any that came due while it was closed are checked soon after it opens." : {
+
+    },
+    "Koru clears cookies and website data when it quits, except %@." : {
+
+    },
+    "Koru clears cookies and website data when it quits." : {
 
     },
     "Koru copies it. On GitHub, paste it with ⌘V." : {
@@ -16479,6 +16582,12 @@
           }
         }
       }
+    },
+    "Let the agent send a payment form on %@?" : {
+
+    },
+    "Let the agent sign in on %@?" : {
+
     },
     "Library" : {
 
@@ -18662,6 +18771,9 @@
     "New Folder with Tab" : {
 
     },
+    "New Live Folder" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
     "New Private Window" : {
       "comment" : "A command's name in menus and the command bar.",
       "localizations" : {
@@ -19017,6 +19129,9 @@
           }
         }
       }
+    },
+    "New since you last looked" : {
+
     },
     "Next Profile" : {
       "comment" : "A command's name in menus and the command bar."
@@ -19777,6 +19892,12 @@
       }
     },
     "Not checked yet" : {
+
+    },
+    "Note" : {
+
+    },
+    "Note: %@" : {
 
     },
     "Nothing is shared until you add a site. Its cookies, subdomains too, are copied into the agents' profile when they start working; removing a site deletes them there. Site data like local storage isn't copied." : {
@@ -23101,6 +23222,9 @@
         }
       }
     },
+    "RSS or Atom Feed" : {
+
+    },
     "Read Page" : {
       "comment" : "A command's name in menus and the command bar.",
       "localizations" : {
@@ -24015,6 +24139,9 @@
 
     },
     "Removed %@ with its sign-ins." : {
+
+    },
+    "Removed the note." : {
 
     },
     "Removed the search shortcut %@ for %@." : {
@@ -25213,6 +25340,15 @@
         }
       }
     },
+    "Save" : {
+
+    },
+    "Save %lld Tabs to Folder…" : {
+
+    },
+    "Save Tabs to Folder" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
     "Save as PDF…" : {
       "comment" : "A command's name in menus and the command bar.",
       "localizations" : {
@@ -25283,6 +25419,22 @@
           }
         }
       }
+    },
+    "Saved %lld links to %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Saved %1$lld links to %2$@."
+          }
+        }
+      }
+    },
+    "Saved 1 link to %@." : {
+
+    },
+    "Saved the note." : {
+
     },
     "Scan with your phone's camera on the same Wi-Fi. The dev server must listen on the network, not only on localhost." : {
 
@@ -26164,6 +26316,9 @@
       }
     },
     "Selection · %@" : {
+
+    },
+    "Send" : {
 
     },
     "Send Feedback" : {
@@ -28636,6 +28791,9 @@
         }
       }
     },
+    "Source" : {
+
+    },
     "Spaces, pinned tabs, favorites, history and sign-ins come over as they are. Nothing leaves your Mac." : {
 
     },
@@ -29079,6 +29237,9 @@
     },
     "Stop Answering" : {
       "comment" : "A command's name in menus and the command bar."
+    },
+    "Stop Keeping" : {
+
     },
     "Stop Loading" : {
       "comment" : "A command's name in menus and the command bar."
@@ -31230,6 +31391,9 @@
           }
         }
       }
+    },
+    "The folder fills itself and checks again every 30 minutes. For GitHub, type your login: Koru reads GitHub's public search, with no token. For a feed, type its address." : {
+
     },
     "The page changed: %@" : {
       "localizations" : {
@@ -35273,6 +35437,9 @@
         }
       }
     },
+    "Website data stays when Koru quits." : {
+
+    },
     "Website permissions" : {
 
     },
@@ -35708,6 +35875,9 @@
           }
         }
       }
+    },
+    "Why this tab is open" : {
+
     },
     "Window" : {
       "localizations" : {
@@ -36808,6 +36978,9 @@
 
     },
     "this app" : {
+
+    },
+    "this page" : {
 
     },
     "unlock %@" : {

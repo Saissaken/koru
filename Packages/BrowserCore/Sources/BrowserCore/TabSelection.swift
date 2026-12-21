@@ -55,8 +55,8 @@ public struct TabSelection: Equatable, Sendable {
 
 extension Tab {
     /// The same page as a new tab of another profile: a new id, and no folder or opener, which
-    /// belong to the profile it came from. The name the person gave it goes along.
+    /// belong to the profile it came from. The name and note the person gave it go along.
     public func movedToAnotherProfile(at date: Date = Date()) -> Tab {
-        Tab(url: url, title: title, lastActiveAt: date, customTitle: customTitle)
+        Tab(url: url, title: title, lastActiveAt: date, customTitle: customTitle, note: note)
     }
 }

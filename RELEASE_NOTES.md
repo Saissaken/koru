@@ -7,6 +7,41 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 264
+_2026-12-21_
+
+- Improved: The welcome tour's buttons, switches and choices are in Koru's green.
+- New: Notes on tabs. Right-click a tab › Add Note… to remember why it's open; the note shows under its name.
+
+## 263
+_2026-12-21_
+
+- New: Notes on tabs. Right-click a tab › Add Note… to remember why it's open; the note shows under its name.
+
+## 262
+_2026-12-21_
+
+- New: Koru asks you before an agent sends a payment or sign-in form.
+- New: Clear cookies and website data when Koru quits, except the sites you keep (Settings › Websites).
+
+## 261
+_2026-12-21_
+
+- New: Clear cookies and website data when Koru quits, except the sites you keep (Settings › Websites).
+
+## 260
+_2026-12-21_
+
+- New: Copy tabs as Markdown links, or save them as link files in a Finder folder (⌘T, or right-click picked tabs).
+
+## 259
+_2026-12-21_
+
+## 258
+_2026-12-21_
+
+- New: Live folders. A sidebar folder that fills itself from your GitHub pull requests, review requests or issues, or from an RSS or Atom feed, and marks new items with a dot (⌘T › New Live Folder).
+
 ## 257
 _2026-12-21_
 

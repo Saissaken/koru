@@ -51,7 +51,7 @@ changes never edit the same lines. Edit a section here only to change that featu
 ## Welcome tour
 
 - A clean install opens a short tour over the window, on glass with a slow wash of Koru's
-  greens: the mark unfolds and "A quiet browser for Mac." appears; when Arc, Chrome or Safari is on the
+  greens and its buttons, switches and choices in Koru's green: the mark unfolds and "A quiet browser for Mac." appears; when Arc, Chrome or Safari is on the
   Mac, one click brings its tabs, spaces, history and sign-ins over; a small ⌘T types examples by itself;
   pick the sidebar's side (it moves behind the card at once); switch the ad blocker, cookie
   banners and dark pages; what agents can do; pick a search engine, make Koru the default browser, and Start Browsing, which
@@ -354,20 +354,6 @@ changes never edit the same lines. Edit a section here only to change that featu
   reloads the original page. Pages without an article stay as they are and the command says so.
 - Runs Mozilla's Readability (Apache-2.0, bundled with its license) only when asked, in its own
   script world, so pages can't see it.
-
-## Cookie banners
-
-- Optional feature, on by default (Settings › Features, `features.toggle cookie-banners`).
-- Rejects cookie consent banners with [DuckDuckGo Autoconsent](https://github.com/duckduckgo/autoconsent)
-  (MPL-2.0, bundled with its license; rebuilt by `scripts/update-autoconsent.sh`). It clicks the
-  "reject" path when the banner has one and hides the banner when it doesn't. Also inside frames.
-- Runs in its own script world. Some consent tools can only be answered through their own page
-  API; for those Autoconsent asks Koru to run one of its fixed snippets in the page.
-- Koru keeps the rules and gives each frame only the ones for its address, so a page never parses
-  the rules of every site.
-- ⌘T **Reject or Allow Cookie Banners on This Site** (`cookieBanners.toggleForSite`) leaves a site
-  and its subdomains alone, for every profile, and reloads the page. `cookieBanners.status` lists
-  what was rejected since launch.
 
 ## Agents (MCP)
 

@@ -438,7 +438,7 @@ the docs test read both.
 | `shortcuts.remove` | `command`, `key?`, `arguments?` | Removes one key, or all of a command's keys |
 | `shortcuts.reset` | `command?`, `arguments?` | Default keys again for one command, or for all (all: the user only) |
 | `cookieBanners.toggleForSite` | `site?`, `enabled?` | Rejects or leaves cookie banners on a site; default the current one |
-| `cookieBanners.status` | | Recent banners, current site and skipped sites (agents) |
+| `cookieBanners.status` | | Recent banners, current site, `handledOnPage` and skipped sites (agents) |
 | `search.meaning` | `enabled?` | Whether ⌘T also finds pages by meaning; toggles without `enabled`. Off deletes the index |
 | `search.meaningStatus` | | Search by meaning as JSON: on or off, model, pages indexed and waiting, why indexing waits (agents) |
 | `commandBar.ask` | `text` | Does what a sentence asks, like "close all YouTube tabs", with Apple's on-device model; previews first when it can't be undone (not for agents) |

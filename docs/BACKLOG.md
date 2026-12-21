@@ -92,14 +92,10 @@ together.
 ## Next
 
 - **Security audit, what is still open** ([audits/SECURITY_AUDIT.md](audits/SECURITY_AUDIT.md)):
-  agents confirm submits on payment and sign-in forms (AGT-3); the owner deletes the old repository
-  Sparkle secret and gets a Developer ID so the cask keeps quarantine.
+  the owner deletes the old repository Sparkle secret and gets a Developer ID so the cask keeps quarantine.
 
-- **Quiet polish: media keys, Back history, link address.** In review: hold Back or Forward
-  for the tab's history (`page.goToHistory`), the link address at the bottom of the page, and
-  `media.playPause` / `media.showPlaying` on the tab that played last. Left: check on a Mac that
-  WebKit's Now Playing follows the last tab with two tabs playing.
-- **Gaps before 1.0**, from [FEATURE_GAPS.md](FEATURE_GAPS.md): crash banner polish. Checklist: [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md).
+- **Quiet polish: media keys.** Left: check on a Mac that WebKit's Now Playing follows the last
+  tab with two tabs playing.
 - **Web compatibility fixes, from [audits/COMPAT_AUDIT.md](audits/COMPAT_AUDIT.md):**
   check client certificates on a real site. Passkeys wait for the Developer ID.
 
@@ -121,17 +117,12 @@ together.
     Watched pages are in Settings › Websites; pages due while Koru was closed are checked on launch.
     Next: keep checking while Koru is closed, with a login-item helper (needs a Developer ID).
 
-- **Quiet polish, the rest** (accepted one by one; [FEATURES.md](FEATURES.md) when each ships):
-  - A background tab's `alert()` or `confirm()` waits until you go back to it, with a dot on the tab.
-  - ~~Closing a tab with unsent text: Undo brings it back with the text.~~ Dropped: WebKit's saved
-    tab state brings back no typed text after a close (probed in the smoke test on #79).
-
-- **Brand, the rest:** website and Homebrew page with the icon and "A quiet browser for Mac.", onboarding
-  in the brand colours, a dark-appearance tweak to the icon once it's checked on a real Mac.
+- **Brand, the rest:** a dark-appearance tweak to the icon once it's checked on a real Mac. (Website
+  icon and touch icon, the cask's desc and the tour in the brand colours shipped.)
 
 ## Later
 
-- Clear site data when Koru quits, except sites you keep; save tabs to a folder and copy them as Markdown links; a note on a tab; open a link beside in split with synced scrolling.
+- Open a link beside in split with synced scrolling.
 - Tab drag feedback with trackpad haptics (see [DESIGN.md](DESIGN.md)).
 
 - Extensions, next: updates from the Chrome Web Store on their own, a developer-mode switch
@@ -143,7 +134,6 @@ together.
 - Apple Passwords and passkeys. Needs an Apple Developer account and Apple's browser
   entitlement; blocked until then. Address and card autofill wait for this too: no password or card store
   of Koru's own.
-- Cookie banners: a count per page in the sidebar or the address field.
 - A proxy and DNS-over-HTTPS of its own for each profile.
 
 ## Done

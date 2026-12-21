@@ -54,10 +54,10 @@ struct KoruMark: View {
     var body: some View {
         ZStack {
             RoundedRectangle(cornerRadius: size * 0.225, style: .continuous)
-                .fill(LinearGradient(colors: [Color(red: 0.184, green: 0.816, blue: 0.561), Color(red: 0.039, green: 0.451, blue: 0.314)],
+                .fill(LinearGradient(colors: [BrandColor.iconTop, BrandColor.iconBottom],
                                      startPoint: .top, endPoint: .bottom))
                 .overlay(RoundedRectangle(cornerRadius: size * 0.225, style: .continuous).strokeBorder(.white.opacity(0.25), lineWidth: 1))
-                .shadow(color: Color(red: 0.039, green: 0.451, blue: 0.314).opacity(0.45), radius: size * 0.18, y: size * 0.08)
+                .shadow(color: BrandColor.iconBottom.opacity(0.45), radius: size * 0.18, y: size * 0.08)
             KoruMarkShape()
                 .trim(from: 0, to: progress)
                 .stroke(.white, style: StrokeStyle(lineWidth: size * 0.78 * KoruMarkShape.weight, lineCap: .round, lineJoin: .round))

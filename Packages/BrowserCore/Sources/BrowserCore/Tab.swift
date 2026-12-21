@@ -17,10 +17,13 @@ public struct Tab: Identifiable, Hashable, Codable, Sendable {
     /// The page a pinned tab keeps (`tabs.pin`): it sits above the line, is never archived, and
     /// closing it takes it back here. Nil for a tab that isn't pinned.
     public var pinnedURL: URL?
+    /// A note the person wrote on the tab (`tabs.setNote`), shown under its row's name and on
+    /// hover. Nil without one. Always `TabNote.cleaned`.
+    public var note: String?
 
     public init(
         id: UUID = UUID(), url: URL? = nil, title: String = "", lastActiveAt: Date = Date(), folder: String? = nil, openerID: UUID? = nil,
-        customTitle: String? = nil, containerID: UUID? = nil, pinnedURL: URL? = nil
+        customTitle: String? = nil, containerID: UUID? = nil, pinnedURL: URL? = nil, note: String? = nil
     ) {
         self.id = id
         self.url = url
@@ -31,6 +34,7 @@ public struct Tab: Identifiable, Hashable, Codable, Sendable {
         self.customTitle = TabMenu.tabName(customTitle)
         self.containerID = containerID
         self.pinnedURL = pinnedURL
+        self.note = TabNote.cleaned(note)
     }
 
     public var isPinned: Bool { pinnedURL != nil }
