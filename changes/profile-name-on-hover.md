@@ -1,0 +1,1 @@
+- Improved: The sidebar shows profiles as icons only. Hover one to see its name and shortcut.
