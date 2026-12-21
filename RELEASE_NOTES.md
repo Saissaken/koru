@@ -7,6 +7,11 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 257
+_2026-12-21_
+
+- New: Ask Claude About This Page. ⌘T opens a new chat in the Claude app about the current tab, ready to send; a connected Claude can read the page itself.
+
 ## 256
 _2026-12-21_
 

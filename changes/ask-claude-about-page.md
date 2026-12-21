@@ -1,1 +1,0 @@
-- New: Ask Claude About This Page. ⌘T opens a new chat in the Claude app about the current tab, ready to send; a connected Claude can read the page itself.
