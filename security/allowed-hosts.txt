@@ -9,6 +9,7 @@ kagi.com            # search engine choice
 startpage.com       # search engine choice
 ecosia.org          # search engine choice
 raw.githubusercontent.com  # Sparkle update feed (appcast branch of this repository)
+api.github.com      # live folders from GitHub: public issue search for the login you typed, every 30 minutes, no token
 googleusercontent.com  # Chrome Web Store packages: the store's download address redirects here
 youtube.com         # built-in search shortcut "yt" (only your search, when you press Return)
 wikipedia.org       # built-in search shortcut "wiki" (only your search, when you press Return)
