@@ -3787,6 +3787,9 @@
         }
       }
     },
+    "Always Open Links from App in Profile" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
     "Always Open Site in Profile" : {
       "comment" : "A command's name in menus and the command bar.",
       "localizations" : {
@@ -4737,6 +4740,9 @@
       "comment" : "A command's name in menus and the command bar."
     },
     "Back to %@" : {
+
+    },
+    "Back. Hold for earlier pages, ⌘-click for a new tab." : {
 
     },
     "Back. Hold for earlier pages." : {
@@ -8218,6 +8224,9 @@
     },
     "Click + and press the new keys, or Esc to cancel. Shortcuts need ⌘ or ⌃, except F1–F20." : {
 
+    },
+    "Click a Link with the Keyboard" : {
+      "comment" : "A command's name in menus and the command bar."
     },
     "Click an element" : {
 
@@ -13049,6 +13058,9 @@
     "Forward to %@" : {
 
     },
+    "Forward. Hold for later pages, ⌘-click for a new tab." : {
+
+    },
     "Forward. Hold for later pages." : {
 
     },
@@ -17526,8 +17538,20 @@
         }
       }
     },
+    "Lock After" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
     "Lock After %lld Minutes" : {
 
+    },
+    "Lock Private Windows with Touch ID" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Lock Profile Now" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Lock Profile with Touch ID" : {
+      "comment" : "A command's name in menus and the command bar."
     },
     "Lock after" : {
 
@@ -18203,6 +18227,9 @@
     "Move Tab to Folder" : {
       "comment" : "A command's name in menus and the command bar."
     },
+    "Move Tab to Profile" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
     "Move Up" : {
       "localizations" : {
         "de" : {
@@ -18287,6 +18314,9 @@
       }
     },
     "Moved %lld tabs." : {
+
+    },
+    "Moved the tab to %@." : {
 
     },
     "Mute Tab" : {
@@ -19566,6 +19596,9 @@
     },
     "Normal Speed" : {
 
+    },
+    "Normal Video Speed" : {
+      "comment" : "A command's name in menus and the command bar."
     },
     "Not Private" : {
       "localizations" : {
@@ -28271,6 +28304,9 @@
         }
       }
     },
+    "Slow Down Video" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
     "Slower" : {
 
     },
@@ -28557,6 +28593,9 @@
     },
     "Spaces, pinned tabs, favorites, history and sign-ins come over as they are. Nothing leaves your Mac." : {
 
+    },
+    "Speed Up Video" : {
+      "comment" : "A command's name in menus and the command bar."
     },
     "Spelling and Grammar" : {
 
@@ -28918,6 +28957,9 @@
           }
         }
       }
+    },
+    "Stop Always Opening Links from App in Profile" : {
+      "comment" : "A command's name in menus and the command bar."
     },
     "Stop Always Opening Site in Profile" : {
       "comment" : "A command's name in menus and the command bar.",
@@ -30561,7 +30603,7 @@
       "comment" : "A command's name in menus and the command bar."
     },
     "Task Manager" : {
-
+      "comment" : "A command's name in menus and the command bar."
     },
     "Teal" : {
 
@@ -33491,6 +33533,9 @@
           }
         }
       }
+    },
+    "Unlock Profile" : {
+      "comment" : "A command's name in menus and the command bar."
     },
     "Unlock with Touch ID" : {
 
