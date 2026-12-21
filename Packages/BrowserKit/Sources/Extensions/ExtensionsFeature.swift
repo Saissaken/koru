@@ -16,7 +16,10 @@ public final class ExtensionsFeature: BrowserFeature {
     public let displayName = String(localized: "Chrome extensions")
     public let summary = String(localized: "Runs extensions from the Chrome Web Store, a folder, a .zip or a .crx.")
     public let isEnabledByDefault = true
-    public let commandIDs: Set<CommandID> = [.extensionsList, .extensionsInstall, .extensionsRemove, .extensionsToggle, .extensionsUse, .extensionsOptions, .extensionsDeveloperMode]
+    public let commandIDs: Set<CommandID> = [
+        .extensionsList, .extensionsInstall, .extensionsRemove, .extensionsToggle, .extensionsUse, .extensionsOptions,
+        .extensionsDeveloperMode, .extensionsCommand,
+    ]
 
     /// What Settings shows. Kept in step with what's installed and running.
     let state = ExtensionsState()
@@ -99,6 +102,7 @@ public final class ExtensionsFeature: BrowserFeature {
         var running: Set<String> = []
         var icons: [String: NSImage] = [:]
         var options: Set<String> = []
+        var commands: [String: [ExtensionCommandInfo]] = [:]
         for profile in profiles.values {
             errors.merge(profile.loadErrors) { first, _ in first }
             warnings.merge(profile.loadWarnings) { first, _ in first }
@@ -106,6 +110,7 @@ public final class ExtensionsFeature: BrowserFeature {
                 running.insert(id)
                 if icons[id] == nil, let icon = context.webExtension.icon(for: NSSize(width: 32, height: 32)) { icons[id] = icon }
                 if context.optionsPageURL != nil { options.insert(id) }
+                if commands[id] == nil { commands[id] = context.commands.map(ExtensionCommandInfo.init) }
             }
         }
         state.loadErrors = errors
@@ -113,6 +118,7 @@ public final class ExtensionsFeature: BrowserFeature {
         state.running = running
         state.icons = icons
         state.withOptions = options
+        state.commands = commands
     }
 
     // MARK: Commands
@@ -121,7 +127,7 @@ public final class ExtensionsFeature: BrowserFeature {
         switch invocation.id {
         case .extensionsList:
             return try .json(state.installed.extensions.map { ExtensionInfo($0, running: state.running.contains($0.id), error: state.loadErrors[$0.id],
-                                                                         warnings: state.loadWarnings[$0.id] ?? []) })
+                                                                         warnings: state.loadWarnings[$0.id] ?? [], commands: state.commands[$0.id] ?? []) })
         case .extensionsInstall:
             guard let source = try await chooseSource(invocation.string("source")) else { return CommandResult("Nothing was installed.") }
             let installed = try await install(from: source)
@@ -155,6 +161,16 @@ public final class ExtensionsFeature: BrowserFeature {
             return CommandResult(state.preferences.developerMode
                 ? "Extension developer mode is on: folders and .zip files can be installed."
                 : "Extension developer mode is off: only Web Store extensions and .crx files can be installed.")
+        case .extensionsCommand:
+            let text = invocation.string("command") ?? ""
+            guard let name = ExtensionCommandName(parsing: text), let installed = state.installed.find(name.extensionKey) else {
+                throw CommandError.invalidValue("command", text)
+            }
+            guard installed.isEnabled else { throw CommandError.unavailable("\(installed.name) is off. Turn it on first.") }
+            guard let host, let profile = profiles[host.activeProfileID] else { throw CommandError.unavailable("Open a page first.") }
+            profile.sync()
+            try profile.performCommand(name.command, of: installed.id)
+            return CommandResult()
         default:
             throw CommandError.unknownCommand(invocation.id)
         }
@@ -172,6 +188,14 @@ public final class ExtensionsFeature: BrowserFeature {
             }
         case .extensionsUse:
             return all.filter { $0.isEnabled && state.running.contains($0.id) }.map { CommandChoice(.string($0.id), title: $0.name, keywords: ["extension"]) }
+        case .extensionsCommand:
+            return all.filter { $0.isEnabled && state.running.contains($0.id) }.flatMap { installed in
+                (state.commands[installed.id] ?? []).map { command in
+                    let name = ExtensionCommandName(extension: installed.id, command: command.id)
+                    let title = command.shortcut.map { "\(installed.name): \(command.title) (\($0))" } ?? "\(installed.name): \(command.title)"
+                    return CommandChoice(.string(name.text), title: title, keywords: ["extension", "shortcut", installed.name])
+                }
+            }
         case .extensionsOptions:
             return all.filter { state.withOptions.contains($0.id) }.map { CommandChoice(.string($0.id), title: String(localized: "\($0.name) Settings")) }
         default:
@@ -183,6 +207,12 @@ public final class ExtensionsFeature: BrowserFeature {
         let key = invocation.string("extension") ?? ""
         guard let installed = state.installed.find(key) else { throw CommandError.invalidValue("extension", key) }
         return installed
+    }
+
+    /// An extension's keyboard shortcut, from `commands` in its manifest. Koru's own shortcuts come first.
+    public func invocation(forKey event: NSEvent) -> CommandInvocation? {
+        guard let host, let name = profiles[host.activeProfileID]?.command(for: event) else { return nil }
+        return CommandInvocation(.extensionsCommand, ["command": .string(name.text)])
     }
 
     // MARK: Installing
@@ -379,8 +409,31 @@ final class ExtensionsState {
     var loadWarnings: [String: [String]] = [:]
     var icons: [String: NSImage] = [:]
     var withOptions: Set<String> = []
+    /// Each running extension's own commands, by id.
+    var commands: [String: [ExtensionCommandInfo]] = [:]
     var busy = false
     var message: String?
+}
+
+/// One of an extension's own commands, with its shortcut as menus draw it (⌥⇧K).
+struct ExtensionCommandInfo: Encodable, Hashable {
+    var id: String
+    var title: String
+    var shortcut: String?
+
+    @MainActor
+    init(_ command: WKWebExtension.Command) {
+        id = command.id
+        title = command.title
+        guard let key = command.activationKey, !key.isEmpty else { return }
+        var modifiers: KeyChord.Modifiers = []
+        let flags = command.modifierFlags
+        if flags.contains(.control) { modifiers.insert(.control) }
+        if flags.contains(.option) { modifiers.insert(.option) }
+        if flags.contains(.shift) { modifiers.insert(.shift) }
+        if flags.contains(.command) { modifiers.insert(.command) }
+        shortcut = KeyChord(key, modifiers).description
+    }
 }
 
 /// One extension in `extensions.list`.
@@ -398,8 +451,10 @@ struct ExtensionInfo: Encodable {
     var error: String?
     /// What WebKit noted while loading it, like an API it doesn't offer.
     var warnings: [String]
+    /// Its own commands and their shortcuts, for `extensions.command`.
+    var commands: [ExtensionCommandInfo]
 
-    init(_ installed: InstalledExtension, running: Bool, error: String?, warnings: [String]) {
+    init(_ installed: InstalledExtension, running: Bool, error: String?, warnings: [String], commands: [ExtensionCommandInfo]) {
         id = installed.id
         name = installed.name
         version = installed.version
@@ -415,6 +470,7 @@ struct ExtensionInfo: Encodable {
         hosts = installed.hosts
         self.error = error
         self.warnings = warnings
+        self.commands = commands
     }
 }
 

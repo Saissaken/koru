@@ -156,6 +156,23 @@ final class ExtensionProfile: NSObject {
 
     func optionsPage(of id: String) -> URL? { contexts[id]?.optionsPageURL }
 
+    /// Runs one of an extension's own commands (`commands` in its manifest) on the tab on screen.
+    func performCommand(_ commandID: String, of id: String) throws {
+        guard let context = contexts[id] else { throw CommandError.unavailable("That extension isn't running.") }
+        guard let command = context.commands.first(where: { $0.id == commandID }) else {
+            throw CommandError.unavailable("That extension has no command \(commandID).")
+        }
+        context.performCommand(command)
+    }
+
+    /// The extension command a key press is the shortcut of, if any.
+    func command(for event: NSEvent) -> ExtensionCommandName? {
+        for (id, context) in contexts {
+            if let command = context.command(for: event) { return ExtensionCommandName(extension: id, command: command.id) }
+        }
+        return nil
+    }
+
     // MARK: Tabs
 
     /// Brings what extensions know of the profile's tabs up to date.

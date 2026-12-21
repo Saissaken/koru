@@ -28,6 +28,12 @@
   storage, sign-ins and data stay in that profile. Removing it deletes its data in every profile.
 - **Use** (`extensions.use`): ⌘T, type the extension's name, and its popup opens at the top of
   the page, as from Chrome's toolbar button. No permanent toolbar buttons.
+- **Shortcuts** (`extensions.command`): the keyboard shortcuts in an extension's manifest
+  (`commands`) work in the window, after Koru's own shortcuts: a key Koru already uses stays
+  Koru's. In ⌘T each command is listed as "Extension: what it does (shortcut)"; Settings ›
+  Extensions and `extensions.list` show them.
+- **Right-click menu**: items an extension adds to a page's menu (`chrome.contextMenus`) are
+  added by WebKit, on sites the extension may read or with `activeTab`.
 - **Turn on or off** (`extensions.toggle`), **Remove** (`extensions.remove`) and **Extension
   Settings** (`extensions.options`, its own settings page in a new tab), from ⌘T or Settings.
 - Agents can list extensions (`extensions.list`) but not install, use or remove them.
@@ -37,5 +43,4 @@
   `Features/extensions/Extensions.json`. Installing the same Web Store extension or file again
   updates it and keeps whether it's on.
 - Checked on every build: [EXTENSIONS.md](../EXTENSIONS.md) lists them.
-- Not yet: automatic updates, native messaging (password managers' apps), extension keyboard
-  shortcuts, context menu items. See the backlog.
+- Not yet: automatic updates, native messaging (password managers' apps). See the backlog.

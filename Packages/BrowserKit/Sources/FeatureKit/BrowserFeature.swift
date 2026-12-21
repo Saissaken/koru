@@ -1,3 +1,4 @@
+import AppKit
 import BrowserCore
 import Foundation
 import SwiftUI
@@ -54,6 +55,10 @@ public protocol BrowserFeature: AnyObject {
 
     /// On/off choices shown under the feature in Settings › Features. Each one runs a command.
     var settingsToggles: [FeatureToggle] { get }
+
+    /// The command a key press runs, for keys the feature takes in the window, like an extension's
+    /// shortcut. Asked only when no Koru shortcut has the key, before the page sees it.
+    func invocation(forKey event: NSEvent) -> CommandInvocation?
 }
 
 /// One choice of a feature in Settings. Changing it runs `command` with `enabled`, so it's a command like any other.
@@ -77,6 +82,7 @@ extension BrowserFeature {
     public func attach(to host: any FeatureHost) {}
     public var commandIDs: Set<CommandID> { [] }
     public var settingsToggles: [FeatureToggle] { [] }
+    public func invocation(forKey event: NSEvent) -> CommandInvocation? { nil }
     public func run(_ invocation: CommandInvocation) async throws -> CommandResult {
         throw CommandError.unknownCommand(invocation.id)
     }
