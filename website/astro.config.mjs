@@ -18,7 +18,7 @@ export default defineConfig({
       lastUpdated: false,
       customCss: ['./src/styles/docs.css'],
       // Code blocks and tables that scroll sideways take keyboard focus, so arrow keys can scroll them.
-      head: [{ tag: 'script', attrs: { type: 'module' }, content: "for (const el of document.querySelectorAll('pre, table')) if (el.scrollWidth > el.clientWidth && !el.hasAttribute('tabindex')) el.tabIndex = 0;" }],
+      head: [{ tag: 'link', attrs: { rel: 'apple-touch-icon', href: '/koru/apple-touch-icon.png' } }, { tag: 'script', attrs: { type: 'module' }, content: "for (const el of document.querySelectorAll('pre, table')) if (el.scrollWidth > el.clientWidth && !el.hasAttribute('tabindex')) el.tabIndex = 0;" }],
       routeMiddleware: './src/routeData.ts',
       sidebar: [
         { label: 'Start here', items: [
