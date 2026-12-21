@@ -22,7 +22,7 @@ struct TabFolderHeader: View {
                 .font(.system(size: 10, weight: .semibold))
                 .rotationEffect(.degrees(isCollapsed ? 0 : 90))
                 .frame(width: 10)
-            Image(systemName: isCollapsed ? "folder" : "folder.fill")
+            Image(systemName: header.folder.live != nil ? "antenna.radiowaves.left.and.right" : isCollapsed ? "folder" : "folder.fill")
                 .font(.system(size: 11))
             if model.renamingFolder == name {
                 // A nested folder's field holds only its own level: "Docs", not "Work / Docs".
@@ -65,6 +65,7 @@ struct TabFolderHeader: View {
 
     @ViewBuilder private var menu: some View {
         Button(isCollapsed ? LocalizedStringKey("Expand Folder") : LocalizedStringKey("Collapse Folder"), action: toggle)
+        if header.folder.live != nil { Button("Refresh Live Folder") { run(.foldersRefresh, ["name": .string(name)]) } }
         Button("Rename Folder…") { run(.foldersRename, ["name": .string(name)]) }
         Button("New Folder Inside") { run(.foldersCreate, ["in": .string(name)]) }
         moveMenu

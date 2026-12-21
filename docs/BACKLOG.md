@@ -122,9 +122,6 @@ together.
 11. **Picture in Picture on demand.** A shortcut and ⌘T command pop the playing video out
     (`media.pictureInPicture`, ⌃⌘P). Never automatic. Done.
 12. **Tab keys.** Done: ⌘1–⌘9, ⌥⌘↓ / ⌥⌘↑ and ⌃Tab by recent use (see Done).
-16. **Live folders.** A sidebar folder that fills itself from GitHub (your pull requests, review
-    requests, issues) or an RSS/Atom feed; new items get a dot. Checks every 30 minutes
-    (`folders.createLive`, `folders.refresh`). In progress: feed and GitHub reading are in review.
 25. **Watch a page.** "Tell me when the price drops": Koru checks a page in the background and
     sends a notification when a plain-language condition is met; rules for prices, stock and text,
     Apple's on-device model for the rest (`watch.add`, `watch.list`, `watch.remove`, `watch.check`).

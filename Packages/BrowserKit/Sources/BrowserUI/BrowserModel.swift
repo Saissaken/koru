@@ -224,6 +224,7 @@ public final class BrowserModel {
             self?.openNotification(profile: profile, tab: tab, id: id)
         }
         connectPageWatcher()
+        startLiveFolders()
     }
 
     // MARK: Features
