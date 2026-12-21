@@ -329,6 +329,7 @@ public enum ExtensionInstaller {
         case unsigned
         case notFromWebStore
         case wrongExtension(expected: String, got: String)
+        case needsDeveloperMode
 
         public var description: String {
             switch self {
@@ -336,6 +337,8 @@ public enum ExtensionInstaller {
             case .unsigned: "Its signature doesn't match its contents, so it wasn't installed."
             case .notFromWebStore: "The Chrome Web Store didn't sign it, so it wasn't installed."
             case .wrongExtension(let expected, let got): "The Web Store sent \(got) instead of \(expected)."
+            case .needsDeveloperMode:
+                "Folders and .zip files aren't signed, so Koru installs them only in extension developer mode. Turn it on in Settings › Extensions."
             }
         }
     }

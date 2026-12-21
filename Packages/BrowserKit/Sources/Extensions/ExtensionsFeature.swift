@@ -16,7 +16,7 @@ public final class ExtensionsFeature: BrowserFeature {
     public let displayName = String(localized: "Chrome extensions")
     public let summary = String(localized: "Runs extensions from the Chrome Web Store, a folder, a .zip or a .crx.")
     public let isEnabledByDefault = true
-    public let commandIDs: Set<CommandID> = [.extensionsList, .extensionsInstall, .extensionsRemove, .extensionsToggle, .extensionsUse, .extensionsOptions]
+    public let commandIDs: Set<CommandID> = [.extensionsList, .extensionsInstall, .extensionsRemove, .extensionsToggle, .extensionsUse, .extensionsOptions, .extensionsDeveloperMode]
 
     /// What Settings shows. Kept in step with what's installed and running.
     let state = ExtensionsState()
@@ -29,6 +29,9 @@ public final class ExtensionsFeature: BrowserFeature {
         self.host = host
         if let data = try? Data(contentsOf: listURL), let list = try? JSONDecoder.extensions.decode(InstalledExtensions.self, from: data) {
             state.installed = list
+        }
+        if let data = try? Data(contentsOf: preferencesURL), let preferences = try? JSONDecoder().decode(ExtensionPreferences.self, from: data) {
+            state.preferences = preferences
         }
     }
 
@@ -50,7 +53,14 @@ public final class ExtensionsFeature: BrowserFeature {
     /// The profile's extensions, started the first time one of its pages is made.
     private func profile(_ profileID: Profile.ID, store: WKWebsiteDataStore) -> ExtensionProfile {
         if let existing = profiles[profileID] { return existing }
-        let profile = ExtensionProfile(profileID: profileID, store: store, host: host!)
+        let profile = ExtensionProfile(
+            profileID: profileID, store: store, host: host!,
+            remembered: { [weak self] id in self?.state.preferences.grants(of: id, in: profileID) ?? ExtensionGrants() },
+            remember: { [weak self] id, grants in
+                guard let self, state.preferences.remember(grants, of: id, in: profileID) else { return }
+                savePreferences()
+            }
+        )
         profiles[profileID] = profile
         Task {
             for installed in state.installed.enabled { await profile.load(installed, from: folder(of: installed.id)) }
@@ -64,6 +74,7 @@ public final class ExtensionsFeature: BrowserFeature {
 
     private var directory: URL { host?.storageDirectory(featureID: id) ?? FileManager.default.temporaryDirectory }
     private var listURL: URL { directory.appendingPathComponent("Extensions.json") }
+    private var preferencesURL: URL { directory.appendingPathComponent("Preferences.json") }
     private var packages: URL { directory.appendingPathComponent("Packages", isDirectory: true) }
     private func folder(of id: String) -> URL { packages.appendingPathComponent(id, isDirectory: true) }
 
@@ -73,6 +84,13 @@ public final class ExtensionsFeature: BrowserFeature {
         encoder.dateEncodingStrategy = .iso8601
         guard let data = try? encoder.encode(state.installed) else { return }
         try? data.write(to: listURL, options: .atomic)
+    }
+
+    private func savePreferences() {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        guard let data = try? encoder.encode(state.preferences) else { return }
+        try? data.write(to: preferencesURL, options: .atomic)
     }
 
     private func refreshState() {
@@ -131,6 +149,12 @@ public final class ExtensionsFeature: BrowserFeature {
             }
             host.openTab(url, in: host.activeProfileID, selected: true)
             return CommandResult()
+        case .extensionsDeveloperMode:
+            state.preferences.developerMode = invocation.boolean("on") ?? !state.preferences.developerMode
+            savePreferences()
+            return CommandResult(state.preferences.developerMode
+                ? "Extension developer mode is on: folders and .zip files can be installed."
+                : "Extension developer mode is off: only Web Store extensions and .crx files can be installed.")
         default:
             throw CommandError.unknownCommand(invocation.id)
         }
@@ -217,12 +241,14 @@ public final class ExtensionsFeature: BrowserFeature {
                 throw CommandError.unavailable("Koru can't find or open \(path). Run Install Extension without a path to pick it, or put it in Downloads.")
             }
             if isFolder.boolValue {
+                try state.preferences.checkSigned(nil)
                 try FileManager.default.copyItem(at: url, to: staging)
             } else {
                 let data: Data
                 do { data = try Data(contentsOf: url) } catch {
                     throw CommandError.unavailable("Koru may only open files you pick or that are in Downloads. Run Install Extension without a path to pick it.")
                 }
+                try state.preferences.checkSigned(data)
                 packageID = try ExtensionInstaller.unpack(data, to: staging) { package in
                     try PackageSignature.verify(package, requireWebStore: false)
                 }
@@ -280,7 +306,7 @@ public final class ExtensionsFeature: BrowserFeature {
         if !installed.permissions.isEmpty { details.append(String(localized: "It also uses: \(installed.permissions.joined(separator: ", ")).")) }
         let later = manifest.optionalPermissions + manifest.optionalHosts
         if !later.isEmpty {
-            details.append(String(localized: "It may ask you later for: \(later.joined(separator: ", ")). Koru asks you each time."))
+            details.append(String(localized: "It may ask you later for: \(later.joined(separator: ", ")). Koru asks you first."))
         }
         details.append(String(localized: "It runs in every profile, with each profile's own data."))
         alert.informativeText = details.joined(separator: "\n\n")
@@ -300,6 +326,8 @@ public final class ExtensionsFeature: BrowserFeature {
         try? FileManager.default.removeItem(at: folder(of: installed.id))
         state.installed.remove(installed.id)
         save()
+        state.preferences.forget(installed.id)
+        savePreferences()
         refreshState()
     }
 
@@ -345,6 +373,7 @@ public final class ExtensionsFeature: BrowserFeature {
 @MainActor @Observable
 final class ExtensionsState {
     var installed = InstalledExtensions()
+    var preferences = ExtensionPreferences()
     var running: Set<String> = []
     var loadErrors: [String: String] = [:]
     var loadWarnings: [String: [String]] = [:]
