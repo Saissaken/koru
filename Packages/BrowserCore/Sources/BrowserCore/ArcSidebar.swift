@@ -10,6 +10,25 @@ public enum ArcSidebar {
         public var spaces: [ImportedSpace]
         /// Favorites (Arc's top grid) by Chromium profile folder, "Default" for the main profile.
         public var favorites: [String: [ImportedPage]]
+
+        public init(spaces: [ImportedSpace], favorites: [String: [ImportedPage]]) {
+            self.spaces = spaces
+            self.favorites = favorites
+        }
+
+        /// No spaces file: Arc's profiles on disk still bring their history, bookmarks and sign-ins.
+        public static let empty = Contents(spaces: [], favorites: [:])
+    }
+
+    /// The Arc profile folders an import reads, in order: those the spaces and favorites use or,
+    /// with no spaces file, every profile folder found on disk.
+    public static func profileFolders(_ contents: Contents, onDisk: [String]) -> [String] {
+        let fromSidebar = contents.spaces.map(\.profileFolder) + contents.favorites.keys.sorted()
+        var folders: [String] = []
+        for folder in (fromSidebar.isEmpty ? onDisk : fromSidebar) where !folders.contains(folder) {
+            folders.append(folder)
+        }
+        return folders
     }
 
     public static func parse(_ data: Data) throws -> Contents {

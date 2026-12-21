@@ -282,6 +282,8 @@ changes never edit the same lines. Edit a section here only to change that featu
   profile with a folder per space; ⌘T "Import Arc Spaces as Folders"). Pinned tabs keep their nested folders, which show as headers
   in the tab list; open tabs come after them. Favorites (Arc's top grid) go to every profile made
   from that Arc profile. History, bookmarks and sign-ins come from the Arc profile the space uses.
+  Only Arc's files are read: Arc doesn't need to run or open. Without its spaces file, each Arc
+  profile still brings its history, bookmarks and sign-ins.
 - **Chrome:** each Chrome profile becomes a Koru profile with its history, bookmarks and
   sign-ins. **Safari:** one profile with history, bookmarks, Reading List and sign-ins; Koru
   needs Full Disk Access (it opens that page of System Settings when it's missing).
