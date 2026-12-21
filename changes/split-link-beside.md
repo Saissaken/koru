@@ -1,0 +1,1 @@
+- New: Right-click a link › Open Link Beside shows it next to the page in split view, and Sync Scrolling keeps the split's pages scrolled together.

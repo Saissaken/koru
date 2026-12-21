@@ -8,6 +8,9 @@ public struct TabSplit: Codable, Sendable, Equatable {
     public private(set) var ids: [Tab.ID]
     /// Each tab's share of the page's width, left to right. They add up to 1.
     public private(set) var widths: [Double]
+    /// Scrolling one tab scrolls the others to the same place, by fraction of the page's height
+    /// (`split.syncScroll`). Off in a new split.
+    public var syncsScroll = false
 
     /// Two tabs; `fraction` is the left one's share.
     public init(leading: Tab.ID, trailing: Tab.ID, fraction: Double = 0.5) {
@@ -145,7 +148,7 @@ public struct TabSplit: Codable, Sendable, Equatable {
 
     // MARK: Saving
 
-    private enum CodingKeys: String, CodingKey { case ids, widths, leading, trailing, fraction }
+    private enum CodingKeys: String, CodingKey { case ids, widths, syncsScroll, leading, trailing, fraction }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -163,11 +166,13 @@ public struct TabSplit: Codable, Sendable, Equatable {
             }
             self.init(leading: leading, trailing: trailing, fraction: try c.decodeIfPresent(Double.self, forKey: .fraction) ?? 0.5)
         }
+        syncsScroll = try c.decodeIfPresent(Bool.self, forKey: .syncsScroll) ?? false
     }
 
     public func encode(to encoder: Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
         try c.encode(ids, forKey: .ids)
         try c.encode(widths, forKey: .widths)
+        if syncsScroll { try c.encode(syncsScroll, forKey: .syncsScroll) }
     }
 }
