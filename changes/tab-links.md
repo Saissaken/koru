@@ -1,1 +1,0 @@
-- New: Copy tabs as Markdown links, or save them as link files in a Finder folder (⌘T, or right-click picked tabs).
