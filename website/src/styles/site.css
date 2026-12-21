@@ -131,6 +131,7 @@ kbd {
 }
 .hero-copy { max-width: 760px; }
 .hero-copy h1 { max-width: none; }
+.hero-icon { display: block; width: clamp(72px, 9vw, 96px); height: auto; margin: 0 0 26px; filter: drop-shadow(0 18px 40px rgba(52, 195, 143, 0.28)); }
 @media (min-width: 1100px) { .hero-copy { max-width: none; } .hero-copy .lede { max-width: 36em; } }
 
 .pill {
