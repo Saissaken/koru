@@ -149,7 +149,9 @@ changes never edit the same lines. Edit a section here only to change that featu
   line you're on never moves. At most three; an open page shows as its tab.
 - How: when a page finishes loading, Koru reads its title, description and the start of its main
   text (never a page with a password field) and keeps a fingerprint of its meaning in
-  `SemanticIndex.bin`, per profile, on this Mac only. Pages already in history are added by title.
+  `SemanticIndex.bin`, per profile, on this Mac only. Pages already in history, and open tabs
+  history doesn't have (it was cleared, or forgot them), are added by title; an open tab found by
+  meaning shows as its tab. Private windows are never indexed.
 - The fingerprints come from Apple's on-device language models (Natural Language: the contextual
   model for Latin-script languages, or the sentence model while macOS fetches it). Nothing leaves
   the Mac. The model loads when ⌘T opens and is let go after a few idle minutes.

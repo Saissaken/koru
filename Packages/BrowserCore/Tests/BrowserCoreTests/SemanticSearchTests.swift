@@ -197,6 +197,40 @@ struct FakeEmbedder: SemanticEmbedder {
         #expect(pages.map(\.url.absoluteString) == ["https://h.com/1", "https://h.com/0"])
         #expect(SemanticQueue.backfill(from: history, index: index, skipping: [], limit: 1).count == 1)
     }
+
+    @Test func backfillTakesOpenTabsFirstEvenWithoutHistory() {
+        var history = BrowsingHistory()
+        history.record(URL(string: "https://h.com/old")!, title: "Old page", at: Date(timeIntervalSince1970: 1000))
+        history.record(URL(string: "https://h.com/shared")!, title: "Shared page", at: Date(timeIntervalSince1970: 2000))
+        let tabs = [
+            Tab(url: URL(string: "https://tab.com/only")!, title: "Only in a tab"),
+            Tab(url: URL(string: "https://h.com/shared")!, title: "Shared page"),
+            Tab(url: URL(string: "about:blank")!, title: "Blank"),
+            Tab(url: URL(string: "https://tab.com/untitled")!, title: ""),
+            Tab(title: "New tab"),
+        ]
+        let index = SemanticIndex(modelID: "m", dimension: 2)
+        let pages = SemanticQueue.backfill(from: history, openTabs: tabs, index: index, skipping: [], limit: 10)
+        #expect(pages.map(\.url.absoluteString) == ["https://tab.com/only", "https://h.com/shared", "https://h.com/old"])
+        #expect(pages.first?.title == "Only in a tab")
+        let first = SemanticQueue.backfill(from: history, openTabs: tabs, index: index, skipping: [], limit: 1)
+        #expect(first.map(\.url.absoluteString) == ["https://tab.com/only"])
+    }
+
+    @Test func indexKeepsOpenTabsHistoryForgot() {
+        var history = BrowsingHistory()
+        history.record(URL(string: "https://h.com/1")!, title: "One", at: Date(timeIntervalSince1970: 1000))
+        let tabs = [Tab(url: URL(string: "https://tab.com/open")!, title: "Open"), Tab(title: "New tab")]
+        let kept = SemanticQueue.keptPages(history: history, openTabs: tabs)
+        #expect(kept == [URL(string: "https://h.com/1")!, URL(string: "https://tab.com/open")!])
+        var index = SemanticIndex(modelID: "m", dimension: 2)
+        for page in ["https://h.com/1", "https://tab.com/open", "https://closed.com/gone"] {
+            index.upsert(URL(string: page)!, title: page, vector: [1, 0], contentHash: 1)
+        }
+        index.retain { kept.contains($0) }
+        #expect(index.count == 2)
+        #expect(!index.contains(URL(string: "https://closed.com/gone")!))
+    }
 }
 
 @Suite struct SemanticRankingTests {

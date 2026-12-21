@@ -175,6 +175,7 @@ public final class ProfileSession {
         }
         PageController.installAgentTools(in: userContentController)
         semantic.history = { [weak self] in self?.history ?? BrowsingHistory() }
+        semantic.openTabs = { [weak self] in self?.tabs.tabs ?? [] }
         PageController.installPageSignals(in: userContentController)
         PageController.installErrorActions(in: userContentController)
         PageController.installPopUpWatch(in: userContentController)

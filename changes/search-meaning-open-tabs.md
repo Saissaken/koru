@@ -1,0 +1,1 @@
+- Improved: Search by meaning in ⌘T also finds your open tabs, even ones no longer in history.

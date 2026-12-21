@@ -132,14 +132,32 @@ public struct SemanticQueue: Equatable, Sendable {
 
     public mutating func removeAll() { pages.removeAll() }
 
-    /// History pages with no fingerprint yet, most recent first, to embed by title while idle.
-    public static func backfill(from history: BrowsingHistory, index: SemanticIndex, skipping tried: Set<URL>, limit: Int) -> [PendingPage] {
+    /// Pages with no fingerprint yet, to embed by title while idle: open tabs first (history may
+    /// not have them: it was cleared, or forgot them), then history, most recent first.
+    public static func backfill(
+        from history: BrowsingHistory, openTabs: [Tab] = [], index: SemanticIndex, skipping tried: Set<URL>, limit: Int
+    ) -> [PendingPage] {
         var found: [PendingPage] = []
-        for entry in history.entries where !index.contains(entry.url) && !tried.contains(entry.url) && !entry.title.isEmpty {
-            found.append(PendingPage(url: entry.url, title: entry.title, text: ""))
-            if found.count == limit { break }
+        var seen = Set<URL>()
+        func take(_ url: URL, _ title: String) -> Bool {
+            if !title.isEmpty, SemanticText.isIndexable(url), !index.contains(url), !tried.contains(url), seen.insert(url).inserted {
+                found.append(PendingPage(url: url, title: title, text: ""))
+            }
+            return found.count < limit
+        }
+        for tab in openTabs {
+            guard let url = tab.url else { continue }
+            if !take(url, tab.title) { return found }
+        }
+        for entry in history.entries {
+            if !take(entry.url, entry.title) { return found }
         }
         return found
+    }
+
+    /// The pages an index keeps: those in history, and those open in a tab even if history forgot them.
+    public static func keptPages(history: BrowsingHistory, openTabs: [Tab]) -> Set<URL> {
+        Set(history.entries.map(\.url)).union(openTabs.compactMap(\.url))
     }
 }
 

@@ -95,11 +95,6 @@ together.
   agents confirm submits on payment and sign-in forms (AGT-3); the owner deletes the old repository
   Sparkle secret and gets a Developer ID so the cask keeps quarantine.
 
-- **Search by meaning in ⌘T** (approved 2026-12-16, in progress). ⌘T finds pages by what they're
-  about, not only their words, from fingerprints made on the Mac by Apple's language models
-  (`search.meaning`, `search.meaningStatus`). Tuned from the macOS eval: 14 of 25 paraphrased
-  queries found, 0 of 10 unrelated show anything. Next: index open tabs that aren't in history.
-  Private windows are never indexed.
 - **Quiet polish: media keys, Back history, link address.** In review: hold Back or Forward
   for the tab's history (`page.goToHistory`), the link address at the bottom of the page, and
   `media.playPause` / `media.showPlaying` on the tab that played last. Left: check on a Mac that
