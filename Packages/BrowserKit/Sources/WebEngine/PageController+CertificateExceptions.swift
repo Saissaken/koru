@@ -49,6 +49,14 @@ extension PageController {
         return certificateExceptions.exceptions.offersVisitAnyway(host: failure.url?.host, problem: failure.problem)
     }
 
+    /// The host is on the HSTS preload list or asked for HSTS in this profile this session: it
+    /// never gets plain HTTP from Koru (`site.continueOverHTTP`) nor Visit Anyway.
+    func siteRequiresHTTPS(_ host: String?) -> Bool {
+        guard let host else { return false }
+        certificateExceptions.loadPreloadList()
+        return certificateExceptions.exceptions.requiresHTTPS(host)
+    }
+
     /// `site.visitAnyway`: accepts the refused certificate for its host until Koru quits, and opens
     /// the page again.
     public func visitAnyway() throws {

@@ -94,7 +94,10 @@ public enum PageFailure: Equatable, Sendable {
     /// address that wasn't found; the certificate a site sent, when it sent one, and Visit Anyway
     /// when `canVisitAnyway` (see `CertificateExceptions.offersVisitAnyway`), always last; Continue
     /// over HTTP for a site without HTTPS.
-    public func actions(for url: URL?, canGoBack: Bool, hasCertificate: Bool, canVisitAnyway: Bool = false) -> [ErrorPageAction] {
+    /// `requiresHTTPS`: the site is on the HSTS preload list or asked for HTTPS this session, so
+    /// a failed HTTPS attempt never offers plain HTTP (someone may be blocking it to downgrade).
+    public func actions(for url: URL?, canGoBack: Bool, hasCertificate: Bool, canVisitAnyway: Bool = false,
+                        requiresHTTPS: Bool = false) -> [ErrorPageAction] {
         var actions: [ErrorPageAction] = []
         if canGoBack, self != .crashed { actions.append(.goBack) }
         switch self {
@@ -104,7 +107,7 @@ public enum PageFailure: Equatable, Sendable {
             if hasCertificate { actions.append(.showCertificate) }
             if hasCertificate, canVisitAnyway { actions.append(.visitAnyway) }
         case .httpsUnavailable:
-            if url?.scheme?.lowercased() == "http", url?.host?.isEmpty == false { actions.append(.continueOverHTTP) }
+            if url?.scheme?.lowercased() == "http", url?.host?.isEmpty == false, !requiresHTTPS { actions.append(.continueOverHTTP) }
         default:
             break
         }

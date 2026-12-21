@@ -206,7 +206,7 @@ public final class PageController: NSObject {
     /// for this site until Koru quits. Only from the page that said so.
     public func continueOverHTTP() throws {
         guard let failure, failure.kind == .httpsUnavailable, let url = failure.url,
-              url.scheme?.lowercased() == "http", let host = url.host?.lowercased(), !host.isEmpty else {
+              url.scheme?.lowercased() == "http", let host = url.host?.lowercased(), !host.isEmpty, !siteRequiresHTTPS(host) else {
             throw CommandError.unavailable("This page isn't asking to continue over HTTP.")
         }
         fallbackHosts.insert(host)

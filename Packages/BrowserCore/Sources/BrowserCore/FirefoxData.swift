@@ -29,7 +29,7 @@ public enum FirefoxData {
         }
         if let current { sections.append(current) }
         let profiles: [(folder: String, name: String, isDefault: Bool)] = sections.compactMap { section in
-            guard let path = section["Path"], !path.isEmpty, section["IsRelative"] != "0" else { return nil }
+            guard let path = section["Path"], isRelativeProfilePath(path), section["IsRelative"] != "0" else { return nil }
             let given = (section["Name"] ?? "").trimmingCharacters(in: .whitespaces)
             let lower = given.lowercased()
             if lower == "default", !defaults.isEmpty, !defaults.contains(path) { return nil }
@@ -40,6 +40,14 @@ public enum FirefoxData {
         return profiles.enumerated()
             .sorted { ($0.element.isDefault ? 0 : 1, $0.offset) < ($1.element.isDefault ? 0 : 1, $1.offset) }
             .map { ($0.element.folder, $0.element.name) }
+    }
+
+    /// A profile folder inside the data folder, like "Profiles/abc.default-release": every part a
+    /// plain folder name, so a `profiles.ini` another app wrote can't point the import elsewhere
+    /// ("../../Library/Keychains", "/etc").
+    static func isRelativeProfilePath(_ path: String) -> Bool {
+        let parts = path.split(separator: "/", omittingEmptySubsequences: false)
+        return !parts.isEmpty && parts.count <= 8 && parts.allSatisfy { ChromiumData.isProfileFolder(String($0)) }
     }
 
     /// Firefox stores times as microseconds since 1970.
@@ -91,6 +99,8 @@ public enum FirefoxData {
             var id = row.parent
             var seen = Set<Int64>()
             while let folder = folders[id], folder.parent != 0, seen.insert(id).inserted {
+                // A hostile file can chain folders without end: deeper than any real tree, it's left out.
+                guard names.count < SafariData.maxFolderDepth else { return nil }
                 if folder.parent == rootID, folder.title == "tags" { return nil }
                 names.insert(folder.parent == rootID ? rootNames[folder.title] ?? folder.title : folder.title, at: 0)
                 order.insert(folder.position, at: 0)

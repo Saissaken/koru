@@ -139,7 +139,9 @@ private struct ItemTree {
     private func children(of id: String) -> [String] {
         // The parent's own list holds the order; items that only name their parent come after.
         let listed = items[id]?["childrenIds"] as? [String] ?? []
-        let extra = (childrenByParent[id] ?? []).filter { !listed.contains($0) }
+        // A set: a hostile file with thousands of children on both sides would be quadratic.
+        let listedSet = Set(listed)
+        let extra = (childrenByParent[id] ?? []).filter { !listedSet.contains($0) }
         return listed + extra
     }
 
