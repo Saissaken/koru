@@ -66,7 +66,7 @@ extension BrowserModel {
             return try await readPage(invocation, in: id, of: session)
         case .pageFind, .pageClick, .pageType, .pageScroll, .pageScreenshot, .pageWait, .pagePress:
             let id = try agentTab(invocation, as: agentID)
-            return try await runPageTool(invocation, in: id, of: session)
+            return try await runPageTool(invocation, in: id, of: session, byAgent: true)
         // Agents read their own profile, never a private session the user has open.
         case .historySearch:
             let limit = min(max(invocation.integer("limit") ?? 20, 1), 100)

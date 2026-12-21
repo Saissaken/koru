@@ -165,6 +165,19 @@ public enum PageAction: Hashable, Sendable {
         return encode(input)
     }
 
+    /// Asks the frame which form this action would send, and that form's fields (never their
+    /// values), so Koru can ask the person before an agent sends a payment or sign-in form
+    /// (`SensitiveForm`). Nil for actions that send nothing.
+    public func sendsInput(element: String?) -> String? {
+        guard mayNavigate else { return nil }
+        var input = Input(self)
+        input.via = input.action
+        input.action = "sends"
+        input.text = nil
+        if let element { input.target = PageTarget(ref: element) }
+        return Self.encode(input)
+    }
+
     /// Presses Return with events made in the page, after typing.
     public static func submitInput(element: String) -> String {
         var input = Input(action: "submit")
@@ -222,6 +235,8 @@ public enum PageAction: Hashable, Sendable {
         var y: Double?
         var token: String?
         var key: PageKey?
+        /// For `sends`: the action it asks about.
+        var via: String?
 
         init(action: String) {
             self.action = action
@@ -891,6 +906,36 @@ extension PageAction {
       if (did) out.did = did;
       return out;
     };
+    // Which form an action would send and its fields, for `sends`. Names and types only, never values.
+    const SUBMITS = 'button:not([type]), button[type="submit"], input[type="submit"], input[type="image"]';
+    const sends = (o) => {
+      const none = { fields: [] };
+      let el = o.target ? resolve(o.target) : activeDeep();
+      if (el instanceof HTMLLabelElement && el.control) el = el.control;
+      if (!el || !el.closest) return none;
+      const textField = (el instanceof HTMLInputElement && editable(el));
+      let form = null, scope = null;
+      if (textField && (o.via === 'type' || (o.via === 'press' && o.key && o.key.key === 'Enter'))) {
+        // Return in a field sends its form; a field without one counts on its own.
+        form = el.form;
+        scope = form ? null : [el];
+      } else if (o.via === 'click' || o.via === 'press') {
+        const c = el.closest('button, input, [role="button"], a') || el;
+        form = c.form || c.closest('form');
+        if (!form) return none;
+        // A submit button sends its form; on a form without one, any button may (scripts send it).
+        const hasSubmit = Array.from(form.elements).some((f) => f.matches(SUBMITS));
+        const buttonLike = c.matches('button, input[type="button"], [role="button"], a');
+        if (!c.matches(SUBMITS) && (hasSubmit || !buttonLike)) return none;
+      } else if (o.via === 'type' && el.form && !(el instanceof HTMLTextAreaElement)) {
+        form = el.form;
+      }
+      const list = scope || (form ? Array.from(form.elements) : []);
+      const fields = list.filter((f) => f instanceof HTMLInputElement || f instanceof HTMLSelectElement).slice(0, 200).map((f) => ({
+        type: String(f.type || '').toLowerCase(), autocomplete: f.getAttribute('autocomplete') || '',
+        name: f.getAttribute('name') || '', id: f.id || '' }));
+      return { fields, site: location.hostname };
+    };
     // When the document last changed, watched from the first time an agent asks.
     const quiet = () => {
       if (!K.changes) {
@@ -932,6 +977,7 @@ extension PageAction {
           break;
         }
         case 'submit': submitFrom(resolve(o.target)); out = {}; break;
+        case 'sends': out = sends(o); break;
         default: throw new Error('Unknown action ' + o.action);
       }
       out.ok = true;
