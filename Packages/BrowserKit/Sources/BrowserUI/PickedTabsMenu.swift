@@ -39,6 +39,9 @@ struct PickedTabsMenu: View {
             }
         }
         Divider()
+        Button("Copy \(picked.count) Links as Markdown") { picked.run(.tabsCopyAsMarkdown, [:]) }
+        Button("Save \(picked.count) Tabs to Folder…") { picked.run(.tabsSaveToFolder, [:]) }
+        Divider()
         Button("Close \(picked.count) Tabs") { picked.run(.tabsCloseSelected, [:]) }
     }
 }
