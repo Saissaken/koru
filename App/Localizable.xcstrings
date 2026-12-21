@@ -320,6 +320,9 @@
     "%@ can no longer control Koru. Connect it again in Settings › Agents to bring it back." : {
 
     },
+    "%@ is cleared when Koru quits." : {
+
+    },
     "%@ is connected" : {
       "localizations" : {
         "de" : {
@@ -535,6 +538,9 @@
           }
         }
       }
+    },
+    "%@ keeps its data when Koru quits." : {
+
     },
     "%@ needs more details. Try saying which one." : {
 
@@ -7921,6 +7927,9 @@
         }
       }
     },
+    "Clear Website Data When Koru Quits" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
     "Clear cookies and website data for every site in this profile?" : {
       "localizations" : {
         "de" : {
@@ -7990,6 +7999,9 @@
           }
         }
       }
+    },
+    "Clear cookies and website data when Koru quits" : {
+
     },
     "Clear data for %@?" : {
       "localizations" : {
@@ -11943,6 +11955,9 @@
     "Every page visited in this profile is forgotten. This can't be undone." : {
 
     },
+    "Every profile and container. Kept sites stay signed in." : {
+
+    },
     "Expand Folder" : {
 
     },
@@ -15225,6 +15240,12 @@
     "JavaScript" : {
 
     },
+    "Keep Data for %@" : {
+
+    },
+    "Keep This Site's Data When Koru Quits" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
     "Keep or Remove Tracking in Links to This Site" : {
       "comment" : "A command's name in menus and the command bar."
     },
@@ -15820,6 +15841,12 @@
 
     },
     "Koru checks these pages and sends a notification when what you asked for happens. Add one with ⌘T \"Watch This Page for Changes\". Pages are checked only while Koru is open; any that came due while it was closed are checked soon after it opens." : {
+
+    },
+    "Koru clears cookies and website data when it quits, except %@." : {
+
+    },
+    "Koru clears cookies and website data when it quits." : {
 
     },
     "Koru copies it. On GitHub, paste it with ⌘V." : {
@@ -29169,6 +29196,9 @@
     "Stop Answering" : {
       "comment" : "A command's name in menus and the command bar."
     },
+    "Stop Keeping" : {
+
+    },
     "Stop Loading" : {
       "comment" : "A command's name in menus and the command bar."
     },
@@ -35364,6 +35394,9 @@
           }
         }
       }
+    },
+    "Website data stays when Koru quits." : {
+
     },
     "Website permissions" : {
 
