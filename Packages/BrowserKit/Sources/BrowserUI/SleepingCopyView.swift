@@ -73,6 +73,7 @@ final class SleepingCopyView: NSView {
         load()
     }
 
+    @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
 
     private func addHint() {
@@ -127,7 +128,7 @@ final class CopyPDFView: PDFView {
     override func mouseUp(with event: NSEvent) {}
 
     override func keyDown(with event: NSEvent) {
-        if Self.scrollKeys.contains(event.keyCode), event.modifierFlags.intersection([.command, .control, .option]).isEmpty {
+        if Self.scrollKeys.contains(event.keyCode), event.modifierFlags.isDisjoint(with: [.command, .control, .option]) {
             super.keyDown(with: event)
         } else {
             onWake?()
