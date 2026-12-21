@@ -117,8 +117,8 @@ together.
     Watched pages are in Settings › Websites; pages due while Koru was closed are checked on launch.
     Next: keep checking while Koru is closed, with a login-item helper (needs a Developer ID).
 
-- **Brand, the rest:** website and Homebrew page with the icon and "A quiet browser for Mac.", onboarding
-  in the brand colours, a dark-appearance tweak to the icon once it's checked on a real Mac.
+- **Brand, the rest:** a dark-appearance tweak to the icon once it's checked on a real Mac. (Website
+  icon and touch icon, the cask's desc and the tour in the brand colours shipped.)
 
 ## Later
 
