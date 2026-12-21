@@ -7,6 +7,12 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 238
+_2026-12-21_
+
+- Fixed: ⌘T no longer fills in an address you typed in full, like github.com, to a look-alike site you visited once.
+- Fixed: importing from Firefox, Zen or Orion reads only folders inside the browser's own data, and very deep bookmark folders no longer slow it down.
+
 ## 237
 _2026-12-21_
 
