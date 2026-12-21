@@ -7,6 +7,11 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 263
+_2026-12-21_
+
+- New: Notes on tabs. Right-click a tab › Add Note… to remember why it's open; the note shows under its name.
+
 ## 262
 _2026-12-21_
 

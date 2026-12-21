@@ -1,1 +1,0 @@
-- New: Notes on tabs. Right-click a tab › Add Note… to remember why it's open; the note shows under its name.
