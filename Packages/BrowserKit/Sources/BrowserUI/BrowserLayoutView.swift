@@ -156,6 +156,9 @@ final class BrowserLayoutView: NSView {
         lockCover.sizingOptions = []
         lockCover.safeAreaRegions = []
         lockCover.isHidden = true
+        // The line belongs on the page's top edge. With the title bar's safe area it drew about
+        // 28 points down, across the page's own header.
+        loadingBar.safeAreaRegions = []
         releaseNotesPanel.sizingOptions = []
         releaseNotesPanel.isHidden = true
         downloadsPanel.isHidden = true
