@@ -35,6 +35,7 @@ See also: [research/BROWSERS.md](research/BROWSERS.md) (how Arc, Dia, Zen and Sa
 | Feature cards (on-device AI answers) | `floatingGlass(in:)`; while working, `IntelligenceGlow` on the edge (Apple Intelligence's colors, turning) |
 | Sidebar controls: address pill, favorite tiles, active profile, Restart to Update | `controlGlass(in:tint:fallback:)`, interactive |
 | Settings | system `NavigationSplitView` and grouped `Form`, nothing custom |
+| Library, Task Manager | unified toolbar (Liquid Glass on macOS 26) holding their controls and search; content runs under it |
 
 ## Shape and spacing
 

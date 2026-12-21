@@ -95,7 +95,7 @@ struct PinLine: View {
                         .foregroundStyle(Color.accentColor)
                         .padding(.horizontal, 8)
                         .padding(.vertical, 3)
-                        .background(.regularMaterial, in: Capsule())
+                        .floatingGlass(in: Capsule())
                         .transition(.opacity)
                 }
             }

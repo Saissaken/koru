@@ -4,7 +4,7 @@
   profile with the memory and processor its web process uses, the same numbers as Activity
   Monitor. The heaviest tab comes first; asleep tabs come last. The numbers refresh every
   2 seconds while the window is open, and nothing is read while it is closed.
-- Select tabs and press **Sleep** or **Close**, or Delete to close them. Right-click a tab for the
+- Select tabs and press **Sleep** or **Close** in the toolbar, or Delete to close them. Right-click a tab for the
   same choices; double-click it to open it. They run `tabs.sleep` and `tabs.close`, so closing
   can be undone like anywhere else.
 - Tabs that share a web process (a page and a pop-up it opened) show the same numbers and say

@@ -1,0 +1,1 @@
+- Improved: The Library and Task Manager windows keep their controls in a Liquid Glass toolbar, like Apple's apps.
