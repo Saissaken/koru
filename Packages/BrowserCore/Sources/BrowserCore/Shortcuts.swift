@@ -80,6 +80,8 @@ public struct KeyChord: Hashable, Sendable, Codable, CustomStringConvertible {
             return nil
         }
         self.init(key, modifiers)
+        // A key that joins the "+" before it (a lone combining mark like U+031F) couldn't be read back from `text`.
+        guard Self.namedKeys[self.key] != nil || ("+" + self.key).count == 2 else { return nil }
     }
 
     private static let modifierNames: [String: Modifiers] = [

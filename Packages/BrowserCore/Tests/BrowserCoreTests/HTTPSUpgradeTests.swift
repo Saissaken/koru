@@ -58,4 +58,13 @@ import Testing
         #expect(!PageFailure.cannotConnect.actions(for: URL(string: "http://example.com/"), canGoBack: false, hasCertificate: false)
             .contains(.continueOverHTTP))
     }
+
+    /// FUZZ-11: Foundation on Linux rewrote a host made of 5,000 "(", so HTTPS first loaded another host.
+    @Test func upgradingNeverChangesTheHost() {
+        let text = "HTTP://" + String(repeating: "(", count: 5_000) + ".../%00"
+        if let url = URL(string: text), let secure = HTTPSUpgrade.upgraded(url) {
+            #expect(secure.host?.lowercased() == url.host?.lowercased())
+        }
+        #expect(HTTPSUpgrade.upgraded(URL(string: "http://example.com/a")!)?.absoluteString == "https://example.com/a")
+    }
 }

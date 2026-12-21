@@ -1,0 +1,1 @@
+- Fixed: Pasting only a line break and invisible characters in the address bar no longer runs an empty search.
