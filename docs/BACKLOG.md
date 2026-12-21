@@ -123,7 +123,7 @@ together.
 
 ## Later
 
-- Clear site data when Koru quits, except sites you keep; save tabs to a folder and copy them as Markdown links; a note on a tab; open a link beside in split with synced scrolling.
+- Open a link beside in split with synced scrolling.
 - Tab drag feedback with trackpad haptics (see [DESIGN.md](DESIGN.md)).
 
 - Extensions, next: updates from the Chrome Web Store on their own, a developer-mode switch
