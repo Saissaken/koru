@@ -126,8 +126,8 @@ together.
   - ~~Closing a tab with unsent text: Undo brings it back with the text.~~ Dropped: WebKit's saved
     tab state brings back no typed text after a close (probed in the smoke test on #79).
 
-- **Brand, the rest:** website and Homebrew page with the icon and "A quiet browser for Mac.", onboarding
-  in the brand colours, a dark-appearance tweak to the icon once it's checked on a real Mac.
+- **Brand, the rest:** a dark-appearance tweak to the icon once it's checked on a real Mac. (Website
+  icon and touch icon, the cask's desc and the tour in the brand colours shipped.)
 
 ## Later
 
