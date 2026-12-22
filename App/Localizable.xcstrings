@@ -45562,6 +45562,9 @@
         }
       }
     },
+    "Move Tab to Other Window" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
     "Move Tab to Profile" : {
       "comment" : "A command's name in menus and the command bar.",
       "localizations" : {
@@ -52103,6 +52106,9 @@
       "comment" : "Why a command can't run, shown in a toast."
     },
     "Open another tab first: the tab on screen stays awake." : {
+      "comment" : "Why a command can't run, shown in a toast."
+    },
+    "Open another window first (⌘N)." : {
       "comment" : "Why a command can't run, shown in a toast."
     },
     "Open github.com" : {
@@ -76773,6 +76779,9 @@
           }
         }
       }
+    },
+    "Tabs can't move into the private window." : {
+      "comment" : "Why a command can't run, shown in a toast."
     },
     "Tabs live in the sidebar, so the page gets the whole window. Pick a side." : {
       "localizations" : {
