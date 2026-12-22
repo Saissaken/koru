@@ -176,6 +176,17 @@ extension SmokeTest {
     /// getUserMedia video plays with a real size. CI has no camera, so this uses WebKit's mock
     /// camera when it can and only reports when no camera is there at all.
     static func checkCamera(model: BrowserModel, page: PageController) async throws {
+        let result = try await cameraProbe(model: model, page: page)
+        say("camera: \(result)")
+        if result.hasPrefix("playing") {
+            try expect(!result.hasPrefix("playing 0x0"), "camera video has a size while it plays (\(result))")
+        }
+    }
+
+    /// Allows the camera on the page's site, opens it with getUserMedia (WebKit's mock camera when
+    /// the private preference exists) and says what the page got: "playing 640x360 stopped 0x0",
+    /// "none NotAllowedError" or "timeout". The site goes back to Ask afterwards.
+    static func cameraProbe(model: BrowserModel, page: PageController) async throws -> String {
         let preferences = page.webView.configuration.preferences
         if preferences.responds(to: NSSelectorFromString("_setMockCaptureDevicesEnabled:")) {
             preferences.setValue(true, forKey: "mockCaptureDevicesEnabled")
@@ -198,11 +209,8 @@ extension SmokeTest {
             };
             return await Promise.race([run(), timeout(10000)]);
             """) ?? "nil"
-        say("camera: \(result)")
-        if result.hasPrefix("playing") {
-            try expect(!result.hasPrefix("playing 0x0"), "camera video has a size while it plays (\(result))")
-        }
         try await model.run(CommandInvocation(.permissionsSet, ["permission": .string("camera"), "decision": .string("ask")]))
+        return result
     }
 
     /// ⌘F with text answers whether the page has it; Save as PDF writes a real PDF file.
