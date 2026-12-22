@@ -1,1 +1,0 @@
-- Fixed: an agent reading a page that waits for a dialog is told to answer it, instead of getting an empty page.
