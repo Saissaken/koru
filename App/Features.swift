@@ -8,6 +8,7 @@ import HideElements
 import LinkHints
 import Reader
 import PageAssistant
+import Viewer
 import WebRTCProtection
 
 /// Every optional feature in the app. Remove a line (and its target) to drop a feature.
@@ -23,4 +24,5 @@ let features: [any BrowserFeature] = [
     HideElementsFeature(),
     LinkHintsFeature(),
     FullScreenInPageFeature(),
+    ViewerFeature(),
 ]

@@ -21,6 +21,7 @@ extension SmokeTest {
         "windows": { try await checkWindows(model: $0) },
         "appReset": { _ in try await checkAppReset() },
         "rollbackHandover": { _ in try await checkRollbackHandover() },
+        "viewer": { try await checkViewer(model: $0) },
     ]
 
     static func run(model: BrowserModel, agentServer: AgentServer) {
@@ -61,6 +62,7 @@ extension SmokeTest {
                 try await checkFullScreenInPage(model: model)
                 try await checkVideoSpeed(model: model)
                 try await checkSleepingCopy(model: model)
+                try await checkViewer(model: model)
                 say("SMOKE OK")
                 exit(0)
             } catch {

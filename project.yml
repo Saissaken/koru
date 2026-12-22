@@ -63,6 +63,8 @@ targets:
         product: LinkHints
       - package: BrowserKit
         product: FullScreenInPage
+      - package: BrowserKit
+        product: Viewer
       # The command line and MCP bridge, at Koru.app/Contents/Helpers/koru.
       - target: KoruCLI
         embed: true

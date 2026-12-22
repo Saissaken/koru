@@ -96,6 +96,7 @@ together.
 | 55 | Lock a profile or private windows with Touch ID; after a while away the page stays covered until you unlock (`profiles.lock`) | Privacy | Done |
 | 56 | Sidebar tinted with the page's own color (`theme-color`), as a setting; off keeps the profile color (`settings.sidebarPageColor`) | Sidebar | Done |
 | 57 | Task manager: every tab with its memory and CPU; close or sleep the heavy ones from there or ⌘T (`tabs.taskManager`). After 43 | Hibernation | Done |
+| 58 | See Markdown, JSON, CSV and code formatted in a tab: rendered Markdown, a JSON tree, a table, colored code, with a Raw switch (`viewer.toggleRaw`) | Viewer | Started |
 
 ## Next
 
