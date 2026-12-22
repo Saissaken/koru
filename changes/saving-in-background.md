@@ -1,0 +1,2 @@
+- Improved: Settings, profiles, bookmarks and site permissions save in the background, so changing them never holds up the window.
+- Fixed: A damaged profile list no longer starts over with one empty profile; Koru keeps the file and brings back every profile's tabs and sign-ins.

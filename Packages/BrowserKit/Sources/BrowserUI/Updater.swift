@@ -17,6 +17,7 @@ final class Updater: NSObject, SPUUpdaterDelegate {
         self.channel = channel
         self.onReady = onReady
         super.init()
+        AppRollback.forgetSkipIfUpdated()
         controller = SPUStandardUpdaterController(startingUpdater: true, updaterDelegate: self, userDriverDelegate: nil)
     }
 
@@ -37,6 +38,16 @@ final class Updater: NSObject, SPUUpdaterDelegate {
         return nightly ? ["nightly"] : []
     }
 
+    /// After going back a version, the build that went wrong isn't offered again; a newer one is.
+    nonisolated func bestValidUpdate(in appcast: SUAppcast, for updater: SPUUpdater) -> SUAppcastItem? {
+        guard let left = UserDefaults.standard.string(forKey: AppRollback.skippedBuildKey) else { return nil }
+        let comparator = SUStandardVersionComparator()
+        let newest = appcast.items
+            .filter { UpdateRollback.offers($0.versionString, after: left) }
+            .max { comparator.compareVersion($0.versionString, toVersion: $1.versionString) == .orderedAscending }
+        return newest ?? SUAppcastItem.empty()
+    }
+
     /// A downloaded update waits for quit. Saying it's handled keeps Sparkle from showing a dialog:
     /// the sidebar shows "Restart to Update" instead.
     nonisolated func updater(
@@ -45,7 +56,10 @@ final class Updater: NSObject, SPUUpdaterDelegate {
     ) -> Bool {
         let install = InstallNow(immediateInstallHandler)
         let version = item.displayVersionString
-        MainActor.assumeIsolated {
+        // "Restart to Update" shows once the copy to go back to is kept. A Task, not
+        // assumeIsolated: it gets to the main thread from any thread Sparkle calls on.
+        Task { @MainActor in
+            await AppRollback.keepRunningVersion()
             onReady(version) { install.run() }
         }
         return true
