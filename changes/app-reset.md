@@ -1,1 +1,0 @@
-- New: Reset Koru. Settings › General › Reset Koru… deletes everything and opens Koru like a new install. It asks first, and your update channel stays.
