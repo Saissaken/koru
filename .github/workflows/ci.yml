@@ -207,6 +207,26 @@ jobs:
             grep -v -E "^\s*(cd |export |/Applications/Xcode|builtin-|CompileSwift|SwiftDriver|Ld |CodeSign|ProcessInfoPlistFile|CopySwiftLibs)" build.log | tail -60
             exit 1
           fi
+      - name: Build Release for the benchmarks (optimized as people run it, with the benchmark code)
+        if: (github.event_name == 'schedule' || inputs.full)
+        run: |
+          set -o pipefail
+          xcodebuild build \
+            -project Koru.xcodeproj \
+            -scheme Koru \
+            -configuration Release \
+            -destination 'platform=macOS' \
+            -derivedDataPath build-release \
+            -onlyUsePackageVersionsFromResolvedFile \
+            -skipPackagePluginValidation \
+            -skipMacroValidation \
+            COMPILER_INDEX_STORE_ENABLE=NO \
+            ARCHS=arm64 ONLY_ACTIVE_ARCH=YES \
+            DEBUG_INFORMATION_FORMAT=dwarf \
+            SWIFT_ACTIVE_COMPILATION_CONDITIONS=DEBUG \
+            | tee build-release.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true
+          sed -n '/Build Timing Summary/,/^\*\*/p' build-release.log | head -20
+          grep -q "BUILD SUCCEEDED" build-release.log
       - name: Serve a bad certificate on this Mac (the smoke test must not depend on the internet for it)
         if: (github.event_name == 'schedule' || inputs.full)
         run: |
@@ -310,10 +330,10 @@ jobs:
         run: |
           # The app is sandboxed: the baseline goes in as an argument, results come out of its container.
           BASELINE=$(base64 < benchmarks/app-macos.json | tr -d '\n')
-          build/Build/Products/Debug/Koru.app/Contents/MacOS/Koru -Benchmark YES -BenchmarkBaseline64 "$BASELINE" | tee benchmark.log
+          build-release/Build/Products/Release/Koru.app/Contents/MacOS/Koru -Benchmark YES -BenchmarkBaseline64 "$BASELINE" | tee benchmark.log
           # A launch is one per process: the second one restores the 50 tabs the first left, adds
           # app.launch.restore50.* to the first run's report and compares the whole report.
-          build/Build/Products/Debug/Koru.app/Contents/MacOS/Koru -Benchmark YES -BenchmarkRestore YES \
+          build-release/Build/Products/Release/Koru.app/Contents/MacOS/Koru -Benchmark YES -BenchmarkRestore YES \
             -BenchmarkBaseline64 "$BASELINE" | tee -a benchmark.log
           DIR=$(sed -n 's/^BENCHMARK FILES: //p' benchmark.log | tail -1)
           cp "$DIR/report.json" app-report.json && cp "$DIR/summary.md" app-summary.md
