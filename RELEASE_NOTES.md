@@ -7,6 +7,14 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 366
+_2026-12-22_
+
+- Improved: Koru downloads as a disk image now. Open it and drag Koru to Applications.
+- Fixed: With six or more profiles, the sidebar was cut off at its edges and its button hid under the window buttons. The profile icons now take more rows instead.
+- Fixed: Swiping between profiles with many tabs no longer pushes the address and the profile icons off the window.
+- New: Markdown, JSON, CSV and code files open formatted in a tab, with a Raw button to see the text.
+
 ## 364
 _2026-12-22_
 

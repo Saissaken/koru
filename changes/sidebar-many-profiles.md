@@ -1,2 +1,0 @@
-- Fixed: With six or more profiles, the sidebar was cut off at its edges and its button hid under the window buttons. The profile icons now take more rows instead.
-- Fixed: Swiping between profiles with many tabs no longer pushes the address and the profile icons off the window.

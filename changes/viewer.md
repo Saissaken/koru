@@ -1,1 +1,0 @@
-- New: Markdown, JSON, CSV and code files open formatted in a tab, with a Raw button to see the text.
