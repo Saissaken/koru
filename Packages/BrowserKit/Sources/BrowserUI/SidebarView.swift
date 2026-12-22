@@ -361,8 +361,8 @@ struct SidebarView: View {
             }
             guard let index = favoritesDrop.finish(id) else { return false }
             withAnimation(Motion.resolved(Motion.standard)) {
-                model.addFavorite(id)
-                if let favorite = model.favorite(owning: id) { model.moveFavorite(favorite.id, to: index) }
+                model.session.addFavorite(id)
+                if let favorite = model.session.library.favorite(owning: id) { model.session.moveFavorite(favorite.id, to: index) }
             }
             return true
         }

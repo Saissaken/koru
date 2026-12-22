@@ -53,7 +53,7 @@ extension BrowserModel {
             return result
         }
         guard let folder = invocation.string("folder") else { throw CommandError.missingArgument("folder") }
-        session.editFolders { list in
+        session.editTabs { list in
             for id in ids { list.moveTab(id, toFolder: folder.isEmpty ? nil : folder) }
         }
         session.tabSelection.clear()
@@ -70,12 +70,10 @@ extension BrowserModel {
         let target = session(for: profile.id)
         for id in ids {
             guard let tab = source.tabs.tab(id) else { continue }
-            target.tabs.open(tab.movedToAnotherProfile(), selecting: false)
+            target.editTabs { $0.open(tab.movedToAnotherProfile(), selecting: false) }
             if let card = featureCard, card.tabID == id { card.onClose?() }
             _ = source.close(id)
         }
-        target.scheduleSave()
-        source.scheduleSave()
         let message = ids.count == 1 ? String(localized: "Moved the tab to \(profile.name).")
             : String(localized: "Moved \(ids.count) tabs to \(profile.name).")
         showToast(message, symbol: "person.crop.circle")
