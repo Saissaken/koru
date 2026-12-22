@@ -25,9 +25,10 @@ From [ARCHITECTURE_REVIEW.md](ARCHITECTURE_REVIEW.md) (plans in its section 4) a
   what's slow there (the `.without.<feature>` medians swing 370 to 1140 ms run to run).
 - **Web content memory and hibernation.** Measured: with 20 tabs WebKit's processes hold 1614 MB
   resident, 95 MB once 19 sleep (20 processes to 4; the app process only 152 to 144 MB). Left: their
-  baselines from more CI runs, and hibernation's main thread time: 20 tabs take 600-730 ms on CI and
-  the main thread is busy for about 90% of it. Profile which part (page teardown, history capture,
-  redraws) before moving anything.
+  baselines from more CI runs. Hibernation profiled (`hibernation parts` in the benchmark log): a
+  redraw and a web view release between each tab's storage read was most of it; now reads first,
+  one change after, 134-338 ms on CI (was 527-807). Left: lower `app.tab.hibernate.20tabs` once
+  more runs agree.
 - **Faster typing in ⌘T.** Done: tab, history and command text is folded once per open
   (`CommandBarIndex`), about 1.8 ms a keystroke with 500 tabs on Linux CI (was 9 ms; budget 4 ms).
   Left: stop scoring early once the top results can't change, if 5,000 history entries need it.
