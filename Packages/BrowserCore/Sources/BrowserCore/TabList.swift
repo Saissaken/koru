@@ -97,6 +97,15 @@ public struct TabList: Codable, Sendable, Equatable {
         return tab.id
     }
 
+    /// Opens an agent's tab in the background. Never selected, even when the window shows no tab:
+    /// agents never change what the person sees (only Follow mode selects their tabs).
+    @discardableResult
+    public mutating func openForAgent(_ tab: Tab, after anchor: Tab.ID? = nil) -> Tab.ID {
+        let position = anchor.flatMap(index(of:)).map { $0 + 1 } ?? tabs.endIndex
+        tabs.insert(tab, at: position)
+        return tab.id
+    }
+
     /// Opens a tab from a link in `opener`'s page. Several links from one page keep the order
     /// they were opened in, right below it: 1, 2, 3, not 3, 2, 1.
     @discardableResult

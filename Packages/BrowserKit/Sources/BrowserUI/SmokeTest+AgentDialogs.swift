@@ -7,11 +7,7 @@ extension SmokeTest {
     /// of getting a silent Cancel, and never shows over the user's tab.
     static func checkAgentDialogs(model: BrowserModel) async throws {
         let agent = CommandSource.agent("Smoke")
-        // The user has a tab of their own on screen, even when this area runs alone on a fresh
-        // window: a window with no tab would show the agent's new tab, and its dialog with it.
-        let opened = model.tabs.selectedID == nil ? URL(string: "https://example.com/").flatMap {
-            model.openTab($0, in: model.profiles.activeID, selected: true)?.id
-        } : nil
+        // Whatever the user has on screen, even nothing at all on a fresh window, stays there.
         let userTab = model.tabs.selectedID
         func run(_ id: CommandID, _ arguments: [String: CommandValue] = [:]) async throws -> String {
             try await model.run(CommandInvocation(id, arguments), from: agent).text
@@ -65,7 +61,6 @@ extension SmokeTest {
 
         try expect(model.tabs.selectedID == userTab, "an agent's dialog never takes the user's tab")
         _ = try await run(.tabsClose, ["id": .string(tab.uuidString)])
-        if let opened { model.close(opened) }
     }
 }
 #endif

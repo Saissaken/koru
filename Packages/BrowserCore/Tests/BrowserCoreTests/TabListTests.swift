@@ -22,6 +22,18 @@ import Testing
         #expect(list.selectedID == b)
     }
 
+    @Test func agentTabsAreNeverSelected() {
+        // A window with nothing on screen: a person's first tab shows, an agent's doesn't.
+        var list = TabList()
+        let agent = list.openForAgent(Tab())
+        #expect(list.selectedID == nil)
+        let user = list.open(Tab(), selecting: false)
+        #expect(list.selectedID == user)
+        let second = list.openForAgent(Tab(), after: agent)
+        #expect(list.tabs.map(\.id) == [agent, second, user])
+        #expect(list.selectedID == user)
+    }
+
     @Test func closingSelectedPicksMostRecentlyUsed() {
         var list = TabList()
         let a = list.open(Tab(), at: t0)

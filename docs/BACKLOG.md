@@ -60,9 +60,8 @@ From [ARCHITECTURE_REVIEW.md](ARCHITECTURE_REVIEW.md) (plans in its section 4) a
 - **Every language (AR-04, UX-08).** In progress: every macOS UI language done (34, Greek and
   Malay last), German, right-to-left and double-length screenshots daily; left: fixes from
   them, and the website and docs. Plan in [LOCALIZATION.md](LOCALIZATION.md#plan).
-- **Benchmarks:** Release build for the app run (started: the run names its build and works in a
-  Release build with the DEBUG condition; left: the ci.yml change and baselines from it). Done:
-  scrolling smoothness (`app.scroll.*`, baseline after more runs), signposts in the new tab and
+- **Benchmarks:** Done: app benchmarks run on a Release build (with the DEBUG condition) against
+  Release baselines, scrolling smoothness (`app.scroll.*`, baseline after more runs), signposts in the new tab and
   hibernation flows (`FlowTrace`), web content memory and launch restoring 50 tabs.
 - **Public benchmarks against every browser** (in progress): Speedometer 3.1, JetStream 3,
   MotionMark 1.3, memory with 40 tabs and energy impact, weekly in CI ([BENCHMARKS.md](BENCHMARKS.md)).

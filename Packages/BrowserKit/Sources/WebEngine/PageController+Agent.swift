@@ -272,9 +272,17 @@ extension PageController {
             var details = try await stepRefinding(action, element: spot.element, phase: .prepare, target: target, at: spot)
             if let ref = details["clicked"]?["ref"]?.stringValue { spot.element = ref }
             if details["hit"] == .bool(true), let point = PagePoint(details["point"]) {
-                if await pressNatively(at: point, in: spot.frame, token: details["token"]?.stringValue) {
+                switch await pressNatively(at: point, in: spot.frame, token: details["token"]?.stringValue) {
+                case true?:
                     details["trusted"] = .bool(true)
                     return await finished(details, at: spot)
+                case nil:
+                    // Sent, but the page was too busy to say it saw it: clicking again could click twice.
+                    details["trusted"] = .bool(true)
+                    details["confirmed"] = .bool(false)
+                    return await finished(details, at: spot)
+                case false?:
+                    break
                 }
             }
         }
@@ -301,7 +309,8 @@ extension PageController {
             if submit {
                 var pressed = false
                 if details["trusted"] == .bool(true), pressReturn() {
-                    pressed = await confirm(in: spot.frame, token: details["token"]?.stringValue)
+                    // Not confirmed by a busy page: pressing Return again could submit twice.
+                    pressed = await confirm(in: spot.frame, token: details["token"]?.stringValue) != false
                 }
                 if !pressed { _ = try await step(PageAction.submitInput(element: element), at: spot) }
             }
@@ -342,8 +351,8 @@ extension PageController {
     }
 
     /// Mouse events straight to the web view: no window comes forward and the pointer doesn't
-    /// move. True once the element saw them.
-    private func pressNatively(at point: PagePoint, in frame: Int, token: String?) async -> Bool {
+    /// move. True once the element saw them, nil when the page was too busy to say (`confirm`).
+    private func pressNatively(at point: PagePoint, in frame: Int, token: String?) async -> Bool? {
         var point = point
         if frame != 0 {
             let layouts = PageFrames.layouts(await everyFrame(PageAction.layoutInput))
@@ -393,12 +402,23 @@ extension PageController {
     }
 
     /// Waits up to half a second for the watched element to see the real input. A frame that went
-    /// away or moved to another page took the input somewhere: that counts.
-    private func confirm(in frame: Int, token: String?) async -> Bool {
+    /// away or moved to another page took the input somewhere: that counts, and so does a dialog
+    /// the input opened, since the page runs no script until it's answered. A page too busy to
+    /// answer gets one longer wait, then nil: the input was sent, but nobody saw it land.
+    private func confirm(in frame: Int, token: String?) async -> Bool? {
+        var wait: Duration = .seconds(2)
         for _ in 0..<10 {
             try? await Task.sleep(for: .milliseconds(50))
-            guard let raw = try? await runStep(PageAction.confirmInput(token: token), in: frame, timeout: .seconds(2)) else { return true }
-            if PageAction.answer(raw)?["seen"] == .bool(true) { return true }
+            do {
+                let raw = try await runStep(PageAction.confirmInput(token: token), in: frame, timeout: wait)
+                if PageAction.answer(raw)?["seen"] == .bool(true) { return true }
+            } catch AgentError.timedOut {
+                if agentDialog != nil { return true }
+                guard wait < .seconds(6) else { return nil }
+                wait = .seconds(6)
+            } catch {
+                return true
+            }
         }
         return false
     }
