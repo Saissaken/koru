@@ -5,6 +5,8 @@ import Foundation
 public struct MenuContext: Sendable, Equatable {
     public var canGoBack: Bool
     public var canGoForward: Bool
+    /// The selected tab's page is loading.
+    public var isLoading: Bool
     /// A split view exists, on screen or not.
     public var isSplitOpen: Bool
     /// The selected tab is one side of the split, so the split is on screen.
@@ -22,6 +24,7 @@ public struct MenuContext: Sendable, Equatable {
     public init(
         canGoBack: Bool = false,
         canGoForward: Bool = false,
+        isLoading: Bool = false,
         isSplitOpen: Bool = false,
         isSplitOnScreen: Bool = false,
         tabCount: Int = 0,
@@ -33,6 +36,7 @@ public struct MenuContext: Sendable, Equatable {
     ) {
         self.canGoBack = canGoBack
         self.canGoForward = canGoForward
+        self.isLoading = isLoading
         self.isSplitOpen = isSplitOpen
         self.isSplitOnScreen = isSplitOnScreen
         self.tabCount = tabCount
@@ -70,6 +74,8 @@ public struct MenuItemState: Sendable, Equatable {
             return MenuItemState(isEnabled: context.canGoBack)
         case .pageForward:
             return MenuItemState(isEnabled: context.canGoForward)
+        case .pageStop:
+            return MenuItemState(isEnabled: context.isLoading)
         case .splitClose, .splitSwap:
             return MenuItemState(isEnabled: context.isSplitOpen)
         case .splitFocusOther, .splitResize:

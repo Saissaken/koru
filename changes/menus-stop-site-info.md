@@ -1,0 +1,1 @@
+- New: View › Stop Loading and View › Site Information in the menu bar.

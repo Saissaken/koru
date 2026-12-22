@@ -37,7 +37,7 @@ changes never edit the same lines. Edit a section here only to change that featu
 - History menu: Back, Forward, Reopen Closed Tab (⇧⌘T) and Clear History…, which asks first.
   Tabs menu: Copy Link (⇧⌘C).
 - Help › Search Commands… opens the command bar; macOS adds its menu search field to Help.
-- Window › Bring All to Front.
+- Window › Bring All to Front. View › Stop Loading (while a page loads) and Site Information.
 - About Koru shows the build number once, with the copyright and license.
 - The Dock icon's menu has New Tab and each profile by name (the active one checked); picking one
   runs the same command as the menu bar.
