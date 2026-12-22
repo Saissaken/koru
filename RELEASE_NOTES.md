@@ -7,6 +7,11 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 363
+_2026-12-22_
+
+- Improved: Pages open and respond faster with cookie banner rejection on.
+
 ## 362
 _2026-12-22_
 
