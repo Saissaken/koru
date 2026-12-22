@@ -64,7 +64,8 @@ extension SmokeTest {
         try await model.run(CommandInvocation(.webRTCAllowForSite, ["site": .string("webrtc-test.example")]))
         let afterwards = try await status().allowedSites
         try expect(afterwards.isEmpty, "running it again protects the site again")
-        try expect(model.suggestions(for: "webrtc").contains { $0.id.hasPrefix("command:webRTC.allowForSite") }, "⌘T finds Allow WebRTC on This Site")
+        let found = model.suggestions(for: "webrtc").map(\.id)
+        try expect(found.contains { $0.hasPrefix("command:webRTC.allowForSite") }, "⌘T finds Allow WebRTC on This Site (\(found.prefix(6)))")
         try await model.run(CommandInvocation(.tabsClose, ["id": .string(tab.uuidString)]))
     }
 
