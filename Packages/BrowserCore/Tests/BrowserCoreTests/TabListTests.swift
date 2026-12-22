@@ -44,7 +44,8 @@ import Testing
         var saved = try #require(try JSONSerialization.jsonObject(with: JSONEncoder().encode(list)) as? [String: Any])
         saved["windows"] = [["window": 0]]
         let onlyAgents = try JSONDecoder().decode(TabList.self, from: JSONSerialization.data(withJSONObject: saved))
-        #expect(onlyAgents.tabs.allSatisfy { $0.isAgents })
+        let allAgents = onlyAgents.tabs.allSatisfy(\.isAgents)
+        #expect(allAgents)
         #expect(onlyAgents.selectedID == nil)
 
         let user = list.open(Tab(), selecting: false)
