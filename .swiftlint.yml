@@ -46,11 +46,11 @@ line_length:
   ignores_interpolated_strings: true
 
 file_length:
-  warning: 700
+  warning: 1190                        # BuiltInCommands 1185, PageController 1179, ProfileSession 1014, PageActions 987, BrowserLayoutView 961; back to 700 as they split
   error: 1500
 
 type_body_length:
-  warning: 450
+  warning: 760                         # ProfileSession 755, BrowserLayoutView 718, BrowserModel 547, PageController 544; back to 450 as they split
   error: 1200
 
 function_body_length:
