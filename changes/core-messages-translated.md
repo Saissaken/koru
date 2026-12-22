@@ -1,0 +1,1 @@
+- Improved: Messages that explain why something can't run, download states, new windows and Reset Koru are translated into all 11 languages.
