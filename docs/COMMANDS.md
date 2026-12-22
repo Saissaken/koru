@@ -42,7 +42,7 @@ Typing shows, in order: strong matches (a tab whose site or title starts with th
 command whose title does or whose words' first letters it spells, like "rct" for Reopen Closed
 Tab, or a visited page whose site or title does), then the address or web search, then other
 matches: tabs, commands, then history (pages not open in a tab, ranked by match, visits and
-recency). Commands only appear once you type; one letter only matches the start of a title.
+recency). Commands only appear once you type; one letter only matches the start of a title. A word of a command's own title beats a word of its choice, like the site in Allow Camera on example.com.
 Letters in order but apart ("gthb" for github.com) match too (`BrowserCore/FuzzyMatch.swift`),
 below every prefix and substring: the first letter must start a word, two letters must start
 words, and word starts, letters side by side and an early start score higher, gaps lower. With nothing typed: other tabs, most recent

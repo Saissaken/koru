@@ -126,7 +126,8 @@ import Testing
         let long = q.count >= 2
         return firstScore([
             (folded.hasPrefix(q) || (!choice.isEmpty && choice.hasPrefix(q)), 105),
-            (long && folded.split { !$0.isLetter && !$0.isNumber }.contains { $0.hasPrefix(q) }, 85),
+            (long && fold(entry.descriptor.title).split { !$0.isLetter && !$0.isNumber }.contains { $0.hasPrefix(q) }, 85),
+            (long && folded.split { !$0.isLetter && !$0.isNumber }.contains { $0.hasPrefix(q) }, 80),
             (long && entry.keywords.map { fold($0) }.contains { $0.hasPrefix(q) }, 75),
             (q.count >= 3 && folded.contains(q), 50),
         ])

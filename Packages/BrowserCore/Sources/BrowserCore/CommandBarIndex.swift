@@ -58,6 +58,9 @@ struct FoldedText: Sendable {
     let title: String
     /// The title split into words.
     let words: [Substring]
+    /// How many of `words` are the command's own title; the rest are its choice, like a page's
+    /// title in "Go Back or Forward To". All of them for a page.
+    let ownWordCount: Int
     /// A page's host without "www.".
     let host: String
     /// A page's whole address.
@@ -74,6 +77,7 @@ struct FoldedText: Sendable {
         let title = CommandBarSearch.normalize(rawTitle)
         self.title = title
         words = Self.words(of: title)
+        ownWordCount = words.count
         let host = HostName.withoutWWW(CommandBarSearch.normalize(url?.host ?? ""))
         self.host = host
         address = CommandBarSearch.normalize(url?.absoluteString ?? "")
@@ -88,6 +92,7 @@ struct FoldedText: Sendable {
         let title = CommandBarSearch.normalize(entry.choiceTitle.map { "\(entry.descriptor.title) \($0)" } ?? entry.descriptor.title)
         self.title = title
         words = Self.words(of: title)
+        ownWordCount = entry.choiceTitle == nil ? words.count : Self.words(of: CommandBarSearch.normalize(entry.descriptor.title)).count
         host = ""
         address = ""
         choice = CommandBarSearch.normalize(entry.choiceTitle ?? "")
@@ -118,11 +123,14 @@ struct FoldedText: Sendable {
     }
 
     /// How well a command matches folded, non-empty text of `length` characters. Short text only
-    /// matches the start of a word. Letters in order but apart (`Fuzzy`) score 1...49, or 100 when
-    /// they are the first letters of every word of the title ("rct" for Reopen Closed Tab).
+    /// matches the start of a word. A word of the command's own title (85) beats a word of its
+    /// choice (80): "webrtc" finds Allow WebRTC on This Site before Allow Camera on webrtc.example.
+    /// Letters in order but apart (`Fuzzy`) score 1...49, or 100 when they are the first letters of
+    /// every word of the title ("rct" for Reopen Closed Tab).
     func commandScore(_ q: String, length: Int, fuzzy: FuzzyQuery) -> Int? {
         if title.hasPrefix(q) || (!choice.isEmpty && choice.hasPrefix(q)) { return 105 }
-        if length >= 2, words.contains(where: { $0.hasPrefix(q) }) { return 85 }
+        if length >= 2, words.prefix(ownWordCount).contains(where: { $0.hasPrefix(q) }) { return 85 }
+        if length >= 2, words.dropFirst(ownWordCount).contains(where: { $0.hasPrefix(q) }) { return 80 }
         if length >= 2, keywords.contains(where: { $0.hasPrefix(q) }) { return 75 }
         if length >= 3, title.contains(q) { return 50 }
         let inTitle = Fuzzy.match(fuzzy, in: title, masks: titleMasks)

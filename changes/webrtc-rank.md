@@ -1,0 +1,1 @@
+- Fixed: Typing "webrtc" in ⌘T shows Allow WebRTC on This Site first again, ahead of commands that only name the current page.
