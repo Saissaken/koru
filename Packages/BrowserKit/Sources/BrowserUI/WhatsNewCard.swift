@@ -40,7 +40,7 @@ struct WhatsNewCard: View {
                 HStack(spacing: 4) {
                     if hidden > 0 { Text("See \(hidden) More") } else { Text("All Release Notes") }
                     Spacer(minLength: 0)
-                    Image(systemName: "chevron.right")
+                    Image(systemName: "chevron.forward")
                         .font(.system(size: 10, weight: .semibold))
                 }
                 .font(.callout.weight(.medium))

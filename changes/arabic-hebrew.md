@@ -1,0 +1,1 @@
+- New: Koru speaks Arabic and Hebrew, laid out right to left.
