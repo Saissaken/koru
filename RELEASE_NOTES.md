@@ -7,6 +7,11 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 355
+_2026-12-22_
+
+- Improved: Pinned tabs drag onto another window too, Back and Forward in a window behind list that window's own pages, and an update's confetti plays in every window.
+
 ## 354
 _2026-12-22_
 
