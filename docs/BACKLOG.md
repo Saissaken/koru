@@ -35,8 +35,9 @@ From [ARCHITECTURE_REVIEW.md](ARCHITECTURE_REVIEW.md) (plans in its section 4) a
   areas of the "All commands" table in `COMMANDS.md` to `docs/features/` and `docs/commands/`,
   one area per change, when few PRs are open. The command specs below do the same for the code.
 - **Command specs (AR-01, AR-02, AR-03).** One spec per command with its own `run`; agent rules
-  from the context, not a second switch. AR-01, the missing commands and `CommandContext` for page
-  commands are done. Left (AR-02): the tab, favorites and download twins in `runForAgent`.
+  from the context, not a second switch. AR-01, the missing commands and `CommandContext` for the
+  page, tab, favorites and download commands are done. Left (AR-02): the single agent cases still
+  in `runForAgent` (history, permissions, screenshots, page find/console/network/PDF, site info).
 - **Saving (AR-06).** Done (2026-12): every profile and app file the model changes (session,
   history, settings, profiles, library, permissions and the rest) is written by
   `BackgroundFileWriter`, flushed on quit; files carry `schemaVersion` with migrations in core;
