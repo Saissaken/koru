@@ -270,6 +270,7 @@ private struct SettingsPaneView: View {
                     Button("Import…") { model.perform(CommandInvocation(.profilesImport)) }
                 }
             }
+            ProfileProxySection(model: model)
             SiteRulesSection(model: model)
             AppRulesSection(model: model)
         case .performance:

@@ -132,7 +132,8 @@ together.
 - Apple Passwords and passkeys. Needs an Apple Developer account and Apple's browser
   entitlement; blocked until then. Address and card autofill wait for this too: no password or card store
   of Koru's own.
-- A proxy and DNS-over-HTTPS of its own for each profile.
+- DNS-over-HTTPS of its own for each profile. Blocked: WebKit has no resolver per data store
+  (the proxy per profile shipped; see docs/features/profile-proxy.md).
 
 ## Done
 
