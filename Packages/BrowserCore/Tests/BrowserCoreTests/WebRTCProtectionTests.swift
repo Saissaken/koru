@@ -24,8 +24,8 @@ import Testing
     }
 
     @Test func onlyPeopleChangeTheProtection() {
-        let allow = CommandCatalog.builtIn.first { $0.id == .webRTCAllowForSite }
+        let allow = CommandCatalog.everyCommand.first { $0.id == .webRTCAllowForSite }
         #expect(allow?.availableToAgents == false)
-        #expect(CommandCatalog.builtIn.contains { $0.id == .webRTCStatus })
+        #expect(CommandCatalog.everyCommand.contains { $0.id == .webRTCStatus })
     }
 }

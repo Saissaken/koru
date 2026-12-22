@@ -12,7 +12,9 @@ public final class LinkHintsFeature: BrowserFeature {
     public let displayName = String(localized: "Link hints")
     public let summary = String(localized: "⌘J puts letters on every link and button; type them to click without the mouse.")
     public let isEnabledByDefault = true
-    public let commandIDs: Set<CommandID> = [.pageLinkHints]
+    public let commands = LinkHintCommands.descriptors
+    /// Kept, not derived each time: ⌘T asks it for every entry.
+    public let commandIDs = Set(LinkHintCommands.descriptors.map(\.id))
 
     static let world = WKContentWorld.world(name: "koru.link-hints")
 

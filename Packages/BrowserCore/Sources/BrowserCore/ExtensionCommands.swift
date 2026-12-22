@@ -1,15 +1,45 @@
 import Foundation
 
-// Chrome extension commands beyond install, use and remove (those are in BuiltInCommands.swift).
+// Chrome extensions: the Extensions feature declares these (`BrowserFeature.commands`), so they're in
+// the catalog, ⌘T and MCP only while the feature is in the app (AR-10).
 extension CommandID {
+    public static let extensionsList: CommandID = "extensions.list"
+    public static let extensionsInstall: CommandID = "extensions.install"
+    public static let extensionsRemove: CommandID = "extensions.remove"
+    public static let extensionsToggle: CommandID = "extensions.toggle"
+    public static let extensionsUse: CommandID = "extensions.use"
+    public static let extensionsOptions: CommandID = "extensions.options"
     public static let extensionsDeveloperMode: CommandID = "extensions.developerMode"
     public static let extensionsCommand: CommandID = "extensions.command"
     public static let extensionsSiteAccess: CommandID = "extensions.siteAccess"
     public static let extensionsCheckUpdates: CommandID = "extensions.checkUpdates"
 }
 
-extension CommandCatalog {
-    static let extensionCommands: [CommandDescriptor] = [
+public enum ExtensionCommands {
+    public static let descriptors: [CommandDescriptor] = [
+        .init(.extensionsList, title: "List Extensions", summary: "Lists installed Chrome extensions with their ids, versions, whether each is on and what it can reach.",
+              keywords: ["extensions", "add-ons", "plugins"], symbol: "puzzlepiece", showsInCommandBar: false),
+        .init(.extensionsInstall, title: "Install Extension…",
+              summary: "Installs a Chrome extension from a Chrome Web Store link or id, a folder, a .zip or a .crx. Without a source: the Web Store page you're on, or a file picker.",
+              keywords: ["extension", "add-on", "plugin", "chrome web store", "crx", "add"],
+              arguments: [.init("source", required: false, summary: "A Chrome Web Store link or id, or the path of a folder, .zip or .crx.")],
+              symbol: "puzzlepiece.extension", availableToAgents: false),
+        .init(.extensionsRemove, title: "Remove Extension", summary: "Uninstalls an extension and deletes its data in every profile.",
+              keywords: ["extension", "uninstall", "delete"], arguments: [.init("extension", summary: "The extension id or name.")],
+              symbol: "trash", availableToAgents: false),
+        .init(.extensionsToggle, title: "Turn Extension On or Off", summary: "Turns an installed extension on or off without removing it.",
+              keywords: ["extension", "enable", "disable"],
+              arguments: [.init("extension", summary: "The extension id or name."),
+                          .init("enabled", .boolean, required: false, summary: "On or off. Default: the opposite of now.")],
+              symbol: "puzzlepiece", availableToAgents: false),
+        .init(.extensionsUse, title: "Use Extension", summary: "Opens an extension's popup for the current page, like clicking its toolbar button in Chrome.",
+              keywords: ["extension", "popup", "toolbar", "button", "action"],
+              arguments: [.init("extension", summary: "The extension id or name.")],
+              symbol: "puzzlepiece.extension.fill", availableToAgents: false),
+        .init(.extensionsOptions, title: "Extension Settings", summary: "Opens an extension's own settings page in a new tab.",
+              keywords: ["extension", "options", "preferences", "configure"],
+              arguments: [.init("extension", summary: "The extension id or name.")],
+              symbol: "gearshape.2", availableToAgents: false),
         .init(.extensionsDeveloperMode, title: "Extension Developer Mode",
               summary: "Lets unsigned extensions in: folders and .zip files. Off by default; Web Store extensions and .crx files need no developer mode.",
               keywords: ["extension", "developer", "unpacked", "folder", "zip", "unsigned", "load"],

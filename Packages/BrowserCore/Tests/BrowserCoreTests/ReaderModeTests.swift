@@ -4,7 +4,7 @@ import Testing
 
 @Suite struct ReaderModeTests {
     @Test func commandIsForPeople() throws {
-        let descriptor = try #require(CommandCatalog().descriptor(.readerToggle))
+        let descriptor = try #require(CommandCatalog(CommandCatalog.everyCommand).descriptor(.readerToggle))
         #expect(descriptor.title == "Reader Mode")
         #expect(descriptor.showsInCommandBar)
         #expect(!descriptor.availableToAgents)

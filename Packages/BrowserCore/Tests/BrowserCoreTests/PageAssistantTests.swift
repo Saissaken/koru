@@ -109,14 +109,14 @@ import Testing
     }
 
     @Test func aQuestionInCommandBarAsksThePage() throws {
-        let entry = try #require(AssistantQuestion.suggestion(for: "what is the price? ", in: CommandCatalog()))
+        let entry = try #require(AssistantQuestion.suggestion(for: "what is the price? ", in: CommandCatalog(CommandCatalog.everyCommand)))
         #expect(entry.invocation == CommandInvocation(.aiAsk, ["question": .string("what is the price?")]))
         #expect(entry.choiceTitle == "what is the price?")
-        #expect(AssistantQuestion.suggestion(for: "news", in: CommandCatalog()) == nil)
+        #expect(AssistantQuestion.suggestion(for: "news", in: CommandCatalog(CommandCatalog.everyCommand)) == nil)
     }
 
     @Test func assistantCommandsAreValidAndReadOnlyForAgents() throws {
-        let catalog = CommandCatalog()
+        let catalog = CommandCatalog(CommandCatalog.everyCommand)
         _ = try catalog.validate(CommandInvocation(.aiSummarize))
         _ = try catalog.validate(CommandInvocation(.aiTranslate, ["language": .string("es")]))
         _ = try catalog.validate(CommandInvocation(.aiAsk, ["question": .string("Why?")]))

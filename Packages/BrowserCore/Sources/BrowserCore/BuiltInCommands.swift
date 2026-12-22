@@ -166,11 +166,6 @@ extension CommandID {
     public static let appReleaseNotes: CommandID = "app.releaseNotes"
     public static let appMakeDefaultBrowser: CommandID = "app.makeDefaultBrowser"
     public static let appFeedback: CommandID = "app.feedback"
-    // Dark pages
-    public static let darkPagesToggleForSite: CommandID = "darkPages.toggleForSite"
-    public static let darkPagesResetSite: CommandID = "darkPages.resetSite"
-    public static let darkPagesAuto: CommandID = "darkPages.auto"
-    public static let darkPagesStatus: CommandID = "darkPages.status"
     // Site permissions
     public static let permissionsList: CommandID = "permissions.list"
     public static let permissionsSet: CommandID = "permissions.set"
@@ -191,15 +186,6 @@ extension CommandID {
     public static let downloadsReveal: CommandID = "downloads.reveal"
     public static let downloadsCancel: CommandID = "downloads.cancel"
     public static let downloadsClear: CommandID = "downloads.clear"
-    // Extensions
-    public static let extensionsList: CommandID = "extensions.list"
-    public static let extensionsInstall: CommandID = "extensions.install"
-    public static let extensionsRemove: CommandID = "extensions.remove"
-    public static let extensionsToggle: CommandID = "extensions.toggle"
-    public static let extensionsUse: CommandID = "extensions.use"
-    public static let extensionsOptions: CommandID = "extensions.options"
-    // Reader mode
-    public static let readerToggle: CommandID = "reader.toggle"
     // Screenshots
     public static let screenshotCapture: CommandID = "screenshot.capture"
     public static let screenshotCopyPage: CommandID = "screenshot.copyPage"
@@ -229,30 +215,12 @@ extension CommandID {
     public static let siteZoom: CommandID = "site.zoom"
     public static let siteJavaScript: CommandID = "site.javascript"
     public static let siteCleanLinks: CommandID = "site.cleanLinks"
-    // WebRTC IP protection
-    public static let webRTCAllowForSite: CommandID = "webRTC.allowForSite"
-    public static let webRTCStatus: CommandID = "webRTC.status"
-    // Hide an element
-    public static let pageHideElement: CommandID = "page.hideElement"
-    public static let siteHiddenElements: CommandID = "site.hiddenElements"
-    public static let siteUnhideAll: CommandID = "site.unhideAll"
-    // Cookie banners
-    public static let cookieBannersToggleForSite: CommandID = "cookieBanners.toggleForSite"
-    public static let cookieBannersStatus: CommandID = "cookieBanners.status"
     // Search by meaning
     public static let searchMeaning: CommandID = "search.meaning"
     public static let searchMeaningStatus: CommandID = "search.meaningStatus"
     // Ask: natural-language commands in ⌘T
     public static let commandBarAsk: CommandID = "commandBar.ask"
     public static let settingsNaturalLanguage: CommandID = "settings.naturalLanguageCommands"
-    // On-device AI (Apple Intelligence)
-    public static let aiSummarize: CommandID = "ai.summarize"
-    public static let aiTranslate: CommandID = "ai.translate"
-    public static let aiAsk: CommandID = "ai.ask"
-    public static let aiStop: CommandID = "ai.stop"
-    public static let aiCopy: CommandID = "ai.copy"
-    public static let aiClose: CommandID = "ai.close"
-    public static let aiStatus: CommandID = "ai.status"
     // Import from other browsers
     public static let importSources: CommandID = "import.sources"
     public static let importArc: CommandID = "import.arc"
@@ -283,8 +251,8 @@ extension CommandID {
 extension CommandCatalog {
     /// The commands the browser ships with. Features add their own on top (`BrowserFeature.commands`).
     /// Every command. Areas with a file of their own add their list at the end.
-    public static let builtIn: [CommandDescriptor] = core + tabSelectionCommands + siteRuleCommands + linkHintCommands + profileLockCommands + taskManagerCommands + videoSpeedCommands + contactAutofillCommands + askClaudeCommands + liveFolderCommands + tabLinkCommands + siteDataOnQuitCommands + tabNoteCommands + windowCommands
-        + sleepingCopyCommands + extensionCommands + profileProxyCommands + splitBesideCommands + profileManagementCommands + updateRollbackCommands
+    public static let builtIn: [CommandDescriptor] = core + tabSelectionCommands + siteRuleCommands + profileLockCommands + taskManagerCommands + videoSpeedCommands + contactAutofillCommands + askClaudeCommands + liveFolderCommands + tabLinkCommands + siteDataOnQuitCommands + tabNoteCommands + windowCommands
+        + sleepingCopyCommands + profileProxyCommands + splitBesideCommands + profileManagementCommands + updateRollbackCommands
         + appResetCommands
 
     private static let core: [CommandDescriptor] = [
@@ -804,30 +772,6 @@ extension CommandCatalog {
               keywords: ["release notes", "changelog", "version", "update"], symbol: "sparkles.rectangle.stack"),
         .init(.appReleaseNotes, title: "Release Notes", summary: "Shows the notes of every Koru build, newest first, and returns them as text.",
               keywords: ["what's new", "changelog", "history", "versions", "updates"], symbol: "list.bullet.rectangle"),
-        // Extensions
-        .init(.extensionsList, title: "List Extensions", summary: "Lists installed Chrome extensions with their ids, versions, whether each is on and what it can reach.",
-              keywords: ["extensions", "add-ons", "plugins"], symbol: "puzzlepiece", showsInCommandBar: false),
-        .init(.extensionsInstall, title: "Install Extension…",
-              summary: "Installs a Chrome extension from a Chrome Web Store link or id, a folder, a .zip or a .crx. Without a source: the Web Store page you're on, or a file picker.",
-              keywords: ["extension", "add-on", "plugin", "chrome web store", "crx", "add"],
-              arguments: [.init("source", required: false, summary: "A Chrome Web Store link or id, or the path of a folder, .zip or .crx.")],
-              symbol: "puzzlepiece.extension", availableToAgents: false),
-        .init(.extensionsRemove, title: "Remove Extension", summary: "Uninstalls an extension and deletes its data in every profile.",
-              keywords: ["extension", "uninstall", "delete"], arguments: [.init("extension", summary: "The extension id or name.")],
-              symbol: "trash", availableToAgents: false),
-        .init(.extensionsToggle, title: "Turn Extension On or Off", summary: "Turns an installed extension on or off without removing it.",
-              keywords: ["extension", "enable", "disable"],
-              arguments: [.init("extension", summary: "The extension id or name."),
-                          .init("enabled", .boolean, required: false, summary: "On or off. Default: the opposite of now.")],
-              symbol: "puzzlepiece", availableToAgents: false),
-        .init(.extensionsUse, title: "Use Extension", summary: "Opens an extension's popup for the current page, like clicking its toolbar button in Chrome.",
-              keywords: ["extension", "popup", "toolbar", "button", "action"],
-              arguments: [.init("extension", summary: "The extension id or name.")],
-              symbol: "puzzlepiece.extension.fill", availableToAgents: false),
-        .init(.extensionsOptions, title: "Extension Settings", summary: "Opens an extension's own settings page in a new tab.",
-              keywords: ["extension", "options", "preferences", "configure"],
-              arguments: [.init("extension", summary: "The extension id or name.")],
-              symbol: "gearshape.2", availableToAgents: false),
         .init(.appMakeDefaultBrowser, title: "Make Koru the Default Browser", summary: "Asks macOS to open web links in Koru. Answers whether Koru is the default browser.",
               keywords: ["default", "browser", "links", "open with"], symbol: "star.circle", availableToAgents: false),
         .init(.appFeedback, title: "Send Feedback",
@@ -837,26 +781,6 @@ extension CommandCatalog {
                           .init("text", required: false, summary: "What happened, or the idea."),
                           .init("title", required: false, summary: "A short summary. Default: the text's first line.")],
               symbol: "exclamationmark.bubble"),
-        // Dark pages
-        .init(.darkPagesToggleForSite, title: "Dark Mode for This Site",
-              summary: "Draws a site dark, or as it is, from now on, whatever the automatic setting says. Default: the current site, the opposite of what it shows now.",
-              keywords: ["dark", "night", "invert", "theme", "light", "dark reader"],
-              arguments: [.init("site", required: false, summary: "A site like example.com. Default: the current page's site."),
-                          .init("enabled", .boolean, required: false, summary: "Draw it dark. Default: the opposite of what it shows now.")],
-              symbol: "circle.lefthalf.filled"),
-        .init(.darkPagesResetSite, title: "Use Automatic Dark Mode on This Site",
-              summary: "Forgets the choice made for a site, so the automatic setting decides again. Default: the current site.",
-              keywords: ["dark", "night", "reset", "forget", "automatic"],
-              arguments: [.init("site", required: false, summary: "A site like example.com. Default: the current page's site.")],
-              symbol: "arrow.uturn.backward.circle"),
-        .init(.darkPagesAuto, title: "Automatically Darken Light Pages",
-              summary: "While your Mac is in Dark Mode, draws dark every page whose background is light. Sites with a choice of their own keep it.",
-              keywords: ["dark", "night", "automatic", "auto", "theme"],
-              arguments: [.init("enabled", .boolean, required: false, summary: "Darken light pages by themselves. Default: the opposite of now.")],
-              symbol: "moon"),
-        .init(.darkPagesStatus, title: "Dark Pages Status",
-              summary: "Whether the current page is drawn dark and why, the automatic setting and every site with a choice, as JSON.",
-              keywords: ["dark"], symbol: "moon.circle", showsInCommandBar: false),
         // Site permissions
         .init(.permissionsList, title: "List Site Permissions", summary: "Lists the sites of the active profile with what each may use: camera, microphone, location, notifications, screen sharing, pop-ups, autoplay, JavaScript, clean links.",
               keywords: ["permissions", "camera", "microphone"], symbol: "hand.raised", showsInCommandBar: false),
@@ -918,9 +842,6 @@ extension CommandCatalog {
               arguments: [.init("id", summary: "The download id from downloads.list.")], symbol: "xmark.circle", isDestructive: true),
         .init(.downloadsClear, title: "Clear Downloads", summary: "Removes finished, failed and cancelled downloads from the list. Files stay.",
               keywords: ["downloads", "remove", "empty"], symbol: "trash", availableToAgents: false, isDestructive: true),
-        // Reader mode
-        .init(.readerToggle, title: "Reader Mode", summary: "Shows the current page as a clean, readable article, or the original page again.",
-              keywords: ["read", "article", "clean", "reader"], symbol: "doc.plaintext", availableToAgents: false),
         // Screenshots
         .init(.screenshotCapture, title: "Take Screenshot",
               summary: "Copies a PNG of part of the page to the clipboard and returns it. Without mode, lets you drag over an area or click an element. mode=area takes x, y, width and height in CSS pixels of the viewport (without them, what the tab shows); mode=element takes a CSS selector; mode=page takes the whole scrolling page.",
@@ -1020,42 +941,6 @@ extension CommandCatalog {
               arguments: [.init("site", required: false, summary: "A site like example.com. Default: the current page's site."),
                           .init("enabled", .boolean, required: false, summary: "Remove tracking parameters. Default: the opposite of now.")],
               symbol: "link", availableToAgents: false),
-        // WebRTC IP protection
-        .init(.webRTCAllowForSite, title: "Allow WebRTC on This Site",
-              summary: "Lets a site make direct WebRTC connections, which can show your IP address even with a VPN, or protects it again. Default: the current site, the opposite of now.",
-              keywords: ["webrtc", "ip", "leak", "vpn", "call", "video call", "peer", "stun", "turn", "broken"],
-              arguments: [.init("site", required: false, summary: "A site like example.com. Default: the current page's site."),
-                          .init("enabled", .boolean, required: false, summary: "Allow direct connections there. Default: the opposite of now.")],
-              symbol: "network.badge.shield.half.filled", availableToAgents: false),
-        .init(.webRTCStatus, title: "WebRTC Protection Status",
-              summary: "Whether WebRTC IP protection is on, on the current site and overall, with the allowed sites.",
-              keywords: ["webrtc", "ip", "vpn"], symbol: "network.badge.shield.half.filled", showsInCommandBar: false),
-        // Hide an element
-        .init(.pageHideElement, title: "Hide an Element…",
-              summary: "Hides a banner, popup or box on the current site, from now on. Without a selector, lets you click it on the page: ↑ picks the box around it, Esc cancels.",
-              keywords: ["hide", "remove", "element", "banner", "popup", "pop-up", "overlay", "annoyance", "zap", "block", "box", "newsletter"],
-              arguments: [.init("selector", required: false, summary: "A CSS selector to hide. Default: click the element on the page.")],
-              symbol: "eye.slash", availableToAgents: false),
-        .init(.siteHiddenElements, title: "Hidden Elements on This Site",
-              summary: "The CSS selectors hidden on a site with Hide an Element, oldest first. Default: the current site.",
-              keywords: ["hide", "hidden", "elements"],
-              arguments: [.init("site", required: false, summary: "A site like example.com. Default: the current page's site.")],
-              symbol: "eye.slash", showsInCommandBar: false),
-        .init(.siteUnhideAll, title: "Show Hidden Elements",
-              summary: "Shows everything hidden on a site with Hide an Element again. Default: the current site.",
-              keywords: ["unhide", "show", "hidden", "elements", "undo", "restore", "reset"],
-              arguments: [.init("site", required: false, summary: "A site like example.com. Default: the current page's site.")],
-              symbol: "eye", availableToAgents: false),
-        // Cookie banners
-        .init(.cookieBannersToggleForSite, title: "Reject or Allow Cookie Banners on This Site",
-              summary: "Turns cookie banner rejection off or on for a site. Default: the current site, the opposite of now.",
-              keywords: ["cookies", "consent", "gdpr", "banner", "popup", "reject", "broken"],
-              arguments: [.init("site", required: false, summary: "A site like example.com. Default: the current page's site."),
-                          .init("enabled", .boolean, required: false, summary: "Reject cookie banners on it. Default: the opposite of now.")],
-              symbol: "hand.raised", availableToAgents: false),
-        .init(.cookieBannersStatus, title: "Cookie Banner Status",
-              summary: "Whether cookie banners are rejected, on the current site and overall, with recent banners and the skipped sites.",
-              keywords: ["cookies", "consent"], symbol: "hand.raised.fill", showsInCommandBar: false),
         // Search by meaning
         .init(.searchMeaning, title: "Search by Meaning",
               summary: "Whether ⌘T also finds pages by what they're about, from an index kept on this Mac. Turning it off deletes the index. Toggles without enabled.",
@@ -1074,32 +959,6 @@ extension CommandCatalog {
               keywords: ["ask", "ai", "apple intelligence", "sentence"],
               arguments: [.init("enabled", .boolean, required: false, summary: "On or off. Default: the opposite of now.")],
               symbol: "sparkles", availableToAgents: false),
-        // On-device AI (Apple Intelligence). Hidden from ⌘T when this Mac can't run it.
-        .init(.aiSummarize, title: "Summarize Page",
-              summary: "Summarizes a page with Apple's on-device model: what it's about and its main points. Private and offline; nothing leaves the Mac. Uses the selected text when there is some. Default: the current tab (the agent's tab for agents).",
-              keywords: ["ai", "apple intelligence", "summary", "tldr", "digest", "resumen", "resumir"],
-              arguments: [.init("id", required: false, summary: "The tab id. Default: the current tab.")], symbol: "text.append"),
-        .init(.aiTranslate, title: "Translate Page",
-              summary: "Translates a page, or the selected text, with Apple's on-device model, without sending it anywhere. Default: into the user's language, or English when the page is already in it.",
-              keywords: ["ai", "apple intelligence", "translation", "language", "traducir", "traducción"],
-              arguments: [.init("language", required: false, summary: "A language code like es, en, fr, de, pt-BR or ja. Default: the user's language."),
-                          .init("id", required: false, summary: "The tab id. Default: the current tab.")],
-              symbol: "translate"),
-        .init(.aiAsk, title: "Ask About This Page…",
-              summary: "Answers a question about a page with Apple's on-device model, from the page's own text. Private and offline. Asking again about the same page continues the conversation. In ⌘T without a question it opens the card to type one.",
-              keywords: ["ai", "apple intelligence", "question", "chat", "explain", "preguntar", "pregunta"],
-              arguments: [.init("question", required: false, summary: "The question. Required for agents."),
-                          .init("id", required: false, summary: "The tab id. Default: the current tab.")],
-              symbol: "bubble.left.and.text.bubble.right"),
-        .init(.aiStop, title: "Stop Answering", summary: "Stops the on-device model's answer that's being written.",
-              keywords: ["ai", "cancel"], symbol: "stop.circle"),
-        .init(.aiCopy, title: "Copy Answer", summary: "Copies the on-device model's last answer.",
-              keywords: ["ai", "summary", "translation"], symbol: "doc.on.doc", availableToAgents: false),
-        .init(.aiClose, title: "Close Answer", summary: "Closes the answer card over the page and stops it if it's still writing.",
-              keywords: ["ai", "dismiss", "hide"], symbol: "xmark.circle", availableToAgents: false),
-        .init(.aiStatus, title: "On-Device AI Status",
-              summary: "Whether this Mac can run Apple's on-device model, why not if it can't, and the answer shown now.",
-              symbol: "apple.intelligence", showsInCommandBar: false),
         // Import from other browsers
         .init(.importSources, title: "List Browsers to Import From",
               summary: "Which browsers on this Mac Koru can import from (Arc, Chrome, Safari), with their spaces and profiles, as JSON.",

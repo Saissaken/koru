@@ -12,7 +12,9 @@ public final class ReaderFeature: BrowserFeature {
     public let displayName = String(localized: "Reader mode")
     public let summary = String(localized: "Shows articles without clutter, in a clean, readable layout, with ⇧⌘R.")
     public let isEnabledByDefault = true
-    public let commandIDs: Set<CommandID> = [.readerToggle]
+    public let commands = ReaderCommands.descriptors
+    /// Kept, not derived each time: ⌘T asks it for every entry.
+    public let commandIDs = Set(ReaderCommands.descriptors.map(\.id))
 
     private static let world = WKContentWorld.world(name: "koru.reader")
 

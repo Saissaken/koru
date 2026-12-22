@@ -6,7 +6,7 @@ import Testing
     let catalog = CommandCatalog()
 
     @Test func idsAreUniqueAndDotted() {
-        let ids = CommandCatalog.builtIn.map(\.id.rawValue)
+        let ids = CommandCatalog.everyCommand.map(\.id.rawValue)
         #expect(Set(ids).count == ids.count)
         #expect(ids.allSatisfy { $0.split(separator: ".").count == 2 })
     }

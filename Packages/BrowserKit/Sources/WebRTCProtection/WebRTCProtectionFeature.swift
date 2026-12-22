@@ -17,7 +17,9 @@ public final class WebRTCProtectionFeature: BrowserFeature {
     public let displayName = String(localized: "WebRTC IP protection")
     public let summary = String(localized: "Calls and other WebRTC connections can't show your IP address, even with a VPN.")
     public let isEnabledByDefault = true
-    public let commandIDs: Set<CommandID> = [.webRTCAllowForSite, .webRTCStatus]
+    public let commands = WebRTCCommands.descriptors
+    /// Kept, not derived each time: ⌘T asks it for every entry.
+    public let commandIDs = Set(WebRTCCommands.descriptors.map(\.id))
 
     /// Random for each launch, so a page can't look for it to tell that you use Koru (WEB3-1).
     static let handlerName = PageScriptName.random()
