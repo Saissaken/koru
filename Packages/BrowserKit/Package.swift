@@ -19,6 +19,7 @@ let package = Package(
         .library(name: "HideElements", targets: ["HideElements"]),
         .library(name: "LinkHints", targets: ["LinkHints"]),
         .library(name: "FullScreenInPage", targets: ["FullScreenInPage"]),
+        .library(name: "Viewer", targets: ["Viewer"]),
         // BrowserCore for the koru command line target in the Xcode project.
         .library(name: "CommandLineSupport", targets: ["CommandLineSupport"]),
         // The site icon decoder's protocol, for the IconDecoder XPC service target in the Xcode project.
@@ -53,5 +54,6 @@ let package = Package(
         .target(name: "HideElements", dependencies: ["FeatureKit", "BrowserCore"], resources: [.copy("Resources/hide-elements.js")]),
         .target(name: "LinkHints", dependencies: ["FeatureKit", "BrowserCore"], resources: [.copy("Resources/link-hints.js")]),
         .target(name: "FullScreenInPage", dependencies: ["FeatureKit", "BrowserCore"], resources: [.copy("Resources/full-screen-in-page.js")]),
+        .target(name: "Viewer", dependencies: ["FeatureKit", "BrowserCore"], resources: [.copy("Resources/viewer.js")]),
     ]
 )

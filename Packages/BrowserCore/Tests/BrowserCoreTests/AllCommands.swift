@@ -8,5 +8,5 @@ extension CommandCatalog {
     static let everyCommand: [CommandDescriptor] = builtIn + AdBlockCommands.descriptors + DarkPagesCommands.descriptors
         + ReaderCommands.descriptors + ExtensionCommands.descriptors + CookieBannerCommands.descriptors
         + PageAssistantCommands.descriptors + WebRTCCommands.descriptors + HideElementCommands.descriptors
-        + LinkHintCommands.descriptors
+        + LinkHintCommands.descriptors + ViewerCommands.descriptors
 }
