@@ -1,1 +1,0 @@
-- Fixed: A page that keeps redirecting now offers Clear Site Data, which usually fixes the loop.
