@@ -21,7 +21,9 @@ From [ARCHITECTURE_REVIEW.md](ARCHITECTURE_REVIEW.md) (plans in its section 4) a
   on CI). Started: a new tab's page now starts loading at once instead of when the window next
   lays it out, and `app.tab.new.toLoaded.featuresOff` / `.without.<feature>` / `.sidebarHidden`
   show what features and the sidebar add. Cookie banners were nearly all of it; each frame now gets
-  only its own rules, filtered in Swift. Next: check the CI numbers, lower the baseline toward 350 ms.
+  only its own rules, filtered in Swift. CI numbers checked (daily macOS runs, 2026-12-19 to 21):
+  medians 1114, 1143 and 1301 ms against the 620 ms baseline, so it isn't lowered. Next: find
+  what's slow there (the `.without.<feature>` medians swing 370 to 1140 ms run to run).
 - **Measure web content memory** (WebKit's processes) so hibernation's real saving shows; the app
   process alone goes from 152 to 144 MB when 19 of 20 tabs sleep. Then make hibernation off-main
   (about 300 ms for 20 tabs today).
