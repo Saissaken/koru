@@ -210,6 +210,9 @@ public final class BrowserWindowController: NSWindowController, NSWindowDelegate
     @objc public func focusAddressBar(_ sender: Any?) { run(.tabsEditAddress) }
     @objc public func toggleBrowserSidebar(_ sender: Any?) { run(.sidebarToggle) }
     @objc public func reloadPage(_ sender: Any?) { run(.pageReload) }
+    // Not `stopLoading(_:)`: the web view answers that one itself, without the command.
+    @objc public func stopLoadingPage(_ sender: Any?) { run(.pageStop) }
+    @objc public func showSiteInformation(_ sender: Any?) { run(.siteInfo) }
     @objc public func toggleReaderMode(_ sender: Any?) { run(.readerToggle) }
     @objc public func togglePictureInPicture(_ sender: Any?) { run(.mediaPictureInPicture) }
     @objc public func speedUpVideo(_ sender: Any?) { run(.mediaSpeedUp) }
@@ -282,6 +285,7 @@ public final class BrowserWindowController: NSWindowController, NSWindowDelegate
         return MenuContext(
             canGoBack: page?.canGoBack == true,
             canGoForward: page?.canGoForward == true,
+            isLoading: page?.isLoading == true,
             isSplitOpen: model.tabs.split != nil,
             isSplitOnScreen: model.tabs.visibleSplit != nil,
             tabCount: model.tabs.tabs.count,

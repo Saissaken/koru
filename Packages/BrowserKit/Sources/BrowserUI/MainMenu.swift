@@ -69,6 +69,7 @@ enum MainMenu {
             command("Swap Split Sides", #selector(BrowserWindowController.swapSplitView(_:)), .splitSwap),
             .separator(),
             command("Reload Page", #selector(BrowserWindowController.reloadPage(_:)), .pageReload),
+            command("Stop Loading", #selector(BrowserWindowController.stopLoadingPage(_:)), .pageStop),
             command("Reader Mode", #selector(BrowserWindowController.toggleReaderMode(_:)), .readerToggle),
             command("Picture in Picture", #selector(BrowserWindowController.togglePictureInPicture(_:)), .mediaPictureInPicture),
             submenu("Video Speed", [
@@ -81,6 +82,7 @@ enum MainMenu {
             command("Zoom Out", #selector(BrowserWindowController.zoomOutPage(_:)), .pageZoomOut),
             command("Actual Size", #selector(BrowserWindowController.actualSizePage(_:)), .pageActualSize),
             .separator(),
+            command("Site Information", #selector(BrowserWindowController.showSiteInformation(_:)), .siteInfo),
             command("Dark Mode for This Site", #selector(BrowserWindowController.toggleDarkModeForSite(_:)), .darkPagesToggleForSite),
             command("Hide an Element…", #selector(BrowserWindowController.hideElement(_:)), .pageHideElement),
             .separator(),

@@ -25,6 +25,11 @@ import Testing
         #expect(!state(.pageForward, backOnly).isEnabled)
     }
 
+    @Test func stopNeedsAPageLoading() {
+        #expect(!state(.pageStop, MenuContext()).isEnabled)
+        #expect(state(.pageStop, MenuContext(isLoading: true)).isEnabled)
+    }
+
     // MARK: Split view
 
     @Test func splitCommandsNeedASplit() {
@@ -101,7 +106,7 @@ import Testing
     // MARK: Everything else
 
     @Test func otherCommandsStayEnabledAndUnchanged() {
-        for id: CommandID in [.tabsNew, .tabsReopen, .tabsCopyLink, .historyClear, .pageReload, .profilesNew] {
+        for id: CommandID in [.tabsNew, .tabsReopen, .tabsCopyLink, .historyClear, .pageReload, .siteInfo, .profilesNew] {
             #expect(state(id, MenuContext()) == MenuItemState())
         }
     }
