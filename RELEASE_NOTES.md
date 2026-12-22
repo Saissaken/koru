@@ -7,6 +7,12 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 279
+_2026-12-22_
+
+- Fixed: A page that keeps redirecting now offers Clear Site Data, which usually fixes the loop.
+- Improved: Koru opens its first window without waiting to read your history.
+
 ## 278
 _2026-12-22_
 

@@ -1,1 +1,0 @@
-- Improved: Koru opens its first window without waiting to read your history.
