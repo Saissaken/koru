@@ -138,11 +138,28 @@ public final class PageController: NSObject {
     /// WebKit's switch for that (`_windowOcclusionDetectionEnabled`), set by name; skipped when
     /// this WebKit doesn't have it.
     private static func ignoreWindowOcclusion(_ webView: WKWebView) {
+        var applied: [String] = []
         // Called directly: key-value coding would look for `set_windowOcclusion…` and throw.
-        let selector = NSSelectorFromString("_setWindowOcclusionDetectionEnabled:")
-        guard webView.responds(to: selector) else { return }
+        if turnOff("_setWindowOcclusionDetectionEnabled:", on: webView) { applied.append("occlusion") }
+        // Hidden pages' timers aligned to a second, and their process suppressed.
+        let preferences = webView.configuration.preferences
+        for name in ["_setHiddenPageDOMTimerThrottlingEnabled:", "_setPageVisibilityBasedProcessSuppressionEnabled:"]
+            where turnOff(name, on: preferences) { applied.append(name) }
+        webView.configuration.preferences.inactiveSchedulingPolicy = .none
+        if !reportedOcclusionSwitches {
+            reportedOcclusionSwitches = true
+            print("Benchmark: WebKit switches turned off: \(applied.isEmpty ? "none" : applied.joined(separator: ", "))")
+        }
+    }
+
+    private static var reportedOcclusionSwitches = false
+
+    private static func turnOff(_ name: String, on object: NSObject) -> Bool {
+        let selector = NSSelectorFromString(name)
+        guard object.responds(to: selector) else { return false }
         typealias Setter = @convention(c) (AnyObject, Selector, Bool) -> Void
-        unsafeBitCast(webView.method(for: selector), to: Setter.self)(webView, selector, false)
+        unsafeBitCast(object.method(for: selector), to: Setter.self)(object, selector, false)
+        return true
     }
 
     public init(configuration: WKWebViewConfiguration) {
