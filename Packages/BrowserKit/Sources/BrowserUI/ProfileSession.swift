@@ -27,6 +27,11 @@ public final class ProfileSession {
     /// Each awake tab's live page, one observed object a tab, so a page's change redraws only the
     /// views showing that tab (AR-05). The dictionary changes only when a page starts or ends.
     public private(set) var pageModels: [Tab.ID: PageModel] = [:]
+    /// `tabs` with each awake page's live title, which can be newer than the tab's own (a title
+    /// alone isn't written to `tabs`, AR-05): what's saved, and what agents and ⌘T read.
+    var tabsWithLiveTitles: TabList {
+        tabs.withTitles(pageModels.compactMapValues { $0.state.title.isEmpty ? nil : $0.state.title })
+    }
     /// Sidebar tabs picked with ⌘-click or ⇧-click, to close or move together. Empty most of the time.
     public internal(set) var tabSelection = TabSelection()
     public private(set) var library: ProfileLibrary {
@@ -311,16 +316,21 @@ public final class ProfileSession {
         let wasPlaying = previous?.isPlayingSound ?? false
         if state.isPlayingSound != wasPlaying { onSoundChange?(id, state.isPlayingSound) }
         // Progress ticks arrive dozens of times a load. Write the tab list, history and the
-        // session only when the address or title changed, so a tick doesn't redraw every
+        // session only when the address changed or a load ended, so a tick doesn't redraw every
         // sidebar row or save the session again (see docs/audits/PERFORMANCE_AUDIT.md, P2).
+        // A title alone (a chat's unread count) isn't written: the row reads it from `PageModel`,
+        // so only that row redraws, and the save takes it from there (`tabsWithLiveTitles`, AR-05).
         if let tab = tabs.tab(id) {
             let url = state.url ?? tab.url
             let title = state.title.isEmpty ? tab.title : state.title
-            if url != tab.url || title != tab.title {
+            let commits = url != tab.url || previous == nil || (previous?.isLoading == true && !state.isLoading)
+            if commits, url != tab.url || title != tab.title {
                 tabs.update(id) { tab in
                     tab.url = url
                     tab.title = title
                 }
+            } else if title != tab.title, previous?.title != state.title {
+                scheduleSave()
             }
         }
         let navigated = previous?.url != state.url || previous?.title != state.title || previous?.isLoading != state.isLoading
@@ -583,6 +593,10 @@ public final class ProfileSession {
     }
 
     func discardPage(_ id: Tab.ID) {
+        // The page's live title stays with the tab once the page is gone.
+        if let title = pageModels[id]?.state.title, !title.isEmpty, let tab = tabs.tab(id), tab.title != title {
+            tabs.update(id) { $0.title = title }
+        }
         if let page = pages.removeValue(forKey: id) {
             HibernationTrace.measure("history capture") { tabHistories.capture(page.sessionState, for: id) }
             changedPages.remove(id)

@@ -10,7 +10,7 @@ extension ProfileSession {
     func saveNow(capturingAll: Bool = false) {
         saveTask?.cancel()
         guard !isEphemeral else { return }
-        if let data = try? sessionStore.encode(tabs) { writer.write(data, to: sessionStore.url) }
+        if let data = try? sessionStore.encode(tabsWithLiveTitles) { writer.write(data, to: sessionStore.url) }
         for id in capturingAll ? Set(pages.keys) : changedPages {
             if let page = pages[id] { tabHistories.capture(page.sessionState, for: id) }
         }

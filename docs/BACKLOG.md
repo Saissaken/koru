@@ -44,7 +44,8 @@ From [ARCHITECTURE_REVIEW.md](ARCHITECTURE_REVIEW.md) (plans in its section 4) a
   tab loses only that tab; downloads, What's New, the import offer, page watches and crash reports
   too, and every failed write or set-aside file is logged (`SaveProblems`, "Persistence" category).
 - **Finer observation (AR-05).** Done: progress redraws only the loading bar, a page's change only
-  its own row, and the window layout is tracked apart. Left: a title change still redraws the tab list.
+  its own row, a title change only its row (the tab list takes it when a load ends or the page sleeps,
+  the save from the live page), and the window layout is tracked apart.
 - **Split BrowserModel (AR-09)** (mostly done: `ProfileStore`, `ProfileHistory` and `AgentController` are out, the
   session owns and saves its tab changes, agent activity and the popup policy are in `AgentController`, and the agent
   servers depend on it alone; the read facades `agent`, `favorites`, `listedTabs` and the like are gone: callers read

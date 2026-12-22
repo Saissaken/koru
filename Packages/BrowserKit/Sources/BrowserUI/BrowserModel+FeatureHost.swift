@@ -66,7 +66,7 @@ extension BrowserModel: FeatureHost {
         guard let session = profileStore.sessions[profileID] else { return [] }
         let selected = session.tabs.selectedID
         return session.tabs.tabs.map { tab in
-            FeaturePage(id: tab.id, url: tab.url, title: tab.displayTitle, isSelected: tab.id == selected,
+            FeaturePage(id: tab.id, url: tab.url, title: tab.displayTitle(live: session.pageModels[tab.id]?.state.title), isSelected: tab.id == selected,
                         isLoading: session.pageModels[tab.id]?.state.isLoading ?? false, webView: session.awakePage(tab.id)?.webView)
         }
     }

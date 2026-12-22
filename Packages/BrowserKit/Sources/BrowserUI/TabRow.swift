@@ -45,7 +45,7 @@ struct TabRow: View {
         HStack(spacing: 8) {
             icon.frame(width: 16, height: 16).motion(Motion.quick, value: state?.isLoading == true)
             if isRenaming {
-                TabNameField(name: tab.customTitle ?? tab.displayTitle, rename: rename)
+                TabNameField(name: tab.customTitle ?? tab.displayTitle(live: state?.title), rename: rename)
             } else {
                 VStack(alignment: .leading, spacing: 0) {
                     Text(title)
@@ -219,7 +219,11 @@ struct TabRow: View {
         }
     }
 
-    private var title: String { tab.displayTitle.isEmpty ? String(localized: "New Tab") : tab.displayTitle }
+    /// The page's live title when awake: a title change redraws only this row (AR-05).
+    private var title: String {
+        let shown = tab.displayTitle(live: state?.title)
+        return shown.isEmpty ? String(localized: "New Tab") : shown
+    }
 
     /// The selected tab's fill moves between rows instead of jumping, like a segmented control.
     @ViewBuilder private var highlight: some View {

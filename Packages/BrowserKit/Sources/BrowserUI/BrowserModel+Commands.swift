@@ -287,7 +287,7 @@ extension BrowserModel {
     }
 
     func tabInfos(of session: ProfileSession) -> [TabInfo] {
-        let tabs = session.tabs
+        let tabs = session.tabsWithLiveTitles
         let agentFocus = agents.activity.focusedTabs
         return tabs.tabs.map { tab in
             TabInfo(

@@ -67,7 +67,7 @@ extension BrowserModel {
     /// Folds tab, history and command text once per open of the bar. Tabs or history that change
     /// while it's open (a title arriving) are folded again; the commands are kept.
     private func currentCommandBarIndex() -> CommandBarIndex {
-        let tabList = tabs
+        let tabList = session.tabsWithLiveTitles
         let history = session.history
         let index: CommandBarIndex
         if let cached = commandBarIndex, commandBarIndexProfile == profiles.activeID {
