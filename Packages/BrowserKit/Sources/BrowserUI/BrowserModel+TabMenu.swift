@@ -7,7 +7,9 @@ import Foundation
 /// menu, the command bar, a shortcut and the `koru` CLI all do the same thing.
 extension BrowserModel {
     func runTabMenu(_ invocation: CommandInvocation, from source: CommandSource) throws -> CommandResult {
-        let id = try invocation.string("id").map(tabID) ?? requireSelected()
+        let context = commandContext(for: source)
+        let id = try commandTab(invocation, context)
+        if let agentID = context.agent { return try runAgentTabMenu(invocation, on: id, as: agentID) }
         switch invocation.id {
         case .tabsCopyLink:
             guard let address = tabs.tab(id)?.url else { throw CommandError.unavailable("No page is open.") }
@@ -16,7 +18,7 @@ extension BrowserModel {
             let url = LinkTracking.stripped(address) { permissions.decision(.cleanLinks, for: $0) } ?? address
             NSPasteboard.general.clearContents()
             NSPasteboard.general.setString(url.absoluteString, forType: .string)
-            if !source.isAgent { showToast(String(localized: "Link Copied"), symbol: "link") }
+            showToast(String(localized: "Link Copied"), symbol: "link")
             return CommandResult(url.absoluteString)
         case .tabsDuplicate:
             return try duplicateTab(id)
@@ -41,6 +43,27 @@ extension BrowserModel {
             break
         }
         return CommandResult()
+    }
+
+    /// An agent's tab menu, in the agent session: a link comes back instead of going to the
+    /// clipboard, a copy opens in the background, and only the agent's own tabs take a name.
+    private func runAgentTabMenu(_ invocation: CommandInvocation, on id: Tab.ID, as agentID: AgentID) throws -> CommandResult {
+        let session = agentSession
+        switch invocation.id {
+        case .tabsRename:
+            guard let name = invocation.string("title") else { throw CommandError.missingArgument("title") }
+            // A name an agent gives the user's own tab could pass a page off as another site.
+            guard agent.tabs.contains(id) else { throw CommandError.unavailable("Agents can rename only the tabs they opened.") }
+            session.rename(id, to: name)
+            return CommandResult(session.tabs.tab(id)?.displayTitle ?? "")
+        case .tabsCopyLink, .tabsDuplicate:
+            guard let url = session.tabs.tab(id)?.url else { throw CommandError.unavailable("The tab has no address yet.") }
+            // An agent's copy opens in the background, like its other tabs.
+            if invocation.id == .tabsDuplicate { return try agentOpen(url.absoluteString, inNewTab: true, as: agentID) }
+            return CommandResult(url.absoluteString)
+        default:
+            throw CommandError.unavailable("Only the user can run \(invocation.id).")
+        }
     }
 
     /// With a name, keeps it as the tab's title. Without one, edits the name in the sidebar's row,
