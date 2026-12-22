@@ -19,10 +19,16 @@ extension PageController {
         let position = await pageValue("return scrollY + ' ' + document.documentElement.scrollHeight", in: .defaultClient, timeout: Self.sleepQuestionTimeout)
         guard position != nil else { return nil }
         // As for a full page screenshot: a tab that isn't on screen is lent a window to draw in.
-        let lent = lendWindow()
-        defer { giveBack(lent) }
+        let lent = HibernationTrace.measure("copy lend window") { lendWindow() }
+        defer { HibernationTrace.measure("copy give window back") { giveBack(lent) } }
         if lent != nil { try? await Task.sleep(for: .milliseconds(200)) }
-        let pdf = await withCheckedContinuation { (continuation: CheckedContinuation<Data?, Never>) in
+        let pdf = await HibernationTrace.measureWait("copy PDF") { await self.makePDF(timeout: timeout) }
+        guard let pdf, !pdf.isEmpty, pdf.count <= maxBytes else { return nil }
+        return StaticCopy(pdf: pdf, url: url, scrollFraction: SleepingCopy.scrollFraction(fromAnswer: position))
+    }
+
+    private func makePDF(timeout: Duration) async -> Data? {
+        await withCheckedContinuation { (continuation: CheckedContinuation<Data?, Never>) in
             let answer = PageAnswer<Data?>(continuation)
             webView.createPDF(configuration: WKPDFConfiguration()) { result in
                 MainActor.assumeIsolated { answer.give(try? result.get()) }
@@ -32,7 +38,5 @@ extension PageController {
                 answer.give(nil)
             }
         }
-        guard let pdf, !pdf.isEmpty, pdf.count <= maxBytes else { return nil }
-        return StaticCopy(pdf: pdf, url: url, scrollFraction: SleepingCopy.scrollFraction(fromAnswer: position))
     }
 }

@@ -34,7 +34,8 @@ final class SleepingCopies {
 
     /// Takes a copy of a page that just went to sleep, after the ones already waiting.
     func take(_ page: PageController, for id: Tab.ID) {
-        guard folder != nil, waiting.count < SleepingCopy.maxWaiting else { return }
+        // While a copy is being taken, its page is still first in line: it doesn't count.
+        guard folder != nil, waiting.count - (isTaking ? 1 : 0) < SleepingCopy.maxWaiting else { return }
         // The tab is asleep: what this page does from now on is no longer the tab's.
         page.onStateChange = nil
         page.onBackgroundTermination = nil
@@ -46,21 +47,27 @@ final class SleepingCopies {
 
     private func takeWaiting() async {
         while !waiting.isEmpty {
-            let (id, page) = waiting.removeFirst()
-            guard isAsleep(id), let folder, let copy = await page.staticCopy(), isAsleep(id) else { continue }
-            let file = folder.appendingPathComponent(SleepingCopy.fileName(for: id))
-            let pdf = copy.pdf
-            let written = await Task.detached(priority: .utility) { () -> Bool in
-                try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-                return (try? pdf.write(to: file, options: .atomic)) != nil
-            }.value
-            if written, isAsleep(id) {
-                saved[id] = SleepingCopy(url: copy.url, scrollFraction: copy.scrollFraction, file: file)
-            } else if written {
-                Self.delete(file)
-            }
+            await takeCopy(of: waiting[0].id, from: waiting[0].page)
+            // The page's web view goes away here (only appends happen meanwhile, so it's still first).
+            HibernationTrace.measure("copy page release") { _ = waiting.removeFirst() }
         }
         isTaking = false
+    }
+
+    private func takeCopy(of id: Tab.ID, from page: PageController) async {
+        guard isAsleep(id), let folder,
+              let copy = await HibernationTrace.measureWait("copy (wall)", { await page.staticCopy() }), isAsleep(id) else { return }
+        let file = folder.appendingPathComponent(SleepingCopy.fileName(for: id))
+        let pdf = copy.pdf
+        let written = await Task.detached(priority: .utility) { () -> Bool in
+            try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            return (try? pdf.write(to: file, options: .atomic)) != nil
+        }.value
+        if written, isAsleep(id) {
+            saved[id] = SleepingCopy(url: copy.url, scrollFraction: copy.scrollFraction, file: file)
+        } else if written {
+            Self.delete(file)
+        }
     }
 
     /// Whether a sleeping tab has its copy. For the smoke test.

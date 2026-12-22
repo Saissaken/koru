@@ -182,8 +182,13 @@ wake a tab 460 ms, 47 MB a second after launch. Runners differ by up to 2× (`ap
   hibernate (`app.memory.20tabs.hibernated`, 3 runs between 141 and 208 MB). Most of a tab's memory
   is in WebKit's content processes: `app.memory.webContent.20tabs` and `.hibernated` show the real
   saving. First CI run (2026-12-22): 1614 MB resident with 20 tabs, 95 MB once 19 sleep (20
-  processes to 4). Hibernating 20 tabs takes 600-730 ms on CI, and the main thread is busy for about
-  90% of it (logged as `hibernation: main thread busy`): profile which part before moving any. Since the performance audit
+  processes to 4). Hibernating 20 tabs took 527-807 ms on CI (5 daily runs), the main thread busy
+  about 90% of it. `HibernationTrace` (signposts, category Hibernation; totals logged as
+  `hibernation parts`) showed why: Koru's own work is about 10 ms; each tab's page went before the
+  next tab's `sessionStorage` was read, so 19 redraws and web view releases ran between the reads
+  (348 ms of reads). Since 2026-12-22 every read comes first, the pages go in one change and each
+  web view is freed on its own main thread turn: 134 and 338 ms in 2 runs, longest stall 42 ms
+  (was 43-99 ms). Baseline kept at 304 ms until more runs agree. Since the performance audit
   (`docs/audits/PERFORMANCE_AUDIT.md`) only the tabs about to sleep are asked whether they play sound,
   and memory pressure and a 30-awake-tab cap also put tabs to sleep.
 - **Saving the session** used to run on the main thread about a second after any change: it

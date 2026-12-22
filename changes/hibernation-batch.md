@@ -1,0 +1,1 @@
+- Improved: Putting many tabs to sleep at once no longer makes the window stutter.

@@ -219,6 +219,7 @@ enum PerformanceRun {
         }
 
         let awakeBefore = model.awakePageCount
+        HibernationTrace.startRecording()
         let (hibernate, waits) = try await watchingMainThread {
             try await time("tab.hibernate") {
                 await model.hibernateIdleTabs(now: Date().addingTimeInterval(24 * 3600))
@@ -227,7 +228,10 @@ enum PerformanceRun {
         guard model.awakePageCount < awakeBefore else { throw Failure("idle tabs hibernate") }
         recorder.record("app.tab.hibernate.20tabs", [hibernate])
         SmokeTest.say("    hibernation: main thread busy \(PerformanceComparison.format(waits.total)) ms of \(PerformanceComparison.format(hibernate)), longest \(PerformanceComparison.format(waits.longest)) ms")
+        logHibernationParts("during")
         try await Task.sleep(for: .seconds(1))
+        logHibernationParts("1 s later")
+        HibernationTrace.stopRecording()
         recorder.record("app.memory.20tabs.hibernated", [await settledFootprint()], unit: .megabytes)
         if !contentProcesses.isEmpty {
             let left = contentProcesses.union(webContentProcesses(model))
@@ -247,6 +251,13 @@ enum PerformanceRun {
             })
         }
         recorder.record("app.tab.wake.toLoaded", wakes)
+    }
+
+    /// Where hibernation's time went, part by part (`HibernationTrace`): main thread work and
+    /// waits for web content processes. Only logged.
+    private static func logHibernationParts(_ when: String) {
+        let parts = HibernationTrace.recorded().map { "\($0.name) \(PerformanceComparison.format($0.milliseconds)) (\($0.count)x)" }
+        SmokeTest.say("    hibernation parts \(when), ms: " + parts.joined(separator: ", "))
     }
 
     /// Switch profile: a second profile with one tab, back and forth.
