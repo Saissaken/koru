@@ -15403,6 +15403,9 @@
     "Kept only on this Mac, without page addresses, titles or content. Share opens a new GitHub issue with the report filled in: read it, then submit it yourself if you want. Nothing is sent by itself." : {
 
     },
+    "Keyboard" : {
+      "comment" : "Settings sidebar name of the Keyboard Shortcuts pane"
+    },
     "Keyboard Shortcuts" : {
       "comment" : "A command's name in menus and the command bar.",
       "localizations" : {
