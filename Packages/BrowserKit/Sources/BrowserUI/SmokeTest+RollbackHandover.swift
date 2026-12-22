@@ -5,21 +5,24 @@ import Darwin
 import Foundation
 
 /// `updates.rollback`'s handover for real: the Koru put back waits until the one going away has quit.
-/// Only alone (`-SmokeOnly rollbackHandover`) and only on CI: it opens and force-quits other Korus.
+/// Only alone (`-SmokeOnly rollbackHandover`) and only on CI: it opens other Korus and leaves them open.
 extension SmokeTest {
     static func checkRollbackHandover() async throws {
         guard ProcessInfo.processInfo.environment["CI"] != nil else {
-            throw Failure(description: "rollbackHandover opens and force-quits other Korus, so it only runs on CI")
+            throw Failure(description: "rollbackHandover opens other Korus, so it only runs on CI")
         }
         let leaving = try await openKoru()
         try await waitUntil("a Koru that plays the one going away opens") { leaving.isFinishedLaunching }
-        try await sayWhatLaunchArgumentsDo(leaving: leaving)
+        let probe = try await sayWhatLaunchArgumentsDo(leaving: leaving)
+        let known = Set([leaving.processIdentifier, probe.processIdentifier])
 
+        // A sandboxed Koru can't quit another one, so the one going away stays: the Koru put back
+        // waits for it until its 20 seconds are up, and only then opens.
         let storage = BrowserApplication.storageDirectory()
         let handover = storage.appendingPathComponent(UpdateRollback.handoverFileName)
         try UpdateRollback.handOver(from: leaving.processIdentifier, in: storage)
+        let started = ContinuousClock.now
         let opening = Task { @MainActor in
-            let started = ContinuousClock.now
             let configuration = NSWorkspace.OpenConfiguration()
             configuration.createsNewApplicationInstance = true
             configuration.activates = false
@@ -29,29 +32,29 @@ extension SmokeTest {
         try await waitUntil("the Koru put back reads the handover", timeout: .seconds(15)) {
             !FileManager.default.fileExists(atPath: handover.path)
         }
-        try await Task.sleep(for: .seconds(2))
-        let waiting = korus().filter { $0.processIdentifier != leaving.processIdentifier }
+        try await Task.sleep(for: .seconds(3))
+        let waiting = korus().filter { !known.contains($0.processIdentifier) }
         say("  · Korus opening besides the one going away: \(waiting.count)")
         try expect(!waiting.isEmpty && waiting.allSatisfy { !$0.isFinishedLaunching }, "it waits while the one going away still runs")
-        leaving.forceTerminate()
-        try await waitUntil("it opens once that one has quit", timeout: .seconds(15)) {
-            korus().contains { $0.processIdentifier != leaving.processIdentifier && $0.isFinishedLaunching }
+        try await waitUntil("it opens when its wait is up", timeout: .seconds(40)) {
+            korus().contains { !known.contains($0.processIdentifier) && $0.isFinishedLaunching }
         }
+        let waited = ContinuousClock.now - started
+        say("  · the Koru put back opened after \(waited)")
+        try expect(waited > .seconds(15), "it waited for the one going away, not just for its own launch")
         await opening.value
-        for app in korus() { app.forceTerminate() }
     }
 
     /// Why the handover is a file: says what macOS does with the way it was done before, a launch
     /// argument with the process id, and a signal to see whether that process still runs.
-    private static func sayWhatLaunchArgumentsDo(leaving: NSRunningApplication) async throws {
+    private static func sayWhatLaunchArgumentsDo(leaving: NSRunningApplication) async throws -> NSRunningApplication {
         let signal = kill(leaving.processIdentifier, 0)
         let signalError = errno
         say("  · kill(pid, 0) on another Koru from a sandboxed one: \(signal == 0 ? "allowed" : "refused, errno \(signalError)")")
         let probe = try await openKoru(arguments: ["--koru-argument-check", "42"])
         let received = launchArguments(of: probe.processIdentifier)
         say("  · launch arguments that reach a Koru opened by a sandboxed one: \(received.map { "\($0)" } ?? "unreadable")")
-        probe.forceTerminate()
-        try await waitUntil("the probe quits") { probe.isTerminated }
+        return probe
     }
 
     /// Opens another Koru and returns it once macOS lists it.
