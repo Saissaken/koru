@@ -2,14 +2,20 @@ import BrowserCore
 import CoreGraphics
 import Foundation
 
-/// What the `IconDecoder` XPC service offers: site icon bytes in, `IconPixels` out.
-/// Shared by the app (the caller) and the service. The service has no network and no file
-/// access, so a decoder bug a hostile icon triggers stays in a process that holds nothing.
+/// What the `IconDecoder` XPC service offers: site icon bytes in, `IconPixels` out; and a full-page
+/// screenshot's PDF in, a PNG out. Shared by the app (the caller) and the service. The service has
+/// no network and no file access, so a decoder bug a hostile icon or page triggers stays in a
+/// process that holds nothing.
 @objc(KoruIconDecoding)
 public protocol IconDecoding {
     /// Decodes `data` and returns premultiplied sRGB RGBA pixels, at most `maxSide` a side, with
     /// their width and height; nil pixels when the bytes aren't an image.
     func decode(_ data: Data, maxSide: Int, reply: @escaping @Sendable (Data?, Int, Int) -> Void)
+
+    /// Draws every page of `data`, a PDF WebKit made of a whole page, top to bottom on white, at
+    /// `preferredScale` (less for very long pages: `ScreenshotGeometry.renderScale`), and returns
+    /// it as a PNG with its width and height in pixels; nil when the bytes aren't such a PDF.
+    func renderPDF(_ data: Data, preferredScale: Double, reply: @escaping @Sendable (Data?, Int, Int) -> Void)
 }
 
 public enum IconDecoderService {

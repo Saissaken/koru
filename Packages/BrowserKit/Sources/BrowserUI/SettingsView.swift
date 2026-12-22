@@ -57,7 +57,7 @@ struct SettingsView: View {
             List(selection: $navigation.pane) {
                 ForEach(panes) { pane in
                     Label {
-                        Text(pane.title)
+                        Text(pane.sidebarTitle)
                     } icon: {
                         SettingsPaneIcon(pane: pane, size: 22)
                     }
@@ -439,6 +439,12 @@ extension SettingsPane {
         case .agents: String(localized: "Agents")
         case .updates: String(localized: "Updates")
         }
+    }
+
+    /// The shorter name the sidebar shows, as System Settings says Keyboard there; the pane's
+    /// header and window keep the full title.
+    var sidebarTitle: String {
+        self == .shortcuts ? String(localized: "Keyboard", comment: "Settings sidebar name of the Keyboard Shortcuts pane") : title
     }
 
     var summary: String {

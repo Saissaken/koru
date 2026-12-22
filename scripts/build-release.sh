@@ -14,6 +14,10 @@ BUILD="$1"
 ARCHS="$2"
 SCRIPTS="$(cd "$(dirname "$0")" && pwd)"
 APP=build/Build/Products/Release/Koru.app
+# Package versions come from the reviewed Package.resolved (an older checkout without one floats).
+"$SCRIPTS/pin-packages.sh"
+PINNED=()
+[[ -f Koru.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved ]] && PINNED=(-onlyUsePackageVersionsFromResolvedFile)
 
 # No dSYM: it's never published, and dsymutil only adds time to every build.
 set +e
@@ -26,6 +30,7 @@ xcodebuild build \
   -skipPackagePluginValidation \
   -skipMacroValidation \
   -showBuildTimingSummary \
+  ${PINNED[@]+"${PINNED[@]}"} \
   COMPILER_INDEX_STORE_ENABLE=NO \
   SWIFT_EMIT_LOC_STRINGS=YES \
   DEBUG_INFORMATION_FORMAT=dwarf \

@@ -118,8 +118,9 @@ change what a script reads (for example, fake text for an agent).
 - `AgentServer` binds only `127.0.0.1:47821` (`requiredLocalEndpoint` loopback,
   `acceptLocalOnly`) and listens only while at least one app is allowed.
 - The first line must be a hello with a known token (256 random bits, constant-time compare),
-  or a `pair` request, which shows a modal "Allow … to control Koru?" alert. Nothing is
-  allowed silently. Lines are capped at 4 MB.
+  or a `pair` request, which asks "Allow … to control Koru?" in a sheet on the window (app-modal
+  only with no window open), naming the profile the app will work in. Nothing is allowed
+  silently. Lines are capped at 4 MB; a connection runs at most 16 requests at once.
 - Commands marked `availableToAgents: false` are refused for agents; `agents.stop` pauses all.
 - Agent tabs open in the background in the **active profile, with the user's sign-ins**.
 

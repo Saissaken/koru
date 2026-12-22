@@ -137,6 +137,8 @@ forgotten and every request gets 404, even if `cloudflared` still runs (Control-
   windows, or Claude and Codex, can work side by side without moving each other. Each `koru`
   command is a connection of its own, so a new connection starts on the last tab its app used.
   `agents.status` lists every agent working (`agents`: app, tab, last command), latest first.
+- An agent's requests run side by side (up to 16 at once), so a slow page tool doesn't hold up the
+  next one. MCP's `notifications/cancelled` stops a request, which then gets no answer.
 - Agent tabs have a ✦ in the sidebar. While an agent works, a line above the profiles shows
   **Follow** and **Stop**.
 - **Follow** (`agents.follow`) shows the agent's tab and keeps showing it as it moves. With

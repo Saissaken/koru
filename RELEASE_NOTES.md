@@ -7,6 +7,23 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 294
+_2026-12-22_
+
+- Improved: Copy Link in a page's right-click menu leaves out tracking parameters too.
+- Fixed: The Settings sidebar no longer cuts off Keyboard Shortcuts; it says Keyboard, as System Settings does.
+
+## 292
+_2026-12-22_
+
+- Improved: Copy Link in a page's right-click menu leaves out tracking parameters too.
+
+## 291
+_2026-12-22_
+
+- Improved: An agent's requests run side by side, so a slow page doesn't hold up its next step, and an agent can cancel one.
+- Improved: The question to allow a new agent app shows on the window instead of blocking all of Koru, and names the profile it will work in.
+
 ## 290
 _2026-12-22_
 

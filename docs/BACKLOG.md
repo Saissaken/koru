@@ -48,10 +48,8 @@ From [ARCHITECTURE_REVIEW.md](ARCHITECTURE_REVIEW.md) (plans in its section 4) a
   UX-17 and UX-18 are done; every finding has a fix (strings go on under "Every language").
 - **Every language (AR-04, UX-08).** In progress: 11 languages; next RTL and long-text screenshots,
   core messages, more languages. Plan in [LOCALIZATION.md](LOCALIZATION.md#plan).
-- **Small fixes that touch no busy files:** AR-14 (pairing still asks app-modal), AR-20 (main-thread
-  file I/O), AR-24 (agent requests one at a time). The rest of the list is done.
-- **Security:** commit `Package.resolved` to pin Sparkle ([SECURITY_CHECKS.md](SECURITY_CHECKS.md)).
-  Next in `IconDecoder`: screenshots' PDF.
+- **Small fixes that touch no busy files:** left: AR-20 (Dark Reader's source read on the main
+  thread, icons in memory never evicted).
 - **Split SmokeTest.swift by area** (one file per feature's checks), then lower the lint limits
   for file and type length back to 700 and 450.
 - **Benchmarks:** Release build for the app run, launch restoring 50 tabs, web content memory,
@@ -99,8 +97,6 @@ together.
 - **Web compatibility fixes, from [audits/COMPAT_AUDIT.md](audits/COMPAT_AUDIT.md):**
   check client certificates on a real site. Passkeys wait for the Developer ID.
 
-8. **Clean links.** Left: the page's own right-click Copy Link also removes tracking parameters
-    (`site.cleanLinks`).
 25. **Watch a page.** "Tell me when the price drops": Koru checks a page in the background and
     sends a notification when a plain-language condition is met; rules for prices, stock and text,
     Apple's on-device model for the rest (`watch.add`, `watch.list`, `watch.remove`, `watch.check`).
