@@ -1,0 +1,1 @@
+- Fixed: page.network gives the page's own HTTP status again once it has loaded.

@@ -27,6 +27,7 @@
   // Taken before the page's scripts run, so a page can't swap them to get around the guard.
   const apply = Reflect.apply;
   const sourceOf = Function.prototype.toString;
+  const later = window.setTimeout;
   const isNative = (fn) => {
     try { return /\{\s*\[native code\]\s*\}\s*$/.test(apply(sourceOf, fn, [])); } catch (error) { return false; }
   };
@@ -52,8 +53,10 @@
         // No TURN server: it can't connect at all while protected. Say so once.
         let said = false;
         const tell = () => { if (!said) { said = true; report({ type: 'blocked' }); } };
+        // Relay-only with no TURN server, WebKit may stay "gathering" for good: say so after 3 s too.
         connection.addEventListener('icegatheringstatechange', () => {
           if (connection.iceGatheringState === 'complete') tell();
+          if (connection.iceGatheringState === 'gathering') apply(later, window, [tell, 3000]);
         });
         connection.addEventListener('iceconnectionstatechange', () => {
           if (connection.iceConnectionState === 'failed') tell();
