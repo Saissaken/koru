@@ -55,8 +55,8 @@ From [ARCHITECTURE_REVIEW.md](ARCHITECTURE_REVIEW.md) (plans in its section 4) a
   1190 and 760). Blockers: files BuiltInCommands, PageController, ProfileSession, PageActions,
   BrowserLayoutView, ExtensionPackage, BrowserModel, SettingsView; types ProfileSession,
   BrowserLayoutView, BrowserModel, PageController.
-- **Benchmarks:** Release build for the app run, launch restoring 50 tabs, scrolling smoothness,
-  signposts in the real flows (web content memory: started, above).
+- **Benchmarks:** Release build for the app run, scrolling smoothness, signposts in the real flows
+  (started: web content memory, above, and launch restoring 50 tabs, `app.launch.restore50.*`).
 - **Public benchmarks against every browser** (in progress): Speedometer 3.1, JetStream 3,
   MotionMark 1.3, memory with 40 tabs and energy impact, weekly in CI ([BENCHMARKS.md](BENCHMARKS.md)).
   Tiers 1 and 2 (22 browsers) weekly, tier 3 (18 more) monthly, with launch time. Next:

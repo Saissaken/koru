@@ -15,7 +15,7 @@ are slower and use Debug builds.
 
 | Flow | Metric | Measured by | Budget | Why it matters |
 |---|---|---|---|---|
-| Cold launch | `app.launch.toWindow`, `app.launch.toInteractive` | app | 300 ms, 400 ms | First impression, every login |
+| Cold launch | `app.launch.toWindow`, `app.launch.toInteractive`; restoring 50 tabs `app.launch.restore50.toWindow`, `.toInteractive` | app | 300 ms, 400 ms | First impression, every login; most people come back to many tabs |
 | ⌘T opens the command bar | `app.commandBar.open`, `core.commandBar.open.500tabs` | app, core | 16 ms (1 frame) | The main way to do anything |
 | Typing in ⌘T | `app.commandBar.keystroke`, `core.commandBar.keystroke.500tabs.100commands`, `core.commandBar.autofill.5000pages` (per phrase of 25 keystrokes) | app, core | 4 ms a keystroke | Runs on every key; must fit inside a frame at 120 Hz |
 | Natural-language command in ⌘T | `app.ask.toPlan`, `app.ask.planMiss` (wrong plans out of 15 English and Spanish requests) | app, only on Macs with Apple Intelligence | 1.5 s to a plan; 0 misses | Must feel quicker than doing it by hand, and never do the wrong thing |
@@ -83,6 +83,14 @@ Koru.app/Contents/MacOS/Koru -Benchmark YES -BenchmarkBaseline64 "$(base64 < ben
 
 The app is sandboxed, so the baseline goes in as base64 and the report and summary are written to
 the app's temporary folder, printed at the end as `BENCHMARK FILES: <folder>`.
+
+A launch is one per process, so launch restoring 50 tabs takes a second one: the first run ends
+with 50 tabs saved in its profile, and `-BenchmarkRestore YES` opens that storage, times its own
+launch, adds it to the first run's report and compares the whole report. CI runs both.
+
+```sh
+Koru.app/Contents/MacOS/Koru -Benchmark YES -BenchmarkRestore YES -BenchmarkBaseline64 "$(base64 < benchmarks/app-macos.json)"
+```
 
 Both write the same JSON report (`PerformanceReport` in `BrowserCore/Performance.swift`).
 
@@ -194,7 +202,7 @@ wake a tab 460 ms, 47 MB a second after launch. Runners differ by up to 2× (`ap
 ## Gaps
 
 - App numbers come from a Debug build. A Release benchmark build would match what people run.
-- Cold launch is one sample per run, from an empty profile. Still to add: launch restoring 50 tabs.
+- Cold launch is one sample per run, from an empty profile and restoring 50 tabs.
 - No scrolling or animation smoothness (dropped frames) yet.
 - Signposts exist only in the benchmark run. Adding them around the real flows in `BrowserModel`
   would let anyone record the same intervals in daily use.

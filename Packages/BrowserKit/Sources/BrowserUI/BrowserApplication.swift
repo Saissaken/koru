@@ -40,7 +40,8 @@ public final class BrowserApplication: NSObject, NSApplicationDelegate {
         var downloadsFolder: URL?
         #if DEBUG
         if SmokeTest.isRequested || ExtensionCheck.isRequested || PerformanceRun.isRequested {
-            storage = SmokeTest.storageDirectory()
+            // A restore launch opens the storage the first benchmark run left (PerformanceRun+Restore).
+            storage = PerformanceRun.restoreStorage ?? SmokeTest.storageDirectory()
             downloadsFolder = storage.appendingPathComponent("Downloads", isDirectory: true)
         }
         #endif
