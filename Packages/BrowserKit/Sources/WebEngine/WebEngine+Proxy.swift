@@ -59,4 +59,12 @@ public enum ProxyPasswords {
         item[kSecAttrLabel as String] = "Koru proxy password"
         return SecItemAdd(item as CFDictionary, nil) == errSecSuccess
     }
+
+    /// Forgets every profile's password (`app.reset`).
+    public static func removeAll() {
+        let all: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service]
+        // The login Keychain may take one item away per call.
+        var calls = 0
+        while calls < 200, SecItemDelete(all as CFDictionary) == errSecSuccess { calls += 1 }
+    }
 }
