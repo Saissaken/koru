@@ -242,9 +242,6 @@ public final class BrowserModel {
         for session in liveSessions { session.install(enabled) }
     }
 
-    /// Scripts installed in the active profile. For tests and diagnostics.
-    public var installedScriptCount: Int { session.installedScriptCount }
-
     /// Checks about once a minute for tabs idle long enough to sleep, and right away when macOS
     /// says memory is low. The tolerance lets macOS group the wakeup with others to save battery.
     private func startHibernation() {
@@ -272,10 +269,10 @@ public final class BrowserModel {
         let active = profiles.activeID
         let shown = shownProfileIDs
         let agents = profiles.agentWorkspaceID
-        let agentsWork = agent.isWorking(now: now)
+        let agentsWork = self.agents.activity.isWorking(now: now)
         for (id, session) in profileStore.sessions {
             if !agentsWork { session.throttleHiddenPages() }
-            let agentTabs = id == agents ? agent.focusedTabs : []
+            let agentTabs = id == agents ? self.agents.activity.focusedTabs : []
             await session.hibernateIdleTabs(after: minutes, keepSelected: id == active || shown.contains(id), protecting: agentTabs, pressure: pressure, now: now)
         }
     }
@@ -394,7 +391,7 @@ public final class BrowserModel {
             profileStore.profiles.setAgentProfile(id)
         }
         // The agent's tab was in the old profile; it starts fresh in the new one.
-        agent.keep(only: Set(agentSession.tabs.tabs.map(\.id)))
+        agents.activity.keep(only: Set(agentSession.tabs.tabs.map(\.id)))
         return agentProfile
     }
 
@@ -426,10 +423,7 @@ public final class BrowserModel {
 
     // MARK: Favorites
 
-    public var favorites: [Favorite] { session.library.favorites }
     public func isFavorite(_ id: Tab.ID) -> Bool { session.library.isFavorite(tabs.tab(id)?.url) }
-    /// For many tabs at once, like the sidebar's rows.
-    public var favoriteSites: FavoriteSites { session.library.favoriteSites }
     /// Whether the tile shows as the page on screen.
     public func isShowing(_ favorite: Favorite) -> Bool { session.library.isShowing(favorite, selected: tabs.selected) }
     public func openFavorite(_ favorite: Favorite) {
@@ -450,7 +444,7 @@ public final class BrowserModel {
 
     /// Adds the tab's site to favorites, or removes it if it's there.
     public func toggleFavorite(_ id: Tab.ID) {
-        if let favorite = favorites.first(where: { $0.matches(tabs.tab(id)?.url) }) {
+        if let favorite = session.library.favorites.first(where: { $0.matches(tabs.tab(id)?.url) }) {
             session.removeFavorite(favorite.id)
         } else {
             session.addFavorite(id)
@@ -469,15 +463,13 @@ public final class BrowserModel {
         session.editTabs { $0.select(id) }
     }
 
-    /// The tabs in the sidebar's list: every tab except those a favorite holds.
-    public var listedTabs: [Tab] { session.listedTabs }
     /// The sidebar's tab rows top to bottom: folders grouped, collapsed folders' tabs left out.
     var sidebarTabIDs: [Tab.ID] { pinnedTabs.map(\.id) + unpinnedSidebarTabIDs }
     public func moveTab(_ id: Tab.ID, before other: Tab.ID?) { session.moveTab(id, before: other) }
     public func moveTab(_ id: Tab.ID, to index: Int) { session.moveTab(id, to: index) }
     /// Moves a tab to a place in the sidebar's list. Tabs held by favorites keep their own places.
     public func moveListedTab(_ id: Tab.ID, to index: Int) {
-        var order = listedTabs.map(\.id)
+        var order = session.listedTabs.map(\.id)
         guard let from = order.firstIndex(of: id) else { return }
         order.remove(at: from)
         let to = min(max(index, 0), order.endIndex)
@@ -501,8 +493,6 @@ public final class BrowserModel {
     }
     public func closeSelected() { if let id = tabs.selectedID { close(id) } }
     public func reopenClosedTab() { session.reopenClosedTab() }
-    /// Whether `tabs.reopen` has a tab to bring back. Read it with `tabs`, which changes with it.
-    public var canReopenClosedTab: Bool { session.canReopenClosedTab }
 
     /// Opens what the user typed in the selected tab, or in a new one if there is none.
     public func go(to text: String) {

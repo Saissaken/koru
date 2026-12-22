@@ -8,7 +8,7 @@ extension BrowserModel {
     func connectRouting(_ session: ProfileSession) {
         let profileID = session.profileID
         session.routeLink = { [weak self] url, tab in
-            guard let self, !agent.tabs.contains(tab), profiles.agentProfileID != profileID else { return false }
+            guard let self, !agents.activity.tabs.contains(tab), profiles.agentProfileID != profileID else { return false }
             return openInRuleProfile(url, from: profileID)
         }
     }

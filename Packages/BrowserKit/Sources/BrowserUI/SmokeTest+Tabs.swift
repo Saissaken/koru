@@ -63,10 +63,10 @@ extension SmokeTest {
             return try expect(false, "example tab is open")
         }
         model.session.addFavorite(example.id)
-        try expect(model.favorites.count == 1 && model.isFavorite(example.id), "a tab can be added to favorites")
+        try expect(model.session.library.favorites.count == 1 && model.isFavorite(example.id), "a tab can be added to favorites")
         model.session.editTabs { $0.selectAdjacent(offset: 1) }
         if model.tabs.selectedID == example.id { model.session.editTabs { $0.selectAdjacent(offset: 1) } }
-        model.openFavorite(model.favorites[0])
+        model.openFavorite(model.session.library.favorites[0])
         try expect(model.tabs.selectedID == example.id && model.tabs.tabs.count == 2, "a favorite goes to its open tab instead of opening another")
 
         // Wake every tab first, so there is something to put to sleep.
@@ -98,7 +98,7 @@ extension SmokeTest {
         model.toggleFavoriteForSelectedTab()
         model.select(example.id)
         model.toggleFavoriteForSelectedTab()
-        try expect(!model.favorites.contains { $0.matches(example.url) }, "⌘D removes a favorite")
+        try expect(!model.session.library.favorites.contains { $0.matches(example.url) }, "⌘D removes a favorite")
     }
 
     static func checkReorder(model: BrowserModel) async throws {
@@ -112,7 +112,7 @@ extension SmokeTest {
         }
 
         // Start with every tab in the list: earlier checks can leave a favorite holding one.
-        for favorite in model.favorites { model.session.removeFavorite(favorite.id) }
+        for favorite in model.session.library.favorites { model.session.removeFavorite(favorite.id) }
 
         // Tabs
         let order = model.tabs.tabs.map(\.id)
@@ -131,20 +131,20 @@ extension SmokeTest {
         // Favorites hold their own tab, so it shows once.
         let count = model.tabs.tabs.count
         model.session.addFavorite(example.id)
-        try expect(model.session.library.favorite(owning: example.id) != nil && !model.listedTabs.contains { $0.id == example.id },
+        try expect(model.session.library.favorite(owning: example.id) != nil && !model.session.listedTabs.contains { $0.id == example.id },
                    "a favorite holds its tab, outside the tab list")
         guard let other = model.tabs.tabs.first(where: { $0.id != example.id }) else { return try expect(false, "a second tab") }
         model.select(other.id)
-        model.openFavorite(model.favorites[0])
-        model.openFavorite(model.favorites[0])
+        model.openFavorite(model.session.library.favorites[0])
+        model.openFavorite(model.session.library.favorites[0])
         try expect(model.tabs.selectedID == example.id && model.tabs.tabs.count == count, "clicking a favorite twice goes to its one tab")
         model.session.addFavorite(other.id)
-        try expect(model.favorites.count == 2 && model.listedTabs.count == count - 2, "both tabs live in favorites")
-        let second = model.favorites[1].id
+        try expect(model.session.library.favorites.count == 2 && model.session.listedTabs.count == count - 2, "both tabs live in favorites")
+        let second = model.session.library.favorites[1].id
         _ = try await run(.favoritesMove, ["id": .string(second.uuidString), "index": .integer(0)])
-        try expect(model.favorites.first?.id == second, "favorites.move reorders favorites")
-        for favorite in model.favorites { model.session.removeFavorite(favorite.id) }
-        try expect(model.listedTabs.count == count, "removing favorites puts their tabs back in the list")
+        try expect(model.session.library.favorites.first?.id == second, "favorites.move reorders favorites")
+        for favorite in model.session.library.favorites { model.session.removeFavorite(favorite.id) }
+        try expect(model.session.listedTabs.count == count, "removing favorites puts their tabs back in the list")
 
         try await checkProfileEdits(model: model, startProfile: startProfile)
     }

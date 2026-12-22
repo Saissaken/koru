@@ -24,7 +24,7 @@ extension BrowserModel {
     /// Agents may use only the tabs they opened or the user shared. Others are refused even when
     /// the id is right, so a prompt-injected agent can't reach the user's signed-in tabs.
     private func agentContext(_ agentID: AgentID) -> CommandContext {
-        CommandContext(agent: agentID, activity: agent,
+        CommandContext(agent: agentID, activity: agents.activity,
                        refusal: "That tab is the user's. Ask them to share it with Share Tab with Agents in \(commandBarKeys).")
     }
 
@@ -50,7 +50,7 @@ extension BrowserModel {
         }
         let session = agentSession
         let id: Tab.ID
-        let focus = agent.focus(for: agentID)
+        let focus = agents.activity.focus(for: agentID)
         if !inNewTab, let focus, session.tabs.tab(focus) != nil {
             session.load(url, in: focus)
             id = focus
@@ -63,8 +63,8 @@ extension BrowserModel {
 
     /// Moves the agent to a tab. The user's view follows only in Follow mode.
     func agentFocus(_ id: Tab.ID, as agentID: AgentID) {
-        agent.adopt(id, by: agentID)
-        if agent.isFollowing { showAgentTab(id) }
+        agents.activity.adopt(id, by: agentID)
+        if agents.activity.isFollowing { showAgentTab(id) }
     }
 
     /// Shows the agent's tab, switching to the agent profile if it isn't on screen. Only for Follow.
@@ -95,11 +95,11 @@ extension BrowserModel {
 
     var agentStatus: AgentStatus {
         AgentStatus(
-            client: agent.client, isWorking: agent.isWorking(), isPaused: agent.isPaused,
-            isFollowing: agent.isFollowing, focus: agent.focus, tabs: agent.tabs.sorted { $0.uuidString < $1.uuidString },
+            client: agents.activity.client, isWorking: agents.activity.isWorking(), isPaused: agents.activity.isPaused,
+            isFollowing: agents.activity.isFollowing, focus: agents.activity.focus, tabs: agents.activity.tabs.sorted { $0.uuidString < $1.uuidString },
             profile: profiles.profile(profiles.agentWorkspaceID).map { ProfileInfo(profile: $0, isActive: $0.id == profiles.activeID, isAgentProfile: true) },
             hasOwnProfile: profiles.agentProfileID != nil,
-            agents: agent.activeAgents()
+            agents: agents.activity.activeAgents()
         )
     }
 
@@ -123,7 +123,7 @@ extension BrowserModel {
     /// screen. An agent never learns which site the user is looking at (AGT3-2).
     var commandPageURL: URL? {
         guard let agentID = CommandCaller.agent else { return tabs.selected?.url }
-        return agent.focus(for: agentID).flatMap { agentSession.tabs.tab($0)?.url }
+        return agents.activity.focus(for: agentID).flatMap { agentSession.tabs.tab($0)?.url }
     }
 }
 

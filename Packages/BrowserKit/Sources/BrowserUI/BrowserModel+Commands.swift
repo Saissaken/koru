@@ -26,10 +26,10 @@ extension BrowserModel {
     /// Forgets agents' tabs that were closed. Writes `agent` only when something changed, since
     /// every sidebar row reads it and this runs after every command.
     private func pruneAgentTabs() {
-        guard !agent.tabs.isEmpty || !agent.focusedTabs.isEmpty else { return }
-        var pruned = agent
+        guard !agents.activity.tabs.isEmpty || !agents.activity.focusedTabs.isEmpty else { return }
+        var pruned = agents.activity
         pruned.keep(only: Set(agentSession.tabs.tabs.map(\.id)))
-        if pruned != agent { agent = pruned }
+        if pruned != agents.activity { agents.activity = pruned }
     }
 
     /// Runs a command. Agents' commands work on their own tabs in the background and never
@@ -47,14 +47,14 @@ extension BrowserModel {
         }
         if let agentID = source.agentID {
             guard descriptor.availableToAgents else { throw CommandError.unavailable("Only the user can run \(descriptor.id).") }
-            guard !agent.isPaused else { throw CommandError.unavailable("The user paused agents. Wait until they resume, then try again.") }
-            let starting = !agent.isWorking()
-            agent.record(agentID)
+            guard !agents.activity.isPaused else { throw CommandError.unavailable("The user paused agents. Wait until they resume, then try again.") }
+            let starting = !agents.activity.isWorking()
+            agents.activity.record(agentID)
             // Agents start a task with the sign-ins the user shares with them, fresh.
             if starting {
                 await syncSignIns()
                 // Tabs agents left behind were throttled when they stopped; they run again.
-                agentSession.letPagesRunHidden(agent.tabs)
+                agentSession.letPagesRunHidden(agents.activity.tabs)
             }
             try refuseUserOnlyKeys(invocation)
         } else if !PrivateBrowsing.allows(descriptor.id, isPrivate: isPrivate) {
@@ -166,7 +166,7 @@ extension BrowserModel {
                 CommandChoice(.integer($0), title: String(localized: "Lock After \($0) Minutes"))
             }
         case .favoritesOpen, .favoritesRemove, .favoritesResetToSaved:
-            favorites.map { CommandChoice(.string($0.id.uuidString), title: $0.title, keywords: [$0.url.host ?? ""]) }
+            session.library.favorites.map { CommandChoice(.string($0.id.uuidString), title: $0.title, keywords: [$0.url.host ?? ""]) }
         case .featuresToggle:
             features.map { feature in
                 let on = isEnabled(feature)
@@ -288,12 +288,12 @@ extension BrowserModel {
 
     func tabInfos(of session: ProfileSession) -> [TabInfo] {
         let tabs = session.tabs
-        let agentFocus = agent.focusedTabs
+        let agentFocus = agents.activity.focusedTabs
         return tabs.tabs.map { tab in
             TabInfo(
                 id: tab.id, title: tab.displayTitle, url: tab.url,
                 isSelected: tab.id == tabs.selectedID, isAsleep: !session.isAwake(tab.id), lastActiveAt: tab.lastActiveAt,
-                isAgentTab: agent.tabs.contains(tab.id), isAgentFocus: agentFocus.contains(tab.id), folder: tab.folder,
+                isAgentTab: agents.activity.tabs.contains(tab.id), isAgentFocus: agentFocus.contains(tab.id), folder: tab.folder,
                 container: session.containers.container(tab.containerID)?.name
             )
         }

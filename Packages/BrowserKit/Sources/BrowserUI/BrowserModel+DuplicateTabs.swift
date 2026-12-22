@@ -14,11 +14,11 @@ extension BrowserModel {
 
     /// Closes every tab showing a page another tab already shows, as one step for ⌘Z.
     func closeDuplicateTabs() throws -> CommandResult {
-        let closing = tabs.duplicateIDs(in: listedTabs, keeping: agentTabs)
+        let closing = tabs.duplicateIDs(in: session.listedTabs, keeping: agentTabs)
         guard !closing.isEmpty else { throw CommandError.unavailable("No page is open twice.") }
         return closeTabs(closing)
     }
 
     /// Tabs agents opened, were given or are looking at.
-    var agentTabs: Set<Tab.ID> { agent.tabs.union(agent.sharedTabs).union(agent.focusedTabs) }
+    var agentTabs: Set<Tab.ID> { agents.activity.tabs.union(agents.activity.sharedTabs).union(agents.activity.focusedTabs) }
 }

@@ -9,18 +9,18 @@ import WebKit
 /// Built-in features: turning them off and on, Chrome extensions, the ad blocker and dark pages.
 extension SmokeTest {
     static func checkFeatures(model: BrowserModel) async throws {
-        try await waitUntil("enabled features install their scripts") { model.installedScriptCount > 0 }
+        try await waitUntil("enabled features install their scripts") { model.session.installedScriptCount > 0 }
         // Some features add scripts only when a page needs them (dark pages only while the Mac is in
         // Dark Mode), so turn off each feature in turn until one takes its scripts away. Other
         // features keep theirs, so compare with the count before.
-        let installed = model.installedScriptCount
+        let installed = model.session.installedScriptCount
         var turnedOff: (any BrowserFeature)?
         for feature in model.features where model.isEnabled(feature) {
             model.setEnabled(feature, false)
-            for _ in 0..<15 where model.installedScriptCount >= installed {
+            for _ in 0..<15 where model.session.installedScriptCount >= installed {
                 try await Task.sleep(for: .milliseconds(200))
             }
-            if model.installedScriptCount < installed {
+            if model.session.installedScriptCount < installed {
                 turnedOff = feature
                 break
             }
@@ -28,7 +28,7 @@ extension SmokeTest {
         }
         try expect(turnedOff != nil, "turning a feature off removes its scripts")
         if let turnedOff { model.setEnabled(turnedOff, true) }
-        try await waitUntil("turning it back on reinstalls them") { model.installedScriptCount == installed }
+        try await waitUntil("turning it back on reinstalls them") { model.session.installedScriptCount == installed }
         // Reported, not checked: whether a page holds an article depends on the page.
         do {
             let result = try await model.run(CommandInvocation(.readerToggle))

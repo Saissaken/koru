@@ -13,7 +13,7 @@ struct SitePermissionsList: View {
         ForEach(SitePermission.allCases) { permission in
             Picker(selection: Binding(
                 get: {
-                    let decision = model.sitePermissions.decision(permission, for: host)
+                    let decision = model.session.permissions.decision(permission, for: host)
                     return decision == .ask && permission.isAllowedByDefault ? .allow : decision
                 },
                 set: { decision in
@@ -56,7 +56,7 @@ struct WebsitesSettingsSection: View {
                 Text("Current website: \(site)")
             }
         }
-        let sites = model.sitePermissions.siteNames.filter { $0 != model.currentPermissionSite }
+        let sites = model.session.permissions.siteNames.filter { $0 != model.currentPermissionSite }
         Section {
             if sites.isEmpty {
                 Text("No other website has asked yet.").foregroundStyle(.secondary)
@@ -74,7 +74,7 @@ struct WebsitesSettingsSection: View {
                     HStack {
                         Text(site)
                         Spacer()
-                        ForEach(model.sitePermissions.rules(for: site), id: \.permission) { rule in
+                        ForEach(model.session.permissions.rules(for: site), id: \.permission) { rule in
                             Image(systemName: rule.permission.symbol)
                                 .foregroundStyle(rule.decision == .allow ? Color.accentColor : Color.secondary)
                                 .help(rule.decision == .allow ? rule.permission.displayName : String(localized: "\(rule.permission.displayName) blocked"))

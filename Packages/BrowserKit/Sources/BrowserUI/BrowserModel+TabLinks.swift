@@ -37,7 +37,7 @@ extension BrowserModel {
     /// The picked tabs, top to bottom, or the `id` tab, or the current one. Addresses lose the
     /// tracking parameters `tabs.copyLink` takes off too.
     private func linksToTakeAway(_ invocation: CommandInvocation) throws -> [TabLinks.Link] {
-        var ids = session.tabSelection.ids(in: listedTabs.map(\.id))
+        var ids = session.tabSelection.ids(in: session.listedTabs.map(\.id))
         if ids.isEmpty { ids = [try invocation.string("id").map(tabID) ?? requireSelected()] }
         let permissions = session.permissions
         let links = TabLinks.links(ids.compactMap { tabs.tab($0) }).map { link in

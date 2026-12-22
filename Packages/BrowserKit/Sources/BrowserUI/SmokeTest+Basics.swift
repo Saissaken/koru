@@ -112,7 +112,7 @@ extension SmokeTest {
             try await model.run(CommandInvocation(.permissionsSet, arguments))
         }
         try await run(["permission": .string("notifications"), "decision": .string("allow")])
-        try expect(model.sitePermissions.decision(.notifications, for: "example.com") == .allow, "permissions.set allows notifications")
+        try expect(model.session.permissions.decision(.notifications, for: "example.com") == .allow, "permissions.set allows notifications")
         page.reload()
         try await waitUntil("the page reloads") { !page.state.isLoading }
         try await Task.sleep(for: .milliseconds(300))
@@ -134,7 +134,7 @@ extension SmokeTest {
         try expect(shown == "shown", "the page hears onshow (\(shown ?? "nil"))")
 
         try await run(["permission": .string("notifications")])
-        try expect(model.sitePermissions.decision(.notifications, for: "example.com") == .deny, "permissions.set without a decision toggles to blocked")
+        try expect(model.session.permissions.decision(.notifications, for: "example.com") == .deny, "permissions.set without a decision toggles to blocked")
         let denied = await page.pageValue("return await Notification.requestPermission()")
         try expect(denied == "denied", "a blocked site is refused without a prompt (\(denied ?? "nil"))")
 
@@ -166,7 +166,7 @@ extension SmokeTest {
         try expect(listed.contains("meet.example") && listed.contains("example.com"), "permissions.list shows the sites")
         try await model.run(CommandInvocation(.permissionsReset, ["site": .string("meet.example")]))
         try await model.run(CommandInvocation(.permissionsReset))
-        try expect(model.sitePermissions.siteNames.isEmpty, "permissions.reset forgets a site")
+        try expect(model.session.permissions.siteNames.isEmpty, "permissions.reset forgets a site")
         try expect(model.suggestions(for: "allow camera").contains { $0.id.hasPrefix("command:permissions.set") }, "⌘T allows the camera on this site")
         try await checkCamera(model: model, page: page)
 
@@ -283,7 +283,7 @@ extension SmokeTest {
             try await model.run(CommandInvocation(.favoritesToggle))
             try expect(false, "favorites can't be added from a private window")
         } catch is CommandError {
-            try expect(model.favorites.isEmpty, "favorites can't be added from a private window")
+            try expect(model.session.library.favorites.isEmpty, "favorites can't be added from a private window")
         }
 
         model.saveNow()

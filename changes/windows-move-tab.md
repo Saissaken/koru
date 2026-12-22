@@ -1,1 +1,0 @@
-- New: Drag a tab onto another window to move it there, or ⌘T Move Tab to Other Window.

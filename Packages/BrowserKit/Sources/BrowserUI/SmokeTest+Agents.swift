@@ -15,7 +15,7 @@ extension SmokeTest {
         let count = model.tabs.tabs.count
         try await model.run(CommandInvocation(.tabsOpen, ["text": .string("example.org"), "newTab": .boolean(true)]), from: agent)
         try expect(model.tabs.tabs.count == count + 1 && model.tabs.selectedID == userTab, "an agent's tab opens in the background")
-        guard let agentTab = model.agent.focus else { return try expect(false, "the agent has a tab") }
+        guard let agentTab = model.agents.activity.focus else { return try expect(false, "the agent has a tab") }
 
         let page = try await model.run(CommandInvocation(.pageRead), from: agent).text
         try expect(page.contains("Example Domain"), "page.read returns the agent tab's text")
@@ -88,12 +88,12 @@ extension SmokeTest {
         }
 
         try await model.run(CommandInvocation(.agentsFollow))
-        try expect(model.activeProfile.id == agentProfile.id && model.tabs.selectedID == model.agent.focus, "Follow shows the agent profile")
+        try expect(model.activeProfile.id == agentProfile.id && model.tabs.selectedID == model.agents.activity.focus, "Follow shows the agent profile")
         try await model.run(CommandInvocation(.agentsFollow))
         model.switchProfile(to: userProfile)
 
         try await model.run(CommandInvocation(.agentsProfile, ["profile": .string("active")]))
-        try expect(model.agentProfile == nil && model.agent.focus == nil, "agents go back to the active profile")
+        try expect(model.agentProfile == nil && model.agents.activity.focus == nil, "agents go back to the active profile")
         await model.deleteProfile(agentProfile.id)
     }
 
@@ -103,7 +103,7 @@ extension SmokeTest {
         let userTab = model.tabs.selectedID
         let count = model.tabs.tabs.count
         try await model.run(CommandInvocation(.tabsOpen, ["text": .string("example.com"), "newTab": .boolean(true)]), from: agent)
-        guard let tab = model.agent.focus else { return try expect(false, "the agent has a tab for page tools") }
+        guard let tab = model.agents.activity.focus else { return try expect(false, "the agent has a tab for page tools") }
         let page = model.page(for: tab)
         try await waitUntil("the agent's page loads") { page.state.isLoading == false && page.state.url != nil }
         page.webView.loadHTMLString("""
@@ -181,7 +181,7 @@ extension SmokeTest {
         let opened = model.tabs.tabs.count > before
         say("  · a new window from an agent click \(opened ? "opened in the background" : "was blocked")")
         try expect(model.tabs.selectedID == userTab, "a new window from an agent tab doesn't take the user's view")
-        for id in model.agent.tabs where model.tabs.tab(id) != nil {
+        for id in model.agents.activity.tabs where model.tabs.tab(id) != nil {
             try await model.run(CommandInvocation(.tabsClose, ["id": .string(id.uuidString)]), from: agent)
         }
         try expect(model.tabs.tabs.count == count, "the agent closes its tabs")
