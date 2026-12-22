@@ -1,43 +1,43 @@
 import SwiftUI
 
-/// What the pointer is over in the profile switcher: the profile's name, its keys, and the
-/// middle of its icon's top edge in the bottom of the sidebar.
-struct ProfileNameTip: Equatable, Sendable {
+/// The label for the icon under the pointer, a favorite's or a profile's: its name, its keys, and
+/// the middle of the icon's top edge in the sidebar.
+struct HoverTip: Equatable, Sendable {
     let name: String
     let keys: String?
     let top: CGPoint
 
-    /// The bottom of the sidebar, which `top` is measured in.
-    static let space = "profileNameTip"
+    /// The sidebar's content, which `top` is measured in.
+    static let space = "hoverTip"
 }
 
-/// The hovered icon tells the bottom of the sidebar its name through this.
-struct ProfileNameTipKey: PreferenceKey {
-    static let defaultValue: ProfileNameTip? = nil
+/// The hovered icon tells the sidebar its name through this.
+struct HoverTipKey: PreferenceKey {
+    static let defaultValue: HoverTip? = nil
 
-    static func reduce(value: inout ProfileNameTip?, nextValue: () -> ProfileNameTip?) {
+    static func reduce(value: inout HoverTip?, nextValue: () -> HoverTip?) {
         value = value ?? nextValue()
     }
 }
 
 extension View {
-    /// Shows the hovered profile's name on a small glass label above its icon. Goes outside the
-    /// glass container, so the label doesn't melt into the active icon's glass.
-    func showsProfileNameTip() -> some View {
-        overlayPreferenceValue(ProfileNameTipKey.self, alignment: .bottomLeading) { ProfileNameTipLabel(hovered: $0) }
-            .coordinateSpace(.named(ProfileNameTip.space))
+    /// Shows the hovered icon's name on a small glass label above it. Goes around the whole sidebar,
+    /// outside its glass containers: inside one, the tiles beside it draw over the label.
+    func showsHoverTip() -> some View {
+        overlayPreferenceValue(HoverTipKey.self, alignment: .bottomLeading) { HoverTipLabel(hovered: $0) }
+            .coordinateSpace(.named(HoverTip.space))
     }
 }
 
 /// The label waits a moment before the first name, so passing over the icons shows nothing. From
 /// one icon to the next it glides, and it never leaves the sidebar.
-private struct ProfileNameTipLabel: View {
+private struct HoverTipLabel: View {
     /// Between the icon and the label above it.
     private static let gap: CGFloat = 6
 
-    let hovered: ProfileNameTip?
+    let hovered: HoverTip?
     /// Stays while the label fades out, then goes.
-    @State private var tip: ProfileNameTip?
+    @State private var tip: HoverTip?
     @State private var isShown = false
 
     var body: some View {
@@ -50,7 +50,7 @@ private struct ProfileNameTipLabel: View {
         .task(id: hovered) { await follow(hovered) }
     }
 
-    private func label(_ tip: ProfileNameTip) -> some View {
+    private func label(_ tip: HoverTip) -> some View {
         HStack(spacing: 6) {
             Text(tip.name)
                 .fontWeight(.semibold)
@@ -67,13 +67,13 @@ private struct ProfileNameTipLabel: View {
         .scaleEffect(isShown || Motion.reducesMotion ? 1 : 0.9, anchor: .bottom)
         .opacity(isShown ? 1 : 0)
         .visualEffect { [top = tip.top, gap = Self.gap] content, proxy in
-            let row = proxy.bounds(of: .named(ProfileNameTip.space)) ?? .zero
+            let row = proxy.bounds(of: .named(HoverTip.space)) ?? .zero
             let left = min(max(row.minX + top.x - proxy.size.width / 2, row.minX), max(row.minX, row.maxX - proxy.size.width))
             return content.offset(x: left, y: row.minY + top.y - gap - proxy.size.height)
         }
     }
 
-    private func follow(_ next: ProfileNameTip?) async {
+    private func follow(_ next: HoverTip?) async {
         do {
             if let next {
                 if isShown {

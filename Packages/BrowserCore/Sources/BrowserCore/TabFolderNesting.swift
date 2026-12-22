@@ -5,7 +5,7 @@ import Foundation
 extension TabList {
     /// Moves a folder, with its tabs and the folders inside it, into another folder (made if it
     /// doesn't exist yet), or to the top level with nil. Its tabs go after the new folder's last
-    /// tab, so they show together. Returns its new name; nil when there's no such folder, the
+    /// tab, so they show together, on that folder's side of the line. Returns its new name; nil when there's no such folder, the
     /// target is the folder itself or inside it, or the target already holds one with its name.
     @discardableResult
     public mutating func moveFolder(_ name: String, into raw: String?) -> String? {
@@ -17,7 +17,9 @@ extension TabList {
         guard newName != name else { return name }
         var moved = self
         if let parent, moved.folder(named: parent) == nil { moved.folders = moved.allFolders + [TabFolder(name: parent)] }
+        let side = parent.flatMap { moved.isPinnedFolder($0, leaving: name) }
         guard moved.renameFolder(name, to: newName) else { return nil }
+        for tab in moved.tabs where tab.folder.map({ TabFolder.isInside($0, newName) }) == true { moved.takeSide(side, for: tab.id) }
         // Out to the top level: right below the top-level folder it came out of.
         moved.gather(newName, after: parent ?? TabFolder.root(of: name))
         self = moved

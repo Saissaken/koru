@@ -104,12 +104,15 @@ public struct ImportedPage: Equatable, Hashable, Codable, Sendable {
     public var folder: [String]
     /// When it was added, for bookmarks; nil when unknown.
     public var addedAt: Date?
+    /// The name the person gave the tab in the other browser; nil when it only has the page's title.
+    public var customTitle: String?
 
-    public init(url: URL, title: String, folder: [String] = [], addedAt: Date? = nil) {
+    public init(url: URL, title: String, folder: [String] = [], addedAt: Date? = nil, customTitle: String? = nil) {
         self.url = url
         self.title = title
         self.folder = folder
         self.addedAt = addedAt
+        self.customTitle = customTitle
     }
 }
 
@@ -272,42 +275,54 @@ public enum BrowserImport {
         if browser.spaces.isEmpty || browser.source != .arc {
             for profile in browser.profiles {
                 planned.append(make(name: uniqueName(profile.name), symbol: symbol(at: planned.count), source: profile,
-                                    pages: [], now: now))
+                                    now: now))
             }
         } else if mapping == .profiles {
             for space in browser.spaces {
                 let source = browser.profile(space.profileFolder) ?? ImportedProfile(folder: space.profileFolder, name: space.name)
                 planned.append(make(name: uniqueName(space.name), symbol: symbol(at: planned.count), source: source,
-                                    pages: space.pinned + space.open, now: now))
+                                    pinned: space.pinned, open: space.open, now: now))
             }
         } else {
             let folders = orderedUnique(browser.spaces.map(\.profileFolder))
             for folder in folders {
                 let source = browser.profile(folder) ?? ImportedProfile(folder: folder, name: browser.source.displayName)
-                let pages = browser.spaces.filter { $0.profileFolder == folder }.flatMap { space in
-                    (space.pinned + space.open).map { page in
-                        var page = page
-                        page.folder.insert(space.name, at: 0)
-                        return page
+                let spaces = browser.spaces.filter { $0.profileFolder == folder }
+                func filed(_ pages: KeyPath<ImportedSpace, [ImportedPage]>) -> [ImportedPage] {
+                    spaces.flatMap { space in
+                        space[keyPath: pages].map { page in
+                            var page = page
+                            page.folder.insert(space.name, at: 0)
+                            return page
+                        }
                     }
                 }
                 let base = folders.count == 1 ? browser.source.displayName : source.name
-                planned.append(make(name: uniqueName(base), symbol: symbol(at: planned.count), source: source, pages: pages, now: now))
+                planned.append(make(name: uniqueName(base), symbol: symbol(at: planned.count), source: source,
+                                    pinned: filed(\.pinned), open: filed(\.open), openFolders: Set(spaces.compactMap { folderLabel([$0.name]) }), now: now))
             }
         }
         return ImportPlan(source: browser.source, profiles: planned)
     }
 
-    private static func make(name: String, symbol: String, source: ImportedProfile, pages: [ImportedPage], now: Date) -> PlannedProfile {
-        // Tabs keep the other browser's order; the first one is selected.
+    /// `pinned` pages become pinned tabs, so Clean Up and the Archive never take them; `open` ones,
+    /// everyday tabs. Folders arrive collapsed, except `openFolders`.
+    private static func make(name: String, symbol: String, source: ImportedProfile, pinned: [ImportedPage] = [], open: [ImportedPage] = [],
+                             openFolders: Set<String> = [], now: Date) -> PlannedProfile {
+        // Tabs keep the other browser's order.
         var seen = Set<String>()
-        let tabs = pages.compactMap { page -> Tab? in
+        func tab(_ page: ImportedPage, isPinned: Bool) -> Tab? {
             guard isWebPage(page.url) else { return nil }
             let key = page.folder.joined(separator: folderSeparator) + "\n" + page.url.absoluteString
             guard seen.insert(key).inserted else { return nil }
-            return Tab(url: page.url, title: page.title, lastActiveAt: now, folder: folderLabel(page.folder))
+            return Tab(url: page.url, title: page.title, lastActiveAt: now, folder: folderLabel(page.folder),
+                       customTitle: page.customTitle, pinnedURL: isPinned ? page.url : nil)
         }
-        let list = TabList(tabs: tabs, selectedID: tabs.first?.id)
+        let tabs = pinned.compactMap { tab($0, isPinned: true) } + open.compactMap { tab($0, isPinned: false) }
+        // On screen: the first tab that was open, so no collapsed folder has to show one of its own.
+        let selected = tabs.first { !$0.isPinned } ?? tabs.first { $0.folder == nil } ?? tabs.first
+        var list = TabList(tabs: tabs, selectedID: selected?.id)
+        list.folders = list.allFolders.map { TabFolder(name: $0.name, isCollapsed: !openFolders.contains($0.name)) }
         var library = ProfileLibrary(favorites: [])
         for favorite in source.favorites where isWebPage(favorite.url) {
             library.addFavorite(url: favorite.url, title: favorite.title)
@@ -379,6 +394,12 @@ public struct ImportSourceInfo: Codable, Equatable, Sendable {
 public struct ImportOfferState: Codable, Equatable, Sendable {
     public var dismissed = false
     public var imported: [ImportSource] = []
+    /// Arc's pinned tabs are pinned here too: imported that way, or put right after an older import
+    /// (`ArcPinRepair`). Nil in files from before that existed.
+    public var arcPinsKept: Bool?
+
+    /// An import from Arc that came before its pinned tabs stayed pinned.
+    public var needsArcPins: Bool { imported.contains(.arc) && arcPinsKept != true }
 
     public init(dismissed: Bool = false, imported: [ImportSource] = []) {
         self.dismissed = dismissed

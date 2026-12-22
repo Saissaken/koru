@@ -458,7 +458,7 @@ public final class BrowserModel {
     }
 
     /// The sidebar's tab rows top to bottom: folders grouped, collapsed folders' tabs left out.
-    var sidebarTabIDs: [Tab.ID] { pinnedTabs.map(\.id) + unpinnedSidebarTabIDs }
+    var sidebarTabIDs: [Tab.ID] { tabs.pinnedLayout(for: pinnedTabs).tabs.map(\.id) + unpinnedSidebarTabIDs }
     public func moveTab(_ id: Tab.ID, before other: Tab.ID?) { session.moveTab(id, before: other) }
     public func moveTab(_ id: Tab.ID, to index: Int) { session.moveTab(id, to: index) }
     /// Moves a tab to a place in the sidebar's list. Tabs held by favorites keep their own places.

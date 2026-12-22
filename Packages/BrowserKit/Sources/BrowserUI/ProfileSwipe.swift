@@ -16,12 +16,11 @@ final class ProfileSwipe {
         let side: Int
         let favorites: [Favorite]
         /// Above the line.
-        let pinned: [Tab]
-        /// Below it, with folders' headers. Only the rows that fit on screen; the rest appears
-        /// when the profile is live.
-        let rows: [SidebarItem]
-        /// Folders with no row to sit on, at the end of a list that's all on screen.
-        let trailing: [SidebarFolderHeader]
+        let pinned: [SidebarRow]
+        /// How tall every pinned row is together, those past `maxRows` too.
+        let pinnedHeight: CGFloat
+        /// Below it. Only the rows that fit on screen; the rest appears when the profile is live.
+        let rows: [SidebarRow]
         let hasEveryday: Bool
         let selectedTab: Tab.ID?
 
@@ -33,10 +32,10 @@ final class ProfileSwipe {
             favorites = session.library.favorites
             let listed = session.listedTabs
             let everyday = listed.filter { !$0.isPinned }
-            let layout = session.tabs.sidebarLayout(for: everyday)
-            pinned = Array(listed.filter(\.isPinned).prefix(Self.maxRows))
-            rows = Array(layout.items.prefix(Self.maxRows))
-            trailing = layout.items.count > Self.maxRows ? [] : Array(layout.trailing.prefix(Self.maxRows))
+            let above = session.tabs.pinnedLayout(for: listed.filter(\.isPinned)).rows
+            pinned = Array(above.prefix(Self.maxRows))
+            pinnedHeight = PinnedRoom.height(of: above)
+            rows = Array(session.tabs.sidebarLayout(for: everyday).rows.prefix(Self.maxRows))
             hasEveryday = !everyday.isEmpty
             selectedTab = session.tabs.selectedID
         }
@@ -189,6 +188,8 @@ final class ProfileSwipe {
 struct SidebarPreview: View {
     let model: BrowserModel
     let preview: ProfileSwipe.Preview
+    /// The height the live content has, which decides how much of it the pinned tabs get.
+    let height: CGFloat
     private let columns = Array(repeating: GridItem(.flexible(), spacing: 8), count: 4)
 
     var body: some View {
@@ -204,16 +205,19 @@ struct SidebarPreview: View {
                 }
             }
             VStack(spacing: 2) {
-                ForEach(preview.pinned) { row($0) }
+                if !preview.pinned.isEmpty {
+                    let room = PinnedRoom.height(in: height, favorites: preview.favorites.count, hasEveryday: preview.hasEveryday)
+                    VStack(spacing: 2) {
+                        ForEach(preview.pinned) { row($0) }
+                    }
+                    .frame(height: min(preview.pinnedHeight, room), alignment: .top)
+                    .clipped()
+                }
                 PinLine(isTargeted: false, isEmpty: preview.pinned.isEmpty, cleanUp: preview.hasEveryday ? {} : nil)
             }
             NewTabRow {}
             VStack(spacing: 2) {
-                ForEach(preview.rows) { item in
-                    ForEach(item.headers, id: \.folder.name) { header($0) }
-                    row(item.tab).padding(.leading, SidebarView.indent * CGFloat(item.depth))
-                }
-                ForEach(preview.trailing, id: \.folder.name) { header($0) }
+                ForEach(preview.rows) { row($0) }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
@@ -221,7 +225,17 @@ struct SidebarPreview: View {
         .accessibilityHidden(true)
     }
 
-    private func row(_ tab: Tab) -> some View {
+    @ViewBuilder private func row(_ row: SidebarRow) -> some View {
+        switch row {
+        case .folder(let header):
+            TabFolderHeader(model: model, header: header)
+                .padding(.leading, SidebarView.indent * CGFloat(header.depth))
+        case let .tab(tab, _, depth):
+            tabRow(tab).padding(.leading, SidebarView.indent * CGFloat(depth))
+        }
+    }
+
+    private func tabRow(_ tab: Tab) -> some View {
         HStack(spacing: 8) {
             FaviconView(url: tab.url, size: 16).frame(width: 16, height: 16)
             Text(tab.displayTitle.isEmpty ? String(localized: "New Tab") : tab.displayTitle)
@@ -232,10 +246,5 @@ struct SidebarPreview: View {
         .padding(.horizontal, 8)
         .frame(height: 32)
         .background { RowHighlight(isSelected: tab.id == preview.selectedTab) }
-    }
-
-    private func header(_ header: SidebarFolderHeader) -> some View {
-        TabFolderHeader(model: model, header: header)
-            .padding(.leading, SidebarView.indent * CGFloat(header.depth))
     }
 }

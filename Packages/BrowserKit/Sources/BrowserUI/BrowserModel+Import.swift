@@ -47,6 +47,7 @@ extension BrowserModel {
     public func offerImport() {
         Task.detached(priority: .utility) { BrowserDataReader.removeLeftovers() }
         let state = importOfferStore.load(with: .shared) ?? ImportOfferState()
+        if state.needsArcPins { Task { await repairArcPins() } }
         guard !state.dismissed else { return }
         Task {
             importOffer = state.offer(from: await Self.importSources())
@@ -75,6 +76,26 @@ extension BrowserModel {
                 showToast(String(describing: error), symbol: "exclamationmark.triangle.fill")
             }
         }
+    }
+
+    /// Once, after an import from before Arc's pinned tabs stayed pinned: pins them, and brings back
+    /// the ones Clean Up or the Archive closed. Reads Arc's file; without it there's nothing to do.
+    private func repairArcPins() async {
+        if let spaces = await Task.detached(priority: .userInitiated, operation: { BrowserDataReader.arcSpaces() }).value {
+            let candidates = profiles.profiles.map { profile in
+                let own = session(for: profile.id)
+                return ArcPinRepair.Candidate(
+                    id: profile.id, name: profile.name, tabs: own.tabs, archived: own.archivedTabs, closed: own.recentlyClosedTabs,
+                    owned: Set(own.library.favorites.compactMap(\.tabID))
+                )
+            }
+            let changes = ArcPinRepair.changes(spaces: spaces, profiles: candidates)
+            for change in changes { session(for: change.profile).apply(change) }
+            if !changes.isEmpty { showToast(String(localized: "Your pinned tabs from Arc are back above the line"), symbol: "pin.fill") }
+        }
+        var state = importOfferStore.load(with: .shared) ?? ImportOfferState()
+        state.arcPinsKept = true
+        importOfferStore.save(state, with: .shared)
     }
 
     // MARK: Importing
@@ -144,6 +165,8 @@ extension BrowserModel {
 
     private func markImported(_ browser: ImportSource) {
         var state = importOfferStore.load(with: .shared) ?? ImportOfferState()
+        // An older import still waiting to be put right keeps waiting.
+        if browser == .arc, !state.needsArcPins { state.arcPinsKept = true }
         if !state.imported.contains(browser) { state.imported.append(browser) }
         importOfferStore.save(state, with: .shared)
         importOffer.removeAll { $0.source == browser }

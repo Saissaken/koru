@@ -5,7 +5,8 @@
 - Clicking a favorite switches to its open tab if there is one, otherwise opens it. A dot under
   the icon shows its tab is open, a spinner that it's loading (not while the sidebar is hidden or
   its window covered, minimized or on another Space). Resting the pointer on one shows its
-  title and site above it after 0.3 s, sooner than a tooltip.
+  title and site above it after 0.3 s, sooner than a tooltip, on the same glass label as the
+  profiles' names: over everything else in the sidebar and never past its edges.
 - Favorites go home: once its tab has wandered off to another page, clicking the favorite you're
   on takes it back to the page you saved. ⌘T › Go Back to Saved Page (`favorites.resetToSaved`)
   does it from any tab. Switching to a favorite from another tab keeps your place.

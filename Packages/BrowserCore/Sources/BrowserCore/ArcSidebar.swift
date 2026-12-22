@@ -154,7 +154,7 @@ private struct ItemTree {
             if let tab = data["tab"] as? [String: Any] {
                 guard let url = BrowserImport.webURL(tab["savedURL"] as? String) else { continue }
                 let saved = tab["savedTitle"] as? String ?? ""
-                pages.append(ImportedPage(url: url, title: title.isEmpty ? saved : title, folder: folder))
+                pages.append(ImportedPage(url: url, title: title.isEmpty ? saved : title, folder: folder, customTitle: title.isEmpty ? nil : title))
             } else if data["list"] != nil {
                 walk(child, folder: folder + [title.isEmpty ? "Folder" : title], depth: depth + 1, visited: &visited, into: &pages)
             } else if data["splitView"] != nil || data["tabGroup"] != nil {

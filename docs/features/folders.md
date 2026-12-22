@@ -15,4 +15,5 @@
   tab you're on. The number beside it counts its tabs.
 - Right-click a folder to rename it (`folders.rename`) or delete it (`folders.delete`). Deleting
   a folder keeps its tabs open, one level up.
+- Folders with pinned tabs show above the line, the rest below it ([pinned tabs](pinned-tabs.md)).
 - Folders, their order and which are collapsed are saved with the profile's tabs.

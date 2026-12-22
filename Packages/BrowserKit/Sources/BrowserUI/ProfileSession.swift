@@ -443,8 +443,8 @@ public final class ProfileSession {
     // MARK: Pinned tabs
 
     @discardableResult
-    func pin(_ id: Tab.ID, at position: Int? = nil) -> Bool {
-        tabs.pin(id, at: position)
+    func pin(_ id: Tab.ID, at position: Int? = nil, folder: String? = nil) -> Bool {
+        tabs.pin(id, at: position, folder: folder)
     }
 
     @discardableResult
@@ -614,5 +614,17 @@ public final class ProfileSession {
             if blockedPopUps.entries.contains(where: { $0.tab == id }) { blockedPopUps.leave(id, to: nil) }
         }
         onPagesChange?()
+    }
+}
+
+extension ProfileSession {
+    /// Pins again what Arc had pinned, with the tabs that come back from the Archive or the recently
+    /// closed ones (`ArcPinRepair`).
+    func apply(_ change: ArcPinRepair.Change) {
+        for id in change.reopened {
+            recentlyClosed.remove(id)
+            tabArchive.remove(id)
+        }
+        tabs = change.tabs
     }
 }

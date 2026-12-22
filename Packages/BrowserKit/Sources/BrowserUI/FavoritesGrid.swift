@@ -38,12 +38,10 @@ struct FavoritesGrid: View {
         if !shown.favorites.isEmpty {
             let order = shown.favorites.map(\.id)
             LazyVGrid(columns: columns, spacing: Self.spacing) {
-                ForEach(Array(shown.favorites.enumerated()), id: \.element.id) { index, favorite in
+                ForEach(shown.favorites) { favorite in
                     let tab = favorite.tabID.flatMap { shown.tabs.tab($0) }
                     FavoriteTile(
                         favorite: favorite,
-                        column: TileColumn(index % Self.columnCount, of: Self.columnCount),
-                        showsTitleOnHover: reorder.dragging == nil,
                         isCurrent: shown.isShowing(favorite),
                         isOpen: tab != nil,
                         isLoading: tab.flatMap { shown.state(of: $0.id) }?.isLoading == true,
@@ -61,6 +59,10 @@ struct FavoritesGrid: View {
                 }
             }
             .coordinateSpace(.named("favorites"))
+            // No name over a tile being dragged.
+            .transformPreference(HoverTipKey.self) { [isDragging = reorder.dragging != nil] tip in
+                if isDragging { tip = nil }
+            }
             .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(FavoritesDrop.space)) } action: { gridFrame = $0 }
             .accessibilityElement(children: .contain)
             .accessibilityLabel(Text("Favorites"))
@@ -96,22 +98,6 @@ struct FavoritesGrid: View {
             removing = nil
             withAnimation(Motion.resolved(Motion.standard)) { run(.favoritesRemove, id) }
             return true
-        }
-    }
-}
-
-/// Where a tile sits in its row, so its title can open toward the middle of the sidebar instead
-/// of past its edge.
-struct TileColumn {
-    let alignment: Alignment
-
-    init(_ column: Int, of count: Int) {
-        if column == 0 {
-            alignment = .topLeading
-        } else if column == count - 1 {
-            alignment = .topTrailing
-        } else {
-            alignment = .top
         }
     }
 }
@@ -158,9 +144,6 @@ private struct FavoritesHint: View {
 
 private struct FavoriteTile: View {
     let favorite: Favorite
-    let column: TileColumn
-    /// False while a favorite is being dragged: the title would follow it around.
-    let showsTitleOnHover: Bool
     let isCurrent: Bool
     /// Its tab is open (awake or asleep): a dot under the icon, like an app running in the Dock.
     let isOpen: Bool
@@ -171,10 +154,8 @@ private struct FavoriteTile: View {
     let open: () -> Void
     let remove: () -> Void
     @State private var hovering = false
-    /// The title shows above the tile shortly after the pointer stops on it, sooner than a tooltip.
-    @State private var showsTitle = false
-    @State private var titleDelay: Task<Void, Never>?
-    private static let titleAfter = Duration.milliseconds(300)
+    /// The middle of the tile's top edge, where its label goes.
+    @State private var top = CGPoint.zero
 
     var body: some View {
         // A tap, not a Button, so letting go after a drag never opens the site.
@@ -206,11 +187,13 @@ private struct FavoriteTile: View {
             .onTapGesture(perform: open)
             // Full Keyboard Access: Return or Space opens it, Delete removes it.
             .activatesFromKeyboard(radius: CornerRadius.tile, activate: open, delete: remove)
-            .overlay(alignment: column.alignment) {
-                if showsTitle && showsTitleOnHover { title }
-            }
-            .motion(Motion.quick, value: showsTitle)
-            .onHover(perform: hover)
+            .onHover { hovering = $0 }
+            .onGeometryChange(for: CGPoint.self) { proxy in
+                let frame = proxy.frame(in: .named(HoverTip.space))
+                return CGPoint(x: frame.midX, y: frame.minY)
+            } action: { top = $0 }
+            // Its title and site, on the sidebar's label (`HoverTip`).
+            .preference(key: HoverTipKey.self, value: hovering ? HoverTip(name: tooltip, keys: nil, top: top) : nil)
             .contextMenu {
                 Button("Remove from Favorites", action: remove)
             }
@@ -227,38 +210,6 @@ private struct FavoriteTile: View {
             ProgressView().controlSize(.small).transition(.opacity)
         } else {
             FaviconView(url: favorite.url, size: 20).transition(.opacity)
-        }
-    }
-
-    /// The title in a small capsule above the tile, as wide as it needs up to `maxTitleWidth`.
-    private var title: some View {
-        Text(tooltip)
-            .font(.caption.weight(.medium))
-            .lineLimit(1)
-            .truncationMode(.middle)
-            .padding(.horizontal, 8)
-            .padding(.vertical, 3)
-            .background(.regularMaterial, in: Capsule())
-            .frame(width: Self.maxTitleWidth, alignment: Alignment(horizontal: column.alignment.horizontal, vertical: .center))
-            // Its bottom sits 4 points above the tile's top.
-            .alignmentGuide(.top) { $0[.bottom] + 4 }
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
-            .transition(.opacity)
-    }
-
-    private static let maxTitleWidth: CGFloat = 160
-
-    private func hover(_ inside: Bool) {
-        hovering = inside
-        titleDelay?.cancel()
-        guard inside else {
-            showsTitle = false
-            return
-        }
-        titleDelay = Task {
-            try? await Task.sleep(for: Self.titleAfter)
-            if !Task.isCancelled { showsTitle = true }
         }
     }
 
