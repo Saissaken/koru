@@ -34794,6 +34794,12 @@
         }
       }
     },
+    "Bolt" : {
+
+    },
+    "Briefcase" : {
+
+    },
     "Bring All to Front" : {
       "localizations" : {
         "ar" : {
@@ -79420,6 +79426,9 @@
         }
       }
     },
+    "Flame" : {
+
+    },
     "Focus Other Side" : {
       "comment" : "A command's name in menus and the command bar.",
       "localizations" : {
@@ -82011,6 +82020,9 @@
         }
       }
     },
+    "Game Controller" : {
+
+    },
     "General" : {
       "localizations" : {
         "ar" : {
@@ -83935,6 +83947,9 @@
         }
       }
     },
+    "Graduation Cap" : {
+
+    },
     "Gray" : {
       "localizations" : {
         "ar" : {
@@ -84895,6 +84910,9 @@
           }
         }
       }
+    },
+    "Heart" : {
+
     },
     "Help" : {
       "localizations" : {
@@ -87780,6 +87798,9 @@
           }
         }
       }
+    },
+    "House" : {
+
     },
     "Idea" : {
       "localizations" : {
@@ -100928,6 +100949,9 @@
           }
         }
       }
+    },
+    "Leaf" : {
+
     },
     "Left" : {
       "localizations" : {
@@ -137620,6 +137644,9 @@
         }
       }
     },
+    "Person" : {
+
+    },
     "Pick a search engine and start. \"Welcome to Koru\" in %@ shows this tour again." : {
       "localizations" : {
         "ar" : {
@@ -144521,6 +144548,7 @@
       }
     },
     "Profile Icon" : {
+      "comment" : "A command's name in menus and the command bar.",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -144679,6 +144707,9 @@
           }
         }
       }
+    },
+    "Profile Icon: %@" : {
+
     },
     "Profile Name" : {
       "localizations" : {
@@ -181255,6 +181286,9 @@
           }
         }
       }
+    },
+    "Star" : {
+
     },
     "Start Browsing" : {
       "localizations" : {
