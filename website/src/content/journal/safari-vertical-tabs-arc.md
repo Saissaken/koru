@@ -54,4 +54,4 @@ Where Safari is ahead, and likely to stay ahead for a while: Apple Passwords and
 - [MacRumors: Arc will stop working December 22](https://macrumors.com/2026/12/14/arc-browser-mac-will-stop-working-december-22) (December 14, 2026)
 - [Apple Support: Use profiles in Safari on Mac](https://support.apple.com/en-au/105100)
 
-If you want to see Koru's import, press ⌘T and type "Import from Arc".
+If you want to see Koru's import, choose Nightly in Settings › Updates (the stable build doesn't have it yet), then press ⌘T and type "Import from Arc".

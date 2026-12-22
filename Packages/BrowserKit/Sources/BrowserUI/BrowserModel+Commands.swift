@@ -6,11 +6,20 @@ import Foundation
 
 /// Runs a command that needs something outside the model, like a window or the updater.
 public typealias CommandHandler = @MainActor (CommandInvocation) async throws -> CommandResult
+/// A handler told who runs the command and the tab it means, for window commands agents run too,
+/// like `page.findText` (AR-02).
+public typealias ContextCommandHandler = @MainActor (CommandInvocation, CommandContext) async throws -> CommandResult
 
 /// Every command runs here, whoever asks: the command bar, the menus, an agent over MCP.
 extension BrowserModel {
     /// Lets the app and windows take the commands the model can't run alone.
     public func handle(_ id: CommandID, with handler: @escaping CommandHandler) {
+        commandHandlers[id] = { invocation, _ in try await handler(invocation) }
+    }
+
+    /// Lets a window take a command that runs once for the user and agents: the context gives the
+    /// session and the tab, like the model's own runners.
+    public func handle(_ id: CommandID, inContext handler: @escaping ContextCommandHandler) {
         commandHandlers[id] = handler
     }
 
@@ -47,14 +56,14 @@ extension BrowserModel {
                 // Tabs agents left behind were throttled when they stopped; they run again.
                 agentSession.letPagesRunHidden(agent.tabs)
             }
-            if let result = try await runForAgent(invocation, as: agentID) { return result }
+            try refuseUserOnlyKeys(invocation)
         } else if !PrivateBrowsing.allows(descriptor.id, isPrivate: isPrivate) {
             throw CommandError.unavailable(descriptor.id == .privateClose ? PrivateBrowsing.notOpen : PrivateBrowsing.refusal)
         }
         // Features and runners that ask for "the current page" get the agent's own tab when an agent asks.
         return try await CommandCaller.$agent.withValue(source.agentID) { () async throws -> CommandResult in
             if let feature = features.first(where: { $0.commandIDs.contains(descriptor.id) }) { return try await feature.run(invocation, from: source) }
-            if let handler = commandHandlers[descriptor.id] { return try await handler(invocation) }
+            if let handler = commandHandlers[descriptor.id] { return try await handler(invocation, commandContext(for: source)) }
             guard let runner = Self.commandRunners[descriptor.id] else {
                 throw CommandError.unavailable("\(invocation.id) isn't available here.")
             }

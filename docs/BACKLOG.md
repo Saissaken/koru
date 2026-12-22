@@ -32,13 +32,10 @@ From [ARCHITECTURE_REVIEW.md](ARCHITECTURE_REVIEW.md) (plans in its section 4) a
 - **Faster typing in ⌘T.** Done: tab, history and command text is folded once per open
   (`CommandBarIndex`), about 1.8 ms a keystroke with 500 tabs on Linux CI (was 9 ms; budget 4 ms).
   Left: stop scoring early once the top results can't change, if 5,000 history entries need it.
-- **One structure for docs (with AR-01).** Move the remaining sections of `FEATURES.md` and the
-  areas of the "All commands" table in `COMMANDS.md` to `docs/features/` and `docs/commands/`,
-  one area per change, when few PRs are open. The command specs below do the same for the code.
 - **Command specs (AR-01, AR-02, AR-03).** One spec per command with its own `run`; agent rules
-  from the context, not a second switch. AR-01, the missing commands and `CommandContext` for the
-  page, tab, favorites and download commands are done. Left (AR-02): the single agent cases still
-  in `runForAgent` (history, permissions, screenshots, page find/console/network/PDF, site info).
+  from the context, not a second switch. Done: AR-01, the missing commands and AR-02 (every command
+  runs once for the user and agents through `CommandContext`, window commands too; `runForAgent` is gone). Left: AR-03
+  (the profile symbol is still written directly).
 - **Saving (AR-06).** Done (2026-12): every profile and app file the model changes (session,
   history, settings, profiles, library, permissions and the rest) is written by
   `BackgroundFileWriter`, flushed on quit; files carry `schemaVersion` with migrations in core;
@@ -57,12 +54,10 @@ From [ARCHITECTURE_REVIEW.md](ARCHITECTURE_REVIEW.md) (plans in its section 4) a
 - **Every language (AR-04, UX-08).** In progress: 11 languages with every string translated,
   German, right-to-left and double-length screenshots daily, and core messages in the catalog;
   next more languages. Plan in [LOCALIZATION.md](LOCALIZATION.md#plan).
-- **Small fixes that touch no busy files:** left: AR-20 (Dark Reader's source read on the main
-  thread, icons in memory never evicted).
 - **Lint limits for file and type length back to 700 and 450** (SmokeTest is split by area; now
-  1190 and 728). Blockers: files BuiltInCommands, PageController, ProfileSession, PageActions,
-  BrowserLayoutView, ExtensionPackage, BrowserModel, SettingsView; types BrowserLayoutView,
-  ProfileSession, PageController.
+  1190 and 728). Started: PageController, PageActions and ExtensionPackage split by what each part
+  does. Blockers: files BuiltInCommands, ProfileSession, BrowserLayoutView, BrowserModel,
+  SettingsView; types BrowserLayoutView, ProfileSession.
 - **Benchmarks:** Release build for the app run, scrolling smoothness, signposts in the real flows
   (started: web content memory, above, and launch restoring 50 tabs, `app.launch.restore50.*`).
 - **Public benchmarks against every browser** (in progress): Speedometer 3.1, JetStream 3,

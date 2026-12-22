@@ -7,10 +7,13 @@ import WebKit
 /// The lock: whether a site's connection is secure, its certificate, and its cookies in this profile.
 extension BrowserModel {
     /// `site.info`, `site.certificate`, `site.visitAnyway`, `site.continueOverHTTP` and `site.clearData`.
-    func runSiteCommand(_ invocation: CommandInvocation) async throws -> CommandResult {
+    func runSiteCommand(_ invocation: CommandInvocation, _ context: CommandContext) async throws -> CommandResult {
         switch invocation.id {
         case .siteInfo:
-            return try await showSiteInfo(for: try invocation.string("id").map(tabID) ?? requireSelected())
+            let id = try commandTab(invocation, context)
+            // An agent reads its own tab's site; the popover is the user's (AR-02).
+            guard !context.isAgent else { return try .json(await siteInfo(for: id, of: commandSession(context))) }
+            return try await showSiteInfo(for: id)
         case .siteCertificate:
             try showCertificate()
         case .siteVisitAnyway:
@@ -96,6 +99,8 @@ extension BrowserModel {
 
 extension BrowserModel {
     static let siteSecurityCommands = [
-        CommandRunner([.siteInfo, .siteCertificate, .siteVisitAnyway, .siteContinueOverHTTP, .siteClearData]) { model, invocation, _ in try await model.runSiteCommand(invocation) },
+        CommandRunner([.siteInfo, .siteCertificate, .siteVisitAnyway, .siteContinueOverHTTP, .siteClearData]) { model, invocation, source in
+            try await model.runSiteCommand(invocation, model.commandContext(for: source))
+        },
     ]
 }
