@@ -8,15 +8,15 @@ extension BrowserModel {
         case .splitOpen:
             let other = try invocation.string("id").map(tabID)
             _ = try requireSelected()
-            guard openSplit(with: other) else { throw CommandError.unavailable("Open a second tab first.") }
+            guard session.editTabs({ $0.openSplit(with: other) }) else { throw CommandError.unavailable("Open a second tab first.") }
         case .splitAdd:
             try addToSplit(invocation)
         case .splitClose:
             guard tabs.split != nil else { throw CommandError.unavailable("No split view is open.") }
-            closeSplit()
+            session.editTabs { $0.closeSplit() }
         case .splitSwap:
             guard tabs.split != nil else { throw CommandError.unavailable("No split view is open.") }
-            swapSplit()
+            session.editTabs { $0.swapSplit() }
         case .splitFocusOther:
             guard let split = tabs.visibleSplit, let selected = tabs.selectedID, let other = split.other(than: selected) else {
                 throw CommandError.unavailable("No split view is on screen.")
@@ -27,10 +27,10 @@ extension BrowserModel {
         case .splitOpenLinkBeside:
             try openLinkBeside(invocation)
         case .splitSyncScroll:
-            guard session.tabs.setSplitScrollSync(invocation.boolean("on")) != nil else {
+            let on = invocation.boolean("on")
+            guard session.editTabs({ $0.setSplitScrollSync(on) }) != nil else {
                 throw CommandError.unavailable("No split view is on screen.")
             }
-            session.scheduleSave()
         default:
             break
         }
@@ -44,7 +44,8 @@ extension BrowserModel {
             if let other, split.contains(other) { throw CommandError.unavailable("That tab is already in the split view.") }
         }
         if other == selected { throw CommandError.unavailable("That tab is already on screen.") }
-        guard addToSplit(other, position: invocation.integer("position")) else { throw CommandError.unavailable("Open another tab first.") }
+        let position = invocation.integer("position")
+        guard session.editTabs({ $0.addToSplit(other, position: position) }) else { throw CommandError.unavailable("Open another tab first.") }
     }
 
     private func openLinkBeside(_ invocation: CommandInvocation) throws {
@@ -54,10 +55,9 @@ extension BrowserModel {
         }
         let selected = try requireSelected()
         let tab = Tab(url: url, containerID: tabs.tab(selected)?.containerID)
-        guard let id = session.tabs.openBeside(tab) else { throw CommandError.unavailable("A split view holds up to four tabs.") }
+        guard let id = session.editTabs({ $0.openBeside(tab) }) else { throw CommandError.unavailable("A split view holds up to four tabs.") }
         // Start loading now, not when the window next lays out the new tab.
         _ = page(for: id)
-        session.scheduleSave()
     }
 
     /// Right-click a link › Open Link Beside, in a page on screen: beside that page's tab, which
@@ -74,13 +74,13 @@ extension BrowserModel {
         }
         let position = invocation.integer("position")
         let by = invocation.integer("by")
-        guard position != nil || by != nil else { return equalizeSplit() }
+        guard position != nil || by != nil else { return session.editTabs { $0.equalizeSplit() } }
         let divider = invocation.integer("divider") ?? split.divider(besideTabAt: focused) ?? 1
         guard let current = split.position(ofDivider: divider) else {
             throw CommandError.invalidValue("divider", "\(divider): 1 to \(split.count - 1)")
         }
         let target = position.map { Double($0) / 100 } ?? current + Double(by ?? 0) / 100
-        resizeSplit(divider: divider, to: target)
+        session.editTabs { $0.resizeSplit(divider: divider, to: target) }
     }
 }
 

@@ -141,11 +141,11 @@ final class BrowserLayoutView: NSView {
             guard let self, let model else { return }
             // A tick on Force Touch trackpads as the two cards beside the gap reach the same width.
             let balanced = model.tabs.visibleSplit?.reachesBalance(movingDivider: divider, to: position) == true
-            model.resizeSplit(divider: divider, to: position)
+            model.session.editTabs { $0.resizeSplit(divider: divider, to: position) }
             self.draggedWidths = model.tabs.visibleSplit?.widths
             if balanced { Haptics.tap(.alignment) }
         }
-        card.onEqualize = { [weak model] in model?.equalizeSplit() }
+        card.onEqualize = { [weak model] in model?.session.editTabs { $0.equalizeSplit() } }
         chrome.trackPageDrop = { [weak self] id, point in self?.trackPageDrop(id, at: point) ?? false }
         chrome.finishPageDrop = { [weak self] id in self?.finishPageDrop(id) ?? false }
 

@@ -23,9 +23,11 @@ From [ARCHITECTURE_REVIEW.md](ARCHITECTURE_REVIEW.md) (plans in its section 4) a
   only its own rules, filtered in Swift. CI numbers checked (daily macOS runs, 2026-12-19 to 21):
   medians 1114, 1143 and 1301 ms against the 620 ms baseline, so it isn't lowered. Next: find
   what's slow there (the `.without.<feature>` medians swing 370 to 1140 ms run to run).
-- **Measure web content memory** (WebKit's processes) so hibernation's real saving shows; the app
-  process alone goes from 152 to 144 MB when 19 of 20 tabs sleep. Then make hibernation off-main
-  (about 300 ms for 20 tabs today).
+- **Web content memory and hibernation.** Measured: with 20 tabs WebKit's processes hold 1614 MB
+  resident, 95 MB once 19 sleep (20 processes to 4; the app process only 152 to 144 MB). Left: their
+  baselines from more CI runs, and hibernation's main thread time: 20 tabs take 600-730 ms on CI and
+  the main thread is busy for about 90% of it. Profile which part (page teardown, history capture,
+  redraws) before moving anything.
 - **Faster typing in ⌘T.** Done: tab, history and command text is folded once per open
   (`CommandBarIndex`), about 1.8 ms a keystroke with 500 tabs on Linux CI (was 9 ms; budget 4 ms).
   Left: stop scoring early once the top results can't change, if 5,000 history entries need it.
@@ -33,8 +35,9 @@ From [ARCHITECTURE_REVIEW.md](ARCHITECTURE_REVIEW.md) (plans in its section 4) a
   areas of the "All commands" table in `COMMANDS.md` to `docs/features/` and `docs/commands/`,
   one area per change, when few PRs are open. The command specs below do the same for the code.
 - **Command specs (AR-01, AR-02, AR-03).** One spec per command with its own `run`; agent rules
-  from the context, not a second switch. AR-01, the missing commands and `CommandContext` for page
-  commands are done. Left (AR-02): the tab, favorites and download twins in `runForAgent`.
+  from the context, not a second switch. AR-01, the missing commands and `CommandContext` for the
+  page, tab, favorites and download commands are done. Left (AR-02): the single agent cases still
+  in `runForAgent` (history, permissions, screenshots, page find/console/network/PDF, site info).
 - **Saving (AR-06).** Done (2026-12): every profile and app file the model changes (session,
   history, settings, profiles, library, permissions and the rest) is written by
   `BackgroundFileWriter`, flushed on quit; files carry `schemaVersion` with migrations in core;
@@ -42,7 +45,8 @@ From [ARCHITECTURE_REVIEW.md](ARCHITECTURE_REVIEW.md) (plans in its section 4) a
   tab loses only that tab. Left: downloads, What's New and import-offer files still save in place.
 - **Finer observation (AR-05).** Done: progress redraws only the loading bar, a page's change only
   its own row, and the window layout is tracked apart. Left: a title change still redraws the tab list.
-- **Split BrowserModel (AR-09)**, then **FeatureKit extension points and ad-block rules out of
+- **Split BrowserModel (AR-09)** (mostly done: `ProfileStore`, `ProfileHistory` and `AgentController` are out, the
+  session owns and saves its tab changes; left: agent activity into `AgentController` after AR-02), then **FeatureKit extension points and ad-block rules out of
   core (AR-10, AR-11)**, then **more than one window (AR-08)**.
 - **UX audit ([audits/UX_AUDIT.md](audits/UX_AUDIT.md)).** 40 findings ranked P0–P2. UX-01, UX-10,
   UX-17 and UX-18 are done; every finding has a fix (strings go on under "Every language").
@@ -51,11 +55,11 @@ From [ARCHITECTURE_REVIEW.md](ARCHITECTURE_REVIEW.md) (plans in its section 4) a
 - **Small fixes that touch no busy files:** left: AR-20 (Dark Reader's source read on the main
   thread, icons in memory never evicted).
 - **Lint limits for file and type length back to 700 and 450** (SmokeTest is split by area; now
-  1190 and 760). Blockers: files BuiltInCommands, PageController, ProfileSession, PageActions,
-  BrowserLayoutView, ExtensionPackage, BrowserModel, SettingsView; types ProfileSession,
-  BrowserLayoutView, BrowserModel, PageController.
-- **Benchmarks:** Release build for the app run, launch restoring 50 tabs, web content memory,
-  scrolling smoothness, signposts in the real flows.
+  1190 and 728). Blockers: files BuiltInCommands, PageController, ProfileSession, PageActions,
+  BrowserLayoutView, ExtensionPackage, BrowserModel, SettingsView; types BrowserLayoutView,
+  ProfileSession, PageController.
+- **Benchmarks:** Release build for the app run, scrolling smoothness, signposts in the real flows
+  (started: web content memory, above, and launch restoring 50 tabs, `app.launch.restore50.*`).
 - **Public benchmarks against every browser** (in progress): Speedometer 3.1, JetStream 3,
   MotionMark 1.3, memory with 40 tabs and energy impact, weekly in CI ([BENCHMARKS.md](BENCHMARKS.md)).
   Tiers 1 and 2 (22 browsers) weekly, tier 3 (18 more) monthly, with launch time. Next:

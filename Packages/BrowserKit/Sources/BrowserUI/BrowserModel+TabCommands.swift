@@ -12,27 +12,42 @@ extension BrowserModel {
         },
     ]
 
+    /// One implementation for the user and agents: the context gives the session, the tab and the
+    /// tabs an agent may see. Agents open tabs in the background and get answers instead of UI (AR-02).
     private func runTabCommand(_ invocation: CommandInvocation, from source: CommandSource) async throws -> CommandResult {
+        let context = commandContext(for: source)
+        let session = commandSession(context)
         switch invocation.id {
         case .tabsNew:
-            if let text = invocation.string("text"), !text.isEmpty {
-                try openText(text, inNewTab: true)
-            } else {
-                newTab()
+            let text = invocation.string("text") ?? ""
+            if let agentID = context.agent {
+                guard !text.isEmpty else { throw CommandError.missingArgument("text") }
+                return try agentOpen(text, inNewTab: true, as: agentID)
             }
+            if !text.isEmpty { try openText(text, inNewTab: true) } else { newTab() }
         case .tabsOpen:
-            try openText(invocation.string("text") ?? "", inNewTab: invocation.boolean("newTab") ?? false)
+            let text = invocation.string("text") ?? ""
+            let inNewTab = invocation.boolean("newTab") ?? false
+            if let agentID = context.agent { return try agentOpen(text, inNewTab: inNewTab, as: agentID) }
+            try openText(text, inNewTab: inNewTab)
         case .tabsPasteAndGo:
             try pasteAndGo()
         case .tabsList:
-            return try .json(tabInfos(of: session))
+            return try .json(tabInfos(of: session).filter { context.mayUse($0.id) })
         case .tabsClose:
-            close(try invocation.string("id").map(tabID) ?? requireSelected(), undoable: !source.isAgent)
+            let id = try commandTab(invocation, context)
+            // The person pinned it: it stays, back on its page. An agent's close has no Undo.
+            if context.isAgent {
+                if !session.leavePinned(id) { session.close(id) }
+            } else {
+                close(id)
+            }
         case .tabsCloseDuplicates:
             return try closeDuplicateTabs()
         case .tabsReopen:
-            if let raw = invocation.string("id") { session.reopenClosedTab(try closedTabID(raw, in: session)) } else { reopenClosedTab() }
+            if let raw = invocation.string("id") { session.reopenClosedTab(try closedTabID(raw, in: session)) } else { session.reopenClosedTab() }
         case .tabsRecentlyClosed:
+            if context.isAgent { return try .json(closedTabInfos(of: session)) }
             openCommandBar(.recentlyClosed)
         case .tabsNext:
             selectListedTab(offset: 1)
@@ -47,10 +62,10 @@ extension BrowserModel {
         case .tabsSelectPosition:
             selectListedTab(position: try position(invocation))
         case .tabsMove:
-            let id = try tabID(invocation.string("id"))
-            moveTab(id, to: try index(invocation, count: tabs.tabs.count))
-            if let folder = invocation.string("folder") { session.editFolders { $0.setFolder(of: id, to: folder) } }
-            return try .json(tabInfos(of: session))
+            let id = try commandNamedTab(invocation.string("id"), context)
+            session.moveTab(id, to: try index(invocation, count: session.tabs.tabs.count))
+            if !context.isAgent, let folder = invocation.string("folder") { session.editTabs { $0.setFolder(of: id, to: folder) } }
+            return try .json(tabInfos(of: session).filter { context.mayUse($0.id) })
         default:
             throw CommandError.unavailable("\(invocation.id) isn't available here.")
         }

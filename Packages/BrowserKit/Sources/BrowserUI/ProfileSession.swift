@@ -14,11 +14,14 @@ public final class ProfileSession {
     /// A private session: nothing is read from or written to disk, site data lives in a
     /// non-persistent store, no history is kept and notifications are refused.
     public let isEphemeral: Bool
-    public var tabs: TabList {
+    /// Changed only here or through `editTabs`, and saved a moment after every change, so no
+    /// caller has to remember to save (AR-09).
+    public private(set) var tabs: TabList {
         didSet {
             // Opening a live folder's new item takes its dot away (`LiveFolders.swift`).
             if tabs.selectedID != oldValue.selectedID, let id = tabs.selectedID { tabs.markLiveTabSeen(id) }
             onPagesChange?()
+            scheduleSave()
         }
     }
     /// Each awake tab's live page, one observed object a tab, so a page's change redraws only the
@@ -30,14 +33,10 @@ public final class ProfileSession {
         didSet { if library != oldValue, !isEphemeral { libraryStore.save(library, with: writer) } }
     }
 
-    /// Pages visited in this profile, kept only on this Mac. Read in the background at launch
-    /// (`startHistoryLoad`), so it's briefly empty; whatever must see all of it calls `loadedHistory()`.
-    public private(set) var history = BrowsingHistory()
-    /// History.json was read, or there's none to read (a private session, a cleared history).
-    @ObservationIgnored private var historyLoaded = false
-    @ObservationIgnored private var historyLoad: Task<Void, Never>?
-    /// Visits recorded before History.json was read, recorded again on top of it.
-    @ObservationIgnored private var visitsWhileLoading: [(url: URL, title: String, date: Date)] = []
+    /// Pages visited in this profile, kept only on this Mac. Briefly empty at launch; whatever must
+    /// see all of it calls `loadedHistory()`.
+    public var history: BrowsingHistory { visits.entries }
+    @ObservationIgnored private let visits: ProfileHistory
 
     @ObservationIgnored private var pages: [Tab.ID: PageController] = [:]
     /// Sleeping tabs' `sessionStorage`, in memory only, put back when they wake.
@@ -82,7 +81,6 @@ public final class ProfileSession {
     /// Every file of the profile is written off the main thread, and on quit by `BrowserModel.saveNow()`.
     @ObservationIgnored private let writer = BackgroundFileWriter.shared
     @ObservationIgnored private let libraryStore: JSONFileStore<ProfileLibrary>
-    @ObservationIgnored private let historyStore: JSONFileStore<BrowsingHistory>
     @ObservationIgnored private var saveTask: Task<Void, Never>?
     /// What each site of this profile may use. Profiles keep their own, like their sign-ins.
     public private(set) var permissions: SitePermissionStore {
@@ -111,7 +109,6 @@ public final class ProfileSession {
     /// Console errors since each tab's page last started loading, for developer mode's count by
     /// the address: a reload after a fix starts again at 0. Observed, unlike the log.
     private(set) var consoleErrorCounts: [Tab.ID: Int] = [:]
-    @ObservationIgnored private var historySaveTask: Task<Void, Never>?
     /// Asked when a page opens another (target=_blank, window.open): whether to show the new tab.
     /// The model keeps agents' popups in the background.
     @ObservationIgnored var selectsOpenedPage: ((_ newTab: Tab.ID, _ opener: Tab.ID) -> Bool)?
@@ -145,7 +142,7 @@ public final class ProfileSession {
         sessionStore = JSONFileStore(url: directory.appendingPathComponent("Session.json"), prettyPrinted: false)
         tabHistories = TabHistoryJournal(folder: TabHistoryFolder(profileDirectory: directory), writer: .shared, readsSaved: initial == nil && !isEphemeral)
         libraryStore = JSONFileStore(url: directory.appendingPathComponent("Library.json"))
-        historyStore = JSONFileStore(url: directory.appendingPathComponent("History.json"), prettyPrinted: false)
+        visits = ProfileHistory(directory: directory, isEphemeral: isEphemeral, writer: .shared)
         semantic = SemanticIndexer(directory: directory, isPrivate: isEphemeral)
         permissionsStore = JSONFileStore(url: directory.appendingPathComponent("Permissions.json"))
         zoomStore = JSONFileStore(url: directory.appendingPathComponent("Zoom.json"))
@@ -154,7 +151,6 @@ public final class ProfileSession {
         siteSearchesStore = JSONFileStore(url: directory.appendingPathComponent("SiteSearches.json"))
         recentlyClosedStore = JSONFileStore(url: directory.appendingPathComponent("RecentlyClosed.json"), prettyPrinted: false)
         if isEphemeral {
-            historyLoaded = true
             dataStore = WKWebsiteDataStore.nonPersistent()
             tabs = initial ?? TabList()
             library = initialLibrary ?? ProfileLibrary()
@@ -200,7 +196,7 @@ public final class ProfileSession {
             guard let self else { return false }
             return tabs.tab(id) != nil && pages[id] == nil
         }
-        if !isEphemeral { startHistoryLoad() }
+        visits.startLoading()
     }
 
     func clearConsole(_ id: Tab.ID) {
@@ -287,7 +283,6 @@ public final class ProfileSession {
             newPage.onClose = { [weak self] in self?.closePopup(tab.id, returningTo: id) }
             let selecting = selectsOpenedPage?(tab.id, id) ?? true
             tabs.open(tab, openedBy: id, selecting: !inBackground && selecting)
-            scheduleSave()
         }
     }
 
@@ -326,16 +321,12 @@ public final class ProfileSession {
                     tab.url = url
                     tab.title = title
                 }
-                scheduleSave()
             }
         }
         let navigated = previous?.url != state.url || previous?.title != state.title || previous?.isLoading != state.isLoading
         if navigated { onPagesChange?() }
         if navigated, !isEphemeral, let url = state.url, !state.isLoading || !state.title.isEmpty {
-            let now = Date()
-            history.record(url, title: state.title, at: now)
-            if !historyLoaded { visitsWhileLoading.append((url: url, title: state.title, date: now)) }
-            scheduleHistorySave()
+            visits.record(url, title: state.title, at: Date())
         }
     }
 
@@ -387,7 +378,6 @@ public final class ProfileSession {
     func open(_ url: URL, inContainer container: TabContainer.ID) -> Tab.ID {
         let id = tabs.open(Tab(url: url, containerID: container), after: tabs.selectedID)
         _ = page(for: id)
-        scheduleSave()
         return id
     }
 
@@ -447,81 +437,28 @@ public final class ProfileSession {
 
     // MARK: History
 
-    /// Reads History.json off the main thread, so launch doesn't decode up to 5,000 pages before
-    /// the first window (docs/audits/PERFORMANCE_AUDIT.md, P15).
-    private func startHistoryLoad() {
-        let store = historyStore
-        historyLoad = Task { [weak self] in
-            let loaded = await Task.detached(priority: .userInitiated) { store.load() }.value
-            guard !Task.isCancelled else { return }
-            self?.finishHistoryLoad(loaded)
-        }
-    }
-
-    private func finishHistoryLoad(_ loaded: BrowsingHistory?) {
-        guard !historyLoaded else { return }
-        historyLoaded = true
-        historyLoad?.cancel()
-        historyLoad = nil
-        var full = loaded ?? BrowsingHistory()
-        for visit in visitsWhileLoading { full.record(visit.url, title: visit.title, at: visit.date) }
-        visitsWhileLoading = []
-        history = full
-    }
-
-    /// The whole history, read from disk here if the background read hasn't finished yet: for
-    /// what would be wrong with part of it (searching it for an agent, clearing, saving, importing).
-    func loadedHistory() -> BrowsingHistory {
-        if !historyLoaded { finishHistoryLoad(historyStore.load()) }
-        return history
-    }
+    /// The whole history, read from disk here if the background read hasn't finished yet.
+    func loadedHistory() -> BrowsingHistory { visits.loaded() }
 
     func clearHistory() {
         // What's on disk goes too: the background read, if still running, is dropped.
-        historyLoaded = true
-        historyLoad?.cancel()
-        historyLoad = nil
-        visitsWhileLoading = []
-        history.clear()
+        visits.clear()
         semantic.clear()
         siteSearches.clear()
         // Closed tabs are pages you visited: they go with the history, from disk too.
         recentlyClosed.removeAll()
-        historySaveTask?.cancel()
-        historySaveTask = nil
         guard !isEphemeral else { return }
-        saveHistory()
         saveNow()
     }
 
     /// Forgets the pages last visited at or after `start`, with their searches by meaning and
     /// the site searches learned on their sites. Returns the pages that went.
     func clearHistory(since start: Date) -> [HistoryEntry] {
-        _ = loadedHistory()
-        let removed = history.removeVisits(since: start)
+        let removed = visits.removeVisits(since: start)
         guard !removed.isEmpty else { return [] }
         semantic.forgetPagesNoLongerInHistory()
         siteSearches.forgetSites(of: removed.map(\.url))
-        guard !isEphemeral else { return removed }
-        historySaveTask?.cancel()
-        historySaveTask = nil
-        saveHistory()
         return removed
-    }
-
-    /// Encodes the history here and writes it off the main thread.
-    private func saveHistory() {
-        if let data = try? historyStore.encode(loadedHistory()) { writer.write(data, to: historyStore.url) }
-    }
-
-    private func scheduleHistorySave() {
-        historySaveTask?.cancel()
-        historySaveTask = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(2))
-            guard !Task.isCancelled, let self else { return }
-            historySaveTask = nil
-            saveHistory()
-        }
     }
 
     // MARK: Tabs
@@ -529,7 +466,6 @@ public final class ProfileSession {
     /// Gives a tab a name of its own; nil or blank gives it back its page's title.
     func rename(_ id: Tab.ID, to name: String?) {
         tabs.update(id) { $0.customTitle = TabMenu.tabName(name) }
-        scheduleSave()
     }
 
     func open(_ url: URL, inNewTab: Bool) {
@@ -541,21 +477,18 @@ public final class ProfileSession {
             tabs.update(id) { $0.url = url }
             page(for: id).load(url)
         }
-        scheduleSave()
     }
 
     /// Opens a tab without selecting it and starts loading it, for agents working in the background.
     func openInBackground(_ url: URL, after anchor: Tab.ID?) -> Tab.ID {
         let id = tabs.open(Tab(url: url), after: anchor ?? tabs.tabs.last?.id, selecting: false)
         _ = page(for: id, forAgents: true)
-        scheduleSave()
         return id
     }
 
     func load(_ url: URL, in id: Tab.ID) {
         tabs.update(id) { $0.url = url }
         page(for: id).load(url)
-        scheduleSave()
     }
 
     @discardableResult
@@ -576,16 +509,12 @@ public final class ProfileSession {
 
     @discardableResult
     func pin(_ id: Tab.ID, at position: Int? = nil) -> Bool {
-        guard tabs.pin(id, at: position) else { return false }
-        scheduleSave()
-        return true
+        tabs.pin(id, at: position)
     }
 
     @discardableResult
     func unpin(_ id: Tab.ID) -> Bool {
-        guard tabs.unpin(id) else { return false }
-        scheduleSave()
-        return true
+        tabs.unpin(id)
     }
 
     /// Closing a pinned tab: it stays in its place, back on the page it was pinned on, and the tab
@@ -616,7 +545,6 @@ public final class ProfileSession {
     func reopenClosedTab() {
         guard let closed = recentlyClosed.popLast() else { return }
         tabs.restore(closed)
-        scheduleSave()
     }
 
     /// Puts closed tabs back, last closed first, for Edit › Undo of a close of several tabs.
@@ -633,7 +561,6 @@ public final class ProfileSession {
     func reopenClosedTab(_ id: Tab.ID) {
         guard let closed = recentlyClosed.remove(id) else { return }
         tabs.restore(closed)
-        scheduleSave()
     }
 
     // MARK: Archive
@@ -658,7 +585,6 @@ public final class ProfileSession {
     func restoreArchived(_ id: Tab.ID) -> Bool {
         guard let archived = tabArchive.remove(id) else { return false }
         tabs.restore(archived.closedTab)
-        scheduleSave()
         return true
     }
 
@@ -714,28 +640,17 @@ public final class ProfileSession {
         case nil:
             return
         }
-        scheduleSave()
     }
 
     /// The tabs the sidebar lists: favorites' own tabs live in their tiles.
     var listedTabs: [Tab] { library.listedTabs(in: tabs) }
 
-    func moveTab(_ id: Tab.ID, before other: Tab.ID?) {
-        tabs.move(id, before: other)
-        scheduleSave()
-    }
+    func moveTab(_ id: Tab.ID, before other: Tab.ID?) { tabs.move(id, before: other) }
+    func moveTab(_ id: Tab.ID, to index: Int) { tabs.move(id, to: index) }
 
-    func moveTab(_ id: Tab.ID, to index: Int) {
-        tabs.move(id, to: index)
-        scheduleSave()
-    }
-
-    /// Changes the tabs' folders (`TabFolders.swift`) and saves.
-    func editFolders<Result>(_ change: (inout TabList) -> Result) -> Result {
-        let result = change(&tabs)
-        scheduleSave()
-        return result
-    }
+    /// Changes the tabs (split view, folders in `TabFolders.swift`, notes…); saved like every change.
+    @discardableResult
+    func editTabs<Result>(_ change: (inout TabList) -> Result) -> Result { change(&tabs) }
 
     // MARK: Hibernation
 
@@ -989,11 +904,7 @@ public final class ProfileSession {
             recentlyClosedChanged = false
         }
         tabHistories.save(keeping: Set(tabs.tabs.map(\.id)).union(recentlyClosed.ids).union(tabArchive.tabs.map(\.id)))
-        if historySaveTask != nil {
-            historySaveTask?.cancel()
-            historySaveTask = nil
-            saveHistory()
-        }
+        visits.saveIfPending()
     }
 
     func scheduleSave() {
@@ -1008,9 +919,7 @@ public final class ProfileSession {
     /// Stops every save of this profile, queued ones too. Used before its folder is deleted.
     func cancelSave() {
         saveTask?.cancel()
-        historySaveTask?.cancel()
-        historySaveTask = nil
-        historyLoad?.cancel()
+        visits.cancel()
         writer.discard(under: directory)
     }
 }

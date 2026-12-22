@@ -35,6 +35,10 @@ public struct CommandContext: Equatable, Sendable {
 
     public var isAgent: Bool { agent != nil }
 
+    /// Whether the caller may name this tab: any tab for the user, only usable ones for an agent.
+    /// Lists like `tabs.list` show an agent only these.
+    public func mayUse(_ tab: UUID) -> Bool { usableTabs?.contains(tab) ?? true }
+
     /// The tab a command names with `raw`, or the default one when it names none. `exists` says
     /// whether a tab is open in the session the command works in.
     public func tab(_ raw: String?, exists: (UUID) -> Bool) throws -> UUID {

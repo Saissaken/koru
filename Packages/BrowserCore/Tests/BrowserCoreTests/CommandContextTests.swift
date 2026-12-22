@@ -38,6 +38,14 @@ import Testing
         }
     }
 
+    @Test func anAgentMayUseOnlyItsOwnAndSharedTabs() {
+        let agent = CommandContext(agent: codex, activity: activity(), refusal: "")
+        #expect(agent.mayUse(mine))
+        #expect(agent.mayUse(shared))
+        #expect(!agent.mayUse(users))
+        #expect(CommandContext.user(selected: nil).mayUse(users))
+    }
+
     @Test func anAgentWithoutAnOpenTabIsToldHowToGetOne() {
         let other = CommandContext(agent: AgentID("Claude"), activity: activity(), refusal: "")
         #expect(throws: CommandError.unavailable(CommandContext.noAgentTab)) { try other.tab(nil, exists: exists) }

@@ -11,7 +11,7 @@ extension BrowserModel {
     /// work in stay. Runs with hibernation, about once a minute.
     public func archiveIdleTabs(now: Date = Date()) {
         let agents = profiles.agentWorkspaceID
-        for (id, session) in sessions {
+        for (id, session) in profileStore.sessions {
             session.archiveIdleTabs(after: settings.archiveAfter, protecting: id == agents ? agent.tabs : [], now: now)
         }
     }

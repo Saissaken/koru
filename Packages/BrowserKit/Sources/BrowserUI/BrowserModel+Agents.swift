@@ -14,43 +14,6 @@ extension BrowserModel {
         case .shortcutsSet, .shortcutsRemove, .shortcutsReset:
             try refuseUserOnlyKeys(invocation)
             return nil
-        case .tabsNew:
-            let text = invocation.string("text") ?? ""
-            guard !text.isEmpty else { throw CommandError.missingArgument("text") }
-            return try agentOpen(text, inNewTab: true, as: agentID)
-        case .tabsOpen:
-            return try agentOpen(invocation.string("text") ?? "", inNewTab: invocation.boolean("newTab") ?? false, as: agentID)
-        case .tabsList:
-            return try .json(tabInfos(of: session).filter { agent.mayUse($0.id) })
-        case .tabsSelect:
-            let id = try agentTab(named: invocation.string("id"), as: agentID)
-            agentFocus(id, as: agentID)
-            return try .json(tabInfos(of: session).first { $0.id == id })
-        case .tabsClose:
-            let id = try agentTab(invocation, as: agentID)
-            // The person pinned it: it stays, back on its page.
-            if !session.leavePinned(id) { session.close(id) }
-        case .tabsReopen:
-            if let raw = invocation.string("id") { session.reopenClosedTab(try closedTabID(raw, in: session)) } else { session.reopenClosedTab() }
-        case .tabsRecentlyClosed:
-            return try .json(closedTabInfos(of: session))
-        case .tabsMove:
-            let id = try agentTab(named: invocation.string("id"), as: agentID)
-            session.moveTab(id, to: try index(invocation, count: session.tabs.tabs.count))
-            return try .json(tabInfos(of: session).filter { agent.mayUse($0.id) })
-        case .tabsRename:
-            let id = try agentTab(invocation, as: agentID)
-            guard let name = invocation.string("title") else { throw CommandError.missingArgument("title") }
-            // A name an agent gives the user's own tab could pass a page off as another site.
-            guard agent.tabs.contains(id) else { throw CommandError.unavailable("Agents can rename only the tabs they opened.") }
-            session.rename(id, to: name)
-            return CommandResult(session.tabs.tab(id)?.displayTitle ?? "")
-        case .tabsCopyLink, .tabsDuplicate:
-            let id = try agentTab(invocation, as: agentID)
-            guard let url = session.tabs.tab(id)?.url else { throw CommandError.unavailable("The tab has no address yet.") }
-            // An agent's copy opens in the background, like its other tabs.
-            if invocation.id == .tabsDuplicate { return try agentOpen(url.absoluteString, inNewTab: true, as: agentID) }
-            return CommandResult(url.absoluteString)
         // Agents read their own profile, never a private session the user has open.
         case .historySearch:
             let limit = min(max(invocation.integer("limit") ?? 20, 1), 100)
@@ -87,7 +50,6 @@ extension BrowserModel {
         default:
             return nil
         }
-        return CommandResult()
     }
 
     /// Who runs a command and the tab it means (`CommandContext`): the user's selected tab, or the
@@ -113,10 +75,10 @@ extension BrowserModel {
                        refusal: "That tab is the user's. Ask them to share it with Share Tab with Agents in \(commandBarKeys).")
     }
 
-    /// A tab the command must name, which must be one agents may use.
-    private func agentTab(named raw: String?, as agentID: AgentID) throws -> Tab.ID {
-        let session = agentSession
-        return try agentContext(agentID).namedTab(raw) { session.tabs.tab($0) != nil }
+    /// A tab the command must name in its session, like the one `tabs.select` moves to.
+    func commandNamedTab(_ raw: String?, _ context: CommandContext) throws -> Tab.ID {
+        let session = commandSession(context)
+        return try context.namedTab(raw) { session.tabs.tab($0) != nil }
     }
 
     /// A key runs its command as the user, so agents can't give keys to commands only the user may run.
@@ -146,7 +108,7 @@ extension BrowserModel {
     }
 
     /// Moves the agent to a tab. The user's view follows only in Follow mode.
-    private func agentFocus(_ id: Tab.ID, as agentID: AgentID) {
+    func agentFocus(_ id: Tab.ID, as agentID: AgentID) {
         agent.adopt(id, by: agentID)
         if agent.isFollowing { showAgentTab(id) }
     }
@@ -163,11 +125,6 @@ extension BrowserModel {
     /// focused tab when it names none.
     private func agentTab(_ invocation: CommandInvocation, as agentID: AgentID) throws -> Tab.ID {
         try commandTab(invocation, agentContext(agentID))
-    }
-
-    func requireAgentFocus(_ agentID: AgentID) throws -> Tab.ID {
-        let session = agentSession
-        return try agentContext(agentID).tab(nil) { session.tabs.tab($0) != nil }
     }
 
     /// `page.read` or `page.snapshot`: a slice of the page's text or outline, marked as the website's.
@@ -195,14 +152,6 @@ extension BrowserModel {
             agents: agent.activeAgents()
         )
     }
-
-    /// Gives an app a new token. Reconnecting the same app replaces its old token.
-    @discardableResult
-    public func allowAgent(named name: String) -> AgentClient {
-        agentAccess.add(name: name)
-    }
-
-    public func revokeAgent(_ id: AgentClient.ID) { agentAccess.remove(id) }
 
     /// The user's Follow button: show the agent's tab and keep showing it.
     public func toggleFollowAgent() { perform(CommandInvocation(.agentsFollow)) }

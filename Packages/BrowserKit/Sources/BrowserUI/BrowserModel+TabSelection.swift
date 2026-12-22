@@ -5,10 +5,16 @@ import Foundation
 /// `range`), then they close or move together. The rules live in `TabSelection` (BrowserCore).
 /// One tab moves to another profile with `tabs.moveToProfile`, as when it's dragged onto its icon.
 extension BrowserModel {
-    func runTabSelection(_ invocation: CommandInvocation) throws -> CommandResult {
+    func runTabSelection(_ invocation: CommandInvocation, from source: CommandSource) throws -> CommandResult {
         switch invocation.id {
         case .tabsSelect:
-            let id = try tabID(invocation.string("id"))
+            let context = commandContext(for: source)
+            let id = try commandNamedTab(invocation.string("id"), context)
+            if let agentID = context.agent {
+                // An agent moves its own focus; the user's view follows only in Follow mode.
+                agentFocus(id, as: agentID)
+                return try .json(tabInfos(of: agentSession).first { $0.id == id })
+            }
             if invocation.boolean("range") == true {
                 session.tabSelection.extend(to: id, current: tabs.selectedID, in: sidebarTabIDs)
             } else if invocation.boolean("add") == true {
@@ -53,7 +59,7 @@ extension BrowserModel {
             return result
         }
         guard let folder = invocation.string("folder") else { throw CommandError.missingArgument("folder") }
-        session.editFolders { list in
+        session.editTabs { list in
             for id in ids { list.moveTab(id, toFolder: folder.isEmpty ? nil : folder) }
         }
         session.tabSelection.clear()
@@ -70,12 +76,10 @@ extension BrowserModel {
         let target = session(for: profile.id)
         for id in ids {
             guard let tab = source.tabs.tab(id) else { continue }
-            target.tabs.open(tab.movedToAnotherProfile(), selecting: false)
+            target.editTabs { $0.open(tab.movedToAnotherProfile(), selecting: false) }
             if let card = featureCard, card.tabID == id { card.onClose?() }
             _ = source.close(id)
         }
-        target.scheduleSave()
-        source.scheduleSave()
         let message = ids.count == 1 ? String(localized: "Moved the tab to \(profile.name).")
             : String(localized: "Moved \(ids.count) tabs to \(profile.name).")
         showToast(message, symbol: "person.crop.circle")
@@ -85,6 +89,8 @@ extension BrowserModel {
 
 extension BrowserModel {
     static let tabSelectionCommands = [
-        CommandRunner([.tabsSelect, .tabsCloseSelected, .tabsMoveSelected, .tabsMoveToProfile]) { model, invocation, _ in try model.runTabSelection(invocation) },
+        CommandRunner([.tabsSelect, .tabsCloseSelected, .tabsMoveSelected, .tabsMoveToProfile]) { model, invocation, source in
+            try model.runTabSelection(invocation, from: source)
+        },
     ]
 }

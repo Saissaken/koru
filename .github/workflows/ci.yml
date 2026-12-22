@@ -141,6 +141,7 @@ jobs:
               - 'changes/**'
               - 'RELEASE_NOTES.md'
               - 'docs/COMMANDS.md'
+              - 'docs/commands/**'
               - '.swiftlint.yml'
               - '.jscpd.json'
               - '.github/workflows/ci.yml'
@@ -298,12 +299,17 @@ jobs:
           test -f "$APP/Contents/Resources/Assets.car"
       - name: Benchmarks (runs the real app, compares with benchmarks/app-macos.json)
         if: (github.event_name == 'schedule' || inputs.full)
-        # About 4 minutes of flows, plus up to 2.5 for the ad blocker's first download and compile.
-        timeout-minutes: 8
+        # About 4 minutes of flows, plus up to 2.5 for the ad blocker's first download and compile,
+        # plus a second launch that restores 50 tabs.
+        timeout-minutes: 9
         run: |
           # The app is sandboxed: the baseline goes in as an argument, results come out of its container.
-          build/Build/Products/Debug/Koru.app/Contents/MacOS/Koru -Benchmark YES \
-            -BenchmarkBaseline64 "$(base64 < benchmarks/app-macos.json | tr -d '\n')" | tee benchmark.log
+          BASELINE=$(base64 < benchmarks/app-macos.json | tr -d '\n')
+          build/Build/Products/Debug/Koru.app/Contents/MacOS/Koru -Benchmark YES -BenchmarkBaseline64 "$BASELINE" | tee benchmark.log
+          # A launch is one per process: the second one restores the 50 tabs the first left, adds
+          # app.launch.restore50.* to the first run's report and compares the whole report.
+          build/Build/Products/Debug/Koru.app/Contents/MacOS/Koru -Benchmark YES -BenchmarkRestore YES \
+            -BenchmarkBaseline64 "$BASELINE" | tee -a benchmark.log
           DIR=$(sed -n 's/^BENCHMARK FILES: //p' benchmark.log | tail -1)
           cp "$DIR/report.json" app-report.json && cp "$DIR/summary.md" app-summary.md
           # On PRs the macOS runners are shared and vary 2-3x, so a slow flow is a warning there.
@@ -315,9 +321,10 @@ jobs:
           if [[ "$ImageOS/$ImageVersion" != "$BASE_IMAGE" ]]; then
             echo "::warning::The baseline was measured on $BASE_IMAGE, this run on $ImageOS/$ImageVersion. If every flow moved together, the runner changed: rerun and update benchmarks/app-macos.json and .runner together."
           fi
-          if ! grep -q "^BENCHMARK OK" benchmark.log; then
+          # The restore launch's verdict is the last one, and it covers both runs.
+          if [[ "$(grep -E '^BENCHMARK (OK|FAILED)' benchmark.log | tail -1)" != "BENCHMARK OK" ]] || ! grep -q 'app.launch.restore50' app-summary.md; then
             if [[ "${{ github.event_name }}" == "schedule" ]]; then exit 1; fi
-            echo "::warning::App benchmarks are slower than the baseline (see the summary). Not failing on a PR runner."
+            echo "::warning::App benchmarks are slower than the baseline, or the restore launch failed (see the summary and log). Not failing on a PR runner."
           fi
       - name: Benchmark summary
         if: always() && (github.event_name == 'schedule' || inputs.full)
