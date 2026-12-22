@@ -116,6 +116,16 @@ Both write the same JSON report (`PerformanceReport` in `BrowserCore/Performance
   reported, never failed. Flows that disappear are listed.
 - The table goes to the job summary, and the JSON report is uploaded as the `performance-core`
   or `performance-app` artifact.
+- **New tabs on the CI Mac take ~200 ms or ~1 s at random**, with every feature off too. A
+  spindump (2026-12-22, `newtab-stall.yml`) showed Koru's main thread waiting in SwiftUI's
+  RenderBox for the window server to display a commit (`RBLayer display` →
+  `SharedSurfaceGroup::wait_for_allocations` → `CAContext waitForCommitId:timeout:`): the
+  runner is a virtual Mac whose covered window never displays, so each wait runs to its timeout.
+  On a Mac with a screen the same wait lasts a frame. So `app.tab.new.toLoaded*` medians on CI
+  carry up to 1 s of runner noise; compare their fastest samples, or the page's own phases in
+  the "new tab parts" lines, not the medians of one variant against another.
+- `newtab-stall.yml` (started by hand) runs only the page-load and new-tab flows
+  (`-BenchmarkOnly newTab`) under spindump and prints Koru's main thread and WebKit's processes.
 
 Baselines live in `benchmarks/core-linux.json` and `benchmarks/app-macos.json`. Update one in
 the same PR as the change that moves it, with a sentence in the PR on why:

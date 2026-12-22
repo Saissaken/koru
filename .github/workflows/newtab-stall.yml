@@ -1,14 +1,11 @@
 name: New tab stall capture
 
-# Started by hand only. New tabs in the app benchmarks take ~200 ms or ~1050 ms at random
-# (docs/audits/PERFORMANCE_AUDIT.md). This runs only the page-load and new-tab flows in a Release
+# Started by hand only. New tabs in the app benchmarks take ~200 ms or ~1050 ms at random on CI
+# (docs/PERFORMANCE.md, "How CI checks it"). This runs only the page-load and new-tab flows in a Release
 # build while spindump records every process, then prints Koru's main thread and WebKit's
 # processes, so the wait can be read instead of guessed.
 on:
   workflow_dispatch:
-  # A workflow can only be started by hand once it's on main; branches named for it run on push.
-  push:
-    branches: ['claude/newtab-stall-*']
 
 permissions:
   contents: read
