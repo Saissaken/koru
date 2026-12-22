@@ -233,6 +233,27 @@ public struct TabList: Codable, Sendable, Equatable {
         return true
     }
 
+    /// Opens `tab` right after the selected tab, without selecting it, and shows it beside the
+    /// selected tab: next to it in the split on screen, or in a new split of the two. Nil, and
+    /// nothing opens, when no tab is selected or the split on screen already has four tabs.
+    @discardableResult
+    public mutating func openBeside(_ tab: Tab, at date: Date = Date()) -> Tab.ID? {
+        guard let selectedID, visibleSplit?.isFull != true else { return nil }
+        let id = open(tab, openedBy: selectedID, selecting: false, at: date)
+        addToSplit(id, position: visibleSplit?.index(of: selectedID).map { $0 + 1 }, at: date)
+        return id
+    }
+
+    /// Turns synced scrolling of the split on screen on or off; nil switches it. Answers whether
+    /// it's on now, or nil when no split is on screen.
+    @discardableResult
+    public mutating func setSplitScrollSync(_ on: Bool? = nil) -> Bool? {
+        guard visibleSplit != nil else { return nil }
+        let syncs = on ?? !(split?.syncsScroll ?? false)
+        split?.syncsScroll = syncs
+        return syncs
+    }
+
     /// Ends the split; the selected tab fills the page again.
     public mutating func closeSplit() { split = nil }
 

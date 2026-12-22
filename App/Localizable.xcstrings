@@ -320,6 +320,9 @@
     "%@ can no longer control Koru. Connect it again in Settings › Agents to bring it back." : {
 
     },
+    "%@ is cleared when Koru quits." : {
+
+    },
     "%@ is connected" : {
       "localizations" : {
         "de" : {
@@ -536,6 +539,9 @@
         }
       }
     },
+    "%@ keeps its data when Koru quits." : {
+
+    },
     "%@ needs more details. Try saying which one." : {
 
     },
@@ -627,6 +633,16 @@
     },
     "%@. Press Command-Z to undo." : {
 
+    },
+    "%@: %lld items." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@: %2$lld items."
+          }
+        }
+      }
     },
     "%lld Downloads Cleared" : {
 
@@ -1029,6 +1045,9 @@
     "%lld console errors. Show the console." : {
 
     },
+    "%lld cookie banners rejected or hidden on this page" : {
+
+    },
     "%lld cookies" : {
       "localizations" : {
         "de" : {
@@ -1229,6 +1248,9 @@
     "%lld min away" : {
 
     },
+    "%lld new items." : {
+
+    },
     "%lld pop-ups blocked. Click to open one." : {
 
     },
@@ -1322,6 +1344,9 @@
 
     },
     "1 hidden element shows on %@ again." : {
+
+    },
+    "1 new item." : {
 
     },
     "A key can run only one command." : {
@@ -1834,6 +1859,9 @@
     "Add Extension" : {
 
     },
+    "Add Note…" : {
+
+    },
     "Add Search Shortcut" : {
       "comment" : "A command's name in menus and the command bar."
     },
@@ -1909,6 +1937,9 @@
       }
     },
     "Add Shortcut for %@" : {
+
+    },
+    "Add a Note to Tab" : {
 
     },
     "Add an Extension" : {
@@ -2136,6 +2167,9 @@
           }
         }
       }
+    },
+    "Added by an agent" : {
+
     },
     "Adds noise to what sites read to tell your Mac apart, like Safari's private browsing. Some sites may break, like drawing apps, captchas and sign-ins: turn it off if one misbehaves. Applies to pages you load next." : {
 
@@ -3861,6 +3895,12 @@
         }
       }
     },
+    "An agent is about to send a password or a sign-in code on this site. Only allow it if you asked the agent to sign in here." : {
+
+    },
+    "An agent is about to send card details or pay on this site. Only allow it if you asked the agent to buy this." : {
+
+    },
     "An archived tab closes and waits at the bottom of the sidebar for 30 days. ⌘T still finds it. Favorites and tabs playing sound are never archived." : {
 
     },
@@ -3878,6 +3918,9 @@
     },
     "Answer Permission Request" : {
       "comment" : "A command's name in menus and the command bar."
+    },
+    "Any change" : {
+
     },
     "Anyone on your network could see or change this page. Don't enter passwords or card numbers." : {
       "localizations" : {
@@ -4359,6 +4402,9 @@
           }
         }
       }
+    },
+    "Ask Claude About This Page" : {
+      "comment" : "A command's name in menus and the command bar."
     },
     "Ask Koru" : {
       "comment" : "A command's name in menus and the command bar."
@@ -6050,6 +6096,9 @@
         }
       }
     },
+    "Cancelled." : {
+
+    },
     "Capture" : {
 
     },
@@ -6482,6 +6531,15 @@
     "Check Grammar With Spelling" : {
       "comment" : "A command's name in menus and the command bar."
     },
+    "Check Live Folder Now" : {
+
+    },
+    "Check Live Folders Now" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Check Now" : {
+
+    },
     "Check Spelling While Typing" : {
       "comment" : "A command's name in menus and the command bar."
     },
@@ -6697,6 +6755,9 @@
         }
       }
     },
+    "Checked %@" : {
+
+    },
     "Checked Watched Pages" : {
       "localizations" : {
         "de" : {
@@ -6909,6 +6970,12 @@
           }
         }
       }
+    },
+    "Choose a folder for the %lld links." : {
+
+    },
+    "Choose a folder for the link." : {
+
     },
     "Choose an extension's folder, or a .zip or .crx file." : {
 
@@ -7204,6 +7271,9 @@
           }
         }
       }
+    },
+    "Choose which sites may use your camera, microphone, location and notifications, clear what they stored, and see the pages Koru watches." : {
+
     },
     "Choose…" : {
 
@@ -7872,6 +7942,9 @@
         }
       }
     },
+    "Clear Website Data When Koru Quits" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
     "Clear cookies and website data for every site in this profile?" : {
       "localizations" : {
         "de" : {
@@ -7941,6 +8014,9 @@
           }
         }
       }
+    },
+    "Clear cookies and website data when Koru quits" : {
+
     },
     "Clear data for %@?" : {
       "localizations" : {
@@ -9587,6 +9663,12 @@
         }
       }
     },
+    "Copied %lld links as Markdown." : {
+
+    },
+    "Copied 1 link as Markdown." : {
+
+    },
     "Copy" : {
       "localizations" : {
         "de" : {
@@ -9656,6 +9738,9 @@
           }
         }
       }
+    },
+    "Copy %lld Links as Markdown" : {
+
     },
     "Copy Address" : {
       "localizations" : {
@@ -9873,6 +9958,9 @@
       }
     },
     "Copy Screenshot of Full Page" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Copy Tabs as Markdown Links" : {
       "comment" : "A command's name in menus and the command bar."
     },
     "Copy Tunnel Command" : {
@@ -10760,6 +10848,9 @@
     "Developer mode is on for pages on this Mac." : {
 
     },
+    "Developer mode: install unsigned folders and .zip files" : {
+
+    },
     "Device sizes" : {
 
     },
@@ -11206,6 +11297,9 @@
         }
       }
     },
+    "Don’t Send" : {
+
+    },
     "Double-click a tab to open it. Delete closes the selected tabs." : {
 
     },
@@ -11448,6 +11542,9 @@
         }
       }
     },
+    "Each profile's pages and containers can go through an HTTP or SOCKS5 proxy, for example work through the office. HTTP/3 connections still go straight to the site, so a proxy doesn't hide your address; use a VPN for that. DNS goes through macOS. A change reaches pages already open after Koru restarts." : {
+
+    },
     "Edge %lld" : {
       "localizations" : {
         "de" : {
@@ -11661,6 +11758,15 @@
           }
         }
       }
+    },
+    "Edit Note…" : {
+
+    },
+    "Edit the Tab's Note" : {
+
+    },
+    "Edit…" : {
+
     },
     "Element" : {
 
@@ -11882,6 +11988,9 @@
     "Every page visited in this profile is forgotten. This can't be undone." : {
 
     },
+    "Every profile and container. Kept sites stay signed in." : {
+
+    },
     "Expand Folder" : {
 
     },
@@ -12032,7 +12141,13 @@
         }
       }
     },
+    "Extension Developer Mode" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
     "Extension Settings" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Extension Shortcut" : {
       "comment" : "A command's name in menus and the command bar."
     },
     "Extensions" : {
@@ -13219,6 +13334,18 @@
         }
       }
     },
+    "GitHub login or feed address" : {
+
+    },
+    "GitHub: Issues Assigned to Me" : {
+
+    },
+    "GitHub: My Pull Requests" : {
+
+    },
+    "GitHub: Review Requests" : {
+
+    },
     "Give any command the keys you like, or take keys away." : {
       "localizations" : {
         "de" : {
@@ -13305,6 +13432,9 @@
 
     },
     "Green" : {
+
+    },
+    "HTTP" : {
 
     },
     "Handoff to iPhone and iPad" : {
@@ -13762,6 +13892,9 @@
           }
         }
       }
+    },
+    "Host" : {
+
     },
     "Idea" : {
       "localizations" : {
@@ -14866,6 +14999,9 @@
     "It may ask you later for: %@. Koru asks you each time." : {
 
     },
+    "It may ask you later for: %@. Koru asks you first." : {
+
+    },
     "It runs in every profile, with each profile's own data." : {
 
     },
@@ -15152,6 +15288,12 @@
     "JavaScript" : {
 
     },
+    "Keep Data for %@" : {
+
+    },
+    "Keep This Site's Data When Koru Quits" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
     "Keep or Remove Tracking in Links to This Site" : {
       "comment" : "A command's name in menus and the command bar."
     },
@@ -15224,6 +15366,9 @@
           }
         }
       }
+    },
+    "Kept in the Keychain" : {
+
     },
     "Kept only on this Mac, without page addresses, titles or content. Share opens a new GitHub issue with the report filled in: read it, then submit it yourself if you want. Nothing is sent by itself." : {
 
@@ -15744,6 +15889,15 @@
 
     },
     "Koru can't read Contacts. Allow it in System Settings > Privacy & Security > Contacts." : {
+
+    },
+    "Koru checks these pages and sends a notification when what you asked for happens. Add one with ⌘T \"Watch This Page for Changes\". Pages are checked only while Koru is open; any that came due while it was closed are checked soon after it opens." : {
+
+    },
+    "Koru clears cookies and website data when it quits, except %@." : {
+
+    },
+    "Koru clears cookies and website data when it quits." : {
 
     },
     "Koru copies it. On GitHub, paste it with ⌘V." : {
@@ -16458,6 +16612,12 @@
           }
         }
       }
+    },
+    "Let the agent send a payment form on %@?" : {
+
+    },
+    "Let the agent sign in on %@?" : {
+
     },
     "Library" : {
 
@@ -18641,6 +18801,9 @@
     "New Folder with Tab" : {
 
     },
+    "New Live Folder" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
     "New Private Window" : {
       "comment" : "A command's name in menus and the command bar.",
       "localizations" : {
@@ -18996,6 +19159,9 @@
           }
         }
       }
+    },
+    "New since you last looked" : {
+
     },
     "Next Profile" : {
       "comment" : "A command's name in menus and the command bar."
@@ -19524,6 +19690,9 @@
         }
       }
     },
+    "No page is being watched." : {
+
+    },
     "No pages match." : {
 
     },
@@ -19604,6 +19773,9 @@
 
     },
     "No video on this page." : {
+
+    },
+    "None" : {
 
     },
     "Normal Speed" : {
@@ -19751,6 +19923,15 @@
           }
         }
       }
+    },
+    "Not checked yet" : {
+
+    },
+    "Note" : {
+
+    },
+    "Note: %@" : {
+
     },
     "Nothing is shared until you add a site. Its cookies, subdomains too, are copied into the agents' profile when they start working; removing a site deletes them there. Site data like local storage isn't copied." : {
       "localizations" : {
@@ -19969,6 +20150,9 @@
       }
     },
     "On This Mac" : {
+
+    },
+    "On a Chrome Web Store page, ⌘T › Install Extension adds the extension you're looking at. A file can be a .crx, or a folder or .zip in developer mode." : {
 
     },
     "On a Chrome Web Store page, ⌘T › Install Extension adds the extension you're looking at. A file can be a folder, a .zip or a .crx." : {
@@ -20274,6 +20458,9 @@
           }
         }
       }
+    },
+    "Open Link Beside" : {
+      "comment" : "A command's name in menus and the command bar."
     },
     "Open Location…" : {
       "localizations" : {
@@ -20585,10 +20772,16 @@
     "Opened despite an invalid certificate" : {
 
     },
+    "Opened in Claude. Send it there." : {
+
+    },
     "Opens a new GitHub issue with this report, for you to read and submit" : {
 
     },
     "Opens the tab again" : {
+
+    },
+    "Optional" : {
 
     },
     "Orange" : {
@@ -21518,6 +21711,9 @@
 
     },
     "Pop-ups" : {
+
+    },
+    "Port" : {
 
     },
     "Present As" : {
@@ -22629,6 +22825,12 @@
     "Protect from fingerprinting, and see the crash reports kept on this Mac." : {
 
     },
+    "Proxy" : {
+
+    },
+    "Proxy for %@" : {
+
+    },
     "Purple" : {
 
     },
@@ -23070,6 +23272,9 @@
           }
         }
       }
+    },
+    "RSS or Atom Feed" : {
+
     },
     "Read Page" : {
       "comment" : "A command's name in menus and the command bar.",
@@ -23684,6 +23889,9 @@
     "Remove Favorite" : {
       "comment" : "A command's name in menus and the command bar."
     },
+    "Remove Profile Proxy" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
     "Remove Rule" : {
       "localizations" : {
         "de" : {
@@ -23985,6 +24193,9 @@
 
     },
     "Removed %@ with its sign-ins." : {
+
+    },
+    "Removed the note." : {
 
     },
     "Removed the search shortcut %@ for %@." : {
@@ -25113,6 +25324,9 @@
     "Runs on this Mac with Apple Intelligence. Nothing is sent anywhere." : {
 
     },
+    "SOCKS5" : {
+
+    },
     "Safari %@" : {
       "localizations" : {
         "de" : {
@@ -25182,6 +25396,15 @@
           }
         }
       }
+    },
+    "Save" : {
+
+    },
+    "Save %lld Tabs to Folder…" : {
+
+    },
+    "Save Tabs to Folder" : {
+      "comment" : "A command's name in menus and the command bar."
     },
     "Save as PDF…" : {
       "comment" : "A command's name in menus and the command bar.",
@@ -25253,6 +25476,22 @@
           }
         }
       }
+    },
+    "Saved %lld links to %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Saved %1$lld links to %2$@."
+          }
+        }
+      }
+    },
+    "Saved 1 link to %@." : {
+
+    },
+    "Saved the note." : {
+
     },
     "Scan with your phone's camera on the same Wi-Fi. The dev server must listen on the network, not only on localhost." : {
 
@@ -26136,6 +26375,9 @@
     "Selection · %@" : {
 
     },
+    "Send" : {
+
+    },
     "Send Feedback" : {
       "comment" : "A command's name in menus and the command bar.",
       "localizations" : {
@@ -26346,6 +26588,9 @@
           }
         }
       }
+    },
+    "Set Profile Proxy" : {
+      "comment" : "A command's name in menus and the command bar."
     },
     "Set Sidebar Width" : {
       "comment" : "A command's name in menus and the command bar."
@@ -26711,6 +26956,9 @@
         }
       }
     },
+    "Shortcuts: %@" : {
+
+    },
     "Show All" : {
       "localizations" : {
         "de" : {
@@ -27075,6 +27323,9 @@
       }
     },
     "Show Library" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Show Live Page" : {
       "comment" : "A command's name in menus and the command bar."
     },
     "Show Names" : {
@@ -28319,6 +28570,12 @@
         }
       }
     },
+    "Sleeping copy of the page. Press a key to show the live page." : {
+
+    },
+    "Sleeping copy · click or press a key for the live page" : {
+
+    },
     "Slow Down Video" : {
       "comment" : "A command's name in menus and the command bar."
     },
@@ -28605,6 +28862,9 @@
           }
         }
       }
+    },
+    "Source" : {
+
     },
     "Spaces, pinned tabs, favorites, history and sign-ins come over as they are. Nothing leaves your Mac." : {
 
@@ -29050,6 +29310,9 @@
     "Stop Answering" : {
       "comment" : "A command's name in menus and the command bar."
     },
+    "Stop Keeping" : {
+
+    },
     "Stop Loading" : {
       "comment" : "A command's name in menus and the command bar."
     },
@@ -29273,6 +29536,9 @@
           }
         }
       }
+    },
+    "Stop Watching %@" : {
+
     },
     "Stop Watching %@%@" : {
       "localizations" : {
@@ -30362,6 +30628,9 @@
         }
       }
     },
+    "Sync Scrolling in Split View" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
     "Tab" : {
 
     },
@@ -30765,6 +31034,9 @@
           }
         }
       }
+    },
+    "The Claude app isn't installed. The page is copied: paste it in Claude." : {
+
     },
     "The Last Hour" : {
 
@@ -31194,6 +31466,9 @@
           }
         }
       }
+    },
+    "The folder fills itself and checks again every 30 minutes. For GitHub, type your login: Koru reads GitHub's public search, with no token. For a feed, type its address." : {
+
     },
     "The page changed: %@" : {
       "localizations" : {
@@ -33318,6 +33593,9 @@
         }
       }
     },
+    "Type" : {
+
+    },
     "Type \"%@ \" and a search in ⌘T to search %@." : {
       "localizations" : {
         "en" : {
@@ -34298,6 +34576,9 @@
         }
       }
     },
+    "User name" : {
+
+    },
     "Using your camera" : {
       "localizations" : {
         "de" : {
@@ -35085,6 +35366,9 @@
         }
       }
     },
+    "Watched pages" : {
+
+    },
     "Watching This Page" : {
       "localizations" : {
         "de" : {
@@ -35233,6 +35517,9 @@
           }
         }
       }
+    },
+    "Website data stays when Koru quits." : {
+
     },
     "Website permissions" : {
 
@@ -35669,6 +35956,9 @@
           }
         }
       }
+    },
+    "Why this tab is open" : {
+
     },
     "Window" : {
       "localizations" : {
@@ -36769,6 +37059,9 @@
 
     },
     "this app" : {
+
+    },
+    "this page" : {
 
     },
     "unlock %@" : {

@@ -33,6 +33,8 @@ struct TabRow: View {
     var picked = PickedTabs()
     /// The container whose sign-ins the tab uses; nil for the profile's own.
     var container: TabContainer?
+    /// A live folder's item that came in since you last looked: it gets a dot.
+    var isNewLiveItem = false
     @State private var hovering = false
 
     var body: some View {
@@ -41,14 +43,29 @@ struct TabRow: View {
             if isRenaming {
                 TabNameField(name: tab.customTitle ?? tab.displayTitle, rename: rename)
             } else {
-                Text(title)
-                    .lineLimit(1)
-                    .truncationMode(.tail)
-                    // Sleeping tabs (no live page) are a little quieter.
-                    .opacity(state == nil && !isSelected ? 0.65 : 1)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(title)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                    // The tab's note (`tabs.setNote`), on one line; the whole note shows on hover.
+                    if let note = tab.note {
+                        Text(TabNote.oneLine(note))
+                            .font(.system(size: 11))
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                            .truncationMode(.tail)
+                    }
+                }
+                // Sleeping tabs (no live page) are a little quieter.
+                .opacity(state == nil && !isSelected ? 0.65 : 1)
+                .help(tab.note ?? "")
             }
             Spacer(minLength: 0)
             if state?.hasWaitingDialog == true && !hovering { WaitingDialogDot() }
+            if isNewLiveItem && !hovering {
+                // A live folder's new item; the dot goes when you open the tab.
+                Circle().fill(Color.accentColor).frame(width: 7, height: 7).help("New since you last looked").accessibilityHidden(true)
+            }
             if let container { ContainerDot(container: container) }
             if isMuted || state?.isPlayingSound == true { speaker }
             if isAgentTab && !hovering {
@@ -151,6 +168,7 @@ struct TabRow: View {
         Button("Duplicate Tab") { command(.tabsDuplicate) }
             .disabled(tab.url == nil)
         Button("Rename Tab…") { command(.tabsRename) }
+        Button(tab.note == nil ? LocalizedStringKey("Add Note…") : LocalizedStringKey("Edit Note…")) { command(.tabsSetNote) }
         // Pinned tabs sit above the line, in no folder.
         if tab.isPinned {
             Button("Unpin Tab") { command(.tabsUnpin) }
@@ -221,8 +239,10 @@ struct TabRow: View {
         if state?.isLoading == true { parts.append(String(localized: "Loading")) }
         if state == nil { parts.append(String(localized: "Asleep")) }
         if isAgentTab { parts.append(String(localized: "Opened by an agent")) }
+        if isNewLiveItem { parts.append(String(localized: "New")) }
         if let container { parts.append(String(localized: "In container \(container.name)")) }
         if picked.isPicked { parts.append(String(localized: "In the selection")) }
+        if let note = tab.note { parts.append(String(localized: "Note: \(note)")) }
         if isMuted {
             parts.append(String(localized: "Muted"))
         } else if state?.isPlayingSound == true {

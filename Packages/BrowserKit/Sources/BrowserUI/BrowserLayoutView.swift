@@ -42,6 +42,8 @@ final class BrowserLayoutView: NSView {
     private let lockCover: NSHostingView<LockCover>
     /// The web view shown in each card, left to right.
     private var hostedWebViews = [NSView?](repeating: nil, count: TabSplit.maxTabs)
+    /// Static copies of tabs that slept, over their cards until the live page is wanted.
+    private let sleepingCopies = SleepingCopyOverlays()
     /// The tab shown in each card, so a click on a card can select it.
     private var shownTabs = [Tab.ID?](repeating: nil, count: TabSplit.maxTabs)
     /// The widths the last drag of a gap gave the split: showing them follows the pointer, no slide.
@@ -50,6 +52,7 @@ final class BrowserLayoutView: NSView {
     private var hostedPages = [PageController?](repeating: nil, count: TabSplit.maxTabs)
     /// The address of the link under the pointer, at the bottom of each card.
     private let linkPreviews = (0..<TabSplit.maxTabs).map { _ in LinkPreviewLabel() }
+    private let splitPages: SplitPages
     /// Each web view's top constraint, which the find bar moves down.
     private var webViewTops = [NSLayoutConstraint?](repeating: nil, count: TabSplit.maxTabs)
     /// Each web view's sides and bottom: pinned to its card, or a device's size in responsive design mode.
@@ -103,6 +106,7 @@ final class BrowserLayoutView: NSView {
     init(model: BrowserModel, chrome: WindowChrome) {
         self.model = model
         self.chrome = chrome
+        splitPages = SplitPages(model: model)
         let swipe = ProfileSwipe()
         profileSwipe = swipe
         sidebar = NSHostingView(rootView: SidebarView(model: model, chrome: chrome, swipe: swipe))
@@ -462,6 +466,7 @@ final class BrowserLayoutView: NSView {
             if let page = pages[index] { model.applyResponsiveUserAgent(to: page, viewport: viewport) }
         }
         showLinkPreviews(for: pages)
+        splitPages.show(pages, tabs: ids, syncsScroll: split?.syncsScroll == true)
         let selectionChanged = shownTabs[card.focusedCard] != tabs.selectedID
         // The same tabs with new widths that no drag asked for: a divider moved from the keyboard,
         // or evened out. Slide it. (A drag's last widths can arrive after the mouse is up.)
@@ -475,6 +480,8 @@ final class BrowserLayoutView: NSView {
         if selectionChanged, model.commandBar == nil, !model.isLocked, let webView = hostedWebViews[card.focusedCard] {
             window?.makeFirstResponder(webView)
         }
+        let keyboard = selectionChanged && model.commandBar == nil && !model.isLocked
+        sleepingCopies.show(ids, in: card.cards, focused: keyboard ? card.focusedCard : nil, model: model)
     }
 
     private var focusedWebView: NSView? { hostedWebViews[card.focusedCard] }
@@ -679,7 +686,7 @@ final class BrowserLayoutView: NSView {
             card.showDropHint(at: nil)
             return false
         }
-        if pageDrop?.index != index { Haptics.tap(.alignment) }
+        if pageDrop?.index != index { Haptics.tap(pageDrop == nil ? .levelChange : .alignment) }
         pageDrop = (id, index)
         card.showDropHint(at: index)
         return true

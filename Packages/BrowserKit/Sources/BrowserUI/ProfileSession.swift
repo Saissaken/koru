@@ -15,7 +15,11 @@ public final class ProfileSession {
     /// non-persistent store, no history is kept and notifications are refused.
     public let isEphemeral: Bool
     public var tabs: TabList {
-        didSet { onPagesChange?() }
+        didSet {
+            // Opening a live folder's new item takes its dot away (`LiveFolders.swift`).
+            if tabs.selectedID != oldValue.selectedID, let id = tabs.selectedID { tabs.markLiveTabSeen(id) }
+            onPagesChange?()
+        }
     }
     public private(set) var pageStates: [Tab.ID: PageState] = [:]
     /// Sidebar tabs picked with ⌘-click or ⇧-click, to close or move together. Empty most of the time.
@@ -30,6 +34,8 @@ public final class ProfileSession {
     @ObservationIgnored private var pages: [Tab.ID: PageController] = [:]
     /// Sleeping tabs' `sessionStorage`, in memory only, put back when they wake.
     @ObservationIgnored private var sessionStorageSnapshots: [Tab.ID: SessionStorageSnapshot] = [:]
+    /// Static copies of sleeping tabs' pages, shown when they're opened again.
+    @ObservationIgnored let sleepingCopies: SleepingCopies
     /// Tabs ⇧⌘T can bring back, saved with the session so they outlive a relaunch.
     @ObservationIgnored private var recentlyClosed = RecentlyClosedTabs() {
         didSet { recentlyClosedChanged = true }
@@ -54,6 +60,8 @@ public final class ProfileSession {
     @ObservationIgnored private let siteSearchesStore: JSONFileStore<SiteSearches>
     /// Each container's WebKit store, made on first use. A private window's live only in memory.
     @ObservationIgnored private var containerStores: [TabContainer.ID: WKWebsiteDataStore] = [:]
+    /// The profile's proxy and its password, on its store and every container's (`useProxy`).
+    @ObservationIgnored private var proxy: (setting: ProfileProxy, password: String?)?
     /// Shared by every page of the profile, so features apply to all of them.
     @ObservationIgnored let userContentController = WKUserContentController()
     @ObservationIgnored private let directory: URL
@@ -125,6 +133,7 @@ public final class ProfileSession {
         self.profileID = profileID
         self.directory = directory
         self.isEphemeral = isEphemeral
+        sleepingCopies = SleepingCopies(profileID: profileID, isEphemeral: isEphemeral)
         sessionStore = JSONFileStore(url: directory.appendingPathComponent("Session.json"), prettyPrinted: false)
         tabHistories = TabHistoryJournal(folder: TabHistoryFolder(profileDirectory: directory), writer: .shared, readsSaved: initial == nil && !isEphemeral)
         libraryStore = JSONFileStore(url: directory.appendingPathComponent("Library.json"))
@@ -175,10 +184,15 @@ public final class ProfileSession {
         }
         PageController.installAgentTools(in: userContentController)
         semantic.history = { [weak self] in self?.history ?? BrowsingHistory() }
+        semantic.openTabs = { [weak self] in self?.tabs.tabs ?? [] }
         PageController.installPageSignals(in: userContentController)
         PageController.installErrorActions(in: userContentController)
         PageController.installPopUpWatch(in: userContentController)
         PageController.installPasskeyFallback(in: userContentController)
+        sleepingCopies.isAsleep = { [weak self] id in
+            guard let self else { return false }
+            return tabs.tab(id) != nil && pages[id] == nil
+        }
     }
 
     func clearConsole(_ id: Tab.ID) {
@@ -201,6 +215,7 @@ public final class ProfileSession {
         if let container = tabs.tab(id)?.containerID { configuration.websiteDataStore = dataStore(forContainer: container) }
         let page = PageController(configuration: configuration)
         adopt(page, for: id)
+        sleepingCopies.wake(id, onScreen: tabs.visibleIDs.contains(id))
         let url = tabs.tab(id)?.url
         if mutedTabs.contains(id) { page.setMuted(true) }
         page.zoom = zooms.zoom(for: SitePermissionStore.site(of: url))
@@ -331,8 +346,18 @@ public final class ProfileSession {
         guard let id else { return dataStore }
         if let store = containerStores[id] { return store }
         let store = isEphemeral ? WKWebsiteDataStore.nonPersistent() : WKWebsiteDataStore(forIdentifier: id)
+        if let proxy { WebEngine.apply(proxy.setting, password: proxy.password, to: store) }
         containerStores[id] = store
         return store
+    }
+
+    /// Sends the profile's pages and its containers' through `setting`, or the Mac's own network
+    /// settings for nil. Called before the first page loads, and again when the proxy changes.
+    func useProxy(_ setting: ProfileProxy?, password: String?) {
+        proxy = setting.map { (setting: $0, password: password) }
+        for store in [dataStore] + Array(containerStores.values) {
+            WebEngine.apply(setting, password: password, to: store)
+        }
     }
 
     /// The profile's store and every container's, for clearing website data.
@@ -680,7 +705,8 @@ public final class ProfileSession {
             let sleepers = Hibernation.tabsToHibernate(in: tabs, awake: Set(pages.keys), protected: busy, after: minutes, keepSelected: keepSelected, pressure: pressure, now: now)
             let unasked = sleepers.filter { !asked.contains($0) }
             if unasked.isEmpty {
-                await sleep(sleepers, sparingOnScreen: keepSelected)
+                // Short of memory, tabs sleep without a copy of their page.
+                await sleep(sleepers, sparingOnScreen: keepSelected, keepingCopies: pressure == .normal)
                 return
             }
             for id in unasked {
@@ -691,10 +717,11 @@ public final class ProfileSession {
     }
 
     /// Puts tabs to sleep now: idle ones, or the ones `tabs.sleep` and `tabs.sleepOthers` name.
-    /// With `sparingOnScreen`, a tab that came on screen meanwhile stays awake.
+    /// With `sparingOnScreen`, a tab that came on screen meanwhile stays awake. With `keepingCopies`,
+    /// each keeps a static copy of its page to show when it's opened again (`SleepingCopies`).
     /// - Returns: how many went to sleep.
     @discardableResult
-    func sleep(_ ids: [Tab.ID], sparingOnScreen: Bool = true) async -> Int {
+    func sleep(_ ids: [Tab.ID], sparingOnScreen: Bool = true, keepingCopies: Bool = true) async -> Int {
         var slept = 0
         for id in ids {
             guard let page = pages[id] else { continue }
@@ -704,6 +731,7 @@ public final class ProfileSession {
             guard pages[id] === page, !(sparingOnScreen && tabs.visibleIDs.contains(id)) else { continue }
             if let snapshot { sessionStorageSnapshots[id] = snapshot }
             discardPage(id)
+            if keepingCopies { sleepingCopies.take(page, for: id) }
             slept += 1
         }
         return slept
@@ -891,6 +919,7 @@ public final class ProfileSession {
             page.webView.removeFromSuperview()
         }
         pageStates[id] = nil
+        sleepingCopies.forget(id)
         clearConsole(id)
         quietRequests.leave(id, to: nil)
         if blockedPopUps.entries.contains(where: { $0.tab == id }) { blockedPopUps.leave(id, to: nil) }

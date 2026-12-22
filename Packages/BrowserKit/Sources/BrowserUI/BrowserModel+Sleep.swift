@@ -51,5 +51,23 @@ extension BrowserModel {
 extension BrowserModel {
     static let sleepCommands = [
         CommandRunner([.tabsSleep, .tabsSleepOthers]) { model, invocation, source in try await model.runSleepCommand(invocation, from: source) },
+        CommandRunner([.tabsShowLivePage]) { model, _, _ in try model.showLivePage() },
     ]
+}
+
+/// Sleeping tabs stay readable: the static copy a tab shows when it wakes (`SleepingCopies`).
+extension BrowserModel {
+    /// The copy on screen for a tab of the current profile, if any.
+    func sleepingCopy(for id: Tab.ID) -> SleepingCopy? { session.sleepingCopies.shown[id] }
+
+    /// Shows the live page instead of the tab's copy.
+    func showLivePage(_ id: Tab.ID) { session.sleepingCopies.showLivePage(id) }
+
+    /// `tabs.showLivePage`, for the tab you're looking at.
+    func showLivePage() throws -> CommandResult {
+        let id = try requireSelected()
+        guard sleepingCopy(for: id) != nil else { throw CommandError.unavailable("The tab already shows its live page.") }
+        showLivePage(id)
+        return CommandResult()
+    }
 }

@@ -32,12 +32,12 @@ private struct OnboardingBackdrop: View {
         ZStack {
             Rectangle().fill(.ultraThinMaterial)
             Circle()
-                .fill(Color(red: 0.204, green: 0.765, blue: 0.561).opacity(0.35))
+                .fill(BrandColor.savia.opacity(0.35))
                 .frame(width: 520, height: 520)
                 .blur(radius: 120)
                 .offset(x: drift ? -180 : -60, y: drift ? -120 : -200)
             Circle()
-                .fill(Color(red: 0.608, green: 0.941, blue: 0.761).opacity(0.28))
+                .fill(BrandColor.brote.opacity(0.28))
                 .frame(width: 460, height: 460)
                 .blur(radius: 120)
                 .offset(x: drift ? 200 : 90, y: drift ? 160 : 230)
@@ -58,6 +58,7 @@ private struct OnboardingCard: View {
     let step: OnboardingStep
     /// Which way the last move went, so pages slide the way you're going.
     @State private var forward = true
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         VStack(spacing: 0) {
@@ -83,6 +84,8 @@ private struct OnboardingCard: View {
         }
         .frame(width: 600, height: 540)
         .floatingGlass(in: RoundedRectangle(cornerRadius: CornerRadius.floatingPanel, style: .continuous))
+        // The tour is a brand moment: buttons, switches and selection in Koru's green.
+        .tint(BrandColor.action(for: colorScheme))
         .motion(Motion.standard, value: step)
         .accessibilityElement(children: .contain)
         .accessibilityAddTraits(.isModal)
@@ -143,7 +146,7 @@ private struct PageDots: View {
                 ZStack {
                     Capsule().fill(.primary.opacity(0.18)).frame(width: 6, height: 6)
                     if step == current {
-                        Capsule().fill(Color.accentColor).frame(width: 18, height: 6)
+                        Capsule().fill(.tint).frame(width: 18, height: 6)
                             .matchedGeometryEffect(id: "current", in: dot)
                     }
                 }
@@ -216,7 +219,8 @@ private struct BringTabsPage: View {
         VStack(spacing: 28) {
             Image(systemName: "square.and.arrow.down.on.square")
                 .font(.system(size: 50, weight: .medium))
-                .foregroundStyle(Color.accentColor.gradient)
+                .foregroundStyle(LinearGradient(colors: [BrandColor.iconTop, BrandColor.iconBottom],
+                                                startPoint: .top, endPoint: .bottom))
                 .symbolEffect(.pulse, isActive: model.isImporting)
                 .frame(height: 70)
                 .accessibilityHidden(true)
@@ -272,7 +276,7 @@ private struct CommandBarPage: View {
                     Text(typed.isEmpty ? " " : typed)
                         .font(.system(size: 17))
                         .contentTransition(.interpolate)
-                    Rectangle().fill(Color.accentColor).frame(width: 2, height: 20)
+                    Rectangle().fill(.tint).frame(width: 2, height: 20)
                     Spacer()
                     Text(keys).font(.callout).foregroundStyle(.tertiary)
                 }
@@ -372,7 +376,7 @@ private struct SidePreview: View {
                 .background(RoundedRectangle(cornerRadius: CornerRadius.tile, style: .continuous).fill(.primary.opacity(0.06)))
                 .overlay(
                     RoundedRectangle(cornerRadius: CornerRadius.tile, style: .continuous)
-                        .strokeBorder(isSelected ? Color.accentColor : .primary.opacity(0.1), lineWidth: isSelected ? 2.5 : 1)
+                        .strokeBorder(isSelected ? AnyShapeStyle(TintShapeStyle()) : AnyShapeStyle(Color.primary.opacity(0.1)), lineWidth: isSelected ? 2.5 : 1)
                 )
                 .scaleEffect(isSelected ? 1 : 0.97)
                 Text(screenSide.name)
@@ -451,7 +455,7 @@ private struct AgentsPage: View {
         VStack(spacing: 30) {
             Image(systemName: "sparkles")
                 .font(.system(size: 54, weight: .medium))
-                .foregroundStyle(LinearGradient(colors: [Color(red: 0.204, green: 0.765, blue: 0.561), .teal],
+                .foregroundStyle(LinearGradient(colors: [BrandColor.savia, BrandColor.iconBottom],
                                                 startPoint: .topLeading, endPoint: .bottomTrailing))
                 .symbolEffect(.bounce, value: working)
                 .frame(height: 80)

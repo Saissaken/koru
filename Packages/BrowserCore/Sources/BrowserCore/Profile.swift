@@ -8,6 +8,8 @@ public struct Profile: Identifiable, Hashable, Codable, Sendable {
     public var symbol: String
     /// Tints the sidebar glass while this profile is on screen. Nil: no tint.
     public var color: ProfileColor?
+    /// The proxy this profile's pages and containers go through. Nil: the Mac's own network settings.
+    public var proxy: ProfileProxy?
 
     public init(id: UUID = UUID(), name: String, symbol: String = "person.crop.circle", color: ProfileColor? = nil) {
         self.id = id
@@ -16,7 +18,7 @@ public struct Profile: Identifiable, Hashable, Codable, Sendable {
         self.color = color
     }
 
-    private enum CodingKeys: String, CodingKey { case id, name, symbol, color }
+    private enum CodingKeys: String, CodingKey { case id, name, symbol, color, proxy }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -25,6 +27,7 @@ public struct Profile: Identifiable, Hashable, Codable, Sendable {
         symbol = try c.decode(String.self, forKey: .symbol)
         // A color this version doesn't know (from a newer Koru) leaves the profile untinted, never unreadable.
         color = try? c.decodeIfPresent(ProfileColor.self, forKey: .color)
+        proxy = try? c.decodeIfPresent(ProfileProxy.self, forKey: .proxy)
     }
 
     public static let symbols = [
@@ -221,7 +224,7 @@ public struct ProfileBackup: Codable, Sendable, Equatable {
         let newProfile = Profile(name: name, symbol: profile.symbol, color: profile.color)
         var list = TabList()
         for tab in tabs.tabs {
-            let copy = Tab(url: tab.url, title: tab.title, lastActiveAt: tab.lastActiveAt, customTitle: tab.customTitle)
+            let copy = Tab(url: tab.url, title: tab.title, lastActiveAt: tab.lastActiveAt, customTitle: tab.customTitle, note: tab.note)
             list.open(copy, selecting: false, at: tab.lastActiveAt)
         }
         if let selected = tabs.selectedID.flatMap(tabs.index(of:)), list.tabs.indices.contains(selected) {

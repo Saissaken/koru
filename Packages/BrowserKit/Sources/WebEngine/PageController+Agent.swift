@@ -186,6 +186,29 @@ extension PageController {
         }
     }
 
+    /// The payment or sign-in form an action would send, so the person is asked first. Nil when it
+    /// sends neither, or the page can't tell (then `perform` says what went wrong).
+    public func sensitiveForm(sentBy action: PageAction) async -> SensitiveForm? {
+        guard action.mayNavigate else { return nil }
+        let target: PageTarget?
+        switch action {
+        case .click(let clicked, _): target = clicked
+        case .type(_, let field, _, _, _): target = field
+        case .press(_, let pressed): target = pressed
+        case .find, .scroll: return nil
+        }
+        let spot: Spot
+        if let target {
+            guard let found = try? await locate(target) else { return nil }
+            spot = found
+        } else {
+            spot = await focusedSpot()
+        }
+        guard let input = action.sendsInput(element: spot.element),
+              let raw = try? await runStep(input, in: spot.frame, timeout: .seconds(5)) else { return nil }
+        return SensitiveForm(answer: PageAction.answer(raw))
+    }
+
     /// Asks the page every `PageWait.interval` until the wait is met or its time is up. Words and
     /// elements count in every frame, while the page loads too; settling needs the page loaded.
     public func wait(for wait: PageWait) async throws -> [String: JSONValue] {

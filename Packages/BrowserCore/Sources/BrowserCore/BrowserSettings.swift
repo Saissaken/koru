@@ -64,6 +64,11 @@ public struct BrowserSettings: Codable, Sendable, Equatable {
     public var lockAfterMinutes: Int = 5
     /// The welcome tour has been seen or skipped. A clean install starts without it.
     public var hasCompletedOnboarding: Bool = false
+    /// Every profile's cookies and website data go when Koru quits, except `sitesKeptOnQuit`.
+    /// Off by default. See `SiteDataOnQuit`.
+    public var clearsSiteDataOnQuit: Bool = false
+    /// Sites like "github.com" whose data stays when Koru quits, sorted.
+    public var sitesKeptOnQuit: [String] = []
 
     public static let defaultSidebarWidth = 240.0
     public static let sidebarWidths = 200.0...420.0
@@ -104,6 +109,8 @@ public struct BrowserSettings: Codable, Sendable, Equatable {
         lockedProfiles = (try? c.decodeIfPresent([Profile.ID].self, forKey: .lockedProfiles)) ?? d.lockedProfiles
         locksPrivateWindows = (try? c.decodeIfPresent(Bool.self, forKey: .locksPrivateWindows)) ?? d.locksPrivateWindows
         lockAfterMinutes = ProfileLock.validAfter((try? c.decodeIfPresent(Int.self, forKey: .lockAfterMinutes)) ?? d.lockAfterMinutes)
+        clearsSiteDataOnQuit = (try? c.decodeIfPresent(Bool.self, forKey: .clearsSiteDataOnQuit)) ?? d.clearsSiteDataOnQuit
+        sitesKeptOnQuit = (try? c.decodeIfPresent([String].self, forKey: .sitesKeptOnQuit)) ?? d.sitesKeptOnQuit
         // Settings saved before the tour existed belong to someone who already uses Koru: no tour.
         hasCompletedOnboarding = (try? c.decodeIfPresent(Bool.self, forKey: .hasCompletedOnboarding)) ?? true
     }

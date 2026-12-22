@@ -160,7 +160,7 @@ Compatibility fixes, in priority order. They are also in [BACKLOG.md](../BACKLOG
    hand) the Debug app with `-SiteSweep <report.json>` (`SiteSweepRun.swift`; the list, the
    ok/slow/error/crash rules and the report are `SiteSweep` in BrowserCore, with tests). Each site
    gets 20 seconds in a new tab; the job summary shows the table and the JSON is an artifact. Only
-   a broken build or sweep fails it. Debug-only code, so the release app never contacts these sites.
+   a broken build or sweep fails it. Debug-only code, so the release app never contacts these sites. Video call sites (Meet, Zoom, Teams, a WebRTC checker) also open WebKit's mock camera on their page and keep the start of the page's text, in a "Video calls" section.
 5. **Pass `accept` filters to the open panel** where WebKit exposes them. (P2, S) Done.
 
 Link-tracking parameters are already planned ("Clean links" in the backlog).

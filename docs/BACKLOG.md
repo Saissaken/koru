@@ -92,19 +92,10 @@ together.
 ## Next
 
 - **Security audit, what is still open** ([audits/SECURITY_AUDIT.md](audits/SECURITY_AUDIT.md)):
-  agents confirm submits on payment and sign-in forms (AGT-3); the owner deletes the old repository
-  Sparkle secret and gets a Developer ID so the cask keeps quarantine.
+  the owner deletes the old repository Sparkle secret and gets a Developer ID so the cask keeps quarantine.
 
-- **Search by meaning in ⌘T** (approved 2026-12-16, in progress). ⌘T finds pages by what they're
-  about, not only their words, from fingerprints made on the Mac by Apple's language models
-  (`search.meaning`, `search.meaningStatus`). Tuned from the macOS eval: 14 of 25 paraphrased
-  queries found, 0 of 10 unrelated show anything. Next: index open tabs that aren't in history.
-  Private windows are never indexed.
-- **Quiet polish: media keys, Back history, link address.** In review: hold Back or Forward
-  for the tab's history (`page.goToHistory`), the link address at the bottom of the page, and
-  `media.playPause` / `media.showPlaying` on the tab that played last. Left: check on a Mac that
-  WebKit's Now Playing follows the last tab with two tabs playing.
-- **Gaps before 1.0**, from [FEATURE_GAPS.md](FEATURE_GAPS.md): crash banner polish. Checklist: [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md).
+- **Quiet polish: media keys.** Left: check on a Mac that WebKit's Now Playing follows the last
+  tab with two tabs playing.
 - **Web compatibility fixes, from [audits/COMPAT_AUDIT.md](audits/COMPAT_AUDIT.md):**
   check client certificates on a real site. Passkeys wait for the Developer ID.
 
@@ -117,44 +108,27 @@ together.
     copying links; off per site (`site.cleanLinks`). Done, except the page's own right-click Copy Link.
 9. **Quiet permission prompts.** A site asking for notifications or location without a click
     shows a small icon in the address field instead of a prompt (`permissions.reviewRequest`). Done.
-10. **Ask Claude about this page.** ⌘T sends the current tab to your connected Claude through
-    MCP (`agents.askAboutPage`). No API key, no AI inside Koru.
 11. **Picture in Picture on demand.** A shortcut and ⌘T command pop the playing video out
     (`media.pictureInPicture`, ⌃⌘P). Never automatic. Done.
 12. **Tab keys.** Done: ⌘1–⌘9, ⌥⌘↓ / ⌥⌘↑ and ⌃Tab by recent use (see Done).
-16. **Live folders.** A sidebar folder that fills itself from GitHub (your pull requests, review
-    requests, issues) or an RSS/Atom feed; new items get a dot. Checks every 30 minutes
-    (`folders.createLive`, `folders.refresh`).
 25. **Watch a page.** "Tell me when the price drops": Koru checks a page in the background and
     sends a notification when a plain-language condition is met; rules for prices, stock and text,
     Apple's on-device model for the rest (`watch.add`, `watch.list`, `watch.remove`, `watch.check`).
-    In review. Next: show the watched pages in Settings, and keep checking while Koru is closed.
+    Watched pages are in Settings › Websites; pages due while Koru was closed are checked on launch.
+    Next: keep checking while Koru is closed, with a login-item helper (needs a Developer ID).
 
-- **Quiet polish, the rest** (accepted one by one; [FEATURES.md](FEATURES.md) when each ships):
-  - A background tab's `alert()` or `confirm()` waits until you go back to it, with a dot on the tab.
-  - ~~Closing a tab with unsent text: Undo brings it back with the text.~~ Dropped: WebKit's saved
-    tab state brings back no typed text after a close (probed in the smoke test on #79).
-
-- **Brand, the rest:** website and Homebrew page with the icon and "A quiet browser for Mac.", onboarding
-  in the brand colours, a dark-appearance tweak to the icon once it's checked on a real Mac.
+- **Brand, the rest:** a dark-appearance tweak to the icon once it's checked on a real Mac. (Website
+  icon and touch icon, the cask's desc and the tour in the brand colours shipped.)
 
 ## Later
 
-- Clear site data when Koru quits, except sites you keep; save tabs to a folder and copy them as Markdown links; a note on a tab; open a link beside in split with synced scrolling.
-- Tab drag feedback with trackpad haptics (see [DESIGN.md](DESIGN.md)).
-
-- Extensions, next: updates from the Chrome Web Store on their own, a developer-mode switch
-  before installing unsigned folders and zips, remembering allowed optional permissions across
-  launches, an "Add to Koru" button on
-  Web Store pages, per-site access (on click, on some sites), native messaging for password
-  managers (1Password, Bitwarden), keyboard shortcuts from `commands` in the manifest, and the
-  extension's menu items in a page's right-click menu.
+- Extensions, next: updates from the Chrome Web Store on their own, an "Add to Koru" button on
+  Web Store pages, native messaging for password managers (1Password, Bitwarden).
 - Apple Passwords and passkeys. Needs an Apple Developer account and Apple's browser
   entitlement; blocked until then. Address and card autofill wait for this too: no password or card store
   of Koru's own.
-- Cookie banners: a count per page in the sidebar or the address field.
-- Sleeping tabs stay readable: a static copy of the page you can read and scroll, woken on click.
-- A proxy and DNS-over-HTTPS of its own for each profile.
+- DNS-over-HTTPS of its own for each profile. Blocked: WebKit has no resolver per data store
+  (the proxy per profile shipped; see docs/features/profile-proxy.md).
 
 ## Done
 

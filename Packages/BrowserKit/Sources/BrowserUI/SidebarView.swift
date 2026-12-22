@@ -229,6 +229,8 @@ struct SidebarView: View {
         let containers: ContainerList
         let pickedCount: Int
         let otherProfiles: [Profile]
+        /// Live folders by name, for the dots of their new items.
+        let liveFolders: [String: LiveFolder]
     }
 
     var rowContext: RowContext {
@@ -242,7 +244,8 @@ struct SidebarView: View {
             containers: model.session.containers,
             pickedCount: tabSelection.ids(in: model.listedTabs.map(\.id)).count,
             // Private tabs stay in the private window.
-            otherProfiles: model.isPrivate ? [] : model.profiles.profiles.filter { $0.id != model.profiles.activeID }
+            otherProfiles: model.isPrivate ? [] : model.profiles.profiles.filter { $0.id != model.profiles.activeID },
+            liveFolders: Dictionary(model.tabs.liveFolders.compactMap { folder in folder.live.map { (folder.name, $0) } }, uniquingKeysWith: { first, _ in first })
         )
     }
 
@@ -279,7 +282,8 @@ struct SidebarView: View {
                 pick: { pick in run(.tabsSelect, ["id": id, (pick == .range ? "range" : "add"): .boolean(true)]) },
                 run: run
             ),
-            container: context.containers.container(tab.containerID)
+            container: context.containers.container(tab.containerID),
+            isNewLiveItem: tab.folder.flatMap { context.liveFolders[$0] }?.isNew(tab) ?? false
         )
     }
 

@@ -15,6 +15,8 @@ public final class BrowserApplication: NSObject, NSApplicationDelegate {
     private var crashReporter: CrashReporter?
     private var handoff: HandoffPublisher?
     private var lastChannel: UpdateChannel?
+    /// True while Koru clears website data before quitting (`privacy.clearOnQuit`).
+    private var isClearingBeforeQuit = false
     /// Links handed over while Koru starts: AppKit delivers them before `applicationDidFinishLaunching`.
     private var launchURLs: [(url: URL, app: String?)] = []
 
@@ -84,6 +86,29 @@ public final class BrowserApplication: NSObject, NSApplicationDelegate {
     public func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
         if !hasVisibleWindows { showMainWindow() }
         return true
+    }
+
+    /// With `privacy.clearOnQuit` on, Koru clears website data first, then quits. A store that
+    /// doesn't answer in 10 seconds never keeps Koru open.
+    public func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        guard let model, model.settings.clearsSiteDataOnQuit else { return .terminateNow }
+        guard !isClearingBeforeQuit else { return .terminateLater }
+        isClearingBeforeQuit = true
+        Task { @MainActor [weak self] in
+            await model.clearSiteDataOnQuit()
+            self?.finishQuitting()
+        }
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(10))
+            self?.finishQuitting()
+        }
+        return .terminateLater
+    }
+
+    private func finishQuitting() {
+        guard isClearingBeforeQuit else { return }
+        isClearingBeforeQuit = false
+        NSApp.reply(toApplicationShouldTerminate: true)
     }
 
     public func applicationWillTerminate(_ notification: Notification) {

@@ -224,6 +224,7 @@ public final class BrowserModel {
             self?.openNotification(profile: profile, tab: tab, id: id)
         }
         connectPageWatcher()
+        startLiveFolders()
     }
 
     // MARK: Features
@@ -323,6 +324,7 @@ public final class BrowserModel {
         if let session = sessions[id] { return session }
         let session = ProfileSession(profileID: id, directory: profileDirectory(id))
         sessions[id] = session
+        useProxy(of: id, in: session)
         session.selectsOpenedPage = { [weak self, weak session] newTab, opener in
             guard let self, let session else { return true }
             return pageOpened(newTab, from: opener, in: session)
@@ -427,6 +429,7 @@ public final class BrowserModel {
         profiles.remove(id)
         siteRules.removeRules(for: id)
         sharedSignIns.removeSites(from: id)
+        ProxyPasswords.set(nil, for: id)
         try? FileManager.default.removeItem(at: profileDirectory(id))
         try? await WKWebsiteDataStore.remove(forIdentifier: id)
         for container in containers { try? await WKWebsiteDataStore.remove(forIdentifier: container.id) }

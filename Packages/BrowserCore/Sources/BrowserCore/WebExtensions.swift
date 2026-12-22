@@ -329,6 +329,7 @@ public enum ExtensionInstaller {
         case unsigned
         case notFromWebStore
         case wrongExtension(expected: String, got: String)
+        case needsDeveloperMode
 
         public var description: String {
             switch self {
@@ -336,6 +337,8 @@ public enum ExtensionInstaller {
             case .unsigned: "Its signature doesn't match its contents, so it wasn't installed."
             case .notFromWebStore: "The Chrome Web Store didn't sign it, so it wasn't installed."
             case .wrongExtension(let expected, let got): "The Web Store sent \(got) instead of \(expected)."
+            case .needsDeveloperMode:
+                "Folders and .zip files aren't signed, so Koru installs them only in extension developer mode. Turn it on in Settings › Extensions."
             }
         }
     }
@@ -384,4 +387,28 @@ public enum ExtensionInstaller {
         try fileManager.moveItem(at: staged, to: destination)
         return destination
     }
+}
+
+/// One of an extension's own commands (`commands` in its manifest), named for `extensions.command`
+/// as `extension/command`: the extension's id or name, a slash, and the command's name.
+public struct ExtensionCommandName: Hashable, Sendable {
+    public var extensionKey: String
+    public var command: String
+
+    public init(extension extensionKey: String, command: String) {
+        self.extensionKey = extensionKey
+        self.command = command
+    }
+
+    /// Splits at the last slash, so an extension name may hold one. Nil without both parts.
+    public init?(parsing text: String) {
+        let trimmed = text.trimmingCharacters(in: .whitespaces)
+        guard let slash = trimmed.lastIndex(of: "/") else { return nil }
+        let key = trimmed[..<slash].trimmingCharacters(in: .whitespaces)
+        let command = trimmed[trimmed.index(after: slash)...].trimmingCharacters(in: .whitespaces)
+        guard !key.isEmpty, !command.isEmpty else { return nil }
+        self.init(extension: key, command: command)
+    }
+
+    public var text: String { "\(extensionKey)/\(command)" }
 }

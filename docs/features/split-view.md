@@ -15,6 +15,12 @@
   two cards beside the gap reach the same width (the middle, with two cards). Widths changed from
   the keyboard or evened out slide into place (no sliding with Reduce Motion).
 - Right-click a tab › Open in Split View shows it beside the current one, replacing a split.
+- Right-click a link › Open Link Beside (`split.openLinkBeside`) opens it in a new tab right next
+  to the page you clicked in: added to the split on screen, or a new split of the two. With four
+  tabs on screen it says the split is full. Only http and https links.
+- Sync Scrolling (`split.syncScroll`) keeps the split on screen scrolled together: scrolling one
+  page scrolls the others to the same fraction of their height, at most once a frame. Run it
+  again to stop. It belongs to that split and is saved with it; a new split starts without it.
 - Selecting another tab shows it alone; selecting a split tab brings the split back. Closing a
   tab of the split gives its width to its neighbor; with one tab left, the split ends.
 - Every visible tab stays awake (no hibernation). The split is saved with the profile's tabs;

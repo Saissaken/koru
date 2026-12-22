@@ -80,7 +80,7 @@ struct FavoritesGrid: View {
             let out = point.y > gridFrame.maxY + Self.removeMargin
             let next = out ? id : nil
             if next != removing {
-                if out { Haptics.tap(.alignment) }
+                if out { Haptics.tap(.levelChange) }
                 removing = next
             }
             return out

@@ -21,6 +21,15 @@ final class ExtensionProfile: NSObject {
     private var told: [UUID: Told] = [:]
     private(set) lazy var window = ExtensionWindow(profile: self)
     private var windowOpened = false
+    /// Optional permissions and sites you allowed before, by extension id, and where to keep new answers.
+    private let remembered: (String) -> ExtensionGrants
+    private let remember: (String, ExtensionGrants) -> Void
+    /// Which sites each extension may reach, as you chose in Settings.
+    private let siteAccess: (String) -> ExtensionSiteAccess
+    /// Sites granted because of your site access choice, by extension id: not remembered as allowed.
+    private var chosenSites: [String: Set<WKWebExtension.MatchPattern>] = [:]
+    /// Watches each running extension's permissions, to remember what you allow or it gives back.
+    private var permissionObservers: [String: [any NSObjectProtocol]] = [:]
 
     /// What extensions were last told about a tab, to tell them only what changed.
     private struct Told: Equatable {
@@ -30,9 +39,14 @@ final class ExtensionProfile: NSObject {
     }
 
     /// - Parameter store: the profile's website data store, the same object its pages use.
-    init(profileID: Profile.ID, store: WKWebsiteDataStore, host: any FeatureHost) {
+    init(profileID: Profile.ID, store: WKWebsiteDataStore, host: any FeatureHost,
+         remembered: @escaping (String) -> ExtensionGrants, remember: @escaping (String, ExtensionGrants) -> Void,
+         siteAccess: @escaping (String) -> ExtensionSiteAccess) {
         self.profileID = profileID
         self.host = host
+        self.remembered = remembered
+        self.remember = remember
+        self.siteAccess = siteAccess
         let configuration = WKWebExtensionController.Configuration(identifier: profileID)
         configuration.defaultWebsiteDataStore = store
         configuration.webViewConfiguration.websiteDataStore = store
@@ -60,12 +74,14 @@ final class ExtensionProfile: NSObject {
             let permissions = webExtension.requestedPermissions.subtracting(webExtension.optionalPermissions)
             let patterns = webExtension.allRequestedMatchPatterns.subtracting(webExtension.optionalPermissionMatchPatterns)
             for permission in permissions { context.setPermissionStatus(.grantedExplicitly, for: permission) }
-            for pattern in patterns { context.setPermissionStatus(.grantedExplicitly, for: pattern) }
+            grantSites(patterns, to: installed.id, in: context)
+            restoreGrants(of: installed.id, in: context)
             #if DEBUG
             context.isInspectable = true
             #endif
             try controller.load(context)
             contexts[installed.id] = context
+            observePermissions(of: installed.id, in: context)
             loadErrors[installed.id] = nil
             loadWarnings[installed.id] = webExtension.errors.map(\.localizedDescription)
             if !windowOpened {
@@ -80,7 +96,89 @@ final class ExtensionProfile: NSObject {
 
     func unload(_ id: String) {
         guard let context = contexts.removeValue(forKey: id) else { return }
+        for observer in permissionObservers.removeValue(forKey: id) ?? [] { NotificationCenter.default.removeObserver(observer) }
+        chosenSites[id] = nil
         try? controller.unload(context)
+    }
+
+    // MARK: Site access
+
+    /// The sites it asked for, as far as your site access choice lets it: all of them, none until you
+    /// use it (on click), or only the sites you listed, where it asked for them.
+    private func grantSites(_ requested: Set<WKWebExtension.MatchPattern>, to id: String, in context: WKWebExtensionContext) {
+        switch siteAccess(id) {
+        case .allSites:
+            for pattern in requested { context.setPermissionStatus(.grantedExplicitly, for: pattern) }
+        case .onClick:
+            break
+        case .sites(let hosts):
+            var chosen: Set<WKWebExtension.MatchPattern> = []
+            for host in hosts {
+                // The site and its www. name, as pages to check against what it asked for. Nothing is fetched.
+                let urls = [host, "www." + host].compactMap { name -> URL? in
+                    var page = URLComponents()
+                    page.scheme = "https"
+                    page.host = name
+                    page.path = "/"
+                    return page.url
+                }
+                guard urls.contains(where: { url in requested.contains { $0.matches(url) } }),
+                      let pattern = try? WKWebExtension.MatchPattern(string: "*://*.\(host)/*") else { continue }
+                context.setPermissionStatus(.grantedExplicitly, for: pattern)
+                chosen.insert(pattern)
+            }
+            chosenSites[id] = chosen
+        }
+    }
+
+    /// Using an extension that runs on click opens the page's site to it for a while, if it asked for that site.
+    private func grantOnClick(_ id: String, in context: WKWebExtensionContext) {
+        guard siteAccess(id) == .onClick, let url = activeTab?.page.url else { return }
+        let requested = context.webExtension.allRequestedMatchPatterns
+        guard requested.contains(where: { $0.matches(url) }) else { return }
+        context.setPermissionStatus(.grantedExplicitly, for: url, expirationDate: Date().addingTimeInterval(ExtensionSiteAccess.onClickDuration))
+    }
+
+    // MARK: Optional permissions you allowed
+
+    /// What you allowed it before, so you aren't asked again after Koru restarts. Only what its manifest
+    /// lets it ask for; sites were checked against it when you allowed them.
+    private func restoreGrants(of id: String, in context: WKWebExtensionContext) {
+        let grants = remembered(id)
+        let optional = context.webExtension.optionalPermissions
+        for name in grants.permissions {
+            let permission = WKWebExtension.Permission(rawValue: name)
+            if optional.contains(permission) { context.setPermissionStatus(.grantedExplicitly, for: permission) }
+        }
+        for site in grants.sites {
+            if let pattern = try? WKWebExtension.MatchPattern(string: site) { context.setPermissionStatus(.grantedExplicitly, for: pattern) }
+        }
+    }
+
+    private func observePermissions(of id: String, in context: WKWebExtensionContext) {
+        let names: [Notification.Name] = [
+            WKWebExtensionContext.permissionsWereGrantedNotification,
+            WKWebExtensionContext.grantedPermissionsWereRemovedNotification,
+            WKWebExtensionContext.permissionMatchPatternsWereGrantedNotification,
+            WKWebExtensionContext.grantedPermissionMatchPatternsWereRemovedNotification,
+        ]
+        permissionObservers[id] = names.map { name in
+            NotificationCenter.default.addObserver(forName: name, object: context, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.rememberGrants(of: id) }
+            }
+        }
+    }
+
+    /// Keeps what it holds beyond what it got at install, if it lasts: not a grant for one tab or a while.
+    private func rememberGrants(of id: String) {
+        guard let context = contexts[id] else { return }
+        let webExtension = context.webExtension
+        let required = webExtension.allRequestedMatchPatterns.subtracting(webExtension.optionalPermissionMatchPatterns)
+        let lasting = Date().addingTimeInterval(24 * 60 * 60)
+        let permissions = context.grantedPermissions.filter { webExtension.optionalPermissions.contains($0.key) && $0.value > lasting }
+        let chosen = chosenSites[id] ?? []
+        let sites = context.grantedPermissionMatchPatterns.filter { !required.contains($0.key) && !chosen.contains($0.key) && $0.value > lasting }
+        remember(id, ExtensionGrants(permissions: permissions.keys.map(\.rawValue), sites: sites.keys.map(\.string)))
     }
 
     /// Deletes what an extension stored in this profile.
@@ -99,10 +197,29 @@ final class ExtensionProfile: NSObject {
     func performAction(_ id: String) throws {
         guard let context = contexts[id] else { throw CommandError.unavailable("That extension isn't running.") }
         let tab = selected.flatMap { tabs[$0] }
+        grantOnClick(id, in: context)
         context.performAction(for: tab)
     }
 
     func optionsPage(of id: String) -> URL? { contexts[id]?.optionsPageURL }
+
+    /// Runs one of an extension's own commands (`commands` in its manifest) on the tab on screen.
+    func performCommand(_ commandID: String, of id: String) throws {
+        guard let context = contexts[id] else { throw CommandError.unavailable("That extension isn't running.") }
+        guard let command = context.commands.first(where: { $0.id == commandID }) else {
+            throw CommandError.unavailable("That extension has no command \(commandID).")
+        }
+        grantOnClick(id, in: context)
+        context.performCommand(command)
+    }
+
+    /// The extension command a key press is the shortcut of, if any.
+    func command(for event: NSEvent) -> ExtensionCommandName? {
+        for (id, context) in contexts {
+            if let command = context.command(for: event) { return ExtensionCommandName(extension: id, command: command.id) }
+        }
+        return nil
+    }
 
     // MARK: Tabs
 

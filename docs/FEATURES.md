@@ -51,7 +51,7 @@ changes never edit the same lines. Edit a section here only to change that featu
 ## Welcome tour
 
 - A clean install opens a short tour over the window, on glass with a slow wash of Koru's
-  greens: the mark unfolds and "A quiet browser for Mac." appears; when Arc, Chrome or Safari is on the
+  greens and its buttons, switches and choices in Koru's green: the mark unfolds and "A quiet browser for Mac." appears; when Arc, Chrome or Safari is on the
   Mac, one click brings its tabs, spaces, history and sign-ins over; a small ⌘T types examples by itself;
   pick the sidebar's side (it moves behind the card at once); switch the ad blocker, cookie
   banners and dark pages; what agents can do; pick a search engine, make Koru the default browser, and Start Browsing, which
@@ -149,7 +149,9 @@ changes never edit the same lines. Edit a section here only to change that featu
   line you're on never moves. At most three; an open page shows as its tab.
 - How: when a page finishes loading, Koru reads its title, description and the start of its main
   text (never a page with a password field) and keeps a fingerprint of its meaning in
-  `SemanticIndex.bin`, per profile, on this Mac only. Pages already in history are added by title.
+  `SemanticIndex.bin`, per profile, on this Mac only. Pages already in history, and open tabs
+  history doesn't have (it was cleared, or forgot them), are added by title; an open tab found by
+  meaning shows as its tab. Private windows are never indexed.
 - The fingerprints come from Apple's on-device language models (Natural Language: the contextual
   model for Latin-script languages, or the sentence model while macOS fetches it). Nothing leaves
   the Mac. The model loads when ⌘T opens and is let go after a few idle minutes.
@@ -243,13 +245,6 @@ changes never edit the same lines. Edit a section here only to change that featu
 - Agents and `koru` say what to take: `mode=area` with `x`, `y`, `width`, `height` (CSS pixels),
   `mode=element selector=…`, or `mode=page`. They work on the agent's own tab, copy to the
   clipboard too and return the PNG.
-
-## Reordering
-
-- Drag tabs, favorites and profiles in the sidebar to reorder them. The others make room as you
-  drag, and the trackpad taps lightly at each new place and when you drop.
-- The same from agents and the command line: `tabs.move`, `favorites.move`, `profiles.move`.
-- ⌃1…⌃9 follow the profiles' order.
 
 ## Profiles
 
@@ -352,20 +347,6 @@ changes never edit the same lines. Edit a section here only to change that featu
   reloads the original page. Pages without an article stay as they are and the command says so.
 - Runs Mozilla's Readability (Apache-2.0, bundled with its license) only when asked, in its own
   script world, so pages can't see it.
-
-## Cookie banners
-
-- Optional feature, on by default (Settings › Features, `features.toggle cookie-banners`).
-- Rejects cookie consent banners with [DuckDuckGo Autoconsent](https://github.com/duckduckgo/autoconsent)
-  (MPL-2.0, bundled with its license; rebuilt by `scripts/update-autoconsent.sh`). It clicks the
-  "reject" path when the banner has one and hides the banner when it doesn't. Also inside frames.
-- Runs in its own script world. Some consent tools can only be answered through their own page
-  API; for those Autoconsent asks Koru to run one of its fixed snippets in the page.
-- Koru keeps the rules and gives each frame only the ones for its address, so a page never parses
-  the rules of every site.
-- ⌘T **Reject or Allow Cookie Banners on This Site** (`cookieBanners.toggleForSite`) leaves a site
-  and its subdomains alone, for every profile, and reloads the page. `cookieBanners.status` lists
-  what was rejected since launch.
 
 ## Agents (MCP)
 
@@ -484,27 +465,6 @@ changes never edit the same lines. Edit a section here only to change that featu
 - Only secure pages (HTTPS, or HTTP on this Mac) can ask or notify, checked in Koru itself, so an HTTP
   page that someone on the network rewrote can't. Titles and bodies lose invisible and direction
   characters, and a site can only replace or withdraw its own notifications.
-
-## Watched pages
-
-- Koru checks a page for you and sends a macOS notification when something you asked for happens:
-  ⌘T "Watch This Page for Changes", or type "watch" and a condition, like "watch price below 80",
-  "watch back in stock", "notify me when it says 'Tickets on sale'" (`watch.add`). Without a
-  condition, any change counts. Clicking the notification opens the page.
-- Clear conditions are read by rules, with no AI: a price that drops, rises, changes, or goes below
-  or above an amount (in $, €, £, ¥ and other currencies, either decimal style), back in stock, or
-  text that appears. Anything else, like "a new episode is out", is judged by Apple's on-device
-  model (macOS 26 with Apple Intelligence), only when the page changed; the page text is never sent
-  anywhere. Without the model, any change counts for those.
-- A watch with a condition stops once it's met; one without keeps telling you about changes.
-  `watch.list` says when each page was last checked; ⌘T "Stop Watching …" ends one; "Check Watched
-  Pages Now" (`watch.check`) doesn't wait.
-- Light on the battery: macOS schedules the checks (every 15 minutes at most, later on battery or
-  when the Mac is busy). Each page is checked every hour by default (`everyMinutes`, 15 to 1440),
-  loads once in a hidden, silent web view with the profile's sign-ins, gives up after 30 seconds and
-  is thrown away. Pages that fail are retried less often. Clocks and "5 minutes ago" lines don't
-  count as changes. Checks run only while Koru is open. At most 50 watches.
-- Agents can watch pages too (`watch.*`), in the agent profile. Private windows can't watch pages.
 
 ## Private browsing
 

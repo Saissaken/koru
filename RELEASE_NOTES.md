@@ -7,6 +7,107 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 272
+_2026-12-22_
+
+- New: Right-click a link › Open Link Beside shows it next to the page in split view, and Sync Scrolling keeps the split's pages scrolled together.
+
+## 271
+_2026-12-22_
+
+- New: Extensions' keyboard shortcuts work, and each extension command is in ⌘T.
+
+## 270
+_2026-12-22_
+
+- Improved: Dragging a tab onto the favorites, pinned tabs, a folder, another profile or the page gives a firmer trackpad tap.
+
+## 269
+_2026-12-22_
+
+## 268
+_2026-12-22_
+
+- New: A proxy for each profile, HTTP or SOCKS5, in Settings › Profiles or ⌘T "Set Profile Proxy". HTTP/3 doesn't use it.
+
+## 267
+_2026-12-21_
+
+- New: Extension developer mode in Settings › Extensions. Unsigned folders and .zip files install only while it's on.
+- Improved: Permissions you allow an extension are remembered after Koru restarts.
+
+## 266
+_2026-12-21_
+
+- New: A sleeping tab shows a copy of its page right away, where you left it, while it reloads. Click or press a key for the live page.
+
+## 265
+_2026-12-21_
+
+- New: A small number by the address shows how many cookie banners Koru rejected or hid on the page.
+
+## 264
+_2026-12-21_
+
+- Improved: The welcome tour's buttons, switches and choices are in Koru's green.
+- New: Notes on tabs. Right-click a tab › Add Note… to remember why it's open; the note shows under its name.
+
+## 263
+_2026-12-21_
+
+- New: Notes on tabs. Right-click a tab › Add Note… to remember why it's open; the note shows under its name.
+
+## 262
+_2026-12-21_
+
+- New: Koru asks you before an agent sends a payment or sign-in form.
+- New: Clear cookies and website data when Koru quits, except the sites you keep (Settings › Websites).
+
+## 261
+_2026-12-21_
+
+- New: Clear cookies and website data when Koru quits, except the sites you keep (Settings › Websites).
+
+## 260
+_2026-12-21_
+
+- New: Copy tabs as Markdown links, or save them as link files in a Finder folder (⌘T, or right-click picked tabs).
+
+## 259
+_2026-12-21_
+
+## 258
+_2026-12-21_
+
+- New: Live folders. A sidebar folder that fills itself from your GitHub pull requests, review requests or issues, or from an RSS or Atom feed, and marks new items with a dot (⌘T › New Live Folder).
+
+## 257
+_2026-12-21_
+
+- New: Ask Claude About This Page. ⌘T opens a new chat in the Claude app about the current tab, ready to send; a connected Claude can read the page itself.
+
+## 256
+_2026-12-21_
+
+## 255
+_2026-12-21_
+
+- Improved: Search by meaning in ⌘T also finds your open tabs, even ones no longer in history.
+- New: Settings › Websites lists your watched pages, with a button to stop watching each one.
+- Improved: Watched pages that came due while Koru was closed are checked soon after it opens.
+
+## 254
+_2026-12-21_
+
+- New: Settings › Websites lists your watched pages, with a button to stop watching each one.
+- Improved: Watched pages that came due while Koru was closed are checked soon after it opens.
+
+## 253
+_2026-12-21_
+
+- New: Fill a form with your own Contacts card: Edit › Fill Form from My Card. Nothing is stored.
+- Improved: The sidebar shows profiles as icons only. Hover one to see its name and shortcut.
+
 ## 252
 _2026-12-21_
 

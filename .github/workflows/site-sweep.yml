@@ -41,8 +41,11 @@ jobs:
         run: |
           set -o pipefail
           mkdir -p sweep
-          build/Build/Products/Debug/Koru.app/Contents/MacOS/Koru -SiteSweep "$PWD/sweep/site-sweep.json" | tee sweep/site-sweep.log
+          # The app is sandboxed: the report comes out of its container.
+          build/Build/Products/Debug/Koru.app/Contents/MacOS/Koru -SiteSweep site-sweep.json | tee sweep/site-sweep.log
           grep -q "^SITE SWEEP DONE" sweep/site-sweep.log
+          DIR=$(sed -n 's/^SITE SWEEP FILES: //p' sweep/site-sweep.log | tail -1)
+          cp "$DIR/site-sweep.json" "$DIR/site-sweep.md" sweep/
       - name: Job summary
         if: always()
         run: |

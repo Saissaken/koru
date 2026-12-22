@@ -22,5 +22,39 @@ struct WebsiteDataSection: View {
         } footer: {
             Text("Only this profile. Clearing cookies signs you out of the sites.").font(.footnote).foregroundStyle(.secondary)
         }
+        ClearOnQuitSection(model: model)
+    }
+}
+
+/// Clearing every profile's website data when Koru quits, and the sites that keep theirs.
+/// The same `privacy.clearOnQuit` and `privacy.keepSite` commands ⌘T runs.
+private struct ClearOnQuitSection: View {
+    let model: BrowserModel
+
+    var body: some View {
+        Section {
+            Toggle("Clear cookies and website data when Koru quits", isOn: Binding(
+                get: { model.settings.clearsSiteDataOnQuit },
+                set: { model.perform(CommandInvocation(.privacyClearOnQuit, ["enabled": .boolean($0)])) }
+            ))
+            if model.settings.clearsSiteDataOnQuit {
+                if let site = model.currentPermissionSite, !model.settings.keepsSiteOnQuit(site) {
+                    Button("Keep Data for \(site)") {
+                        model.perform(CommandInvocation(.privacyKeepSite, ["site": .string(site), "keep": .boolean(true)]))
+                    }
+                }
+                ForEach(model.settings.sitesKeptOnQuit, id: \.self) { site in
+                    HStack {
+                        Text(site)
+                        Spacer()
+                        Button("Stop Keeping") {
+                            model.perform(CommandInvocation(.privacyKeepSite, ["site": .string(site), "keep": .boolean(false)]))
+                        }
+                    }
+                }
+            }
+        } footer: {
+            Text("Every profile and container. Kept sites stay signed in.").font(.footnote).foregroundStyle(.secondary)
+        }
     }
 }

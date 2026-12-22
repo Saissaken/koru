@@ -387,6 +387,7 @@ the docs test read both.
 | `agents.unshareSignIn` | `site?` | Stops sharing a site's sign-in and deletes its cookies from the agent profile (you only) |
 | `agents.sharedSignIns` | | Shared sites and the profile each comes from as JSON, never cookie values (agents) |
 | `agents.syncSignIns` | | Copies the shared sign-ins into the agent profile again; answers with counts |
+| `agents.askAboutPage` | `question?`, `id?` | Opens a new chat in the Claude app with the page's title, address and your question, for you to send; shares the tab with agents when Claude is connected (you only) |
 | `agents.shareTab` | `id?` | Lets agents read, click and type in one of your tabs; default the current tab (you only) |
 | `agents.unshareTab` | `id?` | Takes a tab back from agents, also one they opened; default the current tab (you only) |
 | `app.whatsNew` | | Shows this version's release notes |
@@ -434,7 +435,7 @@ the docs test read both.
 | `shortcuts.remove` | `command`, `key?`, `arguments?` | Removes one key, or all of a command's keys |
 | `shortcuts.reset` | `command?`, `arguments?` | Default keys again for one command, or for all (all: the user only) |
 | `cookieBanners.toggleForSite` | `site?`, `enabled?` | Rejects or leaves cookie banners on a site; default the current one |
-| `cookieBanners.status` | | Recent banners, current site and skipped sites (agents) |
+| `cookieBanners.status` | | Recent banners, current site, `handledOnPage` and skipped sites (agents) |
 | `search.meaning` | `enabled?` | Whether ⌘T also finds pages by meaning; toggles without `enabled`. Off deletes the index |
 | `search.meaningStatus` | | Search by meaning as JSON: on or off, model, pages indexed and waiting, why indexing waits (agents) |
 | `commandBar.ask` | `text` | Does what a sentence asks, like "close all YouTube tabs", with Apple's on-device model; previews first when it can't be undone (not for agents) |
