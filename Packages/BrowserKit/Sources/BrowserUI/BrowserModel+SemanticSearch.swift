@@ -22,7 +22,7 @@ extension BrowserModel {
 
     /// Off deletes every profile's index; on starts building them again.
     func searchByMeaningChanged() {
-        for session in sessions.values {
+        for session in profileStore.sessions.values {
             if settings.searchesByMeaning {
                 session.semantic.start()
             } else {

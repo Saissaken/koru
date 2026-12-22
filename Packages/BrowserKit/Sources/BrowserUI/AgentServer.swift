@@ -30,7 +30,7 @@ final class AgentServer {
 
     /// Starts or stops listening to match whether any app is allowed.
     func update() {
-        if model.agentAccess.clients.isEmpty { stop() } else { start() }
+        if model.agents.access.clients.isEmpty { stop() } else { start() }
     }
 
     func start() {
@@ -107,6 +107,8 @@ final class AgentServer {
     }
 
     private static let maxConnections = 16
+    /// Requests one connection may have running at once.
+    private static let maxRequests = 16
 
     private func receive(_ line: Data, on connection: AgentConnection) async {
         // After a refused hello nothing else is read: a web page posting to this port could
@@ -117,9 +119,24 @@ final class AgentServer {
         case .reply(let data):
             connection.send(data)
         case .run(let invocation, let id):
-            let outcome: Result<CommandResult, any Error>
-            do { outcome = .success(try await model.run(invocation, from: .agent(client.name, connection: connection.id))) } catch { outcome = .failure(error) }
-            connection.send(mcp.response(to: id, result: outcome))
+            // Requests run side by side, so a slow page tool doesn't hold up the agent's next call.
+            // A request the agent cancels gets no answer (MCP's rule for cancelled requests).
+            guard connection.requests.count < Self.maxRequests else {
+                let busy = CommandError.unavailable("Too many requests at once. Wait for an answer first.")
+                return connection.send(mcp.response(to: id, result: .failure(busy)))
+            }
+            let source = CommandSource.agent(client.name, connection: connection.id)
+            connection.requests[id]?.cancel()
+            connection.requests[id] = Task { [weak self, weak connection] in
+                guard let self else { return }
+                let outcome: Result<CommandResult, any Error>
+                do { outcome = .success(try await model.run(invocation, from: source)) } catch { outcome = .failure(error) }
+                guard !Task.isCancelled, let connection else { return }
+                connection.requests[id] = nil
+                connection.send(mcp.response(to: id, result: outcome))
+            }
+        case .cancel(let id):
+            connection.requests.removeValue(forKey: id)?.cancel()
         case .none:
             break
         }
@@ -130,7 +147,7 @@ final class AgentServer {
             return refuse(connection, "Expected a hello.")
         }
         if let token = hello.token {
-            guard let client = model.agentAccess.client(token: token) else {
+            guard let client = model.agents.access.client(token: token) else {
                 return refuse(connection, "Koru doesn't know this token. Connect again from Koru: Settings › Agents.")
             }
             connection.client = client
@@ -151,7 +168,7 @@ final class AgentServer {
                 quietUntil = Date().addingTimeInterval(60)
                 return refuse(connection, "The user didn't allow it.")
             }
-            let client = model.allowAgent(named: name)
+            let client = model.agents.allow(named: name)
             connection.client = client
             connection.send(reply(AgentBridge.Reply(ok: true, token: client.token)))
         } else {
@@ -170,10 +187,21 @@ final class AgentServer {
         NSApp.activate()
         let alert = NSAlert()
         alert.messageText = String(localized: "Allow “\(name)” to control Koru?")
-        alert.informativeText = String(localized: "It will be able to open, read and close tabs in your active profile, with your sign-ins. You can stop it at any time, and revoke it in Settings › Agents.")
+        // Say where the app will work: the agents' own profile when there is one.
+        alert.informativeText = if let profile = model.agentProfile {
+            String(localized: "It will be able to open, read and close tabs in the profile “\(profile.name)”, with only that profile’s sign-ins. You can stop it at any time, and revoke it in Settings › Agents.")
+        } else {
+            String(localized: "It will be able to open, read and close tabs in your active profile, with your sign-ins. You can stop it at any time, and revoke it in Settings › Agents.")
+        }
         alert.addButton(withTitle: String(localized: "Allow"))
         alert.addButton(withTitle: String(localized: "Don’t Allow"))
-        return alert.runModal() == .alertFirstButtonReturn
+        // A sheet on the window, so the question never blocks the whole app; app-modal only with no window open.
+        let response: NSApplication.ModalResponse = if let window = NSApp.keyWindow ?? NSApp.mainWindow {
+            await alert.beginSheetModal(for: window)
+        } else {
+            alert.runModal()
+        }
+        return response == .alertFirstButtonReturn
     }
 
     private func refuse(_ connection: AgentConnection, _ message: String) {
@@ -204,6 +232,8 @@ final class AgentConnection {
     var isRefused = false
     /// The user is being asked whether to allow this app.
     var isPairing = false
+    /// Requests still running, by MCP request id, so the agent can cancel one.
+    var requests: [JSONValue: Task<Void, Never>] = [:]
     var onLine: ((Data) -> Void)?
     var onClose: (() -> Void)?
 
@@ -264,6 +294,8 @@ final class AgentConnection {
     }
 
     private func didClose() {
+        for request in requests.values { request.cancel() }
+        requests = [:]
         onClose?()
         onClose = nil
         onLine = nil

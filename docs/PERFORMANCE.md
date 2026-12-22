@@ -15,7 +15,7 @@ are slower and use Debug builds.
 
 | Flow | Metric | Measured by | Budget | Why it matters |
 |---|---|---|---|---|
-| Cold launch | `app.launch.toWindow`, `app.launch.toInteractive` | app | 300 ms, 400 ms | First impression, every login |
+| Cold launch | `app.launch.toWindow`, `app.launch.toInteractive`; restoring 50 tabs `app.launch.restore50.toWindow`, `.toInteractive` | app | 300 ms, 400 ms | First impression, every login; most people come back to many tabs |
 | ⌘T opens the command bar | `app.commandBar.open`, `core.commandBar.open.500tabs` | app, core | 16 ms (1 frame) | The main way to do anything |
 | Typing in ⌘T | `app.commandBar.keystroke`, `core.commandBar.keystroke.500tabs.100commands`, `core.commandBar.autofill.5000pages` (per phrase of 25 keystrokes) | app, core | 4 ms a keystroke | Runs on every key; must fit inside a frame at 120 Hz |
 | Natural-language command in ⌘T | `app.ask.toPlan`, `app.ask.planMiss` (wrong plans out of 15 English and Spanish requests) | app, only on Macs with Apple Intelligence | 1.5 s to a plan; 0 misses | Must feel quicker than doing it by hand, and never do the wrong thing |
@@ -27,7 +27,7 @@ are slower and use Debug builds.
 | Switch profile | `app.profile.switch` | app | 50 ms | ⌃1-9 must feel like switching tabs |
 | Hibernate idle tabs | `app.tab.hibernate.20tabs`, `core.hibernation.pick.500tabs` | app, core | 50 ms | Runs every minute; must never hitch |
 | Wake a sleeping tab | `app.tab.wake.toLoaded` | app | 300 ms local | The cost of saving memory |
-| Memory | `app.memory.launch`, `app.memory.10tabs`, `app.memory.20tabs`, `app.memory.20tabs.hibernated` | app | 120 MB at launch, +5 MB a tab | Many open tabs is the normal case |
+| Memory | `app.memory.launch`, `app.memory.10tabs`, `app.memory.20tabs`, `app.memory.20tabs.hibernated`; WebKit's web content processes `app.memory.webContent.20tabs`, `.hibernated` | app | 120 MB at launch, +5 MB a tab | Many open tabs is the normal case; hibernation's saving is mostly in WebKit's processes |
 | Session save and restore | `core.session.save.500tabs`, `core.session.save.500tabs.histories`, `core.session.load.500tabs`, `core.history.load.5000` | core | 5 ms | Saved after every change, read at launch |
 | Tab bookkeeping | `core.tabs.openClose.500`, `core.addressInput.resolve.1000` | core | 5 ms | Scales with open tabs |
 | Cookie banner rules for a frame | `core.cookieBanners.rules.mainFrame.15`, `core.cookieBanners.rules.frame.15`, `core.cookieBanners.rules.load` | core | 1 ms a frame (off the main thread); load 100 ms once | Every frame of every page asks for its rules before Autoconsent starts |
@@ -42,8 +42,12 @@ Quality metrics (search by meaning) count misses, in the `count` unit: a change 
 
 Memory is the app process's physical footprint, the number Activity Monitor shows, read after a
 second idle as the lowest of three readings. It still varies by about 50% between CI runners, so
-its gate (1.6×) only catches large leaks. WebKit's
-web content processes are separate and not counted yet (see "Gaps").
+its gate (1.6×) only catches large leaks. WebKit's web content processes are counted apart
+(`app.memory.webContent.*`): the sum of their resident memory, found through the pages that use
+them (they are launchd's XPC services, not the app's children). The sandbox doesn't let the app
+read their footprint, and resident memory counts shared libraries in every process, so the sum is
+above Activity Monitor's; the drop after hibernation is the saving. The processes the sleeping tabs
+used still count while they run, since WebKit may keep one for a while.
 
 ## How it's measured
 
@@ -81,6 +85,14 @@ Koru.app/Contents/MacOS/Koru -Benchmark YES -BenchmarkBaseline64 "$(base64 < ben
 
 The app is sandboxed, so the baseline goes in as base64 and the report and summary are written to
 the app's temporary folder, printed at the end as `BENCHMARK FILES: <folder>`.
+
+A launch is one per process, so launch restoring 50 tabs takes a second one: the first run ends
+with 50 tabs saved in its profile, and `-BenchmarkRestore YES` opens that storage, times its own
+launch, adds it to the first run's report and compares the whole report. CI runs both.
+
+```sh
+Koru.app/Contents/MacOS/Koru -Benchmark YES -BenchmarkRestore YES -BenchmarkBaseline64 "$(base64 < benchmarks/app-macos.json)"
+```
 
 Both write the same JSON report (`PerformanceReport` in `BrowserCore/Performance.swift`).
 
@@ -168,8 +180,10 @@ wake a tab 460 ms, 47 MB a second after launch. Runners differ by up to 2× (`ap
   Next, if needed: stop scoring once the top results can't change. Budget: 4 ms.
 - **Hibernation frees little in the app process**: 152 MB with 20 loaded tabs, 144 MB after 19
   hibernate (`app.memory.20tabs.hibernated`, 3 runs between 141 and 208 MB). Most of a tab's memory
-  is in WebKit's content processes, which aren't counted yet, so the real saving is unknown.
-  Hibernating 20 tabs takes about 300 ms on the main thread. Since the performance audit
+  is in WebKit's content processes: `app.memory.webContent.20tabs` and `.hibernated` show the real
+  saving. First CI run (2026-12-22): 1614 MB resident with 20 tabs, 95 MB once 19 sleep (20
+  processes to 4). Hibernating 20 tabs takes 600-730 ms on CI, and the main thread is busy for about
+  90% of it (logged as `hibernation: main thread busy`): profile which part before moving any. Since the performance audit
   (`docs/audits/PERFORMANCE_AUDIT.md`) only the tabs about to sleep are asked whether they play sound,
   and memory pressure and a 30-awake-tab cap also put tabs to sleep.
 - **Saving the session** used to run on the main thread about a second after any change: it
@@ -191,8 +205,7 @@ wake a tab 460 ms, 47 MB a second after launch. Runners differ by up to 2× (`ap
 ## Gaps
 
 - App numbers come from a Debug build. A Release benchmark build would match what people run.
-- Cold launch is one sample per run, from an empty profile. Still to add: launch restoring 50 tabs.
-- Memory of WebKit's web content processes isn't counted.
+- Cold launch is one sample per run, from an empty profile and restoring 50 tabs.
 - No scrolling or animation smoothness (dropped frames) yet.
 - Signposts exist only in the benchmark run. Adding them around the real flows in `BrowserModel`
   would let anyone record the same intervals in daily use.

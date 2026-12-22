@@ -128,6 +128,8 @@ extension FuzzTests {
                 case .run(let invocation, let id):
                     check.require(id != .null, "ran a notification")
                     check.require(server.catalog.descriptor(invocation.id)?.availableToAgents == true, "ran \(invocation.id), which agents may not run")
+                case .cancel:
+                    check.require(sent?["method"] == .string("notifications/cancelled"), "only notifications/cancelled cancels")
                 case .none:
                     let isRequest = sent?["method"]?.stringValue != nil && sent?["id"] != nil && sent?["id"] != .null
                     check.require(!isRequest, "dropped a request")

@@ -45,7 +45,7 @@ extension BrowserModel {
     /// `favorites.remove`: the active profile's favorite with the `id` argument; answers the favorites left.
     private func removeFavorite(_ invocation: CommandInvocation) throws -> CommandResult {
         let favorite = try namedFavorite(invocation.string("id"), in: session)
-        removeFavorite(favorite.id)
+        session.removeFavorite(favorite.id)
         return try .json(favorites)
     }
 

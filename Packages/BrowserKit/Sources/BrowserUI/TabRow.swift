@@ -5,7 +5,9 @@ import WebEngine
 
 struct TabRow: View {
     let tab: Tab
-    let state: PageState?
+    /// The tab's live page, nil while it sleeps. Read here, not by the sidebar, so a page's change
+    /// redraws only its own row (AR-05).
+    let page: PageModel?
     let isSelected: Bool
     let isFavorite: Bool
     var isAgentTab = false
@@ -36,6 +38,8 @@ struct TabRow: View {
     /// A live folder's item that came in since you last looked: it gets a dot.
     var isNewLiveItem = false
     @State private var hovering = false
+
+    private var state: PageState? { page?.state }
 
     var body: some View {
         HStack(spacing: 8) {

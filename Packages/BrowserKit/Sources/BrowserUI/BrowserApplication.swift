@@ -40,7 +40,8 @@ public final class BrowserApplication: NSObject, NSApplicationDelegate {
         var downloadsFolder: URL?
         #if DEBUG
         if SmokeTest.isRequested || ExtensionCheck.isRequested || PerformanceRun.isRequested {
-            storage = SmokeTest.storageDirectory()
+            // A restore launch opens the storage the first benchmark run left (PerformanceRun+Restore).
+            storage = PerformanceRun.restoreStorage ?? SmokeTest.storageDirectory()
             downloadsFolder = storage.appendingPathComponent("Downloads", isDirectory: true)
         }
         #endif
@@ -159,11 +160,11 @@ public final class BrowserApplication: NSObject, NSApplicationDelegate {
     /// Starts the MCP server when the first app is connected and stops it when the last is revoked.
     private func observeAgentAccess(model: BrowserModel) {
         withObservationTracking {
-            _ = model.agentAccess
+            _ = model.agents.access
         } onChange: {
             Task { @MainActor [weak self, weak model] in
                 guard let self, let model else { return }
-                agentServer?.dropClients(notIn: model.agentAccess)
+                agentServer?.dropClients(notIn: model.agents.access)
                 agentServer?.update()
                 observeAgentAccess(model: model)
             }

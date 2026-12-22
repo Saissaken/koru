@@ -254,7 +254,7 @@ struct SidebarView: View {
         let id = CommandValue.string(tab.id.uuidString)
         return TabRow(
             tab: tab,
-            state: model.state(of: tab.id),
+            page: model.pageModel(of: tab.id),
             isSelected: tab.id == model.tabs.selectedID,
             isFavorite: context.favoriteSites.contains(tab.url),
             isAgentTab: context.agentTabs.contains(tab.id),
@@ -361,8 +361,8 @@ struct SidebarView: View {
             }
             guard let index = favoritesDrop.finish(id) else { return false }
             withAnimation(Motion.resolved(Motion.standard)) {
-                model.addFavorite(id)
-                if let favorite = model.favorite(owning: id) { model.moveFavorite(favorite.id, to: index) }
+                model.session.addFavorite(id)
+                if let favorite = model.session.library.favorite(owning: id) { model.session.moveFavorite(favorite.id, to: index) }
             }
             return true
         }

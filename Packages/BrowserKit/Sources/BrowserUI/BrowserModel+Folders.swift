@@ -10,7 +10,7 @@ extension BrowserModel {
             let tab = try invocation.string("id").map(tabID)
             let parent = try invocation.string("in").map { _ in try folderName(invocation, "in") }
             let base = TabFolder.name(invocation.string("name")) ?? TabFolder.defaultName
-            let name = session.editFolders { list in
+            let name = session.editTabs { list in
                 // Inside a folder: open it and the folders it's in, so the new one shows.
                 for level in parent.map({ TabFolder.ancestors(of: $0) + [$0] }) ?? [] { list.setFolder(level, collapsed: false) }
                 let name = list.createFolder(named: parent.map { $0 + TabFolder.separator + base } ?? base)
@@ -27,29 +27,29 @@ extension BrowserModel {
                 return CommandResult()
             }
             renamingFolder = nil
-            guard session.editFolders({ $0.renameFolder(name, to: newName) }) else {
+            guard session.editTabs({ $0.renameFolder(name, to: newName) }) else {
                 throw CommandError.unavailable("Another folder is called \"\(newName)\", or the name is empty.")
             }
             return CommandResult(TabFolder.name(newName) ?? newName)
         case .foldersDelete:
             let name = try folderName(invocation)
-            session.editFolders { _ = $0.deleteFolder(name) }
+            session.editTabs { _ = $0.deleteFolder(name) }
             if renamingFolder == name { renamingFolder = nil }
         case .foldersToggle:
             let name = try folderName(invocation)
-            let collapsed = session.editFolders { $0.setFolder(name, collapsed: invocation.boolean("collapsed")) }
+            let collapsed = session.editTabs { $0.setFolder(name, collapsed: invocation.boolean("collapsed")) }
             return CommandResult(collapsed == true ? String(localized: "Folder collapsed.") : String(localized: "Folder expanded."))
         case .foldersMoveToFolder:
             let name = try folderName(invocation)
             let target = TabFolder.name(invocation.string("folder"))
-            guard let moved = session.editFolders({ $0.moveFolder(name, into: target) }) else {
+            guard let moved = session.editTabs({ $0.moveFolder(name, into: target) }) else {
                 throw CommandError.unavailable("A folder can't go inside itself, or that folder already has one called \"\(TabFolder.leaf(of: name))\".")
             }
             if renamingFolder == name { renamingFolder = nil }
             return CommandResult(moved)
         case .tabsMoveToFolder:
             let id = try invocation.string("id").map(tabID) ?? requireSelected()
-            session.editFolders { $0.moveTab(id, toFolder: invocation.string("folder")) }
+            session.editTabs { $0.moveTab(id, toFolder: invocation.string("folder")) }
         default:
             break
         }

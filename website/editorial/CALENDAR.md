@@ -40,10 +40,10 @@ what was in the news, and never repeating a published topic.
 | 2026-12-23 | `timely` | Fallback: Tabs that sleep | News of the week; fallback explains tab hibernation and when a tab wakes | planned |
 | 2026-12-24 | `engineering` | Every action is a command | Why the command bar, menus, MCP and the CLI share one list (`docs/COMMANDS.md`) | planned |
 | 2026-12-25 | `compare` | Koru vs Orion | Both WebKit on Mac; extensions, privacy, price; sources from Kagi's docs | planned |
-| 2026-12-26 | `tip` | Split view in one keystroke | `docs/FEATURES.md` Split view | planned |
+| 2026-12-26 | `tip` | Split view in one keystroke | `docs/features/split-view.md` | planned |
 | 2026-12-27 | `timely` | Fallback: A year of new browsers | Week's news; fallback looks back at 2026 (Arc's end, AI browsers, Atlas closing), sourced | planned |
 | 2026-12-28 | `weekly` | This week in Koru | `RELEASE_NOTES.md` | planned |
-| 2026-12-29 | `guide` | Keep work and home apart with profiles | Profiles section of `docs/FEATURES.md` | planned |
+| 2026-12-29 | `guide` | Keep work and home apart with profiles | `docs/features/profiles.md` | planned |
 | 2026-12-30 | `timely` | Fallback: What "no telemetry" means in Koru | News of the week; fallback walks through `docs/PRIVACY.md` and how to check it yourself | planned |
 | 2026-12-31 | `engineering` | Koru's roadmap for 2027 | `docs/BACKLOG.md`, in plain words, with what is uncertain | planned |
 | 2027-01-01 | `compare` | Koru vs Firefox on a Mac | Engine, extensions, privacy defaults, sync; Mozilla sources | planned |

@@ -46,11 +46,11 @@ line_length:
   ignores_interpolated_strings: true
 
 file_length:
-  warning: 1200                        # SmokeTest.swift is 866 and grows per feature; split it by area, then 700
+  warning: 1190                        # BuiltInCommands 1185, PageController 1153, ProfileSession 1016, PageActions 987, BrowserLayoutView 976; back to 700 as they split
   error: 1500
 
 type_body_length:
-  warning: 1000                        # SmokeTest grows with each feature (724 now); split it by area, then 450
+  warning: 728                         # BrowserLayoutView 728, ProfileSession 673, PageController 513, BrowserModel 451; back to 450 as they split
   error: 1200
 
 function_body_length:

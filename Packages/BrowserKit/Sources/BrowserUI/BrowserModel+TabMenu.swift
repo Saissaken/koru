@@ -94,10 +94,9 @@ extension BrowserModel {
         }
         commandBar = nil
         let session = session
-        let opened = session.tabs.open(copy, after: id)
+        let opened = session.editTabs { $0.open(copy, after: id) }
         // Start loading now, not when the window next lays out the new tab.
         _ = session.page(for: opened)
-        session.scheduleSave()
         return try .json(tabInfos(of: session).first { $0.id == opened })
     }
 
@@ -119,7 +118,7 @@ extension BrowserModel {
                 MainActor.assumeIsolated {
                     // Every tab comes back, even past the 25 that ⇧⌘T keeps.
                     target.restoreClosed(closed)
-                    if let selected { target.tabs.select(selected) }
+                    if let selected { target.editTabs { $0.select(selected) } }
                 }
             }
             undoManager.setActionName(String(localized: "Close Tabs"))

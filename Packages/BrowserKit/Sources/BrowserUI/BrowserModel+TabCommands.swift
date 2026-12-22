@@ -64,7 +64,7 @@ extension BrowserModel {
         case .tabsMove:
             let id = try commandNamedTab(invocation.string("id"), context)
             session.moveTab(id, to: try index(invocation, count: session.tabs.tabs.count))
-            if !context.isAgent, let folder = invocation.string("folder") { session.editFolders { $0.setFolder(of: id, to: folder) } }
+            if !context.isAgent, let folder = invocation.string("folder") { session.editTabs { $0.setFolder(of: id, to: folder) } }
             return try .json(tabInfos(of: session).filter { context.mayUse($0.id) })
         default:
             throw CommandError.unavailable("\(invocation.id) isn't available here.")

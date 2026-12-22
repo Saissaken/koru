@@ -153,14 +153,6 @@ extension BrowserModel {
         )
     }
 
-    /// Gives an app a new token. Reconnecting the same app replaces its old token.
-    @discardableResult
-    public func allowAgent(named name: String) -> AgentClient {
-        agentAccess.add(name: name)
-    }
-
-    public func revokeAgent(_ id: AgentClient.ID) { agentAccess.remove(id) }
-
     /// The user's Follow button: show the agent's tab and keep showing it.
     public func toggleFollowAgent() { perform(CommandInvocation(.agentsFollow)) }
     /// The user's Stop button.

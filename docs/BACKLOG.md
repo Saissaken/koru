@@ -23,9 +23,11 @@ From [ARCHITECTURE_REVIEW.md](ARCHITECTURE_REVIEW.md) (plans in its section 4) a
   only its own rules, filtered in Swift. CI numbers checked (daily macOS runs, 2026-12-19 to 21):
   medians 1114, 1143 and 1301 ms against the 620 ms baseline, so it isn't lowered. Next: find
   what's slow there (the `.without.<feature>` medians swing 370 to 1140 ms run to run).
-- **Measure web content memory** (WebKit's processes) so hibernation's real saving shows; the app
-  process alone goes from 152 to 144 MB when 19 of 20 tabs sleep. Then make hibernation off-main
-  (about 300 ms for 20 tabs today).
+- **Web content memory and hibernation.** Measured: with 20 tabs WebKit's processes hold 1614 MB
+  resident, 95 MB once 19 sleep (20 processes to 4; the app process only 152 to 144 MB). Left: their
+  baselines from more CI runs, and hibernation's main thread time: 20 tabs take 600-730 ms on CI and
+  the main thread is busy for about 90% of it. Profile which part (page teardown, history capture,
+  redraws) before moving anything.
 - **Faster typing in ⌘T.** Done: tab, history and command text is folded once per open
   (`CommandBarIndex`), about 1.8 ms a keystroke with 500 tabs on Linux CI (was 9 ms; budget 4 ms).
   Left: stop scoring early once the top results can't change, if 5,000 history entries need it.
@@ -41,22 +43,23 @@ From [ARCHITECTURE_REVIEW.md](ARCHITECTURE_REVIEW.md) (plans in its section 4) a
   `BackgroundFileWriter`, flushed on quit; files carry `schemaVersion` with migrations in core;
   an unreadable `Profiles.json` is set aside and the list rebuilt from the profile folders; a bad
   tab loses only that tab. Left: downloads, What's New and import-offer files still save in place.
-- **Finer observation (AR-05).** Page-load progress must not rebuild the window layout or every
-  sidebar row.
-- **Split BrowserModel (AR-09)**, then **FeatureKit extension points and ad-block rules out of
+- **Finer observation (AR-05).** Done: progress redraws only the loading bar, a page's change only
+  its own row, and the window layout is tracked apart. Left: a title change still redraws the tab list.
+- **Split BrowserModel (AR-09)** (mostly done: `ProfileStore`, `ProfileHistory` and `AgentController` are out, the
+  session owns and saves its tab changes; left: agent activity into `AgentController` after AR-02), then **FeatureKit extension points and ad-block rules out of
   core (AR-10, AR-11)**, then **more than one window (AR-08)**.
 - **UX audit ([audits/UX_AUDIT.md](audits/UX_AUDIT.md)).** 40 findings ranked P0–P2. UX-01, UX-10,
   UX-17 and UX-18 are done; every finding has a fix (strings go on under "Every language").
 - **Every language (AR-04, UX-08).** In progress: 11 languages; next RTL and long-text screenshots,
   core messages, more languages. Plan in [LOCALIZATION.md](LOCALIZATION.md#plan).
-- **Small fixes that touch no busy files:** AR-14 (pairing still asks app-modal), AR-20 (main-thread
-  file I/O), AR-24 (agent requests one at a time). The rest of the list is done.
-- **Security:** commit `Package.resolved` to pin Sparkle ([SECURITY_CHECKS.md](SECURITY_CHECKS.md)).
-  Next in `IconDecoder`: screenshots' PDF.
-- **Split SmokeTest.swift by area** (one file per feature's checks), then lower the lint limits
-  for file and type length back to 700 and 450.
-- **Benchmarks:** Release build for the app run, launch restoring 50 tabs, web content memory,
-  scrolling smoothness, signposts in the real flows.
+- **Small fixes that touch no busy files:** left: AR-20 (Dark Reader's source read on the main
+  thread, icons in memory never evicted).
+- **Lint limits for file and type length back to 700 and 450** (SmokeTest is split by area; now
+  1190 and 728). Blockers: files BuiltInCommands, PageController, ProfileSession, PageActions,
+  BrowserLayoutView, ExtensionPackage, BrowserModel, SettingsView; types BrowserLayoutView,
+  ProfileSession, PageController.
+- **Benchmarks:** Release build for the app run, scrolling smoothness, signposts in the real flows
+  (started: web content memory, above, and launch restoring 50 tabs, `app.launch.restore50.*`).
 - **Public benchmarks against every browser** (in progress): Speedometer 3.1, JetStream 3,
   MotionMark 1.3, memory with 40 tabs and energy impact, weekly in CI ([BENCHMARKS.md](BENCHMARKS.md)).
   Tiers 1 and 2 (22 browsers) weekly, tier 3 (18 more) monthly, with launch time. Next:
@@ -80,7 +83,7 @@ together.
 | 31 | Confetti the first time Koru opens after an update; What's New redesigned (lines by kind, full width, build and date) and a Release Notes view with every build | Updates | Done |
 | 41 | ⌥-click a tab opens it in split view next to the current one | Split view | Done |
 | 42 | Full-screen video can fill only the page, keeping the window and sidebar (a setting) | Media | Done |
-| 45 | Go back to the previous version when an update goes wrong, data kept (`updates.rollback`) | Updates | Planned |
+| 45 | Go back to the previous version when an update goes wrong, data kept (`updates.rollback`) | Updates | Done |
 | 46 | Fill forms from your own Contacts card: name, email, phone, address; nothing stored, no cards (`autofill.fromContacts`) | Forms | Done |
 | 51 | Import from Orion. After 50 | Import | Done |
 | 52 | Links from other apps open in the profile you pick for that app: Slack in Work, WhatsApp in Personal, like Arc's Air Traffic Control (`sites.setProfileForApp`) | Profiles | Done |
@@ -100,8 +103,6 @@ together.
 - **Web compatibility fixes, from [audits/COMPAT_AUDIT.md](audits/COMPAT_AUDIT.md):**
   check client certificates on a real site. Passkeys wait for the Developer ID.
 
-8. **Clean links.** Left: the page's own right-click Copy Link also removes tracking parameters
-    (`site.cleanLinks`).
 25. **Watch a page.** "Tell me when the price drops": Koru checks a page in the background and
     sends a notification when a plain-language condition is met; rules for prices, stock and text,
     Apple's on-device model for the rest (`watch.add`, `watch.list`, `watch.remove`, `watch.check`).
