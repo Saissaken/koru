@@ -99,6 +99,12 @@ public enum BrowserDataReader {
         case unreadable(String)
     }
 
+    /// Arc's spaces with their pinned tabs, or nil when its file is gone or unreadable.
+    public static func arcSpaces() -> [ImportedSpace]? {
+        guard case .read(let contents) = arcSidebar() else { return nil }
+        return contents.spaces
+    }
+
     static func arcSidebar() -> ArcSidebarFile {
         let sidebar = url(ImportSource.arc.dataFolder).appendingPathComponent("StorableSidebar.json")
         guard exists(sidebar) else { return .missing }

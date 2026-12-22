@@ -13,6 +13,9 @@
   from that Arc profile. History, bookmarks and sign-ins come from the Arc profile the space uses.
   Only Arc's files are read: Arc doesn't need to run or open. Without its spaces file, each Arc
   profile still brings its history, bookmarks and sign-ins.
+- Imports from Arc made before its pinned tabs stayed pinned are put right once, at launch
+  (`ArcPinRepair`): Koru reads Arc's file again, pins those tabs where they are and brings back the
+  ones Clean Up or the Archive closed, without duplicates. Without Arc's file nothing changes.
 - **Chrome:** each Chrome profile becomes a Koru profile with its history, bookmarks and
   sign-ins. **Safari:** one profile with history, bookmarks, Reading List and sign-ins; Koru
   needs Full Disk Access (it opens that page of System Settings when it's missing).

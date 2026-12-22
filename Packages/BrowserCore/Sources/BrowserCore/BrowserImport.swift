@@ -394,6 +394,12 @@ public struct ImportSourceInfo: Codable, Equatable, Sendable {
 public struct ImportOfferState: Codable, Equatable, Sendable {
     public var dismissed = false
     public var imported: [ImportSource] = []
+    /// Arc's pinned tabs are pinned here too: imported that way, or put right after an older import
+    /// (`ArcPinRepair`). Nil in files from before that existed.
+    public var arcPinsKept: Bool?
+
+    /// An import from Arc that came before its pinned tabs stayed pinned.
+    public var needsArcPins: Bool { imported.contains(.arc) && arcPinsKept != true }
 
     public init(dismissed: Bool = false, imported: [ImportSource] = []) {
         self.dismissed = dismissed
