@@ -196,8 +196,8 @@ enum PerformanceRun {
         recorder.record("app.tab.switch", switches)
     }
 
-    /// Memory with N tabs (the app's own footprint; WebKit's content processes are counted apart),
-    /// then every tab but the visible one goes to sleep, and a few wake up again.
+    /// Memory with N tabs, the app's own footprint and WebKit's web content processes apart, then
+    /// every tab but the visible one goes to sleep, and a few wake up again.
     private static func measureMemoryAndHibernation(_ model: BrowserModel, _ site: LocalSite, _ recorder: Recorder) async throws {
         while model.tabs.tabs.count < 10 { try await openTab(model, site, model.tabs.tabs.count + 100) }
         recorder.record("app.memory.10tabs", [await settledFootprint()], unit: .megabytes)
@@ -207,15 +207,31 @@ enum PerformanceRun {
             await settle()
         }
         recorder.record("app.memory.20tabs", [await settledFootprint()], unit: .megabytes)
+        // The processes of the tabs about to sleep are kept: WebKit may keep one alive for a while
+        // after its page closes, and that memory is still the browser's.
+        let contentProcesses = webContentProcesses(model)
+        SmokeTest.say("  web content processes with 20 tabs: \(contentProcesses.count)")
+        if !contentProcesses.isEmpty {
+            recorder.record("app.memory.webContent.20tabs", [await settledFootprint { webContentFootprint(contentProcesses) }], unit: .megabytes)
+        }
 
         let awakeBefore = model.awakePageCount
-        let hibernate = try await time("tab.hibernate") {
-            await model.hibernateIdleTabs(now: Date().addingTimeInterval(24 * 3600))
+        let (hibernate, waits) = try await watchingMainThread {
+            try await time("tab.hibernate") {
+                await model.hibernateIdleTabs(now: Date().addingTimeInterval(24 * 3600))
+            }
         }
         guard model.awakePageCount < awakeBefore else { throw Failure("idle tabs hibernate") }
         recorder.record("app.tab.hibernate.20tabs", [hibernate])
+        SmokeTest.say("    hibernation: main thread busy \(PerformanceComparison.format(waits.total)) ms of \(PerformanceComparison.format(hibernate)), longest \(PerformanceComparison.format(waits.longest)) ms")
         try await Task.sleep(for: .seconds(1))
         recorder.record("app.memory.20tabs.hibernated", [await settledFootprint()], unit: .megabytes)
+        if !contentProcesses.isEmpty {
+            let left = contentProcesses.union(webContentProcesses(model))
+            let alive = left.filter { PageController.memoryFootprint(of: $0) != nil }
+            SmokeTest.say("  web content processes after hibernation: \(alive.count)")
+            recorder.record("app.memory.webContent.20tabs.hibernated", [await settledFootprint { webContentFootprint(left) }], unit: .megabytes)
+        }
 
         var wakes: [Double] = []
         for tab in model.tabs.tabs.prefix(5) where model.tabs.selectedID != tab.id {
@@ -410,11 +426,11 @@ enum PerformanceRun {
 
     /// Memory after the app has been idle for a second: the lowest of three readings, so a
     /// passing cache or allocation burst doesn't count as a regression.
-    private static func settledFootprint() async -> Double {
+    private static func settledFootprint(_ read: @MainActor () -> Double = { footprint() }) async -> Double {
         try? await Task.sleep(for: .seconds(1))
         var readings: [Double] = []
         for _ in 0..<3 {
-            readings.append(footprint())
+            readings.append(read())
             try? await Task.sleep(for: .milliseconds(250))
         }
         return readings.min() ?? 0
@@ -429,6 +445,43 @@ enum PerformanceRun {
         guard result == 0 else { return 0 }
         return Double(usage.ri_phys_footprint) / 1_048_576
     }
+
+    /// The web content processes drawing the active profile's awake tabs. They are XPC services
+    /// that launchd starts for WebKit, not children of the app, so WebKit names them
+    /// (`PageController.webProcessID`, the same reading as the task manager). Empty when this
+    /// Mac's WebKit doesn't say.
+    private static func webContentProcesses(_ model: BrowserModel) -> Set<pid_t> {
+        Set(model.session.awakeIDs.compactMap { model.session.awakePage($0)?.webProcessID })
+    }
+
+    /// The physical footprint of the processes still running, in MB, as Activity Monitor shows it.
+    /// One that ended counts nothing.
+    private static func webContentFootprint(_ processes: Set<pid_t>) -> Double {
+        let bytes = processes.reduce(UInt64(0)) { $0 + (PageController.memoryFootprint(of: $1) ?? 0) }
+        return Double(bytes) / 1_048_576
+    }
+
+    /// Runs `body` while a 2 ms timer on the main thread notes how late it fires: the longest wait
+    /// and the sum of every wait past 4 ms, in milliseconds. A flow that waits on WebKit leaves the
+    /// main thread free; one that is busy on it shows here.
+    private static func watchingMainThread<T>(_ body: () async throws -> T) async rethrows -> (T, (longest: Double, total: Double)) {
+        mainThreadWaits = (0, 0)
+        let watcher = Task { @MainActor in
+            while !Task.isCancelled {
+                let asleep = ContinuousClock.now
+                try? await Task.sleep(for: .milliseconds(2))
+                let late = (ContinuousClock.now - asleep).milliseconds
+                mainThreadWaits.longest = max(mainThreadWaits.longest, late)
+                if late > 4 { mainThreadWaits.total += late - 2 }
+            }
+        }
+        let result = try await body()
+        watcher.cancel()
+        await watcher.value
+        return (result, mainThreadWaits)
+    }
+
+    private static var mainThreadWaits: (longest: Double, total: Double) = (0, 0)
 
     private static func environment() -> [String: String] {
         let os = ProcessInfo.processInfo.operatingSystemVersion

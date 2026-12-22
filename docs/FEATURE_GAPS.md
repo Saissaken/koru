@@ -4,7 +4,7 @@ What Koru lacks next to Safari 27, Chrome, Arc and other WebKit browsers for Mac
 and what WebKit lets a third-party app do. Written December 2026, against main and the open PRs.
 
 Koru runs on the system `WKWebView`, targets macOS 15.4, builds with the macOS 26/27 SDK and is
-signed ad-hoc (no Apple Developer account yet). What exists today: [FEATURES.md](FEATURES.md).
+signed ad-hoc (no Apple Developer account yet). What exists today: [features/](features/).
 What's planned: [BACKLOG.md](BACKLOG.md). Every item below also needs commands
 ([COMMANDS.md](COMMANDS.md)).
 

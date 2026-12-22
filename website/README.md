@@ -21,7 +21,7 @@ every build and writes them (they are in `.gitignore`; edit the sources):
 
 | Page | Source |
 |---|---|
-| Features (one page per section) | `docs/FEATURES.md` |
+| Features (one page per file) | `docs/features/*.md` |
 | Commands, shortcuts, agents, command line | `docs/COMMANDS.md`, `BuiltInCommands.swift`, `Shortcuts.swift` |
 | Release notes, and the landing page's latest builds | `RELEASE_NOTES.md` |
 | Benchmarks, and the landing page's numbers | `docs/PERFORMANCE.md`, `benchmarks/*.json` |
