@@ -57,7 +57,7 @@ import Testing
         let changes = ArcPinRepair.changes(spaces: try spaces(), profiles: [own] + profiles)
         #expect(changes.map(\.profile) == profiles.map(\.id))
         #expect(changes.first?.restored == 3)
-        #expect(changes.first?.tabs.allFolders.allSatisfy(\.isCollapsed) == true)
+        #expect(changes.first?.tabs.allFolders.allSatisfy { $0.isCollapsed } == true)
     }
 
     @Test func aSecondRunChangesNothing() throws {
@@ -66,7 +66,7 @@ import Testing
             let i = try #require(profiles.firstIndex { $0.id == change.profile })
             profiles[i].tabs = change.tabs
         }
-        #expect(ArcPinRepair.changes(spaces: try spaces(), profiles: profiles).isEmpty)
+        #expect(try ArcPinRepair.changes(spaces: spaces(), profiles: profiles).isEmpty)
     }
 
     @Test func findsARenamedProfileAndLeavesOthersAlone() throws {
@@ -76,7 +76,7 @@ import Testing
         let other = ArcPinRepair.Candidate(id: UUID(), name: "Mine", tabs: TabList(tabs: [Tab(url: URL(string: "https://else.example/"))]))
         let changes = ArcPinRepair.changes(spaces: try spaces(), profiles: [other] + profiles)
         #expect(Set(changes.map(\.profile)) == Set(profiles.map(\.id)))
-        #expect(ArcPinRepair.changes(spaces: try spaces(), profiles: [other]).isEmpty)
+        #expect(try ArcPinRepair.changes(spaces: spaces(), profiles: [other]).isEmpty)
     }
 
     @Test func aFavoritesTabStaysTheFavorites() throws {

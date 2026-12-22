@@ -223,7 +223,7 @@ import Testing
         #expect(work.tabs.tabs.map(\.isPinned) == [true, true, true, true, false])
         #expect(work.tabs.pinnedTabs.allSatisfy { $0.pinnedURL == $0.url })
         #expect(work.tabs.allFolders.map(\.name) == ["Projects", "Projects / Docs"])
-        #expect(work.tabs.allFolders.allSatisfy(\.isCollapsed))
+        #expect(work.tabs.allFolders.allSatisfy { $0.isCollapsed })
         #expect(work.tabs.selected?.title == "News")
         #expect(work.library.favorites.map(\.title) == ["Calendar"])
         #expect(work.library.bookmarks.map(\.folder) == ["Bookmarks Bar"])
