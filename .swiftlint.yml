@@ -50,7 +50,7 @@ file_length:
   error: 1500
 
 type_body_length:
-  warning: 728                         # BrowserLayoutView 728, ProfileSession 673, PageController 513, BrowserModel 451; back to 450 as they split
+  warning: 450                         # split by what each part does: ProfileSession, BrowserLayoutView and PerformanceRun are the largest
   error: 1200
 
 function_body_length:
