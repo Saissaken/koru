@@ -688,7 +688,8 @@ public final class ProfileSession {
         var leaving: [(id: Tab.ID, page: PageController, snapshot: SessionStorageSnapshot?)] = []
         for id in ids {
             guard let page = pages[id] else { continue }
-            leaving.append((id, page, await HibernationTrace.measureWait("sessionStorage snapshot") { await page.sessionStorageSnapshot() }))
+            let snapshot = await HibernationTrace.measureWait("sessionStorage snapshot") { await page.sessionStorageSnapshot() }
+            leaving.append((id, page, snapshot))
         }
         var slept = 0
         for (id, page, snapshot) in leaving {
@@ -699,7 +700,12 @@ public final class ProfileSession {
             if keepingCopies { HibernationTrace.measure("copy enqueue") { sleepingCopies.take(page, for: id) } }
             slept += 1
         }
-        HibernationTrace.measure("page release") { leaving.removeAll() }
+        // Each web view is freed on a turn of the main thread of its own (several ms each), so
+        // putting many tabs to sleep never makes one long hitch.
+        while !leaving.isEmpty {
+            HibernationTrace.measure("page release") { _ = leaving.removeLast() }
+            await Task.yield()
+        }
         return slept
     }
 
