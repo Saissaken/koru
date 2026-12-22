@@ -7,6 +7,11 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 337
+_2026-12-22_
+
+- Improved: The sidebar's spinners stop while nobody can see them, and Koru stops watching the pointer while the sidebar is shown, which saves battery.
+
 ## 336
 _2026-12-22_
 
