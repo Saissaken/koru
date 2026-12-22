@@ -32,7 +32,7 @@ extension BrowserModel {
         for id in awake {
             guard let pid = session.awakePage(id)?.webProcessID else { continue }
             let reading = known[pid] ?? TaskManager.Reading(process: pid, cpuTime: PageController.processorTime(of: pid),
-                                                            memory: PageController.memoryFootprint(of: pid))
+                                                            memory: PageController.residentMemory(of: pid))
             known[pid] = reading
             readings[id] = reading
         }

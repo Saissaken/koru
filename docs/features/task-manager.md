@@ -1,8 +1,9 @@
 ## Task Manager
 
 - **Task Manager** (Window menu or ⌘T, `tabs.taskManager`) lists every tab of the window's
-  profile with the memory and processor its web process uses, the same numbers as Activity
-  Monitor. The heaviest tab comes first; asleep tabs come last. The numbers refresh every
+  profile with the memory and processor its web process uses. Memory is what the process keeps
+  in RAM, shared WebKit libraries included, so it reads a little above Activity Monitor's Memory
+  column. The heaviest tab comes first; asleep tabs come last. The numbers refresh every
   2 seconds while the window is open, and nothing is read while it is closed.
 - Select tabs and press **Sleep** or **Close** in the toolbar, or Delete to close them. Right-click a tab for the
   same choices; double-click it to open it. They run `tabs.sleep` and `tabs.close`, so closing
