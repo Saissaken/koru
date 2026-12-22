@@ -20,6 +20,9 @@ PINNED=()
 [[ -f Koru.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved ]] && PINNED=(-onlyUsePackageVersionsFromResolvedFile)
 
 # No dSYM: it's never published, and dsymutil only adds time to every build.
+# DEPLOYMENT_POSTPROCESSING: `xcodebuild build` strips the symbol table only with it, as an
+# archive does. Nothing in Koru reads symbols; a crash report's offsets can still be matched by
+# building its commit again with DEPLOYMENT_POSTPROCESSING=NO.
 set +e
 xcodebuild build \
   -project Koru.xcodeproj \
@@ -34,6 +37,8 @@ xcodebuild build \
   COMPILER_INDEX_STORE_ENABLE=NO \
   SWIFT_EMIT_LOC_STRINGS=YES \
   DEBUG_INFORMATION_FORMAT=dwarf \
+  DEPLOYMENT_POSTPROCESSING=YES \
+  STRIP_INSTALLED_PRODUCT=YES \
   ARCHS="$ARCHS" \
   SWIFT_COMPILATION_MODE="${SWIFT_COMPILATION_MODE:-wholemodule}" \
   ONLY_ACTIVE_ARCH=NO \
@@ -55,9 +60,12 @@ fi
 for arch in $ARCHS; do
   lipo "$APP/Contents/MacOS/Koru" -verify_arch "$arch" || { echo "::error::Koru.app has no $arch code."; exit 1; }
 done
+# What the download weighs, in the log of every release: the app, its executable and the zip below.
+du -sh "$APP" "$APP/Contents/MacOS/Koru"
 "$SCRIPTS/sign-adhoc.sh" "$APP"
 ditto -c -k --keepParent "$APP" Koru.zip
 shasum -a 256 Koru.zip | tee Koru.zip.sha256
+du -h Koru.zip
 
 # Launch the zip as people get it. Every Mach-O inside must be signed like the app: ad hoc, no Team ID.
 rm -rf check && mkdir check
