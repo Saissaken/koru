@@ -1,6 +1,6 @@
 cask "koru" do
-  version "25"
-  sha256 "98d9f0165cd5f76379b98e8f549ef79cf1c85ed553bf23ec6214cff0ed244fcc"
+  version "331"
+  sha256 "189986ba3f321baf921cc532a2647d783123b5d2ecb4b27193ee2246fe7a30a2"
 
   url "https://github.com/Saissaken/koru/releases/download/v#{version}/Koru.zip"
   name "Koru"
