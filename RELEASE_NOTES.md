@@ -7,6 +7,11 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 305
+_2026-12-22_
+
+- Fixed: Typing "webrtc" in ⌘T shows Allow WebRTC on This Site first again, ahead of commands that only name the current page.
+
 ## 304
 _2026-12-22_
 
