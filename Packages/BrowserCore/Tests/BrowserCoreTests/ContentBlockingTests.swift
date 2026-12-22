@@ -211,6 +211,24 @@ import Testing
         #expect(try JSONDecoder().decode([Rule].self, from: Data(noSites[0].utf8)).last == exception)
     }
 
+    @Test func chunksKeepOrderAndSize() {
+        let rules = (0..<5).map { Rule(trigger: .init(urlFilter: "ad\($0)"), action: .block) }
+        let chunks = ContentBlockerJSON.chunks(rules, size: 2)
+        #expect(chunks.map(\.count) == [2, 2, 1])
+        #expect(chunks.flatMap { $0 } == rules)
+        #expect(ContentBlockerJSON.chunks([], size: 2).isEmpty)
+        #expect(ContentBlockerJSON.chunks(rules, size: 0).count == 5)
+    }
+
+    @Test func joinedEncodingEqualsEncodingTheWhole() {
+        let block = (0..<3).map { Rule(trigger: .init(urlFilter: "ad\($0)"), action: .block) }
+        let tail = [Rule(trigger: .init(urlFilter: "good"), action: .ignorePreviousRules)]
+        let joined = ContentBlockerJSON.joined([ContentBlockerJSON.encode(block), ContentBlockerJSON.encode(tail)])
+        #expect(joined == ContentBlockerJSON.encode(block + tail))
+        #expect(ContentBlockerJSON.joined([ContentBlockerJSON.encode(block), "[]"]) == ContentBlockerJSON.encode(block))
+        #expect(ContentBlockerJSON.joined(["[]", "[]"]) == "[]")
+    }
+
     @Test func emptyInputGivesNoLists() {
         #expect(ContentBlockerJSON.lists(from: [], allowedSites: ["a.com"]).isEmpty)
         #expect(ContentBlockerJSON.lists(from: [FilterListConverter.Output(skipped: 3)], allowedSites: []).isEmpty)

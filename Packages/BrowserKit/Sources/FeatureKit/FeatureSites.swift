@@ -21,8 +21,7 @@ public struct FeatureSites {
     /// Adds or removes a site and saves the list.
     public mutating func set(_ site: String, _ isListed: Bool) {
         list.setAllowed(site, isListed)
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        let encoder = JSONCoding.pretty()
         try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         try? encoder.encode(list).write(to: url, options: .atomic)
     }
