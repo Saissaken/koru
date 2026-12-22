@@ -1,1 +1,0 @@
-- Fixed: A newly installed extension starts right away and runs in the tabs already open, without opening a new page.

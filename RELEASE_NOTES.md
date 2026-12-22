@@ -7,6 +7,11 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 332
+_2026-12-22_
+
+- Fixed: A newly installed extension starts right away and runs in the tabs already open, without opening a new page.
+
 ## 331
 _2026-12-22_
 
