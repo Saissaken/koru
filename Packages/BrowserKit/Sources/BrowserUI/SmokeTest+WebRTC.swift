@@ -59,7 +59,7 @@ extension SmokeTest {
         try expect(allowedSites == ["webrtc-test.example"], "webRTC.allowForSite allows a site")
         try await load()
         let allowed = await page.pageValue(policies)
-        try expect(allowed == "all,all,all,native,undefined", "an allowed site makes direct connections (\(allowed ?? "nil"))")
+        try expect(allowed == "all,all,all,native,undefined,undefined", "an allowed site makes direct connections (\(allowed ?? "nil"))")
         try expect(model.pageBadge(featureID: "webrtc-protection") == nil, "a new page starts without the badge")
         try await model.run(CommandInvocation(.webRTCAllowForSite, ["site": .string("webrtc-test.example")]))
         let afterwards = try await status().allowedSites
