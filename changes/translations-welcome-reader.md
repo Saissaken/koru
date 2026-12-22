@@ -1,0 +1,1 @@
+- Improved: Over 200 more parts of Koru, like the welcome tour, Reader and page summaries, are translated into all 11 languages.
