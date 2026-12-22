@@ -36,6 +36,7 @@ Dependency rule: each layer only knows the layers below it. **The core never imp
 | Package | Contents | Imports |
 |---|---|---|
 | `BrowserCore` | `Tab`, `TabList`, `AddressInput`, `SearchEngine`, `BrowserSettings`, `JSONFileStore`; `Profile`, `Favorite`, `Hibernation`, `CommandCatalog` (every command); later `Space`, `EventBus` | Foundation only |
+| `AdBlockRules` (in the BrowserCore package) | the ad blocker's rules: EasyList to WebKit content rules (`FilterListConverter`, `ContentBlockerJSON`), the lists it downloads and the blocked-request estimate. Only the AdBlock feature links it; tested on Linux with the core | BrowserCore, Foundation |
 | `IconDecoding` | the protocol of the `IconDecoder` XPC service, which decodes site icons in its own sandbox (no network, no files) | BrowserCore, CoreGraphics |
 | `WebEngine` | `PageController` (wraps one `WKWebView`), one `WKWebsiteDataStore` per profile, script and content-rule injection, snapshots for hibernation | BrowserCore, WebKit |
 | `BrowserUI` | `BrowserModel` (the root) with `ProfileStore` (profiles and each open profile's `ProfileSession`) and `AgentController` (apps allowed to control Koru and what agents do; `AgentServer` and `RemoteAgentServer` depend on it alone), window, sidebar, address field, command bar, favorites grid, Settings | BrowserCore, WebEngine, AppKit, SwiftUI |
