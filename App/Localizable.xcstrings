@@ -12147,6 +12147,9 @@
     "Extension Settings" : {
       "comment" : "A command's name in menus and the command bar."
     },
+    "Extension Shortcut" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
     "Extensions" : {
 
     },
@@ -26949,6 +26952,9 @@
           }
         }
       }
+    },
+    "Shortcuts: %@" : {
+
     },
     "Show All" : {
       "localizations" : {
