@@ -31,7 +31,11 @@ final class Updater: NSObject, SPUUpdaterDelegate {
     }
 
     nonisolated func allowedChannels(for updater: SPUUpdater) -> Set<String> {
-        MainActor.assumeIsolated { channel() == .nightly ? ["nightly"] : [] }
+        // Sparkle asks on the main thread; should it ever not, hop there instead of trapping.
+        let nightly = Thread.isMainThread
+            ? MainActor.assumeIsolated { channel() == .nightly }
+            : DispatchQueue.main.sync { MainActor.assumeIsolated { channel() == .nightly } }
+        return nightly ? ["nightly"] : []
     }
 
     /// After going back a version, the build that went wrong isn't offered again; a newer one is.
@@ -52,12 +56,11 @@ final class Updater: NSObject, SPUUpdaterDelegate {
     ) -> Bool {
         let install = InstallNow(immediateInstallHandler)
         let version = item.displayVersionString
-        MainActor.assumeIsolated {
-            // "Restart to Update" shows once the copy to go back to is kept.
-            Task { @MainActor in
-                await AppRollback.keepRunningVersion()
-                onReady(version) { install.run() }
-            }
+        // "Restart to Update" shows once the copy to go back to is kept. A Task, not
+        // assumeIsolated: it gets to the main thread from any thread Sparkle calls on.
+        Task { @MainActor in
+            await AppRollback.keepRunningVersion()
+            onReady(version) { install.run() }
         }
         return true
     }

@@ -40,18 +40,16 @@ From [ARCHITECTURE_REVIEW.md](ARCHITECTURE_REVIEW.md) (plans in its section 4) a
   `BackgroundFileWriter`, flushed on quit; files carry `schemaVersion` with migrations in core;
   an unreadable `Profiles.json` is set aside and the list rebuilt from the profile folders; a bad
   tab loses only that tab. Left: downloads, What's New and import-offer files still save in place.
-- **Finer observation (AR-05).** Page-load progress must not rebuild the window layout or every
-  sidebar row.
+- **Finer observation (AR-05).** Done: progress redraws only the loading bar, a page's change only
+  its own row, and the window layout is tracked apart. Left: a title change still redraws the tab list.
 - **Split BrowserModel (AR-09)**, then **FeatureKit extension points and ad-block rules out of
   core (AR-10, AR-11)**, then **more than one window (AR-08)**.
 - **UX audit ([audits/UX_AUDIT.md](audits/UX_AUDIT.md)).** 40 findings ranked P0–P2. UX-01, UX-10,
   UX-17 and UX-18 are done; every finding has a fix (strings go on under "Every language").
 - **Every language (AR-04, UX-08).** In progress: 11 languages; next RTL and long-text screenshots,
   core messages, more languages. Plan in [LOCALIZATION.md](LOCALIZATION.md#plan).
-- **Small fixes that touch no busy files:** AR-14 (pairing still asks app-modal), AR-20 (main-thread
-  file I/O), AR-24 (agent requests one at a time). The rest of the list is done.
-- **Security:** commit `Package.resolved` to pin Sparkle ([SECURITY_CHECKS.md](SECURITY_CHECKS.md)).
-  Next in `IconDecoder`: screenshots' PDF.
+- **Small fixes that touch no busy files:** left: AR-20 (Dark Reader's source read on the main
+  thread, icons in memory never evicted).
 - **Lint limits for file and type length back to 700 and 450** (SmokeTest is split by area; now
   1190 and 760). Blockers: files BuiltInCommands, PageController, ProfileSession, PageActions,
   BrowserLayoutView, ExtensionPackage, BrowserModel, SettingsView; types ProfileSession,
@@ -101,8 +99,6 @@ together.
 - **Web compatibility fixes, from [audits/COMPAT_AUDIT.md](audits/COMPAT_AUDIT.md):**
   check client certificates on a real site. Passkeys wait for the Developer ID.
 
-8. **Clean links.** Left: the page's own right-click Copy Link also removes tracking parameters
-    (`site.cleanLinks`).
 25. **Watch a page.** "Tell me when the price drops": Koru checks a page in the background and
     sends a notification when a plain-language condition is met; rules for prices, stock and text,
     Apple's on-device model for the rest (`watch.add`, `watch.list`, `watch.remove`, `watch.check`).

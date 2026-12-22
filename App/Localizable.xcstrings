@@ -15032,6 +15032,9 @@
     "It runs in every profile, with each profile's own data." : {
 
     },
+    "It will be able to open, read and close tabs in the profile “%@”, with only that profile’s sign-ins. You can stop it at any time, and revoke it in Settings › Agents." : {
+
+    },
     "It will be able to open, read and close tabs in your active profile, with your sign-ins. You can stop it at any time, and revoke it in Settings › Agents." : {
       "localizations" : {
         "de" : {
@@ -15399,6 +15402,9 @@
     },
     "Kept only on this Mac, without page addresses, titles or content. Share opens a new GitHub issue with the report filled in: read it, then submit it yourself if you want. Nothing is sent by itself." : {
 
+    },
+    "Keyboard" : {
+      "comment" : "Settings sidebar name of the Keyboard Shortcuts pane"
     },
     "Keyboard Shortcuts" : {
       "comment" : "A command's name in menus and the command bar.",

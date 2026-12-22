@@ -62,7 +62,10 @@ benchmark tool) and `project.yml`, and fails the build when:
 8. **Bundled third-party code changed** without its record: `security/bundled-code.sha256`,
    written by `scripts/update-autoconsent.sh`.
 
-It also warns when a package with remote dependencies has no `Package.resolved`.
+9. **A package with remote dependencies has no `Package.resolved`.** Builds copy
+   `Packages/BrowserKit/Package.resolved` into the generated project (`scripts/pin-packages.sh`)
+   and build with `-onlyUsePackageVersionsFromResolvedFile`, so Sparkle's version changes only in
+   a reviewed PR.
 
 ## Fuzz tests
 
@@ -108,8 +111,6 @@ never loosen the invariant to make the test pass.
 
 - Turn on **Dependency graph** in Settings › Code security (repository owner). Until then the
   dependency review job reports instead of failing, and Dependabot can't raise security alerts.
-- Commit `Package.resolved` for `Packages/BrowserKit`, so Sparkle can't change version
-  without a reviewed PR (today `from: "2.8.0"` floats). Then the privacy check fails without one.
 - Sign the appcast (Sparkle 2.9+ signed feeds) and turn on `SURequireSignedFeed`, after checking
   on a Mac that a signed feed updates an installed build.
 - Pin the Docker images CI runs (`swift:6.1`, SwiftLint, gitleaks) by digest.
