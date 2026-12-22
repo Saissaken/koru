@@ -17,14 +17,15 @@ final class RemoteAgentServer {
     private var listener: NWListener?
     private var connections: [ObjectIdentifier: HTTPConnection] = [:]
     private let queue = DispatchQueue(label: "koru.remote-agent-server")
-    private var mcp: MCPServer
+    private let version: String
+    /// From the live catalog each time, so the tools are the commands of the features in the app now.
+    private var mcp: MCPServer { MCPServer(catalog: agents.commands, version: version) }
     private var expiry: Task<Void, Never>?
     private var watch: Task<Void, Never>?
 
     init(agents: AgentController) {
         self.agents = agents
-        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"
-        mcp = MCPServer(catalog: agents.commands, version: version)
+        version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"
         observeRemoteAccess()
     }
 

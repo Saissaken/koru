@@ -89,8 +89,10 @@ public protocol BrowserFeature: AnyObject {
 Today the protocol has `install(in:)` for scripts and content rules (synchronous: a profile's controller
 is emptied and filled in one step, so no page is made while it's half filled), `attach(to:)` for a small
 `FeatureHost` (current address, reload, reinstall, a storage folder, running a script in the current
-page or in every loaded page, in the feature's world, a badge by the address), `commandIDs` plus `run(_:)` for the feature's
-commands, which are still declared in `BuiltInCommands.swift`, and `settingsToggles` for on/off
+page or in every loaded page, in the feature's world, a badge by the address), `commands` for the
+descriptors a feature declares itself (the browser adds them to its catalog, and MCP reads that live catalog,
+so a feature that's gone takes its tools with it; the ad blocker's are in `AdBlockRules`, the other features'
+are still in `BuiltInCommands.swift`), `commandIDs` plus `run(_:)` for the commands it runs, and `settingsToggles` for on/off
 choices shown under the feature in Settings, each one a command. A feature can also
 configure each new page (`configure(_:profileID:)`), follow a profile's tabs (`pagesDidChange(in:)`
 with `FeatureHost.pages(in:)`, `openTab`, `selectTab`, `closeTab`, `load`, `wake`), give ⌘T a

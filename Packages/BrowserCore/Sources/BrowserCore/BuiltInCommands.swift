@@ -166,9 +166,6 @@ extension CommandID {
     public static let appReleaseNotes: CommandID = "app.releaseNotes"
     public static let appMakeDefaultBrowser: CommandID = "app.makeDefaultBrowser"
     public static let appFeedback: CommandID = "app.feedback"
-    // Ad blocker
-    public static let adblockToggleForSite: CommandID = "adblock.toggleForSite"
-    public static let adblockStatus: CommandID = "adblock.status"
     // Dark pages
     public static let darkPagesToggleForSite: CommandID = "darkPages.toggleForSite"
     public static let darkPagesResetSite: CommandID = "darkPages.resetSite"
@@ -284,7 +281,7 @@ extension CommandID {
 }
 
 extension CommandCatalog {
-    /// The commands the browser ships with. Features add their own on top.
+    /// The commands the browser ships with. Features add their own on top (`BrowserFeature.commands`).
     /// Every command. Areas with a file of their own add their list at the end.
     public static let builtIn: [CommandDescriptor] = core + tabSelectionCommands + siteRuleCommands + linkHintCommands + profileLockCommands + taskManagerCommands + videoSpeedCommands + contactAutofillCommands + askClaudeCommands + liveFolderCommands + tabLinkCommands + siteDataOnQuitCommands + tabNoteCommands
         + sleepingCopyCommands + extensionCommands + profileProxyCommands + splitBesideCommands + profileManagementCommands + updateRollbackCommands
@@ -839,14 +836,6 @@ extension CommandCatalog {
                           .init("text", required: false, summary: "What happened, or the idea."),
                           .init("title", required: false, summary: "A short summary. Default: the text's first line.")],
               symbol: "exclamationmark.bubble"),
-        // Ad blocker
-        .init(.adblockToggleForSite, title: "Block or Allow Ads on This Site", summary: "Turns ad blocking off or on for a site. Default: the current site, the opposite of now.",
-              keywords: ["adblock", "ads", "trackers", "allow", "whitelist", "broken"],
-              arguments: [.init("site", required: false, summary: "A site like example.com. Default: the current page's site."),
-                          .init("enabled", .boolean, required: false, summary: "Block ads on it. Default: the opposite of now.")],
-              symbol: "shield.lefthalf.filled", availableToAgents: false),
-        .init(.adblockStatus, title: "Ad Blocker Status", summary: "Whether ads are blocked, on the current site and overall, about how many were blocked on this page, the lists and the allowed sites.",
-              keywords: ["adblock", "ads"], symbol: "shield", showsInCommandBar: false),
         // Dark pages
         .init(.darkPagesToggleForSite, title: "Dark Mode for This Site",
               summary: "Draws a site dark, or as it is, from now on, whatever the automatic setting says. Default: the current site, the opposite of what it shows now.",

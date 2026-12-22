@@ -12,7 +12,9 @@ final class AgentServer {
     private var listener: NWListener?
     private var connections: [ObjectIdentifier: AgentConnection] = [:]
     private let queue = DispatchQueue(label: "koru.agent-server")
-    private var mcp: MCPServer
+    private let version: String
+    /// From the live catalog each time, so the tools are the commands of the features in the app now.
+    private var mcp: MCPServer { MCPServer(catalog: agents.commands, version: version) }
     private var isAsking = false
     /// After the user says no, new pairing requests are refused for a while, so a local process
     /// can't keep putting the question back in front of them.
@@ -20,8 +22,7 @@ final class AgentServer {
 
     init(agents: AgentController) {
         self.agents = agents
-        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"
-        mcp = MCPServer(catalog: agents.commands, version: version)
+        version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"
     }
 
     var isListening: Bool { listener != nil }

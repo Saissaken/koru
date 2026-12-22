@@ -15,9 +15,9 @@ import re
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-# BuiltInCommands.swift and the areas that declare their commands in a file of their own,
-# like ProfileLockCommands.swift.
-SOURCES = sorted((ROOT / "Packages/BrowserCore/Sources/BrowserCore").glob("*Commands.swift"))
+# BuiltInCommands.swift, the areas that declare their commands in a file of their own, like
+# ProfileLockCommands.swift, and features' Foundation-only targets, like AdBlockRules/AdBlockCommands.swift.
+SOURCES = sorted((ROOT / "Packages/BrowserCore/Sources").glob("*/*Commands.swift"))
 OUTPUT = ROOT / "Packages/BrowserKit/Sources/BrowserUI/RuntimeStrings.swift"
 TITLE = re.compile(r'\.init\(\.\w+, title: "((?:[^"\\]|\\.)*)"')
 # Every package's sources, tests left out: an error a person can see wherever it is thrown.
