@@ -34,7 +34,9 @@ CommandDescriptor(
   commands, missing or unknown arguments and wrong types before anything runs.
 - A command answers with text. Commands that return data (`tabs.list`) answer with JSON.
 - Commands that need a window or the updater (`profiles.export`, `updates.check`) are run by a
-  handler that the app or the window registers with `model.handle(_:with:)`.
+  handler that the app or the window registers with `model.handle(_:with:)`. A window command agents
+  run too (`page.findText`, `page.savePDF`, `app.feedback`) registers with `model.handle(_:inContext:)`
+  and takes its session and tab from the `CommandContext`, like every model runner.
 
 ## Command bar (⌘T)
 

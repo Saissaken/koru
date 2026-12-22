@@ -2,43 +2,6 @@ import AppKit
 import BrowserCore
 import WebKit
 
-/// Live state of a page, published to the UI.
-public struct PageState: Equatable, Sendable {
-    public var url: URL?
-    public var title: String = ""
-    public var isLoading = false
-    public var progress: Double = 0
-    public var canGoBack = false
-    public var canGoForward = false
-    /// The page's own icon, once it finished loading.
-    public var iconURL: URL?
-    /// Everything on the page came over HTTPS.
-    public var hasOnlySecureContent = false
-    /// The last load was refused because of the site's certificate.
-    public var certificateProblem: CertificateProblem?
-    /// The address that was refused, when `certificateProblem` is set.
-    public var certificateProblemURL: URL?
-    /// The page on screen came over a certificate you accepted with Visit Anyway.
-    public var certificateBypassed = false
-
-    /// How safe the connection is, for the lock in the address pill.
-    public var security: ConnectionSecurity {
-        ConnectionSecurity.evaluate(url: certificateProblemURL ?? url, hasOnlySecureContent: hasOnlySecureContent,
-                                    certificateProblem: certificateProblem, certificateBypassed: certificateBypassed)
-    }
-    /// Set while Koru shows its own error page instead of the page: `PageFailure.identifier`.
-    public var failure: String?
-    /// The page is playing something you can hear (muted videos don't count).
-    public var isPlayingSound = false
-    /// The tab was muted: whatever it plays, you don't hear it.
-    public var isMuted = false
-    /// The page's `theme-color`, if it names one.
-    public var themeColor: PageColor?
-    /// The page opened an `alert()`, `confirm()` or `prompt()` while its tab was off screen. It
-    /// waits, with a dot on the tab, until you go back to the tab.
-    public var hasWaitingDialog = false
-}
-
 /// Owns one WKWebView: one tab. Knows nothing about tabs or windows.
 @MainActor
 public final class PageController: NSObject {
@@ -61,7 +24,7 @@ public final class PageController: NSObject {
     /// Without a handler every site follows the default.
     public var siteDecision: ((SitePermission, _ site: String) -> PermissionDecision)?
     /// An http:// load sent over HTTPS, until the answer arrives; see `HTTPSUpgrade`.
-    private var pendingUpgrade: (original: URL, secure: URL)?
+    var pendingUpgrade: (original: URL, secure: URL)?
     /// WebKit's privacy policy given to the last main-frame load; see `hasFingerprintingProtection`.
     var lastPrivacyPolicy: UInt?
     /// The page started a download (a link with `download`, an attachment, a file it can't show).
@@ -94,31 +57,31 @@ public final class PageController: NSObject {
     /// A secondary button of Koru's error page was clicked. The owner runs its command.
     public var onErrorAction: ((ErrorPageAction) -> Void)?
     /// The HTTP status of the page on its way in; cleared when it finishes loading.
-    private(set) var mainFrameStatus: Int?
+    var mainFrameStatus: Int?
     /// The loaded page's own HTTP status, for `page.network`.
-    private(set) var loadedPageStatus: Int?
+    var loadedPageStatus: Int?
     /// A new page was allowed and hasn't arrived yet. Until it does, the old page stays on screen
     /// and so does its address: otherwise a page could show bank.com in the address bar by
     /// starting a load to it that never finishes.
-    private var loadIsPending = false
-    private var committedURL: URL?
+    var loadIsPending = false
+    var committedURL: URL?
     /// The address Koru itself asked for last (typed, a command), until it commits.
-    private var koruLoad: URL?
+    var koruLoad: URL?
     /// One "Open in another app?" question at a time.
-    private var isAskingToOpenApp = false
+    var isAskingToOpenApp = false
     /// Dialogs and downloads the page started by itself; see `PageInterruptions`.
     var interruptions = PageInterruptions()
     /// One "download several files?" question at a time; other downloads wait for its answer.
-    private var downloadQuestion: Task<Bool, Never>?
+    var downloadQuestion: Task<Bool, Never>?
     /// The main-frame navigation allowed last was Koru's own load.
-    private var lastAllowedWasKoru = false
+    var lastAllowedWasKoru = false
     /// Counts main-frame navigations allowed, and which count each provisional load started under,
     /// so an older load that gives way to a newer one can't end the wait for the newer one.
-    private var allowedLoads = 0
-    private var provisionalLoads: [ObjectIdentifier: Int] = [:]
-    private var crashes = CrashPolicy()
+    var allowedLoads = 0
+    var provisionalLoads: [ObjectIdentifier: Int] = [:]
+    var crashes = CrashPolicy()
     /// Times this page's web content process ended, for the top-site sweep's report.
-    public private(set) var webProcessTerminations = 0
+    public internal(set) var webProcessTerminations = 0
     /// The page's frames that agents' tools can reach, numbered from 1 as they appear (0 is the page itself).
     var agentFrames: [AgentFrame] = []
     var nextAgentFrame = 1
@@ -254,56 +217,6 @@ public final class PageController: NSObject {
         if webView.backForwardList.currentItem == nil, let url { load(url) }
     }
 
-    // MARK: Errors
-
-    /// A load failed. Before anything showed, Koru shows why; a page already on screen stays as it is.
-    private func handleLoadFailure(_ error: any Error, afterCommit: Bool) {
-        if !afterCommit { noteCertificateFailure(error) }
-        let error = error as NSError
-        guard !afterCommit else { return }
-        if let upgrade = pendingUpgrade {
-            pendingUpgrade = nil
-            let failing = (error.userInfo[NSURLErrorFailingURLErrorKey] as? URL)?.host?.lowercased()
-            if error.domain == NSURLErrorDomain, HTTPSUpgrade.fallsBack(afterErrorCode: error.code),
-               failing == nil || failing == upgrade.secure.host?.lowercased(),
-               upgrade.original.host?.isEmpty == false {
-                // No secure connection: ask before loading it over HTTP (`continueOverHTTP`).
-                showError(.httpsUnavailable, for: upgrade.original)
-                return
-            }
-        }
-        guard let kind = PageFailure(domain: error.domain, code: error.code) else { return }
-        let url = (error.userInfo[NSURLErrorFailingURLErrorKey] as? URL)
-            ?? (error.userInfo[NSURLErrorFailingURLStringErrorKey] as? String).flatMap(URL.init(string:))
-            ?? webView.url
-        // Back, Forward or a restored tab went to an error page's stand-in, which never resolves:
-        // that error page again.
-        if let url, let failed = ErrorPageAddress.failedAddress(behind: url) {
-            showError(.badAddress, for: failed)
-            return
-        }
-        showError(kind, for: url)
-    }
-
-    /// The server sent an error status. If the page it sent is empty, show why instead of a blank tab.
-    private func checkForEmptyErrorPage(status: Int) {
-        let script = """
-        (() => {
-          const body = document.body;
-          if (!body) return true;
-          if (body.innerText.trim().length > 0) return false;
-          return !document.querySelector('img, video, canvas, iframe, svg, object, embed');
-        })()
-        """
-        let url = webView.url
-        webView.evaluateJavaScript(script, in: nil, in: .defaultClient) { [weak self] result in
-            MainActor.assumeIsolated {
-                guard let self, case .success(let value) = result, value as? Bool == true, self.webView.url == url else { return }
-                self.showError(.httpStatus(status), for: url)
-            }
-        }
-    }
-
     /// Runs a script in the page's own world, or another one, and returns its result as text. For page features
     /// like notifications, which must talk to the page's scripts, and for tests.
     /// - Parameter timeout: how long to wait for a page that may be stuck; no answer in time is nil.
@@ -415,181 +328,6 @@ public final class PageController: NSObject {
                 }
             }
         }
-    }
-
-    public struct Screenshot: Sendable {
-        public var data: Data
-        public var width: Int
-        public var height: Int
-    }
-
-    struct LentWindow {
-        let window: NSWindow
-        let frame: CGRect
-    }
-
-    /// The window lent to a tab that isn't on screen. Nobody sees it, so nothing may wait in it
-    /// for a person: no dialog, no sheet.
-    final class BorrowedWindow: NSWindow {}
-
-    /// Whether a person can see the page: it is in one of Koru's windows, not a borrowed one.
-    var isOnScreen: Bool {
-        guard let window = webView.window else { return false }
-        return !(window is BorrowedWindow)
-    }
-
-    /// A tab that isn't on screen has no window. Lends it one that is never shown, so it can draw
-    /// and take events. Nil when the tab has a window of its own.
-    func lendWindow() -> LentWindow? {
-        guard webView.window == nil else { return nil }
-        let frame = webView.frame
-        let window = BorrowedWindow(contentRect: NSRect(x: -20_000, y: -20_000, width: frame.width, height: frame.height),
-                              styleMask: .borderless, backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
-        window.isExcludedFromWindowsMenu = true
-        window.ignoresMouseEvents = true
-        window.contentView?.addSubview(webView)
-        webView.frame = window.contentView?.bounds ?? frame
-        return LentWindow(window: window, frame: frame)
-    }
-
-    /// Takes the lent window back, unless the tab was put on screen meanwhile.
-    func giveBack(_ lent: LentWindow?) {
-        guard let lent else { return }
-        if webView.window === lent.window {
-            webView.removeFromSuperview()
-            webView.frame = lent.frame
-        }
-        lent.window.close()
-    }
-
-    /// A JPEG of what the tab shows, at most `maxWidth` points wide, at 1x so it stays small.
-    /// Works for tabs in the background: a tab that isn't on screen is lent a window that is
-    /// never shown, just for the picture.
-    public func screenshotJPEG(maxWidth: CGFloat = 1280, quality: Double = 0.75) async throws -> Screenshot {
-        // WebKit doesn't draw a page that waits for a dialog; say why instead of timing out.
-        if let agentDialog { throw CommandError.unavailable(agentDialog.blockingReason) }
-        let configuration = WKSnapshotConfiguration()
-        if webView.bounds.width > maxWidth { configuration.snapshotWidth = NSNumber(value: Double(maxWidth)) }
-        let lent = await lendWindowIfNeeded()
-        defer { giveBack(lent) }
-        // A view that isn't on screen may never get the screen update a snapshot waits for, so the
-        // first try can time out. Then take what WebKit already drew instead of waiting.
-        do {
-            return try await snapshot(configuration, quality: quality, timeout: .seconds(5))
-        } catch AgentError.timedOut {
-            configuration.afterScreenUpdates = false
-            return try await snapshot(configuration, quality: quality, timeout: .seconds(5))
-        }
-    }
-
-    private func snapshot(_ configuration: WKSnapshotConfiguration, quality: Double, timeout: Duration) async throws -> Screenshot {
-        let once = Once<Screenshot>(timeout: timeout, AgentError.timedOut)
-        return try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Screenshot, any Error>) in
-            once.start(continuation)
-            webView.takeSnapshot(with: configuration) { image, error in
-                MainActor.assumeIsolated {
-                    if let image, let shot = Self.jpeg(image, quality: quality) {
-                        once.finish(.success(shot))
-                    } else {
-                        once.finish(.failure(error ?? AgentError.emptyPage))
-                    }
-                }
-            }
-        }
-    }
-
-    /// `lendWindow()`, then a moment for WebKit to draw in the lent window.
-    private func lendWindowIfNeeded() async -> LentWindow? {
-        let lent = lendWindow()
-        if lent != nil { try? await Task.sleep(for: .milliseconds(200)) }
-        return lent
-    }
-
-    // MARK: Screenshots to the clipboard
-
-    /// The box of an element, found by `ScreenshotElement.script` with the given input.
-    public func elementBox(input: String) async throws -> ScreenshotElement.Box {
-        try ScreenshotElement.box(from: try await runAgentScript(ScreenshotElement.script, input: input, timeout: .seconds(5)))
-    }
-
-    /// A PNG of part of what the tab shows, at the screen's resolution. `rect` is in points of the
-    /// web view, top left origin; nil means everything on screen.
-    public func snapshotPNG(of rect: CGRect? = nil) async throws -> Screenshot {
-        let configuration = WKSnapshotConfiguration()
-        if let rect { configuration.rect = rect }
-        let lent = await lendWindowIfNeeded()
-        defer { giveBack(lent) }
-        // As in `screenshotJPEG`: a view that isn't on screen may never get the update a snapshot
-        // waits for, so after a short wait take what WebKit already drew.
-        do {
-            return try await snapshotPNG(configuration, timeout: .seconds(3))
-        } catch AgentError.timedOut {
-            configuration.afterScreenUpdates = false
-            return try await snapshotPNG(configuration, timeout: .seconds(5))
-        }
-    }
-
-    private func snapshotPNG(_ configuration: WKSnapshotConfiguration, timeout: Duration) async throws -> Screenshot {
-        let once = Once<Screenshot>(timeout: timeout, AgentError.timedOut)
-        return try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Screenshot, any Error>) in
-            once.start(continuation)
-            webView.takeSnapshot(with: configuration) { image, error in
-                MainActor.assumeIsolated {
-                    if let image, let shot = Self.png(image) {
-                        once.finish(.success(shot))
-                    } else {
-                        once.finish(.failure(error ?? AgentError.emptyPage))
-                    }
-                }
-            }
-        }
-    }
-
-    /// Draws full-page screenshots' PDFs outside the app (`IconDecoder`).
-    private static let pdfRenderer = IconDecoderClient()
-
-    /// A PNG of the whole scrolling page. WebKit makes a PDF of the full page, as it looks on
-    /// screen, which is then drawn into a bitmap at the screen's scale (less for very long pages).
-    public func fullPagePNG() async throws -> Screenshot {
-        let scale = Double(webView.window?.backingScaleFactor ?? NSScreen.main?.backingScaleFactor ?? 2)
-        let lent = await lendWindowIfNeeded()
-        defer { giveBack(lent) }
-        let once = Once<Data>(timeout: .seconds(30), AgentError.timedOut)
-        let pdf = try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Data, any Error>) in
-            once.start(continuation)
-            webView.createPDF(configuration: WKPDFConfiguration()) { result in
-                MainActor.assumeIsolated { once.finish(result) }
-            }
-        }
-        // WebKit makes the PDF in the page's process, which a page can take over: it's drawn by the
-        // sandboxed IconDecoder service, not in the app.
-        guard let shot = await Self.pdfRenderer.renderPDF(pdf, preferredScale: scale) else { throw AgentError.emptyPage }
-        return Screenshot(data: shot.png, width: shot.width, height: shot.height)
-    }
-
-    private static func png(_ image: NSImage) -> Screenshot? {
-        guard let cgImage = image.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return nil }
-        let rep = NSBitmapImageRep(cgImage: cgImage)
-        guard let data = rep.representation(using: .png, properties: [:]) else { return nil }
-        return Screenshot(data: data, width: cgImage.width, height: cgImage.height)
-    }
-
-    private static func jpeg(_ image: NSImage, quality: Double) -> Screenshot? {
-        let width = Int(image.size.width.rounded()), height = Int(image.size.height.rounded())
-        guard width > 0, height > 0, let rep = NSBitmapImageRep(
-            bitmapDataPlanes: nil, pixelsWide: width, pixelsHigh: height, bitsPerSample: 8, samplesPerPixel: 4,
-            hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0
-        ) else { return nil }
-        rep.size = image.size
-        NSGraphicsContext.saveGraphicsState()
-        NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
-        NSColor.white.setFill()
-        NSRect(origin: .zero, size: image.size).fill()
-        image.draw(in: NSRect(origin: .zero, size: image.size))
-        NSGraphicsContext.restoreGraphicsState()
-        guard let data = rep.representation(using: .jpeg, properties: [.compressionFactor: quality]) else { return nil }
-        return Screenshot(data: data, width: width, height: height)
     }
 
     public enum AgentError: Error, LocalizedError {
@@ -716,7 +454,7 @@ public final class PageController: NSObject {
     }
 
     /// Finds the largest declared icon, in an isolated world so the page can't interfere.
-    private func findIcon() {
+    func findIcon() {
         let script = """
         (() => {
           let best = null, bestSize = -1;
@@ -738,420 +476,10 @@ public final class PageController: NSObject {
         }
     }
 
-    private func openInNewPage(_ request: URLRequest, inBackground: Bool) {
+    func openInNewPage(_ request: URLRequest, inBackground: Bool) {
         guard let onOpenNewPage else { return }
         let page = PageController(configuration: webView.configuration)
         onOpenNewPage(page, inBackground)
         page.webView.load(request)
-    }
-}
-
-/// Schemes WebKit shows itself. Anything else (mailto:, facetime:, zoommtg:...) belongs to another app.
-private let webSchemes: Set<String> = ["http", "https", "file", "about", "blob", "data", "javascript"]
-
-extension PageController: WKNavigationDelegate {
-    /// Every load passes here. The page that loads gets its site's pop-up and autoplay rules, and
-    /// fingerprinting protection when it's on.
-    public func webView(
-        _ webView: WKWebView,
-        decidePolicyFor navigationAction: WKNavigationAction,
-        preferences: WKWebpagePreferences
-    ) async -> (WKNavigationActionPolicy, WKWebpagePreferences) {
-        let policy = await navigationPolicy(for: navigationAction, in: webView)
-        if policy == .allow, navigationAction.targetFrame?.isMainFrame ?? true {
-            applySitePolicies(to: preferences, for: navigationAction.request.url)
-            lastPrivacyPolicy = WebEngine.applyFingerprintingProtection(to: preferences)
-        }
-        return (policy, preferences)
-    }
-
-    private func navigationPolicy(for navigationAction: WKNavigationAction, in webView: WKWebView) async -> WKNavigationActionPolicy {
-        // A new page clears the warning, but not a page shown in place of the refused one.
-        if navigationAction.targetFrame?.isMainFrame == true, navigationAction.request.url != certificateFailure?.url {
-            certificateFailure = nil
-        }
-        if navigationAction.navigationType == .linkActivated,
-           navigationAction.targetFrame?.isMainFrame ?? true,
-           let url = navigationAction.request.url, opensLinkElsewhere?(url) == true {
-            return .cancel
-        }
-        // ⌘-click opens a background tab, ⌘⇧-click a foreground one, like Safari.
-        if navigationAction.navigationType == .linkActivated, navigationAction.modifierFlags.contains(.command) {
-            openInNewPage(navigationAction.request, inBackground: !navigationAction.modifierFlags.contains(.shift))
-            return .cancel
-        }
-        if navigationAction.shouldPerformDownload {
-            guard onDownload != nil else { return .cancel }
-            return await mayDownload(startedByKoru: navigationAction.request.url == koruLoad) ? .download : .cancel
-        }
-        guard navigationAction.targetFrame?.isMainFrame ?? true, let url = navigationAction.request.url else { return .allow }
-        // WebKit never connects to these ports, and shows a blank page instead of failing: say why.
-        if ErrorPageAddress.isRefused(url) {
-            Task { @MainActor [weak self] in self?.showError(.badAddress, for: url) }
-            return .cancel
-        }
-        // Links to other apps open those apps, instead of an error. Only when the person clicked.
-        if let scheme = url.scheme?.lowercased(), !webSchemes.contains(scheme) {
-            if navigationAction.navigationType == .linkActivated { askToOpenApp(url) }
-            return .cancel
-        }
-        // The upgraded address redirected back to HTTP: the site has no working HTTPS. Ask first,
-        // as when it can't connect; Continue keeps the site on HTTP (`continueOverHTTP`).
-        if let upgrade = pendingUpgrade, url.scheme?.lowercased() == "http",
-           let host = url.host?.lowercased(), host == upgrade.original.host?.lowercased() {
-            pendingUpgrade = nil
-            Task { @MainActor [weak self] in self?.showError(.httpsUnavailable, for: url) }
-            return .cancel
-        }
-        // Loading again as Koru only for Koru's own loads and same-site moves (NavigationReissue).
-        let mayReissue = NavigationReissue.allowed(to: url, from: committedURL, startedByKoru: url == koruLoad)
-        // Tracking parameters (fbclid, gclid, utm_...) come off before the page loads, unless the
-        // site is set to keep them (`site.cleanLinks`).
-        if mayReissue, (navigationAction.request.httpMethod ?? "GET") == "GET", navigationAction.navigationType != .backForward,
-           let clean = LinkTracking.stripped(url, decision: { self.siteDecision?(.cleanLinks, $0) ?? .ask }) {
-            var request = navigationAction.request
-            request.url = clean
-            if url == koruLoad { koruLoad = clean }
-            webView.load(request)
-            return .cancel
-        }
-        // Present as the browser chosen for this site. The user agent is part of the request,
-        // so a fresh load restarts with the new one; moves in history keep their place.
-        let agent = userAgentOverride ?? WebEngine.customUserAgent(for: url)
-        if (webView.customUserAgent ?? "") != (agent ?? "") {
-            webView.customUserAgent = agent
-            let request = navigationAction.request
-            if mayReissue, (request.httpMethod ?? "GET") == "GET", navigationAction.navigationType != .backForward,
-               url.scheme?.lowercased().hasPrefix("http") == true {
-                webView.load(request)
-                return .cancel
-            }
-        }
-        // A jump to a #section of the same page never commits, so it isn't waited for.
-        if !Self.sameDocument(url, committedURL) {
-            loadIsPending = true
-            allowedLoads += 1
-            lastAllowedWasKoru = url == koruLoad
-            // Develop › Disable Caches: nothing cached is left for the new page to reuse.
-            if WebEngine.cachesDisabled { await webView.configuration.websiteDataStore.removeData(ofTypes: WebEngine.cacheTypes, modifiedSince: .distantPast) }
-        }
-        return .allow
-    }
-
-    private static func sameDocument(_ url: URL, _ other: URL?) -> Bool {
-        guard let other, url.fragment != nil else { return false }
-        func withoutFragment(_ url: URL) -> String { url.absoluteString.components(separatedBy: "#")[0] }
-        return withoutFragment(url) == withoutFragment(other)
-    }
-
-    public func webView(_ webView: WKWebView, decidePolicyFor navigationResponse: WKNavigationResponse) async -> WKNavigationResponsePolicy {
-        if navigationResponse.isForMainFrame {
-            pendingUpgrade = nil
-            mainFrameStatus = (navigationResponse.response as? HTTPURLResponse)?.statusCode
-            loadedPageStatus = nil
-            // Only Koru's own error page arrives from a stand-in, never a server answering for it.
-            if let url = navigationResponse.response.url, ErrorPageAddress.isStandIn(url), errorPageStandIn == nil { return .cancel }
-            noteStrictTransportSecurity(navigationResponse.response)
-        }
-        let attachment = (navigationResponse.response as? HTTPURLResponse)?
-            .value(forHTTPHeaderField: "Content-Disposition")?.lowercased().hasPrefix("attachment") == true
-        guard attachment || !navigationResponse.canShowMIMEType else { return .allow }
-        // Only the page itself downloads; a hidden frame can't drop files on you.
-        guard navigationResponse.isForMainFrame, onDownload != nil else { return .cancel }
-        return await mayDownload(startedByKoru: lastAllowedWasKoru) ? .download : .cancel
-    }
-
-    /// A page may start one download by itself; for more, the person on screen is asked once.
-    /// Downloads Koru started (a typed address) never count.
-    private func mayDownload(startedByKoru: Bool) async -> Bool {
-        if startedByKoru { return true }
-        if let downloadQuestion { return await downloadQuestion.value }
-        switch interruptions.download(isOnScreen: webView.window != nil) {
-        case .allow: return true
-        case .refuse: return false
-        case .ask: break
-        }
-        let site = committedURL.map(AddressDisplay.text(for:)) ?? String(localized: "This page")
-        let alert = NSAlert()
-        alert.messageText = String(localized: "Allow “\(site)” to download several files?")
-        alert.informativeText = String(localized: "The page started another download by itself. Allow it only if you expect several files from this site.")
-        alert.addButton(withTitle: String(localized: "Allow"))
-        alert.addButton(withTitle: String(localized: "Don't Allow"))
-        let question = Task { @MainActor [weak self] () async -> Bool in
-            guard let self else { return false }
-            let allowed = await present(alert, in: webView) == .alertFirstButtonReturn
-            interruptions.answerSeveralDownloads(allowed)
-            downloadQuestion = nil
-            return allowed
-        }
-        downloadQuestion = question
-        return await question.value
-    }
-
-    public func webView(_ webView: WKWebView, respondTo challenge: URLAuthenticationChallenge) async -> (URLSession.AuthChallengeDisposition, URLCredential?) {
-        await answer(challenge)
-    }
-
-    public func webView(_ webView: WKWebView, navigationAction: WKNavigationAction, didBecome download: WKDownload) {
-        onDownload?(download)
-    }
-
-    public func webView(_ webView: WKWebView, navigationResponse: WKNavigationResponse, didBecome download: WKDownload) {
-        onDownload?(download)
-    }
-
-    public func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
-        if let navigation { provisionalLoads[ObjectIdentifier(navigation)] = allowedLoads }
-    }
-
-    public func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
-        // A new page: its frames will say hello again.
-        agentFrames.removeAll()
-        if let navigation { provisionalLoads[ObjectIdentifier(navigation)] = nil }
-        loadIsPending = false
-        errorPageStandIn = nil
-        interruptions.pageDidCommit(host: webView.url?.host, startedByKoru: koruLoad != nil)
-        koruLoad = nil
-        if navigation !== errorNavigation { certificateBypassed = pageUsesAcceptedCertificate() }
-        refreshState()
-        guard navigation !== errorNavigation else { return }
-        if let url = webView.url, let failed = ErrorPageAddress.failedAddress(behind: url) {
-            // Back or Forward brought a stand-in error page back from WebKit's cache: still that error.
-            failure = (.badAddress, failed)
-            errorActions = PageFailure.badAddress.actions(for: failed, canGoBack: errorPageCanGoBack(for: failed), hasCertificate: false)
-            refreshState()
-            return
-        }
-        if failure != nil {
-            failure = nil
-            errorActions = []
-            refreshState()
-        }
-    }
-
-    public func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
-        if navigation === errorNavigation {
-            errorNavigation = nil
-            attachErrorActions()
-            return
-        }
-        findIcon()
-        let succeeded = (mainFrameStatus ?? 200) < 400 && failure == nil
-        if let status = mainFrameStatus, status >= 400 { checkForEmptyErrorPage(status: status) }
-        loadedPageStatus = mainFrameStatus
-        mainFrameStatus = nil
-        if succeeded { onLoadFinished?() }
-        if syncsScroll { applyScrollSync() }
-    }
-
-    public func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: any Error) {
-        // A load that gave way to a newer one (a page starting a second load right after a first)
-        // doesn't end the wait: otherwise the newer, still pending address would show.
-        let startedUnder = navigation.flatMap { provisionalLoads.removeValue(forKey: ObjectIdentifier($0)) }
-        if startedUnder == nil || startedUnder == allowedLoads { loadIsPending = false }
-        if navigation === errorNavigation { return errorPageFailed(error) }
-        handleLoadFailure(error, afterCommit: false)
-    }
-
-    public func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: any Error) {
-        handleLoadFailure(error, afterCommit: true)
-    }
-
-    /// The page's web process ended (a crash, or macOS reclaiming memory). A tab that isn't on
-    /// screen goes to sleep instead, and reloads when you open it. One on screen reloads, and
-    /// `onReloadAfterCrash` lets a toast say why, unless it keeps crashing: then its error page
-    /// says so. Reloading without a limit used to hammer heavy sites with requests until they
-    /// rate-limited the browser.
-    public func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
-        webProcessTerminations += 1
-        if webView.window == nil, let onBackgroundTermination {
-            onBackgroundTermination()
-            return
-        }
-        let url = failure?.url ?? webView.url ?? state.url
-        if crashes.shouldReload() {
-            if failure != nil, let url { load(url) } else { webView.reload() }
-            if webView.window != nil { onReloadAfterCrash?() }
-        } else {
-            showError(.crashed, for: url)
-        }
-    }
-}
-
-extension PageController: WKUIDelegate {
-    public func webView(
-        _ webView: WKWebView,
-        createWebViewWith configuration: WKWebViewConfiguration,
-        for navigationAction: WKNavigationAction,
-        windowFeatures: WKWindowFeatures
-    ) -> WKWebView? {
-        // Must return a web view built from `configuration` so popups keep `window.opener` (sign-in flows need it).
-        // Only clicked target=_blank links may go to another profile; scripted popups stay here.
-        if navigationAction.navigationType == .linkActivated,
-           let url = navigationAction.request.url, opensLinkElsewhere?(url) == true {
-            return nil
-        }
-        guard let onOpenNewPage, mayOpenWindow(for: navigationAction) else { return nil }
-        // A popup of an agent's page would inherit running at full speed while hidden, for life.
-        if configuration.preferences.inactiveSchedulingPolicy == .none,
-           let preferences = configuration.preferences.copy() as? WKPreferences {
-            preferences.inactiveSchedulingPolicy = .suspend
-            configuration.preferences = preferences
-        }
-        let page = PageController(configuration: configuration)
-        lastOpenedWindow = Date()
-        onOpenNewPage(page, false)
-        return page.webView
-    }
-
-    /// Whether the page keeps running at full speed while it isn't on screen, as agents need
-    /// while they work. Otherwise WebKit suspends hidden pages' timers and animations.
-    public var runsWhileHidden: Bool {
-        get { webView.configuration.preferences.inactiveSchedulingPolicy == .none }
-        set { webView.configuration.preferences.inactiveSchedulingPolicy = newValue ? .none : .suspend }
-    }
-
-    /// The page closed itself with `window.close()`, which WebKit allows only for windows a script
-    /// opened, like a sign-in popup when it's done. Only its tab closes, never the window.
-    public func webViewDidClose(_ webView: WKWebView) {
-        onClose?()
-    }
-
-    // alert, confirm and prompt: PageController+Dialogs.swift.
-    public func webView(_ webView: WKWebView, runJavaScriptAlertPanelWithMessage message: String, initiatedByFrame frame: WKFrameInfo) async {
-        await pageAlert(message, from: frame)
-    }
-
-    public func webView(_ webView: WKWebView, runJavaScriptConfirmPanelWithMessage message: String, initiatedByFrame frame: WKFrameInfo) async -> Bool {
-        await pageConfirm(message, from: frame)
-    }
-
-    public func webView(_ webView: WKWebView, runJavaScriptTextInputPanelWithPrompt prompt: String, defaultText: String?,
-                        initiatedByFrame frame: WKFrameInfo) async -> String? {
-        await pagePrompt(prompt, defaultText: defaultText, from: frame)
-    }
-
-    public func webView(_ webView: WKWebView, runOpenPanelWith parameters: WKOpenPanelParameters, initiatedByFrame frame: WKFrameInfo) async -> [URL]? {
-        // A tab nobody sees (an agent's, or one in a borrowed window) would put a panel in front
-        // of the whole app, or in a window nobody can reach. Agents can't choose files.
-        guard isOnScreen else { return nil }
-        let panel = NSOpenPanel()
-        panel.allowsMultipleSelection = parameters.allowsMultipleSelection
-        panel.canChooseDirectories = parameters.allowsDirectories
-        panel.canChooseFiles = true
-        if !parameters.allowsDirectories, let types = Self.acceptedTypes(of: parameters) {
-            panel.allowedContentTypes = types
-        }
-        guard let window = webView.window else { return nil }
-        let response = await panel.beginSheetModal(for: window)
-        return response == .OK ? panel.urls : nil
-    }
-
-    // MARK: Permissions
-
-    public func webView(
-        _ webView: WKWebView,
-        decideMediaCapturePermissionsFor origin: WKSecurityOrigin,
-        initiatedBy frame: WKFrameInfo,
-        type: WKMediaCaptureType
-    ) async -> WKPermissionDecision {
-        let permissions: [SitePermission] = switch type {
-        case .camera: [.camera]
-        case .microphone: [.microphone]
-        case .cameraAndMicrophone: [.camera, .microphone]
-        @unknown default: [.camera, .microphone]
-        }
-        let request = permissionRequest(permissions, origin: origin, frame: frame)
-        return await decide(request) ? .grant : .deny
-    }
-
-    /// Location. Public in WebKit from macOS 27; named by its selector so it builds with older
-    /// SDKs too. Earlier systems never call it.
-    @objc(webView:requestGeolocationPermissionForOrigin:initiatedByFrame:decisionHandler:)
-    public func webView(
-        _ webView: WKWebView,
-        requestGeolocationPermissionFor origin: WKSecurityOrigin,
-        initiatedByFrame frame: WKFrameInfo,
-        decisionHandler: @escaping @MainActor @Sendable (WKPermissionDecision) -> Void
-    ) {
-        let request = permissionRequest([.location], origin: origin, frame: frame)
-        Task { @MainActor in
-            decisionHandler(await decide(request) ? .grant : .deny)
-        }
-    }
-
-    private func permissionRequest(_ permissions: [SitePermission], origin: WKSecurityOrigin, frame: WKFrameInfo) -> PermissionRequest? {
-        guard let site = SitePermissionStore.requestingSite(host: origin.host, port: origin.port, scheme: origin.protocol) else { return nil }
-        return PermissionRequest(
-            site: site,
-            permissions: permissions,
-            isVisible: webView.window?.isVisible == true,
-            isFromThirdPartyFrame: !frame.isMainFrame && SitePermissionStore.site(of: webView.url) != site,
-            hasUserGesture: UserInputTracker.hadRecentInput(in: webView)
-        )
-    }
-
-    private func decide(_ request: PermissionRequest?) async -> Bool {
-        guard let request, let onPermissionRequest else { return false }
-        return await onPermissionRequest(request)
-    }
-
-    /// Asks before a page hands an address to another app (zoommtg:, vscode:, ssh:…), so a page
-    /// can't launch apps or find out which ones are installed. Only the tab on screen asks.
-    private func askToOpenApp(_ url: URL) {
-        guard !isAskingToOpenApp, webView.window != nil,
-              let app = NSWorkspace.shared.urlForApplication(toOpen: url) else { return }
-        isAskingToOpenApp = true
-        let name = FileManager.default.displayName(atPath: app.path)
-        let site = committedURL?.host ?? String(localized: "This page")
-        let alert = NSAlert()
-        alert.messageText = String(localized: "Open “\(name)”?")
-        alert.informativeText = String(localized: "\(site) wants to open a link in \(name).")
-        alert.addButton(withTitle: String(localized: "Open"))
-        alert.addButton(withTitle: String(localized: "Cancel"))
-        Task { @MainActor [weak self] in
-            guard let self else { return }
-            let answer = await present(alert, in: webView)
-            isAskingToOpenApp = false
-            if answer == .alertFirstButtonReturn { NSWorkspace.shared.open(url) }
-        }
-    }
-
-    func present(_ alert: NSAlert, in webView: WKWebView) async -> NSApplication.ModalResponse {
-        // Only as a sheet on the page's own window: a background page's question is declined,
-        // never shown app-modal over whatever the user is doing.
-        guard let window = webView.window else { return .abort }
-        return await alert.beginSheetModal(for: window)
-    }
-}
-
-/// Resumes a continuation once: with the answer, or with an error when time runs out.
-@MainActor
-private final class Once<T: Sendable> {
-    private var continuation: CheckedContinuation<T, any Error>?
-    private let timeout: Duration
-    private let timeoutError: any Error
-    /// Sleeps until the timeout; cancelled once there's an answer, so no task is left behind per call.
-    private var timer: Task<Void, Never>?
-
-    init(timeout: Duration, _ timeoutError: any Error) {
-        self.timeout = timeout
-        self.timeoutError = timeoutError
-    }
-
-    func start(_ continuation: CheckedContinuation<T, any Error>) {
-        self.continuation = continuation
-        timer = Task { @MainActor [weak self, timeout] in
-            try? await Task.sleep(for: timeout)
-            guard !Task.isCancelled, let self else { return }
-            self.finish(.failure(self.timeoutError))
-        }
-    }
-
-    func finish(_ result: Result<T, any Error>) {
-        timer?.cancel()
-        timer = nil
-        continuation?.resume(with: result)
-        continuation = nil
     }
 }
