@@ -4,7 +4,7 @@
 //
 // Edit the sources, not the output:
 //   docs/features/*.md     → docs/features/*.md (one page per "## " section)
-//   docs/COMMANDS.md       → docs/commands/{index,agents,cli,shortcuts,reference}.md, data/commands.json
+//   docs/COMMANDS.md, docs/commands/*.md → docs/commands/{index,agents,cli,shortcuts,reference}.md, data/commands.json
 //   RELEASE_NOTES.md       → docs/changelog.mdx, data/releases.json
 //   docs/PERFORMANCE.md, benchmarks/*.json → docs/benchmarks.md, data/benchmarks.json
 //   docs/BENCHMARKS.md, benchmarks/browsers.json → docs/browser-benchmarks.md, data/browser-benchmarks.json
@@ -262,6 +262,9 @@ function mapLink(fromFile, target) {
     case 'docs/COMMANDS.md':
       if (!hash) return `${BASE}/docs/commands/`;
       return commandAnchors.get(hash) ?? `${BLOB}/docs/COMMANDS.md#${hash}`;
+    case 'docs/commands':
+    case 'docs/commands/':
+      return `${BASE}/docs/commands/reference/`;
     case 'docs/BACKLOG.md':
       return withHash(`${BASE}/docs/roadmap/`, backlogAnchors.has(hash) ? hash : '');
     case 'SECURITY.md':
@@ -340,7 +343,7 @@ const bySection = (name) => commands.sections.filter((s) => commandPageOf(s.slug
 
 {
   const intro = commands.intro.replace(
-    /the table at the end of this file/,
+    /the \[command rows\]\(commands\/\)/,
     `the [command reference](${BASE}/docs/commands/reference/)`,
   );
   const parts = [intro, ...bySection('index').map((s) => `## ${s.title}\n\n${s.body}`)];
@@ -466,7 +469,7 @@ function chordSymbols(text) {
 
 const registry = parseRegistry();
 
-// ---- the "All commands" table: the source of truth (CI keeps it in sync with the registry).
+// ---- the command rows in docs/commands/: the source of truth (CI keeps them in sync with the registry).
 
 const AREAS = {
   tabs: 'Tabs', page: 'Page', favorites: 'Favorites', history: 'History', sidebar: 'Sidebar',
