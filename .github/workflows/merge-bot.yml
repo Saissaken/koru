@@ -3,7 +3,7 @@ name: Merge bot
 # Finished work never waits: green, up-to-date pull requests are merged one at a time,
 # whether or not anyone is around. See scripts/merge_bot.py for the rules.
 on:
-  workflow_run:
+  workflow_run:  # zizmor: ignore[dangerous-triggers] runs main's own code; fork PRs are skipped
     workflows: [CI]
     types: [completed]
   pull_request:

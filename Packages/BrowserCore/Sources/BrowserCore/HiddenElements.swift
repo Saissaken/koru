@@ -82,9 +82,7 @@ public struct HiddenElements: Codable, Equatable, Sendable {
     }
 
     private static func json(_ value: [String: [String]]) -> String {
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
-        return (try? encoder.encode(value)).map { String(decoding: $0, as: UTF8.self) } ?? "{}"
+        JSONCoding.string(value, or: "{}")
     }
 }
 

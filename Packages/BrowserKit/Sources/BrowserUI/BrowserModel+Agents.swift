@@ -36,21 +36,6 @@ extension BrowserModel {
         case .pageSavePDF:
             let id = try agentTab(invocation, as: agentID)
             return try await savePDF(of: id, of: session, to: invocation.string("path"), byAgent: true)
-        case .favoritesList:
-            return try .json(session.library.favorites)
-        case .favoritesOpen:
-            let key = invocation.string("id")
-            guard let favorite = session.library.favorites.first(where: { $0.id.uuidString == key }) else {
-                throw CommandError.invalidValue("favorite id", key ?? "")
-            }
-            return try agentOpen(favorite.url.absoluteString, inNewTab: true, as: agentID)
-        case .favoritesMove:
-            let key = invocation.string("id")
-            guard let favorite = session.library.favorites.first(where: { $0.id.uuidString == key }) else {
-                throw CommandError.invalidValue("favorite id", key ?? "")
-            }
-            session.moveFavorite(favorite.id, to: try index(invocation, count: session.library.favorites.count))
-            return try .json(session.library.favorites)
         case .appWhatsNew:
             return showWhatsNew(onScreen: false)
         case .appReleaseNotes:
@@ -59,17 +44,6 @@ extension BrowserModel {
             // Agents get the filled-in address to hand to the person; nothing opens on screen.
             guard let feedback = try feedback(from: invocation) else { throw CommandError.missingArgument("text") }
             return try .json(FeedbackInfo(feedback))
-        // Agents see and touch only the downloads they started, never the user's or a private window's.
-        case .downloadsStart:
-            return try await runDownloads(invocation, in: agentSession, byAgent: true)
-        case .downloadsList:
-            return try .json(downloads.items.filter { agentDownloads.contains($0.id) }
-                .map { DownloadInfo($0, secondsLeft: downloadSpeed.timeLeft(for: $0, at: Date())) })
-        case .downloadsCancel, .downloadsResume:
-            guard let raw = invocation.string("id"), let id = UUID(uuidString: raw), agentDownloads.contains(id) else {
-                throw CommandError.unavailable("Agents can only use the downloads they started.")
-            }
-            return try await runDownloads(invocation, in: agentSession, byAgent: true)
         case .siteInfo:
             let id = try agentTab(invocation, as: agentID)
             return try .json(await siteInfo(for: id, of: session))

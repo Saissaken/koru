@@ -114,9 +114,7 @@ public struct ProfileList: Codable, Sendable, Equatable {
     public func suggestedAgentProfileName(base: String = "Agents") -> String {
         let names = Set(profiles.map(\.name))
         guard names.contains(base) else { return base }
-        var n = 2
-        while names.contains("\(base) \(n)") { n += 1 }
-        return "\(base) \(n)"
+        return Self.uniqueName(base, startingAt: 2, notIn: names)
     }
 
     /// A name typed for a new or renamed profile, without surrounding spaces or line breaks,
@@ -128,8 +126,12 @@ public struct ProfileList: Codable, Sendable, Equatable {
 
     /// A name not used yet: "Profile 2", "Profile 3"...
     public func suggestedName(base: String = "Profile") -> String {
-        let names = Set(profiles.map(\.name))
-        var n = profiles.count + 1
+        Self.uniqueName(base, startingAt: profiles.count + 1, notIn: Set(profiles.map(\.name)))
+    }
+
+    /// "base n" with the first number from `start` that no name in `names` uses.
+    public static func uniqueName(_ base: String, startingAt start: Int, notIn names: Set<String>) -> String {
+        var n = start
         while names.contains("\(base) \(n)") { n += 1 }
         return "\(base) \(n)"
     }
@@ -208,19 +210,14 @@ public struct ProfileBackup: Codable, Sendable, Equatable {
     }
 
     public func encoded() throws -> Data {
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-        return try encoder.encode(self)
+        try JSONCoding.pretty().encode(self)
     }
 
     /// The profile, tabs and favorites to add on import: fresh ids, so importing twice never clashes.
     public func importable(existingNames: Set<String>) -> (Profile, TabList, ProfileLibrary) {
-        var name = profile.name
-        if existingNames.contains(name) {
-            var n = 2
-            while existingNames.contains("\(profile.name) \(n)") { n += 1 }
-            name = "\(profile.name) \(n)"
-        }
+        let name = existingNames.contains(profile.name)
+            ? ProfileList.uniqueName(profile.name, startingAt: 2, notIn: existingNames)
+            : profile.name
         let newProfile = Profile(name: name, symbol: profile.symbol, color: profile.color)
         var list = TabList()
         for tab in tabs.tabs {

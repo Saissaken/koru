@@ -65,9 +65,7 @@ public struct PerformanceReport: Codable, Sendable, Equatable {
     }
 
     public func encoded() throws -> Data {
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-        return try encoder.encode(self)
+        try JSONCoding.pretty().encode(self)
     }
 
     /// The baseline this report would become, with the tolerances of `previous` kept.
@@ -106,9 +104,7 @@ public struct PerformanceBaseline: Codable, Sendable, Equatable {
     }
 
     public func encoded() throws -> Data {
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-        return try encoder.encode(self)
+        try JSONCoding.pretty().encode(self)
     }
 }
 
