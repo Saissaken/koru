@@ -1,0 +1,1 @@
+- New: Change a profile's icon from ⌘T ("Profile Icon").

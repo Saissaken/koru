@@ -74,6 +74,11 @@ import Testing
         #expect(delete.choiceArgument?.name == "profile")
         #expect(rename.choiceArgument == nil)
         #expect(!MCPServer(catalog: catalog).tools.contains { $0.id == .profilesDelete })
+        // The icon too: ⌘T lists the icons, agents don't see it.
+        let setSymbol = try #require(catalog.descriptor(.profilesSetSymbol))
+        #expect(!setSymbol.availableToAgents && !setSymbol.isDestructive)
+        #expect(setSymbol.choiceArgument?.name == "symbol")
+        #expect(!MCPServer(catalog: catalog).tools.contains { $0.id == .profilesSetSymbol })
     }
 
     @Test func agentsAreFoundByNameOrID() throws {
