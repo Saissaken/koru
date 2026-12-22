@@ -59,6 +59,12 @@
             "value" : "Websites die je toestaat, kunnen de camera gebruiken."
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Witryny, na które pozwolisz, mogą używać kamery."
+          }
+        },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -71,10 +77,28 @@
             "value" : "Разрешенные вами сайты могут использовать камеру."
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İzin verdiğiniz web siteleri kamerayı kullanabilir."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Дозволені вами вебсайти можуть використовувати камеру."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "你允许的网站可以使用摄像头。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你允許的網站可以使用相機。"
           }
         }
       }
@@ -137,6 +161,12 @@
             "value" : "Koru vult formulieren in met je eigen kaart wanneer je dat vraagt. Er wordt niets bewaard."
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Koru wypełnia formularze Twoją własną wizytówką, gdy o to poprosisz. Nic nie jest zachowywane."
+          }
+        },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -149,10 +179,28 @@
             "value" : "Koru заполняет формы данными вашей карточки, когда вы просите. Ничего не сохраняется."
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Koru, siz istediğinizde formları kendi kartvizitinizle doldurur. Hiçbir şey saklanmaz."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Koru заповнює форми даними вашої власної картки, коли ви просите. Нічого не зберігається."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "在你要求时，Koru 会用你自己的名片填写表单。不会存储任何内容。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Koru 會在你要求時使用你自己的名片填寫表單。不會儲存任何內容。"
           }
         }
       }
@@ -215,6 +263,12 @@
             "value" : "Websites die je toestaat, kunnen je locatie gebruiken."
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Witryny, na które pozwolisz, mogą używać Twojej lokalizacji."
+          }
+        },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -227,10 +281,28 @@
             "value" : "Разрешенные вами сайты могут использовать вашу геопозицию."
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İzin verdiğiniz web siteleri konumunuzu kullanabilir."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Дозволені вами вебсайти можуть використовувати ваше розташування."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "你允许的网站可以使用你的位置。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你允許的網站可以使用你的位置。"
           }
         }
       }
@@ -293,6 +365,12 @@
             "value" : "Websites die je toestaat, kunnen de microfoon gebruiken."
           }
         },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Witryny, na które pozwolisz, mogą używać mikrofonu."
+          }
+        },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
@@ -305,10 +383,28 @@
             "value" : "Разрешенные вами сайты могут использовать микрофон."
           }
         },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İzin verdiğiniz web siteleri mikrofonu kullanabilir."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Дозволені вами вебсайти можуть використовувати мікрофон."
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "你允许的网站可以使用麦克风。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你允許的網站可以使用麥克風。"
           }
         }
       }

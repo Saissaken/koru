@@ -1,0 +1,1 @@
+- New: Koru speaks Traditional Chinese, Polish, Turkish and Ukrainian.
