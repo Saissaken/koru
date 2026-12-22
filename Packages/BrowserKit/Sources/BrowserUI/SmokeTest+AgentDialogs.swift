@@ -52,7 +52,12 @@ extension SmokeTest {
         let third = try await run(.pageClick, ["text": .string("Delete")])
         probe("after third click (\(Int(Date().timeIntervalSince(started)))s): \(third.prefix(400))")
         defer { probe("at the end") }
-        try await waitUntil("a third dialog waits") { page.agentDialog != nil }
+        do {
+            try await waitUntil("a third dialog waits") { page.agentDialog != nil }
+        } catch {
+            probe("third dialog missing")
+            throw error
+        }
         page.reload()
         try expect(page.agentDialog == nil, "reloading answers the waiting dialog")
 
