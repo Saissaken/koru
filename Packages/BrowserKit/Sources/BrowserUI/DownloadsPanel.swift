@@ -136,9 +136,9 @@ struct DownloadRow: View {
         }
     }
 
-    /// "12 MB of 40 MB · 2 min left" while the size is known, otherwise the list's own status ("3.2 MB", "Done").
+    /// "12 MB of 40 MB · 2 min left" while the size is known, otherwise the list's own status ("3.2 MB", "Failed").
     private var status: String {
-        guard item.isActive, let total = item.totalBytes, total > 0 else { return item.statusText }
+        guard item.isActive, let total = item.totalBytes, total > 0 else { return item.localizedStatus }
         let received = item.receivedBytes.formatted(.byteCount(style: .file))
         let sizes = String(localized: "\(received) of \(total.formatted(.byteCount(style: .file)))")
         guard let seconds = model.downloadSpeed.timeLeft(for: item, at: max(checkedAt, Date())) else { return sizes }
@@ -228,5 +228,20 @@ struct DownloadsIndicator: View {
         .accessibilityValue(Text(step.formatted(.percent.precision(.fractionLength(0)))))
         .onHover { hovering = $0 }
         .motion(Motion.quick, value: hovering)
+    }
+}
+
+extension Download {
+    /// `statusText` in the person's language and number format, for the panel and the command bar.
+    /// `downloads.list` keeps the English one for agents.
+    var localizedStatus: String {
+        switch state {
+        case .downloading:
+            if let fraction { return Int((fraction * 100).rounded(.down)).formatted(.percent) }
+            return receivedBytes.formatted(.byteCount(style: .file))
+        case .finished: return (totalBytes ?? receivedBytes).formatted(.byteCount(style: .file))
+        case .failed: return error ?? String(localized: "Failed", comment: "A download that failed")
+        case .cancelled: return String(localized: "Cancelled", comment: "A download that was cancelled")
+        }
     }
 }

@@ -30,6 +30,15 @@ English string in the code and it arrives on its own.
 - Command titles are English data in `BrowserCore/BuiltInCommands.swift`, looked up at run time,
   so the compiler can't see them as keys. Before the build, `scripts/runtime-strings.py` writes
   them into `BrowserUI/RuntimeStrings.swift` (ignored by git) as `String(localized:)` calls.
+- Command errors work the same way. `CommandError` stays English for agents and the `koru` CLI;
+  the toast a person sees comes from `BrowserModel.message(for:)`, which translates each kind of
+  error and looks up an `unavailable("…")` reason as a key. The script lists every reason without
+  values from all packages. A reason with values (`"\(name) is off."`) stays English unless the
+  code that throws it uses `String(localized:)`.
+- Core data shown in the UI is formatted there: the downloads panel and ⌘T show a download's
+  state with `Download.localizedStatus` (sizes and percent in the person's format), while
+  `downloads.list` keeps `statusText` in English. The import summary is only a command result for
+  agents and the CLI; people see the translated "Imported from …" toast.
 - A new string shows in English until the next batch of translations adds it.
 
 ## Adding translations
@@ -73,8 +82,9 @@ The backlog item "Every language" ([BACKLOG.md](BACKLOG.md)), in order:
    itself, and the first 11 languages (Spanish for Spain and Latin America, Portuguese
    (Brazil), French, German, Italian, Japanese, Simplified Chinese, Korean, Russian, Dutch).
 2. *In progress:* German, right-to-left and double-length runs of the UI screenshots in CI,
-   to find untranslated text and layouts that cut or overlap. Then fix what they show, and move
-   core messages shown in the UI (download states, import summary, command errors) to the catalog.
+   to find untranslated text and layouts that cut or overlap; next, fix what they show. Done:
+   every string translated, and core messages shown in the UI (download states, command errors)
+   reach the catalog; their translations come with the next batch.
 3. More languages in batches, with Apple's terms for system things: Traditional Chinese,
    Polish, Turkish, Ukrainian, Swedish, Danish, Norwegian, Finnish, Czech, Arabic, Hebrew,
    Hindi, Thai, Vietnamese, Indonesian and the rest macOS offers.

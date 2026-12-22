@@ -90,10 +90,30 @@ extension BrowserModel {
         return text
     }
 
-    /// What went wrong, in words a person can read.
+    /// What went wrong, in words a person can read, in their language. `CommandError.description`
+    /// stays English for agents and the CLI. A reason without values is a catalog key:
+    /// `scripts/runtime-strings.py` lists them (docs/LOCALIZATION.md).
     static func message(for error: any Error) -> String {
-        if let error = error as? CommandError { return error.description }
-        return error.localizedDescription
+        guard let error = error as? CommandError else { return error.localizedDescription }
+        switch error {
+        case .unknownCommand(let id):
+            return String(localized: "Unknown command \(id.rawValue).")
+        case .missingArgument(let name):
+            return String(localized: "Missing argument “\(name)”.")
+        case .wrongType(let name, expected: .string):
+            return String(localized: "Argument “\(name)” must be text.")
+        case .wrongType(let name, expected: .integer):
+            return String(localized: "Argument “\(name)” must be a whole number.")
+        case .wrongType(let name, expected: .boolean):
+            return String(localized: "Argument “\(name)” must be true or false.")
+        case .unexpectedArgument(let name):
+            return String(localized: "Unknown argument “\(name)”.")
+        case .invalidValue(let name, let value):
+            return String(localized: "“\(value)” isn't a valid \(name).")
+        case .unavailable(let reason):
+            // A "%" would be read as a format; such reasons stay as they are.
+            return reason.contains("%") ? reason : String(localized: String.LocalizationValue(reason))
+        }
     }
 
     // MARK: Command bar
