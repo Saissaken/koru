@@ -184,6 +184,16 @@ public struct TabList: Codable, Sendable, Equatable {
         change(&tabs[i])
     }
 
+    /// The list with the pages' live titles in place of the tabs' own, for saving and for whatever
+    /// reads titles outside the sidebar. Empty titles and unknown tabs are skipped.
+    public func withTitles(_ titles: [Tab.ID: String]) -> TabList {
+        var list = self
+        for (id, title) in titles where !title.isEmpty {
+            list.update(id) { $0.title = title }
+        }
+        return list
+    }
+
     // MARK: Split view
 
     /// The split on screen: the one holding the selected tab.
