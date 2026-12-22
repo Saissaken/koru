@@ -22,6 +22,7 @@ extension BrowserModel {
             watchMedia(of: session)
             connectPasskeyNotice(session)
             privateSession = session
+            frontWindow?.isPrivate = true
         }
         openCommandBar(.newTab)
     }
@@ -38,6 +39,7 @@ extension BrowserModel {
         session.dataStore.removeData(ofTypes: WKWebsiteDataStore.allWebsiteDataTypes(), modifiedSince: .distantPast) {}
         WebEngine.forgetPrivateHTTPFallbacks()
         privateSession = nil
+        for window in windows { window.isPrivate = false }
         if tabs.isEmpty { openCommandBar(.newTab) }
         return true
     }

@@ -2,6 +2,7 @@
 title: "Arc alternatives for Mac, compared honestly"
 description: "Arc stops working on December 22, 2026. Zen, Dia, Safari, Chrome, Helium and Koru: who each one fits, who it doesn't, and where to read more."
 date: 2026-12-18
+updated: 2026-12-22
 author: The Koru team
 tags: [compare, arc, mac, browsers]
 draft: false
@@ -82,4 +83,4 @@ Koru loses to Safari on Apple Passwords, passkeys and iCloud, to Chrome and Dia 
 - [Apple Support: profiles in Safari](https://support.apple.com/en-au/105100)
 - [Helium](https://helium.computer/) and [Helium on GitHub](https://github.com/imputnet/helium)
 
-If you have Arc spaces to move, press ⌘T in Koru and type "Import from Arc".
+If you have Arc spaces to move, choose Nightly in Koru's Settings › Updates (the stable build doesn't have the import yet), then press ⌘T and type "Import from Arc".
