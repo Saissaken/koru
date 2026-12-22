@@ -55,9 +55,9 @@ From [ARCHITECTURE_REVIEW.md](ARCHITECTURE_REVIEW.md) (plans in its section 4) a
   German, right-to-left and double-length screenshots daily, and core messages in the catalog;
   next more languages. Plan in [LOCALIZATION.md](LOCALIZATION.md#plan).
 - **Lint limits for file and type length back to 700 and 450** (SmokeTest is split by area; now
-  1190 and 728). Started: PageController, PageActions and ExtensionPackage split by what each part
-  does. Blockers: files BuiltInCommands, ProfileSession, BrowserLayoutView, BrowserModel,
-  SettingsView; types BrowserLayoutView, ProfileSession.
+  1190 and 728). Started: PageController, PageActions, ExtensionPackage, ProfileSession and
+  BrowserLayoutView split by what each part does. Blockers: files BuiltInCommands, BrowserModel,
+  SettingsView; type BrowserModel.
 - **Benchmarks:** Release build for the app run, scrolling smoothness, signposts in the real flows
   (started: web content memory, above, and launch restoring 50 tabs, `app.launch.restore50.*`).
 - **Public benchmarks against every browser** (in progress): Speedometer 3.1, JetStream 3,
