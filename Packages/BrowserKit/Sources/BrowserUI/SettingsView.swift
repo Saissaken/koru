@@ -611,7 +611,7 @@ private struct AgentSettingsSection: View {
                 HStack { connectButtons }
                 Menu("Connect an App") { connectButtons }.fixedSize()
             }
-            ForEach(model.agentAccess.clients) { client in
+            ForEach(model.agents.access.clients) { client in
                 HStack {
                     Image(systemName: "sparkles").foregroundStyle(.secondary)
                     Text(client.name)
@@ -621,7 +621,7 @@ private struct AgentSettingsSection: View {
                     }
                 }
             }
-            if model.remoteAccess.isOn {
+            if model.agents.remoteAccess.isOn {
                 RemoteAccessRow(model: model)
             }
             Picker("Agents work in", selection: Binding(
@@ -635,7 +635,7 @@ private struct AgentSettingsSection: View {
                 Divider()
                 Text("New profile for agents").tag(AgentProfileChoice.new.argument)
             }
-            if !model.agentAccess.clients.isEmpty || model.remoteAccess.isOn {
+            if !model.agents.access.clients.isEmpty || model.agents.remoteAccess.isOn {
                 Toggle("Pause agents", isOn: Binding(
                     get: { model.agent.isPaused },
                     set: { $0 ? model.stopAgents() : model.resumeAgents() }
@@ -696,7 +696,7 @@ private struct RemoteAccessRow: View {
                 Image(systemName: "network").foregroundStyle(.secondary)
                 Text("ChatGPT")
                 Spacer()
-                if model.remoteAccess.connectorURL != nil {
+                if model.agents.remoteAccess.connectorURL != nil {
                     Button("Copy Address") { model.perform(CommandInvocation(.agentsRemoteStatus)) }
                 } else {
                     Button("Copy Tunnel Command") {
@@ -705,7 +705,7 @@ private struct RemoteAccessRow: View {
                 }
                 Button("Disconnect…", role: .destructive) { model.confirmThenPerform(CommandInvocation(.agentsRemoteStop)) }
             }
-            if let url = model.remoteAccess.connectorURL {
+            if let url = model.agents.remoteAccess.connectorURL {
                 Text(url.absoluteString)
                     .font(.callout.monospaced())
                     .textSelection(.enabled)
@@ -722,7 +722,7 @@ private struct RemoteAccessRow: View {
             Text("The connection goes through Cloudflare's tunnel, so Cloudflare can see what ChatGPT reads and does in Koru, including page text.")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
-            if let end = model.remoteAccess.expiresAt {
+            if let end = model.agents.remoteAccess.expiresAt {
                 Text("Turns off at \(end.formatted(date: .omitted, time: .shortened)), or when you quit Koru.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)

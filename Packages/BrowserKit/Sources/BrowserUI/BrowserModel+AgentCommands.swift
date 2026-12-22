@@ -22,21 +22,20 @@ extension BrowserModel {
             agent.unshare(try invocation.string("id").map(tabID) ?? requireSelected())
             return CommandResult("Agents can no longer use this tab.")
         case .agentsDisconnect:
-            agentAccess.removeAll()
-            remoteAccess.stop()
+            agents.disconnectAll()
         case .agentsRevoke:
             let key = invocation.string("client") ?? ""
-            guard let client = agentAccess.client(matching: key) else { throw CommandError.invalidValue("client", key) }
-            revokeAgent(client.id)
+            guard let client = agents.access.client(matching: key) else { throw CommandError.invalidValue("client", key) }
+            agents.revoke(client.id)
             return CommandResult(String(localized: "Revoked \(client.name)."))
         case .agentsRemoteStop:
-            remoteAccess.stop()
+            agents.remoteAccess.stop()
         case .agentsRemoteStatus:
-            if remoteAccess.isActive(), let url = remoteAccess.connectorURL {
+            if agents.remoteAccess.isActive(), let url = agents.remoteAccess.connectorURL {
                 NSPasteboard.general.clearContents()
                 NSPasteboard.general.setString(url.absoluteString, forType: .string)
             }
-            return try .json(remoteAccess.status)
+            return try .json(agents.remoteAccess.status)
         case .agentsProfile:
             let key = invocation.string("profile") ?? ""
             guard let choice = AgentProfileChoice(key, in: profiles) else { throw CommandError.invalidValue("profile", key) }

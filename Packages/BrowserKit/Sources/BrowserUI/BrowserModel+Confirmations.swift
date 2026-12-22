@@ -40,7 +40,7 @@ extension BrowserModel {
             alert.informativeText = String(localized: "ChatGPT's connector address stops working at once.")
             alert.addButton(withTitle: String(localized: "Disconnect"))
         case .agentsRevoke:
-            let name = agentAccess.client(matching: invocation.string("client") ?? "")?.name ?? String(localized: "this app")
+            let name = agents.access.client(matching: invocation.string("client") ?? "")?.name ?? String(localized: "this app")
             alert.messageText = String(localized: "Revoke \(name)?")
             alert.informativeText = String(localized: "\(name) can no longer control Koru. Connect it again in Settings › Agents to bring it back.")
             alert.addButton(withTitle: String(localized: "Revoke"))

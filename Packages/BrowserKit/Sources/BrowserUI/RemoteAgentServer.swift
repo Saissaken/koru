@@ -31,13 +31,13 @@ final class RemoteAgentServer {
     /// `agents.connect client=chatgpt`: turns access on (or keeps it on for another hour), then
     /// gets the tunnel's address and copies the connector address.
     func connect(window: NSWindow?) async -> CommandResult {
-        model.remoteAccess.start()
+        model.agents.remoteAccess.start()
         sync()
         if let url = await TunnelProbe(port: RemoteAccess.tunnelMetricsPort).run() {
             // The tunnel is already running.
-            model.remoteAccess.setPublicURL(url)
+            model.agents.remoteAccess.setPublicURL(url)
             await showConnector(window: window)
-            return CommandResult(model.remoteAccess.connectorURL?.absoluteString ?? "Connected.")
+            return CommandResult(model.agents.remoteAccess.connectorURL?.absoluteString ?? "Connected.")
         }
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(RemoteAccess.tunnelCommand, forType: .string)
@@ -54,7 +54,7 @@ final class RemoteAgentServer {
 
     /// Listens while access is on, and turns it off when its time is up.
     private func sync() {
-        let access = model.remoteAccess
+        let access = model.agents.remoteAccess
         guard access.isOn, let end = access.expiresAt else {
             stopListening()
             expiry?.cancel()
@@ -67,14 +67,14 @@ final class RemoteAgentServer {
         expiry?.cancel()
         expiry = Task { [weak self] in
             do { try await Task.sleep(for: .seconds(max(0, end.timeIntervalSinceNow))) } catch { return }
-            guard let self, !self.model.remoteAccess.isActive() else { return }
-            self.model.remoteAccess.stop()
+            guard let self, !self.model.agents.remoteAccess.isActive() else { return }
+            self.model.agents.remoteAccess.stop()
         }
     }
 
     private func observeRemoteAccess() {
         withObservationTracking {
-            _ = model.remoteAccess
+            _ = model.agents.remoteAccess
         } onChange: {
             Task { @MainActor [weak self] in
                 guard let self else { return }
@@ -89,10 +89,10 @@ final class RemoteAgentServer {
     private func watchForTunnel(window: NSWindow?) {
         watch?.cancel()
         watch = Task { [weak self] in
-            while let self, self.model.remoteAccess.isActive(), !Task.isCancelled {
-                let known = self.model.remoteAccess.publicURL
-                if let url = await TunnelProbe(port: RemoteAccess.tunnelMetricsPort).run(), url != known, self.model.remoteAccess.isActive() {
-                    self.model.remoteAccess.setPublicURL(url)
+            while let self, self.model.agents.remoteAccess.isActive(), !Task.isCancelled {
+                let known = self.model.agents.remoteAccess.publicURL
+                if let url = await TunnelProbe(port: RemoteAccess.tunnelMetricsPort).run(), url != known, self.model.agents.remoteAccess.isActive() {
+                    self.model.agents.remoteAccess.setPublicURL(url)
                     await self.showConnector(window: window)
                 }
                 do { try await Task.sleep(for: .seconds(known == nil ? 2 : 15)) } catch { return }
@@ -101,7 +101,7 @@ final class RemoteAgentServer {
     }
 
     private func showConnector(window: NSWindow?) async {
-        guard let url = model.remoteAccess.connectorURL else { return }
+        guard let url = model.agents.remoteAccess.connectorURL else { return }
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(url.absoluteString, forType: .string)
         NSApp.activate()
@@ -127,14 +127,14 @@ final class RemoteAgentServer {
             listener.stateUpdateHandler = { [weak self] state in
                 Task { @MainActor in
                     // The port is taken: nothing would answer, so don't pretend to be on.
-                    if case .failed = state { self?.model.remoteAccess.stop() }
+                    if case .failed = state { self?.model.agents.remoteAccess.stop() }
                 }
             }
             listener.start(queue: queue)
             self.listener = listener
         } catch {
             listener = nil
-            model.remoteAccess.stop()
+            model.agents.remoteAccess.stop()
         }
     }
 
@@ -172,14 +172,14 @@ final class RemoteAgentServer {
 
     private func respond(to request: HTTPRequest, on connection: HTTPConnection) async {
         let response: HTTPResponse
-        switch RemoteMCP.handle(request, access: model.remoteAccess, mcp: mcp) {
+        switch RemoteMCP.handle(request, access: model.agents.remoteAccess, mcp: mcp) {
         case .respond(let answer):
             response = answer
         case .run(let invocation, let id):
             let outcome: Result<CommandResult, any Error>
             do { outcome = .success(try await model.run(invocation, from: .agent(RemoteAccess.clientName))) } catch { outcome = .failure(error) }
             // Turned off while the command ran: answer nothing more.
-            guard model.remoteAccess.isActive() else { return connection.close() }
+            guard model.agents.remoteAccess.isActive() else { return connection.close() }
             response = .json(mcp.response(to: id, result: outcome))
         }
         connection.send(response.serialized(closing: request.closesConnection), thenClose: request.closesConnection)
