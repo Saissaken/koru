@@ -82,4 +82,39 @@ import Testing
         #expect(!FileManager.default.fileExists(atPath: deleted.path))
         #expect(FileManager.default.fileExists(atPath: kept.path))
     }
+
+    /// A read while a batch is being written gets the batch, not the old file (What's New showed
+    /// its lines twice when a read landed in that window).
+    @Test func readsSeeAChangeWhileItIsWritten() throws {
+        let gate = Gate()
+        let writer = BackgroundFileWriter(queue: DispatchQueue(label: "test")) { _ in
+            gate.entered.signal()
+            gate.release.wait()
+        }
+        let store = JSONFileStore<[String]>(url: tempDirectory().appendingPathComponent("seen.json"))
+        try store.save(["old"])
+        store.save(["one"], with: writer)
+        #expect(gate.entered.wait(timeout: .now() + 5) == .success)
+        // The batch has left the queue but isn't on disk.
+        #expect(writer.pendingChanges.isEmpty)
+        #expect(store.load() == ["old"])
+        #expect(store.load(with: writer) == ["one"])
+        let one = try store.encode(["one"])
+        #expect(writer.contents(of: store.url) == one)
+        // A newer change wins over the one being written.
+        store.save(["two"], with: writer)
+        #expect(store.load(with: writer) == ["two"])
+        // Lets this batch and the next one (with "two") through.
+        gate.release.signal()
+        gate.release.signal()
+        writer.flush()
+        #expect(store.load() == ["two"])
+        #expect(writer.pendingChange(for: store.url) == nil)
+    }
+}
+
+/// Stops the writer's queue inside a batch, until the test lets it go.
+private final class Gate: @unchecked Sendable {
+    let entered = DispatchSemaphore(value: 0)
+    let release = DispatchSemaphore(value: 0)
 }

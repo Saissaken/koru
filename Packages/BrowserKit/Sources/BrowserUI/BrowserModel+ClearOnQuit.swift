@@ -45,7 +45,7 @@ extension BrowserModel {
     private func dataStoresToClearOnQuit() -> [WKWebsiteDataStore] {
         profiles.profiles.flatMap { profile -> [WKWebsiteDataStore] in
             if let open = profileStore.sessions[profile.id] { return open.allDataStores }
-            let containers = ProfileSession.containersStore(in: profileStore.folder(of: profile.id)).load()?.containers ?? []
+            let containers = ProfileSession.containersStore(in: profileStore.folder(of: profile.id)).load(with: .shared)?.containers ?? []
             return ([profile.id] + containers.map(\.id)).map { WKWebsiteDataStore(forIdentifier: $0) }
         }
     }
