@@ -46,7 +46,7 @@ extension BrowserModel {
     /// Called at launch: offers the browsers found on this Mac until you import or close the card.
     public func offerImport() {
         Task.detached(priority: .utility) { BrowserDataReader.removeLeftovers() }
-        let state = importOfferStore.load() ?? ImportOfferState()
+        let state = importOfferStore.load(with: .shared) ?? ImportOfferState()
         guard !state.dismissed else { return }
         Task {
             importOffer = state.offer(from: await Self.importSources())
@@ -55,9 +55,9 @@ extension BrowserModel {
 
     public func dismissImportOffer() {
         importOffer = []
-        var state = importOfferStore.load() ?? ImportOfferState()
+        var state = importOfferStore.load(with: .shared) ?? ImportOfferState()
         state.dismissed = true
-        try? importOfferStore.save(state)
+        importOfferStore.save(state, with: .shared)
     }
 
     /// The card's buttons: the same command as ⌘T, with the outcome shown in a toast.
@@ -143,9 +143,9 @@ extension BrowserModel {
     }
 
     private func markImported(_ browser: ImportSource) {
-        var state = importOfferStore.load() ?? ImportOfferState()
+        var state = importOfferStore.load(with: .shared) ?? ImportOfferState()
         if !state.imported.contains(browser) { state.imported.append(browser) }
-        try? importOfferStore.save(state)
+        importOfferStore.save(state, with: .shared)
         importOffer.removeAll { $0.source == browser }
     }
 

@@ -25,7 +25,7 @@ final class PageWatcher {
     private(set) var list: PageWatchList {
         didSet {
             guard list != oldValue else { return }
-            try? store.save(list)
+            store.save(list, with: .shared)
             scheduleIfNeeded()
         }
     }
