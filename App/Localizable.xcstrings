@@ -5298,6 +5298,9 @@
         }
       }
     },
+    "A split view holds up to four tabs." : {
+      "comment" : "Why a command can't run, shown in a toast."
+    },
     "About %@" : {
       "localizations" : {
         "de" : {
@@ -8148,6 +8151,18 @@
         }
       }
     },
+    "Agents can only use the downloads they started." : {
+      "comment" : "Why a command can't run, shown in a toast."
+    },
+    "Agents can rename only the tabs they opened." : {
+      "comment" : "Why a command can't run, shown in a toast."
+    },
+    "Agents never see a private window." : {
+      "comment" : "Why a command can't run, shown in a toast."
+    },
+    "Agents open new tabs with tabs.open." : {
+      "comment" : "Why a command can't run, shown in a toast."
+    },
     "Agents paused" : {
       "localizations" : {
         "de" : {
@@ -8287,6 +8302,12 @@
           }
         }
       }
+    },
+    "Agents work in another profile, so they can't use this tab." : {
+      "comment" : "Why a command can't run, shown in a toast."
+    },
+    "Agents work in the active profile, with all its sign-ins. Give them a profile of their own first (agents.profile)." : {
+      "comment" : "Why a command can't run, shown in a toast."
     },
     "All History" : {
       "localizations" : {
@@ -9849,6 +9870,9 @@
         }
       }
     },
+    "An agent is working in this tab." : {
+      "comment" : "Why a command can't run, shown in a toast."
+    },
     "An archived tab closes and waits at the bottom of the sidebar for 30 days. ⌘T still finds it. Favorites and tabs playing sound are never archived." : {
       "localizations" : {
         "de" : {
@@ -9988,6 +10012,9 @@
           }
         }
       }
+    },
+    "An import is already running." : {
+      "comment" : "Why a command can't run, shown in a toast."
     },
     "Another page wrote this one, so Koru can't tell who made it. Don't enter passwords or card numbers here." : {
       "localizations" : {
@@ -12009,6 +12036,15 @@
           }
         }
       }
+    },
+    "Argument “%@” must be a whole number." : {
+
+    },
+    "Argument “%@” must be text." : {
+
+    },
+    "Argument “%@” must be true or false." : {
+
     },
     "Ask" : {
       "localizations" : {
@@ -15597,6 +15633,9 @@
         }
       }
     },
+    "Cancelled" : {
+      "comment" : "A download that was cancelled"
+    },
     "Cancelled." : {
       "localizations" : {
         "de" : {
@@ -16156,6 +16195,15 @@
           }
         }
       }
+    },
+    "ChatGPT can't connect in this build." : {
+      "comment" : "Why a command can't run, shown in a toast."
+    },
+    "ChatGPT connects through RemoteAgentServer." : {
+      "comment" : "Why a command can't run, shown in a toast."
+    },
+    "ChatGPT connects through a tunnel, not a config file." : {
+      "comment" : "Why a command can't run, shown in a toast."
     },
     "ChatGPT's connector address stops working at once." : {
       "localizations" : {
@@ -20222,6 +20270,9 @@
           }
         }
       }
+    },
+    "Click in a text field on the page first." : {
+      "comment" : "Why a command can't run, shown in a toast."
     },
     "Click on Page" : {
       "comment" : "A command's name in menus and the command bar.",
@@ -25198,6 +25249,9 @@
         }
       }
     },
+    "Couldn't build the report link." : {
+      "comment" : "Why a command can't run, shown in a toast."
+    },
     "Crash" : {
       "localizations" : {
         "de" : {
@@ -25407,6 +25461,9 @@
           }
         }
       }
+    },
+    "Crash reports aren't available." : {
+      "comment" : "Why a command can't run, shown in a toast."
     },
     "Create" : {
       "localizations" : {
@@ -25899,6 +25956,9 @@
           }
         }
       }
+    },
+    "Dark pages is off. Turn it on in Settings › Features." : {
+      "comment" : "Why a command can't run, shown in a toast."
     },
     "Default" : {
       "localizations" : {
@@ -31098,6 +31158,9 @@
         }
       }
     },
+    "Failed" : {
+      "comment" : "A download that failed"
+    },
     "Faster" : {
       "localizations" : {
         "de" : {
@@ -31237,6 +31300,12 @@
           }
         }
       }
+    },
+    "Favorites already keep their place." : {
+      "comment" : "Why a command can't run, shown in a toast."
+    },
+    "Favorites keep their own names." : {
+      "comment" : "Why a command can't run, shown in a toast."
     },
     "Features" : {
       "localizations" : {
@@ -35497,6 +35566,9 @@
         }
       }
     },
+    "Hide elements is off. Turn it on in Settings › Features." : {
+      "comment" : "Why a command can't run, shown in a toast."
+    },
     "Hide it with %@. Push the pointer to the edge to peek." : {
       "localizations" : {
         "de" : {
@@ -35636,6 +35708,9 @@
           }
         }
       }
+    },
+    "Hiding works on websites only, and not in private windows." : {
+      "comment" : "Why a command can't run, shown in a toast."
     },
     "History" : {
       "localizations" : {
@@ -40625,6 +40700,9 @@
         }
       }
     },
+    "Koru is closing." : {
+      "comment" : "Why a command can't run, shown in a toast."
+    },
     "Koru is your default browser" : {
       "localizations" : {
         "de" : {
@@ -40695,6 +40773,9 @@
         }
       }
     },
+    "Koru isn't ready yet." : {
+      "comment" : "Why a command can't run, shown in a toast."
+    },
     "Koru isn't your default browser" : {
       "localizations" : {
         "de" : {
@@ -40764,6 +40845,9 @@
           }
         }
       }
+    },
+    "Koru may only open files you pick or that are in Downloads. Run Install Extension without a path to pick it." : {
+      "comment" : "Why a command can't run, shown in a toast."
     },
     "Koru stayed on this version." : {
       "localizations" : {
@@ -41680,6 +41764,9 @@
           }
         }
       }
+    },
+    "Link hints are off. Turn them on in Settings › Features." : {
+      "comment" : "Why a command can't run, shown in a toast."
     },
     "Links from other apps open in your default browser. Also ⌘T \"Make Koru the Default Browser\"." : {
       "localizations" : {
@@ -43025,6 +43112,9 @@
         }
       }
     },
+    "Live folders aren't kept in a private window." : {
+      "comment" : "Why a command can't run, shown in a toast."
+    },
     "Loading" : {
       "localizations" : {
         "de" : {
@@ -44345,6 +44435,9 @@
           }
         }
       }
+    },
+    "Missing argument “%@”." : {
+
     },
     "Morning" : {
       "localizations" : {
@@ -46279,6 +46372,9 @@
         }
       }
     },
+    "Name an app, or open a link from it first." : {
+      "comment" : "Why a command can't run, shown in a toast."
+    },
     "Natural-Language Commands" : {
       "comment" : "A command's name in menus and the command bar.",
       "localizations" : {
@@ -46419,6 +46515,9 @@
           }
         }
       }
+    },
+    "Natural-language commands are off in Settings." : {
+      "comment" : "Why a command can't run, shown in a toast."
     },
     "Needs macOS 26 or later with Apple Intelligence." : {
       "localizations" : {
@@ -49019,6 +49118,7 @@
       }
     },
     "No page is being watched." : {
+      "comment" : "Why a command can't run, shown in a toast.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -49087,6 +49187,15 @@
           }
         }
       }
+    },
+    "No page is open twice." : {
+      "comment" : "Why a command can't run, shown in a toast."
+    },
+    "No page is open." : {
+      "comment" : "Why a command can't run, shown in a toast."
+    },
+    "No page is open. Give an address with text." : {
+      "comment" : "Why a command can't run, shown in a toast."
     },
     "No pages match." : {
       "localizations" : {
@@ -49228,6 +49337,9 @@
         }
       }
     },
+    "No pop-up was blocked in this tab." : {
+      "comment" : "Why a command can't run, shown in a toast."
+    },
     "No release notes in this build." : {
       "localizations" : {
         "de" : {
@@ -49298,7 +49410,26 @@
         }
       }
     },
+    "No sign-ins are shared with agents. Share one with agents.shareSignIn." : {
+      "comment" : "Why a command can't run, shown in a toast."
+    },
+    "No site is asking in this tab." : {
+      "comment" : "Why a command can't run, shown in a toast."
+    },
+    "No site is waiting for an answer in this tab." : {
+      "comment" : "Why a command can't run, shown in a toast."
+    },
+    "No split view is on screen." : {
+      "comment" : "Why a command can't run, shown in a toast."
+    },
+    "No split view is open." : {
+      "comment" : "Why a command can't run, shown in a toast."
+    },
+    "No tab has played sound yet." : {
+      "comment" : "Why a command can't run, shown in a toast."
+    },
     "No tab is open." : {
+      "comment" : "Why a command can't run, shown in a toast.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -49368,7 +49499,17 @@
         }
       }
     },
+    "No tabs are below this one." : {
+      "comment" : "Why a command can't run, shown in a toast."
+    },
+    "No tabs are selected. ⌘-click or ⇧-click tabs in the sidebar." : {
+      "comment" : "Why a command can't run, shown in a toast."
+    },
+    "No update is ready yet." : {
+      "comment" : "Why a command can't run, shown in a toast."
+    },
     "No video on this page." : {
+      "comment" : "Why a command can't run, shown in a toast.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -49437,6 +49578,12 @@
           }
         }
       }
+    },
+    "No website is open." : {
+      "comment" : "Why a command can't run, shown in a toast."
+    },
+    "No window is open." : {
+      "comment" : "Why a command can't run, shown in a toast."
     },
     "None" : {
       "localizations" : {
@@ -49859,6 +50006,9 @@
         }
       }
     },
+    "Not unlocked." : {
+      "comment" : "Why a command can't run, shown in a toast."
+    },
     "Note" : {
       "localizations" : {
         "de" : {
@@ -49998,6 +50148,9 @@
           }
         }
       }
+    },
+    "Nothing is being written." : {
+      "comment" : "Why a command can't run, shown in a toast."
     },
     "Nothing is shared until you add a site. Its cookies, subdomains too, are copied into the agents' profile when they start working; removing a site deletes them there. Site data like local storage isn't copied." : {
       "localizations" : {
@@ -50208,6 +50361,9 @@
           }
         }
       }
+    },
+    "Nothing was installed." : {
+      "comment" : "Why a command can't run, shown in a toast."
     },
     "Notifications" : {
       "localizations" : {
@@ -50909,6 +51065,9 @@
           }
         }
       }
+    },
+    "On-device AI isn't ready." : {
+      "comment" : "Why a command can't run, shown in a toast."
     },
     "One key for everything" : {
       "localizations" : {
@@ -51755,6 +51914,9 @@
         }
       }
     },
+    "Open a page first." : {
+      "comment" : "Why a command can't run, shown in a toast."
+    },
     "Open a page, search, or run any command from the command bar." : {
       "localizations" : {
         "de" : {
@@ -51825,6 +51987,9 @@
         }
       }
     },
+    "Open a second tab first." : {
+      "comment" : "Why a command can't run, shown in a toast."
+    },
     "Open a site to see its information." : {
       "localizations" : {
         "de" : {
@@ -51894,6 +52059,18 @@
           }
         }
       }
+    },
+    "Open a web page first, or give its address." : {
+      "comment" : "Why a command can't run, shown in a toast."
+    },
+    "Open a website first, or name a site." : {
+      "comment" : "Why a command can't run, shown in a toast."
+    },
+    "Open another tab first." : {
+      "comment" : "Why a command can't run, shown in a toast."
+    },
+    "Open another tab first: the tab on screen stays awake." : {
+      "comment" : "Why a command can't run, shown in a toast."
     },
     "Open github.com" : {
       "localizations" : {
@@ -55058,6 +55235,9 @@
         }
       }
     },
+    "Pinned tabs aren't archived. Unpin it first." : {
+      "comment" : "Why a command can't run, shown in a toast."
+    },
     "Place the sidebar and choose when it shows." : {
       "localizations" : {
         "de" : {
@@ -56892,6 +57072,9 @@
         }
       }
     },
+    "Private tabs stay in the private window." : {
+      "comment" : "Why a command can't run, shown in a toast."
+    },
     "Private window closed. Its tabs and site data are gone." : {
       "localizations" : {
         "de" : {
@@ -57031,6 +57214,9 @@
           }
         }
       }
+    },
+    "Private windows can't watch pages." : {
+      "comment" : "Why a command can't run, shown in a toast."
     },
     "Private: nothing is saved, and it's gone when you close it" : {
       "localizations" : {
@@ -59140,6 +59326,15 @@
           }
         }
       }
+    },
+    "Reader mode couldn't load Readability." : {
+      "comment" : "Why a command can't run, shown in a toast."
+    },
+    "Reader mode is off. Turn it on in Settings › Features." : {
+      "comment" : "Why a command can't run, shown in a toast."
+    },
+    "Reader mode isn't ready." : {
+      "comment" : "Why a command can't run, shown in a toast."
     },
     "Reading part %lld of %lld" : {
       "localizations" : {
@@ -77096,6 +77291,24 @@
         }
       }
     },
+    "That element has no size on screen." : {
+      "comment" : "Why a command can't run, shown in a toast."
+    },
+    "That extension isn't running." : {
+      "comment" : "Why a command can't run, shown in a toast."
+    },
+    "That file isn't a profile backup." : {
+      "comment" : "Why a command can't run, shown in a toast."
+    },
+    "That part of the page isn't on screen." : {
+      "comment" : "Why a command can't run, shown in a toast."
+    },
+    "That tab is already in the split view." : {
+      "comment" : "Why a command can't run, shown in a toast."
+    },
+    "That tab is already on screen." : {
+      "comment" : "Why a command can't run, shown in a toast."
+    },
     "That took too long. Try a shorter sentence." : {
       "localizations" : {
         "de" : {
@@ -77375,6 +77588,9 @@
           }
         }
       }
+    },
+    "The Keychain didn't keep the proxy password." : {
+      "comment" : "Why a command can't run, shown in a toast."
     },
     "The Last Hour" : {
       "localizations" : {
@@ -77796,6 +78012,9 @@
         }
       }
     },
+    "The answer is too large to be a feed." : {
+      "comment" : "Why a command can't run, shown in a toast."
+    },
     "The clipboard has no address or text to open." : {
       "localizations" : {
         "de" : {
@@ -77865,6 +78084,9 @@
           }
         }
       }
+    },
+    "The config file isn't a JSON object." : {
+      "comment" : "Why a command can't run, shown in a toast."
     },
     "The connection goes through Cloudflare's tunnel, so Cloudflare can see what ChatGPT reads and does in Koru, including page text." : {
       "localizations" : {
@@ -78006,6 +78228,12 @@
         }
       }
     },
+    "The current tab isn't a favorite." : {
+      "comment" : "Why a command can't run, shown in a toast."
+    },
+    "The download didn't start." : {
+      "comment" : "Why a command can't run, shown in a toast."
+    },
     "The folder fills itself and checks again every 30 minutes. For GitHub, type your login: Koru reads GitHub's public search, with no token. For a feed, type its address." : {
       "localizations" : {
         "de" : {
@@ -78076,6 +78304,9 @@
         }
       }
     },
+    "The last profile can't be deleted." : {
+      "comment" : "Why a command can't run, shown in a toast."
+    },
     "The page changed: %@" : {
       "localizations" : {
         "de" : {
@@ -78145,6 +78376,18 @@
           }
         }
       }
+    },
+    "The page couldn't be turned into a PDF. Try again once it loads." : {
+      "comment" : "Why a command can't run, shown in a toast."
+    },
+    "The page didn't answer. It may still be loading; try again." : {
+      "comment" : "Why a command can't run, shown in a toast."
+    },
+    "The page didn't answer. Reload it and try again." : {
+      "comment" : "Why a command can't run, shown in a toast."
+    },
+    "The page doesn't wait for a dialog." : {
+      "comment" : "Why a command can't run, shown in a toast."
     },
     "The page now says \"%@\"." : {
       "localizations" : {
@@ -79132,6 +79375,21 @@
         }
       }
     },
+    "The tab already shows its live page." : {
+      "comment" : "Why a command can't run, shown in a toast."
+    },
+    "The tab came back on screen, so it stays awake." : {
+      "comment" : "Why a command can't run, shown in a toast."
+    },
+    "The tab has no address yet." : {
+      "comment" : "Why a command can't run, shown in a toast."
+    },
+    "The tab has no page to duplicate." : {
+      "comment" : "Why a command can't run, shown in a toast."
+    },
+    "The tab has no page to pin yet." : {
+      "comment" : "Why a command can't run, shown in a toast."
+    },
     "The tab in front shows up on your iPhone and iPad, to open there. Private windows never do." : {
       "localizations" : {
         "de" : {
@@ -79272,6 +79530,30 @@
         }
       }
     },
+    "The tab isn't pinned." : {
+      "comment" : "Why a command can't run, shown in a toast."
+    },
+    "The tabs are already in this profile." : {
+      "comment" : "Why a command can't run, shown in a toast."
+    },
+    "The user chose a different folder." : {
+      "comment" : "Why a command can't run, shown in a toast."
+    },
+    "The user paused agents. Wait until they resume, then try again." : {
+      "comment" : "Why a command can't run, shown in a toast."
+    },
+    "There are no live folders. Make one with folders.createLive." : {
+      "comment" : "Why a command can't run, shown in a toast."
+    },
+    "There are no other tabs." : {
+      "comment" : "Why a command can't run, shown in a toast."
+    },
+    "There are no tabs to clean up." : {
+      "comment" : "Why a command can't run, shown in a toast."
+    },
+    "There's no answer to copy." : {
+      "comment" : "Why a command can't run, shown in a toast."
+    },
     "There's no card for you in Contacts. In Contacts, pick yours and choose Card > Make This My Card." : {
       "localizations" : {
         "de" : {
@@ -79341,6 +79623,9 @@
           }
         }
       }
+    },
+    "There's nothing to undo." : {
+      "comment" : "Why a command can't run, shown in a toast."
     },
     "These tabs share one web process, so they show the same numbers." : {
       "localizations" : {
@@ -80182,6 +80467,9 @@
         }
       }
     },
+    "This page can't be sent to Claude." : {
+      "comment" : "Why a command can't run, shown in a toast."
+    },
     "This page doesn't come from the internet." : {
       "localizations" : {
         "de" : {
@@ -80322,6 +80610,24 @@
         }
       }
     },
+    "This page has no certificate error." : {
+      "comment" : "Why a command can't run, shown in a toast."
+    },
+    "This page has no certificate. Only HTTPS sites have one." : {
+      "comment" : "Why a command can't run, shown in a toast."
+    },
+    "This page has no text to read." : {
+      "comment" : "Why a command can't run, shown in a toast."
+    },
+    "This page has no web address to share." : {
+      "comment" : "Why a command can't run, shown in a toast."
+    },
+    "This page is already in English. Choose a language, like ai.translate language=es." : {
+      "comment" : "Why a command can't run, shown in a toast."
+    },
+    "This page isn't asking to continue over HTTP." : {
+      "comment" : "Why a command can't run, shown in a toast."
+    },
     "This site doesn't allow Picture in Picture." : {
       "localizations" : {
         "de" : {
@@ -80391,6 +80697,12 @@
           }
         }
       }
+    },
+    "This tab has no page to ask about." : {
+      "comment" : "Why a command can't run, shown in a toast."
+    },
+    "This version of macOS can't mute tabs." : {
+      "comment" : "Why a command can't run, shown in a toast."
     },
     "This version of macOS doesn't offer fingerprinting protection." : {
       "localizations" : {
@@ -80882,6 +81194,9 @@
           }
         }
       }
+    },
+    "Too many requests at once. Wait for an answer first." : {
+      "comment" : "Why a command can't run, shown in a toast."
     },
     "Translate Page" : {
       "comment" : "A command's name in menus and the command bar.",
@@ -82651,6 +82966,12 @@
         }
       }
     },
+    "Unknown argument “%@”." : {
+
+    },
+    "Unknown command %@." : {
+
+    },
     "Unlock Profile" : {
       "comment" : "A command's name in menus and the command bar.",
       "localizations" : {
@@ -83424,6 +83745,9 @@
         }
       }
     },
+    "Updates aren't available in this build." : {
+      "comment" : "Why a command can't run, shown in a toast."
+    },
     "Upgrade to HTTPS" : {
       "comment" : "A command's name in menus and the command bar.",
       "localizations" : {
@@ -83494,6 +83818,9 @@
           }
         }
       }
+    },
+    "Usage: koru <command> [name=value ...]" : {
+      "comment" : "Why a command can't run, shown in a toast."
     },
     "Use %@ for “%@”?" : {
       "localizations" : {
@@ -88588,6 +88915,9 @@
         }
       }
     },
+    "macOS didn't change the default browser. Choose Koru in System Settings › Desktop & Dock › Default web browser." : {
+      "comment" : "Why a command can't run, shown in a toast."
+    },
     "macOS doesn't let Koru show notifications." : {
       "localizations" : {
         "de" : {
@@ -88657,6 +88987,9 @@
           }
         }
       }
+    },
+    "selector goes with mode=element." : {
+      "comment" : "Why a command can't run, shown in a toast."
     },
     "the command bar" : {
       "comment" : "Said in hints where the keys that open it would go, when it has none",
@@ -89079,6 +89412,9 @@
         }
       }
     },
+    "x, y, width and height go with mode=area." : {
+      "comment" : "Why a command can't run, shown in a toast."
+    },
     "yt" : {
       "localizations" : {
         "de" : {
@@ -89285,6 +89621,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "“%@”在后台使用大量能耗。除非你打开它，否则它将在 2 分钟后休眠。"
+          }
+        }
+      }
+    },
+    "“%@” isn't a valid %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "“%1$@” isn't a valid %2$@."
           }
         }
       }
