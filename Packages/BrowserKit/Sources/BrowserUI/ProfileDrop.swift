@@ -18,7 +18,7 @@ final class ProfileDrop {
     func track(_ point: CGPoint, among profiles: [Profile.ID]) -> Bool {
         let hit = profiles.first { icons[$0]?.insetBy(dx: -2, dy: -4).contains(point) == true }
         if hit != target {
-            if hit != nil { Haptics.tap(.alignment) }
+            if hit != nil { Haptics.tap(target == nil ? .levelChange : .alignment) }
             target = hit
         }
         return hit != nil

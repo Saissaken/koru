@@ -1,0 +1,1 @@
+- Improved: Dragging a tab onto the favorites, pinned tabs, a folder, another profile or the page gives a firmer trackpad tap.

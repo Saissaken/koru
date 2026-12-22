@@ -29,7 +29,7 @@ final class FolderDrop {
     func track(_ point: CGPoint, accepts: (String) -> Bool) -> String? {
         let hit = header(at: point).flatMap { accepts($0) ? $0 : nil }
         if hit != target {
-            if hit != nil { Haptics.tap(.alignment) }
+            if hit != nil { Haptics.tap(target == nil ? .levelChange : .alignment) }
             target = hit
         }
         return hit
