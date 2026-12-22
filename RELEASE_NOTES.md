@@ -7,6 +7,11 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 277
+_2026-12-22_
+
+- New: An "Add to Koru" button on Chrome Web Store extension pages installs the extension.
+
 ## 276
 _2026-12-22_
 
