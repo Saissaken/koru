@@ -18,13 +18,14 @@ public final class ExtensionsFeature: BrowserFeature {
     public let isEnabledByDefault = true
     public let commandIDs: Set<CommandID> = [
         .extensionsList, .extensionsInstall, .extensionsRemove, .extensionsToggle, .extensionsUse, .extensionsOptions,
-        .extensionsDeveloperMode, .extensionsCommand, .extensionsSiteAccess,
+        .extensionsDeveloperMode, .extensionsCommand, .extensionsSiteAccess, .extensionsCheckUpdates,
     ]
 
     /// What Settings shows. Kept in step with what's installed and running.
     let state = ExtensionsState()
     private weak var host: (any FeatureHost)?
     private var profiles: [Profile.ID: ExtensionProfile] = [:]
+    private var updateChecks: Task<Void, Never>?
 
     public init() {}
 
@@ -36,6 +37,7 @@ public final class ExtensionsFeature: BrowserFeature {
         if let data = try? Data(contentsOf: preferencesURL), let preferences = try? JSONDecoder().decode(ExtensionPreferences.self, from: data) {
             state.preferences = preferences
         }
+        updateChecks = scheduleUpdateChecks()
     }
 
     public func install(in controller: WKUserContentController) {}
@@ -90,7 +92,7 @@ public final class ExtensionsFeature: BrowserFeature {
         try? data.write(to: listURL, options: .atomic)
     }
 
-    private func savePreferences() {
+    func savePreferences() {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
         guard let data = try? encoder.encode(state.preferences) else { return }
@@ -165,6 +167,8 @@ public final class ExtensionsFeature: BrowserFeature {
                 : "Extension developer mode is off: only Web Store extensions and .crx files can be installed.")
         case .extensionsSiteAccess:
             return try await setSiteAccess(invocation)
+        case .extensionsCheckUpdates:
+            return try await checkForUpdates(prompt: .whenAccessGrows)
         case .extensionsCommand:
             let text = invocation.string("command") ?? ""
             guard let name = ExtensionCommandName(parsing: text), let installed = state.installed.find(name.extensionKey) else {
@@ -288,7 +292,7 @@ public final class ExtensionsFeature: BrowserFeature {
         return panel.runModal() == .OK ? panel.url : nil
     }
 
-    func install(from source: ExtensionSource) async throws -> InstalledExtension {
+    func install(from source: ExtensionSource, prompt: InstallPrompt = .always) async throws -> InstalledExtension {
         state.busy = true
         defer { state.busy = false }
         let staging = FileManager.default.temporaryDirectory.appendingPathComponent("koru-extension-\(UUID().uuidString)", isDirectory: true)
@@ -333,8 +337,14 @@ public final class ExtensionsFeature: BrowserFeature {
             )
         }
         let installed = InstalledExtension(id: extensionID, manifest: manifest, source: source)
-        guard confirm(installed, manifest: manifest, isUpdate: state.installed.find(extensionID) != nil) else {
-            throw CommandError.unavailable("Nothing was installed.")
+        let current = state.installed.find(extensionID)
+        // An update asking for nothing new goes in without a question, as in Chrome.
+        let asksNothingNew = current.map { !installed.asksForMore(than: $0) } ?? false
+        if prompt == .always || !asksNothingNew {
+            guard prompt != .never else { throw UpdateNeedsApproval(name: installed.name) }
+            guard confirm(installed, manifest: manifest, isUpdate: current != nil) else {
+                throw CommandError.unavailable("Nothing was installed.")
+            }
         }
 
         for profile in profiles.values { profile.unload(extensionID) }
@@ -352,7 +362,7 @@ public final class ExtensionsFeature: BrowserFeature {
     }
 
     private func download(_ storeID: String) async throws -> Data {
-        let (data, response) = try await URLSession.shared.data(from: ChromeWebStore.downloadURL(id: storeID))
+        let (data, response) = try await URLSession.shared.data(from: ChromeWebStore.downloadURL(id: storeID, chromeVersion: ChromeWebStore.chromeVersion()))
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
         guard status == 200, !data.isEmpty else {
             throw CommandError.unavailable(
