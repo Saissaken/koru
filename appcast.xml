@@ -3,6 +3,16 @@
   <channel>
     <title>Updates</title>
     <item>
+      <title>Koru 273</title>
+      <pubDate>Tue, 22 Dec 2026 01:29:34 GMT</pubDate>
+      <sparkle:version>273</sparkle:version>
+      <sparkle:shortVersionString>273</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>15.4</sparkle:minimumSystemVersion>
+      <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
+      <sparkle:channel>nightly</sparkle:channel>
+      <enclosure url="https://github.com/Saissaken/koru/releases/download/v273/Koru.zip" length="13720089" type="application/octet-stream" sparkle:edSignature="CRZg3RhDF1Ss14kkIEXiU/kJssSN0VAfjyFy8AX4DWTIOb9N81NwyuOQo626ja2wsTdiBiV0CFLatTZ/GSrnCA==" />
+    </item>
+    <item>
       <title>Koru 272</title>
       <pubDate>Tue, 22 Dec 2026 01:16:57 GMT</pubDate>
       <sparkle:version>272</sparkle:version>
@@ -91,16 +101,6 @@
       <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
       <sparkle:channel>nightly</sparkle:channel>
       <enclosure url="https://github.com/Saissaken/koru/releases/download/v264/Koru.zip" length="13471416" type="application/octet-stream" sparkle:edSignature="iSSyJ9hsp6cOk3mU92AVxtZcBePD2vyHkJCP+UWo0AM+4k4PPfxTc6gr9XlIGLc80CS+jx6Cd5y18mDRr1oQCA==" />
-    </item>
-    <item>
-      <title>Koru 263</title>
-      <pubDate>Mon, 21 Dec 2026 22:52:53 GMT</pubDate>
-      <sparkle:version>263</sparkle:version>
-      <sparkle:shortVersionString>263</sparkle:shortVersionString>
-      <sparkle:minimumSystemVersion>15.4</sparkle:minimumSystemVersion>
-      <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
-      <sparkle:channel>nightly</sparkle:channel>
-      <enclosure url="https://github.com/Saissaken/koru/releases/download/v263/Koru.zip" length="13467973" type="application/octet-stream" sparkle:edSignature="PIFHb0n1bkEAvcgu2nkc6baUvW6X/cjLolT7ID8fPsCdrEc0qn6bIow+QKo/FZiBtdgEGXsPdtWL2qjyczSlBA==" />
     </item>
     <item>
       <title>Koru 25</title>
