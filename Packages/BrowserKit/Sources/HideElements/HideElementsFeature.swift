@@ -38,7 +38,7 @@ public final class HideElementsFeature: BrowserFeature {
         self.host = host
         let url = host.storageDirectory(featureID: id).appendingPathComponent("Hidden.json")
         storeURL = url
-        if let data = try? Data(contentsOf: url), let stored = try? JSONDecoder().decode(HiddenElements.self, from: data) {
+        if let data = BackgroundFileWriter.shared.contents(of: url), let stored = try? JSONDecoder().decode(HiddenElements.self, from: data) {
             hidden = stored
         }
     }
@@ -138,8 +138,7 @@ public final class HideElementsFeature: BrowserFeature {
 
     private func save() {
         guard let storeURL else { return }
-        let encoder = JSONCoding.pretty()
-        try? encoder.encode(hidden).write(to: storeURL, options: .atomic)
+        BackgroundFileWriter.shared.write(hidden, encoder: JSONCoding.pretty(), to: storeURL)
     }
 
     private func site(of invocation: CommandInvocation) throws -> String {
