@@ -68,7 +68,8 @@ extension BrowserModel {
 
     /// Opens the pages again in another profile, with its own sign-ins, and closes them here.
     /// ⇧⌘T in this profile still brings them back.
-    private func move(_ ids: [Tab.ID], toProfile key: String) throws -> CommandResult {
+    /// `selecting`: the last tab moved becomes the profile's selected tab, as when it goes to another window.
+    func move(_ ids: [Tab.ID], toProfile key: String, selecting: Bool = false) throws -> CommandResult {
         guard !isPrivate else { throw CommandError.unavailable("Private tabs stay in the private window.") }
         guard let profile = profiles.find(key) else { throw CommandError.invalidValue("profile", key) }
         let source = session
@@ -76,7 +77,7 @@ extension BrowserModel {
         let target = session(for: profile.id)
         for id in ids {
             guard let tab = source.tabs.tab(id) else { continue }
-            target.editTabs { $0.open(tab.movedToAnotherProfile(), selecting: false) }
+            target.editTabs { $0.open(tab.movedToAnotherProfile(), selecting: selecting) }
             if let card = featureCard, card.tabID == id { card.onClose?() }
             _ = source.close(id)
         }
