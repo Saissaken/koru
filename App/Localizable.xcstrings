@@ -6614,6 +6614,9 @@
         }
       }
     },
+    "Check for Extension Updates" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
     "Check for Updates" : {
       "comment" : "A command's name in menus and the command bar.",
       "localizations" : {
