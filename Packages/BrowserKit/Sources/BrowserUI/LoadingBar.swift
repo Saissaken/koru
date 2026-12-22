@@ -8,6 +8,7 @@ import WebEngine
 struct LoadingBar: View {
     static let height: CGFloat = 2
     let model: BrowserModel
+    let window: WindowState
     /// The width on screen, from 0 to 1.
     @State private var shown: Double = 0
     @State private var visible = false
@@ -15,12 +16,13 @@ struct LoadingBar: View {
     @State private var generation = 0
 
     var body: some View {
-        let selected = model.tabs.selectedID
-        let loading = selected.flatMap(model.state(of:))?.isLoading == true
+        let page = model.content(of: window)
+        let selected = page.tabs.selectedID
+        let loading = selected.flatMap(page.state(of:))?.isLoading == true
         // Never at 0: a sliver shows at once, so a click always looks answered.
-        let progress = max(0.08, selected.flatMap(model.progress(of:)) ?? 0)
+        let progress = max(0.08, selected.flatMap(page.progress(of:)) ?? 0)
         // The card's corners are round with the sidebar or a split: keep the line inside them.
-        let rounded = model.settings.isSidebarVisible || model.tabs.visibleSplit != nil
+        let rounded = model.settings.isSidebarVisible || page.tabs.visibleSplit != nil
         GeometryReader { proxy in
             Capsule()
                 .fill(Color.accentColor)
@@ -38,7 +40,7 @@ struct LoadingBar: View {
             withAnimation(Motion.resolved(Motion.standard)) { shown = value }
         }
         // Another tab is another page: its own line, or none, at once.
-        .onChange(of: model.tabs.selectedID) {
+        .onChange(of: selected) {
             if loading { start(at: progress) } else { hide() }
         }
         .accessibilityHidden(true)

@@ -16,6 +16,8 @@ final class BrowserLayoutView: NSView {
 
     let model: BrowserModel
     let chrome: WindowChrome
+    /// This window's own state: which profile it shows (AR-08).
+    let windowState: WindowState
     private let background = NSVisualEffectView()
     /// Behind the sidebar while it floats over the page.
     let peekBackground = NSVisualEffectView()
@@ -101,33 +103,34 @@ final class BrowserLayoutView: NSView {
     /// While Downloads is open, the toast shows below it, so neither covers the other.
     lazy var toastBelowDownloads = toast.topAnchor.constraint(greaterThanOrEqualTo: downloadsPanel.bottomAnchor)
     var onboardingOpen = false
-    lazy var permissionPopover = PermissionPopover(model: model)
+    private lazy var permissionPopover = PermissionPopover(model: model)
     /// A point on the page's top edge for the permission popover while the full sidebar is hidden.
-    let promptAnchor = PopoverAnchorView()
+    private let promptAnchor = PopoverAnchorView()
 
-    init(model: BrowserModel, chrome: WindowChrome) {
+    init(model: BrowserModel, chrome: WindowChrome, windowState: WindowState) {
         self.model = model
         self.chrome = chrome
+        self.windowState = windowState
         splitPages = SplitPages(model: model)
         let swipe = ProfileSwipe()
         profileSwipe = swipe
-        sidebar = NSHostingView(rootView: SidebarView(model: model, chrome: chrome, swipe: swipe))
+        sidebar = NSHostingView(rootView: SidebarView(model: model, chrome: chrome, swipe: swipe, window: windowState))
         commandBar = NSHostingView(rootView: CommandBarOverlay(model: model))
         onboarding = NSHostingView(rootView: OnboardingOverlay(model: model))
-        lockCover = NSHostingView(rootView: LockCover(model: model))
+        lockCover = NSHostingView(rootView: LockCover(model: model, window: windowState))
         downloadsPanel = NSHostingView(rootView: DownloadsPanel(model: model))
         screenshotOverlay = ScreenshotOverlay(model: model)
         releaseNotesPanel = NSHostingView(rootView: ReleaseNotesOverlay(model: model))
         toast = ToastHostingView(rootView: ToastView(model: model))
-        emptyState = NSHostingView(rootView: EmptyPageView(model: model))
-        loadingBar = PassThroughHostingView(rootView: LoadingBar(model: model))
-        siteChip = SiteChipHostingView(rootView: SiteChipView(model: model, presence: SiteChipPresence(), isFullScreenVideo: { false }))
+        emptyState = NSHostingView(rootView: EmptyPageView(model: model, window: windowState))
+        loadingBar = PassThroughHostingView(rootView: LoadingBar(model: model, window: windowState))
+        siteChip = SiteChipHostingView(rootView: SiteChipView(model: model, window: windowState, presence: SiteChipPresence(), isFullScreenVideo: { false }))
         let cardHost = FeatureCardHostingView(rootView: FeatureCardOverlay(model: model, onFrame: { _ in }))
         featureCardHost = cardHost
         recentTabs = PassThroughHostingView(rootView: RecentTabsOverlay(model: model))
         super.init(frame: .zero)
         screenshotOverlay.target = { [weak self] in self?.focusedWebView }
-        siteChip.rootView = SiteChipView(model: model, presence: siteChip.rootView.presence) { [weak self] in
+        siteChip.rootView = SiteChipView(model: model, window: windowState, presence: siteChip.rootView.presence) { [weak self] in
             self?.isPlayingFullScreenVideo ?? false
         }
         screenshotOverlay.isHidden = true
@@ -304,12 +307,12 @@ final class BrowserLayoutView: NSView {
     /// The pages on screen and everything over them.
     private func trackContent() {
         withObservationTracking {
-            showPages(model.tabs)
+            showPages(model.content(of: windowState))
             applySwipe(model.settings.swipesBetweenPages)
             showCommandBar(model.commandBar != nil)
             showOnboarding(model.onboarding != nil)
-            showLockCover(model.isLocked)
-            keepKeyboardOnLockCover(model.isLocked)
+            showLockCover(model.isLocked(in: windowState))
+            keepKeyboardOnLockCover(model.isLocked(in: windowState))
             showDownloads(model.isShowingDownloads)
             showScreenshotPicker(model.screenshotPicker)
             showFeatureCard(model.featureCard != nil)
@@ -322,12 +325,27 @@ final class BrowserLayoutView: NSView {
         }
     }
 
+    /// The tab's permission question: by the address pill, or hanging from the page's top edge
+    /// when the full sidebar isn't showing.
+    private func showPermissionPrompt() {
+        // The popover floats above the lock cover: a locked window asks nothing, and names no site (PLK-1).
+        guard !model.isLocked else { return permissionPopover.close() }
+        let settings = model.settings
+        if settings.isSidebarVisible, !settings.sidebarShowsIcons, let pill = chrome.addressAnchor, pill.window != nil {
+            let edge: NSRectEdge = sidebarSide == .left ? .maxX : .minX
+            permissionPopover.show(model.permissionPrompt, at: .init(view: pill, rect: pill.bounds, edge: edge))
+        } else {
+            permissionPopover.show(model.permissionPrompt, at: .init(view: promptAnchor, rect: promptAnchor.bounds, edge: .minY))
+        }
+    }
+
     /// Shows the selected tab, and the tabs beside it when the selected tab is in a split.
-    private func showPages(_ tabs: TabList) {
+    private func showPages(_ shown: WindowContent) {
+        let tabs = shown.tabs
         let split = tabs.visibleSplit
         let onScreen: [Tab.ID?] = split?.ids ?? [tabs.selectedID]
         let ids = onScreen + [Tab.ID?](repeating: nil, count: TabSplit.maxTabs - onScreen.count)
-        let pages = ids.map { id in id.map { model.page(for: $0) } }
+        let pages = ids.map { id in id.map { shown.page(for: $0) } }
         let webViews = pages.map { $0?.webView as NSView? }
         for (index, webView) in webViews.enumerated() where webView !== hostedWebViews[index] {
             // The size constraints of responsive design mode belong to the web view: they go too.
@@ -353,14 +371,17 @@ final class BrowserLayoutView: NSView {
         shownTabs = ids
         card.setSplitWidths(split?.widths, animated: sameTabs && split?.widths != draggedWidths)
         card.focusedCard = ids.firstIndex(of: tabs.selectedID) ?? 0
-        card.developerCards = Set(ids.indices.filter { model.isDeveloperPage(ids[$0]) })
+        card.developerCards = Set(ids.indices.filter { index in
+            model.settings.developerMode && DeveloperMode.isLocalSite(ids[index].flatMap { tabs.tab($0)?.url })
+        })
         emptyState.isHidden = webViews[0] != nil
         findBar.attach(focusedWebView as? WKWebView, in: card.cards[card.focusedCard], top: webViewTops[card.focusedCard])
-        if selectionChanged, model.commandBar == nil, !model.isLocked, let webView = hostedWebViews[card.focusedCard] {
+        let locked = model.isLocked(in: windowState)
+        if selectionChanged, model.commandBar == nil, !locked, let webView = hostedWebViews[card.focusedCard] {
             window?.makeFirstResponder(webView)
         }
-        let keyboard = selectionChanged && model.commandBar == nil && !model.isLocked
-        sleepingCopies.show(ids, in: card.cards, focused: keyboard ? card.focusedCard : nil, model: model)
+        let keyboard = selectionChanged && model.commandBar == nil && !locked
+        sleepingCopies.show(ids, in: card.cards, focused: keyboard ? card.focusedCard : nil, shown: shown)
     }
 
     var focusedWebView: NSView? { hostedWebViews[card.focusedCard] }
@@ -462,6 +483,9 @@ final class BrowserLayoutView: NSView {
               let id = shownTabs[index] else { return }
         model.select(id)
     }
+
+    /// Whether a view is part of the command bar, such as its search field while you type.
+    func isInCommandBar(_ view: NSView) -> Bool { view.isDescendant(of: commandBar) }
 
     /// Each card's page reports the link under the pointer to that card's preview.
     private func showLinkPreviews(for pages: [PageController?]) {

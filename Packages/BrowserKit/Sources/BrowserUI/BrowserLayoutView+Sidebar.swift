@@ -131,7 +131,8 @@ extension BrowserLayoutView {
         guard event.window === window else { return false }
         if event.phase == .began {
             let point = sidebar.convert(event.locationInWindow, from: nil)
-            scrollingSidebar = !sidebar.isHidden && sidebar.bounds.contains(point) && model.commandBar == nil
+            // Swipes switch the front window's profile: none in a window behind it.
+            scrollingSidebar = !sidebar.isHidden && sidebar.bounds.contains(point) && model.commandBar == nil && model.isFront(windowState)
         }
         return scrollingSidebar && profileSwipe.handle(event, model: model)
     }

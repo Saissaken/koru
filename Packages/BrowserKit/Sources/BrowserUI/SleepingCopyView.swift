@@ -11,13 +11,14 @@ final class SleepingCopyOverlays {
 
     /// `ids` are the tabs on screen, one a card. `focused`: the card that gets the keyboard when a
     /// copy appears there.
-    func show(_ ids: [Tab.ID?], in cards: [NSView], focused: Int?, model: BrowserModel) {
+    func show(_ ids: [Tab.ID?], in cards: [NSView], focused: Int?, shown content: WindowContent) {
+        let session = content.session
         for index in views.indices {
             let id = index < ids.count ? ids[index] : nil
-            var copy = id.flatMap(model.sleepingCopy(for:))
-            if let id, let shown = copy, !shown.matches(model.state(of: id)?.url) {
+            var copy = id.flatMap { session.sleepingCopies.shown[$0] }
+            if let id, let shown = copy, !shown.matches(content.state(of: id)?.url) {
                 // The page went elsewhere, like a sign-in page: the copy is out of date.
-                model.showLivePage(id)
+                session.sleepingCopies.showLivePage(id)
                 copy = nil
             }
             if let view = views[index], view.copy == copy, view.superview === cards[index] { continue }
@@ -25,7 +26,7 @@ final class SleepingCopyOverlays {
             views[index] = nil
             guard let id, let copy, index < cards.count else { continue }
             let view = SleepingCopyView(copy: copy)
-            view.onWake = { [weak model] in model?.showLivePage(id) }
+            view.onWake = { [weak session] in session?.sleepingCopies.showLivePage(id) }
             view.frame = cards[index].bounds
             view.autoresizingMask = [.width, .height]
             cards[index].addSubview(view)
