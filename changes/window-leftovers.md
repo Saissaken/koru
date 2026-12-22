@@ -1,0 +1,1 @@
+- Improved: Pinned tabs drag onto another window too, Back and Forward in a window behind list that window's own pages, and an update's confetti plays in every window.

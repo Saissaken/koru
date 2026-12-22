@@ -15,11 +15,13 @@
 - The window in front is the one commands act on: the keyboard, the menus, ⌘T, the Dock menu, the
   `koru` CLI and agents' Follow. A click in a window brings it to the front first. The command bar,
   downloads, toasts and other cards show only in the window in front; a window behind shows its
-  own page and tabs, live, with the address only in its pill.
+  own page and tabs, live, with the address only in its pill. Its Back and Forward buttons list its
+  own tab's pages, and a click on one brings the window to the front first. An update's confetti
+  plays in every window open at launch.
 - Private browsing turns one window private; ⌘⇧N in another window brings the private one forward.
   Closing the private window discards it, as before. A locked profile is covered in every window
   that shows it.
-- Move a tab to another window: drag it from the tab list onto that window, or ⌘T **Move Tab to
+- Move a tab to another window: drag it from the tab list or the pinned tabs onto that window, or ⌘T **Move Tab to
   Other Window** (`tabs.moveToWindow`, with `window` as a number, 1 for the oldest, when there are
   more than two). The other window comes to the front with the tab selected. When that window shows
   another profile, the page opens again there with its sign-ins, as

@@ -27,12 +27,13 @@ public final class BrowserWindowController: NSWindowController, NSWindowDelegate
     ///     on the active profile, which keeps its place on screen between launches.
     ///   - frame: where a restored window was (`NSStringFromRect`).
     ///   - slot: a restored window's number on its profile, whose selected tab it shows again.
-    public init(model: BrowserModel, profileID: Profile.ID? = nil, frame: String? = nil, slot: Int = 0) {
+    ///   - atLaunch: one of the windows Koru opens at launch, which play an update's confetti.
+    public init(model: BrowserModel, profileID: Profile.ID? = nil, frame: String? = nil, slot: Int = 0, atLaunch: Bool = false) {
         self.model = model
         let windowState = WindowState(profileID: profileID ?? model.profiles.activeID, slot: slot)
         self.windowState = windowState
         model.addWindow(windowState)
-        layout = BrowserLayoutView(model: model, chrome: chrome, windowState: windowState)
+        layout = BrowserLayoutView(model: model, chrome: chrome, windowState: windowState, playsLaunchConfetti: atLaunch)
 
         let window = NSWindow(
             contentRect: NSRect(x: 0, y: 0, width: 1280, height: 820),

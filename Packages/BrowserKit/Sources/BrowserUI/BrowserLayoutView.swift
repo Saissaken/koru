@@ -90,6 +90,7 @@ final class BrowserLayoutView: NSView {
     let releaseNotesPanel: NSHostingView<ReleaseNotesOverlay>
     /// Over everything, never taking a click.
     let confetti = ConfettiView()
+    /// Celebrations this window has played or let pass: a window opened after one doesn't play it.
     var shownCelebrations = 0
     /// A short confirmation over the page, like "Copied". Never takes clicks.
     private let toast: ToastHostingView
@@ -110,7 +111,10 @@ final class BrowserLayoutView: NSView {
     /// A point on the page's top edge for the permission popover while the full sidebar is hidden.
     private let promptAnchor = PopoverAnchorView()
 
-    init(model: BrowserModel, chrome: WindowChrome, windowState: WindowState) {
+    /// - Parameter playsLaunchConfetti: a window Koru opens at launch plays the confetti of the
+    ///   update that launch celebrates; one opened later doesn't.
+    init(model: BrowserModel, chrome: WindowChrome, windowState: WindowState, playsLaunchConfetti: Bool = false) {
+        shownCelebrations = playsLaunchConfetti ? 0 : model.celebrations
         self.model = model
         self.chrome = chrome
         self.windowState = windowState
@@ -328,7 +332,7 @@ final class BrowserLayoutView: NSView {
             showFeatureCard(front && model.featureCard != nil)
             focusCardIfComposing(front && model.featureCard?.phase == .composing)
             showReleaseNotes(front && model.isReleaseNotesShown)
-            celebrate(model.celebrations, here: front)
+            celebrate(model.celebrations)
             toast.isHidden = !front
             recentTabs.isHidden = !front
             showPermissionPrompt(here: front)

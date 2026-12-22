@@ -71,7 +71,7 @@ public final class BrowserApplication: NSObject, NSApplicationDelegate {
         model.windowActions = self
         windowsStore = JSONFileStore(url: storage.appendingPathComponent("Windows.json"))
         let savedWindows = windowsStore?.load()
-        showMainWindow(slot: savedWindows?.mainSlot(on: model.profiles.activeID) ?? 0)
+        showMainWindow(slot: savedWindows?.mainSlot(on: model.profiles.activeID) ?? 0, atLaunch: true)
         restoreWindows(savedWindows, model: model)
         handoff = HandoffPublisher(model: model)
         for link in launchURLs { model.openInNewTab(link.url, fromApp: link.app) }
@@ -296,11 +296,13 @@ public final class BrowserApplication: NSObject, NSApplicationDelegate {
         windowControllers.first { $0.windowState === model?.frontWindow } ?? windowControllers.last
     }
 
-    /// - Parameter slot: the main window's number on its profile at the last quit, for its selection.
-    private func showMainWindow(slot: Int = 0) {
+    /// - Parameters:
+    ///   - slot: the main window's number on its profile at the last quit, for its selection.
+    ///   - atLaunch: the window Koru opens at launch, which plays an update's confetti.
+    private func showMainWindow(slot: Int = 0, atLaunch: Bool = false) {
         guard let model else { return }
         if let front = frontController { return front.showWindow(nil) }
-        let controller = BrowserWindowController(model: model, slot: slot)
+        let controller = BrowserWindowController(model: model, slot: slot, atLaunch: atLaunch)
         keep(controller)
         controller.showWindow(nil)
     }
@@ -328,7 +330,7 @@ public final class BrowserApplication: NSObject, NSApplicationDelegate {
         guard let saved else { return }
         let main = frontController
         for window in saved.toRestore(existing: model.profiles.profiles.map(\.id), active: model.profiles.activeID) {
-            let controller = BrowserWindowController(model: model, profileID: window.profileID, frame: window.frame, slot: window.slot ?? 0)
+            let controller = BrowserWindowController(model: model, profileID: window.profileID, frame: window.frame, slot: window.slot ?? 0, atLaunch: true)
             keep(controller)
             controller.window?.orderFront(nil)
         }
