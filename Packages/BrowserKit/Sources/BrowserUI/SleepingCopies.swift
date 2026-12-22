@@ -49,14 +49,14 @@ final class SleepingCopies {
         while !waiting.isEmpty {
             await takeCopy(of: waiting[0].id, from: waiting[0].page)
             // The page's web view goes away here (only appends happen meanwhile, so it's still first).
-            HibernationTrace.measure("copy page release") { _ = waiting.removeFirst() }
+            FlowTrace.hibernation.measure("copy page release") { _ = waiting.removeFirst() }
         }
         isTaking = false
     }
 
     private func takeCopy(of id: Tab.ID, from page: PageController) async {
         guard isAsleep(id), let folder,
-              let copy = await HibernationTrace.measureWait("copy (wall)", { await page.staticCopy() }), isAsleep(id) else { return }
+              let copy = await FlowTrace.hibernation.measureWait("copy (wall)", { await page.staticCopy() }), isAsleep(id) else { return }
         let file = folder.appendingPathComponent(SleepingCopy.fileName(for: id))
         let pdf = copy.pdf
         let written = await Task.detached(priority: .utility) { () -> Bool in

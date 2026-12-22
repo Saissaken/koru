@@ -183,7 +183,7 @@ wake a tab 460 ms, 47 MB a second after launch. Runners differ by up to 2× (`ap
   is in WebKit's content processes: `app.memory.webContent.20tabs` and `.hibernated` show the real
   saving. First CI run (2026-12-22): 1614 MB resident with 20 tabs, 95 MB once 19 sleep (20
   processes to 4). Hibernating 20 tabs took 527-807 ms on CI (5 daily runs), the main thread busy
-  about 90% of it. `HibernationTrace` (signposts, category Hibernation; totals logged as
+  about 90% of it. `FlowTrace.hibernation` (signposts, category Hibernation; totals logged as
   `hibernation parts`) showed why: Koru's own work is about 10 ms; each tab's page went before the
   next tab's `sessionStorage` was read, so 19 redraws and web view releases ran between the reads
   (348 ms of reads). Since 2026-12-22 every read comes first, the pages go in one change and each
@@ -209,8 +209,14 @@ wake a tab 460 ms, 47 MB a second after launch. Runners differ by up to 2× (`ap
 
 ## Gaps
 
-- App numbers come from a Debug build. A Release benchmark build would match what people run.
+- App numbers come from a Debug build. A Release benchmark build would match what people run:
+  the benchmark reports which one it measured (`build` in the report, the summary's title), and a
+  Release build keeps it when built with `SWIFT_ACTIVE_COMPILATION_CONDITIONS=DEBUG`; CI doesn't
+  build one yet.
 - Cold launch is one sample per run, from an empty profile and restoring 50 tabs.
 - No scrolling or animation smoothness (dropped frames) yet.
-- Signposts exist only in the benchmark run. Adding them around the real flows in `BrowserModel`
-  would let anyone record the same intervals in daily use.
+- Signposts in the real flows: hibernation (category Hibernation) and making a tab's page
+  (category NewTab: configuration, features, web view, page state), both `FlowTrace`, so anyone
+  can record them in Instruments in daily use. The benchmark logs their totals after each new tab
+  flow as `new tab parts`, with the run loop's update, layout, display and commit, and the page's
+  own phases (before navigation, page load, after load). Other flows have only the benchmark's own.
