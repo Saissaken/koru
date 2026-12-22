@@ -38,10 +38,12 @@ extension SmokeTest {
 
         guard let page = URL(string: "about:blank#moved") else { return }
         model.openInNewTab(page)
+        // The page may report its address a little differently once loaded: compare with the tab's own.
+        guard let moving = model.tabs.selected else { return try expect(false, "the main window has a tab to move") }
         try await model.run(CommandInvocation(.tabsMoveToWindow))
         try await waitUntil("tabs.moveToWindow brings the other window in front") { model.frontWindow === second }
-        try expect(model.tabs.selected?.url == page, "the moved tab is selected in the other window")
-        try expect(!model.content(of: main).tabs.tabs.contains { $0.url == page }, "the tab left the main window")
+        try expect(model.tabs.selected?.url == moving.url, "the moved tab is selected in the other window")
+        try expect(model.content(of: main).tabs.tab(moving.id) == nil, "the tab left the main window")
 
         controllers().first { $0.windowState === second }?.window?.close()
         try await waitUntil("closing the second window leaves one") { model.windows.count == 1 && controllers().count == 1 }
