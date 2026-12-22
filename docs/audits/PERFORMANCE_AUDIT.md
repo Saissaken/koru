@@ -32,7 +32,7 @@ Status: **Fixed** (merged), **In PR** (open, named), **Planned** (next PRs), **O
 | P14 | No occlusion or inactive handling for Koru's own timers and animations | Energy | Medium | Fixed (#369) |
 | P15 | Launch decodes all tab histories and 5,000 history entries synchronously before the first window | Launch | Medium | Fixed (#76: tab histories lazy; History.json read in the background) |
 | P16 | Web content process memory isn't measured, so hibernation's saving is unknown | Measurement | Medium | Fixed (#333) |
-| P17 | Agent frame script runs in a third content world in every frame, for every user | Scripts | Medium | Open |
+| P17 | Agent frame script runs in a third content world in every frame, for every user | Scripts | Medium | Fixed (no agents' world on page load) |
 | P18 | Download progress updates the model at KVO rate | Main thread | Med-low | Fixed (#367) |
 | P19 | Ad blocker reads and slices lists on main; allowing one site recompiles every chunk | Main thread | Med-low | Fixed (all list work off main; the recompile stays, WebKit needs it) |
 | P20 | Separate glass shapes with no `GlassEffectContainer`; behind-window material under an opaque page | GPU, energy | Low-med | Open |
@@ -192,6 +192,10 @@ once 19 sleep (20 processes to 4).
 
 - **P17.** The agent frame "hello" script (`PageFrames.swift:125`) runs in its own content world
   in every frame for every user. Install it only when agent access is on.
+  Fixed another way, since ⌘T and the CLI read pages too (`page.read`, `page.snapshot`) and
+  pages loaded before access is on must still work: the hello and the `page.network` buffer
+  script run in the page signals' world, which every frame has anyway, so loading a page makes
+  no agents' world. That world is made in a frame only when a tool runs there.
 - **P18.** `DownloadManager` turns each `fractionCompleted` KVO tick into a model write. Throttle to
   about 4 Hz. Fixed: `DownloadProgressPace` lets about 4 reports a second through, before they reach
   the main thread; the first and the completing one always pass.

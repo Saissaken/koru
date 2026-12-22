@@ -216,7 +216,7 @@ public struct NetworkReport: Codable, Equatable, Sendable {
         return (try? JSONDecoder().decode([NetworkEntry].self, from: data)) ?? []
     }
 
-    /// Runs in the agents' script world at the start of every page, so the page keeps more than
+    /// Runs in a Koru script world (the page signals' one) at the start of every page, so the page keeps more than
     /// WebKit's default 250 requests. It runs before the page's own scripts, which may still change it.
     public static let bufferScript = """
     (() => { try { performance.setResourceTimingBufferSize(\(pageBuffer)); } catch (e) {} })();

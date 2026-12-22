@@ -29,12 +29,18 @@ extension PageController {
 
     /// Lets agents' tools reach every frame of the pages that use `controller`. Call it again after
     /// removing all user scripts.
+    ///
+    /// Both scripts run in the page signals' world, which every frame has anyway, so a page load
+    /// makes no world for agents (P17 in the performance audit). The agents' world is made in a
+    /// frame only when a tool runs there, so `page.read` from ⌘T, the CLI or an agent still
+    /// reaches every frame, of pages loaded before too.
     public static func installAgentTools(in controller: WKUserContentController) {
-        controller.removeScriptMessageHandler(forName: PageFrames.messageName, contentWorld: agentWorld)
-        controller.add(AgentFrameListener.shared, contentWorld: agentWorld, name: PageFrames.messageName)
-        controller.addUserScript(WKUserScript(source: PageFrames.helloScript, injectionTime: .atDocumentStart, forMainFrameOnly: false, in: agentWorld))
-        // page.network: room for a page's first requests, not only WebKit's default 250.
-        controller.addUserScript(WKUserScript(source: NetworkReport.bufferScript, injectionTime: .atDocumentStart, forMainFrameOnly: true, in: agentWorld))
+        controller.removeScriptMessageHandler(forName: PageFrames.messageName, contentWorld: signalsWorld)
+        controller.add(AgentFrameListener.shared, contentWorld: signalsWorld, name: PageFrames.messageName)
+        controller.addUserScript(WKUserScript(source: PageFrames.helloScript, injectionTime: .atDocumentStart, forMainFrameOnly: false, in: signalsWorld))
+        // page.network: room for a page's first requests, not only WebKit's default 250. Worlds
+        // share the page's timeline, so the agents' world reads what this keeps.
+        controller.addUserScript(WKUserScript(source: NetworkReport.bufferScript, injectionTime: .atDocumentStart, forMainFrameOnly: true, in: signalsWorld))
     }
 
     /// Whether a user script is the agents' own, not a feature's.
