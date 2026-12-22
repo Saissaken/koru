@@ -287,7 +287,7 @@ extension CommandCatalog {
     /// The commands the browser ships with. Features add their own on top.
     /// Every command. Areas with a file of their own add their list at the end.
     public static let builtIn: [CommandDescriptor] = core + tabSelectionCommands + siteRuleCommands + linkHintCommands + profileLockCommands + taskManagerCommands + videoSpeedCommands + contactAutofillCommands + askClaudeCommands + liveFolderCommands + tabLinkCommands + siteDataOnQuitCommands + tabNoteCommands
-        + sleepingCopyCommands + extensionCommands + profileProxyCommands + splitBesideCommands + profileManagementCommands
+        + sleepingCopyCommands + extensionCommands + profileProxyCommands + splitBesideCommands + profileManagementCommands + updateRollbackCommands
 
     private static let core: [CommandDescriptor] = [
         // Tabs

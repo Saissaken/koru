@@ -25,7 +25,7 @@ public final class ProfileSession {
     /// Sidebar tabs picked with ⌘-click or ⇧-click, to close or move together. Empty most of the time.
     public internal(set) var tabSelection = TabSelection()
     public private(set) var library: ProfileLibrary {
-        didSet { if library != oldValue, !isEphemeral { try? libraryStore.save(library) } }
+        didSet { if library != oldValue, !isEphemeral { libraryStore.save(library, with: writer) } }
     }
 
     /// Pages visited in this profile, kept only on this Mac. Read in the background at launch
@@ -50,18 +50,18 @@ public final class ProfileSession {
     @ObservationIgnored private let recentlyClosedStore: JSONFileStore<RecentlyClosedTabs>
     /// Tabs that closed themselves after going unused, shown at the bottom of the sidebar.
     public private(set) var tabArchive: TabArchive {
-        didSet { if tabArchive != oldValue, !isEphemeral { try? archiveStore.save(tabArchive) } }
+        didSet { if tabArchive != oldValue, !isEphemeral { archiveStore.save(tabArchive, with: writer) } }
     }
     @ObservationIgnored private let archiveStore: JSONFileStore<TabArchive>
     @ObservationIgnored let dataStore: WKWebsiteDataStore
     /// Sign-ins of their own inside this profile; a tab names one with `containerID`.
     public private(set) var containers: ContainerList {
-        didSet { if containers != oldValue, !isEphemeral { try? containersStore.save(containers) } }
+        didSet { if containers != oldValue, !isEphemeral { containersStore.save(containers, with: writer) } }
     }
     @ObservationIgnored private let containersStore: JSONFileStore<ContainerList>
     /// Searches ⌘T learned from sites' own search boxes. None in a private window; cleared with the history.
     public private(set) var siteSearches: SiteSearches {
-        didSet { if siteSearches != oldValue, !isEphemeral { try? siteSearchesStore.save(siteSearches) } }
+        didSet { if siteSearches != oldValue, !isEphemeral { siteSearchesStore.save(siteSearches, with: writer) } }
     }
     @ObservationIgnored private let siteSearchesStore: JSONFileStore<SiteSearches>
     /// Each container's WebKit store, made on first use. A private window's live only in memory.
@@ -77,19 +77,19 @@ public final class ProfileSession {
     @ObservationIgnored private var tabHistories: TabHistoryJournal
     /// Awake pages whose state changed since the last save, so only their history is read again.
     @ObservationIgnored private var changedPages: Set<Tab.ID> = []
-    /// Session, history and tab history files are written off the main thread.
+    /// Every file of the profile is written off the main thread, and on quit by `BrowserModel.saveNow()`.
     @ObservationIgnored private let writer = BackgroundFileWriter.shared
     @ObservationIgnored private let libraryStore: JSONFileStore<ProfileLibrary>
     @ObservationIgnored private let historyStore: JSONFileStore<BrowsingHistory>
     @ObservationIgnored private var saveTask: Task<Void, Never>?
     /// What each site of this profile may use. Profiles keep their own, like their sign-ins.
     public private(set) var permissions: SitePermissionStore {
-        didSet { if permissions != oldValue, !isEphemeral { try? permissionsStore.save(permissions) } }
+        didSet { if permissions != oldValue, !isEphemeral { permissionsStore.save(permissions, with: writer) } }
     }
     @ObservationIgnored private let permissionsStore: JSONFileStore<SitePermissionStore>
     /// How big each site of this profile shows. A private window remembers it until it closes.
     public private(set) var zooms: SiteZoomStore {
-        didSet { if zooms != oldValue, !isEphemeral { try? zoomStore.save(zooms) } }
+        didSet { if zooms != oldValue, !isEphemeral { zoomStore.save(zooms, with: writer) } }
     }
     @ObservationIgnored private let zoomStore: JSONFileStore<SiteZoomStore>
     /// Tabs you muted, while the app runs, so a tab that sleeps and wakes up stays quiet.
@@ -177,7 +177,7 @@ public final class ProfileSession {
                 recentlyClosed = saved.restorable(openTabs: Set(tabs.tabs.map(\.id)), containers: Set(containers.containers.map(\.id)))
             }
             if initial != nil { scheduleSave() }
-            if let initialLibrary { try? libraryStore.save(initialLibrary) }
+            if let initialLibrary { libraryStore.save(initialLibrary, with: writer) }
         }
         library.dropMissingTabs(in: tabs)
         connectNotifications()
