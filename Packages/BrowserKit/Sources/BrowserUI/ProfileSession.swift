@@ -21,7 +21,9 @@ public final class ProfileSession {
             onPagesChange?()
         }
     }
-    public private(set) var pageStates: [Tab.ID: PageState] = [:]
+    /// Each awake tab's live page, one observed object a tab, so a page's change redraws only the
+    /// views showing that tab (AR-05). The dictionary changes only when a page starts or ends.
+    public private(set) var pageModels: [Tab.ID: PageModel] = [:]
     /// Sidebar tabs picked with ⌘-click or ⇧-click, to close or move together. Empty most of the time.
     public internal(set) var tabSelection = TabSelection()
     public private(set) var library: ProfileLibrary {
@@ -297,11 +299,11 @@ public final class ProfileSession {
     }
 
     private func pageDidChange(_ id: Tab.ID, _ state: PageState) {
-        if let icon = state.iconURL, icon != pageStates[id]?.iconURL {
+        let previous = pageModels[id]?.state
+        if let icon = state.iconURL, icon != previous?.iconURL {
             FaviconStore.shared.update(icon, for: state.url, keepsOnDisk: !isEphemeral)
         }
-        let previous = pageStates[id]
-        if previous != state { pageStates[id] = state }
+        if let model = pageModels[id] { model.update(state) } else { pageModels[id] = PageModel(state) }
         // A load or reload starts the console error count again.
         if state.isLoading, previous?.isLoading != true, consoleErrorCounts[id] != nil { consoleErrorCounts[id] = nil }
         // A new site opens at the zoom it was left at.
@@ -665,7 +667,7 @@ public final class ProfileSession {
     func archiveIdleTabs(after: ArchiveAfter, protecting kept: Set<Tab.ID> = [], now: Date = Date()) {
         guard !isEphemeral else { return }
         tabArchive.prune(now: now)
-        let playing = Set(pageStates.filter { $0.value.isPlayingSound }.keys)
+        let playing = Set(pageModels.filter { $0.value.state.isPlayingSound }.keys)
         let favorites = Set(library.favorites.compactMap(\.tabID))
         let idle = TabArchive.tabsToArchive(in: tabs, after: after, protected: kept.union(playing).union(favorites), now: now)
         for id in idle { archive(id, at: now) }
@@ -961,7 +963,7 @@ public final class ProfileSession {
             page.stopLoading()
             page.webView.removeFromSuperview()
         }
-        pageStates[id] = nil
+        pageModels[id] = nil
         sleepingCopies.forget(id)
         clearConsole(id)
         quietRequests.leave(id, to: nil)

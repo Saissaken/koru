@@ -343,7 +343,13 @@ public final class BrowserModel {
     }
 
     public var tabs: TabList { session.tabs }
-    public func state(of id: Tab.ID) -> PageState? { session.pageStates[id] }
+    /// The tab's live page, without its load progress (`progress(of:)`); nil while the tab sleeps.
+    public func state(of id: Tab.ID) -> PageState? { session.pageModels[id]?.state }
+    /// How far the tab's page has loaded, from 0 to 1. Only the loading bar reads it, so a tick
+    /// redraws nothing else.
+    public func progress(of id: Tab.ID) -> Double? { session.pageModels[id]?.progress }
+    /// The tab's observed page, for a view that shows one tab: it redraws only when that page changes.
+    func pageModel(of id: Tab.ID) -> PageModel? { session.pageModels[id] }
     public var selectedPage: PageController? { session.selectedPage }
     public func page(for id: Tab.ID) -> PageController { session.page(for: id) }
 
@@ -846,7 +852,7 @@ extension BrowserModel: FeatureHost {
         let selected = session.tabs.selectedID
         return session.tabs.tabs.map { tab in
             FeaturePage(id: tab.id, url: tab.url, title: tab.displayTitle, isSelected: tab.id == selected,
-                        isLoading: session.pageStates[tab.id]?.isLoading ?? false, webView: session.awakePage(tab.id)?.webView)
+                        isLoading: session.pageModels[tab.id]?.state.isLoading ?? false, webView: session.awakePage(tab.id)?.webView)
         }
     }
 
