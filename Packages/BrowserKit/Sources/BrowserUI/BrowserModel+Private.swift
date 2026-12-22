@@ -44,6 +44,7 @@ extension BrowserModel {
         try? FileManager.default.removeItem(at: Self.privateStorage(for: session.profileID))
         privateSession = nil
         for window in windows { window.isPrivate = false }
+        showFrontWindowSelection()
         if tabs.isEmpty { openCommandBar(.newTab) }
         return true
     }

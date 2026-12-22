@@ -224,7 +224,7 @@ public final class ProfileSession {
         if let container = tabs.tab(id)?.containerID { configuration.websiteDataStore = dataStore(forContainer: container) }
         let page = PageController(configuration: configuration)
         adopt(page, for: id)
-        sleepingCopies.wake(id, onScreen: tabs.visibleIDs.contains(id))
+        sleepingCopies.wake(id, onScreen: tabs.visibleInEveryWindow.contains(id))
         let url = tabs.tab(id)?.url
         if mutedTabs.contains(id) { page.setMuted(true) }
         page.zoom = zooms.zoom(for: SitePermissionStore.site(of: url))

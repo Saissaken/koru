@@ -355,7 +355,9 @@ final class BrowserLayoutView: NSView {
     private func showPages(_ shown: WindowContent) {
         let tabs = shown.tabs
         let split = tabs.visibleSplit
-        let onScreen: [Tab.ID?] = split?.ids ?? [tabs.selectedID]
+        let wanted: [Tab.ID?] = split?.ids ?? [tabs.selectedID]
+        // A page is on screen in one window: one the window in front shows stays there (AR-08).
+        let onScreen = wanted.map { id in id.flatMap { shown.elsewhere.contains($0) ? nil : $0 } }
         let ids = onScreen + [Tab.ID?](repeating: nil, count: TabSplit.maxTabs - onScreen.count)
         let pages = ids.map { id in id.map { shown.page(for: $0) } }
         let webViews = pages.map { $0?.webView as NSView? }

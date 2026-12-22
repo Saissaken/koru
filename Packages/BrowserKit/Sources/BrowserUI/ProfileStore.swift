@@ -9,12 +9,18 @@ import Observation
 final class ProfileStore {
     /// Every profile, in the sidebar's order, with the active one and the agents'. Saved on change.
     var profiles: ProfileList {
-        didSet { if profiles != oldValue { store.save(profiles, with: .shared) } }
+        didSet {
+            guard profiles != oldValue else { return }
+            store.save(profiles, with: .shared)
+            if profiles.activeID != oldValue.activeID { onActiveChange?() }
+        }
     }
     /// The profiles opened since launch, each made on first use by `session(for:)`.
     @ObservationIgnored private(set) var sessions: [Profile.ID: ProfileSession] = [:]
     /// Connects a session the store just made to the rest of the browser. Set by the model.
     @ObservationIgnored var onOpen: ((ProfileSession) -> Void)?
+    /// Another profile became the active one. Set by the model, which moves the front window to it.
+    @ObservationIgnored var onActiveChange: (() -> Void)?
     @ObservationIgnored let directory: URL
     @ObservationIgnored private let store: JSONFileStore<ProfileList>
 

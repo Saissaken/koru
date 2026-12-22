@@ -1,8 +1,8 @@
 import Foundation
 
-// More than one window (AR-08). A window shows one profile, and a profile shows in one window at
-// a time: each profile keeps one selected tab and one split, so two windows never fight over a
-// page. See docs/features/windows.md.
+// More than one window (AR-08). A window shows one profile. ⌘N opens one on a profile without a
+// window, and once every profile has one, another on the profile in front, with its own selected
+// tab and split (`WindowSelection.swift`). See docs/features/windows.md.
 extension CommandID {
     public static let windowNew: CommandID = "window.new"
     public static let tabsMoveToWindow: CommandID = "tabs.moveToWindow"
@@ -11,7 +11,7 @@ extension CommandID {
 extension CommandCatalog {
     static let windowCommands: [CommandDescriptor] = [
         .init(.windowNew, title: "New Window",
-              summary: "Opens another window on a profile that has none: the one named, or the next in the sidebar's order. A profile shows in one window at a time; asking for one that has a window brings that window to the front.",
+              summary: "Opens another window on a profile that has none: the one named, or the next in the sidebar's order. Once every profile has a window, opens another on the profile in front, with its own selected tab. Asking for a profile that has a window brings that window to the front.",
               keywords: ["window", "new window", "another window", "second window", "open window"],
               arguments: [.init("profile", required: false, summary: "A profile's name or id. Default: the first profile without a window.")],
               symbol: "macwindow.badge.plus", availableToAgents: false),
@@ -40,19 +40,30 @@ public enum WindowProfiles {
     public static func forNewWindow(order: [Profile.ID], shown: [Profile.ID]) -> Profile.ID? {
         order.first { !shown.contains($0) }
     }
+
+    /// A window's number on a profile (`TabList.activate(window:)`): the lowest that the other
+    /// windows on it haven't `taken`.
+    public static func freeSlot(taken: [Int]) -> Int {
+        var slot = 0
+        while taken.contains(slot) { slot += 1 }
+        return slot
+    }
 }
 
-/// The open windows, in Windows.json, so they come back after a relaunch. Session.json doesn't
-/// change: tabs stay per profile, and each window names the profile it shows.
+/// The open windows, in Windows.json, so they come back after a relaunch. Each names the profile
+/// it shows and its number there, whose selected tab the profile's Session.json keeps.
 public struct SavedWindows: Codable, Equatable, Sendable, VersionedFile {
     public struct Window: Codable, Equatable, Sendable {
         public var profileID: Profile.ID
         /// The window's frame as AppKit writes it (`NSStringFromRect`); nil for the default place.
         public var frame: String?
+        /// The window's number on its profile (`WindowSelection.window`); nil, from before, is 0.
+        public var slot: Int?
 
-        public init(profileID: Profile.ID, frame: String? = nil) {
+        public init(profileID: Profile.ID, frame: String? = nil, slot: Int? = nil) {
             self.profileID = profileID
             self.frame = frame
+            self.slot = slot
         }
     }
 
@@ -63,14 +74,17 @@ public struct SavedWindows: Codable, Equatable, Sendable, VersionedFile {
         self.windows = windows
     }
 
-    /// The windows to open again behind the first one, which shows `active`: each saved profile
-    /// that still exists, once, in the saved order.
+    /// The number the main window had on `active`, the profile it opens on at launch.
+    public func mainSlot(on active: Profile.ID) -> Int {
+        windows.first { $0.profileID == active }?.slot ?? 0
+    }
+
+    /// The windows to open again behind the main one, which shows `active` (the first saved window
+    /// on it): each saved window on a profile that still exists, once, in the saved order.
     public func toRestore(existing: [Profile.ID], active: Profile.ID) -> [Window] {
-        var seen: Set<Profile.ID> = [active]
+        var seen: Set<String> = ["\(active.uuidString) \(mainSlot(on: active))"]
         return windows.filter { window in
-            guard existing.contains(window.profileID), !seen.contains(window.profileID) else { return false }
-            seen.insert(window.profileID)
-            return true
+            existing.contains(window.profileID) && seen.insert("\(window.profileID.uuidString) \(window.slot ?? 0)").inserted
         }
     }
 }

@@ -1,0 +1,1 @@
+- New: Once every profile has a window, ⌘N opens a second window on the profile in front, with its own selected tab and split.
