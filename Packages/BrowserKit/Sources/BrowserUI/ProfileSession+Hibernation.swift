@@ -45,7 +45,7 @@ extension ProfileSession {
         var slept = 0
         for (id, page, snapshot) in leaving {
             // The tab may have closed, or come on screen, while storage was read.
-            guard pages[id] === page, !(sparingOnScreen && tabs.visibleIDs.contains(id)) else { continue }
+            guard pages[id] === page, !(sparingOnScreen && tabs.visibleInEveryWindow.contains(id)) else { continue }
             if let snapshot { sessionStorageSnapshots[id] = snapshot }
             discardPage(id)
             if keepingCopies { FlowTrace.hibernation.measure("copy enqueue") { sleepingCopies.take(page, for: id) } }

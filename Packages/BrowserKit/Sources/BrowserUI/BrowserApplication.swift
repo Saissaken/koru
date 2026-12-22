@@ -70,8 +70,9 @@ public final class BrowserApplication: NSObject, NSApplicationDelegate {
         model.startProfileLocks()
         model.windowActions = self
         windowsStore = JSONFileStore(url: storage.appendingPathComponent("Windows.json"))
-        showMainWindow()
-        restoreWindows(model: model)
+        let savedWindows = windowsStore?.load()
+        showMainWindow(slot: savedWindows?.mainSlot(on: model.profiles.activeID) ?? 0)
+        restoreWindows(savedWindows, model: model)
         handoff = HandoffPublisher(model: model)
         for link in launchURLs { model.openInNewTab(link.url, fromApp: link.app) }
         launchURLs = []
@@ -295,10 +296,11 @@ public final class BrowserApplication: NSObject, NSApplicationDelegate {
         windowControllers.first { $0.windowState === model?.frontWindow } ?? windowControllers.last
     }
 
-    private func showMainWindow() {
+    /// - Parameter slot: the main window's number on its profile at the last quit, for its selection.
+    private func showMainWindow(slot: Int = 0) {
         guard let model else { return }
         if let front = frontController { return front.showWindow(nil) }
-        let controller = BrowserWindowController(model: model)
+        let controller = BrowserWindowController(model: model, slot: slot)
         keep(controller)
         controller.showWindow(nil)
     }
@@ -321,12 +323,12 @@ public final class BrowserApplication: NSObject, NSApplicationDelegate {
     /// File › New Window (⌘N) without a window open still runs `window.new`.
     @objc func newWindow(_ sender: Any?) { model?.perform(CommandInvocation(.windowNew)) }
 
-    /// The windows Koru had at quit, behind the main one, each on its own profile.
-    private func restoreWindows(model: BrowserModel) {
-        guard let saved = windowsStore?.load() else { return }
+    /// The windows Koru had at quit, behind the main one, each on its profile with its own selection.
+    private func restoreWindows(_ saved: SavedWindows?, model: BrowserModel) {
+        guard let saved else { return }
         let main = frontController
         for window in saved.toRestore(existing: model.profiles.profiles.map(\.id), active: model.profiles.activeID) {
-            let controller = BrowserWindowController(model: model, profileID: window.profileID, frame: window.frame)
+            let controller = BrowserWindowController(model: model, profileID: window.profileID, frame: window.frame, slot: window.slot ?? 0)
             keep(controller)
             controller.window?.orderFront(nil)
         }
@@ -384,9 +386,9 @@ extension BrowserApplication: WindowActions {
         keep(controller)
         controller.showWindow(nil)
         controller.window?.makeKeyAndOrderFront(nil)
-        // Key now, so the model shows this profile: an empty one asks what to open.
+        // Key now, so the model shows this profile: with no tab to show, it asks what to open.
         model.bringToFront(controller.windowState)
-        if model.tabs.isEmpty { model.newTab() }
+        if model.tabs.selected == nil { model.newTab() }
     }
 
     func focus(_ window: WindowState) {

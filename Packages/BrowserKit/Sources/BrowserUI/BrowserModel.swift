@@ -202,6 +202,7 @@ public final class BrowserModel {
         pageWatcher = PageWatcher(directory: storageDirectory)
         profileStore = ProfileStore(directory: storageDirectory)
         profileStore.onOpen = { [weak self] session in self?.connect(session) }
+        profileStore.onActiveChange = { [weak self] in self?.activeProfileChanged() }
         startHibernation()
         cpuWatchTask = startCPUWatch()
         downloadManager.onChange = { [weak self] list in self?.downloadsDidChange(list) }

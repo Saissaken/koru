@@ -10,13 +10,17 @@ import WebEngine
 @MainActor
 @Observable
 public final class WindowState {
-    /// The profile this window shows while it is behind another. Set when it leaves the front.
+    /// The profile this window shows. The model keeps the front window's in step with the active profile.
     public internal(set) var profileID: Profile.ID
+    /// The window's number among the windows on its profile, whose selected tab and split the
+    /// profile keeps under it (`TabList.activate(window:)`): 0 for the first, then 1, 2…
+    public internal(set) var slot: Int
     /// This window shows the private session instead of a profile.
     public internal(set) var isPrivate = false
 
-    init(profileID: Profile.ID) {
+    init(profileID: Profile.ID, slot: Int = 0) {
         self.profileID = profileID
+        self.slot = slot
     }
 }
 
@@ -26,10 +30,17 @@ public final class WindowState {
 @MainActor
 struct WindowContent {
     let session: ProfileSession
+    /// A window behind's number on the profile, for its own selection; nil: the front window's.
+    var window: Int?
+    /// Tabs the window in front shows when this one shows the same profile: a page is on screen
+    /// in one window at a time, and the front window keeps it.
+    var elsewhere: Set<Tab.ID> = []
     /// The profile shown, or the private session's own id.
     var profileID: Profile.ID { session.profileID }
     var isPrivate: Bool { session.isEphemeral }
-    var tabs: TabList { session.tabs }
+    var tabs: TabList { window.map { session.tabs.seen(fromWindow: $0) } ?? session.tabs }
+    /// The selected tab shows in the window in front instead.
+    var showsSelectedElsewhere: Bool { tabs.selectedID.map { elsewhere.contains($0) } ?? false }
     var favorites: [Favorite] { session.library.favorites }
     /// For many tabs at once, like the sidebar's rows.
     var favoriteSites: FavoriteSites { session.library.favoriteSites }

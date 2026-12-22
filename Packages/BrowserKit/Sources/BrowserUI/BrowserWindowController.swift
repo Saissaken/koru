@@ -26,9 +26,10 @@ public final class BrowserWindowController: NSWindowController, NSWindowDelegate
     ///   - profileID: the profile a window opened with `window.new` shows. Nil: the main window,
     ///     on the active profile, which keeps its place on screen between launches.
     ///   - frame: where a restored window was (`NSStringFromRect`).
-    public init(model: BrowserModel, profileID: Profile.ID? = nil, frame: String? = nil) {
+    ///   - slot: a restored window's number on its profile, whose selected tab it shows again.
+    public init(model: BrowserModel, profileID: Profile.ID? = nil, frame: String? = nil, slot: Int = 0) {
         self.model = model
-        let windowState = WindowState(profileID: profileID ?? model.profiles.activeID)
+        let windowState = WindowState(profileID: profileID ?? model.profiles.activeID, slot: slot)
         self.windowState = windowState
         model.addWindow(windowState)
         layout = BrowserLayoutView(model: model, chrome: chrome, windowState: windowState)
@@ -396,6 +397,6 @@ public final class BrowserWindowController: NSWindowController, NSWindowDelegate
     /// Where the window is, for Windows.json.
     var savedWindow: SavedWindows.Window {
         SavedWindows.Window(profileID: model.isFront(windowState) ? model.profiles.activeID : windowState.profileID,
-                            frame: window.map { NSStringFromRect($0.frame) })
+                            frame: window.map { NSStringFromRect($0.frame) }, slot: windowState.slot)
     }
 }

@@ -2,20 +2,59 @@ import AppKit
 import BrowserCore
 
 /// Browser windows (AR-08). Each window has a `WindowState`; the model keeps the one in front,
-/// which shows the active profile and which commands act on. A profile shows in one window at a
-/// time, so each profile's selected tab and split belong to one window. docs/features/windows.md.
+/// which shows the active profile and which commands act on. Two windows can show one profile:
+/// each has its own number there (`slot`), and the profile keeps a selected tab and split for
+/// each (`WindowSelection`); the front window's is the one `tabs` reads. docs/features/windows.md.
 extension BrowserModel {
-    /// Adds a window. The first one comes in front.
+    /// Adds a window, with the number it asked for on its profile if no other window there has it.
+    /// The first one comes in front.
     func addWindow(_ window: WindowState) {
         guard !windows.contains(where: { $0 === window }) else { return }
+        let taken = slots(on: window.profileID, except: window)
+        if taken.contains(window.slot) { window.slot = WindowProfiles.freeSlot(taken: taken) }
         windows.append(window)
-        if frontWindow == nil { frontWindow = window }
+        if frontWindow == nil {
+            frontWindow = window
+            showFrontWindowSelection()
+        }
     }
 
     /// A window closed. The next one that becomes key comes in front.
     func removeWindow(_ window: WindowState) {
         windows.removeAll { $0 === window }
+        leave(window.profileID, slot: window.slot, by: window)
         if frontWindow === window { frontWindow = nil }
+    }
+
+    /// The numbers the windows other than `window` have on `profile`.
+    func slots(on profile: Profile.ID, except window: WindowState) -> [Int] {
+        windows.filter { $0 !== window && $0.profileID == profile }.map(\.slot)
+    }
+
+    /// `window` stopped showing `profile`: its selection there goes, or stays as the profile's own
+    /// when no other window shows it.
+    private func leave(_ profile: Profile.ID, slot: Int, by window: WindowState) {
+        let remaining = slots(on: profile, except: window)
+        profileStore.sessions[profile]?.editTabs { $0.windowLeft(slot, remaining: remaining) }
+    }
+
+    /// The active profile's tabs answer with the front window's selection, which commands, the
+    /// keyboard and agents' Follow change.
+    func showFrontWindowSelection() {
+        guard let front = frontWindow, !front.isPrivate, front.profileID == profiles.activeID else { return }
+        let shown = session(for: front.profileID)
+        if shown.tabs.activeWindow != front.slot { shown.editTabs { $0.activate(window: front.slot) } }
+    }
+
+    /// The active profile changed while the same window stayed in front (⌃1…⌃9, a site rule, a
+    /// deleted profile): that window leaves its profile and takes the next free number on the new one.
+    func activeProfileChanged() {
+        guard let front = frontWindow, front.profileID != profiles.activeID else { return }
+        let previous = front.profileID
+        front.profileID = profiles.activeID
+        leave(previous, slot: front.slot, by: front)
+        front.slot = WindowProfiles.freeSlot(taken: slots(on: front.profileID, except: front))
+        showFrontWindowSelection()
     }
 
     /// `window` became key: it shows the active profile from now on, and the window it replaces
@@ -28,6 +67,7 @@ extension BrowserModel {
         if window.profileID != profiles.activeID, profiles.profile(window.profileID) != nil {
             profileStore.profiles.activate(window.profileID)
         }
+        showFrontWindowSelection()
     }
 
     /// The window behind the front one that shows `profile`, if any.
@@ -46,22 +86,16 @@ extension BrowserModel {
         bringToFront(window)
     }
 
-    /// After a profile is deleted: a window behind that showed it closes, and the front window
-    /// never shows a profile another window shows.
+    /// After a profile is deleted: a window behind that showed it closes. The front window shows
+    /// the profile that became active, beside any other window on it.
     func windowsAfterDeleting(_ id: Profile.ID) {
         for window in windows where window !== frontWindow && window.profileID == id && !window.isPrivate {
             windowActions?.close(window)
         }
-        guard let other = window(showing: profiles.activeID) else { return }
-        let shown = windows.filter { $0 !== frontWindow }.map(\.profileID)
-        if let free = WindowProfiles.forNewWindow(order: profiles.profiles.map(\.id), shown: shown) {
-            profileStore.profiles.activate(free)
-        } else {
-            windowActions?.close(other)
-        }
     }
 
-    /// `window.new`: the profile the new window shows. Asking for one that has a window brings it in front.
+    /// `window.new`: the profile the new window shows. Asking for one that has a window brings it
+    /// in front. With every profile in a window, another window on the profile in front.
     func runWindowCommand(_ invocation: CommandInvocation) throws -> CommandResult {
         guard let actions = windowActions else { throw CommandError.unavailable("Koru can't open windows here.") }
         let shown = Array(shownProfileIDs)
@@ -77,6 +111,8 @@ extension BrowserModel {
             }
         } else if let free = WindowProfiles.forNewWindow(order: profiles.profiles.map(\.id), shown: shown).flatMap({ profiles.profile($0) }) {
             profile = free
+        } else if frontWindow?.isPrivate != true {
+            profile = activeProfile
         } else {
             throw CommandError.unavailable("Every profile already has a window. Add a profile to open another.")
         }
@@ -97,9 +133,24 @@ extension BrowserModel {
         }
         let target = windows[targetIndex]
         guard !target.isPrivate else { throw CommandError.unavailable("Tabs can't move into the private window.") }
+        if target.profileID == profiles.activeID, !isPrivate { return showTab(id, in: target) }
+        // The tab is selected in that window's own selection, even when another window shows the profile too.
+        session(for: target.profileID).editTabs { $0.activate(window: target.slot) }
         let result = try move([id], toProfile: target.profileID.uuidString, selecting: true)
         focus(target)
         return result
+    }
+
+    /// Another window on the same profile has the tab already: it shows it, and this window shows
+    /// the tab used before.
+    private func showTab(_ id: Tab.ID, in target: WindowState) -> CommandResult {
+        session.editTabs { list in
+            guard list.visibleIDs.contains(id), let other = list.recentlyUsedIDs.first(where: { $0 != id }) else { return }
+            list.select(other)
+        }
+        focus(target)
+        select(id)
+        return CommandResult(String(localized: "Moved the tab to the other window."))
     }
 
     /// The window under the pointer while a tab is dragged out of this one, if it is another
@@ -120,9 +171,12 @@ extension BrowserModel {
         return session(for: window.profileID)
     }
 
-    /// What `window`'s views show. Nil: the front window.
+    /// What `window`'s views show. Nil: the front window. A window behind shows its own selection,
+    /// and not the pages the front window shows of the same profile.
     func content(of window: WindowState?) -> WindowContent {
-        WindowContent(session: session(shownIn: window))
+        let shown = session(shownIn: window)
+        guard let window, window !== frontWindow, !window.isPrivate else { return WindowContent(session: shown) }
+        return WindowContent(session: shown, window: window.slot, elsewhere: shown === session ? Set(session.tabs.visibleIDs) : [])
     }
 
     /// Whether what `window` shows is locked (`ProfileLock`). Nil: the front window.

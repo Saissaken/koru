@@ -12,7 +12,11 @@ struct EmptyPageView: View {
             Color(nsColor: .windowBackgroundColor)
             // The command bar opens over this on its own; say nothing twice. A tab that was just
             // opened shows this card until its page exists: blank, not "No Open Tabs".
-            if model.commandBar == nil, shown.tabs.isEmpty {
+            if shown.showsSelectedElsewhere {
+                // Another window on this profile shows the tab; a click here brings it over.
+                ContentUnavailableView("Shown in Another Window", systemImage: "macwindow.on.rectangle",
+                                       description: Text("Click here to show this tab in this window."))
+            } else if model.commandBar == nil, shown.tabs.isEmpty {
                 ContentUnavailableView {
                     Label("No Open Tabs", systemImage: "square.on.square.dashed")
                 } description: {

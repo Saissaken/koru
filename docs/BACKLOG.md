@@ -51,7 +51,7 @@ From [ARCHITECTURE_REVIEW.md](ARCHITECTURE_REVIEW.md) (plans in its section 4) a
   `agents.activity` and the session), then **FeatureKit extension points
   (AR-10)** (partly done: the ad-block rules are out of the core in `AdBlockRules` (AR-11, done), features declare their
   own commands (every feature's left `BuiltInCommands.swift`) and MCP reads the live catalog, features install through
-  `FeaturePageContent`, add a section to any Settings pane and get a folder per profile; left: events), then **more than one window (AR-08)** (mostly done: ⌘N opens a window per profile, restored at launch, tabs move between windows; left: two windows on one profile).
+  `FeaturePageContent`, add a section to any Settings pane and get a folder per profile; left: events), then **more than one window (AR-08)** (mostly done: ⌘N opens a window per profile, then a second one on the profile in front with its own selection, restored at launch, tabs move between windows; left: dragging pinned tabs between windows, confetti and the back/forward menu per window).
 - **UX audit ([audits/UX_AUDIT.md](audits/UX_AUDIT.md)).** 40 findings ranked P0–P2. UX-01, UX-10,
   UX-17 and UX-18 are done; every finding has a fix (strings go on under "Every language").
 - **Every language (AR-04, UX-08).** In progress: 26 languages with every string translated

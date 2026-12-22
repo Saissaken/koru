@@ -33,7 +33,7 @@ extension ProfileSession {
         let busy = await busyTabs(among: candidates)
         let ids = candidates.filter { !busy.contains($0) }
         guard !ids.isEmpty else { return }
-        let onScreen = Set(tabs.visibleIDs)
+        let onScreen = tabs.visibleInEveryWindow
         // Like sleeping and waking: the Back list and the tab's own storage come back.
         await sleep(ids, sparingOnScreen: false, keepingCopies: false)
         let shown = ids.filter { onScreen.contains($0) && pages[$0] == nil }
