@@ -7,6 +7,11 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 342
+_2026-12-22_
+
+- Improved: Pages with many frames load with a little less work.
+
 ## 341
 _2026-12-22_
 
