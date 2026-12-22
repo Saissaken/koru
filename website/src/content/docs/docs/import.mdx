@@ -1,44 +1,53 @@
 ---
 title: Import from Arc, Chrome or Safari
-description: Import from other browsers is planned. What you can bring over today, and what import will do.
+description: How to bring your spaces, tabs, favorites, history, bookmarks and sign-ins into Koru from Arc, Chrome, Safari and other browsers, and what stays behind.
 ---
 
-import { Aside } from '@astrojs/starlight/components';
+import { Aside, Steps } from '@astrojs/starlight/components';
 
-<Aside type="caution" title="Not built yet">
-Koru can't read other browsers' data yet. Import from Arc, Chrome and Safari is on the
-[roadmap](/koru/docs/roadmap/#next), with its own command. This page will describe it when
-it ships.
+<Aside type="caution" title="Nightly only for now">
+Import is in the Nightly channel, which runs on Apple silicon Macs. The current stable build,
+Koru 25, doesn't have it. Choose Nightly in Settings › Updates.
 </Aside>
 
-## What import will do
+## How to import
 
-The plan, from the roadmap:
+<Steps>
+1. Open Settings › Updates, choose **Nightly**, and let Koru update and restart.
+2. Press ⌘T and choose **Import from Arc**, **Import from Chrome**, **Import from Safari** or
+   **Import from Another Browser**. The card at the bottom of the sidebar does the same.
+3. If macOS asks whether Koru may read the other browser's Keychain key, allow it to bring your
+   sign-ins. The key is used in memory for that import only.
+</Steps>
 
-- Bring over **favorites**, **history** and **cookies**, so you stay signed in to your sites.
-- macOS asks before Koru reads another browser's data. Nothing is read without your answer.
-- It is a command, `import.fromBrowser`, so it works from ⌘T, the command line and agents,
-  like everything else in Koru.
+Koru copies the other browser's files before reading them and never changes the originals.
+Only you can start an import: agents can't.
 
-## Moving over today
+## What comes over
 
-Until then, a few minutes by hand get you most of the way:
+| From | What Koru brings |
+|---|---|
+| Arc | Each space as a profile, pinned tabs with their folders, open tabs, favorites, history, bookmarks and sign-ins |
+| Chrome, Dia, Brave, Edge, Vivaldi | Each profile, with history, bookmarks and sign-ins |
+| Firefox, Zen | Each profile, with history, bookmarks and sign-ins; no Keychain prompt |
+| Safari | History, bookmarks, Reading List and sign-ins; needs Full Disk Access |
+| Orion | The default profile's history, bookmarks, Reading List and sign-ins |
 
-- **Favorites.** Open each site you keep pinned and press ⌘D. Each profile holds up to 12
-  favorites above its tabs; a favorite keeps its own tab, like a pinned tab in Arc.
-  [More on favorites](/koru/docs/features/favorites/).
-- **Spaces and profiles.** Koru has profiles instead of spaces: each has its own cookies,
-  sign-ins, tabs and favorites. Create one with ⌥⇧⌘N, switch with ⌃1–⌃9.
-  [More on profiles](/koru/docs/features/profiles/).
-- **Sites that belong to one profile.** On the site, ⌘T **Always Open Site in Profile**, and
-  its links open there from then on.
-- **Sign-ins.** Sign in again in each profile. Koru keeps every profile's website data apart.
-- **Default browser.** Pick Koru in System Settings › Desktop & Dock › Default web browser.
-- **Keys you are used to.** Koru ships the usual Mac browser keys, and any command can have
-  the keys you like in Settings › Keyboard Shortcuts. [See the defaults](/koru/docs/commands/shortcuts/).
+**Import Arc Spaces as Folders** (⌘T) makes one profile per Arc profile instead, with a folder
+for each space.
+
+Arc stops working on December 22, 2026. Koru reads only its files, so Arc doesn't need to run
+or open, but the files have to be on your Mac. Don't delete
+`~/Library/Application Support/Arc` before you import. We haven't tested an import after the
+shutdown.
+
+## What doesn't come over
+
+Saved passwords and extensions stay behind, and so do Arc's Easels and Boosts.
+[More on moving from Arc](/koru/journal/leaving-arc/).
 
 ## Between Macs, or between profiles
 
-Koru can already move its own profiles. ⌘T **Export Profile…** saves a profile's name, tabs
-and favorites to a JSON file; **Import Profile…** adds that file as a new profile. Sign-ins and
-cookies never leave the Mac, so you sign in again after an import.
+⌘T **Export Profile…** saves a profile's name, tabs and favorites to a JSON file; **Import
+Profile…** adds that file as a new profile. Sign-ins and cookies never leave the Mac, so you
+sign in again after an import.

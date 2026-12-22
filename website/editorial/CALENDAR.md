@@ -36,7 +36,7 @@ what was in the news, and never repeating a published topic.
 | 2026-12-19 | `tip` | Ten things to type into ⌘T | Commands from `docs/COMMANDS.md` that people miss | published: things-to-type-into-command-bar.md |
 | 2026-12-20 | `timely` | Fallback: Why we built Koru on WebKit | Week's news on browsers or the web; fallback is the engine choice, its trade-offs (extensions, DRM) | published: why-koru-uses-webkit.md |
 | 2026-12-21 | `weekly` | This week in Koru | `RELEASE_NOTES.md`, last seven days | published: this-week-in-koru-2026-12-21.md |
-| 2026-12-22 | `timely` | Arc's last day | A thank-you to what Arc got right, what to do if you missed the export, where Koru fits and where it doesn't | planned |
+| 2026-12-22 | `timely` | Arc's last day | A thank-you to what Arc got right, what to do if you missed the export, where Koru fits and where it doesn't | published: arc-last-day.md |
 | 2026-12-23 | `timely` | Fallback: Tabs that sleep | News of the week; fallback explains tab hibernation and when a tab wakes | planned |
 | 2026-12-24 | `engineering` | Every action is a command | Why the command bar, menus, MCP and the CLI share one list (`docs/COMMANDS.md`) | planned |
 | 2026-12-25 | `compare` | Koru vs Orion | Both WebKit on Mac; extensions, privacy, price; sources from Kagi's docs | planned |
