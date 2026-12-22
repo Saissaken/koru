@@ -7,6 +7,11 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 315
+_2026-12-22_
+
+- Improved: Download sizes and progress use your language's number format, and the reasons a command can't run can be translated.
+
 ## 314
 _2026-12-22_
 
