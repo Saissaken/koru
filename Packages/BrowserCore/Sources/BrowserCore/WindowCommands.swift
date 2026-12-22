@@ -5,6 +5,7 @@ import Foundation
 // page. See docs/features/windows.md.
 extension CommandID {
     public static let windowNew: CommandID = "window.new"
+    public static let tabsMoveToWindow: CommandID = "tabs.moveToWindow"
 }
 
 extension CommandCatalog {
@@ -14,11 +15,26 @@ extension CommandCatalog {
               keywords: ["window", "new window", "another window", "second window", "open window"],
               arguments: [.init("profile", required: false, summary: "A profile's name or id. Default: the first profile without a window.")],
               symbol: "macwindow.badge.plus", availableToAgents: false),
+        .init(.tabsMoveToWindow, title: "Move Tab to Other Window",
+              summary: "Moves the tab to another window, which comes to the front with it. A window shows one profile, so the page opens again there with that profile's sign-ins, as Move to Profile does.",
+              keywords: ["window", "move", "tab", "other window", "send"],
+              arguments: [.init("id", required: false, summary: "The tab. Default: the current tab."),
+                          .init("window", .integer, required: false, summary: "The window's number, oldest first: 1, 2 and so on. Default: the next window.")],
+              symbol: "macwindow.on.rectangle", availableToAgents: false),
     ]
 }
 
 /// Which profile a window shows.
 public enum WindowProfiles {
+    /// The window a tab moves to: `requested` (1 = the oldest window), or else the one after
+    /// `front` in the list, wrapping around. Nil when there is no other window or the number is wrong.
+    public static func target(requested: Int?, front: Int, count: Int) -> Int? {
+        guard count > 1, (0..<count).contains(front) else { return nil }
+        guard let requested else { return (front + 1) % count }
+        let index = requested - 1
+        return (0..<count).contains(index) && index != front ? index : nil
+    }
+
     /// The profile a new window shows: the first in the sidebar's `order` that no window `shown`
     /// already. Nil when every profile has a window.
     public static func forNewWindow(order: [Profile.ID], shown: [Profile.ID]) -> Profile.ID? {

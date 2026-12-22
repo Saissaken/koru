@@ -5,7 +5,8 @@ import Foundation
 
 /// More than one window (AR-08): `window.new` opens one on a profile without a window, commands
 /// act on the window in front, the window behind keeps its own profile, and a profile shown in
-/// another window brings that window to the front instead of showing twice.
+/// another window brings that window to the front instead of showing twice. A tab moves to the
+/// other window with `tabs.moveToWindow`.
 extension SmokeTest {
     static func checkWindows(model: BrowserModel) async throws {
         guard let main = model.frontWindow else { return try expect(false, "the main window is in front") }
@@ -34,6 +35,13 @@ extension SmokeTest {
         try await waitUntil("switching to the main window's profile brings that window in front") { model.frontWindow === main }
         try expect(model.profiles.activeID == first, "the main window's profile is active again")
         try expect(model.content(of: second).profileID != first, "the second window still shows its own profile")
+
+        guard let page = URL(string: "about:blank#moved") else { return }
+        model.openInNewTab(page)
+        try await model.run(CommandInvocation(.tabsMoveToWindow))
+        try await waitUntil("tabs.moveToWindow brings the other window in front") { model.frontWindow === second }
+        try expect(model.tabs.selected?.url == page, "the moved tab is selected in the other window")
+        try expect(!model.content(of: main).tabs.tabs.contains { $0.url == page }, "the tab left the main window")
 
         controllers().first { $0.windowState === second }?.window?.close()
         try await waitUntil("closing the second window leaves one") { model.windows.count == 1 && controllers().count == 1 }

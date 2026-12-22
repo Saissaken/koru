@@ -389,4 +389,9 @@ extension BrowserApplication: WindowActions {
     func close(_ window: WindowState) {
         windowControllers.first { $0.windowState === window }?.window?.close()
     }
+
+    func window(atScreenPoint point: NSPoint) -> WindowState? {
+        let number = NSWindow.windowNumber(at: point, belowWindowWithWindowNumber: 0)
+        return windowControllers.first { $0.window?.windowNumber == number }?.windowState
+    }
 }
