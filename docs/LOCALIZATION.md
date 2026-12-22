@@ -85,9 +85,10 @@ The backlog item "Every language" ([BACKLOG.md](BACKLOG.md)), in order:
    to find untranslated text and layouts that cut or overlap; next, fix what they show. Done:
    every string translated, and core messages shown in the UI (download states, command errors)
    reach the catalog, translated too.
-3. *In progress:* more languages in batches, with Apple's terms for system things. Done:
+3. *Done:* every macOS UI language, in batches, with Apple's terms for system things:
    Traditional Chinese, Polish, Turkish, Ukrainian, Swedish, Danish, Norwegian, Finnish, Czech,
    Arabic and Hebrew (right-to-left review: back and forward arrows, and the folder and
    Archive arrows, follow the reading direction), Hindi, Thai, Vietnamese, Indonesian, Catalan,
-   Portuguese (Portugal), Romanian, Croatian, Slovak and Hungarian. Next: Greek and Malay.
+   Portuguese (Portugal), Romanian, Croatian, Slovak, Hungarian, Greek and Malay. English
+   variants (UK, Australia) use English: the catalog would repeat every string for a few spellings.
 4. The website and docs in the same languages.
