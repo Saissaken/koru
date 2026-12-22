@@ -16,19 +16,19 @@ Status: **Fixed** (merged), **In PR** (open, named), **Planned** (next PRs), **O
 
 | # | Finding | Area | Impact | Status |
 |---|---|---|---|---|
-| P1 | Cookie-banner script (860 KB, 776 KB of it rules) parsed in every frame of every page | Scripts | High | In progress (architecture thread) |
-| P2 | Every page progress tick rewrites `tabs`, `pageStates`, history and schedules a save; the whole sidebar and window layout re-run | Main thread, energy | High | In PR (perf audit round 1) |
+| P1 | Cookie-banner script (860 KB, 776 KB of it rules) parsed in every frame of every page | Scripts | High | Fixed (#53) |
+| P2 | Every page progress tick rewrites `tabs`, `pageStates`, history and schedules a save; the whole sidebar and window layout re-run | Main thread, energy | High | Fixed (#75); per-tab page model is AR-05 |
 | P3 | Session save encodes every tab's back-forward data (up to 512 KB each) on the main thread about 1 s after any change | Main thread, energy | High | Fixed (#76) |
-| P4 | No memory-pressure response and no cap on awake tabs | Memory | High | In PR (perf audit round 1) |
+| P4 | No memory-pressure response and no cap on awake tabs | Memory | High | Fixed (#75) |
 | P5 | Typing in ⌘T is ~9 ms a keystroke with 500 tabs (budget 4 ms) | Main thread | High | Fixed (#61) |
-| P6 | Sidebar is O(tabs²) per render and not lazy | Main thread, 100+ tabs | High | In PR (lazy tab list; favorite marks fixed in #162) |
+| P6 | Sidebar is O(tabs²) per render and not lazy | Main thread, 100+ tabs | High | Fixed (#162, #167) |
 | P7 | Agents' tabs stay unthrottled for life; popups inherit it | Energy | Med-high | Fixed (#161) |
-| P8 | Every command run writes the observed `agent` state, which re-renders the sidebar | Main thread | Med-high | In PR (perf audit round 1) |
+| P8 | Every command run writes the observed `agent` state, which re-renders the sidebar | Main thread | Med-high | Fixed (#75) |
 | P9 | Dark Reader (362 KB, not minified) injected into every page, even in Light Mode | Scripts | Med-high | Fixed (#157) |
 | P10 | Features installed twice at launch; the first page can load before scripts and block rules | Launch, correctness | Medium | Fixed (#156) |
 | P11 | Favicons read from disk inside view bodies, kept full size, one global version invalidates all | Main thread, memory | Medium | Planned |
-| P12 | Hibernation pass: 60 s timer with no tolerance, one serial IPC per awake tab before choosing | Energy | Medium | In PR (perf audit round 1) |
-| P13 | `AgentStatusBar` `TimelineView` wakes every 2 s for the life of the app | Energy | Medium | In PR (perf audit round 1) |
+| P12 | Hibernation pass: 60 s timer with no tolerance, one serial IPC per awake tab before choosing | Energy | Medium | Fixed (#75) |
+| P13 | `AgentStatusBar` `TimelineView` wakes every 2 s for the life of the app | Energy | Medium | Fixed (#75) |
 | P14 | No occlusion or inactive handling for Koru's own timers and animations | Energy | Medium | Open |
 | P15 | Launch decodes all tab histories and 5,000 history entries synchronously before the first window | Launch | Medium | Partly (#76: tab histories lazy; History.json still read at launch) |
 | P16 | Web content process memory isn't measured, so hibernation's saving is unknown | Measurement | Medium | Planned |
@@ -40,7 +40,7 @@ Status: **Fixed** (merged), **In PR** (open, named), **Planned** (next PRs), **O
 | P22 | Release binary not stripped (`xcodebuild build`, no post-processing) | Size | Low-med | Open |
 | P23 | Freezes only known a day later (MetricKit); no live detection | Main thread | Medium | Fixed (#101) |
 | P24 | Pages may draw at 120 Hz on ProMotion displays: double the main-thread and GPU work on heavy pages | Energy | Low-med | Fixed (#104) |
-| P25 | Sleeping a tab lost its `sessionStorage` (Microsoft 365 signs out) and typed, unsent text | Hibernation | High (correctness) | In PR (hibernation keeps sign-ins) |
+| P25 | Sleeping a tab lost its `sessionStorage` (Microsoft 365 signs out) and typed, unsent text | Hibernation | High (correctness) | Fixed (#109) |
 
 ## Findings
 
@@ -100,6 +100,9 @@ reused for every keystroke. CI: about 5.7× faster on Linux, `app.commandBar.key
 500 tabs about 250,000 comparisons, many times a second during loads (P2). Fix: precompute a
 favorite-host set and agent-tab set once per render, `LazyVStack` with fixed row height for drop
 math, `Equatable` rows.
+Fixed: favorites and agent tabs are a set read once per render (#162), and the list is a
+`LazyVStack` that fills in the places of rows a drag never measured (#167). Measured by
+`core.sidebar.favoriteMarks.500tabs` and `core.sidebar.layout.500tabs`.
 
 ### P7. Agents' tabs unthrottled for life (med-high)
 

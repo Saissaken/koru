@@ -147,7 +147,23 @@ enum CoreBenchmarks {
             CoreBenchmark(name: "core.hibernation.pick.500tabs", iterations: 50) {
                 _ = Hibernation.tabsToHibernate(in: list, awake: awake, after: 15, now: later)
             },
+            sidebarLayout(list),
         ]
+    }
+
+    /// What every sidebar render does before its rows: group the 500 tabs under their folders.
+    /// 300 tabs sit in 20 folders of 15, every fourth one nested and one collapsed; 200 are at the top.
+    static func sidebarLayout(_ base: TabList) -> CoreBenchmark {
+        var list = base
+        for (i, id) in list.tabs.map(\.id).prefix(300).enumerated() {
+            let group = i / 15
+            list.setFolder(of: id, to: group.isMultiple(of: 4) ? "Group \(group) / Inner" : "Group \(group)")
+        }
+        list.setFolder("Group 5", collapsed: true)
+        let grouped = list
+        return CoreBenchmark(name: "core.sidebar.layout.500tabs", iterations: 50) {
+            _ = grouped.sidebarLayout(for: grouped.tabs)
+        }
     }
 
     // MARK: Session: saved after changes and read at launch.
