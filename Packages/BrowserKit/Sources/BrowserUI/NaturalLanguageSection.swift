@@ -1,4 +1,5 @@
 import BrowserCore
+import FeatureKit
 import SwiftUI
 
 /// Natural-language commands in ⌘T, off and explained where Apple's model isn't available.
