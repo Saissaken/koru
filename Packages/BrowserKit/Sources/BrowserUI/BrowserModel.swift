@@ -28,15 +28,15 @@ public final class BrowserModel {
     @ObservationIgnored public let features: [any BrowserFeature]
     /// The window's undo stack, for ⌘Z after closing a tab. Set by the window.
     @ObservationIgnored public weak var undoManager: UndoManager?
-    @ObservationIgnored private var commandBarDraft = CommandBarDraft()
-    @ObservationIgnored private var commandBarText = ""
+    @ObservationIgnored var commandBarDraft = CommandBarDraft()
+    @ObservationIgnored var commandBarText = ""
     /// The command bar, when it's open.
     public internal(set) var commandBar: CommandBarState?
     /// Natural-language commands in the command bar: thinking, a preview, or why it couldn't.
     public let assistant = CommandAssistant()
     /// The command bar's folded text, built on the first typed key after it opens and reused while it stays open.
-    @ObservationIgnored private var commandBarIndex: CommandBarIndex?
-    @ObservationIgnored private var commandBarIndexProfile: Profile.ID?
+    @ObservationIgnored var commandBarIndex: CommandBarIndex?
+    @ObservationIgnored var commandBarIndexProfile: Profile.ID?
     /// `activeSearchShortcuts` and what it was merged from: asked for on every keystroke in ⌘T.
     @ObservationIgnored var mergedSearchShortcuts: (settings: SearchShortcutSettings, learned: SiteSearches, merged: SearchShortcutSettings)?
     /// Every command the app can run: the built-in ones and those of the features in the app.
@@ -164,7 +164,7 @@ public final class BrowserModel {
     @ObservationIgnored var cpuWatch = CPUWatch()
     @ObservationIgnored private var cpuWatchTask: Task<Void, Never>?
     /// Profiles whose pages changed since features were last told.
-    @ObservationIgnored private var pendingPageChanges: Set<Profile.ID> = []
+    @ObservationIgnored var pendingPageChanges: Set<Profile.ID> = []
     /// Wakes hibernation when macOS reports memory pressure (warning, critical).
     @ObservationIgnored private var memoryPressureSources: [any DispatchSourceMemoryPressure] = []
 
@@ -511,121 +511,6 @@ public final class BrowserModel {
         session.open(url, inNewTab: true)
     }
 
-    // MARK: Command bar
-
-    public func openCommandBar(_ mode: CommandBarState.Mode) {
-        let mode = tabs.isEmpty && mode == .currentTab ? .newTab : mode
-        let text = mode == .currentTab ? (tabs.selected?.url?.absoluteString ?? "") : (commandBarDraft.text() ?? "")
-        commandBarText = text
-        assistant.cancel()
-        assistant.refreshAvailability()
-        commandBarIndex = nil
-        commandBar = CommandBarState(mode: mode, initialText: text)
-        prewarmSearchByMeaning()
-    }
-
-    /// Closes the command bar without opening anything. What was typed in ⌘T comes back if it
-    /// opens again within a minute.
-    public func dismissCommandBar() {
-        assistant.cancel()
-        if commandBar?.mode == .newTab { commandBarDraft.keep(commandBarText) }
-        commandBar = nil
-        commandBarIndex = nil
-    }
-
-    /// Sites typing in ⌘T completes to: this window's history and open tabs. Built off the main
-    /// thread when the bar opens, so neither opening it nor the first key waits for it.
-    public func addressCompletion() async -> AddressCompletion {
-        let history = session.history.entries
-        let open = tabs.tabs.compactMap(\.url)
-        return await Task.detached(priority: .userInitiated) { AddressCompletion(history: history, openPages: open) }.value
-    }
-
-    /// The command bar's field, as typed, so a dismissed ⌘T can keep it.
-    public func commandBarTextChanged(_ text: String) { commandBarText = text }
-
-    public func suggestions(for text: String) -> [CommandSuggestion] {
-        if commandBar?.mode == .recentlyClosed { return CommandBarSearch.closedTabs(matching: text, in: session.recentlyClosedTabs) }
-        if commandBar?.mode == .archived { return CommandBarSearch.archivedTabs(matching: text, in: session.archivedTabs) }
-        let found = addingAsk(to: searchSuggestions(for: text), for: text)
-        guard let watch = typedWatchSuggestion(for: text) else { return found }
-        return [watch] + found
-    }
-
-    private func searchSuggestions(for text: String) -> [CommandSuggestion] {
-        let tabList = tabs
-        let closed = session.recentlyClosedTabs
-        let archived = session.archivedTabs
-        // Nothing typed lists recent tabs and the pages you visit most: nothing to fold.
-        if text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            return CommandBarSearch.suggestions(for: text, tabs: tabList.tabs, excluding: tabList.selectedID, history: session.history, closed: closed)
-        }
-        let shortcuts = settings.searchShortcuts
-        // Without the bar open (agents, the smoke test) there's no typing to reuse the folded text for.
-        var results = commandBar == nil
-            ? CommandBarSearch.suggestions(for: text, tabs: tabList.tabs, excluding: tabList.selectedID, commands: commandEntries,
-                                           history: session.history, closed: closed, archived: archived, shortcuts: shortcuts)
-            : CommandBarSearch.suggestions(for: text, in: currentCommandBarIndex(), closed: closed, archived: archived, shortcuts: shortcuts)
-        // Typed a question: offer to ask the page, right after the best match.
-        if AssistantQuestion.looksLikeQuestion(text), commandEntries.contains(where: { $0.invocation.id == .aiAsk }),
-           let ask = AssistantQuestion.suggestion(for: text, in: commands) {
-            results.insert(.command(ask), at: min(1, results.count))
-        }
-        return results
-    }
-
-    /// Folds tab, history and command text once per open of the bar. Tabs or history that change
-    /// while it's open (a title arriving) are folded again; the commands are kept.
-    private func currentCommandBarIndex() -> CommandBarIndex {
-        let tabList = tabs
-        let history = session.history
-        let index: CommandBarIndex
-        if let cached = commandBarIndex, commandBarIndexProfile == profiles.activeID {
-            if cached.isCurrent(tabs: tabList.tabs, excluding: tabList.selectedID, history: history) { return cached }
-            index = cached.updating(tabs: tabList.tabs, excluding: tabList.selectedID, history: history)
-        } else {
-            index = CommandBarIndex(tabs: tabList.tabs, excluding: tabList.selectedID, commands: commandEntries, history: history)
-        }
-        commandBarIndex = index
-        commandBarIndexProfile = profiles.activeID
-        return index
-    }
-
-    public func perform(_ suggestion: CommandSuggestion) {
-        // Asking keeps the bar open: it shows the model thinking, then what will happen.
-        if case .ask(let text) = suggestion { return startAsk(text) }
-        let newTab = (commandBar?.mode ?? .newTab) == .newTab
-        commandBar = nil
-        commandBarDraft.clear()
-        switch suggestion {
-        case .switchToTab(let id, _, _):
-            select(id)
-        case .reopenTab(let id, _, _):
-            session.reopenClosedTab(id)
-        case .restoreArchived(let id, _, _):
-            session.restoreArchived(id)
-        case .open(let url), .history(let url, _):
-            if openInRuleProfile(url) { return }
-            session.open(url, inNewTab: newTab)
-        case .related(let url, _, let tab):
-            if let tab, tabs.tab(tab) != nil {
-                select(tab)
-            } else if !openInRuleProfile(url) {
-                session.open(url, inNewTab: newTab)
-            }
-        case .search(let query):
-            if let url = settings.searchEngine.url(for: query) { session.open(url, inNewTab: newTab) }
-        case .searchSite(let shortcut, let query):
-            // A site's own search is a visit to that site, so its profile rule applies.
-            guard let url = shortcut.url(for: query), !openInRuleProfile(url) else { return }
-            session.open(url, inNewTab: newTab)
-        case .command(let entry):
-            confirmThenPerform(entry.invocation)
-        case .ask:
-            break
-        }
-    }
-
     // MARK: Persistence
 
     /// Saves every profile and waits until it's on disk: for quitting, closing the window and restarting.
@@ -641,150 +526,4 @@ public struct Toast: Equatable, Sendable, Identifiable {
     public var symbol: String
     /// The button on the toast, like "Undo". Nil for a toast that only says something.
     public var actionTitle: String?
-}
-
-public struct CommandBarState: Equatable, Sendable {
-    public enum Mode: Equatable, Sendable {
-        /// ⌘T: results open in a new tab.
-        case newTab
-        /// ⌘L or a click on the address: results replace the current page.
-        case currentTab
-        /// `tabs.recentlyClosed`: only the closed tabs, to reopen one.
-        case recentlyClosed
-        /// `tabs.restoreArchived`: only the Archive, to open one again.
-        case archived
-    }
-
-    public var mode: Mode
-    public var initialText: String
-}
-
-// MARK: - What features may ask of the browser
-
-extension BrowserModel: FeatureHost {
-    public func isEnabled(featureID: String) -> Bool {
-        features.first { $0.id == featureID }.map { isEnabled($0) } ?? false
-    }
-
-    /// Nil while private, so features never remember a private page's site. For an agent's
-    /// command, the agent's own tab: never the user's (AGT3-2).
-    public var currentURL: URL? {
-        if CommandCaller.agent != nil { return commandPageURL }
-        return isPrivate ? nil : tabs.selected?.url
-    }
-
-    public func reloadCurrentPage() { selectedPage?.reload() }
-
-    public func reinstallFeatures() { applyFeatures() }
-
-    public func evaluateInCurrentPage(_ functionBody: String, in world: WKContentWorld) async throws -> String? {
-        guard let page = selectedPage else { throw CommandError.unavailable("No page is open.") }
-        return try await page.runScript(functionBody, in: world)
-    }
-
-    public func setBadge(_ badge: PageBadge?, featureID: String, for webView: WKWebView) {
-        guard let tab = profileStore.sessions.values.lazy.compactMap({ $0.tabID(of: webView) }).first,
-              pageBadges[tab]?[featureID] != badge else { return }
-        var badges = pageBadges[tab] ?? [:]
-        badges[featureID] = badge
-        pageBadges[tab] = badges.isEmpty ? nil : badges
-    }
-
-    public func pageBadge(featureID: String) -> PageBadge? {
-        tabs.selectedID.flatMap { pageBadges[$0]?[featureID] }
-    }
-
-    /// The badges of the tab the user is looking at, in a stable order.
-    public var selectedPageBadges: [PageBadge] {
-        guard let id = tabs.selectedID, let badges = pageBadges[id] else { return [] }
-        return badges.sorted { $0.key < $1.key }.map(\.value)
-    }
-
-    public func runInCurrentPage(_ script: String, in world: WKContentWorld) async -> String? {
-        await selectedPage?.pageValue(script, in: world)
-    }
-
-    public func runInEveryPage(_ script: String, in world: WKContentWorld) {
-        for page in profileStore.sessions.values.flatMap(\.awakePages) {
-            Task { _ = await page.pageValue(script, in: world) }
-        }
-    }
-
-    public func storageDirectory(featureID: String) -> URL {
-        let url = directory.appendingPathComponent("Features", isDirectory: true).appendingPathComponent(featureID, isDirectory: true)
-        try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
-        return url
-    }
-
-    public var activeProfileID: Profile.ID { profiles.activeID }
-
-    public func pages(in profileID: Profile.ID) -> [FeaturePage] {
-        guard let session = profileStore.sessions[profileID] else { return [] }
-        let selected = session.tabs.selectedID
-        return session.tabs.tabs.map { tab in
-            FeaturePage(id: tab.id, url: tab.url, title: tab.displayTitle, isSelected: tab.id == selected,
-                        isLoading: session.pageModels[tab.id]?.state.isLoading ?? false, webView: session.awakePage(tab.id)?.webView)
-        }
-    }
-
-    @discardableResult
-    public func openTab(_ url: URL, in profileID: Profile.ID, selected: Bool) -> FeaturePage? {
-        guard profiles.profile(profileID) != nil else { return nil }
-        let session = self.session(for: profileID)
-        let id: Tab.ID
-        if selected {
-            if profileID != profiles.activeID { switchProfile(to: profileID) }
-            id = session.editTabs { $0.open(Tab(url: url), after: $0.selectedID) }
-        } else {
-            id = session.openInBackground(url, after: session.tabs.selectedID)
-        }
-        _ = session.page(for: id)
-        return pages(in: profileID).first { $0.id == id }
-    }
-
-    public func selectTab(_ id: Tab.ID) {
-        guard let held = sessionHolding(id) else { return }
-        if held.profileID != profiles.activeID { switchProfile(to: held.profileID) }
-        held.session.editTabs { $0.select(id) }
-    }
-
-    public func closeTab(_ id: Tab.ID) {
-        guard let session = sessionHolding(id)?.session, !session.leavePinned(id) else { return }
-        session.close(id)
-    }
-
-    public func load(_ url: URL, inTab id: Tab.ID) { sessionHolding(id)?.session.load(url, in: id) }
-
-    public func wake(_ id: Tab.ID) -> WKWebView? { sessionHolding(id)?.session.page(for: id).webView }
-
-    private func sessionHolding(_ tab: Tab.ID) -> (profileID: Profile.ID, session: ProfileSession)? {
-        profileStore.sessions.first { $0.value.tabs.tab(tab) != nil }.map { ($0.key, $0.value) }
-    }
-
-    /// Lets features configure the profile's new pages and follow its tabs.
-    func connectFeatures(_ session: ProfileSession) {
-        let profileID = session.profileID
-        session.configurePage = { [weak self] configuration in
-            guard let self else { return }
-            for feature in features where isEnabled(feature) { feature.configure(configuration, profileID: profileID) }
-        }
-        session.onPagesChange = { [weak self] in self?.notePagesChanged(in: profileID) }
-    }
-
-    /// Tells features once per turn of the run loop, however many changes came.
-    private func notePagesChanged(in profileID: Profile.ID) {
-        let first = pendingPageChanges.isEmpty
-        pendingPageChanges.insert(profileID)
-        guard first else { return }
-        Task { @MainActor [weak self] in
-            guard let self else { return }
-            let changed = pendingPageChanges
-            pendingPageChanges = []
-            HibernationTrace.measure("features told") {
-                for id in changed {
-                    for feature in features where isEnabled(feature) { feature.pagesDidChange(in: id) }
-                }
-            }
-        }
-    }
 }
