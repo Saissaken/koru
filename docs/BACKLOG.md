@@ -122,7 +122,6 @@ together.
 
 ## Later
 
-
 - Extensions, next: updates from the Chrome Web Store on their own, an "Add to Koru" button on
   Web Store pages, per-site access (on click, on some sites), native messaging for password
   managers (1Password, Bitwarden), keyboard shortcuts from `commands` in the manifest, and the
