@@ -22,6 +22,7 @@ are slower and use Debug builds.
 | ⌘T, type an address, Enter | `app.commandBar.openURL.toLoaded` | app | 150 ms on a local page | The full "open something" flow |
 | New tab with a page | `app.tab.new.toLoaded`, `.featuresOff`, `.without.<feature>`, `.sidebarHidden` | app | 150 ms local | The variants are diagnostics: the gap to the first says what all features, each feature and the sidebar add to every new tab |
 | Load a page | `app.page.load`, `app.page.load.first` | app | 100 ms local; first one 300 ms | Browser overhead on top of the network |
+| Scroll a long page | `app.scroll.framesDropped`, `app.scroll.hitchTime` (ms of hitches a second, the page's frames), `app.scroll.app.framesDropped` (the app's main thread, from a display link) | app | 0 dropped, under 5 ms/s | Scrolling is most of reading; Koru's page scripts listen to scroll events. No baseline until several CI runs agree |
 | Switch tab | `app.tab.switch`, `core.tabs.switch.500tabs` | app, core | 16 ms | Done hundreds of times a day |
 | Sidebar rows with many tabs | `core.sidebar.favoriteMarks.500tabs`, `core.sidebar.layout.500tabs` (folders grouped) | core | 1 ms | Run on every sidebar render, many times a second while pages load |
 | Switch profile | `app.profile.switch` | app | 50 ms | ⌃1-9 must feel like switching tabs |
@@ -172,6 +173,13 @@ wake a tab 460 ms, 47 MB a second after launch. Runners differ by up to 2× (`ap
   filtered in Swift off the main thread): the generic ones plus its site's for a main frame, the
   handful that run in frames for the rest. Autoconsent also slowed DOM work inside pages
   (`app.page.dom` 175 ms, 148 ms without cookie banners); compare the two after this change.
+  Where the rest goes (`new tab parts`, two full runs 2026-12-22, Debug and Release): Koru's own
+  main thread parts are about 10 ms a tab (web view 5-17 ms, page state, configuration and
+  features under 1 ms), and the run loop's update, layout, display and commit under 1 ms a tab.
+  The page loads in 40-180 ms. The time is before navigation: 300-1000 ms median, while WebKit
+  starts the tab's web content process (one a tab), with the main thread stalled up to 0.9 s
+  outside Koru's code and outside the run loop's display work. It is the same with every feature
+  off or the sidebar hidden, so the `.without.<feature>` swing (370 to 1140 ms) is that stall.
 - **Typing in ⌘T** cost about 9 ms a keystroke with 500 tabs, because every keystroke re-folded
   (case and diacritics) every tab's title, host and address and every command title. Since
   2026-12-16 the bar folds that text once, on the first typed key after it opens
@@ -214,7 +222,8 @@ wake a tab 460 ms, 47 MB a second after launch. Runners differ by up to 2× (`ap
   Release build keeps it when built with `SWIFT_ACTIVE_COMPILATION_CONDITIONS=DEBUG`; CI doesn't
   build one yet.
 - Cold launch is one sample per run, from an empty profile and restoring 50 tabs.
-- No scrolling or animation smoothness (dropped frames) yet.
+- Smoothness is measured only for scrolling, driven by the page's script (`window.scrollBy` once
+  a frame); trackpad scrolling through wheel events and animations aren't yet.
 - Signposts in the real flows: hibernation (category Hibernation) and making a tab's page
   (category NewTab: configuration, features, web view, page state), both `FlowTrace`, so anyone
   can record them in Instruments in daily use. The benchmark logs their totals after each new tab
