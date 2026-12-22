@@ -2,7 +2,7 @@
 title: "Arc shuts down December 22: how to move to Koru"
 description: Arc stops working on December 22, 2026. How to bring your spaces, pinned tabs, favorites, history, bookmarks and sign-ins into Koru, and what stays behind.
 date: 2026-12-16
-updated: 2026-12-17
+updated: 2026-12-22
 author: The Koru team
 tags: [arc, import, migration, guide]
 draft: false
@@ -46,6 +46,8 @@ A name that's already taken gets " (Arc)" added, like "Work (Arc)".
 
 1. **Install Koru** with Homebrew, or download it from GitHub. The
    [install guide](/koru/docs/install/) has both, and the first-open step for downloads.
+   Then choose **Nightly** in Settings › Updates and let Koru restart: the current stable build,
+   Koru 25, doesn't have the import yet. Nightly needs an Apple silicon Mac.
 2. **Open Koru.** A card at the bottom of the sidebar offers to import. You can also press ⌘T
    and choose **Import from Arc**.
 3. **Allow the Keychain prompt.** Arc keeps the key to its cookies in your login Keychain, under
