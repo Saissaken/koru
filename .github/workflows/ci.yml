@@ -141,6 +141,7 @@ jobs:
               - 'changes/**'
               - 'RELEASE_NOTES.md'
               - 'docs/COMMANDS.md'
+              - 'docs/commands/**'
               - '.swiftlint.yml'
               - '.jscpd.json'
               - '.github/workflows/ci.yml'
