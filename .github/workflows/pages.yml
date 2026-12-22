@@ -18,7 +18,7 @@ on:
       - 'docs/**'
       - 'RELEASE_NOTES.md'
       - 'benchmarks/**'
-      - 'Packages/BrowserCore/Sources/BrowserCore/BuiltInCommands.swift'
+      - 'Packages/BrowserCore/Sources/**/*Commands.swift'
       - 'Packages/BrowserCore/Sources/BrowserCore/Shortcuts.swift'
       - '.github/workflows/pages.yml'
   pull_request:
@@ -27,7 +27,7 @@ on:
       - 'docs/**'
       - 'RELEASE_NOTES.md'
       - 'benchmarks/**'
-      - 'Packages/BrowserCore/Sources/BrowserCore/BuiltInCommands.swift'
+      - 'Packages/BrowserCore/Sources/**/*Commands.swift'
       - 'Packages/BrowserCore/Sources/BrowserCore/Shortcuts.swift'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
