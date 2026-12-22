@@ -57,9 +57,6 @@ From [ARCHITECTURE_REVIEW.md](ARCHITECTURE_REVIEW.md) (plans in its section 4) a
 - **Every language (AR-04, UX-08).** In progress: 26 languages with every string translated
   (Hindi, Thai, Vietnamese and Indonesian added), German, right-to-left and double-length
   screenshots daily; next the rest macOS offers. Plan in [LOCALIZATION.md](LOCALIZATION.md#plan).
-- **Lint limits for file and type length back to 700 and 450** (SmokeTest is split by area). Type
-  length is back to 450. File length is still 1190 for BuiltInCommands alone (being shrunk); every
-  other file is under 700, so it goes to 700 when that lands.
 - **Benchmarks:** Release build for the app run, scrolling smoothness, signposts in the real flows
   (started: web content memory, above, and launch restoring 50 tabs, `app.launch.restore50.*`).
 - **Public benchmarks against every browser** (in progress): Speedometer 3.1, JetStream 3,
