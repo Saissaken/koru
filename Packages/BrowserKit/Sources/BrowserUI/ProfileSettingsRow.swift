@@ -10,7 +10,9 @@ struct ProfileSettingsRow: View {
         HStack(spacing: 8) {
             Menu {
                 ForEach(Profile.symbols, id: \.self) { symbol in
-                    Button { model.updateProfile(profile.id) { $0.symbol = symbol } } label: { Image(systemName: symbol) }
+                    Button {
+                        model.perform(CommandInvocation(.profilesSetSymbol, ["symbol": .string(symbol), "profile": .string(profile.id.uuidString)]))
+                    } label: { Image(systemName: symbol) }
                 }
             } label: {
                 Image(systemName: profile.symbol)

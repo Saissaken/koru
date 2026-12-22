@@ -2,7 +2,7 @@ import AppKit
 import BrowserCore
 import SwiftUI
 
-/// Profile commands: list, switch, create, rename, delete, and change a profile in place (its position and its color).
+/// Profile commands: list, switch, create, rename, delete, and change a profile in place (its position, color and icon).
 extension BrowserModel {
     /// Runs one profile command.
     func runProfileCommand(_ invocation: CommandInvocation) throws -> CommandResult {
@@ -13,7 +13,7 @@ extension BrowserModel {
             let key = invocation.string("profile") ?? ""
             guard let profile = profiles.find(key) else { throw CommandError.invalidValue("profile", key) }
             switchProfile(to: profile.id)
-        case .profilesMove, .profilesSetColor:
+        case .profilesMove, .profilesSetColor, .profilesSetSymbol:
             return try runProfileEdit(invocation)
         case .profilesNew:
             addProfile()
@@ -42,7 +42,7 @@ extension BrowserModel {
         if let key {
             guard let found = profiles.find(key) else { throw CommandError.invalidValue("profile", key) }
             profile = found
-        } else if invocation.id == .profilesSetColor {
+        } else if invocation.id == .profilesSetColor || invocation.id == .profilesSetSymbol {
             profile = activeProfile
         } else {
             throw CommandError.invalidValue("profile", "")
@@ -54,6 +54,10 @@ extension BrowserModel {
             let name = invocation.string("color") ?? ""
             guard let color = ProfileColor.parse(name) else { throw CommandError.invalidValue("color", name) }
             updateProfile(profile.id) { $0.color = color }
+        case .profilesSetSymbol:
+            let symbol = invocation.string("symbol") ?? ""
+            guard Profile.symbols.contains(symbol) else { throw CommandError.invalidValue("symbol", symbol) }
+            updateProfile(profile.id) { $0.symbol = symbol }
         default:
             throw CommandError.unknownCommand(invocation.id)
         }
@@ -67,6 +71,32 @@ extension BrowserModel {
             CommandChoice(.string($0.rawValue), title: $0.displayName, keywords: [$0.rawValue])
         }
         return current == nil ? colors : [CommandChoice(.string("none"), title: String(localized: "No Color"), keywords: ["none", "clear"])] + colors
+    }
+
+    /// ⌘T's icons for the active profile: every one but the current.
+    var profileSymbolChoices: [CommandChoice] {
+        Profile.symbols.filter { $0 != activeProfile.symbol }.map {
+            CommandChoice(.string($0), title: Profile.symbolDisplayName($0), keywords: [$0])
+        }
+    }
+}
+
+extension Profile {
+    /// The name of one of `Profile.symbols`, for ⌘T and shortcuts.
+    static func symbolDisplayName(_ symbol: String) -> String {
+        switch symbol {
+        case "person.crop.circle": String(localized: "Person")
+        case "briefcase": String(localized: "Briefcase")
+        case "house": String(localized: "House")
+        case "star": String(localized: "Star")
+        case "heart": String(localized: "Heart")
+        case "bolt": String(localized: "Bolt")
+        case "leaf": String(localized: "Leaf")
+        case "graduationcap": String(localized: "Graduation Cap")
+        case "gamecontroller": String(localized: "Game Controller")
+        case "flame": String(localized: "Flame")
+        default: symbol
+        }
     }
 }
 
@@ -108,7 +138,7 @@ extension ProfileColor {
 
 extension BrowserModel {
     static let profileCommands = [
-        CommandRunner([.profilesList, .profilesSwitch, .profilesMove, .profilesSetColor, .profilesNew, .profilesSwitchPosition, .profilesNext, .profilesPrevious]) { model, invocation, _ in try model.runProfileCommand(invocation) },
+        CommandRunner([.profilesList, .profilesSwitch, .profilesMove, .profilesSetColor, .profilesSetSymbol, .profilesNew, .profilesSwitchPosition, .profilesNext, .profilesPrevious]) { model, invocation, _ in try model.runProfileCommand(invocation) },
         CommandRunner([.profilesRename]) { model, invocation, _ in try await model.runProfileRename(invocation) },
         CommandRunner([.profilesDelete]) { model, invocation, _ in try await model.runProfileDelete(invocation) },
     ]

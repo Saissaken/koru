@@ -12,3 +12,4 @@
 | `profiles.previous` | | Switches to the previous profile (⌥⌘←, or swipe right with two fingers on the sidebar) |
 | `profiles.rename` | `name?`, `profile?` | Renames a profile; without a name, asks for one; default the active profile (you only) |
 | `profiles.delete` | `profile` | Deletes a profile with its tabs, sign-ins, cookies and website data; the menu, ⌘T and Settings ask first; the last profile stays (you only) |
+| `profiles.setSymbol` | `symbol`, `profile?` | Changes a profile's sidebar icon to one Settings offers (person.crop.circle, briefcase, house…); default the active profile (you only) |

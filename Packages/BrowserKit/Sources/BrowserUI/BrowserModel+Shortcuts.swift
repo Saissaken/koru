@@ -140,6 +140,8 @@ extension BrowserModel {
             }
         case .profilesSetColor:
             ProfileColor.allCases.map { CommandChoice(.string($0.rawValue), title: String(localized: "Profile Color: \($0.displayName)")) }
+        case .profilesSetSymbol:
+            Profile.symbols.map { CommandChoice(.string($0), title: String(localized: "Profile Icon: \(Profile.symbolDisplayName($0))")) }
         case .settingsLockAfter:
             ProfileLock.afterChoices.map { CommandChoice(.integer($0), title: String(localized: "Lock After \($0) Minutes")) }
         case .settingsArchiveAfter:

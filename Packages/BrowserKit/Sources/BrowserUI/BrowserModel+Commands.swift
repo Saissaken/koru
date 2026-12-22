@@ -193,6 +193,8 @@ extension BrowserModel {
             agentProfileChoices
         case .profilesSetColor:
             profileColorChoices
+        case .profilesSetSymbol:
+            profileSymbolChoices
         case .profilesDelete:
             profileDeleteChoices
         case .containersRemove:

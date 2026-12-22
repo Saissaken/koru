@@ -1,9 +1,10 @@
 import Foundation
 
-// Renaming and deleting a profile: Settings › Profiles and ⌘T run these, never the profile list directly.
+// Renaming a profile, changing its icon and deleting it: Settings › Profiles and ⌘T run these, never the profile list directly.
 extension CommandID {
     public static let profilesRename: CommandID = "profiles.rename"
     public static let profilesDelete: CommandID = "profiles.delete"
+    public static let profilesSetSymbol: CommandID = "profiles.setSymbol"
 }
 
 extension CommandCatalog {
@@ -19,5 +20,11 @@ extension CommandCatalog {
               keywords: ["remove", "erase", "space"],
               arguments: [.init("profile", summary: "The profile id or name.")],
               symbol: "trash", availableToAgents: false, isDestructive: true),
+        .init(.profilesSetSymbol, title: "Profile Icon",
+              summary: "Changes the icon a profile shows in the sidebar. Default: the active profile.",
+              keywords: ["icon", "symbol", "picture", "image", "space"],
+              arguments: [.init("symbol", summary: "One of: " + Profile.symbols.joined(separator: ", ") + "."),
+                          .init("profile", required: false, summary: "The profile id or name. Default: the active one.")],
+              symbol: "person.crop.circle", availableToAgents: false),
     ]
 }

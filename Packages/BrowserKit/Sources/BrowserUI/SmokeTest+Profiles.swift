@@ -5,7 +5,7 @@ import WebEngine
 import WebKit
 
 /// Profile edits in the real app: reordering (`profiles.move`), the sidebar color
-/// (`profiles.setColor`), renaming (`profiles.rename`) and deleting (`profiles.delete`).
+/// (`profiles.setColor`), the icon (`profiles.setSymbol`), renaming (`profiles.rename`) and deleting (`profiles.delete`).
 extension SmokeTest {
     static func checkProfileEdits(model: BrowserModel, startProfile: Profile.ID) async throws {
         guard model.profiles.profiles.count >= 2 else { return try expect(false, "two profiles to reorder") }
@@ -20,6 +20,12 @@ extension SmokeTest {
         try expect(model.activeProfile.color == .teal, "profiles.setColor tints the active profile")
         _ = try await model.run(CommandInvocation(.profilesSetColor, ["color": .string("none")]))
         try expect(model.activeProfile.color == nil, "profiles.setColor none removes the tint")
+        let oldSymbol = model.activeProfile.symbol
+        _ = try await model.run(CommandInvocation(.profilesSetSymbol, ["symbol": .string("leaf")]))
+        try expect(model.activeProfile.symbol == "leaf", "profiles.setSymbol changes the active profile's icon")
+        let unknown = (try? await model.run(CommandInvocation(.profilesSetSymbol, ["symbol": .string("not.a.symbol")]))) == nil
+        try expect(unknown && model.activeProfile.symbol == "leaf", "profiles.setSymbol refuses an icon Settings doesn't offer")
+        model.updateProfile(model.activeProfile.id) { $0.symbol = oldSymbol }
         try await checkProfileRenameAndDelete(model: model)
     }
 

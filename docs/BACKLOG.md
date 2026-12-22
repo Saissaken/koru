@@ -36,9 +36,9 @@ From [ARCHITECTURE_REVIEW.md](ARCHITECTURE_REVIEW.md) (plans in its section 4) a
   (`CommandBarIndex`), about 1.8 ms a keystroke with 500 tabs on Linux CI (was 9 ms; budget 4 ms).
   Left: stop scoring early once the top results can't change, if 5,000 history entries need it.
 - **Command specs (AR-01, AR-02, AR-03).** One spec per command with its own `run`; agent rules
-  from the context, not a second switch. Done: AR-01, the missing commands and AR-02 (every command
-  runs once for the user and agents through `CommandContext`, window commands too; `runForAgent` is gone). Left: AR-03
-  (the profile symbol is still written directly).
+  from the context, not a second switch. Done: AR-01, the missing commands, AR-02 (every command
+  runs once for the user and agents through `CommandContext`, window commands too; `runForAgent` is gone) and AR-03
+  (`profiles.setSymbol`: Settings changes the profile icon through it).
 - **Saving (AR-06).** Done (2026-12): every profile and app file the model changes (session,
   history, settings, profiles, library, permissions and the rest) is written by
   `BackgroundFileWriter`, flushed on quit; files carry `schemaVersion` with migrations in core;
