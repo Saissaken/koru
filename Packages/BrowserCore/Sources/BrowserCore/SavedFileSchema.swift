@@ -56,7 +56,11 @@ struct VersionedValue<Value: Codable>: Codable {
         let keys = try decoder.container(keyedBy: VersionedValueKey.self)
         version = (try? keys.decodeIfPresent(Int.self, forKey: .schemaVersion)) ?? 1
         let current = (Value.self as? any VersionedFile.Type)?.fileSchema.version ?? 1
-        value = version < current ? nil : try Value(from: decoder)
+        if version < current {
+            value = nil
+        } else {
+            value = try Value(from: decoder)
+        }
     }
 
     func encode(to encoder: Encoder) throws {
