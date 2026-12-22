@@ -22,6 +22,7 @@ are slower and use Debug builds.
 | ⌘T, type an address, Enter | `app.commandBar.openURL.toLoaded` | app | 150 ms on a local page | The full "open something" flow |
 | New tab with a page | `app.tab.new.toLoaded`, `.featuresOff`, `.without.<feature>`, `.sidebarHidden` | app | 150 ms local | The variants are diagnostics: the gap to the first says what all features, each feature and the sidebar add to every new tab |
 | Load a page | `app.page.load`, `app.page.load.first` | app | 100 ms local; first one 300 ms | Browser overhead on top of the network |
+| Scroll a long page | `app.scroll.framesDropped`, `app.scroll.hitchTime` (ms of hitches a second, the page's frames), `app.scroll.app.framesDropped` (the app's main thread, from a display link) | app | 0 dropped, under 5 ms/s | Scrolling is most of reading; Koru's page scripts listen to scroll events. No baseline until several CI runs agree |
 | Switch tab | `app.tab.switch`, `core.tabs.switch.500tabs` | app, core | 16 ms | Done hundreds of times a day |
 | Sidebar rows with many tabs | `core.sidebar.favoriteMarks.500tabs`, `core.sidebar.layout.500tabs` (folders grouped) | core | 1 ms | Run on every sidebar render, many times a second while pages load |
 | Switch profile | `app.profile.switch` | app | 50 ms | ⌃1-9 must feel like switching tabs |
@@ -214,7 +215,8 @@ wake a tab 460 ms, 47 MB a second after launch. Runners differ by up to 2× (`ap
   Release build keeps it when built with `SWIFT_ACTIVE_COMPILATION_CONDITIONS=DEBUG`; CI doesn't
   build one yet.
 - Cold launch is one sample per run, from an empty profile and restoring 50 tabs.
-- No scrolling or animation smoothness (dropped frames) yet.
+- Smoothness is measured only for scrolling, driven by the page's script (`window.scrollBy` once
+  a frame); trackpad scrolling through wheel events and animations aren't yet.
 - Signposts in the real flows: hibernation (category Hibernation) and making a tab's page
   (category NewTab: configuration, features, web view, page state), both `FlowTrace`, so anyone
   can record them in Instruments in daily use. The benchmark logs their totals after each new tab

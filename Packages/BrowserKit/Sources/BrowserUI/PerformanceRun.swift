@@ -75,6 +75,7 @@ enum PerformanceRun {
         try await measureCommandBar(model, site, recorder)
         try await measureNewTabCost(model, site, recorder)
         try await measureTabSwitch(model, recorder)
+        try await measureScrolling(model, site, recorder)
         try await measureMemoryAndHibernation(model, site, recorder)
         try await measureProfileSwitch(model, site, recorder)
         try await measurePageOverhead(model, site, recorder)
@@ -337,7 +338,7 @@ enum PerformanceRun {
             + enabled.map { feature in (".without.\(feature.id)", enabled.filter { $0.id != feature.id }) }
     }
 
-    private static func selectedTab(_ model: BrowserModel) throws -> Tab.ID {
+    static func selectedTab(_ model: BrowserModel) throws -> Tab.ID {
         guard let id = model.tabs.selectedID else { throw Failure("a selected tab") }
         return id
     }
