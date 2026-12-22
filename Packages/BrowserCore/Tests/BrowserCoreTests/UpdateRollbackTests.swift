@@ -39,11 +39,22 @@ import Testing
         #expect(UpdateRollback.needsCopy(running: "181", kept: nil))
     }
 
-    @Test func readsTheProcessToWaitFor() {
-        #expect(UpdateRollback.replacedProcess(in: ["Koru", "--koru-replaces", "4242"]) == 4242)
-        #expect(UpdateRollback.replacedProcess(in: ["Koru", "--koru-replaces"]) == nil)
-        #expect(UpdateRollback.replacedProcess(in: ["Koru", "--koru-replaces", "0"]) == nil)
-        #expect(UpdateRollback.replacedProcess(in: ["Koru"]) == nil)
+    @Test func handsOverTheProcessToWaitForOnce() throws {
+        let storage = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: storage) }
+        #expect(UpdateRollback.takeHandover(in: storage) == nil)
+        try UpdateRollback.handOver(from: 4242, in: storage)
+        let first = UpdateRollback.takeHandover(in: storage)
+        let second = UpdateRollback.takeHandover(in: storage)
+        #expect(first == 4242)
+        #expect(second == nil)
+        try UpdateRollback.handOver(from: 0, in: storage)
+        let none = UpdateRollback.takeHandover(in: storage)
+        #expect(none == nil)
+        try UpdateRollback.handOver(from: 4242, in: storage)
+        UpdateRollback.cancelHandover(in: storage)
+        let cancelled = UpdateRollback.takeHandover(in: storage)
+        #expect(cancelled == nil)
     }
 
     @Test func keptVersionRoundTrips() throws {

@@ -26,4 +26,7 @@
   Profiles, tabs and settings live outside the app, so they stay. Koru keeps one copy of itself,
   in its own storage, each time an update is ready, and macOS asks once for the folder Koru is in,
   since a sandboxed app can't change it otherwise. Afterwards updates skip the build you left
-  until a newer one is out. Sparkle itself never installs an older build.
+  until a newer one is out. Sparkle itself never installs an older build. The version put back
+  waits until the one going away has quit before it opens your profiles; the going-away one leaves
+  its process id in `Replaces.json` in Koru's storage, since macOS drops the launch arguments a
+  sandboxed app passes to the app it opens.

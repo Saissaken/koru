@@ -19,6 +19,7 @@ extension SmokeTest {
         "webRTC": { try await checkWebRTCProtection(model: $0) },
         "windows": { try await checkWindows(model: $0) },
         "appReset": { _ in try await checkAppReset() },
+        "rollbackHandover": { _ in try await checkRollbackHandover() },
     ]
 
     static func run(model: BrowserModel, agentServer: AgentServer) {

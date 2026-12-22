@@ -51,14 +51,37 @@ public enum UpdateRollback {
         kept?.build != running
     }
 
-    /// The argument the version put back gets: the process id of the one going away, which it
-    /// waits for before it opens your profiles, so the two never share them.
-    public static let waitArgument = "--koru-replaces"
+    /// Who the version put back waits for before it opens your profiles, so the two never share
+    /// them: the process id of the one going away. A file in Koru's storage and not a launch
+    /// argument, because macOS ignores the arguments a sandboxed app passes to the app it opens.
+    public struct Handover: Codable, Equatable, Sendable {
+        public var processID: Int32
 
-    /// The process id after `waitArgument`, if there is one.
-    public static func replacedProcess(in arguments: [String]) -> Int32? {
-        guard let index = arguments.firstIndex(of: waitArgument), index + 1 < arguments.count else { return nil }
-        return Int32(arguments[index + 1]).flatMap { $0 > 0 ? $0 : nil }
+        public init(processID: Int32) {
+            self.processID = processID
+        }
+    }
+
+    public static let handoverFileName = "Replaces.json"
+
+    /// Written by the Koru going away, right before it opens the version put back.
+    public static func handOver(from processID: Int32, in storage: URL) throws {
+        try JSONFileStore<Handover>(url: storage.appendingPathComponent(handoverFileName)).save(Handover(processID: processID))
+    }
+
+    /// Forgets the handover when the version put back didn't open.
+    public static func cancelHandover(in storage: URL) {
+        try? FileManager.default.removeItem(at: storage.appendingPathComponent(handoverFileName))
+    }
+
+    /// The process the next launch waits for. Read once: the file goes as it's read, so a later
+    /// launch never waits for a number some other process has by then.
+    public static func takeHandover(in storage: URL) -> Int32? {
+        let url = storage.appendingPathComponent(handoverFileName)
+        let handover = JSONFileStore<Handover>(url: url).load()
+        cancelHandover(in: storage)
+        guard let processID = handover?.processID, processID > 0 else { return nil }
+        return processID
     }
 
     /// Compares builds part by part as numbers: `9` is older than `10`, `181` than `181.1`.

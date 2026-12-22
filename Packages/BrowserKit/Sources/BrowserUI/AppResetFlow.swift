@@ -81,7 +81,7 @@ enum AppResetFlow {
         #endif
         let reset = Self.reset
         guard let request = reset.pending else { return }
-        guard waitUntilQuit(request.processID) else {
+        guard KoruProcess.waitUntilQuit(request.processID) else {
             reset.cancel()
             problem = String(localized: "The Koru that was open didn't quit, so nothing was deleted. Quit it and try again.")
             return
@@ -102,23 +102,5 @@ enum AppResetFlow {
         alert.messageText = String(localized: "Koru wasn't fully reset")
         alert.informativeText = problem
         alert.runModal()
-    }
-
-    /// False when that Koru still runs after 20 seconds.
-    private static func waitUntilQuit(_ processID: Int32?) -> Bool {
-        guard let processID, processID > 0 else { return true }
-        let deadline = Date.now.addingTimeInterval(20)
-        while isKoruRunning(processID) {
-            guard Date.now < deadline else { return false }
-            usleep(50_000)
-        }
-        return true
-    }
-
-    /// Asks the kernel first, then whether it's Koru: another app may have that number by now.
-    private static func isKoruRunning(_ processID: Int32) -> Bool {
-        // The sandbox may refuse the signal (EPERM) to a process that is there.
-        guard processID != getpid(), kill(processID, 0) == 0 || errno == EPERM else { return false }
-        return NSRunningApplication(processIdentifier: processID)?.bundleIdentifier == Bundle.main.bundleIdentifier
     }
 }
