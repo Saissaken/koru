@@ -70,7 +70,7 @@ extension BrowserModel {
         // Agents read their own profile, never a private session the user has open.
         case .historySearch:
             let limit = min(max(invocation.integer("limit") ?? 20, 1), 100)
-            return try .json(session.history.search(invocation.string("query") ?? "", limit: limit))
+            return try .json(session.loadedHistory().search(invocation.string("query") ?? "", limit: limit))
         case .permissionsList:
             return try .json(session.permissions.infos)
         case .screenshotCapture, .screenshotCopyPage:
