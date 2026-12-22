@@ -32,7 +32,9 @@ enum PerformanceRun {
         let launched = timeSinceProcessStart()
         Task { @MainActor in
             do {
-                let report = try await measure(model: model, launched: launched)
+                let report = isRestoreRequested
+                    ? try await measureRestore(model: model, launched: launched)
+                    : try await measure(model: model, launched: launched)
                 exit(finish(report) ? 0 : 1)
             } catch {
                 SmokeTest.say("BENCHMARK FAILED: \(error)")
@@ -78,6 +80,7 @@ enum PerformanceRun {
         try await measurePageOverhead(model, site, recorder)
         await SemanticEval.measure(recorder)
         await measureAsk(model, recorder)
+        try await prepareRestore(model, site)
         return PerformanceReport(suite: "app", metrics: recorder.metrics, environment: environment())
     }
 
@@ -228,7 +231,7 @@ enum PerformanceRun {
         recorder.record("app.memory.20tabs.hibernated", [await settledFootprint()], unit: .megabytes)
         if !contentProcesses.isEmpty {
             let left = contentProcesses.union(webContentProcesses(model))
-            let alive = left.filter { PageController.memoryFootprint(of: $0) != nil }
+            let alive = left.filter { residentMemory(of: $0) != nil }
             SmokeTest.say("  web content processes after hibernation: \(alive.count)")
             recorder.record("app.memory.webContent.20tabs.hibernated", [await settledFootprint { webContentFootprint(left) }], unit: .megabytes)
         }
@@ -374,7 +377,7 @@ enum PerformanceRun {
     }
 
     /// Lets SwiftUI and AppKit apply the change and draw it: one run loop turn, a display, another turn.
-    private static func settle() async {
+    static func settle() async {
         await nextRunLoopTurn()
         for window in NSApp.windows where window.isVisible { window.displayIfNeeded() }
         await nextRunLoopTurn()
@@ -414,7 +417,7 @@ enum PerformanceRun {
     private static var longestPoll: Duration = .zero
 
     /// Milliseconds since the kernel started this process.
-    private static func timeSinceProcessStart() -> Double? {
+    static func timeSinceProcessStart() -> Double? {
         var info = kinfo_proc()
         var size = MemoryLayout<kinfo_proc>.stride
         var mib: [Int32] = [CTL_KERN, KERN_PROC, KERN_PROC_PID, getpid()]
@@ -454,11 +457,22 @@ enum PerformanceRun {
         Set(model.session.awakeIDs.compactMap { model.session.awakePage($0)?.webProcessID })
     }
 
-    /// The physical footprint of the processes still running, in MB, as Activity Monitor shows it.
-    /// One that ended counts nothing.
+    /// The resident memory of the processes still running, in MB. One that ended counts nothing.
     private static func webContentFootprint(_ processes: Set<pid_t>) -> Double {
-        let bytes = processes.reduce(UInt64(0)) { $0 + (PageController.memoryFootprint(of: $1) ?? 0) }
+        let bytes = processes.reduce(UInt64(0)) { $0 + (residentMemory(of: $1) ?? 0) }
         return Double(bytes) / 1_048_576
+    }
+
+    /// A process's resident memory in bytes, through `proc_pidinfo`. The sandbox lets the app read
+    /// another process's task info but not its physical footprint: `proc_pid_rusage` fails for a
+    /// web content process (seen on CI). Resident memory counts the pages each process shares with
+    /// others (WebKit's libraries) in each one, so the sum is above what Activity Monitor shows;
+    /// the drop when tabs sleep is the saving.
+    private static func residentMemory(of pid: pid_t) -> UInt64? {
+        var info = proc_taskinfo()
+        let size = Int32(MemoryLayout<proc_taskinfo>.size)
+        guard proc_pidinfo(pid, PROC_PIDTASKINFO, 0, &info, size) == size else { return nil }
+        return info.pti_resident_size
     }
 
     /// Runs `body` while a 2 ms timer on the main thread notes how late it fires: the longest wait
@@ -497,7 +511,7 @@ enum PerformanceRun {
     /// Writes the report and summary, compares with the baseline and says whether the run passed.
     /// The app is sandboxed, so the baseline comes in base64 as `-BenchmarkBaseline64`, and the
     /// files go to the app's temporary folder, printed as `BENCHMARK FILES: <folder>` for CI to copy.
-    private static func finish(_ report: PerformanceReport) -> Bool {
+    static func finish(_ report: PerformanceReport) -> Bool {
         let defaults = UserDefaults.standard
         let baseline = defaults.string(forKey: "BenchmarkBaseline64")
             .flatMap { Data(base64Encoded: $0) }
@@ -505,7 +519,7 @@ enum PerformanceRun {
         let comparison = PerformanceComparison(report: report, baseline: baseline, tolerance: tolerance)
         let table = comparison.markdown(title: "Performance: app (macOS, Debug build)")
 
-        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("Benchmark", isDirectory: true)
+        let folder = filesFolder
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         if let data = try? report.encoded() { try? data.write(to: folder.appendingPathComponent("report.json"), options: .atomic) }
         try? Data(table.utf8).write(to: folder.appendingPathComponent("summary.md"), options: .atomic)
