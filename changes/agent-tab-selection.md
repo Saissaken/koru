@@ -1,1 +1,0 @@
-- Fixed: An agent's new tab no longer takes over a window that had no tab open.

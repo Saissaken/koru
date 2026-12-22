@@ -7,6 +7,11 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 370
+_2026-12-22_
+
+- Fixed: An agent's new tab no longer takes over a window that had no tab open.
+
 ## 369
 _2026-12-22_
 
