@@ -7,6 +7,11 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 271
+_2026-12-22_
+
+- New: Extensions' keyboard shortcuts work, and each extension command is in ⌘T.
+
 ## 270
 _2026-12-22_
 
