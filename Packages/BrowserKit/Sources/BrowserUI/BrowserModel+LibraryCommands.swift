@@ -32,7 +32,7 @@ extension BrowserModel {
         // History
         case .historySearch:
             let limit = min(max(invocation.integer("limit") ?? 20, 1), 100)
-            return try .json(session.history.search(invocation.string("query") ?? "", limit: limit))
+            return try .json(session.loadedHistory().search(invocation.string("query") ?? "", limit: limit))
         case .historyClear:
             return try clearHistory(invocation)
         case .privacyClearWebsiteData:

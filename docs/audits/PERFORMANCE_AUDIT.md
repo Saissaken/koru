@@ -30,7 +30,7 @@ Status: **Fixed** (merged), **In PR** (open, named), **Planned** (next PRs), **O
 | P12 | Hibernation pass: 60 s timer with no tolerance, one serial IPC per awake tab before choosing | Energy | Medium | Fixed (#75) |
 | P13 | `AgentStatusBar` `TimelineView` wakes every 2 s for the life of the app | Energy | Medium | Fixed (#75) |
 | P14 | No occlusion or inactive handling for Koru's own timers and animations | Energy | Medium | Open |
-| P15 | Launch decodes all tab histories and 5,000 history entries synchronously before the first window | Launch | Medium | Partly (#76: tab histories lazy; History.json still read at launch) |
+| P15 | Launch decodes all tab histories and 5,000 history entries synchronously before the first window | Launch | Medium | Fixed (#76: tab histories lazy; History.json read in the background) |
 | P16 | Web content process memory isn't measured, so hibernation's saving is unknown | Measurement | Medium | Planned |
 | P17 | Agent frame script runs in a third content world in every frame, for every user | Scripts | Medium | Open |
 | P18 | Download progress updates the model at KVO rate | Main thread | Med-low | Open |
@@ -167,6 +167,9 @@ hidden or on another Space. Fix: pause them while occluded or inactive.
 `ProfileSession.init` decodes TabHistory.json (all tabs' WebKit state) and History.json (5,000
 entries) before the first window; they're only needed when a tab wakes and when ⌘T opens. CI cold
 launch to first frame is 1.2 s (Debug), budget 400 ms. Fix: load both lazily or in the background.
+Status: tab histories are read when a tab's page is created (#76); History.json is read off the
+main thread after launch, and what needs all of it (agent search, clearing, saving, import) reads
+it at once if it hasn't arrived. `app.launch.*` and `core.history.load.5000` measure it.
 
 ### P16. Web content memory not measured (medium)
 
