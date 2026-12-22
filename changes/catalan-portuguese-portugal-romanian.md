@@ -1,0 +1,1 @@
+- New: Koru speaks Catalan, Portuguese (Portugal) and Romanian.

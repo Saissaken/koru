@@ -88,5 +88,6 @@ The backlog item "Every language" ([BACKLOG.md](BACKLOG.md)), in order:
 3. *In progress:* more languages in batches, with Apple's terms for system things. Done:
    Traditional Chinese, Polish, Turkish, Ukrainian, Swedish, Danish, Norwegian, Finnish, Czech,
    Arabic and Hebrew (right-to-left review: back and forward arrows, and the folder and
-   Archive arrows, follow the reading direction), Hindi, Thai, Vietnamese and Indonesian. Next: the rest macOS offers.
+   Archive arrows, follow the reading direction), Hindi, Thai, Vietnamese, Indonesian, Catalan,
+   Portuguese (Portugal) and Romanian. Next: Croatian, Slovak, Hungarian, Greek and Malay.
 4. The website and docs in the same languages.
