@@ -36,10 +36,10 @@ extension BrowserLayoutView {
         }
     }
 
-    func celebrate(_ count: Int) {
+    func celebrate(_ count: Int, here front: Bool) {
         guard count > shownCelebrations else { return }
         shownCelebrations = count
-        confetti.burst()
+        if front { confetti.burst() }
     }
 
     /// Hidden when closed so it never takes clicks meant for the page.

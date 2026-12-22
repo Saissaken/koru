@@ -161,6 +161,8 @@ public final class BrowserModel {
     public internal(set) var windows: [WindowState] = []
     /// The window commands act on: the last browser window that was key. Nil before the first opens.
     public internal(set) var frontWindow: WindowState?
+    /// Opens, focuses and closes windows: the app. Nil until it is ready.
+    @ObservationIgnored weak var windowActions: (any WindowActions)?
     @ObservationIgnored let directory: URL
     @ObservationIgnored private let settingsStore: JSONFileStore<BrowserSettings>
     @ObservationIgnored private var hibernationTask: Task<Void, Never>?
@@ -268,12 +270,13 @@ public final class BrowserModel {
     public func hibernateIdleTabs(pressure: Hibernation.Pressure = .normal, now: Date = Date()) async {
         let minutes = settings.hibernateAfterMinutes
         let active = profiles.activeID
+        let shown = shownProfileIDs
         let agents = profiles.agentWorkspaceID
         let agentsWork = agent.isWorking(now: now)
         for (id, session) in profileStore.sessions {
             if !agentsWork { session.throttleHiddenPages() }
             let agentTabs = id == agents ? agent.focusedTabs : []
-            await session.hibernateIdleTabs(after: minutes, keepSelected: id == active, protecting: agentTabs, pressure: pressure, now: now)
+            await session.hibernateIdleTabs(after: minutes, keepSelected: id == active || shown.contains(id), protecting: agentTabs, pressure: pressure, now: now)
         }
     }
 
@@ -285,7 +288,10 @@ public final class BrowserModel {
     public var activeProfile: Profile { profiles.active }
 
     /// The session on screen: the private one while browsing privately, else the active profile's.
-    var session: ProfileSession { privateSession ?? session(for: profiles.activeID) }
+    var session: ProfileSession {
+        if isPrivate, let privateSession { return privateSession }
+        return session(for: profiles.activeID)
+    }
 
     /// Where agents' commands run: the agent profile from Settings › Agents, or the active one.
     var agentSession: ProfileSession { session(for: profiles.agentWorkspaceID) }
@@ -323,16 +329,17 @@ public final class BrowserModel {
 
     // MARK: Profiles
 
+    /// A profile another window shows isn't shown twice: that window comes in front instead.
     public func switchProfile(to id: Profile.ID) {
         guard !isPrivate else { return }
+        if let other = window(showing: id) { return focus(other) }
         commandBar = nil
         profileStore.profiles.activate(id)
     }
 
     public func switchProfile(position: Int) {
-        guard !isPrivate else { return }
-        commandBar = nil
-        profileStore.profiles.activate(position: position)
+        guard profiles.profiles.indices.contains(position) else { return }
+        switchProfile(to: profiles.profiles[position].id)
     }
 
     /// Switches to the profile `step` places away (1 next, -1 previous): ⌥⌘→, ⌥⌘← and the sidebar
@@ -396,6 +403,7 @@ public final class BrowserModel {
         guard profiles.profiles.count > 1 else { return }
         commandBar = nil
         let containers = profileStore.delete(id)
+        windowsAfterDeleting(id)
         siteRules.removeRules(for: id)
         sharedSignIns.removeSites(from: id)
         ProxyPasswords.set(nil, for: id)

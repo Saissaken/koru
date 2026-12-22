@@ -269,7 +269,12 @@ final class BrowserLayoutView: NSView {
         edgeHandle.onDrag = { [weak self] width in self?.dragEdge(to: width) }
         edgeHandle.onEnd = { [weak self] in self?.endEdgeDrag() }
         edgeHandle.onReset = { [weak self] in self?.model.perform(CommandInvocation(.sidebarSetWidth)) }
-        chrome.addressAnchorMoved = { [weak self] in Task { @MainActor [weak self] in self?.showPermissionPrompt() } }
+        chrome.addressAnchorMoved = { [weak self] in
+            Task { @MainActor [weak self] in
+                guard let self else { return }
+                showPermissionPrompt(here: model.isFront(windowState))
+            }
+        }
         track()
     }
 
@@ -309,17 +314,21 @@ final class BrowserLayoutView: NSView {
         withObservationTracking {
             showPages(model.content(of: windowState))
             applySwipe(model.settings.swipesBetweenPages)
-            showCommandBar(model.commandBar != nil)
-            showOnboarding(model.onboarding != nil)
+            // What sits over the page belongs to the window in front, where commands act (AR-08).
+            let front = model.isFront(windowState)
+            showCommandBar(front && model.commandBar != nil)
+            showOnboarding(front && model.onboarding != nil)
             showLockCover(model.isLocked(in: windowState))
             keepKeyboardOnLockCover(model.isLocked(in: windowState))
-            showDownloads(model.isShowingDownloads)
-            showScreenshotPicker(model.screenshotPicker)
-            showFeatureCard(model.featureCard != nil)
-            focusCardIfComposing(model.featureCard?.phase == .composing)
-            showReleaseNotes(model.isReleaseNotesShown)
-            celebrate(model.celebrations)
-            showPermissionPrompt()
+            showDownloads(front && model.isShowingDownloads)
+            showScreenshotPicker(front ? model.screenshotPicker : nil)
+            showFeatureCard(front && model.featureCard != nil)
+            focusCardIfComposing(front && model.featureCard?.phase == .composing)
+            showReleaseNotes(front && model.isReleaseNotesShown)
+            celebrate(model.celebrations, here: front)
+            toast.isHidden = !front
+            recentTabs.isHidden = !front
+            showPermissionPrompt(here: front)
         } onChange: {
             Task { @MainActor [weak self] in self?.trackContent() }
         }
@@ -327,9 +336,9 @@ final class BrowserLayoutView: NSView {
 
     /// The tab's permission question: by the address pill, or hanging from the page's top edge
     /// when the full sidebar isn't showing.
-    private func showPermissionPrompt() {
+    private func showPermissionPrompt(here front: Bool) {
         // The popover floats above the lock cover: a locked window asks nothing, and names no site (PLK-1).
-        guard !model.isLocked else { return permissionPopover.close() }
+        guard front, !model.isLocked else { return permissionPopover.close() }
         let settings = model.settings
         if settings.isSidebarVisible, !settings.sidebarShowsIcons, let pill = chrome.addressAnchor, pill.window != nil {
             let edge: NSRectEdge = sidebarSide == .left ? .maxX : .minX
