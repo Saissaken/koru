@@ -1,1 +1,0 @@
-- New: Koru speaks Hindi, Thai, Vietnamese and Indonesian.
