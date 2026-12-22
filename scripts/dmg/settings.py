@@ -1,5 +1,5 @@
 # dmgbuild settings for Koru.dmg: the app, a link to Applications and a branded background.
-# Used by .github/workflows/release.yml:
+# Used by scripts/dmg/build-dmg.sh:
 #   dmgbuild -s scripts/dmg/settings.py -D app=PATH -D background=PATH "Koru" Koru.dmg
 # dmgbuild writes the Finder layout (.DS_Store) itself, so it runs headless: no Finder, no AppleScript.
 # The window is 660 x 420 points; background.svg draws the arrow between the two icon positions.

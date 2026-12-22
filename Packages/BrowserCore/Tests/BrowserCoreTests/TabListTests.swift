@@ -82,8 +82,7 @@ import Testing
 
     @Test func decodingFixesMissingSelection() throws {
         let tab = Tab(url: URL(string: "https://example.com"))
-        let json = try JSONEncoder().encode(TabList(tabs: [tab]))
-        var object = try JSONSerialization.jsonObject(with: json) as! [String: Any]
+        var object = try versionOneObject(TabList(tabs: [tab]))
         object["selectedID"] = UUID().uuidString
         let broken = try JSONSerialization.data(withJSONObject: object)
         let list = try JSONDecoder().decode(TabList.self, from: broken)

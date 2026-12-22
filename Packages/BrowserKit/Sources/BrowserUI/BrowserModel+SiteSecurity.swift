@@ -6,6 +6,30 @@ import WebKit
 
 /// The lock: whether a site's connection is secure, its certificate, and its cookies in this profile.
 extension BrowserModel {
+    /// `site.info`, `site.certificate`, `site.visitAnyway`, `site.continueOverHTTP` and `site.clearData`.
+    func runSiteCommand(_ invocation: CommandInvocation, _ context: CommandContext) async throws -> CommandResult {
+        switch invocation.id {
+        case .siteInfo:
+            let id = try commandTab(invocation, context)
+            // An agent reads its own tab's site; the popover is the user's (AR-02).
+            guard !context.isAgent else { return try .json(await siteInfo(for: id, of: commandSession(context))) }
+            return try await showSiteInfo(for: id)
+        case .siteCertificate:
+            try showCertificate()
+        case .siteVisitAnyway:
+            guard let page = selectedPage else { throw CommandError.unavailable("No page is open.") }
+            try page.visitAnyway()
+        case .siteContinueOverHTTP:
+            guard let page = selectedPage else { throw CommandError.unavailable("No page is open.") }
+            try page.continueOverHTTP()
+        case .siteClearData:
+            return CommandResult(try await clearSiteData())
+        default:
+            throw CommandError.unknownCommand(invocation.id)
+        }
+        return CommandResult()
+    }
+
     /// What Koru knows about a tab's site. Counting cookies asks the profile's cookie store.
     func siteInfo(for id: Tab.ID, of other: ProfileSession? = nil) async -> SiteInfo {
         let session = other ?? self.session
@@ -71,4 +95,12 @@ extension BrowserModel {
         selectedPage?.reload()
         return "Cleared cookies and data for \(site)."
     }
+}
+
+extension BrowserModel {
+    static let siteSecurityCommands = [
+        CommandRunner([.siteInfo, .siteCertificate, .siteVisitAnyway, .siteContinueOverHTTP, .siteClearData]) { model, invocation, source in
+            try await model.runSiteCommand(invocation, model.commandContext(for: source))
+        },
+    ]
 }

@@ -1,75 +1,94 @@
 {
   "metrics": {
     "app.calibration": {
-      "median": 51.8,
+      "median": 12.6,
       "unit": "ms"
     },
     "app.commandBar.keystroke": {
-      "median": 2.74,
+      "median": 0.46,
       "unit": "ms"
     },
     "app.commandBar.open": {
-      "median": 19.4,
+      "median": 4.52,
       "unit": "ms"
     },
     "app.commandBar.openURL.toLoaded": {
-      "median": 620,
+      "median": 1338,
       "unit": "ms"
     },
     "app.launch.toInteractive": {
-      "median": 2037,
+      "median": 2071,
       "tolerance": 4,
       "unit": "ms"
     },
     "app.launch.toWindow": {
-      "median": 910,
+      "median": 1636,
       "tolerance": 4,
       "unit": "ms"
     },
     "app.memory.10tabs": {
-      "median": 157,
+      "median": 145,
       "tolerance": 1.6,
       "unit": "MB"
     },
     "app.memory.20tabs": {
-      "median": 152,
+      "median": 148,
       "tolerance": 1.6,
       "unit": "MB"
     },
     "app.memory.20tabs.hibernated": {
-      "median": 144,
+      "median": 142,
       "tolerance": 1.6,
       "unit": "MB"
     },
     "app.memory.launch": {
-      "median": 47.1,
+      "median": 136,
       "tolerance": 1.6,
       "unit": "MB"
     },
     "app.page.load": {
-      "median": 64.2,
+      "median": 1006,
       "unit": "ms"
     },
     "app.page.load.first": {
-      "median": 2422,
+      "median": 2283,
       "tolerance": 4,
       "unit": "ms"
     },
     "app.profile.switch": {
-      "median": 35.8,
+      "median": 182,
       "unit": "ms"
     },
+    "app.semantic.embedQuery": {
+      "median": 15.9,
+      "unit": "ms"
+    },
+    "app.semantic.falseRelated.contextual": {
+      "median": 0,
+      "tolerance": 1,
+      "unit": "count"
+    },
+    "app.semantic.recallMiss.contextual": {
+      "median": 9,
+      "tolerance": 1.25,
+      "unit": "count"
+    },
+    "app.semantic.shownMiss.contextual": {
+      "median": 11,
+      "tolerance": 1.2,
+      "unit": "count"
+    },
     "app.tab.hibernate.20tabs": {
-      "median": 304,
+      "median": 338,
       "tolerance": 4,
       "unit": "ms"
     },
     "app.tab.switch": {
-      "median": 16.7,
+      "median": 33.9,
       "unit": "ms"
     },
     "app.tab.wake.toLoaded": {
-      "median": 460,
+      "median": 1139,
       "unit": "ms"
     }
   }

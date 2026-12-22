@@ -8,11 +8,7 @@ import Foundation
 public enum CookieBannerScript {
     /// `var koruCookieBanners = {"skippedSites":[...]};`. The script does nothing on those sites and their subdomains.
     public static func settings(skipping sites: AdBlockSites) -> String {
-        struct Settings: Encodable { var skippedSites: [String] }
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
-        let json = (try? encoder.encode(Settings(skippedSites: sites.allowed))).map { String(decoding: $0, as: UTF8.self) } ?? #"{"skippedSites":[]}"#
-        return "var koruCookieBanners = \(json);\n"
+        sites.scriptVariable("koruCookieBanners", key: "skippedSites")
     }
 }
 
@@ -107,5 +103,26 @@ public struct CookieBannerActivity: Sendable {
         let host = text.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         guard !host.isEmpty, host.allSatisfy({ $0.isLetter || $0.isNumber || $0 == "." || $0 == "-" || $0 == ":" }) else { return nil }
         return host
+    }
+}
+
+/// Banners rejected or hidden on one page, for the number by its address. A new page starts at zero.
+public struct CookieBannerPageCount: Sendable, Equatable {
+    /// The consent tools handled on this page; a tool that reports twice counts once.
+    private var handled: Set<String> = []
+
+    public init() {}
+
+    public var count: Int { handled.count }
+
+    /// Counts the report when it says a banner was rejected or hidden. Returns whether the count changed.
+    public mutating func record(_ report: CookieBannerReport) -> Bool {
+        let isHandled = switch report.type {
+        case "optOutResult": report.result == true
+        case "autoconsentDone": report.isCosmetic == true
+        default: false
+        }
+        guard isHandled else { return false }
+        return handled.insert(report.cmp ?? "unknown").inserted
     }
 }

@@ -1,4 +1,5 @@
-import CoreGraphics
+import AppKit
+import BrowserCore
 import Observation
 
 /// Where the window buttons are, so the sidebar's top row lines up with them, the way Arc does.
@@ -13,6 +14,17 @@ final class WindowChrome {
     var isFullScreen = false
     /// The hidden sidebar is showing over the page because the pointer reached the window's edge.
     var isSidebarPeeking = false
+    /// The window can be seen: not covered by other windows, minimized or on another Space.
+    var isWindowVisible = true
+    /// A tab dragged out of the sidebar, at a point in the sidebar's coordinates: whether it's over
+    /// the page's edge, where dropping it adds it to the split. The window's layout sets it.
+    @ObservationIgnored var trackPageDrop: ((Tab.ID, CGPoint) -> Bool)?
+    /// The drag ended: whether the page took the tab.
+    @ObservationIgnored var finishPageDrop: ((Tab.ID) -> Bool)?
+    /// Where the address pill is, for the permission popover to point at; nil without the full sidebar.
+    @ObservationIgnored weak var addressAnchor: NSView?
+    /// The address pill came or went: the window's layout points its popover again.
+    @ObservationIgnored var addressAnchorMoved: (() -> Void)?
 
     /// The sidebar's top row: as tall as needed to center its buttons on the window buttons.
     var topRowHeight: CGFloat { isFullScreen ? 32 : max(28, buttonsMidY * 2) }

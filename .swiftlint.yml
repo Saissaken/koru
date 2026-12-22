@@ -46,15 +46,15 @@ line_length:
   ignores_interpolated_strings: true
 
 file_length:
-  warning: 1200                        # SmokeTest.swift is 866 and grows per feature; split it by area, then 700
+  warning: 700
   error: 1500
 
 type_body_length:
-  warning: 1000                        # SmokeTest grows with each feature (724 now); split it by area, then 450
+  warning: 450                         # split by what each part does: ProfileSession, BrowserLayoutView and PerformanceRun are the largest
   error: 1200
 
 function_body_length:
-  warning: 250                         # AR-01: runBuiltIn (162 lines) grows with every command; back to 90 after command specs
+  warning: 250                         # AR-01: runBuiltIn (~190 lines) routes each command group to its own runX; back to 90 after command specs
   error: 300
 
 cyclomatic_complexity:
@@ -67,3 +67,10 @@ large_tuple:
 
 nesting:
   type_level: 3
+
+custom_rules:
+  tiny_font_size:                      # UX-31: text uses text styles (.body, .callout, …); a fixed size stays for glyphs only
+    name: "Tiny font size"
+    regex: '\.system\(size:\s*[0-9](\.[0-9]+)?\s*[,)]'
+    message: "Use a text style for text; a fixed glyph size is 10 pt or more."
+    severity: error

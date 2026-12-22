@@ -10,6 +10,25 @@ public enum ArcSidebar {
         public var spaces: [ImportedSpace]
         /// Favorites (Arc's top grid) by Chromium profile folder, "Default" for the main profile.
         public var favorites: [String: [ImportedPage]]
+
+        public init(spaces: [ImportedSpace], favorites: [String: [ImportedPage]]) {
+            self.spaces = spaces
+            self.favorites = favorites
+        }
+
+        /// No spaces file: Arc's profiles on disk still bring their history, bookmarks and sign-ins.
+        public static let empty = Contents(spaces: [], favorites: [:])
+    }
+
+    /// The Arc profile folders an import reads, in order: those the spaces and favorites use or,
+    /// with no spaces file, every profile folder found on disk.
+    public static func profileFolders(_ contents: Contents, onDisk: [String]) -> [String] {
+        let fromSidebar = contents.spaces.map(\.profileFolder) + contents.favorites.keys.sorted()
+        var folders: [String] = []
+        for folder in (fromSidebar.isEmpty ? onDisk : fromSidebar) where !folders.contains(folder) {
+            folders.append(folder)
+        }
+        return folders
     }
 
     public static func parse(_ data: Data) throws -> Contents {
@@ -84,12 +103,14 @@ public enum ArcSidebar {
     }
 
     /// The Chromium profile folder a space or the favorites use: `{"default": true}` is "Default",
-    /// `{"custom": {"_0": {"directoryBasename": "Profile 1"}}}` is "Profile 1".
+    /// `{"custom": {"_0": {"directoryBasename": "Profile 1"}}}` is "Profile 1". A name that isn't
+    /// a plain folder name ("../..") is "Default" too.
     static func profileFolder(_ value: Any?) -> String {
         guard let profile = value as? [String: Any],
               let custom = profile["custom"] as? [String: Any],
               let inner = custom["_0"] as? [String: Any],
-              let folder = inner["directoryBasename"] as? String, !folder.isEmpty else { return "Default" }
+              let folder = inner["directoryBasename"] as? String,
+              ChromiumData.isProfileFolder(folder) else { return "Default" }
         return folder
     }
 }
@@ -118,7 +139,9 @@ private struct ItemTree {
     private func children(of id: String) -> [String] {
         // The parent's own list holds the order; items that only name their parent come after.
         let listed = items[id]?["childrenIds"] as? [String] ?? []
-        let extra = (childrenByParent[id] ?? []).filter { !listed.contains($0) }
+        // A set: a hostile file with thousands of children on both sides would be quadratic.
+        let listedSet = Set(listed)
+        let extra = (childrenByParent[id] ?? []).filter { !listedSet.contains($0) }
         return listed + extra
     }
 

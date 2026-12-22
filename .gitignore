@@ -2,6 +2,8 @@
 *.xcodeproj
 App/Info.plist
 App/Koru.entitlements
+App/IconDecoder/Info.plist
+App/IconDecoder/IconDecoder.entitlements
 
 .build/
 .swiftpm/
@@ -10,3 +12,8 @@ build/
 xcuserdata/
 *.xcuserstate
 .DS_Store
+__pycache__/
+node_modules/
+
+# Written by scripts/runtime-strings.py before release builds (docs/LOCALIZATION.md)
+Packages/BrowserKit/Sources/BrowserUI/RuntimeStrings.swift

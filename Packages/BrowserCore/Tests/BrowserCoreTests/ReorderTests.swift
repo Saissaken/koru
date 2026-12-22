@@ -18,6 +18,15 @@ import Testing
         #expect(list.tabs.map(\.id) == [b, c, a])
     }
 
+    @Test func rowsALazyListNeverLaidOutGetPlacesFromTheirNeighbors() {
+        #expect(ReorderSlots.fill([nil, 32, 64, nil, nil], fallbackPitch: 30) == [0, 32, 64, 96, 128])
+        // All measured: unchanged, even with a folder header making one gap larger.
+        #expect(ReorderSlots.fill([0, 32, 90], fallbackPitch: 30) == [0, 32, 90])
+        #expect(ReorderSlots.fill([nil, nil], fallbackPitch: 30) == nil)
+        // One measured row and no neighbor: the fallback is the step.
+        #expect(ReorderSlots.fill([10, nil], fallbackPitch: 30) == [10, 40])
+    }
+
     @Test func moveFavoriteBeforeAnother() {
         var library = ProfileLibrary()
         for name in ["a", "b", "c"] { library.addFavorite(url: URL(string: "https://\(name).com")!, title: name) }

@@ -57,7 +57,7 @@ import Testing
     let swap = CommandInvocation(.splitSwap)
 
     @Test func defaultsAreValidAndUnique() {
-        let catalog = CommandCatalog()
+        let catalog = CommandCatalog(CommandCatalog.everyCommand)
         var seen = Set<KeyChord>()
         for binding in Shortcuts.defaults {
             #expect(!binding.chords.isEmpty, "\(binding.invocation.id) has a default that didn't parse")
@@ -162,8 +162,34 @@ import Testing
         #expect(try JSONDecoder().decode(Shortcuts.self, from: Data("{}".utf8)) == Shortcuts())
     }
 
-    @Test func shortcutsPaneIsFound() {
+    @Test func agentsCantGiveKeysToUserOnlyCommands() {
+        let catalog = CommandCatalog()
+        // A key runs as the user: binding one would let an agent run what it may not.
+        for id: CommandID in [.agentsShareSignIn, .permissionsSet, .profilesSwitch, .downloadsOpen, .updatesChannel] {
+            #expect(catalog.descriptor(id)?.availableToAgents == false)
+            #expect(!catalog.agentMayChangeKeys(of: CommandInvocation(id)), "\(id)")
+        }
+        #expect(catalog.agentMayChangeKeys(of: CommandInvocation(.tabsCopyLink)))
+        #expect(!catalog.agentMayChangeKeys(of: CommandInvocation("no.suchCommand")))
+    }
+
+    @Test func aKeyTheUserGaveStaysTheirsWhenItBecomesADefault() throws {
+        let chord = try #require(KeyChord(parsing: "cmd+y"))
+        let shortcuts = Shortcuts(changed: [ShortcutBinding(CommandInvocation(.splitOpen), [chord])])
+        #expect(shortcuts.invocation(for: chord) == CommandInvocation(.splitOpen))
+        #expect(shortcuts.chords(for: CommandInvocation(.libraryShow)).isEmpty)
+        #expect(Shortcuts().invocation(for: chord) == CommandInvocation(.libraryShow))
+    }
+
+        @Test func shortcutsPaneIsFound() {
         #expect(SettingsPane.matching("hotkeys") == [.shortcuts])
         #expect(SettingsPane.matching("keyboard shortcuts") == [.shortcuts])
+    }
+
+    /// FUZZ-14: a lone combining mark as the key joined the "+" before it, so the saved shortcut read back as nothing.
+    @Test func keysThatJoinThePlusAreRefused() {
+        #expect(KeyChord(parsing: "alt + \u{031F}") == nil)
+        #expect(KeyChord(parsing: "cmd+\u{0301}") == nil)
+        #expect(KeyChord(parsing: "cmd+\u{00E9}")?.text == "cmd+\u{00E9}")
     }
 }

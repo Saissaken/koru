@@ -1,6 +1,7 @@
+@testable import AdBlockRules
+@testable import BrowserCore
 import Foundation
 import Testing
-@testable import BrowserCore
 
 @Suite struct FilterListConverterTests {
     typealias Rule = ContentBlockerRule
@@ -135,7 +136,19 @@ import Testing
         let output = FilterListConverter.convert(lines.joined(separator: "\n"))
         #expect(output.blocking.isEmpty)
         #expect(output.skipped == lines.count)
-        #expect(rules("##div:not(.a) > a[href^=\"http://ads\"]").count == 1)
+        #expect(rules("example.com##div:not(.a) > a[href^=\"http://ads\"]").count == 1)
+    }
+
+    @Test func genericHidingKeepsOnlySelectorsKeyedByClassOrID() {
+        let keyed = [".ad", "#banner", "div.ad", ".top > .ad-slot", "aside .sponsor", ".a, #b", "div[data-x] .ad", ".ad:not([hidden])"]
+        let unkeyed = ["a[href*=\"ads.\"]", "[id^=\"div-gpt\"]", "div > span", ".ad > a", "div:not(.a)", ".a, div", "#x a[href]"]
+        for selector in keyed { #expect(FilterListConverter.isKeyedSelector(selector), "\(selector)") }
+        for selector in unkeyed { #expect(!FilterListConverter.isKeyedSelector(selector), "\(selector)") }
+
+        let output = FilterListConverter.convert("##.ad\n##a[href*=\"ads.\"]\nexample.com##a[href*=\"ads.\"]\n~example.com##[id^=\"gpt\"]")
+        #expect(output.skipped == 0)
+        #expect(output.blocking.map(\.action.selector) == [".ad", "a[href*=\"ads.\"]"])
+        #expect(output.blocking.last?.trigger.ifDomain == ["*example.com"])
     }
 
     @Test func outputIsDeterministic() {
@@ -197,6 +210,44 @@ import Testing
         let noSites = ContentBlockerJSON.lists(from: outputs, allowedSites: [])
         #expect(noSites.count == 1)
         #expect(try JSONDecoder().decode([Rule].self, from: Data(noSites[0].utf8)).last == exception)
+    }
+
+    @Test func chunksKeepOrderAndSize() {
+        let rules = (0..<5).map { Rule(trigger: .init(urlFilter: "ad\($0)"), action: .block) }
+        let chunks = ContentBlockerJSON.chunks(rules, size: 2)
+        #expect(chunks.map(\.count) == [2, 2, 1])
+        #expect(chunks.flatMap { $0 } == rules)
+        #expect(ContentBlockerJSON.chunks([], size: 2).isEmpty)
+        #expect(ContentBlockerJSON.chunks(rules, size: 0).count == 5)
+    }
+
+    @Test func joinedEncodingEqualsEncodingTheWhole() {
+        let block = (0..<3).map { Rule(trigger: .init(urlFilter: "ad\($0)"), action: .block) }
+        let tail = [Rule(trigger: .init(urlFilter: "good"), action: .ignorePreviousRules)]
+        let joined = ContentBlockerJSON.joined([ContentBlockerJSON.encode(block), ContentBlockerJSON.encode(tail)])
+        #expect(joined == ContentBlockerJSON.encode(block + tail))
+        #expect(ContentBlockerJSON.joined([ContentBlockerJSON.encode(block), "[]"]) == ContentBlockerJSON.encode(block))
+        #expect(ContentBlockerJSON.joined(["[]", "[]"]) == "[]")
+    }
+
+    @Test func preparedListsCutEncodeAndGatherOnce() throws {
+        let block = (0..<5).map { Rule(trigger: .init(urlFilter: "ad\($0)"), action: .block) }
+        let first = Rule(trigger: .init(urlFilter: "good1"), action: .ignorePreviousRules)
+        let second = Rule(trigger: .init(urlFilter: "good2"), action: .ignorePreviousRules)
+        let outputs = [
+            FilterListConverter.Output(blocking: Array(block[..<3]), exceptions: [first]),
+            FilterListConverter.Output(blocking: Array(block[3...]), exceptions: [second]),
+        ]
+        let prepared = PreparedRuleLists(outputs, size: 2)
+        #expect(prepared.ruleCount == 5)
+        #expect(prepared.chunks == [Array(block[0..<2]), Array(block[2..<4]), [block[4]]])
+        #expect(prepared.encodedChunks == prepared.chunks.map { ContentBlockerJSON.encode($0) })
+        #expect(prepared.exceptions == [first, second])
+        let lists = prepared.lists(tail: prepared.exceptions)
+        #expect(lists.count == 3)
+        #expect(try JSONDecoder().decode([Rule].self, from: Data(lists[2].utf8)) == [block[4], first, second])
+        #expect(lists == ContentBlockerJSON.lists(from: outputs, allowedSites: [], maxBlockingRules: 2))
+        #expect(PreparedRuleLists([]).encodedChunks.isEmpty)
     }
 
     @Test func emptyInputGivesNoLists() {

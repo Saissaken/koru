@@ -10,6 +10,7 @@ import MetricKit
 final class CrashReporter: NSObject, MXMetricManagerSubscriber {
     private let store: JSONFileStore<CrashReportLog>
     private(set) var log: CrashReportLog
+    private let watchdog = MainThreadWatchdog()
 
     init(directory: URL) {
         store = JSONFileStore(url: directory.appendingPathComponent("Diagnostics", isDirectory: true).appendingPathComponent("CrashReports.json"))
@@ -25,6 +26,9 @@ final class CrashReporter: NSObject, MXMetricManagerSubscriber {
         Task { @MainActor [weak self] in self?.receive(data) }
     }
 
+    /// Shows the reports in Settings › Privacy; set by `registerCommands(on:)`.
+    private weak var model: BrowserModel?
+
     private func receive(_ payloads: [Data]) {
         let known = Set(log.reports.map { "\($0.date.timeIntervalSince1970) \($0.summary) \($0.frames.first ?? "")" })
         let new = payloads.flatMap { CrashReport.reports(fromMetricKit: $0) }
@@ -34,14 +38,28 @@ final class CrashReporter: NSObject, MXMetricManagerSubscriber {
         save()
     }
 
+    /// A freeze the watchdog saw, kept with the MetricKit reports.
+    func recordFreeze(_ duration: TimeInterval, after command: String?) {
+        let info = Bundle.main.infoDictionary
+        let version = "\(info?["CFBundleShortVersionString"] as? String ?? "?") (\(info?["CFBundleVersion"] as? String ?? "?"))"
+        let os = ProcessInfo.processInfo.operatingSystemVersion
+        log.add([HangDetector.report(duration: duration, after: command, appVersion: version,
+                                     osVersion: "macOS \(os.majorVersion).\(os.minorVersion).\(os.patchVersion)")])
+        save()
+    }
+
     private func save() {
-        try? store.save(log)
+        model?.crashReports = log.reports
+        store.save(log, with: .shared)
     }
 
     func registerCommands(on model: BrowserModel) {
+        watchdog.onFreeze = { [weak self, weak model] duration in
+            self?.recordFreeze(duration, after: model?.lastCommand?.rawValue)
+        }
         model.handle(.diagnosticsList) { [weak self] _ in
             guard let self else { throw CommandError.unavailable("Crash reports aren't available.") }
-            guard !log.reports.isEmpty else { return CommandResult("No crash or hang reports. Reports appear here a day after a crash, when macOS delivers them.") }
+            guard !log.reports.isEmpty else { return CommandResult("No crash or hang reports. Freezes appear here right away; crashes a day later, when macOS delivers them.") }
             return try .json(log.reports.enumerated().map { Entry(number: $0.offset + 1, report: $0.element) })
         }
         model.handle(.diagnosticsShare) { [weak self, weak model] invocation in
@@ -59,6 +77,8 @@ final class CrashReporter: NSObject, MXMetricManagerSubscriber {
             self?.save()
             return CommandResult("Deleted the crash reports.")
         }
+        self.model = model
+        model.crashReports = log.reports
     }
 
     /// What `diagnostics.list` shows for one report.

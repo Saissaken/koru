@@ -2,6 +2,7 @@
 title: "Koru vs Dia: an honest comparison"
 description: Dia builds an AI assistant into the browser. Koru has none and lets your own agents drive it over MCP. How they compare on privacy, price and more.
 date: 2026-12-16
+updated: 2026-12-20
 author: The Koru team
 tags: [comparison, dia, ai, agents, mac, browsers]
 draft: false
@@ -14,9 +15,9 @@ faq:
   - q: "Does Koru send my browsing to an AI service?"
     a: "Not by itself. Koru has no AI model and no server of its own. If you connect an agent, what it reads, such as pages it opens or history it searches, goes to that agent's service. You can pause it at any time, and give it a profile of its own so it never sees your sign-ins."
   - q: "Can I move from Arc to Dia or to Koru?"
-    a: "The Browser Company says passwords, bookmarks, extensions and history transfer from Arc to Dia. An Arc import for Koru is being built and is not released yet."
+    a: "The Browser Company says passwords, bookmarks, extensions and history transfer from Arc to Dia. Koru imports Arc spaces, pinned tabs, folders, history, bookmarks and sign-ins: press ⌘T and choose Import from Arc."
   - q: "Is Koru faster than Dia?"
-    a: "We don't know yet, and we won't claim it until we measure it. Head-to-head benchmarks against Dia are coming, and this post will be updated with the results."
+    a: "We don't know yet. Dia is in our weekly benchmark, but it hasn't installed on the test Mac so far. We won't claim anything until it does, and this post will be updated with the results."
 ---
 
 Dia and Koru both think AI will change how people use a browser, and they take opposite paths.
@@ -31,7 +32,7 @@ built in, Dia fits. If you want to choose your own agent and keep it on a leash,
 **Choose Koru if** you want no AI inside the browser, want to connect the agent you already
 use, need no account, and want open source code and a native Mac app.
 
-**Choose Dia if** you want an AI assistant built into the browser, need Chrome extensions or
+**Choose Dia if** you want an AI assistant built into the browser, need password manager extensions or
 password autofill today, use Windows too, or are moving from Arc and want the import its maker
 built.
 
@@ -41,7 +42,7 @@ built.
 |---|---|---|
 | Engine | WebKit, the system engine of macOS | Chromium |
 | Platforms | Mac (macOS 15.4 or later) | Mac (macOS 14 or later, Apple silicon); Windows in an early build |
-| Extensions | Not yet; WebKit web extensions in progress | Chrome Web Store extensions install and run |
+| Extensions | Chrome extensions from the Chrome Web Store, through WebKit; no automatic updates yet | Chrome Web Store extensions install and run |
 | DRM video | FairPlay through WebKit; Netflix often fails | Not checked for this post |
 | Passwords and passkeys | Not yet; needs an Apple Developer ID | Saved passwords, imported from Arc |
 | Privacy | No telemetry, no account, no server of its own | Collects pages visited and assistant chats to provide Dia, plus usage and device data |
@@ -83,21 +84,20 @@ Dia comes from the team that made Arc, and today it does a lot Koru doesn't.
   read, without connecting anything. Koru needs an agent app of your own.
 - **Arc's best ideas, kept.** The Browser Company says Profiles, optional vertical tabs and
   pinned tab groups are in Dia and free, and that passwords, bookmarks, extensions and history
-  transfer from Arc. Koru's Arc import is still being built.
-- **Extensions.** Chrome Web Store extensions install in Dia. Koru doesn't run extensions yet.
+  transfer from Arc. Koru imports Arc spaces, pinned tabs, folders, history, bookmarks and
+  sign-ins, but not passwords or extensions.
+- **Extensions.** Chrome Web Store extensions install in both. Koru runs them through WebKit,
+  without automatic updates or password managers' desktop apps yet.
 - **Passwords.** Dia keeps saved passwords. Koru can't fill from Apple Passwords or use passkeys
   until the project has an Apple Developer ID.
 - **Windows and sync.** Dia has an early Windows build and syncs between Mac and Windows. Koru is
   Mac only, with no sync.
-- **Maturity.** Koru is young: find in page, printing and private windows are still in progress,
-  and builds are signed ad hoc, so macOS warns the first time you open a downloaded copy.
+- **Maturity.** Koru is young, and builds are signed ad hoc, so macOS warns the first time you open a downloaded copy.
 
 ## Benchmarks
 
-We haven't measured Koru against Dia yet, so we make no speed claims here. Head-to-head
-benchmarks against Dia, Safari, Chrome and Zen, with standard suites like Speedometer, are
-coming. We will publish the results here and update this post, including the ones Koru loses.
-Until then, Koru's own numbers are on the [benchmarks page](/koru/docs/benchmarks/).
+Dia is in our weekly benchmark, but in the December 2026 runs its download from Homebrew failed
+on the test Mac, so we have no numbers for it yet. We make no speed claims until we do. The [benchmarks page](/koru/docs/browser-benchmarks/) has every browser we test, the method, and a new run every week.
 
 ## Sources
 

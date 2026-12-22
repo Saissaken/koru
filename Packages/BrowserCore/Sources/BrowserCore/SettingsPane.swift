@@ -7,8 +7,10 @@ public enum SettingsPane: String, CaseIterable, Identifiable, Sendable {
     case shortcuts
     case profiles
     case websites
+    case privacy
     case performance
     case features
+    case extensions
     case agents
     case updates
 
@@ -22,8 +24,10 @@ public enum SettingsPane: String, CaseIterable, Identifiable, Sendable {
         case .shortcuts: "keyboard.fill"
         case .profiles: "person.2.fill"
         case .websites: "hand.raised.fill"
+        case .privacy: "lock.shield.fill"
         case .performance: "gauge.with.dots.needle.67percent"
-        case .features: "puzzlepiece.extension.fill"
+        case .features: "switch.2"
+        case .extensions: "puzzlepiece.extension.fill"
         case .agents: "sparkles"
         case .updates: "arrow.down.circle.fill"
         }
@@ -37,8 +41,10 @@ public enum SettingsPane: String, CaseIterable, Identifiable, Sendable {
         case .shortcuts: "pink"
         case .profiles: "blue"
         case .websites: "red"
+        case .privacy: "cyan"
         case .performance: "green"
         case .features: "orange"
+        case .extensions: "mint"
         case .agents: "purple"
         case .updates: "teal"
         }
@@ -47,13 +53,15 @@ public enum SettingsPane: String, CaseIterable, Identifiable, Sendable {
     /// Words that find the pane from the Settings search field, besides its title.
     public var keywords: [String] {
         switch self {
-        case .general: ["search engine", "google", "duckduckgo", "quit", "swipe", "gesture", "trackpad", "user agent", "browser identity", "safari", "chrome", "firefox", "compatibility"]
+        case .general: ["search engine", "google", "duckduckgo", "quit", "swipe", "gesture", "trackpad", "meaning", "semantic", "related", "user agent", "browser identity", "safari", "chrome", "firefox", "compatibility", "downloads", "download folder", "save", "reset", "factory", "erase", "start over"]
         case .appearance: ["sidebar", "left", "right", "layout"]
         case .shortcuts: ["keyboard", "keys", "hotkeys", "bindings", "command", "customize"]
         case .profiles: ["profile", "work", "personal", "accounts", "sign-ins", "cookies", "sites", "always open", "rules"]
-        case .websites: ["permissions", "camera", "microphone", "location", "notifications", "privacy", "sites"]
+        case .websites: ["permissions", "camera", "microphone", "location", "notifications", "screen sharing", "pop-ups", "autoplay", "javascript", "clean links", "privacy", "sites", "cookies", "website data", "clear", "cache"]
+        case .privacy: ["crash", "reports", "diagnostics", "hang", "freeze", "bug", "share"]
         case .performance: ["sleep", "hibernate", "memory", "tabs", "battery"]
-        case .features: ["extensions", "dark pages", "optional", "modules"]
+        case .features: ["dark pages", "ad blocker", "optional", "modules"]
+        case .extensions: ["chrome", "add-ons", "plugins", "web store", "crx", "install"]
         case .agents: ["ai", "mcp", "claude", "codex", "chatgpt", "connect", "revoke", "pause"]
         case .updates: ["update", "nightly", "stable", "channel", "version"]
         }

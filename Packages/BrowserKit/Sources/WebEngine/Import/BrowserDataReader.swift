@@ -47,18 +47,27 @@ public enum BrowserDataReader {
     static func info(_ source: ImportSource) -> ImportSourceInfo {
         switch source {
         case .arc:
-            let sidebar = url(source.dataFolder).appendingPathComponent("StorableSidebar.json")
-            guard exists(sidebar) else { return ImportSourceInfo(source: source, found: false, readable: false) }
-            guard let data = try? Data(contentsOf: sidebar), let contents = try? ArcSidebar.parse(data) else {
-                return ImportSourceInfo(source: source, found: true, readable: false, note: "Arc's sidebar file couldn't be read.")
+            // Only files: Arc doesn't have to be installed, running or able to open (it stops on 2026-12-22).
+            let profiles = chromiumProfiles(.arc).count
+            switch arcSidebar() {
+            case .read(let contents):
+                return ImportSourceInfo(source: source, found: true, readable: true, spaces: contents.spaces.count,
+                                        profiles: max(profiles, Set(contents.spaces.map(\.profileFolder)).count))
+            case .missing where profiles == 0:
+                return ImportSourceInfo(source: source, found: false, readable: false)
+            case .missing, .unreadable:
+                return ImportSourceInfo(source: source, found: true, readable: profiles > 0, spaces: 0, profiles: profiles,
+                                        note: profiles > 0 ? arcWithoutSpaces : "Arc's sidebar file couldn't be read.")
             }
-            return ImportSourceInfo(source: source, found: true, readable: true, spaces: contents.spaces.count,
-                                    profiles: Set(contents.spaces.map(\.profileFolder)).count)
-        case .chrome:
-            guard let userData = source.chromiumUserData.map(url), exists(userData.appendingPathComponent("Local State")) else {
+        case .chrome, .dia, .brave, .edge, .vivaldi:
+            guard let userData = userData(source), exists(userData.appendingPathComponent("Local State")) else {
                 return ImportSourceInfo(source: source, found: false, readable: false)
             }
             return ImportSourceInfo(source: source, found: true, readable: true, profiles: chromiumProfiles(source).count)
+        case .firefox, .zen:
+            return firefoxInfo(source)
+        case .orion:
+            return orionInfo()
         case .safari:
             let folder = url(source.dataFolder)
             guard exists(folder) else { return ImportSourceInfo(source: source, found: false, readable: false) }
@@ -74,25 +83,45 @@ public enum BrowserDataReader {
     public static func read(_ source: ImportSource) throws -> ImportedBrowser {
         switch source {
         case .arc: return try readArc()
-        case .chrome: return try readChrome()
+        case .chrome, .dia, .brave, .edge, .vivaldi: return try readChromium(source)
+        case .firefox, .zen: return try readFirefox(source)
+        case .orion: return try readOrion()
         case .safari: return try readSafari()
         }
     }
 
-    private static func readArc() throws -> ImportedBrowser {
+    /// Said when Arc's profiles are on disk but its spaces file isn't readable: the rest still comes over.
+    static let arcWithoutSpaces = "Arc's spaces file is missing or unreadable: history, bookmarks and sign-ins come over, spaces and pinned tabs don't."
+
+    enum ArcSidebarFile {
+        case read(ArcSidebar.Contents)
+        case missing
+        case unreadable(String)
+    }
+
+    static func arcSidebar() -> ArcSidebarFile {
         let sidebar = url(ImportSource.arc.dataFolder).appendingPathComponent("StorableSidebar.json")
-        guard exists(sidebar) else { throw Failure.notInstalled(.arc) }
-        let contents: ArcSidebar.Contents
+        guard exists(sidebar) else { return .missing }
         do {
-            contents = try ArcSidebar.parse(Data(contentsOf: sidebar))
+            return .read(try ArcSidebar.parse(Data(contentsOf: sidebar)))
         } catch {
-            throw Failure.unreadable("Arc's sidebar file couldn't be read: \(error.localizedDescription)")
+            return .unreadable("Arc's sidebar file couldn't be read: \(error.localizedDescription)")
         }
-        let names = Dictionary(chromiumProfiles(.arc).map { ($0.folder, $0.name) }, uniquingKeysWith: { a, _ in a })
-        var folders: [String] = []
-        for folder in contents.spaces.map(\.profileFolder) + contents.favorites.keys.sorted() where !folders.contains(folder) {
-            folders.append(folder)
+    }
+
+    /// Reads Arc's files only. Without its spaces file, Arc's profiles still bring history,
+    /// bookmarks and sign-ins, one Koru profile each.
+    private static func readArc() throws -> ImportedBrowser {
+        let found = chromiumProfiles(.arc)
+        let contents: ArcSidebar.Contents
+        switch arcSidebar() {
+        case .read(let read): contents = read
+        case .missing where found.isEmpty: throw Failure.notInstalled(.arc)
+        case .unreadable(let reason) where found.isEmpty: throw Failure.unreadable(reason)
+        case .missing, .unreadable: contents = .empty
         }
+        let names = Dictionary(found.map { ($0.folder, $0.name) }, uniquingKeysWith: { a, _ in a })
+        let folders = ArcSidebar.profileFolders(contents, onDisk: found.map(\.folder))
         let profiles = folders.map { folder in
             var profile = chromiumProfile(.arc, folder: folder, name: names[folder] ?? folder)
             profile.favorites = contents.favorites[folder] ?? []
@@ -101,10 +130,17 @@ public enum BrowserDataReader {
         return ImportedBrowser(source: .arc, spaces: contents.spaces, profiles: profiles)
     }
 
-    private static func readChrome() throws -> ImportedBrowser {
-        let profiles = chromiumProfiles(.chrome)
-        guard !profiles.isEmpty else { throw Failure.notInstalled(.chrome) }
-        return ImportedBrowser(source: .chrome, profiles: profiles.map { chromiumProfile(.chrome, folder: $0.folder, name: $0.name) })
+    /// Chrome, Dia, Brave, Edge or Vivaldi: each profile with its bookmarks and history.
+    private static func readChromium(_ source: ImportSource) throws -> ImportedBrowser {
+        let profiles = chromiumProfiles(source)
+        guard !profiles.isEmpty else { throw Failure.notInstalled(source) }
+        return ImportedBrowser(source: source, profiles: profiles.map { chromiumProfile(source, folder: $0.folder, name: $0.name) })
+    }
+
+    /// The folder holding the browser's profile folders: the first candidate with a `Local State`.
+    static func userData(_ source: ImportSource) -> URL? {
+        let candidates = source.chromiumUserDataCandidates.map(url)
+        return candidates.first { exists($0.appendingPathComponent("Local State")) } ?? candidates.first
     }
 
     private static func readSafari() throws -> ImportedBrowser {
@@ -134,7 +170,7 @@ public enum BrowserDataReader {
 
     /// Profile folders and names from Chromium's `Local State`; just "Default" if it can't be read.
     static func chromiumProfiles(_ source: ImportSource) -> [(folder: String, name: String)] {
-        guard let userData = source.chromiumUserData.map(url) else { return [] }
+        guard let userData = userData(source) else { return [] }
         if let data = try? Data(contentsOf: userData.appendingPathComponent("Local State")),
            let profiles = try? ChromiumData.profiles(localState: data), !profiles.isEmpty {
             return profiles.filter { exists(userData.appendingPathComponent($0.folder)) }
@@ -144,7 +180,7 @@ public enum BrowserDataReader {
 
     private static func chromiumProfile(_ source: ImportSource, folder: String, name: String) -> ImportedProfile {
         var profile = ImportedProfile(folder: folder, name: name)
-        guard let dir = source.chromiumUserData.map({ url($0).appendingPathComponent(folder, isDirectory: true) }) else { return profile }
+        guard let dir = userData(source)?.appendingPathComponent(folder, isDirectory: true) else { return profile }
         if let data = try? Data(contentsOf: dir.appendingPathComponent("Bookmarks")) {
             profile.bookmarks = (try? ChromiumData.bookmarks(data)) ?? []
         }
@@ -168,6 +204,10 @@ public enum BrowserDataReader {
     /// the Keychain once, so macOS asks the person once. Expired cookies are left out.
     public static func cookies(_ source: ImportSource, folders: [String], now: Date = Date()) throws -> [String: [ImportedCookie]] {
         switch source {
+        case .firefox, .zen:
+            return firefoxCookies(source, folders: folders, now: now)
+        case .orion:
+            return try orionCookies(folders: folders, now: now)
         case .safari:
             let candidates = ["Library/Containers/com.apple.Safari/Data/Library/Cookies/Cookies.binarycookies",
                               "Library/Cookies/Cookies.binarycookies"].map(url)
@@ -175,8 +215,8 @@ public enum BrowserDataReader {
             guard let data = try? Data(contentsOf: file) else { throw Failure.needsFullDiskAccess }
             let cookies = try SafariData.cookies(binaryCookies: data).filter { $0.isUsable(at: now) }
             return Dictionary(uniqueKeysWithValues: folders.map { ($0, cookies) })
-        case .arc, .chrome:
-            guard let userData = source.chromiumUserData.map(url) else { return [:] }
+        case .arc, .chrome, .dia, .brave, .edge, .vivaldi:
+            guard let userData = userData(source) else { return [:] }
             let key = try ChromiumCookieKey(source: source)
             var result: [String: [ImportedCookie]] = [:]
             for folder in folders {

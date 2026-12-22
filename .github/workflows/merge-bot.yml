@@ -3,7 +3,7 @@ name: Merge bot
 # Finished work never waits: green, up-to-date pull requests are merged one at a time,
 # whether or not anyone is around. See scripts/merge_bot.py for the rules.
 on:
-  workflow_run:
+  workflow_run:  # zizmor: ignore[dangerous-triggers] runs main's own code; fork PRs are skipped
     workflows: [CI]
     types: [completed]
   pull_request:
@@ -16,19 +16,38 @@ concurrency:
   group: merge-bot
   cancel-in-progress: false
 
+# Read-only by default; the merge job asks for what it writes.
 permissions:
-  contents: write
-  pull-requests: write
-  actions: write
-  checks: read
+  contents: read
 
 jobs:
   merge:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    permissions:
+      contents: write       # merges pull requests through the API
+      pull-requests: write  # comments on pull requests it holds back
+      actions: write        # starts CI and the release on main after a batch
+      checks: read          # reads each pull request's checks
+    # Building the core in Swift for a batch takes a few minutes.
+    timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v4
+      # Always the bot from main: on a `pull_request` event the default checkout is the pull
+      # request's own code, which would then run with this job's write token. No token is left in
+      # .git/config either: the bot merges through the API, and the core tests it runs on a batch
+      # mount this folder into a container.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+          fetch-depth: 0
       - name: Move the oldest finished pull request forward
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 -I scripts/merge_bot.py
+      # A draft is outside the bot. One that is green and idle gets a comment, which reaches
+      # whoever watches it (a CI run started by hand reports to nobody).
+      - name: Remind finished drafts to mark themselves ready
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -I scripts/draft_nudge.py

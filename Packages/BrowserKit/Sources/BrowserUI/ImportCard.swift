@@ -23,6 +23,7 @@ struct ImportCard: View {
                 .buttonStyle(.plain)
                 .foregroundStyle(.secondary)
                 .help("Close")
+                .accessibilityLabel("Close")
             }
             Text(message(main))
                 .font(.system(size: 12))
@@ -39,7 +40,8 @@ struct ImportCard: View {
                     .controlSize(.small)
                 if !others.isEmpty {
                     HStack(spacing: 10) {
-                        ForEach(others, id: \.source) { other in
+                        // Room for three in the sidebar; ⌘T imports from the rest.
+                        ForEach(others.prefix(3), id: \.source) { other in
                             Button(other.source.displayName) { model.importFromCard(other.source) }
                                 .buttonStyle(.link)
                                 .font(.system(size: 12))
@@ -51,7 +53,7 @@ struct ImportCard: View {
         .padding(10)
         .frame(maxWidth: .infinity, alignment: .leading)
         .floatingGlass(in: RoundedRectangle(cornerRadius: CornerRadius.card, style: .continuous))
-        .transition(.move(edge: .bottom).combined(with: .opacity))
+        .transition(.card(from: .bottom))
     }
 
     private func message(_ info: ImportSourceInfo) -> String {
@@ -62,22 +64,8 @@ struct ImportCard: View {
             String(localized: "Bring over your Chrome profiles with their history, bookmarks and sign-ins.")
         case .safari:
             String(localized: "Bring over Safari's history, bookmarks and sign-ins. Koru needs Full Disk Access for this.")
+        case .dia, .brave, .edge, .vivaldi, .firefox, .zen, .orion:
+            String(localized: "Bring over your \(info.source.displayName) profiles with their history, bookmarks and sign-ins.")
         }
-    }
-}
-
-/// The name of a folder of tabs in the sidebar, like "Projects / Docs", above its first tab.
-struct TabFolderHeader: View {
-    let title: String
-
-    var body: some View {
-        Label(title, systemImage: "folder")
-            .font(.system(size: 11, weight: .medium))
-            .foregroundStyle(.secondary)
-            .lineLimit(1)
-            .padding(.horizontal, 8)
-            .padding(.top, 6)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .accessibilityAddTraits(.isHeader)
     }
 }

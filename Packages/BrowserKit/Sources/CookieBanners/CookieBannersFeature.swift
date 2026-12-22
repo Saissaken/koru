@@ -13,18 +13,29 @@ public final class CookieBannersFeature: BrowserFeature {
     public let displayName = String(localized: "Cookie banners")
     public let summary = String(localized: "Rejects cookie banners for you, with DuckDuckGo Autoconsent.")
     public let isEnabledByDefault = true
-    public let commandIDs: Set<CommandID> = [.cookieBannersToggleForSite, .cookieBannersStatus]
+    public let commands = CookieBannerCommands.descriptors
+    /// Kept, not derived each time: ⌘T asks it for every entry.
+    public let commandIDs = Set(CookieBannerCommands.descriptors.map(\.id))
 
     static let world = WKContentWorld.world(name: "koru.cookie-banners")
     static let handlerName = "koruCookieBanners"
 
     private weak var host: (any FeatureHost)?
-    private var sites = AdBlockSites()
+    private var sites = FeatureSites(in: FileManager.default.temporaryDirectory.appendingPathComponent("koru-cookie-banners", isDirectory: true))
     private var activity = CookieBannerActivity()
+    /// Banners handled on the page each web view shows, for the number by the address.
+    private var pageCounts: [ObjectIdentifier: CookieBannerPageCount] = [:]
     private lazy var messages = CookieBannerMessages(feature: self)
 
     private lazy var engine: String? = Bundle.module.url(forResource: "autoconsent", withExtension: "js")
         .flatMap { try? String(contentsOf: $0, encoding: .utf8) }
+
+    /// Loaded off the main thread once; every frame then asks for its own share (CookieBannerRules).
+    lazy var rules: Task<CookieBannerRules?, Never> = Task.detached(priority: .userInitiated) {
+        guard let url = Bundle.module.url(forResource: "autoconsent-rules", withExtension: "json"),
+              let data = try? Data(contentsOf: url) else { return nil }
+        return try? CookieBannerRules(data: data)
+    }
 
     /// "19.1.0", from the bundle's first line.
     private lazy var engineVersion: String? = engine.flatMap { source in
@@ -36,54 +47,81 @@ public final class CookieBannersFeature: BrowserFeature {
 
     public func attach(to host: any FeatureHost) {
         self.host = host
-        if let data = try? Data(contentsOf: sitesURL), let stored = try? JSONDecoder().decode(AdBlockSites.self, from: data) {
-            sites = stored
-        }
+        sites = FeatureSites(in: host.storageDirectory(featureID: id))
     }
 
-    public func install(in controller: WKUserContentController) async {
+    public func install(in content: FeaturePageContent) {
         guard let engine else { return }
-        controller.addScriptMessageHandler(messages, contentWorld: Self.world, name: Self.handlerName)
+        _ = rules
+        content.addScriptMessageHandler(messages, contentWorld: Self.world, name: Self.handlerName)
         let script = WKUserScript(
-            source: CookieBannerScript.settings(skipping: sites) + engine,
+            source: CookieBannerScript.settings(skipping: sites.list) + engine,
             injectionTime: .atDocumentStart,
             forMainFrameOnly: false,
             in: Self.world
         )
-        controller.addUserScript(script)
+        content.addUserScript(script)
+        content.addUserScript(WKUserScript(source: pageScript, injectionTime: .atDocumentStart, forMainFrameOnly: true, in: Self.world))
+    }
+
+    /// Tells the feature a new page starts, also on sites left alone and on pages back from the cache.
+    private var pageScript: String {
+        """
+        (() => {
+          const post = () => webkit.messageHandlers.\(Self.handlerName).postMessage({ type: "page" }).catch(() => {});
+          post();
+          addEventListener("pageshow", (event) => { if (event.persisted) post(); });
+        })();
+        """
     }
 
     func record(_ report: CookieBannerReport) {
-        guard host?.isEnabled(featureID: id) ?? false else { return }
+        guard isOn else { return }
         activity.record(report)
     }
 
+    /// A new page in the main frame: its count starts again.
+    func pageStarted(in webView: WKWebView) {
+        pageCounts[ObjectIdentifier(webView)] = nil
+        host?.setBadge(nil, featureID: id, for: webView)
+    }
+
+    /// Counts a banner handled on the page `webView` shows. Kept in memory only.
+    func count(_ report: CookieBannerReport, in webView: WKWebView) {
+        guard isOn else { return }
+        let key = ObjectIdentifier(webView)
+        var page = pageCounts[key] ?? CookieBannerPageCount()
+        guard page.record(report) else { return }
+        pageCounts[key] = page
+        if pageCounts.count > 64 { pageCounts = [key: page] }
+        let count = page.count
+        host?.setBadge(PageBadge(
+            symbol: "hand.raised.slash",
+            count: count,
+            help: String(localized: "\(count) cookie banners rejected or hidden on this page")
+        ), featureID: id, for: webView)
+    }
+
     // MARK: Commands
+
+    /// Agents get the status without `recent`: that list holds the sites of every profile, so it
+    /// would tell an agent where the user has been (AGT3-1).
+    public func run(_ invocation: CommandInvocation, from source: CommandSource) async throws -> CommandResult {
+        guard source.isAgent, invocation.id == .cookieBannersStatus else { return try await run(invocation) }
+        var forAgent = status
+        forAgent.recent = []
+        return try .json(forAgent)
+    }
 
     public func run(_ invocation: CommandInvocation) async throws -> CommandResult {
         switch invocation.id {
         case .cookieBannersStatus:
             return try .json(status)
         case .cookieBannersToggleForSite:
-            let site: String
-            if let typed = invocation.string("site") {
-                guard let normalized = AdBlockSites.normalize(typed) else { throw CommandError.invalidValue("site", typed) }
-                site = normalized
-            } else {
-                guard let url = host?.currentURL, let current = AdBlockSites.site(for: url) else {
-                    throw CommandError.unavailable("No website is open.")
-                }
-                site = current
-            }
-            let reject = invocation.boolean("enabled") ?? sites.isAllowed(site)
-            sites.setAllowed(site, !reject)
-            save()
-            if isOn {
-                host?.reinstallFeatures()
-                if let url = host?.currentURL, let current = AdBlockSites.site(for: url), current == site || current.hasSuffix("." + site) {
-                    host?.reloadCurrentPage()
-                }
-            }
+            let site = try FeatureSites.site(of: invocation, host: host)
+            let reject = invocation.boolean("enabled") ?? sites.contains(site)
+            sites.set(site, !reject)
+            if isOn { FeatureSites.apply(to: site, host: host) }
             return CommandResult(reject ? "Cookie banners are rejected on \(site)." : "Cookie banners are left alone on \(site).")
         default:
             throw CommandError.unknownCommand(invocation.id)
@@ -98,11 +136,12 @@ public final class CookieBannersFeature: BrowserFeature {
             isEnabled: isOn,
             engine: engineVersion.map { "DuckDuckGo Autoconsent \($0)" } ?? "missing",
             site: site,
-            isRejectingOnSite: site.map { isOn && !sites.isAllowed($0) },
+            isRejectingOnSite: site.map { isOn && !sites.contains($0) },
             lastOnSite: site.flatMap(activity.latest(for:)),
+            handledOnPage: isOn && site != nil ? host?.pageBadge(featureID: id)?.count ?? 0 : nil,
             handledSinceLaunch: activity.handledCount,
             recent: Array(activity.entries.prefix(20)),
-            skippedSites: sites.allowed
+            skippedSites: sites.list.allowed
         )
     }
 
@@ -113,26 +152,14 @@ public final class CookieBannersFeature: BrowserFeature {
         var site: String?
         var isRejectingOnSite: Bool?
         var lastOnSite: CookieBannerActivity.Entry?
+        /// Banners rejected or hidden on the page you're looking at, since it loaded.
+        var handledOnPage: Int?
         /// Banners rejected or hidden since launch.
         var handledSinceLaunch: Int
         /// Newest first.
         var recent: [CookieBannerActivity.Entry]
         /// Sites left alone, with their subdomains.
         var skippedSites: [String]
-    }
-
-    // MARK: Storage
-
-    private var sitesURL: URL {
-        (host?.storageDirectory(featureID: id) ?? FileManager.default.temporaryDirectory.appendingPathComponent("koru-cookie-banners", isDirectory: true))
-            .appendingPathComponent("Sites.json")
-    }
-
-    private func save() {
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-        try? FileManager.default.createDirectory(at: sitesURL.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try? encoder.encode(sites).write(to: sitesURL, options: .atomic)
     }
 }
 
@@ -153,6 +180,16 @@ final class CookieBannerMessages: NSObject, WKScriptMessageHandlerWithReply {
         guard let body = message.body as? [String: Any], let type = body["type"] as? String else {
             return replyHandler(nil, "Unexpected message.")
         }
+        if type == "rules" {
+            // The rules for this frame's address, filtered off the main thread.
+            guard let url = body["url"] as? String, let rules = feature?.rules else { return replyHandler(nil, "No rules.") }
+            let mainFrame = body["mainFrame"] as? Bool ?? message.frameInfo.isMainFrame
+            Task.detached(priority: .userInitiated) {
+                let json = await rules.value?.json(url: url, mainFrame: mainFrame)
+                await MainActor.run { replyHandler(json, json == nil ? "No rules." : nil) }
+            }
+            return
+        }
         if type == "eval" {
             // One of Autoconsent's fixed snippets, run in the page's own world of the frame that asked.
             guard let code = body["code"] as? String, let webView = message.webView else { return replyHandler(false, nil) }
@@ -165,10 +202,16 @@ final class CookieBannerMessages: NSObject, WKScriptMessageHandlerWithReply {
             }
             return
         }
-        if let data = try? JSONSerialization.data(withJSONObject: body),
-           let report = try? JSONDecoder().decode(CookieBannerReport.self, from: data) {
-            feature?.record(report)
+        if type == "page" {
+            if message.frameInfo.isMainFrame, let webView = message.webView { feature?.pageStarted(in: webView) }
+            return replyHandler(nil, nil)
         }
+        guard let data = try? JSONSerialization.data(withJSONObject: body),
+              let report = try? JSONDecoder().decode(CookieBannerReport.self, from: data) else { return replyHandler(nil, nil) }
+        if let webView = message.webView { feature?.count(report, in: webView) }
+        // A private window's banners are handled but never remembered: the list would keep the
+        // sites visited there after the window closed (AGT3-1).
+        if message.webView?.configuration.websiteDataStore.isPersistent != false { feature?.record(report) }
         replyHandler(nil, nil)
     }
 }

@@ -79,6 +79,17 @@ import Testing
         #expect(contents.spaces[1].pinned.map(\.url.host) == ["x.example.com"])
     }
 
+    /// Arc stops working on 2026-12-22: with its spaces file gone, its profiles on disk still come over.
+    @Test func withoutTheSpacesFileEveryProfileOnDiskComesOver() throws {
+        #expect(ArcSidebar.profileFolders(.empty, onDisk: ["Default", "Profile 1"]) == ["Default", "Profile 1"])
+        let contents = try ArcSidebar.parse(Data(Self.sidebar.utf8))
+        let folders = ArcSidebar.profileFolders(contents, onDisk: ["Default", "Profile 9"])
+        #expect(!folders.contains("Profile 9"))
+        #expect(Set(folders) == Set(contents.spaces.map(\.profileFolder) + contents.favorites.keys))
+        let plan = BrowserImport.plan(ImportedBrowser(source: .arc, profiles: [ImportedProfile(folder: "Default", name: "Work")]))
+        #expect(plan.profiles.count == 1)
+    }
+
     @Test func rejectsOtherFiles() {
         #expect(throws: ArcSidebar.ParseError.notArcSidebar) { try ArcSidebar.parse(Data("[1, 2]".utf8)) }
         #expect(throws: ArcSidebar.ParseError.notArcSidebar) { try ArcSidebar.parse(Data("{\"a\": 1}".utf8)) }
@@ -129,6 +140,24 @@ import Testing
         let profiles = try ChromiumData.profiles(localState: Data(json.utf8))
         #expect(profiles.map(\.folder) == ["Profile 1", "Default", "Profile 3"])
         #expect(profiles.map(\.name) == ["Work", "Personal", "Profile 3"])
+    }
+
+    @Test func profileFoldersOutsideTheDataFolderAreLeftOut() throws {
+        let json = #"""
+        {"profile": {"profiles_order": ["../../Library/Keychains", "Default", "/etc", ".."],
+                     "info_cache": {"Default": {"name": "Personal"}, "../../Library/Keychains": {"name": "Evil"},
+                                    "/etc": {"name": "Root"}, "..": {"name": "Up"}, "a\\b": {"name": "Back"},
+                                    "Profile 2": {"name": "Ok"}}}}
+        """#
+        let profiles = try ChromiumData.profiles(localState: Data(json.utf8))
+        #expect(profiles.map(\.folder) == ["Default", "Profile 2"])
+        #expect(ChromiumData.isProfileFolder("Profile 1"))
+        #expect(!ChromiumData.isProfileFolder(""))
+        #expect(!ChromiumData.isProfileFolder("."))
+        #expect(!ChromiumData.isProfileFolder("x\ny"))
+        #expect(!ChromiumData.isProfileFolder(String(repeating: "a", count: 256)))
+        #expect(ArcSidebar.profileFolder(["custom": ["_0": ["directoryBasename": "../../.ssh"]]]) == "Default")
+        #expect(ArcSidebar.profileFolder(["custom": ["_0": ["directoryBasename": "Profile 4"]]]) == "Profile 4")
     }
 
     @Test func historyRowsKeepOnlyWebPages() {
@@ -285,7 +314,7 @@ import Testing
 
     /// Imports read the Keychain and other browsers' sign-ins: only the person may start one.
     @Test func importsAreForThePersonOnly() {
-        for id in [CommandID.importSources, .importArc, .importChrome, .importSafari] {
+        for id in [CommandID.importSources, .importArc, .importArcFolders, .importChrome, .importSafari, .importFromBrowser] {
             #expect(CommandCatalog.builtIn.first { $0.id == id }?.availableToAgents == false)
         }
     }

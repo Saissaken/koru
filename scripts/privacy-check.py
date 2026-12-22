@@ -6,14 +6,20 @@
 3. No plain http:// address except to this Mac or the local network.
 4. No analytics, crash-reporting or ad SDKs.
 5. App Transport Security stays on, and every device permission says why it's needed.
+6. WebKit's tracking prevention stays on and updates send no system profile.
+7. Only jobs in the `release` environment (main only) read the update signing key, and only the
+   sign job in sign.yml uses that environment.
+8. Bundled third-party code matches its record in security/bundled-code.sha256.
 
-Run from the repository root: python3 scripts/privacy-check.py
+Run: python3 scripts/privacy-check.py [REPOSITORY_ROOT]. The merge bot runs main's copy of this
+file on a batch, so a pull request can't loosen the rules it is checked with.
 """
+import hashlib
 import pathlib
 import re
 import sys
 
-ROOT = pathlib.Path(__file__).resolve().parent.parent
+ROOT = pathlib.Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else pathlib.Path(__file__).resolve().parent.parent
 errors: list[str] = []
 warnings: list[str] = []
 
@@ -66,13 +72,19 @@ for name in sorted(set(allowed_entitlements) - requested):
 # 5. ATS and permission prompts
 if "NSAllowsArbitraryLoads" in project:
     errors.append("project.yml turns off App Transport Security (NSAllowsArbitraryLoads).")
-for entitlement, key in [
-    ("com.apple.security.device.camera", "NSCameraUsageDescription"),
-    ("com.apple.security.device.audio-input", "NSMicrophoneUsageDescription"),
-    ("com.apple.security.personal-information.location", "NSLocationUsageDescription"),
-]:
-    if entitlement in requested and key not in project:
+for pair in listed("security/usage-descriptions.txt"):
+    entitlement, _, key = pair.partition(" ")
+    key = key.strip()
+    if not key:
+        errors.append(f"security/usage-descriptions.txt: '{entitlement}' needs its Info.plist key.")
+    elif entitlement in requested and key not in project:
         errors.append(f"project.yml asks for {entitlement} without {key}.")
+
+# 6. Tracking prevention and update privacy (docs/audits/PRIVACY_AUDIT.md, PA-09 and PA-14)
+if "NSCrossWebsiteTrackingUsageDescription" in project:
+    errors.append("project.yml has NSCrossWebsiteTrackingUsageDescription: on macOS it turns off WebKit's tracking prevention for the whole app.")
+if re.search(r"SUEnableSystemProfiling:\s*true", project):
+    errors.append("project.yml turns on SUEnableSystemProfiling: update checks would send a profile of this Mac.")
 
 # 2 and 3. Hosts
 allowed_hosts = listed("security/allowed-hosts.txt")
@@ -106,7 +118,62 @@ for relative, text in sources + manifests:
 # Dependencies are pinned by a lockfile, so a build can't pick up a new release unreviewed.
 for manifest in ROOT.glob("Packages/*/Package.swift"):
     if ".package(url:" in manifest.read_text() and not (manifest.parent / "Package.resolved").exists():
-        warnings.append(f"{manifest.relative_to(ROOT)} has remote dependencies but no Package.resolved next to it.")
+        errors.append(f"{manifest.relative_to(ROOT)} has remote dependencies but no Package.resolved next to it.")
+
+# The update signing key lives only in the `release` environment, which runs on main alone. A job
+# that names it must use that environment; without it the job would get nothing on GitHub, and
+# this keeps anyone from moving the key back to a plain repository secret unnoticed.
+SIGNING_SECRETS = ("SPARKLE_ED_PRIVATE_KEY",)
+for workflow in sorted(ROOT.glob(".github/workflows/*.y*ml")):
+    relative = workflow.relative_to(ROOT).as_posix()
+    # Split into jobs: a job starts at two spaces of indent under `jobs:`.
+    jobs = re.split(r"(?m)^  (?=[A-Za-z0-9_-]+:\s*$)", workflow.read_text().split("\njobs:", 1)[-1])
+    for job in jobs:
+        if any(f"secrets.{name}" in job for name in SIGNING_SECRETS) and not re.search(r"(?m)^    environment:\s*release\s*$", job):
+            name = job.split(":", 1)[0].strip()
+            errors.append(f"{relative}: job '{name}' reads the update signing key outside the `release` environment.")
+
+# Environments are where secrets live: `release` holds the update signing key. Only the sign job
+# of sign.yml may use it, and Pages its own. Anything else, including an expression that could
+# turn into `release`, fails.
+ALLOWED_ENVIRONMENTS = {("sign.yml", "release"), ("pages.yml", "github-pages")}
+for workflow in sorted(ROOT.glob(".github/workflows/*.y*ml")):
+    lines = workflow.read_text().splitlines()
+    for number, line in enumerate(lines, 1):
+        match = re.match(r"^\s+environment:\s*(.*?)\s*(#.*)?$", line)
+        if not match:
+            continue
+        value = match.group(1).strip("'\"")
+        if not value and number < len(lines):
+            name = re.match(r"^\s+name:\s*(.*?)\s*(#.*)?$", lines[number])
+            value = name.group(1).strip("'\"") if name else ""
+        if (workflow.name, value) not in ALLOWED_ENVIRONMENTS:
+            errors.append(f"{workflow.relative_to(ROOT).as_posix()}:{number}: uses the environment '{value}'. "
+                          "Only sign.yml may use `release` (it holds the update signing key).")
+for workflow in sorted(ROOT.glob(".github/workflows/*.y*ml")):
+    text = workflow.read_text()
+    # sign.yml signs whatever it is handed: only the release may call it.
+    if workflow.name != "release.yml" and re.search(r"uses:\s*['\"]?\./\.github/workflows/sign\.ya?ml", text):
+        errors.append(f"{workflow.relative_to(ROOT).as_posix()}: calls sign.yml; only release.yml may.")
+    if re.search(r"toJSON\(\s*secrets\s*\)|secrets\s*\[", text):
+        errors.append(f"{workflow.relative_to(ROOT).as_posix()}: reads secrets by expression; name each secret instead.")
+
+# 8. Bundled third-party code: a change to it shows up as a change to its record, made by the
+# script that rebuilds it (scripts/update-autoconsent.sh), so it can't slip in unreviewed.
+record = ROOT / "security/bundled-code.sha256"
+if record.exists():
+    for number, line in enumerate(record.read_text().splitlines(), 1):
+        if not line.strip() or line.startswith("#"):
+            continue
+        digest, _, name = line.strip().partition("  ")
+        path = ROOT / name
+        if not path.is_file():
+            errors.append(f"security/bundled-code.sha256:{number}: {name} doesn't exist.")
+        elif hashlib.sha256(path.read_bytes()).hexdigest() != digest:
+            errors.append(f"{name} doesn't match its SHA-256 in security/bundled-code.sha256. "
+                          "Rebuild it with scripts/update-autoconsent.sh, which updates the record.")
+else:
+    errors.append("security/bundled-code.sha256 is missing.")
 
 for warning in warnings:
     print(f"::warning::{warning}")

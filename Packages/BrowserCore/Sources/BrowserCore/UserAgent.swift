@@ -121,10 +121,27 @@ public struct UserAgentRules: Codable, Hashable, Sendable {
         return normalized
     }
 
-    /// The most specific site rule that covers this address, else the default.
+    /// The most specific site rule that covers this address, else the default. Sign-in and
+    /// bot-check pages stay Safari unless a rule names that exact host: a Chrome user agent on
+    /// WebKit doesn't match the rest of what the engine sends, and Google, Microsoft and
+    /// Cloudflare refuse or loop on browsers that don't add up.
     public func identity(for url: URL?) -> BrowserIdentity {
         guard let url, let site = AdBlockSites.site(for: url) else { return defaultIdentity }
-        return rule(for: site)?.identity ?? defaultIdentity
+        if let rule = rule(for: site), rule.site == site || !Self.isSignIn(site) { return rule.identity }
+        return Self.isSignIn(site) ? .safari : defaultIdentity
+    }
+
+    /// Hosts where presenting as another browser breaks signing in or a bot check.
+    public static let signInHosts: Set<String> = [
+        "accounts.google.com", "accounts.youtube.com",
+        "login.microsoftonline.com", "login.live.com", "login.microsoft.com",
+        "appleid.apple.com", "idmsa.apple.com",
+        "challenges.cloudflare.com",
+    ]
+
+    /// Whether a site is one of `signInHosts` or a subdomain of one.
+    public static func isSignIn(_ site: String) -> Bool {
+        signInHosts.contains { site == $0 || site.hasSuffix("." + $0) }
     }
 
     /// The site rule that covers a host, if any: the host itself or a parent domain.

@@ -3,10 +3,11 @@
 // (`npm run sync`). Node 22, no dependencies. Every file it writes is listed in website/.gitignore.
 //
 // Edit the sources, not the output:
-//   docs/FEATURES.md       → docs/features/*.md (one page per "## " section)
-//   docs/COMMANDS.md       → docs/commands/{index,agents,cli,shortcuts,reference}.md, data/commands.json
+//   docs/features/*.md     → docs/features/*.md (one page per "## " section)
+//   docs/COMMANDS.md, docs/commands/*.md → docs/commands/{index,agents,cli,shortcuts,reference}.md, data/commands.json
 //   RELEASE_NOTES.md       → docs/changelog.mdx, data/releases.json
 //   docs/PERFORMANCE.md, benchmarks/*.json → docs/benchmarks.md, data/benchmarks.json
+//   docs/BENCHMARKS.md, benchmarks/browsers.json → docs/browser-benchmarks.md, data/browser-benchmarks.json
 //   SECURITY.md, docs/SECURITY.md → docs/security.md
 //   docs/BACKLOG.md        → docs/roadmap.md
 
@@ -80,9 +81,16 @@ function describe(body) {
   if (!block) return '';
   // The first item, unless it only says the feature is optional ("Optional feature, on by default").
   const items = block.split(/\n(?=\s*(?:[-*]|\d+\.)\s)/).map((i) => i.replace(/^\s*(?:[-*]|\d+\.)\s+/, ''));
-  let text = plain(items.find((i) => !/^Optional feature\b/.test(i)) ?? items[0]);
-  const end = text.search(/[.!?](\s|$)/);
-  if (end > 0) text = text.slice(0, end + 1);
+  // Whole sentences, from the first item on, until there are enough words for a search result
+  // (about 70 characters). Skips an item that only says the feature is optional.
+  const sentences = items
+    .filter((i) => !/^Optional feature\b/.test(i))
+    .flatMap((i) => plain(i).replace(/:$/, '.').split(/(?<=[.!?])\s+(?=[A-Z⌘`])/));
+  let text = '';
+  for (const sentence of sentences.length ? sentences : [plain(items[0])]) {
+    text = `${text} ${/[.!?]$/.test(sentence) ? sentence : `${sentence}.`}`.trim();
+    if (text.length >= 70) break;
+  }
   if (text.length > 160) text = text.slice(0, 157).replace(/\s+\S*$/, '') + '…';
   return text;
 }
@@ -165,15 +173,29 @@ function eachProseLine(md, fn) {
 
 // ---------------------------------------------------------------- sources
 
-const featuresMd = read('docs/FEATURES.md');
+/** Repo paths of one folder's files, sorted, without its README: one file per feature, so parallel work never edits the same lines. */
+const fragmentFiles = (dir) => {
+  const full = path.join(REPO, dir);
+  if (!fs.existsSync(full)) return [];
+  return fs.readdirSync(full).filter((f) => f.endsWith('.md') && f !== 'README.md').sort().map((f) => `${dir}/${f}`);
+};
+const fragments = (dir) => fragmentFiles(dir).map(read);
+
 const commandsMd = read('docs/COMMANDS.md');
 const releaseMd = read('RELEASE_NOTES.md');
 const performanceMd = read('docs/PERFORMANCE.md');
+const browserBenchMd = read('docs/BENCHMARKS.md');
 const securityPolicyMd = read('SECURITY.md');
 const securityReviewMd = read('docs/SECURITY.md');
 const backlogMd = read('docs/BACKLOG.md');
 
-const features = sections(featuresMd);
+// One page per "## " section of each feature file. Each section keeps the file it came from, so
+// its links resolve from there and "Edit page" opens that file.
+const features = {
+  sections: ['docs/FEATURES.md', ...fragmentFiles('docs/features')].flatMap((file) =>
+    sections(read(file)).sections.map((s) => ({ ...s, file })),
+  ),
+};
 const commands = sections(commandsMd);
 const performance_ = sections(performanceMd);
 const securityPolicy = sections(securityPolicyMd);
@@ -222,6 +244,8 @@ for (const [file, slug, title] of SECURITY_PICKS) securityAnchors.set(`${file}#$
 const PERFORMANCE_SKIP = new Set(['chasing-a-metric']);
 const performanceAnchors = new Set(performance_.sections.filter((s) => !PERFORMANCE_SKIP.has(s.slug)).map((s) => s.slug));
 const featureSlugs = new Set(features.sections.map((s) => s.slug));
+const featureFilePages = new Map(); // docs/features/x.md → the slug of its first section
+for (const s of features.sections) if (!featureFilePages.has(s.file)) featureFilePages.set(s.file, s.slug);
 const backlogAnchors = new Set(backlog.sections.map((s) => s.slug));
 
 /** Where a link written in `fromFile` (repo-relative) points on the site, or on GitHub. */
@@ -231,12 +255,16 @@ function mapLink(fromFile, target) {
   const file = rawPath ? path.posix.normalize(path.posix.join(path.posix.dirname(fromFile), rawPath)) : fromFile;
   if (file.startsWith('..')) return /security\/advisories/.test(file) ? `${GITHUB}/security/advisories/new` : GITHUB;
   const withHash = (url, anchor) => (anchor ? `${url}#${anchor}` : url);
+  if (featureFilePages.has(file) && file !== 'docs/FEATURES.md') return withHash(`${BASE}/docs/features/${featureFilePages.get(file)}/`, hash);
   switch (file) {
     case 'docs/FEATURES.md':
       return featureSlugs.has(hash) ? `${BASE}/docs/features/${hash}/` : `${BASE}/docs/features/${features.sections[0].slug}/`;
     case 'docs/COMMANDS.md':
       if (!hash) return `${BASE}/docs/commands/`;
       return commandAnchors.get(hash) ?? `${BLOB}/docs/COMMANDS.md#${hash}`;
+    case 'docs/commands':
+    case 'docs/commands/':
+      return `${BASE}/docs/commands/reference/`;
     case 'docs/BACKLOG.md':
       return withHash(`${BASE}/docs/roadmap/`, backlogAnchors.has(hash) ? hash : '');
     case 'SECURITY.md':
@@ -247,6 +275,8 @@ function mapLink(fromFile, target) {
     }
     case 'docs/PERFORMANCE.md':
       return withHash(`${BASE}/docs/benchmarks/`, performanceAnchors.has(hash) ? hash : '');
+    case 'docs/BENCHMARKS.md':
+      return withHash(`${BASE}/docs/browser-benchmarks/`, hash);
     case 'RELEASE_NOTES.md':
       return `${BASE}/docs/changelog/`;
     case 'README.md':
@@ -293,13 +323,15 @@ features.sections.forEach((s, i) => {
   page(
     `features/${s.slug}.md`,
     {
-      title: s.title,
+      // "in Koru" keeps titles unique (the docs also have "Keyboard shortcuts" and "Command line"
+      // pages) and matches how people search; the sidebar keeps the short name.
+      title: `${s.title} in Koru`,
       description: describe(s.body),
-      editUrl: `${EDIT}/docs/FEATURES.md`,
-      sidebar: { order: i + 1 },
+      editUrl: `${EDIT}/${s.file}`,
+      sidebar: { order: i + 1, label: s.title },
     },
-    'docs/FEATURES.md',
-    links(s.body, 'docs/FEATURES.md'),
+    s.file,
+    links(s.body, s.file),
   );
 });
 prune(path.join(OUT, 'features'));
@@ -311,7 +343,7 @@ const bySection = (name) => commands.sections.filter((s) => commandPageOf(s.slug
 
 {
   const intro = commands.intro.replace(
-    /the table at the end of this file/,
+    /the \[command rows\]\(commands\/\)/,
     `the [command reference](${BASE}/docs/commands/reference/)`,
   );
   const parts = [intro, ...bySection('index').map((s) => `## ${s.title}\n\n${s.body}`)];
@@ -368,28 +400,47 @@ const bySection = (name) => commands.sections.filter((s) => commandPageOf(s.slug
   );
 }
 
-// ---- the registry: titles and who can run each command, read from BuiltInCommands.swift.
+// ---- the registry: titles and who can run each command, read from every core file that
+// declares commands: BuiltInCommands.swift, the areas' and features' own files (like
+// TaskManagerCommands.swift) and features' Foundation-only targets like AdBlockRules.
+
+function commandSources() {
+  const root = path.join(REPO, 'Packages/BrowserCore/Sources');
+  return fs
+    .readdirSync(root, { recursive: true })
+    .filter((f) => f.endsWith('.swift'))
+    .sort()
+    .map((f) => fs.readFileSync(path.join(root, f), 'utf8').replace(/\r\n/g, '\n'))
+    .filter((swift) => swift.includes(': CommandID = "'));
+}
+
+/** Every `static let name: CommandID = "id"` in the command files, by Swift name. */
+function commandIDs(sources) {
+  return new Map(sources.flatMap((swift) => [...swift.matchAll(/static let (\w+): CommandID = "([^"]+)"/g)].map((m) => [m[1], m[2]])));
+}
 
 function parseRegistry() {
   try {
-    const swift = read('Packages/BrowserCore/Sources/BrowserCore/BuiltInCommands.swift');
-    const ids = new Map([...swift.matchAll(/static let (\w+): CommandID = "([^"]+)"/g)].map((m) => [m[1], m[2]]));
-    const start = swift.indexOf('builtIn: [CommandDescriptor]');
-    if (start < 0) return new Map();
-    const list = swift.slice(start);
-    const heads = [...list.matchAll(/\.init\(\.(\w+),/g)];
+    const sources = commandSources();
+    const ids = commandIDs(sources);
     const out = new Map();
-    heads.forEach((m, i) => {
-      const chunk = list.slice(m.index, i + 1 < heads.length ? heads[i + 1].index : undefined);
-      const id = ids.get(m[1]);
-      const title = chunk.match(/title:\s*"((?:[^"\\]|\\.)*)"/)?.[1];
-      if (!id || !title) return;
-      out.set(id, {
-        title: title.replace(/\\"/g, '"'),
-        agents: !/availableToAgents:\s*false/.test(chunk),
-        commandBar: !/showsInCommandBar:\s*false/.test(chunk),
+    for (const swift of sources) {
+      // A descriptor starts with its id and title; it ends where the next one starts or its list ends.
+      const heads = [...swift.matchAll(/\.init\(\.(\w+),\s*title:/g)];
+      heads.forEach((m, i) => {
+        const next = i + 1 < heads.length ? heads[i + 1].index : swift.length;
+        const listEnd = swift.indexOf('\n    ]', m.index);
+        const chunk = swift.slice(m.index, listEnd >= 0 && listEnd < next ? listEnd : next);
+        const id = ids.get(m[1]);
+        const title = chunk.match(/title:\s*"((?:[^"\\]|\\.)*)"/)?.[1];
+        if (!id || !title) return;
+        out.set(id, {
+          title: title.replace(/\\"/g, '"'),
+          agents: !/availableToAgents:\s*false/.test(chunk),
+          commandBar: !/showsInCommandBar:\s*false/.test(chunk),
+        });
       });
-    });
+    }
     return out;
   } catch {
     return new Map();
@@ -399,9 +450,7 @@ function parseRegistry() {
 function parseDefaultShortcuts() {
   try {
     const swift = read('Packages/BrowserCore/Sources/BrowserCore/Shortcuts.swift');
-    const ids = new Map(
-      [...read('Packages/BrowserCore/Sources/BrowserCore/BuiltInCommands.swift').matchAll(/static let (\w+): CommandID = "([^"]+)"/g)].map((m) => [m[1], m[2]]),
-    );
+    const ids = commandIDs(commandSources());
     const start = swift.indexOf('static let defaults');
     const end = swift.indexOf('}()', start);
     if (start < 0 || end < 0) return [];
@@ -437,7 +486,7 @@ function chordSymbols(text) {
 
 const registry = parseRegistry();
 
-// ---- the "All commands" table: the source of truth (CI keeps it in sync with the registry).
+// ---- the command rows in docs/commands/: the source of truth (CI keeps them in sync with the registry).
 
 const AREAS = {
   tabs: 'Tabs', page: 'Page', favorites: 'Favorites', history: 'History', sidebar: 'Sidebar',
@@ -453,7 +502,7 @@ function parseCommandTable() {
   const section = commands.sections.find((s) => s.slug === 'all-commands');
   if (!section) throw new Error('docs/COMMANDS.md has no "## All commands" section');
   const rows = [];
-  for (const line of section.body.split('\n')) {
+  for (const line of [section.body, ...fragments('docs/commands')].join('\n').split('\n')) {
     if (!line.startsWith('|')) continue;
     const cells = line
       .slice(1, line.trimEnd().endsWith('|') ? line.trimEnd().length - 1 : undefined)
@@ -516,7 +565,7 @@ function runsFrom(r) {
       editUrl: commandEdit,
       tableOfContents: { minHeadingLevel: 2, maxHeadingLevel: 2 },
     },
-    'docs/COMMANDS.md and BuiltInCommands.swift',
+    'docs/COMMANDS.md and the *Commands.swift files',
     links(`${intro}\n\n${groups.join('\n\n')}`, 'docs/COMMANDS.md'),
   );
   writeJSON(
@@ -542,7 +591,7 @@ function runsFrom(r) {
     'commands/shortcuts.md',
     {
       title: 'Keyboard shortcuts',
-      description: 'Every shortcut runs a command, so any command can have keys: one, several or none.',
+      description: 'Every Koru keyboard shortcut in one table, with the command each one runs. Any command can have keys: one, several or none.',
       editUrl: commandEdit,
     },
     'docs/COMMANDS.md and Shortcuts.swift',
@@ -582,7 +631,7 @@ prune(path.join(OUT, 'commands'));
     path.join(OUT, 'changelog.mdx'),
     frontmatter({
       title: 'Release notes',
-      description: 'What changed in each build of Koru, newest first.',
+      description: 'What changed in each build of Koru, the free open-source browser for Mac, newest first.',
       editUrl: `${EDIT}/RELEASE_NOTES.md`,
       tableOfContents: false,
     }) +
@@ -655,7 +704,7 @@ prune(path.join(OUT, 'commands'));
   });
 
   const honest = [
-    'These are Koru’s own numbers: the baselines its CI checks every change against, so Koru doesn’t get slower without anyone noticing. They are not a comparison with other browsers; that comparison is planned.',
+    `These are Koru’s own numbers: the baselines its CI checks every change against, so Koru doesn’t get slower without anyone noticing. For Koru against Safari, Chrome, Firefox and the rest, see [Koru vs other browsers](${BASE}/docs/browser-benchmarks/).`,
     '',
     'CI machines are slower than a Mac on a desk, and the app runs a Debug build there, so the numbers below are higher than what you see in daily use. The goal for each flow, on an Apple silicon Mac in a Release build, is its **budget** in the table under “Flows and metrics”. Lower is better everywhere.',
   ].join('\n');
@@ -670,6 +719,26 @@ prune(path.join(OUT, 'commands'));
     },
     'docs/PERFORMANCE.md and benchmarks/*.json',
     links(parts.join('\n\n'), 'docs/PERFORMANCE.md'),
+  );
+}
+
+// ---------------------------------------------------------------- browser benchmarks
+
+{
+  // docs/BENCHMARKS.md as it is: the weekly workflow rewrites its results table.
+  // Without the markers and the note for editors around the results.
+  const doc = sections(browserBenchMd.replace(/^<!--.*-->\n|^The workflow rewrites this section.*\n/gm, ''));
+  const results = fs.existsSync(path.join(REPO, 'benchmarks/browsers.json')) ? readJSON('benchmarks/browsers.json') : null;
+  writeJSON('browser-benchmarks.json', results ?? { browsers: [] });
+  page(
+    'browser-benchmarks.md',
+    {
+      title: 'Koru vs other browsers',
+      description: 'Koru against Safari, Chrome, Firefox, Edge, Brave, Arc and more: Speedometer, JetStream, MotionMark, memory and energy, every week.',
+      editUrl: `${EDIT}/docs/BENCHMARKS.md`,
+    },
+    'docs/BENCHMARKS.md and benchmarks/browsers.json',
+    links([doc.intro, ...doc.sections.map((s) => `## ${s.title}\n\n${s.body}`)].join('\n\n'), 'docs/BENCHMARKS.md'),
   );
 }
 

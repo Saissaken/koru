@@ -1,10 +1,10 @@
 cask "koru" do
-  version :latest
-  sha256 :no_check
+  version "331"
+  sha256 "189986ba3f321baf921cc532a2647d783123b5d2ecb4b27193ee2246fe7a30a2"
 
-  url "https://github.com/Saissaken/koru/releases/latest/download/Koru.zip"
+  url "https://github.com/Saissaken/koru/releases/download/v#{version}/Koru.zip"
   name "Koru"
-  desc "Fast, minimal browser for Mac built on WebKit"
+  desc "Quiet browser built on WebKit"
   homepage "https://github.com/Saissaken/koru"
 
   # Koru updates itself with Sparkle, on the channel chosen in Settings › Updates

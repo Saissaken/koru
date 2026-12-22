@@ -1,0 +1,67 @@
+name: Top-site sweep
+
+# Once a week the CI Mac loads about 30 popular public sites without signing in, one by one in a
+# real tab (`-SiteSweep`, SiteSweep.sites in BrowserCore), and records each one's final address,
+# HTTP status, load time, web process crashes and main-frame errors. So we learn when a site starts
+# refusing or breaking WebKit (docs/audits/COMPAT_AUDIT.md). Report only: the table goes to the job
+# summary and the JSON to an artifact. A site never fails the run; only a broken build or sweep does.
+on:
+  schedule:
+    - cron: '17 6 * * 6'   # Saturdays, when nothing else is building
+  workflow_dispatch:
+
+concurrency:
+  group: site-sweep
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  sweep:
+    name: Load the top sites (macOS)
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build
+        run: |
+          set -o pipefail
+          HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1 brew install xcodegen
+          xcodegen generate
+          scripts/pin-packages.sh
+          xcodebuild build -project Koru.xcodeproj -scheme Koru -configuration Debug -destination 'platform=macOS' \
+            -derivedDataPath build -skipPackagePluginValidation -skipMacroValidation COMPILER_INDEX_STORE_ENABLE=NO \
+            | tee build.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true
+          grep -q "BUILD SUCCEEDED" build.log || { tail -60 build.log; exit 1; }
+      # About 30 sites at most 20 seconds each, so 15 minutes means the sweep itself hung.
+      - name: Sweep
+        timeout-minutes: 15
+        run: |
+          set -o pipefail
+          mkdir -p sweep
+          # The app is sandboxed: the report comes out of its container.
+          build/Build/Products/Debug/Koru.app/Contents/MacOS/Koru -SiteSweep site-sweep.json | tee sweep/site-sweep.log
+          grep -q "^SITE SWEEP DONE" sweep/site-sweep.log
+          DIR=$(sed -n 's/^SITE SWEEP FILES: //p' sweep/site-sweep.log | tail -1)
+          cp "$DIR/site-sweep.json" "$DIR/site-sweep.md" sweep/
+      - name: Job summary
+        if: always()
+        run: |
+          if [[ -f sweep/site-sweep.md ]]; then
+            cat sweep/site-sweep.md >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "The sweep wrote no report: see the Sweep step's log." >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Keep the report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: site-sweep
+          path: |
+            sweep
+            build.log
+          retention-days: 90
+          if-no-files-found: ignore

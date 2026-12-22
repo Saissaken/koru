@@ -8,13 +8,19 @@ import WebKit
 ///   is light is darkened; pages that are already dark are left alone.
 /// - Per site (⇧⌘D, `darkPages.toggleForSite`): always dark, or never, remembered for the future.
 /// Runs in its own content world, so pages can't see or tamper with it. `darkpages.js` decides.
+/// Dark Reader is only in pages while one can be dark (the Mac in Dark Mode, or a site set to dark),
+/// so Light Mode pages don't parse it, and it's read from disk, off the main thread, only the first
+/// time a page can be dark. `darkreader.js` is the npm build minified with
+/// `npx terser darkreader.js -c -m --comments '/Dark Reader v/'`.
 @MainActor
 public final class DarkPagesFeature: BrowserFeature {
     public let id = "dark-pages"
     public let displayName = String(localized: "Dark pages")
     public let summary = String(localized: "Shows light websites in dark colors. ⇧⌘D chooses for the site you're on.")
     public let isEnabledByDefault = true
-    public let commandIDs: Set<CommandID> = [.darkPagesToggleForSite, .darkPagesResetSite, .darkPagesAuto, .darkPagesStatus]
+    public let commands = DarkPagesCommands.descriptors
+    /// Kept, not derived each time: ⌘T asks it for every entry.
+    public let commandIDs = Set(DarkPagesCommands.descriptors.map(\.id))
 
     static let world = WKContentWorld.world(name: "koru.dark-pages")
     static let messageName = "koruDarkPages"
@@ -27,37 +33,43 @@ public final class DarkPagesFeature: BrowserFeature {
     private lazy var listener = DetectionListener(feature: self)
     private var pendingReinstall: Task<Void, Never>?
     private var pendingSave: Task<Void, Never>?
+    private var appearanceObservation: NSKeyValueObservation?
+    /// Whether the last install put Dark Reader in pages.
+    private var installedScript = false
 
-    private lazy var source: String? = {
-        guard let engine = Self.resource("darkreader"), let decider = Self.resource("darkpages") else { return nil }
-        return engine + "\n;\n" + decider
-    }()
+    /// Dark Reader and the decider, once `loadSource` has read them.
+    private var source: String?
+    private var sourceLoad: Task<Void, Never>?
 
     public init() {}
 
     public func attach(to host: any FeatureHost) {
         self.host = host
-        if let data = try? Data(contentsOf: settingsURL), let stored = try? JSONDecoder().decode(DarkPagesSettings.self, from: data) {
+        if let data = BackgroundFileWriter.shared.contents(of: settingsURL), let stored = try? JSONDecoder().decode(DarkPagesSettings.self, from: data) {
             settings = stored
         }
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
-        if let data = try? Data(contentsOf: detectionsURL), let stored = try? decoder.decode(DarkPagesDetections.self, from: data) {
+        if let data = BackgroundFileWriter.shared.contents(of: detectionsURL), let stored = try? decoder.decode(DarkPagesDetections.self, from: data) {
             detections = stored
+        }
+        appearanceObservation = NSApplication.shared.observe(\.effectiveAppearance) { _, _ in
+            Task { @MainActor [weak self] in self?.appearanceChanged() }
         }
     }
 
-    public func install(in controller: WKUserContentController) async {
-        guard let source else { return }
-        controller.removeScriptMessageHandler(forName: Self.messageName, contentWorld: Self.world)
-        controller.add(listener, contentWorld: Self.world, name: Self.messageName)
+    public func install(in content: FeaturePageContent) {
+        installedScript = needsScript
+        guard installedScript else { return }
+        guard let scriptSource else { return loadSource() }
+        content.add(listener, contentWorld: Self.world, name: Self.messageName)
         let script = WKUserScript(
-            source: "const KORU_DARK_CONFIG = \(config.json);\n" + source,
+            source: scriptSource,
             injectionTime: .atDocumentStart,
             forMainFrameOnly: true,
             in: Self.world
         )
-        controller.addUserScript(script)
+        content.addUserScript(script)
     }
 
     public var settingsToggles: [FeatureToggle] {
@@ -66,8 +78,22 @@ public final class DarkPagesFeature: BrowserFeature {
                        isOn: { [weak self] in self?.settings.autoDarken ?? true })]
     }
 
+    /// Dark Reader and the decider, with today's choices.
+    private var scriptSource: String? { source.map { "const KORU_DARK_CONFIG = \(config.json);\n" + $0 } }
+
     private var config: DarkPagesPageConfig { DarkPagesPageConfig(settings: settings, detections: detections) }
     private var isOn: Bool { host?.isEnabled(featureID: id) ?? false }
+    private var needsScript: Bool { settings.needsScript(macIsDark: Self.macIsDark) }
+
+    /// Light Mode to Dark Mode or back: new pages get Dark Reader or not, and open pages that
+    /// can be dark now get it without a reload.
+    private func appearanceChanged() {
+        guard isOn, needsScript != installedScript else { return }
+        host?.reinstallFeatures()
+        if needsScript, let source = scriptSource {
+            host?.runInEveryPage("if (window.__koruDarkPages) return;\n" + source, in: Self.world)
+        }
+    }
 
     // MARK: Commands
 
@@ -171,8 +197,11 @@ public final class DarkPagesFeature: BrowserFeature {
     private func pushToPages() async {
         guard isOn else { return }
         host?.reinstallFeatures()
-        let script = "if (window.__koruDarkPages) window.__koruDarkPages.update(\(config.json)); return true"
-        _ = await host?.runInCurrentPage(script, in: Self.world)
+        let script = "if (!window.__koruDarkPages) return 'missing'; window.__koruDarkPages.update(\(config.json)); return 'ok'"
+        // A page loaded before the script was installed (at launch, or with the feature off) gets it now.
+        if await host?.runInCurrentPage(script, in: Self.world) == "missing", needsScript, let source = scriptSource {
+            _ = await host?.runInCurrentPage(source, in: Self.world)
+        }
         host?.runInEveryPage(script, in: Self.world)
     }
 
@@ -196,7 +225,26 @@ public final class DarkPagesFeature: BrowserFeature {
 
     // MARK: Storage
 
-    private static func resource(_ name: String) -> String? {
+    /// Reads Dark Reader and the decider off the main thread, once. When they arrive, pages get them
+    /// as after a switch to Dark Mode: new pages from the start, open ones now.
+    private func loadSource() {
+        guard sourceLoad == nil else { return }
+        sourceLoad = Task { [weak self] in
+            let source = await Task.detached(priority: .userInitiated) { DarkPagesFeature.readSource() }.value
+            guard let self, let source else { return }
+            self.source = source
+            guard isOn, needsScript else { return }
+            host?.reinstallFeatures()
+            if let scriptSource { host?.runInEveryPage("if (window.__koruDarkPages) return;\n" + scriptSource, in: Self.world) }
+        }
+    }
+
+    nonisolated private static func readSource() -> String? {
+        guard let engine = resource("darkreader"), let decider = resource("darkpages") else { return nil }
+        return engine + "\n;\n" + decider
+    }
+
+    nonisolated private static func resource(_ name: String) -> String? {
         Bundle.module.url(forResource: name, withExtension: "js").flatMap { try? String(contentsOf: $0, encoding: .utf8) }
     }
 
@@ -219,12 +267,9 @@ public final class DarkPagesFeature: BrowserFeature {
         }
     }
 
+    /// Written off the main thread and flushed on quit; a failure is logged (`SaveProblems`).
     private func save(_ value: some Encodable, to url: URL) {
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-        encoder.dateEncodingStrategy = .iso8601
-        try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try? encoder.encode(value).write(to: url, options: .atomic)
+        BackgroundFileWriter.shared.write(value, encoder: JSONCoding.pretty(isoDates: true), to: url)
     }
 }
 
