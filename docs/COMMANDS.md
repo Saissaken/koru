@@ -203,7 +203,8 @@ forgotten and every request gets 404, even if `cloudflared` still runs (Control-
   Mac's text input and presses a real Return. The pointer doesn't move and no window comes
   forward; a background tab borrows a window that is never shown, for the moment. Koru checks
   the element saw the input, and otherwise falls back to events made in the page, which have
-  `isTrusted` false. The answer's `trusted` says which one happened.
+  `isTrusted` false. The answer's `trusted` says which one happened; `confirmed` false means the
+  input was sent but the page was too busy to say it saw it, so Koru doesn't send it twice.
 - `page.screenshot` returns a JPEG up to 1280 points wide: an image over MCP, a file in the current
   folder from `koru`.
 - `page.wait` looks every 150 ms, in every frame, for `text` or a `selector` (with `gone=true`,

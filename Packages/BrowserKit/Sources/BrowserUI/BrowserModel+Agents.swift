@@ -55,7 +55,7 @@ extension BrowserModel {
             session.load(url, in: focus)
             id = focus
         } else {
-            id = session.openInBackground(url, after: focus)
+            id = session.openInBackground(url, after: focus, byAgent: true)
         }
         agentFocus(id, as: agentID)
         return try .json(["id": id.uuidString, "url": url.absoluteString])

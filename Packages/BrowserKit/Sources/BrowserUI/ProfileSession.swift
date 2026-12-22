@@ -415,8 +415,10 @@ public final class ProfileSession {
     }
 
     /// Opens a tab without selecting it and starts loading it, for agents working in the background.
-    func openInBackground(_ url: URL, after anchor: Tab.ID?) -> Tab.ID {
-        let id = tabs.open(Tab(url: url), after: anchor ?? tabs.tabs.last?.id, selecting: false)
+    /// An agent's tab stays unselected even when the window shows no tab (`byAgent`).
+    func openInBackground(_ url: URL, after anchor: Tab.ID?, byAgent: Bool = false) -> Tab.ID {
+        let tab = Tab(url: url), place = anchor ?? tabs.tabs.last?.id
+        let id = byAgent ? tabs.openForAgent(tab, after: place) : tabs.open(tab, after: place, selecting: false)
         _ = page(for: id, forAgents: true)
         return id
     }
