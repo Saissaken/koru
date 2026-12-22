@@ -11,7 +11,8 @@
   (`sidebar.switchSide`; in right-to-left languages see [right-to-left](right-to-left.md)). With the sidebar hidden, the window buttons hide too; push the pointer
   to that edge and rest there a moment (150 ms; never while a mouse button is held) and the
   sidebar, with the buttons, floats over the page with a shadow. It goes away when you move well
-  past it, leave the window, press Esc or click the page.
+  past it, leave the window, press Esc or click the page. Pointer moves are watched for this only
+  while the sidebar is hidden.
 - ⌘Q asks before quitting, with "Don't ask again" (Settings › General, `settings.confirmQuit`).
   Quitting from the Dock, at logout or for an update doesn't ask.
 - Two-finger swipe goes back and forward; Settings › General turns it off (`settings.swipeNavigation`).

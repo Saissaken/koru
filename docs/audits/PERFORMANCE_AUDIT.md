@@ -29,14 +29,14 @@ Status: **Fixed** (merged), **In PR** (open, named), **Planned** (next PRs), **O
 | P11 | Favicons read from disk inside view bodies, kept full size, one global version invalidates all | Main thread, memory | Medium | Partly (decoded at most 64 px off main since #143; disk read off main, per-site redraw; memory keeps the 500 sites used last) |
 | P12 | Hibernation pass: 60 s timer with no tolerance, one serial IPC per awake tab before choosing | Energy | Medium | Fixed (#75) |
 | P13 | `AgentStatusBar` `TimelineView` wakes every 2 s for the life of the app | Energy | Medium | Fixed (#75) |
-| P14 | No occlusion or inactive handling for Koru's own timers and animations | Energy | Medium | Open |
+| P14 | No occlusion or inactive handling for Koru's own timers and animations | Energy | Medium | Fixed (#PR) |
 | P15 | Launch decodes all tab histories and 5,000 history entries synchronously before the first window | Launch | Medium | Fixed (#76: tab histories lazy; History.json read in the background) |
 | P16 | Web content process memory isn't measured, so hibernation's saving is unknown | Measurement | Medium | Planned |
 | P17 | Agent frame script runs in a third content world in every frame, for every user | Scripts | Medium | Open |
 | P18 | Download progress updates the model at KVO rate | Main thread | Med-low | Open |
 | P19 | Ad blocker reads and slices lists on main; allowing one site recompiles every chunk | Main thread | Med-low | Open |
 | P20 | Separate glass shapes with no `GlassEffectContainer`; behind-window material under an opaque page | GPU, energy | Low-med | Open |
-| P21 | Spinners animate in hidden tab rows; window-wide `mouseMoved` monitor | Energy | Low | Open |
+| P21 | Spinners animate in hidden tab rows; window-wide `mouseMoved` monitor | Energy | Low | Fixed (#PR) |
 | P22 | Release binary not stripped (`xcodebuild build`, no post-processing) | Size | Low-med | Open |
 | P23 | Freezes only known a day later (MetricKit); no live detection | Main thread | Medium | Fixed (#101) |
 | P24 | Pages may draw at 120 Hz on ProMotion displays: double the main-thread and GPU work on heavy pages | Energy | Low-med | Fixed (#104) |
@@ -164,6 +164,11 @@ scheduled refresh when the "working" window ends.
 Nothing observes `NSWindow.didChangeOcclusionState` or app activation. WebKit throttles hidden
 pages itself, but Koru's own timers, spinners and SwiftUI updates keep going while the window is
 hidden or on another Space. Fix: pause them while occluded or inactive.
+Status: each window follows its occlusion state (`WindowChrome.isWindowVisible`); while it can't
+be seen, favorites that load show their icon, not a spinner. Koru's other periodic work already
+stops or waits: the freeze watchdog pauses while Koru is inactive (#101), the agent bar has no
+timeline (#75); hibernation (60 s) and the CPU watch (15 s) keep running on purpose, with
+tolerance, since they matter most while Koru is in the background.
 
 ### P15. Launch decodes everything (medium)
 
@@ -194,6 +199,8 @@ footprint of `com.apple.WebKit.WebContent` children from the CI job (outside the
   sits under an opaque page.
 - **P21.** A `ProgressView` spinner per loading tab animates even with the sidebar hidden; a
   window-wide `mouseMoved` monitor runs on every pointer move even with the sidebar visible.
+  Fixed: tab rows no longer have spinners; a favorite's spinner turns only while the sidebar can be
+  seen, and the `mouseMoved` monitor exists only while the sidebar is hidden.
 - **P22.** `release.yml` runs `xcodebuild build`, so `STRIP_INSTALLED_PRODUCT` never applies.
   The scripts (1.2 MB raw) and Sparkle (estimate 3-4 MB) are most of the bundle.
 

@@ -14,6 +14,8 @@ final class WindowChrome {
     var isFullScreen = false
     /// The hidden sidebar is showing over the page because the pointer reached the window's edge.
     var isSidebarPeeking = false
+    /// The window can be seen: not covered by other windows, minimized or on another Space.
+    var isWindowVisible = true
     /// A tab dragged out of the sidebar, at a point in the sidebar's coordinates: whether it's over
     /// the page's edge, where dropping it adds it to the split. The window's layout sets it.
     @ObservationIgnored var trackPageDrop: ((Tab.ID, CGPoint) -> Bool)?

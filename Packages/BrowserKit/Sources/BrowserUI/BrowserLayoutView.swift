@@ -23,7 +23,10 @@ final class BrowserLayoutView: NSView {
     let peekBackground = NSVisualEffectView()
     /// The peeking sidebar's shadow, under the background, which clips to its corners.
     let peekShadow = PeekShadowView()
-    private var moveMonitor: Any?
+    /// Watches the pointer for the window's edge, only while the sidebar is hidden.
+    var moveMonitor: Any?
+    /// Tells `chrome` whether the window can be seen.
+    var occlusionObserver: (any NSObjectProtocol)?
     private var keyMonitor: Any?
     /// Waits a moment with the pointer at the edge before the sidebar peeks.
     var peekTimer: Task<Void, Never>?
@@ -420,7 +423,8 @@ final class BrowserLayoutView: NSView {
         scrollMonitor = nil
         if let keyMonitor { NSEvent.removeMonitor(keyMonitor) }
         keyMonitor = nil
-        cancelPeekTimer()
+        watchPointerForPeek(false)
+        watchOcclusion(of: newWindow)
         guard newWindow != nil else { return }
         clickMonitor = NSEvent.addLocalMonitorForEvents(matching: .leftMouseDown) { [weak self] event in
             MainActor.assumeIsolated {
@@ -438,12 +442,8 @@ final class BrowserLayoutView: NSView {
             let swallowed = MainActor.assumeIsolated { self?.swipeSidebar(event) ?? false }
             return swallowed ? nil : event
         }
-        if let moveMonitor { NSEvent.removeMonitor(moveMonitor) }
         newWindow?.acceptsMouseMovedEvents = true
-        moveMonitor = NSEvent.addLocalMonitorForEvents(matching: .mouseMoved) { [weak self] event in
-            MainActor.assumeIsolated { self?.peekIfAtEdge(event) }
-            return event
-        }
+        watchPointerForPeek(!model.settings.isSidebarVisible)
     }
 
     override func updateTrackingAreas() {

@@ -1,0 +1,1 @@
+- Improved: The sidebar's spinners stop while nobody can see them, and Koru stops watching the pointer while the sidebar is shown, which saves battery.
