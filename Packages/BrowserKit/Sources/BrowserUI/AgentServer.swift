@@ -30,7 +30,7 @@ final class AgentServer {
 
     /// Starts or stops listening to match whether any app is allowed.
     func update() {
-        if model.agentAccess.clients.isEmpty { stop() } else { start() }
+        if model.agents.access.clients.isEmpty { stop() } else { start() }
     }
 
     func start() {
@@ -147,7 +147,7 @@ final class AgentServer {
             return refuse(connection, "Expected a hello.")
         }
         if let token = hello.token {
-            guard let client = model.agentAccess.client(token: token) else {
+            guard let client = model.agents.access.client(token: token) else {
                 return refuse(connection, "Koru doesn't know this token. Connect again from Koru: Settings › Agents.")
             }
             connection.client = client
@@ -168,7 +168,7 @@ final class AgentServer {
                 quietUntil = Date().addingTimeInterval(60)
                 return refuse(connection, "The user didn't allow it.")
             }
-            let client = model.allowAgent(named: name)
+            let client = model.agents.allow(named: name)
             connection.client = client
             connection.send(reply(AgentBridge.Reply(ok: true, token: client.token)))
         } else {

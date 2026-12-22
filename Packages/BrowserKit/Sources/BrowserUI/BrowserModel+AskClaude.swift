@@ -29,7 +29,7 @@ extension BrowserModel {
     /// can read the page itself. Never a private window, never a tab outside the agents' profile.
     private func shareWithConnectedClaude(_ id: Tab.ID) -> Tab.ID? {
         let claude = AgentClientKind.claudeDesktop.displayName
-        guard agentAccess.clients.contains(where: { $0.name == claude }), !isPrivate, agentSession === session else { return nil }
+        guard agents.access.clients.contains(where: { $0.name == claude }), !isPrivate, agentSession === session else { return nil }
         agent.share(id)
         return id
     }

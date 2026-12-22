@@ -43,7 +43,7 @@ extension SmokeTest {
         }
 
         // Over the socket, as the koru helper does.
-        let client = model.allowAgent(named: "Smoke")
+        let client = model.agents.allow(named: "Smoke")
         server.start()
         try await waitUntil("the agent server listens on 127.0.0.1", timeout: .seconds(5)) { server.isReady }
         let refused = try await SocketClient.exchange([#"{"token":"wrong"}"#])
@@ -55,7 +55,7 @@ extension SmokeTest {
         ])
         try expect(lines.count == 3 && lines[0].contains(#""ok":true"#), "the right token is accepted (\(lines.prefix(1)))")
         try expect(lines[2].contains("example.org") && lines[2].contains(#"\"isAgentTab\" : true"#), "MCP tools/call works over the socket")
-        model.revokeAgent(client.id)
+        model.agents.revoke(client.id)
         server.stop()
 
         try await model.run(CommandInvocation(.tabsClose, ["id": .string(agentTab.uuidString)]), from: agent)

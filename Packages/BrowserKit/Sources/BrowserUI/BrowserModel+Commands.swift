@@ -171,7 +171,7 @@ extension BrowserModel {
         case .userAgentSet, .userAgentSetForSite:
             userAgentChoices(for: descriptor.id)
         case .agentsRevoke:
-            agentAccess.clients.map { CommandChoice(.string($0.id.uuidString), title: String(localized: "Revoke \($0.name)"), keywords: [$0.name]) }
+            agents.access.clients.map { CommandChoice(.string($0.id.uuidString), title: String(localized: "Revoke \($0.name)"), keywords: [$0.name]) }
         case .agentsConnect:
 
             AgentClientKind.allCases.map { CommandChoice(.string($0.rawValue), title: String(localized: "Connect \($0.displayName)")) }
