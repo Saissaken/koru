@@ -73,21 +73,6 @@ extension BrowserModel {
         case .pageSavePDF:
             let id = try agentTab(invocation, as: agentID)
             return try await savePDF(of: id, of: session, to: invocation.string("path"), byAgent: true)
-        case .favoritesList:
-            return try .json(session.library.favorites)
-        case .favoritesOpen:
-            let key = invocation.string("id")
-            guard let favorite = session.library.favorites.first(where: { $0.id.uuidString == key }) else {
-                throw CommandError.invalidValue("favorite id", key ?? "")
-            }
-            return try agentOpen(favorite.url.absoluteString, inNewTab: true, as: agentID)
-        case .favoritesMove:
-            let key = invocation.string("id")
-            guard let favorite = session.library.favorites.first(where: { $0.id.uuidString == key }) else {
-                throw CommandError.invalidValue("favorite id", key ?? "")
-            }
-            session.moveFavorite(favorite.id, to: try index(invocation, count: session.library.favorites.count))
-            return try .json(session.library.favorites)
         case .appWhatsNew:
             return showWhatsNew(onScreen: false)
         case .appReleaseNotes:
@@ -150,7 +135,8 @@ extension BrowserModel {
         if let refusal = commands.agentShortcutRefusal(invocation) { throw CommandError.unavailable(refusal) }
     }
 
-    private func agentOpen(_ text: String, inNewTab: Bool, as agentID: AgentID) throws -> CommandResult {
+    /// Opens an address for an agent: in its focused tab, or in a new background tab.
+    func agentOpen(_ text: String, inNewTab: Bool, as agentID: AgentID) throws -> CommandResult {
         guard let url = AddressInput.url(for: text, searchEngine: settings.searchEngine) else {
             throw CommandError.invalidValue("address or search", text)
         }
