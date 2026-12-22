@@ -40,8 +40,8 @@ From [ARCHITECTURE_REVIEW.md](ARCHITECTURE_REVIEW.md) (plans in its section 4) a
   history, settings, profiles, library, permissions and the rest) is written by
   `BackgroundFileWriter`, flushed on quit; files carry `schemaVersion` with migrations in core;
   an unreadable `Profiles.json` is set aside and the list rebuilt from the profile folders; a bad
-  tab loses only that tab; downloads, What's New, the import offer, page watches and crash reports
-  too, and every failed write or set-aside file is logged (`SaveProblems`, "Persistence" category).
+  tab loses only that tab; downloads, What's New, the import offer, page watches, crash reports and
+  the features' own files too, and every failed write or set-aside file is logged (`SaveProblems`, "Persistence" category).
 - **Finer observation (AR-05).** Done: progress redraws only the loading bar, a page's change only
   its own row, a title change only its row (the tab list takes it when a load ends or the page sleeps,
   the save from the live page), and the window layout is tracked apart.

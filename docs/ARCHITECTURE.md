@@ -145,7 +145,9 @@ If a new feature fits no extension point, first add a small, generic point to `F
 ```
 
 - Writes are atomic. The model encodes on the main thread and `BackgroundFileWriter` writes the
-  bytes off it (one write a file, last one wins); quitting flushes it. A file that can't be read is
+  bytes off it (one write a file, last one wins); quitting flushes it. Features save their own files
+  the same way (`BackgroundFileWriter.shared`); caches built off the main thread are written there
+  at once (`writeNow`). A file that can't be read is
   set aside as `<name>.unreadable-<time>.json`, never overwritten; one saved by a newer Koru is
   copied there too before this one saves over it. Each failed write and each file set aside goes to
   `SaveProblems`, which the app logs with `os.Logger` (category "Persistence").

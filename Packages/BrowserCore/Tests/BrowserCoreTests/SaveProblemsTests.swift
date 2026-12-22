@@ -66,4 +66,26 @@ import Testing
         #expect(JSONFileStore<DownloadList>(url: unreadable).load() == nil)
         #expect(seen.kinds(for: unreadable) == [.setAside])
     }
+
+    @Test func contentsReadWhatIsStillQueued() throws {
+        let queue = DispatchQueue(label: "test")
+        let writer = BackgroundFileWriter(queue: queue)
+        let url = tempDirectory().appendingPathComponent("Sites.json")
+        #expect(writer.contents(of: url) == nil)
+        queue.suspend()
+        let sites = ["a.example"]
+        writer.write(sites, encoder: JSONEncoder(), to: url)
+        let queued = try #require(writer.contents(of: url))
+        #expect(try JSONDecoder().decode([String].self, from: queued) == sites)
+        writer.remove(url)
+        #expect(writer.contents(of: url) == nil)
+        queue.resume()
+        writer.flush()
+    }
+
+    @Test func writeNowWritesAtOnce() throws {
+        let url = tempDirectory().appendingPathComponent("sub/Counting.json")
+        BackgroundFileWriter.writeNow(Data("x".utf8), to: url)
+        #expect(try Data(contentsOf: url) == Data("x".utf8))
+    }
 }
