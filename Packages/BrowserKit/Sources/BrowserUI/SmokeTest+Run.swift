@@ -18,6 +18,7 @@ extension SmokeTest {
         "sleepingCopy": { try await checkSleepingCopy(model: $0) },
         "webRTC": { try await checkWebRTCProtection(model: $0) },
         "windows": { try await checkWindows(model: $0) },
+        "appReset": { _ in try await checkAppReset() },
     ]
 
     static func run(model: BrowserModel, agentServer: AgentServer) {

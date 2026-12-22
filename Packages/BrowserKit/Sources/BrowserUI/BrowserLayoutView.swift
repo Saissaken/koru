@@ -15,23 +15,23 @@ final class BrowserLayoutView: NSView {
     var onChromeChange: (() -> Void)?
 
     let model: BrowserModel
-    private let chrome: WindowChrome
+    let chrome: WindowChrome
     /// This window's own state: which profile it shows (AR-08).
     let windowState: WindowState
     private let background = NSVisualEffectView()
     /// Behind the sidebar while it floats over the page.
-    private let peekBackground = NSVisualEffectView()
+    let peekBackground = NSVisualEffectView()
     /// The peeking sidebar's shadow, under the background, which clips to its corners.
-    private let peekShadow = PeekShadowView()
+    let peekShadow = PeekShadowView()
     private var moveMonitor: Any?
     private var keyMonitor: Any?
     /// Waits a moment with the pointer at the edge before the sidebar peeks.
-    private var peekTimer: Task<Void, Never>?
+    var peekTimer: Task<Void, Never>?
     /// Notices the pointer leaving the window, which ends a peek.
     private var windowTracking: NSTrackingArea?
-    private let sidebar: NSHostingView<SidebarView>
+    let sidebar: NSHostingView<SidebarView>
     /// The page, or two to four pages in a split view.
-    private let card = PageArea()
+    let card = PageArea()
     private let emptyState: NSHostingView<EmptyPageView>
     /// A thin line on the page's top edge while it loads, shown with or without the sidebar.
     private let loadingBar: PassThroughHostingView<LoadingBar>
@@ -41,7 +41,7 @@ final class BrowserLayoutView: NSView {
     /// The welcome tour, over everything else while it's open.
     let onboarding: NSHostingView<OnboardingOverlay>
     /// Over everything while the profile or private window is locked (`ProfileLock`).
-    private let lockCover: NSHostingView<LockCover>
+    let lockCover: NSHostingView<LockCover>
     /// The web view shown in each card, left to right.
     private var hostedWebViews = [NSView?](repeating: nil, count: TabSplit.maxTabs)
     /// Static copies of tabs that slept, over their cards until the live page is wanted.
@@ -66,24 +66,24 @@ final class BrowserLayoutView: NSView {
     let findBar = FindBar()
     private var clickMonitor: Any?
     /// Two fingers sideways over the sidebar switch profiles.
-    private let profileSwipe: ProfileSwipe
+    let profileSwipe: ProfileSwipe
     private var scrollMonitor: Any?
     /// The sidebar's edge, which you drag to resize it.
-    private let edgeHandle = SidebarEdgeHandle()
-    private var sidebarWidthConstraint: NSLayoutConstraint?
+    let edgeHandle = SidebarEdgeHandle()
+    var sidebarWidthConstraint: NSLayoutConstraint?
     /// The width while the edge is being dragged; saved to Settings on release.
-    private var liveWidth: CGFloat?
+    var liveWidth: CGFloat?
     /// Dragged on past the icons: the sidebar hides when the drag ends.
-    private var hidesOnRelease = false
+    var hidesOnRelease = false
     /// The sidebar's width now: while dragging, folded to icons, or as saved.
     var sidebarWidth: CGFloat {
         liveWidth ?? CGFloat(model.settings.sidebarShowsIcons ? SidebarEdgeDrag.iconsWidth : model.settings.sidebarWidth)
     }
     /// The scroll gesture in progress started over the sidebar.
-    private var scrollingSidebar = false
+    var scrollingSidebar = false
     let downloadsPanel: NSHostingView<DownloadsPanel>
     /// Over the page while a screenshot is being picked.
-    private let screenshotOverlay: ScreenshotOverlay
+    let screenshotOverlay: ScreenshotOverlay
     let releaseNotesPanel: NSHostingView<ReleaseNotesOverlay>
     /// Over everything, never taking a click.
     let confetti = ConfettiView()
@@ -95,7 +95,9 @@ final class BrowserLayoutView: NSView {
     var cardHideTask: Task<Void, Never>?
     /// ⌃Tab's list of recent tabs, in the middle of the page. Never takes clicks.
     private let recentTabs: PassThroughHostingView<RecentTabsOverlay>
-    private var layoutConstraints: [NSLayoutConstraint] = []
+    var layoutConstraints: [NSLayoutConstraint] = []
+    /// The layout a sidebar fading out with Reduce Motion takes once it's gone; see `fadeSidebar`.
+    var pendingFadeConstraints: [NSLayoutConstraint] = []
     var commandBarOpen = false
     var downloadsOpen = false
     /// While Downloads is open, the toast shows below it, so neither covers the other.
@@ -346,130 +348,6 @@ final class BrowserLayoutView: NSView {
         }
     }
 
-    private func applyLayout(settings: BrowserSettings) {
-        let visible = settings.isSidebarVisible
-        if visible, chrome.isSidebarPeeking { chrome.isSidebarPeeking = false }
-        let peeking = chrome.isSidebarPeeking
-        let shown = visible || peeking
-        let leading = settings.sidebarPosition == .leading
-        let width = sidebarWidth
-        sidebarWidthConstraint?.constant = width
-        profileSwipe.width = Double(width)
-        edgeHandle.isHidden = !visible
-        edgeHandle.sidebarOnLeft = sidebarSide == .left
-        let constraints = sidebarConstraints(visible: visible, shown: shown, leading: leading, width: width)
-        // While the edge is dragged, the layout follows the pointer on this frame, with no animation.
-        if window == nil || liveWidth != nil {
-            replaceLayout(with: constraints)
-            setPeekChrome(peeking ? 1 : 0)
-            sidebar.isHidden = !shown
-            card.setRoundsSingleCard(visible, duration: 0)
-        } else if Motion.reducesMotion {
-            fadeSidebar(shown: shown, peeking: peeking, rounded: visible, constraints: constraints)
-        } else {
-            slideSidebar(shown: shown, peeking: peeking, rounded: visible, constraints: constraints)
-        }
-        onChromeChange?()
-    }
-
-    /// Where the sidebar and the card go. A hidden sidebar waits just past the window's edge.
-    private func sidebarConstraints(visible: Bool, shown: Bool, leading: Bool, width: CGFloat) -> [NSLayoutConstraint] {
-        let inset = visible ? Self.cardInset : 0
-        // The window buttons move into the sidebar on either side, so no strip above the page.
-        var constraints = [
-            card.topAnchor.constraint(equalTo: topAnchor, constant: inset),
-            card.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -inset),
-        ]
-        // The handle sits mostly on the sidebar's side, so the page keeps its edge.
-        let reach = SidebarEdgeHandle.width - SidebarEdgeHandle.overPage
-        if leading {
-            constraints += [
-                sidebar.leadingAnchor.constraint(equalTo: leadingAnchor, constant: shown ? 0 : -width),
-                card.leadingAnchor.constraint(equalTo: leadingAnchor, constant: visible ? width : 0),
-                card.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -inset),
-                edgeHandle.leadingAnchor.constraint(equalTo: sidebar.trailingAnchor, constant: -reach),
-            ]
-        } else {
-            constraints += [
-                sidebar.trailingAnchor.constraint(equalTo: trailingAnchor, constant: shown ? 0 : width),
-                card.trailingAnchor.constraint(equalTo: trailingAnchor, constant: visible ? -width : 0),
-                card.leadingAnchor.constraint(equalTo: leadingAnchor, constant: inset),
-                edgeHandle.trailingAnchor.constraint(equalTo: sidebar.leadingAnchor, constant: reach),
-            ]
-        }
-        return constraints
-    }
-
-    private func replaceLayout(with constraints: [NSLayoutConstraint]) {
-        NSLayoutConstraint.deactivate(layoutConstraints)
-        layoutConstraints = constraints
-        NSLayoutConstraint.activate(constraints)
-    }
-
-    /// The peeking sidebar's background and shadow.
-    private func setPeekChrome(_ alpha: CGFloat, animated: Bool = false) {
-        for view in [peekBackground, peekShadow] as [NSView] {
-            if animated { view.animator().alphaValue = alpha } else { view.alphaValue = alpha }
-        }
-    }
-
-    /// The sidebar slides in or out, and the card's corners round or square with it.
-    private func slideSidebar(shown: Bool, peeking: Bool, rounded: Bool, constraints: [NSLayoutConstraint]) {
-        replaceLayout(with: constraints)
-        // Off screen, the sidebar is hidden too, so VoiceOver and the Tab key don't land in it.
-        if shown { sidebar.isHidden = false }
-        sidebar.alphaValue = 1
-        card.setRoundsSingleCard(rounded, duration: Motion.appKitDuration)
-        NSAnimationContext.runAnimationGroup { context in
-            context.duration = Motion.appKitDuration
-            context.timingFunction = PageArea.slideTiming
-            context.allowsImplicitAnimation = true
-            layoutSubtreeIfNeeded()
-            setPeekChrome(peeking ? 1 : 0, animated: true)
-        } completionHandler: { [weak self] in
-            MainActor.assumeIsolated { self?.hideSidebarIfAway() }
-        }
-    }
-
-    /// Reduce Motion: nothing slides. The sidebar fades in where it lands, or fades out before
-    /// it moves away, in Motion.fade's 0.15 s.
-    private var pendingFadeConstraints: [NSLayoutConstraint] = []
-
-    private func fadeSidebar(shown: Bool, peeking: Bool, rounded: Bool, constraints: [NSLayoutConstraint]) {
-        guard shown || !sidebar.isHidden else {
-            replaceLayout(with: constraints)
-            card.setRoundsSingleCard(rounded, duration: 0)
-            return
-        }
-        if shown {
-            replaceLayout(with: constraints)
-            card.setRoundsSingleCard(rounded, duration: 0)
-            if sidebar.isHidden {
-                sidebar.alphaValue = 0
-                sidebar.isHidden = false
-            }
-        }
-        // Kept on self: the completion handler is @Sendable and constraints aren't.
-        pendingFadeConstraints = constraints
-        NSAnimationContext.runAnimationGroup { context in
-            context.duration = 0.15
-            sidebar.animator().alphaValue = shown ? 1 : 0
-            setPeekChrome(peeking ? 1 : 0, animated: true)
-        } completionHandler: { [weak self] in
-            MainActor.assumeIsolated {
-                guard let self, !shown, !(self.model.settings.isSidebarVisible || self.chrome.isSidebarPeeking) else { return }
-                self.replaceLayout(with: self.pendingFadeConstraints)
-                self.card.setRoundsSingleCard(rounded, duration: 0)
-                self.hideSidebarIfAway()
-            }
-        }
-    }
-
-    private func hideSidebarIfAway() {
-        guard !(model.settings.isSidebarVisible || chrome.isSidebarPeeking) else { return }
-        sidebar.isHidden = true
-    }
-
     /// Shows the selected tab, and the tabs beside it when the selected tab is in a split.
     private func showPages(_ shown: WindowContent) {
         let tabs = shown.tabs
@@ -568,130 +446,6 @@ final class BrowserLayoutView: NSView {
         }
     }
 
-    /// Sends trackpad scrolls that start over the sidebar to the profile swipe. The whole gesture,
-    /// momentum included, goes there, even if the pointer drifts onto the page.
-    private func swipeSidebar(_ event: NSEvent) -> Bool {
-        guard event.window === window else { return false }
-        if event.phase == .began {
-            let point = sidebar.convert(event.locationInWindow, from: nil)
-            // Swipes switch the front window's profile: none in a window behind it.
-            scrollingSidebar = !sidebar.isHidden && sidebar.bounds.contains(point) && model.commandBar == nil && model.isFront(windowState)
-        }
-        return scrollingSidebar && profileSwipe.handle(event, model: model)
-    }
-
-    /// Follows the pointer while the sidebar's edge is dragged: the layout changes on this frame,
-    /// with no animation, and nothing is saved until the drag ends.
-    /// Narrower than its narrowest width it folds to icons, and narrower still it fades: letting go hides it.
-    private func dragEdge(to proposed: CGFloat) {
-        let result = SidebarEdgeDrag.result(for: Double(proposed), folded: model.settings.sidebarShowsIcons)
-        let hides = result == .hidden
-        if hides != hidesOnRelease {
-            hidesOnRelease = hides
-            sidebar.animator().alphaValue = hides ? 0.4 : 1
-            Haptics.tap(.alignment)
-        }
-        guard case .width(let saved) = result else {
-            if !model.settings.sidebarShowsIcons {
-                model.perform(CommandInvocation(.sidebarShowIcons, ["on": .boolean(true)]))
-                Haptics.tap(.alignment)
-            }
-            liveWidth = CGFloat(SidebarEdgeDrag.iconsWidth)
-            applyLayout(settings: model.settings)
-            return
-        }
-        // Unfolding lands on the narrowest width, which taps below.
-        if model.settings.sidebarShowsIcons { model.perform(CommandInvocation(.sidebarShowIcons, ["on": .boolean(false)])) }
-        let range = BrowserSettings.sidebarWidths
-        var width = CGFloat(saved)
-        // A light detent at the default width, so it's easy to go back to.
-        let snapped = abs(width - Self.defaultSidebarWidth) <= 6
-        if snapped { width = Self.defaultSidebarWidth }
-        let wasSnapped = liveWidth == Self.defaultSidebarWidth
-        let atLimit = width == CGFloat(range.lowerBound) || width == CGFloat(range.upperBound)
-        if let liveWidth, (snapped && !wasSnapped) || (atLimit && liveWidth != width) { Haptics.tap(.alignment) }
-        liveWidth = width.rounded()
-        applyLayout(settings: model.settings)
-    }
-
-    private func endEdgeDrag() {
-        guard let width = liveWidth else { return }
-        liveWidth = nil
-        if hidesOnRelease {
-            hidesOnRelease = false
-            sidebar.alphaValue = 1
-            // It comes back as it went: folded to icons.
-            model.perform(CommandInvocation(.sidebarToggle))
-            return
-        }
-        if model.settings.sidebarShowsIcons { return applyLayout(settings: model.settings) }
-        model.perform(CommandInvocation(.sidebarSetWidth, ["width": .integer(Int(width))]))
-        applyLayout(settings: model.settings)
-    }
-
-    /// With the sidebar hidden, resting the pointer at its edge shows it over the page, like Arc.
-    /// It goes away once the pointer moves well past it, leaves the window, on Esc or a click in the page.
-    private func peekIfAtEdge(_ event: NSEvent) {
-        guard event.window === window, !model.settings.isSidebarVisible, model.commandBar == nil else { return cancelPeekTimer() }
-        let fromEdge = distanceFromSidebarEdge(event.locationInWindow)
-        if !chrome.isSidebarPeeking {
-            if fromEdge <= 4 { schedulePeek() } else { cancelPeekTimer() }
-        } else if fromEdge > sidebarWidth + 24 {
-            setSidebarPeeking(false)
-        }
-    }
-
-    /// How far a point in the window is from the edge the sidebar comes from; below 0 outside the window.
-    private func distanceFromSidebarEdge(_ locationInWindow: NSPoint) -> CGFloat {
-        let point = convert(locationInWindow, from: nil)
-        guard point.y >= bounds.minY, point.y <= bounds.maxY else { return -1 }
-        return sidebarSide == .left ? point.x : bounds.width - point.x
-    }
-
-    /// The side of the window the sidebar is on. Leading and trailing constraints already flip
-    /// for a right-to-left language; anything measured in points from the left asks this.
-    var sidebarSide: ScreenSide { model.settings.sidebarPosition.side(in: readingDirection) }
-
-    /// The sidebar peeks after the pointer rests at the edge for 150 ms, so passing by on the way
-    /// to the Dock or another window doesn't open it, and never while a mouse button is held
-    /// (dragging a file or selecting text up to the edge).
-    private func schedulePeek() {
-        guard peekTimer == nil, NSEvent.pressedMouseButtons == 0 else { return }
-        peekTimer = Task { @MainActor [weak self] in
-            try? await Task.sleep(for: .milliseconds(150))
-            guard let self, !Task.isCancelled else { return }
-            self.peekTimer = nil
-            guard NSEvent.pressedMouseButtons == 0, self.model.commandBar == nil, let window = self.window else { return }
-            let fromEdge = self.distanceFromSidebarEdge(window.mouseLocationOutsideOfEventStream)
-            if fromEdge >= 0, fromEdge <= 4 { self.setSidebarPeeking(true) }
-        }
-    }
-
-    private func cancelPeekTimer() {
-        peekTimer?.cancel()
-        peekTimer = nil
-    }
-
-    func setSidebarPeeking(_ peeking: Bool) {
-        cancelPeekTimer()
-        guard chrome.isSidebarPeeking != peeking, !model.settings.isSidebarVisible || !peeking else { return }
-        chrome.isSidebarPeeking = peeking
-        applyLayout(settings: model.settings)
-    }
-
-    /// A click on the page, outside the floating sidebar, puts it away. The click still reaches the page.
-    private func endPeek(clickingAt event: NSEvent) {
-        guard chrome.isSidebarPeeking, event.window === window else { return }
-        if !sidebar.bounds.contains(sidebar.convert(event.locationInWindow, from: nil)) { setSidebarPeeking(false) }
-    }
-
-    /// Esc while the sidebar peeks puts it away, and goes no further.
-    private func endPeek(escape event: NSEvent) -> Bool {
-        guard chrome.isSidebarPeeking, event.window === window, event.keyCode == 53, model.commandBar == nil else { return false }
-        setSidebarPeeking(false)
-        return true
-    }
-
     override func updateTrackingAreas() {
         super.updateTrackingAreas()
         if let windowTracking { removeTrackingArea(windowTracking) }
@@ -739,46 +493,8 @@ final class BrowserLayoutView: NSView {
         model.select(id)
     }
 
-    /// The screenshot picker covers the page and takes the keyboard, for Esc, while it's open.
-    private func showScreenshotPicker(_ mode: ScreenshotMode?) {
-        let wasOpen = screenshotOverlay.mode != nil
-        screenshotOverlay.mode = mode
-        screenshotOverlay.isHidden = mode == nil
-        if mode != nil, !wasOpen {
-            window?.makeFirstResponder(screenshotOverlay)
-        } else if mode == nil, wasOpen, model.commandBar == nil, let webView = focusedWebView {
-            window?.makeFirstResponder(webView)
-        }
-    }
-
     /// Whether a view is part of the command bar, such as its search field while you type.
     func isInCommandBar(_ view: NSView) -> Bool { view.isDescendant(of: commandBar) }
-
-    /// Covers the window at once and takes the keyboard, so typing can't reach the page behind it.
-    private func showLockCover(_ locked: Bool) {
-        guard lockCover.isHidden == locked else { return }
-        lockCover.isHidden = !locked
-        window?.makeFirstResponder(locked ? lockCover : focusedWebView)
-        if locked { Self.closeWindowsShowingProfileData() }
-    }
-
-    /// The Library, the Task Manager and Settings show the profile's history, tabs and sites in
-    /// windows of their own, which the cover doesn't reach. They close when the window locks, and
-    /// their commands can't open them again until it's unlocked (PLK-1).
-    private static func closeWindowsShowingProfileData() {
-        for window in NSApp.windows {
-            let controller = window.windowController
-            if controller is LibraryWindowController || controller is TaskManagerWindowController || controller is SettingsWindowController {
-                window.close()
-            }
-        }
-    }
-
-    /// Whatever else gave the keyboard back to the page meanwhile, the cover takes it again.
-    private func keepKeyboardOnLockCover(_ locked: Bool) {
-        guard locked, (window?.firstResponder as? NSView)?.isDescendant(of: lockCover) != true else { return }
-        window?.makeFirstResponder(lockCover)
-    }
 
     /// Each card's page reports the link under the pointer to that card's preview.
     private func showLinkPreviews(for pages: [PageController?]) {
@@ -839,68 +555,4 @@ final class BrowserLayoutView: NSView {
         NSLayoutConstraint.activate(webViewFits[index])
     }
 
-}
-
-/// The shadow under the peeking sidebar. A view of its own, because the sidebar's background
-/// clips to its rounded corners and would cut its shadow off.
-private final class PeekShadowView: NSView {
-    override init(frame: NSRect) {
-        super.init(frame: frame)
-        wantsLayer = true
-        layer?.masksToBounds = false
-        layer?.shadowColor = NSColor.black.cgColor
-        layer?.shadowOpacity = 0.2
-        layer?.shadowRadius = 14
-        layer?.shadowOffset = CGSize(width: 0, height: -4)
-    }
-
-    @available(*, unavailable)
-    required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
-
-    override func hitTest(_ point: NSPoint) -> NSView? { nil }
-
-    override func layout() {
-        super.layout()
-        // CGPath refuses corners wider than half the rectangle, as at launch when it's empty.
-        let radius = min(CornerRadius.card, bounds.width / 2, bounds.height / 2)
-        layer?.shadowPath = CGPath(roundedRect: bounds, cornerWidth: radius, cornerHeight: radius, transform: nil)
-    }
-}
-
-/// The page card with no tab in it: what to do next, quietly.
-struct EmptyPageView: View {
-    let model: BrowserModel
-    let window: WindowState
-
-    var body: some View {
-        let shown = model.content(of: window)
-        ZStack {
-            Color(nsColor: .windowBackgroundColor)
-            // The command bar opens over this on its own; say nothing twice. A tab that was just
-            // opened shows this card until its page exists: blank, not "No Open Tabs".
-            if model.commandBar == nil, shown.tabs.isEmpty {
-                ContentUnavailableView {
-                    Label("No Open Tabs", systemImage: "square.on.square.dashed")
-                } description: {
-                    if let keys = model.shortcutSymbols(for: .tabsNew) {
-                        Text("Press \(keys) to open a page, search, or run any command.")
-                    } else {
-                        Text("Open a page, search, or run any command from the command bar.")
-                    }
-                } actions: {
-                    // Read beside `tabs`: closing or reopening a tab changes both.
-                    let canReopen = shown.tabs.isEmpty && shown.canReopenClosedTab
-                    HStack(spacing: 8) {
-                        Button("New Tab") { model.perform(CommandInvocation(.tabsNew)) }
-                            .buttonStyle(.borderedProminent)
-                        Button("Reopen Closed Tab") { model.perform(CommandInvocation(.tabsReopen)) }
-                            .disabled(!canReopen)
-                            .help(model.shortcutSymbols(for: .tabsReopen).map { Text("Reopen Closed Tab (\($0))") } ?? Text("Reopen Closed Tab"))
-                    }
-                }
-                .transition(.opacity)
-            }
-        }
-        .motion(Motion.standard, value: model.commandBar == nil && shown.tabs.isEmpty)
-    }
 }
