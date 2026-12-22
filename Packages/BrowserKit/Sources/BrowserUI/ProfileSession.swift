@@ -60,6 +60,8 @@ public final class ProfileSession {
     @ObservationIgnored private let siteSearchesStore: JSONFileStore<SiteSearches>
     /// Each container's WebKit store, made on first use. A private window's live only in memory.
     @ObservationIgnored private var containerStores: [TabContainer.ID: WKWebsiteDataStore] = [:]
+    /// The profile's proxy and its password, on its store and every container's (`useProxy`).
+    @ObservationIgnored private var proxy: (setting: ProfileProxy, password: String?)?
     /// Shared by every page of the profile, so features apply to all of them.
     @ObservationIgnored let userContentController = WKUserContentController()
     @ObservationIgnored private let directory: URL
@@ -344,8 +346,18 @@ public final class ProfileSession {
         guard let id else { return dataStore }
         if let store = containerStores[id] { return store }
         let store = isEphemeral ? WKWebsiteDataStore.nonPersistent() : WKWebsiteDataStore(forIdentifier: id)
+        if let proxy { WebEngine.apply(proxy.setting, password: proxy.password, to: store) }
         containerStores[id] = store
         return store
+    }
+
+    /// Sends the profile's pages and its containers' through `setting`, or the Mac's own network
+    /// settings for nil. Called before the first page loads, and again when the proxy changes.
+    func useProxy(_ setting: ProfileProxy?, password: String?) {
+        proxy = setting.map { (setting: $0, password: password) }
+        for store in [dataStore] + Array(containerStores.values) {
+            WebEngine.apply(setting, password: password, to: store)
+        }
     }
 
     /// The profile's store and every container's, for clearing website data.

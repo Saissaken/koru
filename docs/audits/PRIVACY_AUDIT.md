@@ -125,6 +125,9 @@ private WebKit preferences (`assumesHTTP3Capable` exists for `URLSession` reques
 WKWebView), and Koru uses no SPI. So if P-4 is built, it must say plainly that it routes web pages
 but not HTTP/3 or WebTransport, refuse to be described as hiding your address, and swap to a new
 data store when the proxy changes. A system VPN, which tunnels everything, is the private option.
+Built as `profiles.setProxy` (docs/features/profile-proxy.md): it says all of the above, and
+instead of swapping stores, which would lose session data, it says a change reaches open
+connections after a restart.
 
 ## 6. Things to verify on a Mac
 
