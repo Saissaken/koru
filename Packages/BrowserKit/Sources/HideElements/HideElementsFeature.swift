@@ -136,8 +136,7 @@ public final class HideElementsFeature: BrowserFeature {
 
     private func save() {
         guard let storeURL else { return }
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        let encoder = JSONCoding.pretty()
         try? encoder.encode(hidden).write(to: storeURL, options: .atomic)
     }
 

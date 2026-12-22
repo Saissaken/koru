@@ -567,23 +567,30 @@ public enum FilterListConverter {
 
 /// Turns converted lists into JSON strings WebKit can compile, one per WKContentRuleList.
 public enum ContentBlockerJSON {
+    /// Blocking rules in one WKContentRuleList, below WebKit's limit with the tail added.
+    public static let maxBlockingRules = 40_000
+
     /// Each list holds up to `maxBlockingRules` blocking rules, then every exception, then the
     /// allowed-sites rule last (WebKit's ignore-previous-rules only applies inside one list, so
     /// exceptions and allowed sites are repeated in every list). Empty input gives no lists.
-    public static func lists(from outputs: [FilterListConverter.Output], allowedSites: [String], maxBlockingRules: Int = 40_000) -> [String] {
-        let blocking = outputs.flatMap { $0.blocking }
-        guard !blocking.isEmpty else { return [] }
+    public static func lists(from outputs: [FilterListConverter.Output], allowedSites: [String], maxBlockingRules: Int = ContentBlockerJSON.maxBlockingRules) -> [String] {
         var tail = outputs.flatMap { $0.exceptions }
         if let allow = allowRule(for: allowedSites) { tail.append(allow) }
-        let size = max(1, maxBlockingRules)
-        var lists: [String] = []
-        var start = 0
-        while start < blocking.count {
-            let end = min(start + size, blocking.count)
-            lists.append(encode(Array(blocking[start..<end]) + tail))
-            start = end
-        }
-        return lists
+        let encodedTail = encode(tail)
+        return chunks(outputs.flatMap { $0.blocking }, size: maxBlockingRules).map { joined([encode($0), encodedTail]) }
+    }
+
+    /// `rules` cut, in order, into runs of at most `size` (at least 1). Empty input gives no runs.
+    public static func chunks(_ rules: [ContentBlockerRule], size: Int = ContentBlockerJSON.maxBlockingRules) -> [[ContentBlockerRule]] {
+        let size = max(1, size)
+        return stride(from: 0, to: rules.count, by: size).map { Array(rules[$0..<min($0 + size, rules.count)]) }
+    }
+
+    /// Rule arrays from `encode`, as one array in the same order: a list's blocking rules are encoded
+    /// once, and a change to the allowed sites re-encodes only the short tail.
+    public static func joined(_ encoded: [String]) -> String {
+        let bodies = encoded.map { $0.dropFirst().dropLast() }.filter { !$0.isEmpty }
+        return "[" + bodies.joined(separator: ",") + "]"
     }
 
     /// `{"trigger":{"url-filter":".*","if-domain":["*site",...]},"action":{"type":"ignore-previous-rules"}}`, nil when no sites.
@@ -599,10 +606,7 @@ public enum ContentBlockerJSON {
     }
 
     public static func encode(_ rules: [ContentBlockerRule]) -> String {
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
-        guard let data = try? encoder.encode(rules) else { return "[]" }
-        return String(decoding: data, as: UTF8.self)
+        JSONCoding.string(rules, or: "[]")
     }
 }
 

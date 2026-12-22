@@ -88,16 +88,13 @@ public final class ExtensionsFeature: BrowserFeature {
     private func folder(of id: String) -> URL { packages.appendingPathComponent(id, isDirectory: true) }
 
     private func save() {
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-        encoder.dateEncodingStrategy = .iso8601
+        let encoder = JSONCoding.pretty(isoDates: true)
         guard let data = try? encoder.encode(state.installed) else { return }
         try? data.write(to: listURL, options: .atomic)
     }
 
     func savePreferences() {
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        let encoder = JSONCoding.pretty()
         guard let data = try? encoder.encode(state.preferences) else { return }
         try? data.write(to: preferencesURL, options: .atomic)
     }

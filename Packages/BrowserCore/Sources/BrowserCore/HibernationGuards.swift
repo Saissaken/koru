@@ -70,10 +70,8 @@ public struct SessionStorageSnapshot: Equatable, Sendable {
     /// A document-start script that puts the storage back when the woken page loads: only on the
     /// same origin, only into an empty storage, and only until `expiresAt`.
     public func restoreScript(expiresAt: Date) -> String {
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = .sortedKeys
-        let origin = (try? encoder.encode(origin)).map { String(decoding: $0, as: UTF8.self) } ?? "\"\""
-        let items = (try? encoder.encode(items)).map { String(decoding: $0, as: UTF8.self) } ?? "{}"
+        let origin = JSONCoding.string(origin, or: "\"\"")
+        let items = JSONCoding.string(items, or: "{}")
         let deadline = Int((expiresAt.timeIntervalSince1970 * 1000).rounded())
         return """
             // \(Self.restoreMarker)

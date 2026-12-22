@@ -239,9 +239,7 @@ public struct MCPServer: Sendable {
     }
 
     private func encode(_ value: JSONValue) -> Data {
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
-        return (try? encoder.encode(value)) ?? Data()
+        (try? JSONCoding.compact().encode(value)) ?? Data()
     }
 }
 

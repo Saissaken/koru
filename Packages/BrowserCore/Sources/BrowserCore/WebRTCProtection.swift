@@ -23,9 +23,7 @@ public enum WebRTCProtectionScript {
 extension AdBlockSites {
     /// `var <name> = {"<key>":["a.org","b.com"]};`, for a feature script that runs before its engine.
     func scriptVariable(_ name: String, key: String) -> String {
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
-        let json = (try? encoder.encode([key: allowed])).map { String(decoding: $0, as: UTF8.self) } ?? #"{"\#(key)":[]}"#
+        let json = JSONCoding.string([key: allowed], or: #"{"\#(key)":[]}"#)
         return "var \(name) = \(json);\n"
     }
 }
