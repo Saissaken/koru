@@ -36,6 +36,13 @@ public final class BackgroundFileWriter: @unchecked Sendable {
     /// Queues the removal of `url`, replacing anything still queued for it.
     public func remove(_ url: URL) { enqueue(.remove, for: url) }
 
+    /// What is still queued for `url`, if anything, so a store can read back a change it hasn't written yet.
+    public func pendingChange(for url: URL) -> Change? {
+        lock.lock()
+        defer { lock.unlock() }
+        return pending[url]
+    }
+
     /// The changes waiting to be written, in the order they will be.
     public var pendingChanges: [(url: URL, change: Change)] {
         lock.lock()
@@ -84,14 +91,20 @@ public final class BackgroundFileWriter: @unchecked Sendable {
         for (url, change) in batch { Self.apply(change, at: url) }
     }
 
+    /// Failures go to `SaveProblems.shared`, which the app logs.
     private static func apply(_ change: Change, at url: URL) {
         let files = FileManager.default
         switch change {
         case .write(let data):
-            try? files.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-            try? data.write(to: url, options: .atomic)
+            do {
+                try files.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+                try data.write(to: url, options: .atomic)
+            } catch {
+                SaveProblems.shared.report(.write, url, error)
+            }
         case .remove:
-            if files.fileExists(atPath: url.path) { try? files.removeItem(at: url) }
+            guard files.fileExists(atPath: url.path) else { return }
+            do { try files.removeItem(at: url) } catch { SaveProblems.shared.report(.remove, url, error) }
         }
     }
 }

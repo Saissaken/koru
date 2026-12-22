@@ -29,7 +29,7 @@ extension BrowserModel {
         let key = kept.items.map { "\($0.id) \($0.state.rawValue) \($0.fileName)" }
         guard key != savedDownloadsKey else { return }
         savedDownloadsKey = key
-        try? downloadsStore.save(kept)
+        downloadsStore.save(kept, with: .shared)
     }
 
     public func showDownloads(_ visible: Bool) { isShowingDownloads = visible }

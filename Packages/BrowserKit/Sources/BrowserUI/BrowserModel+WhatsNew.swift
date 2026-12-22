@@ -16,17 +16,17 @@ extension BrowserModel {
         // A local build has no section of its own: show the latest notes there is.
         if currentNotes.isEmpty, let latest = notes.releases.first { currentNotes = latest.items }
         releaseURL = URL(string: "https://github.com/Saissaken/koru/releases/" + (channel == "dev" ? "" : "tag/v\(version)"))
-        let seen = seenNotesStore.load().map(Set.init)
+        let seen = seenNotesStore.load(with: .shared).map(Set.init)
         whatsNew = Array(ReleaseNotes.whatsNew(current: currentNotes, seen: seen).prefix(Self.maxWhatsNewLines))
         // Every line this build knows counts as seen from now on, so an update only shows what it adds.
         let known = notes.sections.flatMap(\.items).map(\.text)
-        try? seenNotesStore.save(Array((seen ?? []).union(known)).sorted())
+        seenNotesStore.save(Array((seen ?? []).union(known)).sorted(), with: .shared)
 
         // A user who had Koru before but no record of the last version updated from a build
         // older than this feature: that's an update too.
-        let lastLaunched = lastLaunchStore.load()?["version"] ?? (seen == nil ? nil : "")
+        let lastLaunched = lastLaunchStore.load(with: .shared)?["version"] ?? (seen == nil ? nil : "")
         if UpdateCelebration.shouldCelebrate(lastLaunched: lastLaunched, current: version) { celebrate() }
-        try? lastLaunchStore.save(["version": version])
+        lastLaunchStore.save(["version": version], with: .shared)
     }
 
     /// Throws confetti over the window, unless Reduce Motion is on (the window checks).

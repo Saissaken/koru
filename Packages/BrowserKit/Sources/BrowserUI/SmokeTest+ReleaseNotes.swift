@@ -27,8 +27,8 @@ extension SmokeTest {
         """)
         let before = model.celebrations
         // As if the last launch was an older build: this one is an update.
-        try model.lastLaunchStore.save(["version": ""])
-        try model.seenNotesStore.save([])
+        model.lastLaunchStore.save(["version": ""], with: .shared)
+        model.seenNotesStore.save([], with: .shared)
         model.loadReleaseNotes(notes, version: BrowserApplication.version, channel: "nightly")
         try expect(model.celebrations == before + 1, "the first launch after an update throws confetti")
         try expect(model.whatsNew.count == 4, "the update's lines show in What's New")
