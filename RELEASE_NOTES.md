@@ -7,6 +7,11 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 371
+_2026-12-22_
+
+- Fixed: Reopening Koru no longer shows an agent's tab in a window that had no tab selected.
+
 ## 370
 _2026-12-22_
 

@@ -1,1 +1,0 @@
-- Fixed: Reopening Koru no longer shows an agent's tab in a window that had no tab selected.
