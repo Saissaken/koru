@@ -7,6 +7,11 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 346
+_2026-12-22_
+
+- New: Koru speaks Arabic and Hebrew, laid out right to left.
+
 ## 345
 _2026-12-22_
 
