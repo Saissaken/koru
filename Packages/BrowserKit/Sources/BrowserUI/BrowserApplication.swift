@@ -299,8 +299,14 @@ public final class BrowserApplication: NSObject, NSApplicationDelegate {
     private func keep(_ controller: BrowserWindowController) {
         windowControllers.append(controller)
         controller.onClose = { [weak self] closed in
-            self?.windowControllers.removeAll { $0 === closed }
-            self?.saveWindows()
+            guard let self else { return }
+            windowControllers.removeAll { $0 === closed }
+            // The window in front closed: the next one comes in front, even while Koru isn't active.
+            if let model, model.frontWindow == nil, let next = windowControllers.last {
+                next.window?.makeKeyAndOrderFront(nil)
+                model.bringToFront(next.windowState)
+            }
+            saveWindows()
         }
         saveWindows()
     }

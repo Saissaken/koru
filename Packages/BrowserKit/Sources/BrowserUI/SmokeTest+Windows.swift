@@ -37,7 +37,7 @@ extension SmokeTest {
 
         controllers().first { $0.windowState === second }?.window?.close()
         try await waitUntil("closing the second window leaves one") { model.windows.count == 1 && controllers().count == 1 }
-        try expect(model.frontWindow === main, "the main window stays in front")
+        try await waitUntil("the main window stays in front") { model.frontWindow === main }
         if let added { await model.deleteProfile(added) }
     }
 
