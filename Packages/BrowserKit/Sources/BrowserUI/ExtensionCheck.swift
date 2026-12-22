@@ -59,9 +59,10 @@ enum ExtensionCheck {
             }
             row.seconds = seconds(since: start)
             if row.installed {
-                // Pages made from now on carry the controller once an extension is on.
+                // Pages made from now on carry the controller once an extension is on. Another
+                // address than the first page's: opening an open page only goes to its tab (#207).
                 if rows.allSatisfy({ !$0.installed }) {
-                    _ = try? await model.run(CommandInvocation(.tabsOpen, ["text": .string("https://example.com"), "newTab": .boolean(true)]))
+                    _ = try? await model.run(CommandInvocation(.tabsOpen, ["text": .string("https://example.org"), "newTab": .boolean(true)]))
                 }
                 let deadline = ContinuousClock.now + .seconds(30)
                 while ContinuousClock.now < deadline {
