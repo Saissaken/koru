@@ -86,7 +86,7 @@ The backlog item "Every language" ([BACKLOG.md](BACKLOG.md)), in order:
    every string translated, and core messages shown in the UI (download states, command errors)
    reach the catalog, translated too.
 3. *In progress:* more languages in batches, with Apple's terms for system things. Done:
-   Traditional Chinese, Polish, Turkish, Ukrainian, Swedish, Danish, Norwegian and Finnish.
-   Next: Czech, Arabic, Hebrew (with a right-to-left review), Hindi, Thai, Vietnamese,
+   Traditional Chinese, Polish, Turkish, Ukrainian, Swedish, Danish, Norwegian, Finnish and
+   Czech. Next: Arabic, Hebrew (with a right-to-left review), Hindi, Thai, Vietnamese,
    Indonesian and the rest macOS offers.
 4. The website and docs in the same languages.
