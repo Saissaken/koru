@@ -72,9 +72,13 @@ import Testing
         #expect(fixed.activeID == fixed.profiles[0].id)
     }
 
-    @Test func emptyFileDecodesToDefault() throws {
-        let list = try JSONDecoder().decode(ProfileList.self, from: Data("{}".utf8))
-        #expect(list.profiles.count == 1)
+    @Test func aListWithoutReadableProfilesIsUnreadable() {
+        // The store sets such a file aside and the app rebuilds the list from the profile folders.
+        #expect(throws: DecodingError.self) { try JSONDecoder().decode(ProfileList.self, from: Data("{}".utf8)) }
+        #expect(throws: DecodingError.self) { try JSONDecoder().decode(ProfileList.self, from: Data(#"{"profiles":[]}"#.utf8)) }
+        #expect(throws: DecodingError.self) {
+            try JSONDecoder().decode(ProfileList.self, from: Data(#"{"profiles":[{"name":"No id"}]}"#.utf8))
+        }
     }
 }
 
