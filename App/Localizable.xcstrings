@@ -101323,6 +101323,9 @@
         }
       }
     },
+    "File viewer" : {
+
+    },
     "Fill Form from My Card" : {
       "comment" : "A command's name in menus and the command bar.",
       "localizations" : {
@@ -106230,6 +106233,9 @@
           }
         }
       }
+    },
+    "Formatted" : {
+
     },
     "Forward" : {
       "comment" : "A command's name in menus and the command bar.",
@@ -142748,6 +142754,9 @@
           }
         }
       }
+    },
+    "Markdown, JSON, CSV and code files open formatted, with a button for the raw text." : {
+
     },
     "Memory" : {
       "localizations" : {
@@ -195233,6 +195242,9 @@
         }
       }
     },
+    "Raw" : {
+
+    },
     "Read Page" : {
       "comment" : "A command's name in menus and the command bar.",
       "localizations" : {
@@ -225438,6 +225450,9 @@
         }
       }
     },
+    "Show File Raw or Formatted" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
     "Show Hidden Elements" : {
       "comment" : "A command's name in menus and the command bar.",
       "localizations" : {
@@ -226481,6 +226496,9 @@
           }
         }
       }
+    },
+    "Show More" : {
+
     },
     "Show Names" : {
       "localizations" : {
@@ -256605,6 +256623,9 @@
         }
       }
     },
+    "The file viewer is off. Turn it on in Settings › Features." : {
+      "comment" : "Why a command can't run, shown in a toast."
+    },
     "The folder fills itself and checks again every 30 minutes. For GitHub, type your login: Koru reads GitHub's public search, with no token. For a feed, type its address." : {
       "localizations" : {
         "ar" : {
@@ -269325,6 +269346,9 @@
           }
         }
       }
+    },
+    "This tab isn't a Markdown, JSON, CSV or code file." : {
+      "comment" : "Why a command can't run, shown in a toast."
     },
     "This version of macOS can't mute tabs." : {
       "comment" : "Why a command can't run, shown in a toast.",
