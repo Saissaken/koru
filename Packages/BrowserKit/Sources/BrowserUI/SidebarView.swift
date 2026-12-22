@@ -172,15 +172,21 @@ struct SidebarView: View {
     }
 
     /// A pinned tab dragged below the line comes back to the list; onto another profile's icon,
-    /// it moves to that profile.
+    /// it moves to that profile; onto another window, to that window.
     private var unpinning: OutsideDrop<Tab.ID> {
         OutsideDrop(group: "pinned", space: FavoritesDrop.space) { _, point in
+            if model.windowUnderPointer() != nil {
+                pinDrop.clear()
+                profileDrop.clear()
+                return true
+            }
             if profileDrop.track(point, among: otherProfileIDs) {
                 pinDrop.clear()
                 return true
             }
             return pinDrop.trackLeaving(point)
         } drop: { id in
+            if moveToWindowUnderPointer(id) { return true }
             if moveToDroppedProfile(id) { return true }
             guard pinDrop.finishLeaving() else { return false }
             withAnimation(Motion.resolved(Motion.standard)) { run(.tabsUnpin, ["id": .string(id.uuidString)]) }
@@ -328,6 +334,13 @@ struct SidebarView: View {
         shown.isPrivate ? [] : model.profiles.profiles.map(\.id).filter { $0 != shown.profileID }
     }
 
+    /// Moves the tab to the other window it was let go over, if any (`tabs.moveToWindow`).
+    private func moveToWindowUnderPointer(_ id: Tab.ID) -> Bool {
+        guard let other = model.windowUnderPointer(), let number = model.number(of: other) else { return false }
+        run(.tabsMoveToWindow, ["id": .string(id.uuidString), "window": .integer(number)])
+        return true
+    }
+
     /// Moves the tab to the profile whose icon it was let go over, if any.
     private func moveToDroppedProfile(_ id: Tab.ID) -> Bool {
         guard let profile = profileDrop.finish() else { return false }
@@ -371,10 +384,7 @@ struct SidebarView: View {
             pinDrop.clear()
             return !shown.isPrivate && favoritesDrop.track(tab, at: point, favorites: shown.favorites)
         } drop: { id in
-            if let other = model.windowUnderPointer(), let number = model.number(of: other) {
-                run(.tabsMoveToWindow, ["id": .string(id.uuidString), "window": .integer(number)])
-                return true
-            }
+            if moveToWindowUnderPointer(id) { return true }
             if moveToDroppedProfile(id) { return true }
             if let folder = folderDrop.finish() {
                 run(.tabsMoveToFolder, ["id": .string(id.uuidString), "folder": .string(folder)])
@@ -414,8 +424,8 @@ private struct TopRow: View {
             IconButton(symbol: sidebarSymbol, help: model.settings.isSidebarVisible ? "Hide Sidebar" : "Show Sidebar", keys: model.shortcutSymbols(for: .sidebarToggle)) { run(.sidebarToggle) }
             DownloadsIndicator(model: model)
             Spacer()
-            HistoryButton(model: model, direction: .back, state: state)
-            HistoryButton(model: model, direction: .forward, state: state)
+            HistoryButton(model: model, window: window, direction: .back, state: state)
+            HistoryButton(model: model, window: window, direction: .forward, state: state)
             // One button: the arrow turns into a cross while the page loads, and back.
             IconButton(
                 symbol: loading ? "xmark" : "arrow.clockwise",

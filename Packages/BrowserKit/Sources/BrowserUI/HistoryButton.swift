@@ -8,6 +8,8 @@ import WebEngine
 /// ⌘-click opens the page in a new tab instead, like Arc and Safari (`page.goToHistory` with `newTab`).
 struct HistoryButton: View {
     let model: BrowserModel
+    /// The window the button is in, whose own tab it goes back in (AR-08). Nil: the front window.
+    let window: WindowState?
     let direction: Direction
     /// The selected page's state, so the list follows its navigation.
     let state: PageState?
@@ -18,8 +20,9 @@ struct HistoryButton: View {
     private var enabled: Bool { direction == .back ? state?.canGoBack == true : state?.canGoForward == true }
 
     private var entries: [BackForwardItem] {
-        guard enabled else { return [] }
-        let history = model.selectedHistory
+        let shown = model.content(of: window)
+        guard enabled, let id = shown.tabs.selectedID, let page = shown.session.pages[id] else { return [] }
+        let history = page.historyEntries
         return direction == .back ? history.back : history.forward
     }
 
@@ -59,7 +62,13 @@ struct HistoryButton: View {
             .disabled(!enabled)
     }
 
+    /// Commands act on the window in front: a button in a window behind brings its window there first.
+    private func bringWindowForward() {
+        if let window, !model.isFront(window) { model.focus(window) }
+    }
+
     private func click() {
+        bringWindowForward()
         if NSEvent.modifierFlags.contains(.command) {
             model.perform(CommandInvocation(.pageGoToHistory, ["offset": .integer(direction == .back ? -1 : 1), "newTab": .boolean(true)]))
         } else {
@@ -68,10 +77,12 @@ struct HistoryButton: View {
     }
 
     private func step() {
+        bringWindowForward()
         model.perform(CommandInvocation(direction == .back ? .pageBack : .pageForward))
     }
 
     private func go(_ offset: Int) {
+        bringWindowForward()
         model.perform(CommandInvocation(.pageGoToHistory, ["offset": .integer(offset)]))
     }
 

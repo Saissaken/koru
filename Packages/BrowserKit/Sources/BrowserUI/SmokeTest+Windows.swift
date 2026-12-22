@@ -7,7 +7,7 @@ import Foundation
 /// act on the window in front, the window behind keeps its own profile, and a profile shown in
 /// another window brings that window to the front instead of showing twice. A tab moves to the
 /// other window with `tabs.moveToWindow`. With every profile in a window, `window.new` opens a
-/// second window on the profile in front, with its own selection.
+/// second window on the profile in front, with its own selection. Confetti plays in every window.
 extension SmokeTest {
     static func checkWindows(model: BrowserModel) async throws {
         guard let main = model.frontWindow else { return try expect(false, "the main window is in front") }
@@ -83,6 +83,11 @@ extension SmokeTest {
         try expect(model.content(of: twin).tabs.selectedID == twinTab, "the other window keeps its own tab")
         model.select(twinTab)
         try expect(model.content(of: twin).showsSelectedElsewhere, "a tab both windows select shows in the window in front only")
+        if ConfettiView.isAllowed {
+            let bursts = ConfettiView.bursts
+            model.celebrate()
+            try await waitUntil("every window plays the confetti") { ConfettiView.bursts == bursts + model.windows.count }
+        }
 
         for window in opened { model.windowActions?.close(window) }
         try await waitUntil("closing the other windows leaves one") { model.windows.count == 1 && controllers().count == 1 }

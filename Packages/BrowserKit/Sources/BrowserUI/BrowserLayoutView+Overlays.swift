@@ -36,10 +36,11 @@ extension BrowserLayoutView {
         }
     }
 
-    func celebrate(_ count: Int, here front: Bool) {
+    /// Every window on screen plays the confetti, the ones behind too.
+    func celebrate(_ count: Int) {
         guard count > shownCelebrations else { return }
         shownCelebrations = count
-        if front { confetti.burst() }
+        confetti.burst()
     }
 
     /// Hidden when closed so it never takes clicks meant for the page.
