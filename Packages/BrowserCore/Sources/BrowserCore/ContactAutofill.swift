@@ -266,9 +266,7 @@ public enum ContactAutofill {
 
     /// The `input` for `fillScript`.
     public static func fillInput(_ fills: [Fill]) -> String {
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = .sortedKeys
-        return (try? String(decoding: encoder.encode(fills), as: UTF8.self)) ?? "[]"
+        JSONCoding.string(fills, or: "[]")
     }
 
     /// Reads `collectScript`'s answer; anything else is no fields.

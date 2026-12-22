@@ -212,9 +212,7 @@ public enum PageAction: Hashable, Sendable {
     }
 
     private static func encode(_ input: Input) -> String {
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = [.sortedKeys]
-        return String(decoding: (try? encoder.encode(input)) ?? Data("{}".utf8), as: UTF8.self)
+        JSONCoding.string(input, or: "{}")
     }
 
     private struct Input: Encodable {

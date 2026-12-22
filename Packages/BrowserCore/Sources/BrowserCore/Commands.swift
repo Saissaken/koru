@@ -185,10 +185,7 @@ public struct CommandResult: Hashable, Sendable {
 
     /// Encodes a value as pretty, stable JSON.
     public static func json(_ value: some Encodable) throws -> CommandResult {
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
-        encoder.dateEncodingStrategy = .iso8601
-        return CommandResult(String(decoding: try encoder.encode(value), as: UTF8.self))
+        CommandResult(String(decoding: try JSONCoding.pretty(isoDates: true).encode(value), as: UTF8.self))
     }
 }
 
