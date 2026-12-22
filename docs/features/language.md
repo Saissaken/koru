@@ -5,5 +5,5 @@
 - Translated: Spanish (Spain and Latin America), Catalan, Portuguese (Brazil and Portugal),
   French, German, Italian, Japanese, Simplified Chinese, Traditional Chinese, Korean, Russian,
   Ukrainian, Polish, Turkish, Dutch, Swedish, Danish, Norwegian, Finnish, Czech, Slovak, Croatian,
-  Hungarian, Romanian, Arabic, Hebrew, Hindi, Thai, Vietnamese and Indonesian, with Apple's terms for system things. Arabic and Hebrew lay the window out right to left, as macOS does.
+  Hungarian, Romanian, Greek, Arabic, Hebrew, Hindi, Thai, Vietnamese, Indonesian and Malay, with Apple's terms for system things. Arabic and Hebrew lay the window out right to left, as macOS does.
   Web pages, names and addresses are never translated. How it works: [LOCALIZATION.md](../LOCALIZATION.md).
