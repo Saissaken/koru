@@ -93,7 +93,7 @@ extension BrowserModel {
             throw CommandError.unavailable(String(describing: error))
         }
         let replaced = onScreen && profiles.profiles.count == 1
-            && BrowserImport.isUntouched(tabs: session.tabs, library: session.library, history: session.history) ? activeProfile : nil
+            && BrowserImport.isUntouched(tabs: session.tabs, library: session.library, history: session.loadedHistory()) ? activeProfile : nil
         var names = Set(profiles.profiles.map(\.name))
         if let replaced { names.remove(replaced.name) }
         let plan = BrowserImport.plan(data, spaces: mapping, existingNames: names)
