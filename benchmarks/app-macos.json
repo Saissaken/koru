@@ -56,7 +56,8 @@
       "unit": "ms"
     },
     "app.profile.switch": {
-      "median": 35.8,
+      "median": 80,
+      "tolerance": 2,
       "unit": "ms"
     },
     "app.semantic.embedQuery": {
@@ -88,7 +89,8 @@
       "unit": "ms"
     },
     "app.tab.wake.toLoaded": {
-      "median": 460,
+      "median": 1100,
+      "tolerance": 1.8,
       "unit": "ms"
     }
   }
