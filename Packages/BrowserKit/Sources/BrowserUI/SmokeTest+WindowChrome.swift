@@ -1,6 +1,7 @@
 #if DEBUG
 import AppKit
 import BrowserCore
+import FeatureKit
 import Foundation
 import WebEngine
 import WebKit

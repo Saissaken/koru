@@ -1,6 +1,8 @@
 #if DEBUG
 import BrowserCore
 import Foundation
+import WebEngine
+import WebKit
 
 /// Profile edits in the real app: reordering (`profiles.move`), the sidebar color
 /// (`profiles.setColor`), renaming (`profiles.rename`) and deleting (`profiles.delete`).
