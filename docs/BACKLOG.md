@@ -48,8 +48,8 @@ From [ARCHITECTURE_REVIEW.md](ARCHITECTURE_REVIEW.md) (plans in its section 4) a
   UX-17 and UX-18 are done; every finding has a fix (strings go on under "Every language").
 - **Every language (AR-04, UX-08).** In progress: 11 languages; next RTL and long-text screenshots,
   core messages, more languages. Plan in [LOCALIZATION.md](LOCALIZATION.md#plan).
-- **Small fixes that touch no busy files:** AR-14 (pairing still asks app-modal), AR-20 (main-thread
-  file I/O), AR-24 (agent requests one at a time). The rest of the list is done.
+- **Small fixes that touch no busy files:** left: AR-20 (Dark Reader's source read on the main
+  thread, icons in memory never evicted).
 - **Security:** commit `Package.resolved` to pin Sparkle ([SECURITY_CHECKS.md](SECURITY_CHECKS.md)).
   Next in `IconDecoder`: screenshots' PDF.
 - **Split SmokeTest.swift by area** (one file per feature's checks), then lower the lint limits

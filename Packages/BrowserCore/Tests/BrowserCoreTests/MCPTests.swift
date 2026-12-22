@@ -29,6 +29,12 @@ import Testing
         #expect(server.receive(Data(#"{"jsonrpc":"2.0","method":"notifications/initialized"}"#.utf8)) == .none)
     }
 
+    @Test func cancelledNotificationNamesTheRequest() {
+        let cancel = #"{"jsonrpc":"2.0","method":"notifications/cancelled","params":{"requestId":4,"reason":"timeout"}}"#
+        #expect(server.receive(Data(cancel.utf8)) == .cancel(requestID: .number(4)))
+        #expect(server.receive(Data(#"{"jsonrpc":"2.0","method":"notifications/cancelled","params":{}}"#.utf8)) == .none)
+    }
+
     @Test func listsEveryCommandAsATool() throws {
         let r = try reply(#"{"jsonrpc":"2.0","id":2,"method":"tools/list"}"#)
         guard case .array(let tools)? = r["result"]?["tools"] else { Issue.record("no tools"); return }

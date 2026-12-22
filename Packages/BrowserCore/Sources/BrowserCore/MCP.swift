@@ -65,6 +65,8 @@ public enum MCPAction: Equatable, Sendable {
     case reply(Data)
     /// Run the command, then send `MCPServer.response(to:result:)`.
     case run(CommandInvocation, requestID: JSONValue)
+    /// The client gave up on this request (`notifications/cancelled`): stop it and send no answer.
+    case cancel(requestID: JSONValue)
     /// A notification or a response: nothing to send.
     case none
 }
@@ -157,8 +159,11 @@ public struct MCPServer: Sendable {
             return .reply(error(id: .null, code: -32700, "Parse error"))
         }
         guard let method = message["method"]?.stringValue else { return .none } // A response to us; we send no requests.
-        guard let id = message["id"], id != .null else { return .none } // A notification, such as notifications/initialized.
         let params = message["params"]
+        if method == "notifications/cancelled", let request = params?["requestId"], request != .null {
+            return .cancel(requestID: request)
+        }
+        guard let id = message["id"], id != .null else { return .none } // A notification, such as notifications/initialized.
 
         switch method {
         case "initialize":

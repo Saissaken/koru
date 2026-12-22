@@ -372,7 +372,8 @@ public enum RemoteMCP {
         switch mcp.receive(request.body) {
         case .reply(let data): return .respond(.json(data))
         case .run(let invocation, let id): return .run(invocation, requestID: id)
-        case .none: return .respond(HTTPResponse(status: 202))
+        // Each POST runs to its end: a cancel has nothing to stop here.
+        case .none, .cancel: return .respond(HTTPResponse(status: 202))
         }
     }
 
