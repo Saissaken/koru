@@ -1,6 +1,7 @@
+@testable import AdBlockRules
+@testable import BrowserCore
 import Foundation
 import Testing
-@testable import BrowserCore
 
 @Suite struct FilterListConverterTests {
     typealias Rule = ContentBlockerRule

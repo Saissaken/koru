@@ -36,6 +36,7 @@ Dependency rule: each layer only knows the layers below it. **The core never imp
 | Package | Contents | Imports |
 |---|---|---|
 | `BrowserCore` | `Tab`, `TabList`, `AddressInput`, `SearchEngine`, `BrowserSettings`, `JSONFileStore`; `Profile`, `Favorite`, `Hibernation`, `CommandCatalog` (every command); later `Space`, `EventBus` | Foundation only |
+| `AdBlockRules` (in the BrowserCore package) | the ad blocker's rules: EasyList to WebKit content rules (`FilterListConverter`, `ContentBlockerJSON`), the lists it downloads and the blocked-request estimate. Only the AdBlock feature links it; tested on Linux with the core | BrowserCore, Foundation |
 | `IconDecoding` | the protocol of the `IconDecoder` XPC service, which decodes site icons in its own sandbox (no network, no files) | BrowserCore, CoreGraphics |
 | `WebEngine` | `PageController` (wraps one `WKWebView`), one `WKWebsiteDataStore` per profile, script and content-rule injection, snapshots for hibernation | BrowserCore, WebKit |
 | `BrowserUI` | `BrowserModel` (the root) with `ProfileStore` (profiles and each open profile's `ProfileSession`) and `AgentController` (apps allowed to control Koru and what agents do; `AgentServer` and `RemoteAgentServer` depend on it alone), window, sidebar, address field, command bar, favorites grid, Settings | BrowserCore, WebEngine, AppKit, SwiftUI |
@@ -85,11 +86,15 @@ public protocol BrowserFeature: AnyObject {
 | `pageContent(for:tabID:)` | a tab's main text, selection and language (the agent's tab for agents) |
 | `present(_:)`, `dismiss(_:)` | a `FeatureCard` over the page: the feature fills it in, BrowserUI draws and animates it |
 
-Today the protocol has `install(in:)` for scripts and content rules (synchronous: a profile's controller
-is emptied and filled in one step, so no page is made while it's half filled), `attach(to:)` for a small
+Today the protocol has `install(in:)` for scripts, script message handlers and content rules, through a
+`FeaturePageContent` that only adds (and takes away the feature's own rule lists), so a feature never gets the
+profile's `WKUserContentController` and can't remove what Koru or another feature added (synchronous: a
+profile is emptied and filled in one step, so no page is made while it's half filled), `attach(to:)` for a small
 `FeatureHost` (current address, reload, reinstall, a storage folder, running a script in the current
-page or in every loaded page, in the feature's world, a badge by the address), `commandIDs` plus `run(_:)` for the feature's
-commands, which are still declared in `BuiltInCommands.swift`, and `settingsToggles` for on/off
+page or in every loaded page, in the feature's world, a badge by the address), `commands` for the
+descriptors a feature declares itself (the browser adds them to its catalog, and MCP reads that live catalog,
+so a feature that's gone takes its tools with it; the ad blocker's are in `AdBlockRules`, the other features'
+are still in `BuiltInCommands.swift`), `commandIDs` plus `run(_:)` for the commands it runs, and `settingsToggles` for on/off
 choices shown under the feature in Settings, each one a command. A feature can also
 configure each new page (`configure(_:profileID:)`), follow a profile's tabs (`pagesDidChange(in:)`
 with `FeatureHost.pages(in:)`, `openTab`, `selectTab`, `closeTab`, `load`, `wake`), give ⌘T a

@@ -10,5 +10,5 @@ extension PageController {
     }
 
     /// The HTTP status of the page itself, which resource timing doesn't give in WebKit.
-    public var documentStatus: Int? { mainFrameStatus }
+    public var documentStatus: Int? { mainFrameStatus ?? loadedPageStatus }
 }

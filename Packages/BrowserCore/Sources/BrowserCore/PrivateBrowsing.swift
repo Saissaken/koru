@@ -4,9 +4,10 @@ import Foundation
 /// cookies and site permissions live in memory and are discarded when you leave. Agents never see it.
 public enum PrivateBrowsing {
     /// Commands refused while browsing privately: they would write the private page to the profile
-    /// on disk, or swap the profile behind the private session.
+    /// on disk, or swap the profile behind the private session. `adblock.toggleForSite` is the AdBlock
+    /// feature's: it would write the private page's site to the profile.
     public static let blockedCommands: Set<CommandID> = [
-        .favoritesToggle, .profilesSwitch, .profilesSwitchPosition, .profilesNew, .profilesImport, .adblockToggleForSite,
+        .favoritesToggle, .profilesSwitch, .profilesSwitchPosition, .profilesNew, .profilesImport, "adblock.toggleForSite",
         .profilesNext, .profilesPrevious,
     ]
 

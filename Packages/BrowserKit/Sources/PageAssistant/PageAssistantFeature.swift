@@ -39,7 +39,7 @@ public final class PageAssistantFeature: BrowserFeature {
 
     public func attach(to host: any FeatureHost) { self.host = host }
 
-    public func install(in controller: WKUserContentController) {}
+    public func install(in content: FeaturePageContent) {}
 
     public func showsInCommandBar(_ id: CommandID) -> Bool {
         guard isOn, availability.value == .available else { return false }

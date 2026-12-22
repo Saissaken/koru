@@ -4,8 +4,8 @@ import Foundation
 import SwiftUI
 import WebKit
 
-/// An optional piece of the browser. Features plug into pages through the profile's
-/// `WKUserContentController` and never import each other or the UI.
+/// An optional piece of the browser. Features plug into pages through `FeaturePageContent`
+/// and never import each other or the UI.
 ///
 /// To add one: create a target under `Sources/<Name>`, conform to this protocol,
 /// and list it in `App/Features.swift`. To remove one, delete both.
@@ -19,14 +19,18 @@ public protocol BrowserFeature: AnyObject {
     var isEnabledByDefault: Bool { get }
 
     /// Adds the feature's scripts, content rules and script message handlers. Called for every profile when
-    /// the feature is on, after the controller was emptied, so it must add everything it needs each time.
-    /// Synchronous, so no page is ever made while a profile's controller is half filled.
-    func install(in controller: WKUserContentController)
+    /// the feature is on, after the profile's pages were emptied, so it must add everything it needs each time.
+    /// Synchronous, so no page is ever made while a profile is half filled.
+    func install(in content: FeaturePageContent)
 
     /// Called once at launch with what the browser lends features. Keep it weakly.
     func attach(to host: any FeatureHost)
 
-    /// Commands this feature runs. Each is declared in `BuiltInCommands.swift` like any other.
+    /// Commands this feature declares itself. The browser adds them to its catalog, so ⌘T, the menus,
+    /// MCP and `koru` have them only while the feature is in the app. Each also goes in `commandIDs`.
+    var commands: [CommandDescriptor] { get }
+
+    /// Commands this feature runs: its own `commands`, or ones still declared in `BuiltInCommands.swift`.
     var commandIDs: Set<CommandID> { get }
 
     /// Runs one of `commandIDs`. Called even when the feature is off, so status commands can say so.
@@ -80,7 +84,8 @@ public struct FeatureToggle: Identifiable {
 
 extension BrowserFeature {
     public func attach(to host: any FeatureHost) {}
-    public var commandIDs: Set<CommandID> { [] }
+    public var commands: [CommandDescriptor] { [] }
+    public var commandIDs: Set<CommandID> { Set(commands.map(\.id)) }
     public var settingsToggles: [FeatureToggle] { [] }
     public func invocation(forKey event: NSEvent) -> CommandInvocation? { nil }
     public func run(_ invocation: CommandInvocation) async throws -> CommandResult {

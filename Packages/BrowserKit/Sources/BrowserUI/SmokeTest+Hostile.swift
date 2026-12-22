@@ -75,11 +75,11 @@ extension SmokeTest {
         document.body.appendChild(frame);
         return await frame.contentWindow.eval(`(async () => {
           const handlers = window.webkit && window.webkit.messageHandlers;
-          if (!handlers || !handlers.koruNotifications) return 'no handler';
+          if (!handlers || !handlers[\(PageScriptName.literal(NotificationBridge.handlerName))]) return 'no handler';
           for (let i = 0; i < 20; i++) {
-            try { handlers.koruConsole.postMessage({ level: 'error', message: 'from the ad frame' }); } catch (e) {}
+            try { handlers[\(PageScriptName.literal(ConsoleBridge.handlerName))].postMessage({ level: 'error', message: 'from the ad frame' }); } catch (e) {}
           }
-          try { await handlers.koruNotifications.postMessage({ type: 'request' }); return 'answered'; } catch (e) { return 'refused'; }
+          try { await handlers[\(PageScriptName.literal(NotificationBridge.handlerName))].postMessage({ type: 'request' }); return 'answered'; } catch (e) { return 'refused'; }
         })()`);
         """)
         try expect(answer == "refused" || answer == "no handler", "a frame can't ask for notifications (\(answer ?? "nil"))")
@@ -95,7 +95,7 @@ extension SmokeTest {
         ]))
         let before = WebNotificationCenter.shared.posted.count
         let answer = await page.pageValue("""
-        const bridge = window.webkit.messageHandlers.koruNotifications;
+        const bridge = window.webkit.messageHandlers[\(PageScriptName.literal(NotificationBridge.handlerName))];
         const huge = await bridge.postMessage({ type: 'show', id: 'x'.repeat(100000), title: 'Huge id' });
         const spoof = await bridge.postMessage({ type: 'show', id: 'spoof-1', title: 'Your bank\\u202Emoc.evil\\nline', body: 'b' });
         return String(huge) + ' ' + String(spoof);
@@ -114,7 +114,7 @@ extension SmokeTest {
         let count = 1_000
         let start = ContinuousClock.now
         _ = await page.pageValue("""
-        const bridge = window.webkit.messageHandlers.koruConsole;
+        const bridge = window.webkit.messageHandlers[\(PageScriptName.literal(ConsoleBridge.handlerName))];
         const big = 'x'.repeat(20000);
         for (let i = 0; i < \(count); i++) bridge.postMessage({ level: 'log', message: big, source: big, line: i });
         return 'sent';
@@ -141,7 +141,7 @@ extension SmokeTest {
         ]))
         try await loadHostile(page, from: "http://hostile-http.example/")
         let answer = await page.pageValue("""
-        const bridge = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.koruNotifications;
+        const bridge = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers[\(PageScriptName.literal(NotificationBridge.handlerName))];
         if (!bridge) return 'no handler';
         const state = await bridge.postMessage({ type: 'state' });
         const shown = await bridge.postMessage({ type: 'show', id: 'http-1', title: 'Fake bank alert' });

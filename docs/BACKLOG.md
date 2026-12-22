@@ -48,12 +48,15 @@ From [ARCHITECTURE_REVIEW.md](ARCHITECTURE_REVIEW.md) (plans in its section 4) a
   its own row, and the window layout is tracked apart. Left: a title change still redraws the tab list.
 - **Split BrowserModel (AR-09)** (mostly done: `ProfileStore`, `ProfileHistory` and `AgentController` are out, the
   session owns and saves its tab changes, agent activity and the popup policy are in `AgentController`, and the agent
-  servers depend on it alone; left: the read facades like `favorites` and `listedTabs`), then **FeatureKit extension points and ad-block rules out of
-  core (AR-10, AR-11)**, then **more than one window (AR-08)**.
+  servers depend on it alone; left: the read facades like `favorites` and `listedTabs`), then **FeatureKit extension points
+  (AR-10)** (partly done: the ad-block rules are out of the core in `AdBlockRules` (AR-11, done), features declare their
+  own commands and MCP reads the live catalog, features install through `FeaturePageContent`; left: the other features'
+  commands, settings sections, events, per-profile storage), next **more than one window (AR-08)**.
 - **UX audit ([audits/UX_AUDIT.md](audits/UX_AUDIT.md)).** 40 findings ranked P0–P2. UX-01, UX-10,
   UX-17 and UX-18 are done; every finding has a fix (strings go on under "Every language").
-- **Every language (AR-04, UX-08).** In progress: 11 languages; next RTL and long-text screenshots,
-  core messages, more languages. Plan in [LOCALIZATION.md](LOCALIZATION.md#plan).
+- **Every language (AR-04, UX-08).** In progress: 11 languages with every string translated, and
+  German, right-to-left and double-length screenshots daily; next core messages, more languages.
+  Plan in [LOCALIZATION.md](LOCALIZATION.md#plan).
 - **Small fixes that touch no busy files:** left: AR-20 (Dark Reader's source read on the main
   thread, icons in memory never evicted).
 - **Lint limits for file and type length back to 700 and 450** (SmokeTest is split by area; now

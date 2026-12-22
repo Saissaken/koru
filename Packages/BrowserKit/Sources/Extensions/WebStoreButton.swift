@@ -1,4 +1,5 @@
 import BrowserCore
+import FeatureKit
 import Foundation
 import WebKit
 
@@ -18,9 +19,9 @@ final class WebStoreButton: NSObject, WKScriptMessageHandlerWithReply {
         self.feature = feature
     }
 
-    func install(in controller: WKUserContentController) {
-        controller.addScriptMessageHandler(self, contentWorld: Self.world, name: Self.handlerName)
-        controller.addUserScript(WKUserScript(source: script, injectionTime: .atDocumentEnd, forMainFrameOnly: true, in: Self.world))
+    func install(in content: FeaturePageContent) {
+        content.addScriptMessageHandler(self, contentWorld: Self.world, name: Self.handlerName)
+        content.addUserScript(WKUserScript(source: script, injectionTime: .atDocumentEnd, forMainFrameOnly: true, in: Self.world))
     }
 
     /// The extension is the one in the address of the page that asked, never one the message names.

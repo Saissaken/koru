@@ -27,7 +27,7 @@ import Testing
 
     @Test func everyAgentCommandDeclaresItsScope() throws {
         let lines = try Self.listed()
-        let open = Set(CommandCatalog.builtIn.filter(\.availableToAgents).map(\.id.rawValue))
+        let open = Set(CommandCatalog.everyCommand.filter(\.availableToAgents).map(\.id.rawValue))
         let listed = Set(lines.map(\.command))
         let missing = open.subtracting(listed).sorted()
         #expect(missing.isEmpty, """

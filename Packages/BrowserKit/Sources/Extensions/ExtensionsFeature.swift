@@ -41,8 +41,8 @@ public final class ExtensionsFeature: BrowserFeature {
         updateChecks = scheduleUpdateChecks()
     }
 
-    public func install(in controller: WKUserContentController) {
-        webStoreButton.install(in: controller)
+    public func install(in content: FeaturePageContent) {
+        webStoreButton.install(in: content)
     }
 
     // MARK: Pages

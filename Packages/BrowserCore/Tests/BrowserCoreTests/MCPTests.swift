@@ -136,7 +136,7 @@ import Testing
 
     /// `koru list` turns tool names back into command IDs by reading "_" as ".".
     @Test func commandIDsHaveNoUnderscores() {
-        let bad = CommandCatalog.builtIn.map(\.id.rawValue).filter { $0.contains("_") }
+        let bad = CommandCatalog.everyCommand.map(\.id.rawValue).filter { $0.contains("_") }
         #expect(bad.isEmpty)
     }
 }

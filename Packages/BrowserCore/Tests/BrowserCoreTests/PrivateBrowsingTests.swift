@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 @testable import BrowserCore
+import AdBlockRules
 
 @Suite struct PrivateBrowsingTests {
     @Test func privateCommandsAreForTheUserOnly() throws {
@@ -38,7 +39,7 @@ import Testing
     }
 
     @Test func blockedCommandsExist() {
-        let ids = Set(CommandCatalog.builtIn.map(\.id))
+        let ids = Set(CommandCatalog.everyCommand.map(\.id))
         #expect(PrivateBrowsing.blockedCommands.isSubset(of: ids))
     }
 }

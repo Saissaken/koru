@@ -1,3 +1,4 @@
+import AdBlockRules
 import BrowserCore
 import FeatureKit
 import Foundation
@@ -12,7 +13,7 @@ public final class AdBlockFeature: BrowserFeature {
     public let displayName = String(localized: "Ad blocker")
     public let summary = String(localized: "Blocks ads and trackers with EasyList and EasyPrivacy.")
     public let isEnabledByDefault = true
-    public let commandIDs: Set<CommandID> = [.adblockToggleForSite, .adblockStatus]
+    public let commands = AdBlockCommands.descriptors
 
     /// Lists older than this are downloaded again at launch.
     static let refreshInterval: TimeInterval = 4 * 24 * 60 * 60
@@ -40,13 +41,9 @@ public final class AdBlockFeature: BrowserFeature {
     /// Requests counted on each page, by web view.
     private var pages: [ObjectIdentifier: PageCount] = [:]
     private lazy var counter = CountingHandler(feature: self)
-    /// The profiles' controllers the rules went into, so new rules replace old ones there
+    /// The profiles the rules went into, so new rules replace old ones there
     /// without reinstalling every feature in every profile.
-    private var controllers: [ObjectIdentifier: WeakController] = [:]
-
-    private struct WeakController {
-        weak var controller: WKUserContentController?
-    }
+    private var profiles: [ObjectIdentifier: FeaturePageContent] = [:]
 
     public init(sources: [FilterListSource] = FilterListSource.builtIn) {
         self.sources = sources
@@ -65,14 +62,12 @@ public final class AdBlockFeature: BrowserFeature {
         }
     }
 
-    public func install(in controller: WKUserContentController) {
-        controllers = controllers.filter { $0.value.controller != nil }
-        controllers[ObjectIdentifier(controller)] = WeakController(controller: controller)
-        for list in compiled { controller.add(list) }
-        // Adding a handler twice raises an exception, so take any earlier one away first.
-        controller.removeScriptMessageHandler(forName: Self.messageName, contentWorld: Self.world)
-        controller.add(counter, contentWorld: Self.world, name: Self.messageName)
-        controller.addUserScript(WKUserScript(source: Self.countingScript, injectionTime: .atDocumentStart, forMainFrameOnly: true, in: Self.world))
+    public func install(in content: FeaturePageContent) {
+        profiles = profiles.filter { $0.value.isOpen }
+        profiles[content.key] = content
+        for list in compiled { content.add(list) }
+        content.add(counter, contentWorld: Self.world, name: Self.messageName)
+        content.addUserScript(WKUserScript(source: Self.countingScript, injectionTime: .atDocumentStart, forMainFrameOnly: true, in: Self.world))
         if build == nil { startBuild(.launch) }
     }
 
@@ -177,9 +172,9 @@ public final class AdBlockFeature: BrowserFeature {
         compiled = lists
         guard isOn else { return }
         let kept = Set<String>(lists.map { $0.identifier })
-        for controller in controllers.values.compactMap({ $0.controller }) {
-            for list in lists { controller.add(list) }
-            for list in old where !kept.contains(list.identifier) { controller.remove(list) }
+        for content in profiles.values where content.isOpen {
+            for list in lists { content.add(list) }
+            for list in old where !kept.contains(list.identifier) { content.remove(list) }
         }
     }
 
