@@ -9,9 +9,8 @@ import WebKit
 @MainActor
 @Observable
 public final class BrowserModel {
-    public private(set) var profiles: ProfileList {
-        didSet { if profiles != oldValue { profilesStore.save(profiles, with: .shared) } }
-    }
+    /// Every profile, in the sidebar's order. `profileStore` owns and saves it.
+    public var profiles: ProfileList { profileStore.profiles }
     public var settings: BrowserSettings {
         didSet {
             guard settings != oldValue else { return }
@@ -157,16 +156,16 @@ public final class BrowserModel {
     /// Downloads agents started: the only ones agents may list, cancel or resume.
     @ObservationIgnored var agentDownloads: Set<Download.ID> = []
 
-    @ObservationIgnored private(set) var sessions: [Profile.ID: ProfileSession] = [:]
-    /// Every profile opened since launch. See BrowserModel+Media.swift.
-    var liveSessions: [ProfileSession] { Array(sessions.values) + [privateSession].compactMap { $0 } }
+    /// The profiles, their folders and the sessions opened since launch.
+    @ObservationIgnored let profileStore: ProfileStore
+    /// Every profile opened since launch, and the private session. See BrowserModel+Media.swift.
+    var liveSessions: [ProfileSession] { Array(profileStore.sessions.values) + [privateSession].compactMap { $0 } }
     /// The tab the media keys and ⌘T "Play or Pause Media" control.
     @ObservationIgnored var mediaFocus = MediaFocus()
     /// The private session the window shows instead of the active profile, while browsing privately.
-    /// Never in `sessions`, so agents, saving and Profiles.json never reach it. See BrowserModel+Private.swift.
+    /// Never in `profileStore`, so agents, saving and Profiles.json never reach it. See BrowserModel+Private.swift.
     var privateSession: ProfileSession?
     @ObservationIgnored let directory: URL
-    @ObservationIgnored private let profilesStore: JSONFileStore<ProfileList>
     @ObservationIgnored private let settingsStore: JSONFileStore<BrowserSettings>
     @ObservationIgnored private var hibernationTask: Task<Void, Never>?
     /// Background tabs burning CPU, read every 15 seconds. See BrowserModel+CPUWatch.swift.
@@ -181,7 +180,6 @@ public final class BrowserModel {
     public init(storageDirectory: URL, features: [any BrowserFeature] = [], downloadsFolder: URL? = nil) {
         self.features = features
         directory = storageDirectory
-        profilesStore = JSONFileStore(url: storageDirectory.appendingPathComponent("Profiles.json"))
         settingsStore = JSONFileStore(url: storageDirectory.appendingPathComponent("Settings.json"))
         let loadedSettings = settingsStore.load() ?? BrowserSettings()
         settings = loadedSettings
@@ -204,14 +202,8 @@ public final class BrowserModel {
         sharedSignInsStore = JSONFileStore(url: storageDirectory.appendingPathComponent("SharedSignIns.json"))
         sharedSignIns = sharedSignInsStore.load() ?? SharedSignIns()
         pageWatcher = PageWatcher(directory: storageDirectory)
-        let loaded = profilesStore.load()
-        // Missing or unreadable (set aside by the store): rebuild from the profile folders on disk,
-        // so a damaged Profiles.json never orphans every profile's tabs and sign-ins.
-        profiles = loaded ?? ProfileList.recovered(folderNames: Self.profileFolderNames(in: storageDirectory))
-        if loaded == nil {
-            profilesStore.save(profiles, with: .shared)
-            Self.migrateSingleSession(in: storageDirectory, to: profileDirectory(profiles.activeID))
-        }
+        profileStore = ProfileStore(directory: storageDirectory)
+        profileStore.onOpen = { [weak self] session in self?.connect(session) }
         startHibernation()
         cpuWatchTask = startCPUWatch()
         downloadManager.onChange = { [weak self] list in self?.downloadsDidChange(list) }
@@ -248,9 +240,7 @@ public final class BrowserModel {
             return left.isEmpty ? nil : left
         }
         if kept != pageBadges { pageBadges = kept }
-        for session in Array(sessions.values) + (privateSession.map { [$0] } ?? []) {
-            session.install(enabled)
-        }
+        for session in liveSessions { session.install(enabled) }
     }
 
     /// Scripts installed in the active profile. For tests and diagnostics.
@@ -283,7 +273,7 @@ public final class BrowserModel {
         let active = profiles.activeID
         let agents = profiles.agentWorkspaceID
         let agentsWork = agent.isWorking(now: now)
-        for (id, session) in sessions {
+        for (id, session) in profileStore.sessions {
             if !agentsWork { session.throttleHiddenPages() }
             let agentTabs = id == agents ? agent.focusedTabs : []
             await session.hibernateIdleTabs(after: minutes, keepSelected: id == active, protecting: agentTabs, pressure: pressure, now: now)
@@ -291,24 +281,7 @@ public final class BrowserModel {
     }
 
     /// Live web views across every profile. Used by tests and diagnostics.
-    public var awakePageCount: Int { sessions.values.reduce(0) { $0 + $1.awakeCount } }
-
-    /// Builds before profiles kept their tabs in one Session.json at the top level.
-    private static func migrateSingleSession(in directory: URL, to profileDirectory: URL) {
-        let old = directory.appendingPathComponent("Session.json")
-        guard FileManager.default.fileExists(atPath: old.path) else { return }
-        try? FileManager.default.createDirectory(at: profileDirectory, withIntermediateDirectories: true)
-        try? FileManager.default.moveItem(at: old, to: profileDirectory.appendingPathComponent("Session.json"))
-    }
-
-    private static func profileFolderNames(in directory: URL) -> [String] {
-        let profiles = directory.appendingPathComponent("Profiles", isDirectory: true)
-        return (try? FileManager.default.contentsOfDirectory(atPath: profiles.path)) ?? []
-    }
-
-    private func profileDirectory(_ id: Profile.ID) -> URL {
-        directory.appendingPathComponent("Profiles", isDirectory: true).appendingPathComponent(id.uuidString, isDirectory: true)
-    }
+    public var awakePageCount: Int { profileStore.sessions.values.reduce(0) { $0 + $1.awakeCount } }
 
     // MARK: Active profile
 
@@ -320,11 +293,11 @@ public final class BrowserModel {
     /// Where agents' commands run: the agent profile from Settings › Agents, or the active one.
     var agentSession: ProfileSession { session(for: profiles.agentWorkspaceID) }
 
-    func session(for id: Profile.ID) -> ProfileSession {
-        if let session = sessions[id] { return session }
-        let session = ProfileSession(profileID: id, directory: profileDirectory(id))
-        sessions[id] = session
-        useProxy(of: id, in: session)
+    func session(for id: Profile.ID) -> ProfileSession { profileStore.session(for: id) }
+
+    /// Connects a session the profile store just opened to downloads, links, features and the rest.
+    private func connect(_ session: ProfileSession) {
+        useProxy(of: session.profileID, in: session)
         session.selectsOpenedPage = { [weak self, weak session] newTab, opener in
             guard let self, let session else { return true }
             return pageOpened(newTab, from: opener, in: session)
@@ -337,9 +310,7 @@ public final class BrowserModel {
         session.semantic.isEnabled = { [weak self] in self?.settings.searchesByMeaning ?? false }
         session.semantic.start()
         watchMedia(of: session)
-        let enabled = enabledFeatures
-        session.install(enabled)
-        return session
+        session.install(enabledFeatures)
     }
 
     public var tabs: TabList { session.tabs }
@@ -358,13 +329,13 @@ public final class BrowserModel {
     public func switchProfile(to id: Profile.ID) {
         guard !isPrivate else { return }
         commandBar = nil
-        profiles.activate(id)
+        profileStore.profiles.activate(id)
     }
 
     public func switchProfile(position: Int) {
         guard !isPrivate else { return }
         commandBar = nil
-        profiles.activate(position: position)
+        profileStore.profiles.activate(position: position)
     }
 
     /// Switches to the profile `step` places away (1 next, -1 previous): ⌥⌘→, ⌥⌘← and the sidebar
@@ -387,7 +358,7 @@ public final class BrowserModel {
         guard !isPrivate else { return }
         commandBar = nil
         // Each new profile gets a color no other profile has, so the sidebar tells them apart.
-        profiles.add(Profile(
+        profileStore.profiles.add(Profile(
             name: profiles.suggestedName(base: String(localized: "Profile")),
             symbol: Profile.symbols[profiles.profiles.count % Profile.symbols.count],
             color: ProfileColor.suggested(avoiding: profiles.profiles.map(\.color))
@@ -396,10 +367,10 @@ public final class BrowserModel {
     }
 
     /// Reorders profiles; ⌃1…⌃9 follow the new order.
-    public func moveProfile(_ id: Profile.ID, to index: Int) { profiles.move(id, to: index) }
+    public func moveProfile(_ id: Profile.ID, to index: Int) { profileStore.profiles.move(id, to: index) }
 
     public func updateProfile(_ id: Profile.ID, _ change: (inout Profile) -> Void) {
-        profiles.update(id, change)
+        profileStore.profiles.update(id, change)
     }
 
     /// The profile agents work in, or nil when they use the active one.
@@ -410,13 +381,13 @@ public final class BrowserModel {
     public func setAgentProfile(_ choice: AgentProfileChoice) -> Profile? {
         switch choice {
         case .active:
-            profiles.setAgentProfile(nil)
+            profileStore.profiles.setAgentProfile(nil)
         case .new:
             let profile = Profile(name: profiles.suggestedAgentProfileName(base: String(localized: "Agents")), symbol: Profile.agentSymbol)
-            profiles.add(profile, activate: false)
-            profiles.setAgentProfile(profile.id)
+            profileStore.profiles.add(profile, activate: false)
+            profileStore.profiles.setAgentProfile(profile.id)
         case .profile(let id):
-            profiles.setAgentProfile(id)
+            profileStore.profiles.setAgentProfile(id)
         }
         // The agent's tab was in the old profile; it starts fresh in the new one.
         agent.keep(only: Set(agentSession.tabs.tabs.map(\.id)))
@@ -427,28 +398,15 @@ public final class BrowserModel {
     public func deleteProfile(_ id: Profile.ID) async {
         guard profiles.profiles.count > 1 else { return }
         commandBar = nil
-        // An open profile's containers may not be on disk yet: its writes are still queued.
-        var containers = ProfileSession.containersStore(in: profileDirectory(id)).load()?.containers ?? []
-        if let session = sessions.removeValue(forKey: id) {
-            containers = session.containers.containers
-            session.cancelSave()
-            session.discardAllPages()
-        }
-        profiles.remove(id)
+        let containers = profileStore.delete(id)
         siteRules.removeRules(for: id)
         sharedSignIns.removeSites(from: id)
         ProxyPasswords.set(nil, for: id)
-        try? FileManager.default.removeItem(at: profileDirectory(id))
         try? await WKWebsiteDataStore.remove(forIdentifier: id)
         for container in containers { try? await WKWebsiteDataStore.remove(forIdentifier: container.id) }
     }
 
-    public func exportBackup(of id: Profile.ID) -> ProfileBackup? {
-        guard let profile = profiles.profile(id) else { return nil }
-        let session = session(for: id)
-        session.saveNow()
-        return ProfileBackup(profile: profile, tabs: session.tabs, library: session.library)
-    }
+    public func exportBackup(of id: Profile.ID) -> ProfileBackup? { profileStore.backup(of: id) }
 
     /// Adds the backup as a new profile and switches to it.
     @discardableResult
@@ -456,32 +414,10 @@ public final class BrowserModel {
         guard !isPrivate else { throw CommandError.unavailable(PrivateBrowsing.refusal) }
         let backup = try ProfileBackup.decode(data)
         let (profile, tabs, library) = backup.importable(existingNames: Set(profiles.profiles.map(\.name)))
-        let session = ProfileSession(profileID: profile.id, directory: profileDirectory(profile.id), tabs: tabs, library: library)
-        sessions[profile.id] = session
-        session.selectsOpenedPage = { [weak self, weak session] newTab, opener in
-            guard let self, let session else { return true }
-            return pageOpened(newTab, from: opener, in: session)
-        }
-        watchDownloads(of: session)
-        connectRouting(session)
-        connectErrorPages(session)
-        connectPasskeyNotice(session)
-        connectFeatures(session)
-        watchMedia(of: session)
-        let enabled = enabledFeatures
-        session.install(enabled)
         commandBar = nil
-        profiles.add(profile)
+        profileStore.add(profile, tabs: tabs, library: library)
         return profile
     }
-
-    // MARK: Importing from other browsers
-
-    /// The folder where a profile keeps its files, for an import to write them first.
-    func filesDirectory(of id: Profile.ID) -> URL { profileDirectory(id) }
-
-    /// Adds a profile whose files an import already wrote, without switching to it.
-    func addImportedProfile(_ profile: Profile) { profiles.add(profile, activate: false) }
 
     // MARK: Favorites
 
@@ -756,10 +692,7 @@ public final class BrowserModel {
 
     /// Saves every profile and waits until it's on disk: for quitting, closing the window and restarting.
     public func saveNow() {
-        for session in sessions.values {
-            session.saveNow(capturingAll: true)
-            session.semantic.saveNow()
-        }
+        profileStore.saveAll()
         BackgroundFileWriter.shared.flush()
     }
 }
@@ -812,7 +745,7 @@ extension BrowserModel: FeatureHost {
     }
 
     public func setBadge(_ badge: PageBadge?, featureID: String, for webView: WKWebView) {
-        guard let tab = sessions.values.lazy.compactMap({ $0.tabID(of: webView) }).first,
+        guard let tab = profileStore.sessions.values.lazy.compactMap({ $0.tabID(of: webView) }).first,
               pageBadges[tab]?[featureID] != badge else { return }
         var badges = pageBadges[tab] ?? [:]
         badges[featureID] = badge
@@ -834,7 +767,7 @@ extension BrowserModel: FeatureHost {
     }
 
     public func runInEveryPage(_ script: String, in world: WKContentWorld) {
-        for page in sessions.values.flatMap(\.awakePages) {
+        for page in profileStore.sessions.values.flatMap(\.awakePages) {
             Task { _ = await page.pageValue(script, in: world) }
         }
     }
@@ -848,7 +781,7 @@ extension BrowserModel: FeatureHost {
     public var activeProfileID: Profile.ID { profiles.activeID }
 
     public func pages(in profileID: Profile.ID) -> [FeaturePage] {
-        guard let session = sessions[profileID] else { return [] }
+        guard let session = profileStore.sessions[profileID] else { return [] }
         let selected = session.tabs.selectedID
         return session.tabs.tabs.map { tab in
             FeaturePage(id: tab.id, url: tab.url, title: tab.displayTitle, isSelected: tab.id == selected,
@@ -889,7 +822,7 @@ extension BrowserModel: FeatureHost {
     public func wake(_ id: Tab.ID) -> WKWebView? { sessionHolding(id)?.session.page(for: id).webView }
 
     private func sessionHolding(_ tab: Tab.ID) -> (profileID: Profile.ID, session: ProfileSession)? {
-        sessions.first { $0.value.tabs.tab(tab) != nil }.map { ($0.key, $0.value) }
+        profileStore.sessions.first { $0.value.tabs.tab(tab) != nil }.map { ($0.key, $0.value) }
     }
 
     /// Lets features configure the profile's new pages and follow its tabs.
