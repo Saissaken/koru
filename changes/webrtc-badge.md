@@ -1,1 +1,0 @@
-- Fixed: the badge that says a call was stopped now shows on pages whose connection waits forever.
