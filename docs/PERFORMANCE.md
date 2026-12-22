@@ -173,6 +173,13 @@ wake a tab 460 ms, 47 MB a second after launch. Runners differ by up to 2× (`ap
   filtered in Swift off the main thread): the generic ones plus its site's for a main frame, the
   handful that run in frames for the rest. Autoconsent also slowed DOM work inside pages
   (`app.page.dom` 175 ms, 148 ms without cookie banners); compare the two after this change.
+  Where the rest goes (`new tab parts`, two full runs 2026-12-22, Debug and Release): Koru's own
+  main thread parts are about 10 ms a tab (web view 5-17 ms, page state, configuration and
+  features under 1 ms), and the run loop's update, layout, display and commit under 1 ms a tab.
+  The page loads in 40-180 ms. The time is before navigation: 300-1000 ms median, while WebKit
+  starts the tab's web content process (one a tab), with the main thread stalled up to 0.9 s
+  outside Koru's code and outside the run loop's display work. It is the same with every feature
+  off or the sidebar hidden, so the `.without.<feature>` swing (370 to 1140 ms) is that stall.
 - **Typing in ⌘T** cost about 9 ms a keystroke with 500 tabs, because every keystroke re-folded
   (case and diacritics) every tab's title, host and address and every command title. Since
   2026-12-16 the bar folds that text once, on the first typed key after it opens

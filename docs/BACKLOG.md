@@ -21,8 +21,11 @@ From [ARCHITECTURE_REVIEW.md](ARCHITECTURE_REVIEW.md) (plans in its section 4) a
   lays it out, and `app.tab.new.toLoaded.featuresOff` / `.without.<feature>` / `.sidebarHidden`
   show what features and the sidebar add. Cookie banners were nearly all of it; each frame now gets
   only its own rules, filtered in Swift. CI numbers checked (daily macOS runs, 2026-12-19 to 21):
-  medians 1114, 1143 and 1301 ms against the 620 ms baseline, so it isn't lowered. Next: find
-  what's slow there (the `.without.<feature>` medians swing 370 to 1140 ms run to run).
+  medians 1114, 1143 and 1301 ms against the 620 ms baseline, so it isn't lowered. Profiled
+  (`new tab parts` in the log): Koru's own work is about 10 ms a tab; the rest is before navigation
+  (300-1000 ms, WebKit starting the tab's web content process while the main thread waits up to
+  0.9 s outside Koru's code, features off or not), and that wait is the swing. Left: the baseline,
+  from Release runs.
 - **Web content memory and hibernation.** Measured: with 20 tabs WebKit's processes hold 1614 MB
   resident, 95 MB once 19 sleep (20 processes to 4; the app process only 152 to 144 MB). Left: their
   baselines from more CI runs. Hibernation profiled (`hibernation parts` in the benchmark log): a
@@ -57,8 +60,10 @@ From [ARCHITECTURE_REVIEW.md](ARCHITECTURE_REVIEW.md) (plans in its section 4) a
 - **Every language (AR-04, UX-08).** In progress: 26 languages with every string translated
   (Hindi, Thai, Vietnamese and Indonesian added), German, right-to-left and double-length
   screenshots daily; next the rest macOS offers. Plan in [LOCALIZATION.md](LOCALIZATION.md#plan).
-- **Benchmarks:** Release build for the app run, scrolling smoothness, signposts in the real flows
-  (started: web content memory, above, and launch restoring 50 tabs, `app.launch.restore50.*`).
+- **Benchmarks:** Release build for the app run (started: the run names its build and works in a
+  Release build with the DEBUG condition; left: the ci.yml change and baselines from it). Done:
+  scrolling smoothness (`app.scroll.*`, baseline after more runs), signposts in the new tab and
+  hibernation flows (`FlowTrace`), web content memory and launch restoring 50 tabs.
 - **Public benchmarks against every browser** (in progress): Speedometer 3.1, JetStream 3,
   MotionMark 1.3, memory with 40 tabs and energy impact, weekly in CI ([BENCHMARKS.md](BENCHMARKS.md)).
   Tiers 1 and 2 (22 browsers) weekly, tier 3 (18 more) monthly, with launch time. Next:
