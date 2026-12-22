@@ -5,7 +5,8 @@
 # The window is 660 x 420 points; background.svg draws the arrow between the two icon positions.
 import os.path
 
-app = defines["app"]  # noqa: F821 (dmgbuild provides `defines`)
+defines = globals()["defines"]  # dmgbuild runs this file with `defines` (the -D values) set
+app = defines["app"]
 app_name = os.path.basename(app)
 
 format = "ULFO"  # LZFSE: smaller than zlib, opens on every macOS Koru supports
@@ -17,7 +18,7 @@ volume_icon = os.path.join(app, "Contents", "Resources", "AppIcon.icns")
 if os.path.exists(volume_icon):
     icon = volume_icon
 
-background = defines["background"]  # noqa: F821
+background = defines["background"]
 window_rect = ((200, 160), (660, 420))
 default_view = "icon-view"
 show_status_bar = False
