@@ -181,8 +181,9 @@ wake a tab 460 ms, 47 MB a second after launch. Runners differ by up to 2× (`ap
 - **Hibernation frees little in the app process**: 152 MB with 20 loaded tabs, 144 MB after 19
   hibernate (`app.memory.20tabs.hibernated`, 3 runs between 141 and 208 MB). Most of a tab's memory
   is in WebKit's content processes: `app.memory.webContent.20tabs` and `.hibernated` show the real
-  saving. Hibernating 20 tabs takes about 300 ms; the run logs how much of it the main thread was
-  busy, which says whether moving it off the main thread would help. Since the performance audit
+  saving. First CI run (2026-12-22): 1614 MB resident with 20 tabs, 95 MB once 19 sleep (20
+  processes to 4). Hibernating 20 tabs takes 600-730 ms on CI, and the main thread is busy for about
+  90% of it (logged as `hibernation: main thread busy`): profile which part before moving any. Since the performance audit
   (`docs/audits/PERFORMANCE_AUDIT.md`) only the tabs about to sleep are asked whether they play sound,
   and memory pressure and a 30-awake-tab cap also put tabs to sleep.
 - **Saving the session** used to run on the main thread about a second after any change: it

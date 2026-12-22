@@ -23,10 +23,11 @@ From [ARCHITECTURE_REVIEW.md](ARCHITECTURE_REVIEW.md) (plans in its section 4) a
   only its own rules, filtered in Swift. CI numbers checked (daily macOS runs, 2026-12-19 to 21):
   medians 1114, 1143 and 1301 ms against the 620 ms baseline, so it isn't lowered. Next: find
   what's slow there (the `.without.<feature>` medians swing 370 to 1140 ms run to run).
-- **Measure web content memory** (WebKit's processes) so hibernation's real saving shows; the app
-  process alone goes from 152 to 144 MB when 19 of 20 tabs sleep. Started: `app.memory.webContent.20tabs`
-  and `.hibernated`, and the main thread's busy time while hibernating; baselines from the first CI
-  runs. Then make hibernation off-main if it's main-thread bound (about 300 ms for 20 tabs today).
+- **Web content memory and hibernation.** Measured: with 20 tabs WebKit's processes hold 1614 MB
+  resident, 95 MB once 19 sleep (20 processes to 4; the app process only 152 to 144 MB). Left: their
+  baselines from more CI runs, and hibernation's main thread time: 20 tabs take 600-730 ms on CI and
+  the main thread is busy for about 90% of it. Profile which part (page teardown, history capture,
+  redraws) before moving anything.
 - **Faster typing in ⌘T.** Done: tab, history and command text is folded once per open
   (`CommandBarIndex`), about 1.8 ms a keystroke with 500 tabs on Linux CI (was 9 ms; budget 4 ms).
   Left: stop scoring early once the top results can't change, if 5,000 history entries need it.
