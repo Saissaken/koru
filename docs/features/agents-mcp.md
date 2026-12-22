@@ -4,6 +4,7 @@
   can run every command an agent may run: open, read and close tabs, go back, list favorites…
 - Agents work in their own background tabs, marked ✦. Your tab never changes under you, and a
   window that shows no tab keeps showing none: only Follow puts an agent's tab on screen.
+  Relaunching too: a window saved with no tab selected shows your first tab, or none.
   Those tabs run at full speed while off screen, but only while an agent works: about a minute
   after the last agent command they're throttled like your own background tabs, and run again
   when an agent starts. Popups they open are throttled like any other tab.

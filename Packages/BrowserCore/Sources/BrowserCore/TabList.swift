@@ -66,7 +66,9 @@ public struct TabList: Codable, Sendable, Equatable {
         folders = savedFolders?.elements ?? []
         unreadableOnLoad = (savedTabs?.skipped ?? 0) + (savedFolders?.skipped ?? 0)
         let open = Set(tabs.map(\.id))
-        let first = tabs.first?.id
+        // A window saved with nothing selected shows the person's first tab, never an agent's:
+        // agents never change what the person sees, not even on relaunch.
+        let first = tabs.first { !$0.isAgents }?.id
         updateEveryWindow { window in
             if let id = window.selectedID, !open.contains(id) { window.selectedID = nil }
             if window.selectedID == nil { window.selectedID = first }
@@ -102,6 +104,8 @@ public struct TabList: Codable, Sendable, Equatable {
     @discardableResult
     public mutating func openForAgent(_ tab: Tab, after anchor: Tab.ID? = nil) -> Tab.ID {
         let position = anchor.flatMap(index(of:)).map { $0 + 1 } ?? tabs.endIndex
+        var tab = tab
+        tab.openedByAgent = true
         tabs.insert(tab, at: position)
         return tab.id
     }
@@ -113,11 +117,13 @@ public struct TabList: Codable, Sendable, Equatable {
         guard let anchor = index(of: opener) else { return open(tab, selecting: selecting, at: date) }
         var tab = tab
         tab.openerID = opener
+        // A page in an agent's tab opened it: the agent's too.
+        if tabs[anchor].isAgents { tab.openedByAgent = true }
         var position = anchor + 1
         while position < tabs.endIndex, tabs[position].openerID == opener { position += 1 }
         let wasSelected = selectedID == opener
         tabs.insert(tab, at: position)
-        if selecting || selectedID == nil { select(tab.id, at: date) }
+        if selecting || (selectedID == nil && !tab.isAgents) { select(tab.id, at: date) }
         if selecting, wasSelected { returnTarget = (tab.id, opener) }
         return tab.id
     }
