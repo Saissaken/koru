@@ -45,7 +45,7 @@ enum ExtensionCheck {
     }
 
     private static func check(model: BrowserModel) async -> [Row] {
-        // A page, so the profile's extensions start.
+        // A page open before the first install: installing must start the extensions in it.
         _ = try? await model.run(CommandInvocation(.tabsOpen, ["text": .string("https://example.com"), "newTab": .boolean(true)]))
         var rows: [Row] = []
         for supported in SupportedExtensions.tested {
@@ -59,11 +59,7 @@ enum ExtensionCheck {
             }
             row.seconds = seconds(since: start)
             if row.installed {
-                // Pages made from now on carry the controller once an extension is on. Another
-                // address than the first page's: opening an open page only goes to its tab (#207).
-                if rows.allSatisfy({ !$0.installed }) {
-                    _ = try? await model.run(CommandInvocation(.tabsOpen, ["text": .string("https://example.org"), "newTab": .boolean(true)]))
-                }
+                // No second page: installing starts the extensions in the page already open.
                 let deadline = ContinuousClock.now + .seconds(30)
                 while ContinuousClock.now < deadline {
                     if let listed = await listed(supported.id, in: model), listed.isRunning || listed.error != nil {

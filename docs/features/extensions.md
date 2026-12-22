@@ -29,8 +29,10 @@
   from the Web Store also by the store's key, and its id must be the one asked for. Zips are
   read by Koru itself and refused if a name could escape the folder, or holds a link.
 - While no extension is on, pages run without an extension controller, so they load as fast as
-  before. Tabs opened after the first install get it; a tab already open gets it once it sleeps
-  and wakes, or when it is reopened.
+  before. A web view takes the controller only when it's made, so installing or turning on an
+  extension makes the open pages of the profile on screen again (like a reload, keeping their Back
+  list), which starts the extension at once. Pages holding typed text or playing media, and
+  agents' pages, are left alone: they get it once they sleep and wake, or are reopened.
 - Installed once, for every profile. Each profile has its own controller, so an extension's
   storage, sign-ins and data stay in that profile. Removing it deletes its data in every profile.
 - **Use** (`extensions.use`): ⌘T, type the extension's name, and its popup opens at the top of
