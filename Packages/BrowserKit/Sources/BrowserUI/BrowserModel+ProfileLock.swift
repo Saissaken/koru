@@ -143,6 +143,10 @@ struct LockCover: View {
         .onChange(of: model.isLocked(in: window)) { _, locked in
             if locked { askOnce() } else { asked = false }
         }
+        // A locked window that comes in front asks then.
+        .onChange(of: model.isFront(window)) { _, front in
+            if front { askOnce() }
+        }
     }
 
     /// Asks for Touch ID as soon as the cover shows, once; the button asks again.
