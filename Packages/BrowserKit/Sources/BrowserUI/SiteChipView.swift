@@ -35,6 +35,8 @@ final class SiteChipPresence {
 /// the site's information (`site.info`), as the lock in the address pill does.
 struct SiteChipView: View {
     let model: BrowserModel
+    /// The window the chip is in: it shows that window's page (AR-08).
+    let window: WindowState
     let presence: SiteChipPresence
     /// Whether the page in front plays a video full screen, where the chip never shows.
     let isFullScreenVideo: @MainActor () -> Bool
@@ -46,8 +48,8 @@ struct SiteChipView: View {
     }
 
     var body: some View {
-        let security = model.selectedConnectionSecurity
-        let front = Front(tab: model.tabs.selectedID, site: SiteChip.site(for: currentURL, security: security))
+        let security = model.connectionSecurity(in: window)
+        let front = Front(tab: shown.tabs.selectedID, site: SiteChip.site(for: currentURL, security: security))
         ZStack {
             if presence.isShown, let site = front.site {
                 chip(label: site.label, security: security)
@@ -70,9 +72,12 @@ struct SiteChipView: View {
 
     /// The address of the page in front, the same one the lock judges.
     private var currentURL: URL? {
-        let state = model.tabs.selectedID.flatMap(model.state(of:))
-        return state?.certificateProblemURL ?? state?.url ?? model.tabs.selected?.url
+        let shown = self.shown
+        let state = shown.tabs.selectedID.flatMap(shown.state(of:))
+        return state?.certificateProblemURL ?? state?.url ?? shown.tabs.selected?.url
     }
+
+    private var shown: WindowContent { model.content(of: window) }
 
     private func show(_ site: SiteChip.Site?, previous: SiteChip.Site?, trigger: SiteChip.Trigger, security: ConnectionSecurity) {
         let shows = SiteChip.shows(site: site, previous: previous, trigger: trigger,
@@ -125,8 +130,12 @@ final class SiteChipHostingView: NSHostingView<SiteChipView> {
 
 extension BrowserModel {
     /// How safe the connection to the page in front is: the lock in the address pill and the site chip.
-    var selectedConnectionSecurity: ConnectionSecurity {
-        tabs.selectedID.flatMap(state(of:))?.security
-            ?? ConnectionSecurity.evaluate(url: tabs.selected?.url, hasOnlySecureContent: true, certificateProblem: nil)
+    var selectedConnectionSecurity: ConnectionSecurity { connectionSecurity(in: nil) }
+
+    /// The same for the page on screen in `window`. Nil: the front window.
+    func connectionSecurity(in window: WindowState?) -> ConnectionSecurity {
+        let shown = content(of: window)
+        return shown.tabs.selectedID.flatMap(shown.state(of:))?.security
+            ?? ConnectionSecurity.evaluate(url: shown.tabs.selected?.url, hasOnlySecureContent: true, certificateProblem: nil)
     }
 }

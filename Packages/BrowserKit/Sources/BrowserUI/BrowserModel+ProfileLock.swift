@@ -109,9 +109,13 @@ extension BrowserModel {
 /// Over the whole window while it's locked: nothing behind it shows, and it takes the keyboard.
 struct LockCover: View {
     let model: BrowserModel
+    let window: WindowState
     @State private var asked = false
     /// Why the last try didn't unlock. Shown here: toasts sit under the cover.
     @State private var problem: String?
+
+    private var shown: WindowContent { model.content(of: window) }
+    private var profileName: String { (model.profiles.profile(shown.profileID) ?? model.activeProfile).name }
 
     var body: some View {
         ZStack {
@@ -120,7 +124,7 @@ struct LockCover: View {
                 Image(systemName: "lock.fill")
                     .font(.system(size: 40, weight: .medium))
                     .foregroundStyle(.secondary)
-                Text(model.isPrivate ? String(localized: "Private Window Locked") : String(localized: "\(model.activeProfile.name) Is Locked"))
+                Text(shown.isPrivate ? String(localized: "Private Window Locked") : String(localized: "\(profileName) Is Locked"))
                     .font(.title2.weight(.semibold))
                 if let problem {
                     Text(problem).font(.callout).foregroundStyle(.secondary)
@@ -136,14 +140,15 @@ struct LockCover: View {
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text("Locked"))
         .onAppear(perform: askOnce)
-        .onChange(of: model.isLocked) { _, locked in
+        .onChange(of: model.isLocked(in: window)) { _, locked in
             if locked { askOnce() } else { asked = false }
         }
     }
 
     /// Asks for Touch ID as soon as the cover shows, once; the button asks again.
     private func askOnce() {
-        guard model.isLocked, !asked, NSApp.isActive else { return }
+        // Only the window in front asks: unlocking acts on what it shows.
+        guard model.isLocked(in: window), window === model.frontWindow, !asked, NSApp.isActive else { return }
         asked = true
         unlock()
     }

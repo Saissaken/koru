@@ -8,11 +8,15 @@ struct IconSidebar: View {
     let model: BrowserModel
     /// Room for the window buttons, which sit at the top of the sidebar.
     let topRowHeight: CGFloat
+    @Environment(\.browserWindow) private var window
+
+    private var shown: WindowContent { model.content(of: window) }
 
     var body: some View {
-        let favorites = model.favorites
-        let pinned = model.pinnedTabs
-        let others = model.unpinnedTabs
+        let shown = self.shown
+        let favorites = shown.favorites
+        let pinned = shown.pinnedTabs
+        let others = shown.unpinnedTabs
         VStack(spacing: 6) {
             Color.clear
                 .frame(height: topRowHeight)
@@ -43,7 +47,7 @@ struct IconSidebar: View {
 
     /// A favorite opens or goes back to its own tab, as in the grid.
     private func icon(_ favorite: Favorite) -> some View {
-        let selected = favorite.tabID != nil && favorite.tabID == model.tabs.selectedID
+        let selected = favorite.tabID != nil && favorite.tabID == shown.tabs.selectedID
         let title = favorite.title.isEmpty ? AddressInput.display(favorite.url) : favorite.title
         return iconButton(url: favorite.url, title: title, selected: selected) {
             run(.favoritesOpen, ["id": .string(favorite.id.uuidString)])
@@ -53,7 +57,7 @@ struct IconSidebar: View {
     }
 
     private func icon(_ tab: Tab) -> some View {
-        iconButton(url: tab.url, title: tab.displayTitle, selected: tab.id == model.tabs.selectedID) {
+        iconButton(url: tab.url, title: tab.displayTitle, selected: tab.id == shown.tabs.selectedID) {
             run(.tabsSelect, ["id": .string(tab.id.uuidString)])
         }
         .transition(.row)
@@ -62,7 +66,7 @@ struct IconSidebar: View {
 
     private func iconButton(url: URL?, title: String, selected: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            FaviconView(url: url, size: 18, keepsOnDisk: !model.isPrivate)
+            FaviconView(url: url, size: 18, keepsOnDisk: !shown.isPrivate)
                 .frame(width: 38, height: 34)
                 .background { RowHighlight(isSelected: selected) }
                 .contentShape(Rectangle())

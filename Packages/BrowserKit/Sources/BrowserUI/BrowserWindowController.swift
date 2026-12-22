@@ -9,6 +9,8 @@ import WebEngine
 @MainActor
 public final class BrowserWindowController: NSWindowController, NSWindowDelegate, NSMenuItemValidation {
     public let model: BrowserModel
+    /// What this window shows (AR-08): the model keeps what windows share.
+    let windowState: WindowState
     let layout: BrowserLayoutView
     let chrome = WindowChrome()
     /// Where AppKit puts each window button, before we move them into a sidebar on the other side:
@@ -19,7 +21,10 @@ public final class BrowserWindowController: NSWindowController, NSWindowDelegate
 
     public init(model: BrowserModel) {
         self.model = model
-        layout = BrowserLayoutView(model: model, chrome: chrome)
+        let windowState = WindowState(profileID: model.profiles.activeID)
+        self.windowState = windowState
+        model.addWindow(windowState)
+        layout = BrowserLayoutView(model: model, chrome: chrome, windowState: windowState)
 
         let window = NSWindow(
             contentRect: NSRect(x: 0, y: 0, width: 1280, height: 820),
@@ -182,7 +187,10 @@ public final class BrowserWindowController: NSWindowController, NSWindowDelegate
     public func windowDidResize(_ notification: Notification) { updateWindowButtons() }
     public func windowDidEnterFullScreen(_ notification: Notification) { updateWindowButtons() }
     public func windowDidExitFullScreen(_ notification: Notification) { updateWindowButtons() }
-    public func windowDidBecomeKey(_ notification: Notification) { updateWindowButtons() }
+    public func windowDidBecomeKey(_ notification: Notification) {
+        model.bringToFront(windowState)
+        updateWindowButtons()
+    }
     public func windowDidResignKey(_ notification: Notification) {
         guard recentSwitchModifiers != nil else { return }
         recentSwitchModifiers = nil

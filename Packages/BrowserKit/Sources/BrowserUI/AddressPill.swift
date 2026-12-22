@@ -8,13 +8,16 @@ import SwiftUI
 struct AddressPill: View {
     @Bindable var model: BrowserModel
     @State private var hovering = false
+    @Environment(\.browserWindow) private var window
 
     var body: some View {
-        let url = model.tabs.selected?.url
+        let url = model.content(of: window).tabs.selected?.url
         // Developer mode: a page served from this Mac shows its whole address, port and all.
-        let developer = model.isDeveloperPage(model.tabs.selectedID)
+        let developer = model.settings.developerMode && DeveloperMode.isLocalSite(url)
+        // A window behind another shows its address only: the buttons act on the window in front.
+        let isFront = model.isFront(window)
         HStack(spacing: 0) {
-            if url != nil {
+            if url != nil, isFront {
                 SiteSecurityButton(model: model).padding(.leading, 4)
             }
             Button { model.perform(CommandInvocation(.tabsEditAddress)) } label: {
@@ -26,7 +29,7 @@ struct AddressPill: View {
                         // page keeps its host and port, the point of showing it whole.
                         .truncationMode(developer ? .tail : .head)
                     Spacer(minLength: 0)
-                    ForEach(Array(model.selectedPageBadges.enumerated()), id: \.offset) { _, badge in
+                    ForEach(Array((isFront ? model.selectedPageBadges : []).enumerated()), id: \.offset) { _, badge in
                         BadgeLabel(badge: badge)
                     }
                 }
@@ -37,16 +40,16 @@ struct AddressPill: View {
             }
             .buttonStyle(.plain)
             .help(url?.absoluteString ?? "")
-            if developer {
+            if developer, isFront {
                 DeveloperModeBar(model: model).padding(.trailing, 6)
             }
-            let popUps = model.blockedPopUps
+            let popUps = isFront ? model.blockedPopUps : []
             if !popUps.isEmpty {
                 BlockedPopUpButton(model: model, popUps: popUps)
                     .padding(.trailing, model.waitingPermissionRequest == nil ? 6 : 0)
                     .transition(.tile)
             }
-            if let waiting = model.waitingPermissionRequest {
+            if isFront, let waiting = model.waitingPermissionRequest {
                 QuietPermissionButton(model: model, request: waiting).padding(.trailing, 6)
             }
         }
