@@ -24,8 +24,9 @@ From [ARCHITECTURE_REVIEW.md](ARCHITECTURE_REVIEW.md) (plans in its section 4) a
   medians 1114, 1143 and 1301 ms against the 620 ms baseline, so it isn't lowered. Next: find
   what's slow there (the `.without.<feature>` medians swing 370 to 1140 ms run to run).
 - **Measure web content memory** (WebKit's processes) so hibernation's real saving shows; the app
-  process alone goes from 152 to 144 MB when 19 of 20 tabs sleep. Then make hibernation off-main
-  (about 300 ms for 20 tabs today).
+  process alone goes from 152 to 144 MB when 19 of 20 tabs sleep. Started: `app.memory.webContent.20tabs`
+  and `.hibernated`, and the main thread's busy time while hibernating; baselines from the first CI
+  runs. Then make hibernation off-main if it's main-thread bound (about 300 ms for 20 tabs today).
 - **Faster typing in ⌘T.** Done: tab, history and command text is folded once per open
   (`CommandBarIndex`), about 1.8 ms a keystroke with 500 tabs on Linux CI (was 9 ms; budget 4 ms).
   Left: stop scoring early once the top results can't change, if 5,000 history entries need it.
@@ -54,8 +55,8 @@ From [ARCHITECTURE_REVIEW.md](ARCHITECTURE_REVIEW.md) (plans in its section 4) a
   1190 and 760). Blockers: files BuiltInCommands, PageController, ProfileSession, PageActions,
   BrowserLayoutView, ExtensionPackage, BrowserModel, SettingsView; types ProfileSession,
   BrowserLayoutView, BrowserModel, PageController.
-- **Benchmarks:** Release build for the app run, launch restoring 50 tabs, web content memory,
-  scrolling smoothness, signposts in the real flows.
+- **Benchmarks:** Release build for the app run, launch restoring 50 tabs, scrolling smoothness,
+  signposts in the real flows (web content memory: started, above).
 - **Public benchmarks against every browser** (in progress): Speedometer 3.1, JetStream 3,
   MotionMark 1.3, memory with 40 tabs and energy impact, weekly in CI ([BENCHMARKS.md](BENCHMARKS.md)).
   Tiers 1 and 2 (22 browsers) weekly, tier 3 (18 more) monthly, with launch time. Next:
