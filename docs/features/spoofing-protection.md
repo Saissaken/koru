@@ -1,7 +1,7 @@
 ## Spoofing and drive-by protection
 
 What Koru does so a page can't pass itself off as another site, or act on your Mac without you.
-The rest of each area (downloads, site information, permissions) is in [FEATURES.md](../FEATURES.md).
+The rest of each area (downloads, site information, permissions) has its own file in this folder.
 
 ### Address bar
 
