@@ -5,6 +5,12 @@
       "comment" : "Shown by macOS when a website asks for this; the permission belongs to Koru.",
       "extractionState" : "manual",
       "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weby, které povolíte, mohou používat kameru."
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -131,6 +137,12 @@
       "comment" : "Shown by macOS the first time you fill a form from your Contacts card.",
       "extractionState" : "manual",
       "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Koru vyplňuje formuláře vaší vlastní vizitkou, když o to požádáte. Nic se neukládá."
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -257,6 +269,12 @@
       "comment" : "Shown by macOS when a website asks for this; the permission belongs to Koru.",
       "extractionState" : "manual",
       "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weby, které povolíte, mohou používat vaši polohu."
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
@@ -383,6 +401,12 @@
       "comment" : "Shown by macOS when a website asks for this; the permission belongs to Koru.",
       "extractionState" : "manual",
       "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weby, které povolíte, mohou používat mikrofon."
+          }
+        },
         "da" : {
           "stringUnit" : {
             "state" : "translated",

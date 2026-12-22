@@ -53,10 +53,9 @@ From [ARCHITECTURE_REVIEW.md](ARCHITECTURE_REVIEW.md) (plans in its section 4) a
   `FeaturePageContent`; left: settings sections, events, per-profile storage), then **more than one window (AR-08)** (mostly done: ⌘N opens a window per profile, restored at launch, tabs move between windows; left: two windows on one profile).
 - **UX audit ([audits/UX_AUDIT.md](audits/UX_AUDIT.md)).** 40 findings ranked P0–P2. UX-01, UX-10,
   UX-17 and UX-18 are done; every finding has a fix (strings go on under "Every language").
-- **Every language (AR-04, UX-08).** In progress: 19 languages with every string translated
-  (Swedish, Danish, Norwegian and Finnish added), German, right-to-left and double-length
-  screenshots daily; next Czech, then Arabic and Hebrew with an RTL review, then Hindi, Thai,
-  Vietnamese and Indonesian. Plan in [LOCALIZATION.md](LOCALIZATION.md#plan).
+- **Every language (AR-04, UX-08).** In progress: 20 languages with every string translated
+  (Czech added), German, right-to-left and double-length screenshots daily; next Arabic and
+  Hebrew with an RTL review, then Hindi, Thai, Vietnamese and Indonesian. Plan in [LOCALIZATION.md](LOCALIZATION.md#plan).
 - **Lint limits for file and type length back to 700 and 450** (SmokeTest is split by area). Type
   length is back to 450. File length is still 1190 for BuiltInCommands alone (being shrunk); every
   other file is under 700, so it goes to 700 when that lands.
