@@ -1,6 +1,7 @@
+@testable import AdBlockRules
+@testable import BrowserCore
 import Foundation
 import Testing
-@testable import BrowserCore
 
 extension FuzzTests {
     /// Inputs the fuzz tests found, kept as fixed tests. FUZZ-n are the findings' ids.

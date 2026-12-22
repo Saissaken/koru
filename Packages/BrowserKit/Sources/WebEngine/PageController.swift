@@ -93,8 +93,10 @@ public final class PageController: NSObject {
     var errorActions: [ErrorPageAction] = []
     /// A secondary button of Koru's error page was clicked. The owner runs its command.
     public var onErrorAction: ((ErrorPageAction) -> Void)?
-    /// The page's own HTTP status, also for `page.network`.
+    /// The HTTP status of the page on its way in; cleared when it finishes loading.
     private(set) var mainFrameStatus: Int?
+    /// The loaded page's own HTTP status, for `page.network`.
+    private(set) var loadedPageStatus: Int?
     /// A new page was allowed and hasn't arrived yet. Until it does, the old page stays on screen
     /// and so does its address: otherwise a page could show bank.com in the address bar by
     /// starting a load to it that never finishes.
@@ -846,6 +848,7 @@ extension PageController: WKNavigationDelegate {
         if navigationResponse.isForMainFrame {
             pendingUpgrade = nil
             mainFrameStatus = (navigationResponse.response as? HTTPURLResponse)?.statusCode
+            loadedPageStatus = nil
             // Only Koru's own error page arrives from a stand-in, never a server answering for it.
             if let url = navigationResponse.response.url, ErrorPageAddress.isStandIn(url), errorPageStandIn == nil { return .cancel }
             noteStrictTransportSecurity(navigationResponse.response)
@@ -935,6 +938,7 @@ extension PageController: WKNavigationDelegate {
         findIcon()
         let succeeded = (mainFrameStatus ?? 200) < 400 && failure == nil
         if let status = mainFrameStatus, status >= 400 { checkForEmptyErrorPage(status: status) }
+        loadedPageStatus = mainFrameStatus
         mainFrameStatus = nil
         if succeeded { onLoadFinished?() }
         if syncsScroll { applyScrollSync() }

@@ -136,6 +136,8 @@ extension BrowserModel {
         page.ensureViewport(selectedPage?.webView.bounds.size ?? .zero)
         // A page that is still loading has little text yet.
         for _ in 0..<50 where page.state.isLoading || page.state.url == nil { try await Task.sleep(for: .milliseconds(200)) }
+        // A page that waits for its dialog runs no script: say so instead of reading nothing.
+        if let dialog = page.agentDialog { throw CommandError.unavailable(dialog.blockingReason) }
         let marker = PageReading.newMarker()
         let content = await page.agentContent(kind, marker: marker)
         let state = page.state
