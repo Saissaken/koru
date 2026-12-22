@@ -1,1 +1,0 @@
-- Improved: Copy Link in a page's right-click menu leaves out tracking parameters too.
