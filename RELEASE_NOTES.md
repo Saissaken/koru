@@ -7,6 +7,11 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 275
+_2026-12-22_
+
+- New: Extensions from the Chrome Web Store update themselves once a day, keeping their data and settings; Check for Extension Updates runs it now.
+
 ## 274
 _2026-12-22_
 
