@@ -1,1 +1,0 @@
-- Improved: A tab whose title keeps changing, like a chat's unread count, redraws only its own row in the sidebar.

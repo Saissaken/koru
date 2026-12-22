@@ -7,6 +7,13 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 344
+_2026-12-22_
+
+- Improved: Pages with many frames load with a little less work.
+- New: Koru speaks Czech.
+- Improved: A tab whose title keeps changing, like a chat's unread count, redraws only its own row in the sidebar.
+
 ## 342
 _2026-12-22_
 
