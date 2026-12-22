@@ -44,6 +44,11 @@ extension BrowserModel {
             alert.messageText = String(localized: "Revoke \(name)?")
             alert.informativeText = String(localized: "\(name) can no longer control Koru. Connect it again in Settings › Agents to bring it back.")
             alert.addButton(withTitle: String(localized: "Revoke"))
+        case .profilesDelete:
+            let name = profiles.find(invocation.string("profile") ?? "")?.name ?? String(localized: "this profile")
+            alert.messageText = String(localized: "Delete \(name)?")
+            alert.informativeText = String(localized: "Its tabs, sign-ins, cookies and website data are removed from this Mac.")
+            alert.addButton(withTitle: String(localized: "Delete Profile"))
         default:
             alert.messageText = String(localized: "Clear cookies and website data for every site in this profile?")
             alert.informativeText = String(localized: "You'll be signed out of sites in this profile. Other profiles keep theirs.")

@@ -251,7 +251,8 @@ changes never edit the same lines. Edit a section here only to change that featu
 - Each profile has its own cookies, sign-ins and website data (a separate WebKit data store),
   tabs and favorites.
 - ⌃1–⌃9 switch, ⌥⇧⌘N creates one. Settings › Profiles renames, changes the symbol or deletes
-  (deleting removes its website data).
+  (deleting asks first and removes its website data). ⌘T Rename Profile… and Delete Profile…
+  do the same (`profiles.rename`, `profiles.delete`); agents can't run either.
 - Export saves tabs, favorites and the profile's name to a JSON file; import adds it as a new
   profile. Sign-ins and cookies never leave the Mac.
 - Sites that always open in a profile: ⌘T "Always Open Site in Profile" on the site, or

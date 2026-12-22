@@ -32,8 +32,8 @@ From [ARCHITECTURE_REVIEW.md](ARCHITECTURE_REVIEW.md) (plans in its section 4) a
   areas of the "All commands" table in `COMMANDS.md` to `docs/features/` and `docs/commands/`,
   one area per change, when few PRs are open. The command specs below do the same for the code.
 - **Command specs (AR-01, AR-02, AR-03).** One spec per command with its own `run`; agent rules
-  from the context, not a second switch. Then the missing commands (`page.stop`, profile rename
-  and delete, revoke one agent). Start when no command PR is open.
+  from the context, not a second switch. AR-01 and the missing commands are done. Left: AR-02,
+  the agent twins in `runForAgent` (one context). Start when no command PR is open.
 - **Saving (AR-06).** Done (2026-12): the session, history and tab histories are encoded on the
   main thread and written by `BackgroundFileWriter` (one write a file, last one wins, flushed on
   quit); tab histories are one file a tab, written only when they change and read lazily. Left:

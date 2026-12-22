@@ -31,7 +31,7 @@ public enum HistoryClearRange: String, CaseIterable, Sendable {
 /// in Settings. Agents and the `koru` CLI call `BrowserModel.run(_:)` directly and never see a
 /// dialog. Commands with an Undo toast (closing tabs) don't ask: they can be undone instead.
 public enum CommandConfirmation {
-    public static let commands: Set<CommandID> = [.historyClear, .agentsDisconnect, .agentsRemoteStop, .agentsRevoke]
+    public static let commands: Set<CommandID> = [.historyClear, .agentsDisconnect, .agentsRemoteStop, .agentsRevoke, .profilesDelete]
 
     /// Whether this invocation asks before it runs. Clearing one site's data is small and asks
     /// nothing; clearing every site's does.
