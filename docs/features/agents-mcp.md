@@ -35,6 +35,9 @@
   shortcuts like cmd+a), wait for something to show or go away, and take screenshots, in their
   background tabs, without taking focus or moving your view. They reach inside iframes, also
   from other sites (like cookie banners), and inside web components' open shadow roots.
+- Reaching iframes costs pages nothing extra: each frame says it's there from the script world
+  Koru's page signals already use, and the agents' own world is made only in a frame a tool
+  works in. It works on pages loaded before, from ⌘T and the CLI too.
 - Clicks and typing are real input where WebKit takes it, so sites that ignore made-up events
   respond. Koru checks each one landed, and falls back to events made in the page otherwise.
 - Agents never see what a password field holds.

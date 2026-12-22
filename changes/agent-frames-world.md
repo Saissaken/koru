@@ -1,0 +1,1 @@
+- Improved: Pages with many frames load with a little less work.

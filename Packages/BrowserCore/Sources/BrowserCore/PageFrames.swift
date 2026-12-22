@@ -120,8 +120,9 @@ public enum PageFrames {
     /// The message each frame sends to say it's there.
     public static let messageName = "koruAgentFrame"
 
-    /// Runs at the start of every frame but the page itself, in the agents' script world, where the
-    /// page can't see it. It says hello again when a frame comes back from the back-forward cache.
+    /// Runs at the start of every frame but the page itself, in a Koru script world the page can't
+    /// see (the page signals' one, which every frame has anyway). It says hello again when a frame
+    /// comes back from the back-forward cache.
     public static let helloScript = """
     (() => {
       if (window === window.top) return;
