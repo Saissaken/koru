@@ -637,7 +637,7 @@ private struct AgentSettingsSection: View {
             }
             if !model.agents.access.clients.isEmpty || model.agents.remoteAccess.isOn {
                 Toggle("Pause agents", isOn: Binding(
-                    get: { model.agent.isPaused },
+                    get: { model.agents.activity.isPaused },
                     set: { $0 ? model.stopAgents() : model.resumeAgents() }
                 ))
             }

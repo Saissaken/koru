@@ -14,7 +14,7 @@ extension BrowserModel {
             let id = UUID()
             if session.isEphemeral { privateDownloads.insert(id) }
             // Agents download in the background, like everything they do, and never get a save panel.
-            let byAgent = agent.tabs.contains(tab)
+            let byAgent = agents.activity.tabs.contains(tab)
             downloadManager.adopt(download, id: id, attended: !byAgent, profileID: session.profileID)
             if !byAgent { isShowingDownloads = true }
         }

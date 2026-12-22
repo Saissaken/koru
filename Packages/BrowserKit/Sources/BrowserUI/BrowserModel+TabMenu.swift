@@ -53,7 +53,7 @@ extension BrowserModel {
         case .tabsRename:
             guard let name = invocation.string("title") else { throw CommandError.missingArgument("title") }
             // A name an agent gives the user's own tab could pass a page off as another site.
-            guard agent.tabs.contains(id) else { throw CommandError.unavailable("Agents can rename only the tabs they opened.") }
+            guard agents.activity.tabs.contains(id) else { throw CommandError.unavailable("Agents can rename only the tabs they opened.") }
             session.rename(id, to: name)
             return CommandResult(session.tabs.tab(id)?.displayTitle ?? "")
         case .tabsCopyLink, .tabsDuplicate:
@@ -71,7 +71,7 @@ extension BrowserModel {
     private func renameTab(_ id: Tab.ID, to name: String?) throws -> CommandResult {
         guard let name else {
             // A favorite's tab has no row to edit: its tile shows the favorite's own name.
-            guard listedTabs.contains(where: { $0.id == id }) else {
+            guard session.listedTabs.contains(where: { $0.id == id }) else {
                 throw CommandError.unavailable("Favorites keep their own names.")
             }
             commandBar = nil

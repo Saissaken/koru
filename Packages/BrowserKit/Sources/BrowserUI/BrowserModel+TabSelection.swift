@@ -41,12 +41,12 @@ extension BrowserModel {
 
     /// The tabs a row's menu item acts on: every picked tab when the row is one of them.
     func menuTargets(for id: Tab.ID) -> [Tab.ID] {
-        session.tabSelection.targets(for: id, in: listedTabs.map(\.id))
+        session.tabSelection.targets(for: id, in: session.listedTabs.map(\.id))
     }
 
     /// The picked tabs, top to bottom in the sidebar, folded folders included.
     private func pickedTabs() throws -> [Tab.ID] {
-        let ids = session.tabSelection.ids(in: listedTabs.map(\.id))
+        let ids = session.tabSelection.ids(in: session.listedTabs.map(\.id))
         guard !ids.isEmpty else { throw CommandError.unavailable("No tabs are selected. ⌘-click or ⇧-click tabs in the sidebar.") }
         return ids
     }

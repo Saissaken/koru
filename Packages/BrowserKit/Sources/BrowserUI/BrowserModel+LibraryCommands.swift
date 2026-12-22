@@ -46,7 +46,7 @@ extension BrowserModel {
     private func removeFavorite(_ invocation: CommandInvocation) throws -> CommandResult {
         let favorite = try namedFavorite(invocation.string("id"), in: session)
         session.removeFavorite(favorite.id)
-        return try .json(favorites)
+        return try .json(session.library.favorites)
     }
 
     /// The favorite a command names by id, in the profile it works in.
@@ -61,7 +61,7 @@ extension BrowserModel {
     private func resetFavorite(_ invocation: CommandInvocation) throws {
         let favorite: Favorite?
         if let id = invocation.string("id") {
-            favorite = favorites.first { $0.id.uuidString == id }
+            favorite = session.library.favorites.first { $0.id.uuidString == id }
             guard favorite != nil else { throw CommandError.invalidValue("favorite id", id) }
         } else {
             favorite = tabs.selectedID.flatMap { session.library.favorite(owning: $0) }

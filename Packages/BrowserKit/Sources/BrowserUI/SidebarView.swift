@@ -251,7 +251,7 @@ struct SidebarView: View {
         return RowContext(
             closeKeys: model.shortcutSymbols(for: .tabsClose),
             favoriteSites: shown.favoriteSites,
-            agentTabs: model.agent.tabs,
+            agentTabs: model.agents.activity.tabs,
             folders: shown.tabs.allFolders.map(\.name),
             tabSelection: tabSelection,
             containers: shown.session.containers,

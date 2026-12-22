@@ -5,9 +5,6 @@ import WebEngine
 
 /// Site permissions: what each website of the active profile may use.
 extension BrowserModel {
-    /// The active profile's choices, for Settings and the site's info.
-    public var sitePermissions: SitePermissionStore { session.permissions }
-
     /// The site of the page on screen, if it's a website.
     public var currentPermissionSite: String? { SitePermissionStore.site(of: tabs.selected?.url) }
 

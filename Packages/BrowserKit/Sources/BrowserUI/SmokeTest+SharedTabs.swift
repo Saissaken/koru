@@ -17,7 +17,7 @@ extension SmokeTest {
         _ = try await model.run(CommandInvocation(.pageRead, ["id": .string(userTab.uuidString)]), from: agent)
         try expect(true, "agents can read a tab the user shared")
         try await model.run(CommandInvocation(.agentsUnshareTab, ["id": .string(userTab.uuidString)]))
-        try expect(!model.agent.mayUse(userTab), "agents.unshareTab takes it back")
+        try expect(!model.agents.activity.mayUse(userTab), "agents.unshareTab takes it back")
     }
 }
 #endif

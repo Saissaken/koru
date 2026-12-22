@@ -4,15 +4,12 @@ import Foundation
 /// The Archive: tabs unused for a while close by themselves into a section at the bottom of the
 /// sidebar, and ⌘T still finds them. See docs/features/archive.md.
 extension BrowserModel {
-    /// The Archive at the bottom of the sidebar, latest first.
-    public var archivedTabs: [Tab] { session.archivedTabs }
-
     /// Closes tabs unused for longer than Settings says into each profile's Archive. Tabs agents
     /// work in stay. Runs with hibernation, about once a minute.
     public func archiveIdleTabs(now: Date = Date()) {
         let agents = profiles.agentWorkspaceID
         for (id, session) in profileStore.sessions {
-            session.archiveIdleTabs(after: settings.archiveAfter, protecting: id == agents ? agent.tabs : [], now: now)
+            session.archiveIdleTabs(after: settings.archiveAfter, protecting: id == agents ? self.agents.activity.tabs : [], now: now)
         }
     }
 
