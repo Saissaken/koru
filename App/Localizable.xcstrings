@@ -358,6 +358,9 @@
         }
       }
     },
+    "%@ already has a window." : {
+
+    },
     "%@ already runs “%@”." : {
       "localizations" : {
         "de" : {
@@ -30179,6 +30182,9 @@
         }
       }
     },
+    "Every profile already has a window. Add a profile to open another." : {
+      "comment" : "Why a command can't run, shown in a toast."
+    },
     "Every profile and container. Kept sites stay signed in." : {
       "localizations" : {
         "de" : {
@@ -40076,6 +40082,9 @@
         }
       }
     },
+    "Koru can't open windows here." : {
+      "comment" : "Why a command can't run, shown in a toast."
+    },
     "Koru can't read Contacts. Allow it in System Settings > Privacy & Security > Contacts." : {
       "localizations" : {
         "de" : {
@@ -47589,6 +47598,9 @@
         }
       }
     },
+    "New Window" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
     "New profile for agents" : {
       "localizations" : {
         "de" : {
@@ -47728,6 +47740,9 @@
           }
         }
       }
+    },
+    "New window for %@." : {
+
     },
     "Next Profile" : {
       "comment" : "A command's name in menus and the command bar.",
@@ -80806,6 +80821,9 @@
           }
         }
       }
+    },
+    "This window shows %@." : {
+
     },
     "Time to clear" : {
       "localizations" : {
