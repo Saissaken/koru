@@ -36,19 +36,19 @@ public final class ProfileSession {
     /// Pages visited in this profile, kept only on this Mac. Briefly empty at launch; whatever must
     /// see all of it calls `loadedHistory()`.
     public var history: BrowsingHistory { visits.entries }
-    @ObservationIgnored private let visits: ProfileHistory
+    @ObservationIgnored let visits: ProfileHistory
 
-    @ObservationIgnored private var pages: [Tab.ID: PageController] = [:]
+    @ObservationIgnored var pages: [Tab.ID: PageController] = [:]
     /// Sleeping tabs' `sessionStorage`, in memory only, put back when they wake.
-    @ObservationIgnored private var sessionStorageSnapshots: [Tab.ID: SessionStorageSnapshot] = [:]
+    @ObservationIgnored var sessionStorageSnapshots: [Tab.ID: SessionStorageSnapshot] = [:]
     /// Static copies of sleeping tabs' pages, shown when they're opened again.
     @ObservationIgnored let sleepingCopies: SleepingCopies
     /// Tabs ⇧⌘T can bring back, saved with the session so they outlive a relaunch.
-    @ObservationIgnored private var recentlyClosed = RecentlyClosedTabs() {
+    @ObservationIgnored var recentlyClosed = RecentlyClosedTabs() {
         didSet { recentlyClosedChanged = true }
     }
-    @ObservationIgnored private var recentlyClosedChanged = false
-    @ObservationIgnored private let recentlyClosedStore: JSONFileStore<RecentlyClosedTabs>
+    @ObservationIgnored var recentlyClosedChanged = false
+    @ObservationIgnored let recentlyClosedStore: JSONFileStore<RecentlyClosedTabs>
     /// Tabs that closed themselves after going unused, shown at the bottom of the sidebar.
     public private(set) var tabArchive: TabArchive {
         didSet { if tabArchive != oldValue, !isEphemeral { archiveStore.save(tabArchive, with: writer) } }
@@ -56,7 +56,7 @@ public final class ProfileSession {
     @ObservationIgnored private let archiveStore: JSONFileStore<TabArchive>
     @ObservationIgnored let dataStore: WKWebsiteDataStore
     /// Sign-ins of their own inside this profile; a tab names one with `containerID`.
-    public private(set) var containers: ContainerList {
+    public internal(set) var containers: ContainerList {
         didSet { if containers != oldValue, !isEphemeral { containersStore.save(containers, with: writer) } }
     }
     @ObservationIgnored private let containersStore: JSONFileStore<ContainerList>
@@ -66,40 +66,40 @@ public final class ProfileSession {
     }
     @ObservationIgnored private let siteSearchesStore: JSONFileStore<SiteSearches>
     /// Each container's WebKit store, made on first use. A private window's live only in memory.
-    @ObservationIgnored private var containerStores: [TabContainer.ID: WKWebsiteDataStore] = [:]
+    @ObservationIgnored var containerStores: [TabContainer.ID: WKWebsiteDataStore] = [:]
     /// The profile's proxy and its password, on its store and every container's (`useProxy`).
-    @ObservationIgnored private var proxy: (setting: ProfileProxy, password: String?)?
+    @ObservationIgnored var proxy: (setting: ProfileProxy, password: String?)?
     /// Shared by every page of the profile, so features apply to all of them.
     @ObservationIgnored let userContentController = WKUserContentController()
-    @ObservationIgnored private let directory: URL
-    @ObservationIgnored private let sessionStore: JSONFileStore<TabList>
+    @ObservationIgnored let directory: URL
+    @ObservationIgnored let sessionStore: JSONFileStore<TabList>
     /// Back and forward history of each tab, so Back works after a restart or a nap.
     /// One file a tab, read when its page is created and written only when it changed.
-    @ObservationIgnored private var tabHistories: TabHistoryJournal
+    @ObservationIgnored var tabHistories: TabHistoryJournal
     /// Awake pages whose state changed since the last save, so only their history is read again.
-    @ObservationIgnored private var changedPages: Set<Tab.ID> = []
+    @ObservationIgnored var changedPages: Set<Tab.ID> = []
     /// Every file of the profile is written off the main thread, and on quit by `BrowserModel.saveNow()`.
-    @ObservationIgnored private let writer = BackgroundFileWriter.shared
+    @ObservationIgnored let writer = BackgroundFileWriter.shared
     @ObservationIgnored private let libraryStore: JSONFileStore<ProfileLibrary>
-    @ObservationIgnored private var saveTask: Task<Void, Never>?
+    @ObservationIgnored var saveTask: Task<Void, Never>?
     /// What each site of this profile may use. Profiles keep their own, like their sign-ins.
-    public private(set) var permissions: SitePermissionStore {
+    public internal(set) var permissions: SitePermissionStore {
         didSet { if permissions != oldValue, !isEphemeral { permissionsStore.save(permissions, with: writer) } }
     }
     @ObservationIgnored private let permissionsStore: JSONFileStore<SitePermissionStore>
     /// How big each site of this profile shows. A private window remembers it until it closes.
-    public private(set) var zooms: SiteZoomStore {
+    public internal(set) var zooms: SiteZoomStore {
         didSet { if zooms != oldValue, !isEphemeral { zoomStore.save(zooms, with: writer) } }
     }
     @ObservationIgnored private let zoomStore: JSONFileStore<SiteZoomStore>
     /// Tabs you muted, while the app runs, so a tab that sleeps and wakes up stays quiet.
-    @ObservationIgnored private var mutedTabs: Set<Tab.ID> = []
+    @ObservationIgnored var mutedTabs: Set<Tab.ID> = []
     /// Choices made in a prompt without "Remember", kept until the app quits so a page can't ask again and again.
-    @ObservationIgnored private var unsavedDenials: Set<String> = []
+    @ObservationIgnored var unsavedDenials: Set<String> = []
     /// Location and notification requests made without a click, waiting behind the address icon.
     @ObservationIgnored let quietRequests = QuietPermissionRequests()
     /// Pop-ups pages tried to open without a click, for the icon by the address. In memory only.
-    private(set) var blockedPopUps = BlockedPopUpList()
+    var blockedPopUps = BlockedPopUpList()
     /// Gives pages `Notification`; see WebNotifications.swift.
     @ObservationIgnored let notifications = NotificationBridge()
     /// Copies pages' console lines into `consoleLogs`, for `page.console`.
@@ -337,61 +337,11 @@ public final class ProfileSession {
 
     // MARK: Containers
 
-    static func containersStore(in directory: URL) -> JSONFileStore<ContainerList> {
-        JSONFileStore(url: directory.appendingPathComponent("Containers.json"))
-    }
-
-    /// The WebKit store for a container's tabs, or the profile's own for nil. A tab whose container
-    /// was removed still gets a store of its own, never the profile's sign-ins.
-    func dataStore(forContainer id: TabContainer.ID?) -> WKWebsiteDataStore {
-        guard let id else { return dataStore }
-        if let store = containerStores[id] { return store }
-        let store = isEphemeral ? WKWebsiteDataStore.nonPersistent() : WKWebsiteDataStore(forIdentifier: id)
-        if let proxy { WebEngine.apply(proxy.setting, password: proxy.password, to: store) }
-        containerStores[id] = store
-        return store
-    }
-
-    /// Sends the profile's pages and its containers' through `setting`, or the Mac's own network
-    /// settings for nil. Called before the first page loads, and again when the proxy changes.
-    func useProxy(_ setting: ProfileProxy?, password: String?) {
-        proxy = setting.map { (setting: $0, password: password) }
-        for store in [dataStore] + Array(containerStores.values) {
-            WebEngine.apply(setting, password: password, to: store)
-        }
-    }
-
-    /// The profile's store and every container's, for clearing website data.
-    var allDataStores: [WKWebsiteDataStore] {
-        [dataStore] + containers.containers.map { dataStore(forContainer: $0.id) }
-    }
-
-    /// The container `tabs.openInContainer` asked for, made now if it's new.
-    func resolveContainer(_ key: String?) -> (container: TabContainer, isNew: Bool) {
-        var list = containers
-        let resolved = list.resolve(key, base: String(localized: "Container"))
-        containers = list
-        return resolved
-    }
-
     /// Opens a tab in a container, below the current one, and starts loading it.
     func open(_ url: URL, inContainer container: TabContainer.ID) -> Tab.ID {
         let id = tabs.open(Tab(url: url, containerID: container), after: tabs.selectedID)
         _ = page(for: id)
         return id
-    }
-
-    /// Forgets a container: closes its tabs and lets go of its store. Answers the closed tabs.
-    func removeContainer(_ id: TabContainer.ID) -> [Tab.ID] {
-        var list = containers
-        guard list.remove(id) != nil else { return [] }
-        containers = list
-        let closing = tabs.tabs.filter { $0.containerID == id }.map(\.id)
-        for tab in closing { _ = close(tab) }
-        // Closed tabs must not come back with ⇧⌘T into a store that is about to be deleted.
-        recentlyClosed.removeAll(inContainer: id)
-        containerStores[id] = nil
-        return closing
     }
 
     /// The hidden web view `downloads.start` uses.
@@ -408,31 +358,6 @@ public final class ProfileSession {
             guard let host = page.webView.url?.host?.lowercased(), matches(host) else { continue }
             page.webView.reload()
         }
-    }
-
-    // MARK: Mute and zoom
-
-    func isMuted(_ id: Tab.ID) -> Bool { mutedTabs.contains(id) }
-
-    /// Mutes or unmutes a tab, awake or asleep. False when this Mac's WebKit can't.
-    func setMuted(_ muted: Bool, tab id: Tab.ID) -> Bool {
-        guard PageController.canMute else { return false }
-        if muted { mutedTabs.insert(id) } else { mutedTabs.remove(id) }
-        pages[id]?.setMuted(muted)
-        return true
-    }
-
-    /// Sets a tab's zoom and remembers it for its site, so every tab of the site follows.
-    /// A page without a site, like a file, changes alone.
-    func setZoom(_ zoom: Double, in id: Tab.ID) {
-        let page = page(for: id)
-        guard let site = SitePermissionStore.site(of: page.state.url) else {
-            page.zoom = zoom
-            return
-        }
-        zooms.set(zoom, for: site)
-        let level = zooms.zoom(for: site)
-        for open in pages.values where SitePermissionStore.site(of: open.state.url) == site { open.zoom = level }
     }
 
     // MARK: History
@@ -652,237 +577,12 @@ public final class ProfileSession {
     @discardableResult
     func editTabs<Result>(_ change: (inout TabList) -> Result) -> Result { change(&tabs) }
 
-    // MARK: Hibernation
-
-    /// Puts idle tabs to sleep. A sleeping tab keeps its place, title and address and reloads when you open it.
-    func hibernateIdleTabs(after minutes: Int, keepSelected: Bool, protecting kept: Set<Tab.ID> = [], pressure: Hibernation.Pressure = .normal, now: Date = Date()) async {
-        guard minutes > 0 else { return }
-        // Only the tabs that would sleep are asked whether they play sound: each question is a
-        // round trip to a web content process. A busy one is spared and the next in line asked.
-        var busy: Set<Tab.ID> = kept
-        var asked: Set<Tab.ID> = []
-        while true {
-            let sleepers = Hibernation.tabsToHibernate(in: tabs, awake: Set(pages.keys), protected: busy, after: minutes, keepSelected: keepSelected, pressure: pressure, now: now)
-            let unasked = sleepers.filter { !asked.contains($0) }
-            if unasked.isEmpty {
-                // Short of memory, tabs sleep without a copy of their page.
-                await sleep(sleepers, sparingOnScreen: keepSelected, keepingCopies: pressure == .normal)
-                return
-            }
-            for id in unasked {
-                asked.insert(id)
-                if let page = pages[id], await HibernationTrace.measureWait("busy question", { await page.isBusy() }) { busy.insert(id) }
-            }
-        }
-    }
-
-    /// Puts tabs to sleep now: idle ones, or the ones `tabs.sleep` and `tabs.sleepOthers` name.
-    /// With `sparingOnScreen`, a tab that came on screen meanwhile stays awake. With `keepingCopies`,
-    /// each keeps a static copy of its page to show when it's opened again (`SleepingCopies`).
-    /// - Returns: how many went to sleep.
-    @discardableResult
-    func sleep(_ ids: [Tab.ID], sparingOnScreen: Bool = true, keepingCopies: Bool = true) async -> Int {
-        // Sign-ins some sites keep in the tab itself come back when it wakes. Every tab's storage
-        // is read first, and the pages go only after: one change, so the window redraws once
-        // rather than once a tab between the reads (which made each read wait for a redraw).
-        var leaving: [(id: Tab.ID, page: PageController, snapshot: SessionStorageSnapshot?)] = []
-        for id in ids {
-            guard let page = pages[id] else { continue }
-            let snapshot = await HibernationTrace.measureWait("sessionStorage snapshot") { await page.sessionStorageSnapshot() }
-            leaving.append((id, page, snapshot))
-        }
-        var slept = 0
-        for (id, page, snapshot) in leaving {
-            // The tab may have closed, or come on screen, while storage was read.
-            guard pages[id] === page, !(sparingOnScreen && tabs.visibleIDs.contains(id)) else { continue }
-            if let snapshot { sessionStorageSnapshots[id] = snapshot }
-            discardPage(id)
-            if keepingCopies { HibernationTrace.measure("copy enqueue") { sleepingCopies.take(page, for: id) } }
-            slept += 1
-        }
-        // Each web view is freed on a turn of the main thread of its own (several ms each), so
-        // putting many tabs to sleep never makes one long hitch.
-        while !leaving.isEmpty {
-            HibernationTrace.measure("page release") { _ = leaving.removeLast() }
-            await Task.yield()
-        }
-        return slept
-    }
-
-    /// Of `ids`, the awake tabs you'd notice going to sleep: playing media, using the camera or
-    /// microphone, or holding text you haven't sent.
-    func busyTabs(among ids: [Tab.ID]) async -> Set<Tab.ID> {
-        var busy: Set<Tab.ID> = []
-        for id in ids {
-            if let page = pages[id], await page.isBusy() { busy.insert(id) }
-        }
-        return busy
-    }
-
-    /// The tabs with a live page, not asleep.
-    var awakeIDs: Set<Tab.ID> { Set(pages.keys) }
-
-    /// Pages an agent opened run at full speed while hidden; once no agent works, they're
-    /// throttled like any other hidden page, until an agent starts again.
-    func throttleHiddenPages() {
-        for page in pages.values where page.runsWhileHidden { page.runsWhileHidden = false }
-    }
-
-    func letPagesRunHidden(_ ids: Set<Tab.ID>) {
-        for id in ids { pages[id]?.runsWhileHidden = true }
-    }
-
-    var awakeCount: Int { pages.count }
-    /// Pages that are loaded, not asleep.
-    var awakePages: [PageController] { Array(pages.values) }
-    func isAwake(_ id: Tab.ID) -> Bool { pages[id] != nil }
-
-    // MARK: Permissions
-
-    /// The site's decision, counting a "Don't Allow" from a prompt that wasn't remembered.
-    func decision(_ permission: SitePermission, for site: String) -> PermissionDecision {
-        let saved = permissions.decision(permission, for: site)
-        if saved == .ask, unsavedDenials.contains(Self.key(permission, site)) { return .deny }
-        return saved
-    }
-
-    func setPermission(_ permission: SitePermission, _ decision: PermissionDecision, for site: String) {
-        permissions.set(permission, decision, for: site)
-        unsavedDenials.remove(Self.key(permission, site))
-        quietRequests.settle(with: permissions)
-        if decision == .deny {
-            for (id, page) in pages where SitePermissionStore.site(of: tabs.tab(id)?.url ?? page.state.url) == site {
-                page.stopCapture(permission)
-            }
-        }
-        if permission == .notifications, decision == .allow, !isEphemeral { WebNotificationCenter.shared.requestAuthorization() }
-    }
-
-    func resetPermissions(for site: String) {
-        permissions.reset(site)
-        unsavedDenials = unsavedDenials.filter { !$0.hasSuffix(" " + site) }
-    }
-
-    func removeAllPermissions() {
-        permissions.removeAll()
-        unsavedDenials = []
-    }
-
-    /// Answers a page's request: from what's remembered, or by asking the person.
-    func decide(_ request: PermissionRequest, in webView: WKWebView) async -> Bool {
-        // Private: notifications would outlive the session in Notification Center.
-        if isEphemeral, request.permissions.contains(.notifications) { return false }
-        var effective = SitePermissionStore()
-        for permission in request.permissions {
-            effective.set(permission, decision(permission, for: request.site), for: request.site)
-        }
-        let outcome = request.outcome(in: effective)
-        switch outcome {
-        case .decided(let allowed):
-            return allowed
-        case .ask, .quiet:
-            // Only the asking tab waits: its question shows while it's on screen (`PermissionPopover`).
-            guard let tab = tabID(of: webView) else { return false }
-            let pageSite = SitePermissionStore.site(of: webView.url)
-            return await quietRequests.wait(for: request, tab: tab, pageSite: pageSite, prompting: outcome == .ask)
-        }
-    }
-
-    /// Brings up the question for a request waiting behind the address icon; returns its answer.
-    func review(_ entry: QuietPermissionQueue.Entry) async -> Bool {
-        await quietRequests.wait(for: entry.request, tab: entry.tab, pageSite: entry.pageSite, prompting: true)
-    }
-
-    /// Answers the question a tab shows. Nil when it shows none.
-    func answerPrompt(in tab: Tab.ID, _ answer: PermissionPrompt.Answer) -> PermissionRequest? {
-        guard let entry = quietRequests.prompt(in: tab) else { return nil }
-        let allowed = apply(answer, to: entry.request)
-        quietRequests.answer(entry.id, allowed: allowed)
-        return entry.request
-    }
-
-    private func apply(_ answer: PermissionPrompt.Answer, to request: PermissionRequest) -> Bool {
-        for permission in request.permissions {
-            if answer.remember {
-                setPermission(permission, answer.allow ? .allow : .deny, for: request.site)
-            } else if !answer.allow {
-                unsavedDenials.insert(Self.key(permission, request.site))
-            }
-        }
-        if answer.allow, request.permissions.contains(.notifications) { WebNotificationCenter.shared.requestAuthorization() }
-        return answer.allow
-    }
-
-    private static func key(_ permission: SitePermission, _ site: String) -> String { "\(permission.rawValue) \(site)" }
-
-    /// The tab showing a web view, if it belongs to this profile.
-    func tabID(of webView: WKWebView) -> Tab.ID? {
-        pages.first { $0.value.webView === webView }?.key
-    }
-
-    /// Takes a blocked pop-up out of the list, to open it: the newest when `url` is nil.
-    func takeBlockedPopUp(_ url: URL?, in tab: Tab.ID) -> URL? {
-        blockedPopUps.take(url, in: tab)
-    }
-
-    /// The live page of a tab, without waking a sleeping one.
-    func awakePage(_ id: Tab.ID) -> PageController? { pages[id] }
-
-    private func connectNotifications() {
-        notifications.installHandler(in: userContentController)
-        notifications.permission = { [weak self] site in
-            guard let self, !isEphemeral else { return .deny }
-            return decision(.notifications, for: site)
-        }
-        notifications.request = { [weak self] request, webView in
-            guard let self else { return false }
-            return await decide(request, in: webView)
-        }
-        notifications.show = { [weak self] notification, webView in
-            guard let self, !isEphemeral, let tab = tabID(of: webView) else { return }
-            WebNotificationCenter.shared.post(notification, profile: profileID, tab: tab)
-        }
-        notifications.close = { site, id in WebNotificationCenter.shared.remove(id, site: site) }
-    }
-
-    // MARK: Features
-
-    /// Rebuilds the profile's scripts and rules from the features that are on. Applies from the next page load.
-    /// Emptying and filling happen in one step with no suspension, so no page is made in between.
-    func install(_ features: [any BrowserFeature]) {
-        userContentController.removeAllUserScripts()
-        userContentController.removeAllContentRuleLists()
-        userContentController.removeAllScriptMessageHandlers()
-        // Koru's own bridges (notifications, console) go back first, then each feature's.
-        notifications.installHandler(in: userContentController)
-        console.installHandler(in: userContentController)
-        let own = { (name: String) in !PageScriptSkips.skipsOwn(name) }
-        if own("notifications") { userContentController.addUserScript(NotificationBridge.userScript) }
-        if own("console") { userContentController.addUserScript(ConsoleBridge.userScript) }
-        for feature in features where !PageScriptSkips.skips(feature.id) { feature.install(in: FeaturePageContent(userContentController)) }
-        if own("agent") { PageController.installAgentTools(in: userContentController) }
-        if own("signals") { PageController.installPageSignals(in: userContentController) }
-        PageController.installErrorActions(in: userContentController)
-        if own("popups") { PageController.installPopUpWatch(in: userContentController) }
-        if own("passkeys") { PageController.installPasskeyFallback(in: userContentController) }
-    }
-
-    /// Scripts features installed, not counting Koru's own notifications and console scripts or the one agents' page tools use.
-    var installedScriptCount: Int {
-        let own: Set<String> = [NotificationBridge.userScript.source, ConsoleBridge.userScript.source]
-        return userContentController.userScripts.filter {
-            !own.contains($0.source) && !PageController.isAgentScript($0) && !PageController.isPageSignalScript($0)
-                && !PageController.isPopUpWatchScript($0) && !PageController.isPasskeyFallbackScript($0)
-                && !$0.source.contains(SessionStorageSnapshot.restoreMarker)
-        }.count
-    }
-
     /// Releases every page. Used before the profile's data is deleted.
     func discardAllPages() {
         for id in Array(pages.keys) { discardPage(id) }
     }
 
-    private func discardPage(_ id: Tab.ID) {
+    func discardPage(_ id: Tab.ID) {
         if let page = pages.removeValue(forKey: id) {
             HibernationTrace.measure("history capture") { tabHistories.capture(page.sessionState, for: id) }
             changedPages.remove(id)
@@ -900,42 +600,5 @@ public final class ProfileSession {
             if blockedPopUps.entries.contains(where: { $0.tab == id }) { blockedPopUps.leave(id, to: nil) }
         }
         onPagesChange?()
-    }
-
-    // MARK: Persistence
-
-    /// Encodes what changed and hands it to the background writer. `capturingAll` reads every
-    /// awake page's history, not just the ones that changed (scrolling alone doesn't report a change):
-    /// for quitting, followed by `BackgroundFileWriter.flush()`.
-    func saveNow(capturingAll: Bool = false) {
-        saveTask?.cancel()
-        guard !isEphemeral else { return }
-        if let data = try? sessionStore.encode(tabs) { writer.write(data, to: sessionStore.url) }
-        for id in capturingAll ? Set(pages.keys) : changedPages {
-            if let page = pages[id] { tabHistories.capture(page.sessionState, for: id) }
-        }
-        changedPages = []
-        if recentlyClosedChanged, let data = try? recentlyClosedStore.encode(recentlyClosed) {
-            writer.write(data, to: recentlyClosedStore.url)
-            recentlyClosedChanged = false
-        }
-        tabHistories.save(keeping: Set(tabs.tabs.map(\.id)).union(recentlyClosed.ids).union(tabArchive.tabs.map(\.id)))
-        visits.saveIfPending()
-    }
-
-    func scheduleSave() {
-        saveTask?.cancel()
-        saveTask = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(1))
-            guard !Task.isCancelled else { return }
-            self?.saveNow()
-        }
-    }
-
-    /// Stops every save of this profile, queued ones too. Used before its folder is deleted.
-    func cancelSave() {
-        saveTask?.cancel()
-        visits.cancel()
-        writer.discard(under: directory)
     }
 }
