@@ -7,6 +7,12 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 281
+_2026-12-22_
+
+- New: View › Stop Loading and View › Site Information in the menu bar.
+- New: ⌘T Rename Profile… and Delete Profile…. Deleting asks first, and agents can never delete a profile.
+
 ## 280
 _2026-12-22_
 
