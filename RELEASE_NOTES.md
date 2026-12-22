@@ -7,6 +7,11 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 352
+_2026-12-22_
+
+- Fixed: In Arabic and Hebrew, folder and Archive arrows in the sidebar point the right way.
+
 ## 351
 _2026-12-22_
 
