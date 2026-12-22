@@ -15,7 +15,7 @@ are slower and use Debug builds.
 
 | Flow | Metric | Measured by | Budget | Why it matters |
 |---|---|---|---|---|
-| Cold launch | `app.launch.toWindow`, `app.launch.toInteractive`; restoring 50 tabs `app.launch.restore50.toWindow`, `.toInteractive` | app | 300 ms, 400 ms | First impression, every login; most people come back to many tabs |
+| Cold launch | `app.launch.toWindow`, `app.launch.toInteractive`; restoring 50 tabs `app.launch.restore50.toWindow`, `.toInteractive`, and 30 of them with icons cached on disk `.iconsShown` (the first 10 shown) | app | 300 ms, 400 ms | First impression, every login; most people come back to many tabs |
 | ⌘T opens the command bar | `app.commandBar.open`, `core.commandBar.open.500tabs` | app, core | 16 ms (1 frame) | The main way to do anything |
 | Typing in ⌘T | `app.commandBar.keystroke`, `core.commandBar.keystroke.500tabs.100commands`, `core.commandBar.autofill.5000pages` (per phrase of 25 keystrokes) | app, core | 4 ms a keystroke | Runs on every key; must fit inside a frame at 120 Hz |
 | Natural-language command in ⌘T | `app.ask.toPlan`, `app.ask.planMiss` (wrong plans out of 15 English and Spanish requests) | app, only on Macs with Apple Intelligence | 1.5 s to a plan; 0 misses | Must feel quicker than doing it by hand, and never do the wrong thing |

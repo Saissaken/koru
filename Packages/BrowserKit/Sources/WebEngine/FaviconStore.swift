@@ -153,6 +153,16 @@ public final class FaviconStore {
         return NSImage(cgImage: cgImage, size: NSSize(width: pixels.width, height: pixels.height))
     }
 
+    #if DEBUG
+    /// For the restore benchmark: puts a site's icon in the disk cache now, as if it was fetched on
+    /// an earlier visit.
+    public func cacheForBenchmark(_ pixels: IconPixels, for pageURL: URL) {
+        guard let host = Self.host(of: pageURL) else { return }
+        try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        try? pixels.cacheData.write(to: file(for: host), options: .atomic)
+    }
+    #endif
+
     private func file(for host: String) -> URL {
         directory.appendingPathComponent(host.replacingOccurrences(of: "/", with: "_"))
     }

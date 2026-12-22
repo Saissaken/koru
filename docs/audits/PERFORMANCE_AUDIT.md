@@ -26,7 +26,7 @@ Status: **Fixed** (merged), **In PR** (open, named), **Planned** (next PRs), **O
 | P8 | Every command run writes the observed `agent` state, which re-renders the sidebar | Main thread | Med-high | Fixed (#75) |
 | P9 | Dark Reader (362 KB, not minified) injected into every page, even in Light Mode | Scripts | Med-high | Fixed (#157) |
 | P10 | Features installed twice at launch; the first page can load before scripts and block rules | Launch, correctness | Medium | Fixed (#156) |
-| P11 | Favicons read from disk inside view bodies, kept full size, one global version invalidates all | Main thread, memory | Medium | Partly (decoded at most 64 px off main since #143; disk read off main, per-site redraw; memory keeps the 500 sites used last) |
+| P11 | Favicons read from disk inside view bodies, kept full size, one global version invalidates all | Main thread, memory | Medium | Fixed (#143 and later; benchmark `app.launch.restore50.iconsShown`) |
 | P12 | Hibernation pass: 60 s timer with no tolerance, one serial IPC per awake tab before choosing | Energy | Medium | Fixed (#75) |
 | P13 | `AgentStatusBar` `TimelineView` wakes every 2 s for the life of the app | Energy | Medium | Fixed (#75) |
 | P14 | No occlusion or inactive handling for Koru's own timers and animations | Energy | Medium | Fixed (#369) |
@@ -35,7 +35,7 @@ Status: **Fixed** (merged), **In PR** (open, named), **Planned** (next PRs), **O
 | P17 | Agent frame script runs in a third content world in every frame, for every user | Scripts | Medium | Open |
 | P18 | Download progress updates the model at KVO rate | Main thread | Med-low | Fixed (#367) |
 | P19 | Ad blocker reads and slices lists on main; allowing one site recompiles every chunk | Main thread | Med-low | Open |
-| P20 | Separate glass shapes with no `GlassEffectContainer`; behind-window material under an opaque page | GPU, energy | Low-med | Open |
+| P20 | Separate glass shapes with no `GlassEffectContainer`; behind-window material under an opaque page | GPU, energy | Low-med | Partly (glass grouped; the behind-window material is left) |
 | P21 | Spinners animate in hidden tab rows; window-wide `mouseMoved` monitor | Energy | Low | Fixed (#369) |
 | P22 | Release binary not stripped (`xcodebuild build`, no post-processing) | Size | Low-med | Fixed (#368) |
 | P23 | Freezes only known a day later (MetricKit); no live detection | Main thread | Medium | Fixed (#101) |
@@ -145,7 +145,8 @@ and bumps one global `version` per arriving icon, redrawing every favicon. Fix: 
 32 px @2x once off main, `NSCache`, per-host observation.
 Status: icons are decoded by the `IconDecoder` service to at most 64 px (#143); the disk cache is
 read off the main thread, and each site's icon is observed on its own; memory keeps the icons of
-the 500 sites used last (`RecentlyUsed`). Left: a benchmark for a restore with many cached icons.
+the 500 sites used last (`RecentlyUsed`). The restore benchmark has 30 tabs from other sites with
+their icon cached on disk; `app.launch.restore50.iconsShown` times the first 10 shown.
 
 ### P12. Hibernation pass (medium)
 
@@ -200,6 +201,10 @@ once 19 sleep (20 processes to 4).
 - **P20.** 12 favorite tiles, the address pill and the profile switcher each have their own
   interactive `.glassEffect` with no `GlassEffectContainer`; a full-window behind-window material
   sits under an opaque page.
+  Status: the favorite tiles and the controls at the bottom of the sidebar (the profile switcher
+  among them) are each in one `glassContainer` (`GlassEffectContainer`) since #59; the address
+  pill is a single shape, so a container wouldn't merge anything. Left: the behind-window material
+  under the page, which needs a Mac to check how the gaps around the page card look without it.
 - **P21.** A `ProgressView` spinner per loading tab animates even with the sidebar hidden; a
   window-wide `mouseMoved` monitor runs on every pointer move even with the sidebar visible.
   Fixed: tab rows no longer have spinners; a favorite's spinner turns only while the sidebar can be
