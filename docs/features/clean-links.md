@@ -9,4 +9,5 @@
   (**Clean Links**: Allow or Block), or ⌘T **Keep or Remove Tracking in Links to This Site**
   (`site.cleanLinks`). The choice is per site and profile, and counts from the next load.
   Agents can't change it.
-- Not yet: the page's own right-click **Copy Link** (WebKit's menu) copies the link as it is.
+- The page's own right-click **Copy Link** copies the link without them too, unless the link's
+  site is set to keep them.
