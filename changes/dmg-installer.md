@@ -1,0 +1,1 @@
+- Improved: Koru downloads as a disk image now. Open it and drag Koru to Applications.

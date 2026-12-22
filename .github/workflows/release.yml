@@ -149,6 +149,23 @@ jobs:
           python3 -I scripts/catalog-check.py catalog/Localizable.xcstrings >> "$GITHUB_STEP_SUMMARY"
           # The catalog it was synced onto, so the publish job doesn't overwrite a newer one.
           git rev-parse FETCH_HEAD:App/Localizable.xcstrings > catalog/base.txt
+      # The download for people (docs/features/updates.md). A broken disk image must not stop a
+      # build: the release then ships the zip alone.
+      - name: Build and check the disk image
+        id: dmg
+        continue-on-error: true
+        run: scripts/dmg/build-dmg.sh check/Koru.app "${{ github.run_number }}"
+      - name: Hand the disk image to the publish job
+        if: steps.dmg.outcome == 'success'
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: koru-${{ github.run_number }}-dmg
+          path: |
+            Koru.dmg
+            Koru.dmg.sha256
+          retention-days: 3
+          if-no-files-found: error
       - name: Hand the zip to the sign and publish jobs
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
@@ -188,6 +205,11 @@ jobs:
       - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
         with:
           name: koru-${{ github.run_number }}
+      - name: Get the disk image, if the build made one
+        continue-on-error: true
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: koru-${{ github.run_number }}-dmg
       - name: The zip is the one that was signed
         env:
           SIGNED: ${{ needs.sign.outputs.sha256 }}
@@ -214,7 +236,13 @@ jobs:
           python3 -I scripts/release_notes.py body RELEASE_NOTES.md "$BUILD" > notes.md
           [[ -s shipped.txt ]] || echo "No visible changes: fixes behind the scenes." > notes.md
           printf '\n\nNightly. Built from %s.\n' "${GITHUB_SHA::7}" >> notes.md
-          gh release create "v$BUILD" Koru.zip Koru.zip.sha256 Koru.zip.sigstore.json \
+          ASSETS=(Koru.zip Koru.zip.sha256 Koru.zip.sigstore.json)
+          if [[ -s Koru.dmg && -s Koru.dmg.sha256 ]]; then
+            ASSETS=(Koru.dmg Koru.dmg.sha256 "${ASSETS[@]}")
+          else
+            echo "::warning::No Koru.dmg for build $BUILD; publishing Koru.zip only."
+          fi
+          gh release create "v$BUILD" "${ASSETS[@]}" \
             --title "Koru $BUILD" --notes-file notes.md --prerelease --target "$GITHUB_SHA"
       - name: Update appcast
         env:
@@ -330,6 +358,23 @@ jobs:
         run: |
           xcodegen generate
           "$GITHUB_WORKSPACE/scripts/build-release.sh" "$BUILD" "arm64 x86_64"
+      # Replaces the nightly's Apple silicon disk image with a universal one.
+      - name: Build and check the disk image
+        id: dmg
+        continue-on-error: true
+        working-directory: src
+        run: '"$GITHUB_WORKSPACE/scripts/dmg/build-dmg.sh" check/Koru.app "$BUILD"'
+      - name: Hand the disk image to the promote job
+        if: steps.dmg.outcome == 'success'
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: koru-${{ inputs.promote }}-stable-dmg
+          path: |
+            src/Koru.dmg
+            src/Koru.dmg.sha256
+          retention-days: 3
+          if-no-files-found: error
       - name: Hand the zip to the sign and promote jobs
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
@@ -366,6 +411,11 @@ jobs:
       - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
         with:
           name: koru-${{ inputs.promote }}-stable
+      - name: Get the disk image, if the build made one
+        continue-on-error: true
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: koru-${{ inputs.promote }}-stable-dmg
       - name: The zip is the one that was signed
         env:
           SIGNED: ${{ needs.promote-sign.outputs.sha256 }}
@@ -390,6 +440,14 @@ jobs:
           BUILD: ${{ inputs.promote }}
         run: |
           gh release upload "v$BUILD" Koru.zip Koru.zip.sha256 Koru.zip.sigstore.json --clobber
+          # The nightly's disk image is Apple silicon only: replace it, or remove it so the
+          # website offers the universal zip.
+          if [[ -s Koru.dmg && -s Koru.dmg.sha256 ]]; then
+            gh release upload "v$BUILD" Koru.dmg Koru.dmg.sha256 --clobber
+          else
+            echo "::warning::No universal Koru.dmg for build $BUILD; the release offers Koru.zip."
+            for asset in Koru.dmg Koru.dmg.sha256; do gh release delete-asset "v$BUILD" "$asset" --yes 2>/dev/null || true; done
+          fi
           LENGTH=$(stat -c%s Koru.zip)
           URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/v${BUILD}/Koru.zip"
           scripts/publish-appcast.sh add "$BUILD" "$URL" "$LENGTH" "$SIGNATURE"

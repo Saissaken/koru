@@ -21,6 +21,10 @@
 - Settings › Updates chooses **Stable** or **Nightly**.
 - Without an Apple Developer ID the app is signed ad-hoc; the release re-signs Sparkle the same
   way and launches the published zip before publishing it.
+- The download is `Koru.dmg`: a window with Koru, an arrow and the Applications folder, on the
+  brand's light green. Drag, eject, done. Sparkle and Homebrew keep using `Koru.zip`, published
+  next to it. The disk image is built without Finder (`scripts/dmg/`), so CI makes it headless;
+  if it fails to build, that release ships the zip alone. Stable builds get a universal one.
 - When an update goes wrong, ⌘T "Go Back to Previous Version" (`updates.rollback`, or the button
   in Settings › Updates) puts back the version you had before the last update and reopens Koru.
   Profiles, tabs and settings live outside the app, so they stay. Koru keeps one copy of itself,
