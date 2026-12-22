@@ -34,7 +34,7 @@ Status: **Fixed** (merged), **In PR** (open, named), **Planned** (next PRs), **O
 | P16 | Web content process memory isn't measured, so hibernation's saving is unknown | Measurement | Medium | Fixed (#333) |
 | P17 | Agent frame script runs in a third content world in every frame, for every user | Scripts | Medium | Open |
 | P18 | Download progress updates the model at KVO rate | Main thread | Med-low | Fixed (#367) |
-| P19 | Ad blocker reads and slices lists on main; allowing one site recompiles every chunk | Main thread | Med-low | Open |
+| P19 | Ad blocker reads and slices lists on main; allowing one site recompiles every chunk | Main thread | Med-low | Fixed (all list work off main; the recompile stays, WebKit needs it) |
 | P20 | Separate glass shapes with no `GlassEffectContainer`; behind-window material under an opaque page | GPU, energy | Low-med | Open |
 | P21 | Spinners animate in hidden tab rows; window-wide `mouseMoved` monitor | Energy | Low | Fixed (#369) |
 | P22 | Release binary not stripped (`xcodebuild build`, no post-processing) | Size | Low-med | Fixed (#368) |
@@ -197,6 +197,10 @@ once 19 sleep (20 processes to 4).
   the main thread; the first and the completing one always pass.
 - **P19.** `AdBlockFeature.refreshLists` reads multi-MB lists and slices ~100k rules on main;
   allowing a site recompiles every chunk; each build compiles a throwaway probe list.
+  Fixed: lists are read, converted, cut and encoded in one background task (`PreparedRuleLists`,
+  tested on Linux); the probe list is compiled once per conversion, not on each site change.
+  Allowing a site still compiles every list again: WebKit's ignore-previous-rules works only inside
+  one list, so the allowed-sites rule must be in each.
 - **P20.** 12 favorite tiles, the address pill and the profile switcher each have their own
   interactive `.glassEffect` with no `GlassEffectContainer`; a full-window behind-window material
   sits under an opaque page.

@@ -5,6 +5,9 @@
   content rules. WebKit applies them before a request is made, with no JavaScript in the page.
 - The lists are downloaded on first launch (not bundled; they have their own licenses), kept in
   the app's folder and downloaded again when older than 4 days. Compiled rules are reused at launch.
+- Reading, converting, cutting and encoding the lists happen off the main thread. Allowing a site
+  compiles every list again (WebKit's exceptions only work inside one list), but reuses the
+  encoded lists and doesn't check the exceptions again.
 - ⌘T **Block or Allow Ads on This Site** (`adblock.toggleForSite`) turns blocking off for a site
   and its subdomains, for every profile, and reloads the page. `adblock.status` reports the state.
 - A small shield and number by the address show about how many ads and trackers were blocked on
