@@ -47,7 +47,7 @@ public final class ExtensionsFeature: BrowserFeature {
     // MARK: Pages
 
     /// Pages get the profile's controller only while an extension is on: a controller costs every page load
-    /// time and memory even with nothing loaded. Tabs opened or woken after the first install get it.
+    /// time and memory even with nothing loaded. Pages open at the first install are made again (`startInOpenPages`).
     public func configure(_ configuration: WKWebViewConfiguration, profileID: Profile.ID) {
         guard !state.installed.enabled.isEmpty else { return }
         configuration.webExtensionController = profile(profileID, store: configuration.websiteDataStore).controller
@@ -57,7 +57,7 @@ public final class ExtensionsFeature: BrowserFeature {
         profiles[profileID]?.sync()
     }
 
-    /// The profile's extensions, started the first time one of its pages is made.
+    /// The profile's extensions, started the first time one of its pages is made with one on.
     private func profile(_ profileID: Profile.ID, store: WKWebsiteDataStore) -> ExtensionProfile {
         if let existing = profiles[profileID] { return existing }
         let profile = ExtensionProfile(
@@ -357,7 +357,18 @@ public final class ExtensionsFeature: BrowserFeature {
             }
         }
         refreshState()
+        await startInOpenPages()
         return state.installed.find(extensionID) ?? installed
+    }
+
+    /// A web view takes the controller only when it's made, so pages made while no extension was on
+    /// are made again, in the profile on screen and every started one. That starts the profile's
+    /// extensions now, and they run in the open tabs without waiting for a new page.
+    private func startInOpenPages() async {
+        guard let host, !state.installed.enabled.isEmpty else { return }
+        for profileID in Set(profiles.keys).union([host.activeProfileID]) {
+            await host.remakePages(in: profileID) { $0.configuration.webExtensionController == nil }
+        }
     }
 
     private func download(_ storeID: String) async throws -> Data {
@@ -420,6 +431,7 @@ public final class ExtensionsFeature: BrowserFeature {
             }
         }
         refreshState()
+        if on { await startInOpenPages() }
     }
 
     // MARK: Settings

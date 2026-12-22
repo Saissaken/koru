@@ -160,6 +160,10 @@ public protocol FeatureHost: AnyObject {
     func load(_ url: URL, inTab id: UUID)
     /// The tab's web view, waking the tab if it sleeps.
     func wake(_ id: UUID) -> WKWebView?
+    /// Makes the profile's awake pages that `needsRemaking` picks again, so they take what features set
+    /// on new pages (a web view takes its configuration only when it's made). Each loads its page again,
+    /// as after a reload. Pages holding typed text or playing media, and agents' pages, stay as they are.
+    func remakePages(in profileID: Profile.ID, where needsRemaking: (WKWebView) -> Bool) async
     /// Runs a script (a function body) in the main frame of the page the user is looking at, in the
     /// given world, and returns its result as text. nil without a page or when the script fails.
     func runInCurrentPage(_ script: String, in world: WKContentWorld) async -> String?

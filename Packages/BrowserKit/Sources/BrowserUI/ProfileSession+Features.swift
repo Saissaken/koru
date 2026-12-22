@@ -26,6 +26,22 @@ extension ProfileSession {
         if own("passkeys") { PageController.installPasskeyFallback(in: userContentController) }
     }
 
+    /// Makes the awake pages `needsRemaking` picks again, through `configurePage`, so they take what
+    /// features set on new pages, like the extension controller. Busy pages and agents' pages are left alone.
+    func remakePages(where needsRemaking: (WKWebView) -> Bool) async {
+        let candidates = pages.filter { !$0.value.runsWhileHidden && needsRemaking($0.value.webView) }.map(\.key)
+        let busy = await busyTabs(among: candidates)
+        let ids = candidates.filter { !busy.contains($0) }
+        guard !ids.isEmpty else { return }
+        let onScreen = Set(tabs.visibleIDs)
+        // Like sleeping and waking: the Back list and the tab's own storage come back.
+        await sleep(ids, sparingOnScreen: false, keepingCopies: false)
+        let shown = ids.filter { onScreen.contains($0) && pages[$0] == nil }
+        for id in shown { _ = page(for: id) }
+        // The window swaps in a page when the tabs change: tell it the ones on screen are new.
+        if !shown.isEmpty { editTabs { _ in } }
+    }
+
     /// Scripts features installed, not counting Koru's own notifications and console scripts or the one agents' page tools use.
     var installedScriptCount: Int {
         let own: Set<String> = [NotificationBridge.userScript.source, ConsoleBridge.userScript.source]

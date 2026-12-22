@@ -7,6 +7,17 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 333
+_2026-12-22_
+
+- Improved: Messages that explain why something can't run, download states, new windows and Reset Koru are translated into all 11 languages.
+- Fixed: A newly installed extension starts right away and runs in the tabs already open, without opening a new page.
+
+## 332
+_2026-12-22_
+
+- Fixed: A newly installed extension starts right away and runs in the tabs already open, without opening a new page.
+
 ## 331
 _2026-12-22_
 
