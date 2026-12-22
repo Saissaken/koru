@@ -35,7 +35,8 @@ final class FavoritesDrop {
         }
         let index = Self.insertionIndex(of: point, in: favorites.compactMap { tiles[$0.id] })
         if hover == nil {
-            Haptics.tap(.alignment)
+            // Crossing into another section of the sidebar: a firmer tick than a new place.
+            Haptics.tap(.levelChange)
             withAnimation(.snappy(duration: 0.18)) { hover = Hover(tab: tab, point: point, index: index) }
         } else {
             if hover?.index != index { Haptics.tap(.alignment) }

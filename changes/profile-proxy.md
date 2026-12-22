@@ -1,1 +1,0 @@
-- New: A proxy for each profile, HTTP or SOCKS5, in Settings › Profiles or ⌘T "Set Profile Proxy". HTTP/3 doesn't use it.

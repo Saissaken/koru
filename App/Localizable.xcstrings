@@ -11542,6 +11542,9 @@
         }
       }
     },
+    "Each profile's pages and containers can go through an HTTP or SOCKS5 proxy, for example work through the office. HTTP/3 connections still go straight to the site, so a proxy doesn't hide your address; use a VPN for that. DNS goes through macOS. A change reaches pages already open after Koru restarts." : {
+
+    },
     "Edge %lld" : {
       "localizations" : {
         "de" : {
@@ -11760,6 +11763,9 @@
 
     },
     "Edit the Tab's Note" : {
+
+    },
+    "Edit…" : {
 
     },
     "Element" : {
@@ -12139,6 +12145,9 @@
       "comment" : "A command's name in menus and the command bar."
     },
     "Extension Settings" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Extension Shortcut" : {
       "comment" : "A command's name in menus and the command bar."
     },
     "Extensions" : {
@@ -13425,6 +13434,9 @@
     "Green" : {
 
     },
+    "HTTP" : {
+
+    },
     "Handoff to iPhone and iPad" : {
       "comment" : "A command's name in menus and the command bar."
     },
@@ -13880,6 +13892,9 @@
           }
         }
       }
+    },
+    "Host" : {
+
     },
     "Idea" : {
       "localizations" : {
@@ -15351,6 +15366,9 @@
           }
         }
       }
+    },
+    "Kept in the Keychain" : {
+
     },
     "Kept only on this Mac, without page addresses, titles or content. Share opens a new GitHub issue with the report filled in: read it, then submit it yourself if you want. Nothing is sent by itself." : {
 
@@ -19757,6 +19775,9 @@
     "No video on this page." : {
 
     },
+    "None" : {
+
+    },
     "Normal Speed" : {
 
     },
@@ -20757,6 +20778,9 @@
     "Opens the tab again" : {
 
     },
+    "Optional" : {
+
+    },
     "Orange" : {
 
     },
@@ -21684,6 +21708,9 @@
 
     },
     "Pop-ups" : {
+
+    },
+    "Port" : {
 
     },
     "Present As" : {
@@ -22795,6 +22822,12 @@
     "Protect from fingerprinting, and see the crash reports kept on this Mac." : {
 
     },
+    "Proxy" : {
+
+    },
+    "Proxy for %@" : {
+
+    },
     "Purple" : {
 
     },
@@ -23851,6 +23884,9 @@
       "comment" : "A command's name in menus and the command bar."
     },
     "Remove Favorite" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Remove Profile Proxy" : {
       "comment" : "A command's name in menus and the command bar."
     },
     "Remove Rule" : {
@@ -25285,6 +25321,9 @@
     "Runs on this Mac with Apple Intelligence. Nothing is sent anywhere." : {
 
     },
+    "SOCKS5" : {
+
+    },
     "Safari %@" : {
       "localizations" : {
         "de" : {
@@ -26547,6 +26586,9 @@
         }
       }
     },
+    "Set Profile Proxy" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
     "Set Sidebar Width" : {
       "comment" : "A command's name in menus and the command bar."
     },
@@ -26910,6 +26952,9 @@
           }
         }
       }
+    },
+    "Shortcuts: %@" : {
+
     },
     "Show All" : {
       "localizations" : {
@@ -33542,6 +33587,9 @@
         }
       }
     },
+    "Type" : {
+
+    },
     "Type \"%@ \" and a search in ⌘T to search %@." : {
       "localizations" : {
         "en" : {
@@ -34521,6 +34569,9 @@
           }
         }
       }
+    },
+    "User name" : {
+
     },
     "Using your camera" : {
       "localizations" : {
