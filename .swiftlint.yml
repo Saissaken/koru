@@ -46,11 +46,11 @@ line_length:
   ignores_interpolated_strings: true
 
 file_length:
-  warning: 1200                        # SmokeTest.swift is 866 and grows per feature; split it by area, then 700
+  warning: 700
   error: 1500
 
 type_body_length:
-  warning: 1000                        # SmokeTest grows with each feature (724 now); split it by area, then 450
+  warning: 450
   error: 1200
 
 function_body_length:

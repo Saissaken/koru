@@ -36,5 +36,57 @@ extension SmokeTest {
         _ = try await model.run(delete)
         try expect(model.profiles.profile(spare) == nil, "profiles.delete removes the profile")
     }
+
+    static func checkProfiles(model: BrowserModel) async throws {
+        let personal = model.activeProfile.id
+        model.addProfile()
+        let work = model.activeProfile.id
+        try expect(work != personal && model.tabs.isEmpty && model.commandBar != nil, "a new profile starts empty with the command bar")
+        try perform(model, "example.com", expecting: "open")
+        try await waitUntil("the new profile loads its own page") { model.tabs.selected?.displayTitle == "Example Domain" }
+
+        model.switchProfile(position: 0)
+        try expect(model.activeProfile.id == personal && model.tabs.tabs.count == 2, "⌃1 goes back to the first profile and its tabs")
+
+        guard let backup = model.exportBackup(of: work) else { return try expect(false, "export a profile") }
+        let imported = try model.importBackup(backup.encoded())
+        try expect(model.activeProfile.id == imported.id && model.tabs.tabs.count == 1, "importing a backup adds a profile with its tabs")
+
+        await model.deleteProfile(imported.id)
+        try expect(model.profiles.profile(imported.id) == nil && model.profiles.profiles.count == 2, "deleting a profile removes it")
+    }
+
+    /// Sites that always open in one profile: typed or opened addresses, and clicked links.
+    static func checkSiteRules(model: BrowserModel) async throws {
+        let before = model.activeProfile.id
+        model.switchProfile(position: 0)
+        let personal = model.activeProfile.id
+        guard let work = model.profiles.profiles.first(where: { $0.id != personal }) else { return try expect(false, "a second profile for site rules") }
+
+        try await model.run(CommandInvocation(.sitesSetProfile, ["profile": .string(work.name), "site": .string("www.example.org")]))
+        let list = try await model.run(CommandInvocation(.sitesList)).text
+        try expect(list.contains("\"example.org\"") && list.contains(work.id.uuidString), "sites.list shows the new rule")
+        model.openInNewTab(URL(string: "https://example.org/")!)
+        try expect(model.activeProfile.id == work.id && model.tabs.selected?.url?.host == "example.org", "a site with a rule opens in its profile")
+
+        model.switchProfile(to: personal)
+        model.go(to: "example.com")
+        try await waitUntil("example.com loads in the first profile") {
+            model.tabs.selected?.displayTitle == "Example Domain" && model.selectedPage?.state.isLoading == false
+        }
+        try expect(model.suggestions(for: "always open").contains { $0.id.hasPrefix("command:sites.setProfile") }, "⌘T offers Always Open Site in Profile")
+        try await model.run(CommandInvocation(.sitesSetProfile, ["profile": .string(work.id.uuidString), "site": .string("iana.org")]))
+        _ = try await model.selectedPage?.webView.evaluateJavaScript("document.querySelector('a').click(); true")
+        try await waitUntil("a clicked link to a site with a rule opens in its profile") {
+            model.activeProfile.id == work.id && model.tabs.selected?.url?.host?.hasSuffix("iana.org") == true
+        }
+        model.switchProfile(to: personal)
+        try expect(model.tabs.selected?.url?.host == "example.com", "the page with the link stays where it was")
+
+        try await model.run(CommandInvocation(.sitesClearProfile, ["site": .string("example.org")]))
+        try await model.run(CommandInvocation(.sitesClearProfile, ["site": .string("iana.org")]))
+        try expect(model.siteRules.rules.isEmpty, "sites.clearProfile removes rules")
+        model.switchProfile(to: before)
+    }
 }
 #endif

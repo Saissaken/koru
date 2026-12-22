@@ -85,5 +85,22 @@ extension SmokeTest {
             say("    screenshot \(file.lastPathComponent) (window drawing)")
         }
     }
+
+    /// Release notes ship in the app and show once per new line, never on a first launch.
+    static func checkWhatsNew(model: BrowserModel) throws {
+        let bundled = BrowserApplication.bundledReleaseNotes
+        try expect(bundled.sections.first?.isUnreleased == true, "RELEASE_NOTES.md is in the app")
+        try expect(model.whatsNew.isEmpty, "nothing shows on a first launch")
+        _ = model.showWhatsNew()
+        try expect(!model.whatsNew.isEmpty, "⌘T What's New shows this build's notes")
+        model.dismissWhatsNew()
+
+        let next = ReleaseNotes(markdown: "## Unreleased\n- New: Something brand new.\n" + bundled.sections.flatMap(\.items).map { "- \($0.kind?.rawValue ?? "New"): \($0.text)" }.joined(separator: "\n"))
+        model.loadReleaseNotes(next, version: BrowserApplication.version, channel: "nightly")
+        try expect(model.whatsNew.map(\.text) == ["Something brand new."], "after an update, only the new lines show")
+        model.loadReleaseNotes(next, version: BrowserApplication.version, channel: "nightly")
+        try expect(model.whatsNew.isEmpty, "the same build doesn't show them twice")
+        try expect(model.celebrations == 0, "no confetti on a first launch or on a relaunch")
+    }
 }
 #endif
