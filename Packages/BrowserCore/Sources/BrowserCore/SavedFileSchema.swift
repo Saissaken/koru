@@ -83,7 +83,6 @@ extension SiteZoomStore: VersionedFile {}
 extension TabArchive: VersionedFile {}
 extension ContainerList: VersionedFile {}
 extension SiteSearches: VersionedFile {}
-extension TabList: VersionedFile {}
 extension RecentlyClosedTabs: VersionedFile {}
 extension BrowsingHistory: VersionedFile {}
 extension DownloadList: VersionedFile {}

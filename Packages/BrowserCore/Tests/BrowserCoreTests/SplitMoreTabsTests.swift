@@ -222,7 +222,7 @@ import Testing
 
     @Test func splitSavedWithTwoSidesStillOpens() throws {
         let (start, ids) = fiveTabs()
-        var object = try #require(try JSONSerialization.jsonObject(with: JSONEncoder().encode(start)) as? [String: Any])
+        var object = try versionOneObject(start)
         object["split"] = ["leading": ids[0].uuidString, "trailing": ids[1].uuidString, "fraction": 0.3]
         let decoded = try JSONDecoder().decode(TabList.self, from: JSONSerialization.data(withJSONObject: object))
         #expect(decoded.split?.ids == [ids[0], ids[1]])
@@ -232,7 +232,7 @@ import Testing
 
     @Test func brokenSplitIsDroppedNotTheTabs() throws {
         let (start, ids) = fiveTabs()
-        var object = try #require(try JSONSerialization.jsonObject(with: JSONEncoder().encode(start)) as? [String: Any])
+        var object = try versionOneObject(start)
         object["split"] = ["ids": (0..<5).map { ids[$0].uuidString }]
         let decoded = try JSONDecoder().decode(TabList.self, from: JSONSerialization.data(withJSONObject: object))
         #expect(decoded.split == nil)
