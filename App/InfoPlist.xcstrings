@@ -5,6 +5,12 @@
       "comment" : "Shown by macOS when a website asks for this; the permission belongs to Koru.",
       "extractionState" : "manual",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يمكن لمواقع الويب التي تسمح لها استخدام الكاميرا."
+          }
+        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
@@ -51,6 +57,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Les sites web que vous autorisez peuvent utiliser la caméra."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "אתרים שמאשרים יכולים להשתמש במצלמה."
           }
         },
         "it" : {
@@ -137,6 +149,12 @@
       "comment" : "Shown by macOS the first time you fill a form from your Contacts card.",
       "extractionState" : "manual",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يملأ Koru النماذج ببطاقتك الخاصة عندما تطلب ذلك. لا يتم تخزين أي شيء."
+          }
+        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
@@ -183,6 +201,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Koru remplit les formulaires avec votre propre fiche quand vous le demandez. Rien n’est enregistré."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‏Koru ממלא טפסים עם הכרטיס שלך כשמבקשים. שום דבר לא נשמר."
           }
         },
         "it" : {
@@ -269,6 +293,12 @@
       "comment" : "Shown by macOS when a website asks for this; the permission belongs to Koru.",
       "extractionState" : "manual",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يمكن لمواقع الويب التي تسمح لها استخدام موقعك."
+          }
+        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
@@ -315,6 +345,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Les sites web que vous autorisez peuvent utiliser votre position."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "אתרים שמאשרים יכולים להשתמש במיקום שלך."
           }
         },
         "it" : {
@@ -401,6 +437,12 @@
       "comment" : "Shown by macOS when a website asks for this; the permission belongs to Koru.",
       "extractionState" : "manual",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يمكن لمواقع الويب التي تسمح لها استخدام الميكروفون."
+          }
+        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
@@ -447,6 +489,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Les sites web que vous autorisez peuvent utiliser le micro."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "אתרים שמאשרים יכולים להשתמש במיקרופון."
           }
         },
         "it" : {

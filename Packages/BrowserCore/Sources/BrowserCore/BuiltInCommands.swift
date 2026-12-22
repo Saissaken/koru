@@ -405,8 +405,8 @@ extension CommandCatalog {
               keywords: ["recent", "mru"], symbol: "clock.arrow.circlepath", availableToAgents: false),
         // Page
         .init(.pageReload, title: "Reload Page", summary: "Reloads the current page.", keywords: ["refresh"], symbol: "arrow.clockwise"),
-        .init(.pageBack, title: "Back", summary: "Goes back in the current tab.", symbol: "chevron.left"),
-        .init(.pageForward, title: "Forward", summary: "Goes forward in the current tab.", symbol: "chevron.right"),
+        .init(.pageBack, title: "Back", summary: "Goes back in the current tab.", symbol: "chevron.backward"),
+        .init(.pageForward, title: "Forward", summary: "Goes forward in the current tab.", symbol: "chevron.forward"),
         .init(.pageStop, title: "Stop Loading", summary: "Stops loading the current page.", keywords: ["cancel", "halt"],
               symbol: "xmark", availableToAgents: false),
         .init(.pageZoomIn, title: "Zoom In", summary: "Makes the page bigger.", keywords: ["bigger", "larger"], symbol: "plus.magnifyingglass", availableToAgents: false),

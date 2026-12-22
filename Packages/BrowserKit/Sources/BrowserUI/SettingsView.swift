@@ -84,11 +84,11 @@ struct SettingsView: View {
             .toolbar {
                 // Back and forward through visited panes, as in System Settings.
                 ToolbarItemGroup(placement: .navigation) {
-                    Button { navigation.goBack() } label: { Label("Back", systemImage: "chevron.left") }
+                    Button { navigation.goBack() } label: { Label("Back", systemImage: "chevron.backward") }
                         .disabled(!navigation.canGoBack)
                         .keyboardShortcut("[", modifiers: .command)
                         .help("Back")
-                    Button { navigation.goForward() } label: { Label("Forward", systemImage: "chevron.right") }
+                    Button { navigation.goForward() } label: { Label("Forward", systemImage: "chevron.forward") }
                         .disabled(!navigation.canGoForward)
                         .keyboardShortcut("]", modifiers: .command)
                         .help("Forward")
