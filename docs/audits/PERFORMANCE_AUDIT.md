@@ -31,9 +31,9 @@ Status: **Fixed** (merged), **In PR** (open, named), **Planned** (next PRs), **O
 | P13 | `AgentStatusBar` `TimelineView` wakes every 2 s for the life of the app | Energy | Medium | Fixed (#75) |
 | P14 | No occlusion or inactive handling for Koru's own timers and animations | Energy | Medium | Open |
 | P15 | Launch decodes all tab histories and 5,000 history entries synchronously before the first window | Launch | Medium | Fixed (#76: tab histories lazy; History.json read in the background) |
-| P16 | Web content process memory isn't measured, so hibernation's saving is unknown | Measurement | Medium | Planned |
+| P16 | Web content process memory isn't measured, so hibernation's saving is unknown | Measurement | Medium | Fixed (#333) |
 | P17 | Agent frame script runs in a third content world in every frame, for every user | Scripts | Medium | Open |
-| P18 | Download progress updates the model at KVO rate | Main thread | Med-low | Open |
+| P18 | Download progress updates the model at KVO rate | Main thread | Med-low | Fixed (#367) |
 | P19 | Ad blocker reads and slices lists on main; allowing one site recompiles every chunk | Main thread | Med-low | Open |
 | P20 | Separate glass shapes with no `GlassEffectContainer`; behind-window material under an opaque page | GPU, energy | Low-med | Open |
 | P21 | Spinners animate in hidden tab rows; window-wide `mouseMoved` monitor | Energy | Low | Open |
@@ -180,13 +180,16 @@ it at once if it hasn't arrived. `app.launch.*` and `core.history.load.5000` mea
 saving from hibernation is in WebKit's content processes, which no metric reads. Fix: sum the
 footprint of `com.apple.WebKit.WebContent` children from the CI job (outside the sandbox) after
 `app.memory.20tabs` and `.hibernated`.
+Status: measured (#333). With 20 tabs WebKit's processes hold 1614 MB resident, 95 MB
+once 19 sleep (20 processes to 4).
 
 ### P17-P22 (lower)
 
 - **P17.** The agent frame "hello" script (`PageFrames.swift:125`) runs in its own content world
   in every frame for every user. Install it only when agent access is on.
 - **P18.** `DownloadManager` turns each `fractionCompleted` KVO tick into a model write. Throttle to
-  about 4 Hz.
+  about 4 Hz. Fixed: `DownloadProgressPace` lets about 4 reports a second through, before they reach
+  the main thread; the first and the completing one always pass.
 - **P19.** `AdBlockFeature.refreshLists` reads multi-MB lists and slices ~100k rules on main;
   allowing a site recompiles every chunk; each build compiles a throwaway probe list.
 - **P20.** 12 favorite tiles, the address pill and the profile switcher each have their own
