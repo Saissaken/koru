@@ -13,8 +13,6 @@ extension BrowserModel {
 
     func runPermissionCommand(_ invocation: CommandInvocation) throws -> CommandResult {
         switch invocation.id {
-        case .permissionsList:
-            return try .json(session.permissions.infos)
         case .permissionsSet:
             let key = invocation.string("permission") ?? ""
             guard let permission = SitePermissionStore.permission(named: key) else { throw CommandError.invalidValue("permission", key) }
@@ -166,7 +164,11 @@ extension SitePermission {
 
 extension BrowserModel {
     static let permissionCommands = [
-        CommandRunner([.permissionsList, .permissionsSet, .permissionsReset, .siteJavaScript, .siteCleanLinks, .permissionsOpenBlockedPopUp]) { model, invocation, _ in
+        // An agent reads its own profile's choices, never a private session the user has open (AR-02).
+        CommandRunner([.permissionsList]) { model, _, source in
+            try .json(model.commandSession(model.commandContext(for: source)).permissions.infos)
+        },
+        CommandRunner([.permissionsSet, .permissionsReset, .siteJavaScript, .siteCleanLinks, .permissionsOpenBlockedPopUp]) { model, invocation, _ in
             try model.runPermissionCommand(invocation)
         },
         CommandRunner([.permissionsReviewRequest]) { model, _, _ in try await model.reviewPermissionRequest() },

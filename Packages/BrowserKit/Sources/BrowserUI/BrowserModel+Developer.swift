@@ -92,9 +92,16 @@ extension BrowserModel {
 
 extension BrowserModel {
     static let developerCommands = [
-        CommandRunner([.pageInspect, .devShowConsole, .devEmptyCaches, .devDisableCaches, .devResponsive, .devMode,
-                       .pageNetwork, .pageConsole]) { model, invocation, _ in
+        CommandRunner([.pageInspect, .devShowConsole, .devEmptyCaches, .devDisableCaches, .devResponsive, .devMode]) { model, invocation, _ in
             try await model.runDeveloperCommand(invocation)
+        },
+        // The user's tab or an agent's own, in the session the caller works in (AR-02).
+        CommandRunner([.pageNetwork, .pageConsole]) { model, invocation, source in
+            let context = model.commandContext(for: source)
+            let session = model.commandSession(context)
+            let id = try model.commandTab(invocation, context)
+            if invocation.id == .pageNetwork { return try await model.readNetwork(invocation, in: id, of: session) }
+            return try model.readConsole(invocation, in: id, of: session)
         },
     ]
 
@@ -112,10 +119,6 @@ extension BrowserModel {
             return try setResponsive(invocation)
         case .devMode:
             return setDeveloperMode(invocation)
-        case .pageNetwork:
-            return try await readNetwork(invocation, in: try invocation.string("id").map(tabID) ?? requireSelected(), of: session)
-        case .pageConsole:
-            return try readConsole(invocation, in: try invocation.string("id").map(tabID) ?? requireSelected(), of: session)
         default:
             throw CommandError.unavailable("\(invocation.id) isn't available here.")
         }

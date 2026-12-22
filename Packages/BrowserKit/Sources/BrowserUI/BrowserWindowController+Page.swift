@@ -26,10 +26,10 @@ extension BrowserWindowController {
     @objc public func makeDefaultBrowser(_ sender: Any?) { model.perform(CommandInvocation(.appMakeDefaultBrowser)) }
 
     func registerPageCommands() {
-        model.handle(.pageFindText) { [weak self] invocation in
+        model.handle(.pageFindText, inContext: { [weak self] invocation, context in
             guard let self else { throw CommandError.unavailable("No window is open.") }
-            return try await self.findText(invocation)
-        }
+            return try await self.findText(invocation, context)
+        })
         model.handle(.pageFindNext) { [weak self] _ in
             try self?.findBarAction(.nextMatch) ?? CommandResult()
         }
@@ -44,20 +44,27 @@ extension BrowserWindowController {
             guard let self else { throw CommandError.unavailable("No window is open.") }
             return try self.shareSelectedPage()
         }
-        model.handle(.pageSavePDF) { [weak self] invocation in
+        model.handle(.pageSavePDF, inContext: { [weak self] invocation, context in
             guard let self else { throw CommandError.unavailable("No window is open.") }
-            let id = try invocation.string("id").map { try self.model.tabID($0) } ?? self.model.requireSelected()
-            if let path = invocation.string("path"), !path.isEmpty {
-                return try await self.model.savePDF(of: id, to: path, byAgent: false)
+            let id = try self.model.commandTab(invocation, context)
+            // An agent saves its own tab inside Downloads, never through the panel (AR-02).
+            let path = invocation.string("path")
+            if context.isAgent || path?.isEmpty == false {
+                return try await self.model.savePDF(of: id, of: self.model.commandSession(context), to: path, byAgent: context.isAgent)
             }
             return try await self.savePDFWithPanel(id)
-        }
+        })
     }
 
     /// Shows the find bar on the tab on screen. With text, fills it in and answers whether the page has it.
-    private func findText(_ invocation: CommandInvocation) async throws -> CommandResult {
-        let id = try invocation.string("id").map { try model.tabID($0) } ?? model.requireSelected()
+    /// An agent searches its own tab and needs text; the find bar is the user's (AR-02).
+    private func findText(_ invocation: CommandInvocation, _ context: CommandContext) async throws -> CommandResult {
+        let id = try model.commandTab(invocation, context)
         let text = invocation.string("text") ?? ""
+        if context.isAgent {
+            guard !text.isEmpty else { throw CommandError.missingArgument("text") }
+            return try await model.findText(text, in: id, of: model.commandSession(context))
+        }
         if id == model.tabs.selectedID {
             if !text.isEmpty { layout.findBar.setSearchText(text) }
             layout.findBar.perform(.showFindInterface)

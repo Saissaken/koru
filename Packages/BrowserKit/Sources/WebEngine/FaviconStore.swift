@@ -12,13 +12,19 @@ import Observation
 /// keeps the decoded pixels (`IconPixels`), so nothing here parses an image file.
 /// The disk cache is read and written off the main thread, and each site's icon is observed on its own, so
 /// one arriving redraws only the views showing that site (docs/audits/PERFORMANCE_AUDIT.md, P11).
+/// Memory keeps the icons of the `maxSitesInMemory` sites used last; an older one comes back from disk.
 @MainActor
 public final class FaviconStore {
     public static let shared = FaviconStore()
+    /// Sites whose icon stays in memory, about 16 KB each at 64 px.
+    nonisolated static let maxSitesInMemory = 500
 
-    /// One observed icon a host, kept once made so views watching it hear when it changes.
+    /// One observed icon a host, kept once made so views watching it hear when it changes, until
+    /// the site is no longer among the `maxSitesInMemory` used last.
     private var slots: [String: FaviconSlot] = [:]
     private var attempted: Set<String> = []
+    /// Sites in the order their icon was last asked for, to drop the oldest past `maxSitesInMemory`.
+    private var recent = RecentlyUsed<String>(limit: FaviconStore.maxSitesInMemory)
     /// Hosts whose icon must not be written to disk (seen only in a private window).
     private var memoryOnly: Set<String> = []
     private let decoder = IconDecoderClient()
@@ -55,6 +61,11 @@ public final class FaviconStore {
     }
 
     private func slot(for host: String) -> FaviconSlot {
+        // A dropped site is asked for again from the start: from disk, then the network.
+        for old in recent.use(host) {
+            slots[old] = nil
+            attempted.remove(old)
+        }
         if let slot = slots[host] { return slot }
         let slot = FaviconSlot()
         slots[host] = slot
@@ -120,6 +131,7 @@ public final class FaviconStore {
         for slot in slots.values { slot.image = nil }
         attempted = []
         memoryOnly = []
+        recent.removeAll()
         disk.async { [directory] in try? FileManager.default.removeItem(at: directory) }
     }
 
