@@ -12150,6 +12150,9 @@
     "Extension Shortcut" : {
       "comment" : "A command's name in menus and the command bar."
     },
+    "Extension Site Access" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
     "Extensions" : {
 
     },
@@ -20158,6 +20161,15 @@
     "On a Chrome Web Store page, ⌘T › Install Extension adds the extension you're looking at. A file can be a folder, a .zip or a .crx." : {
 
     },
+    "On all sites it asks for" : {
+
+    },
+    "On click" : {
+
+    },
+    "On specific sites" : {
+
+    },
     "On-Device AI Status" : {
       "comment" : "A command's name in menus and the command bar."
     },
@@ -25315,6 +25327,12 @@
         }
       }
     },
+    "Run %@ Only on Click" : {
+
+    },
+    "Run %@ on All Sites" : {
+
+    },
     "Run %lld Commands" : {
 
     },
@@ -28214,6 +28232,9 @@
           }
         }
       }
+    },
+    "Site access" : {
+
     },
     "Site security" : {
 
@@ -36908,6 +36929,9 @@
           }
         }
       }
+    },
+    "example.com, news.site" : {
+
     },
     "github.com" : {
       "localizations" : {
