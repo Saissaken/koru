@@ -43,9 +43,11 @@ Quality metrics (search by meaning) count misses, in the `count` unit: a change 
 Memory is the app process's physical footprint, the number Activity Monitor shows, read after a
 second idle as the lowest of three readings. It still varies by about 50% between CI runners, so
 its gate (1.6×) only catches large leaks. WebKit's web content processes are counted apart
-(`app.memory.webContent.*`): the sum of their footprints, found through the pages that use them
-(they are launchd's XPC services, not the app's children). After hibernation the processes the
-sleeping tabs used still count while they run, since WebKit may keep one for a while.
+(`app.memory.webContent.*`): the sum of their resident memory, found through the pages that use
+them (they are launchd's XPC services, not the app's children). The sandbox doesn't let the app
+read their footprint, and resident memory counts shared libraries in every process, so the sum is
+above Activity Monitor's; the drop after hibernation is the saving. The processes the sleeping tabs
+used still count while they run, since WebKit may keep one for a while.
 
 ## How it's measured
 

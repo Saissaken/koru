@@ -228,7 +228,7 @@ enum PerformanceRun {
         recorder.record("app.memory.20tabs.hibernated", [await settledFootprint()], unit: .megabytes)
         if !contentProcesses.isEmpty {
             let left = contentProcesses.union(webContentProcesses(model))
-            let alive = left.filter { PageController.memoryFootprint(of: $0) != nil }
+            let alive = left.filter { residentMemory(of: $0) != nil }
             SmokeTest.say("  web content processes after hibernation: \(alive.count)")
             recorder.record("app.memory.webContent.20tabs.hibernated", [await settledFootprint { webContentFootprint(left) }], unit: .megabytes)
         }
@@ -454,11 +454,22 @@ enum PerformanceRun {
         Set(model.session.awakeIDs.compactMap { model.session.awakePage($0)?.webProcessID })
     }
 
-    /// The physical footprint of the processes still running, in MB, as Activity Monitor shows it.
-    /// One that ended counts nothing.
+    /// The resident memory of the processes still running, in MB. One that ended counts nothing.
     private static func webContentFootprint(_ processes: Set<pid_t>) -> Double {
-        let bytes = processes.reduce(UInt64(0)) { $0 + (PageController.memoryFootprint(of: $1) ?? 0) }
+        let bytes = processes.reduce(UInt64(0)) { $0 + (residentMemory(of: $1) ?? 0) }
         return Double(bytes) / 1_048_576
+    }
+
+    /// A process's resident memory in bytes, through `proc_pidinfo`. The sandbox lets the app read
+    /// another process's task info but not its physical footprint: `proc_pid_rusage` fails for a
+    /// web content process (seen on CI). Resident memory counts the pages each process shares with
+    /// others (WebKit's libraries) in each one, so the sum is above what Activity Monitor shows;
+    /// the drop when tabs sleep is the saving.
+    private static func residentMemory(of pid: pid_t) -> UInt64? {
+        var info = proc_taskinfo()
+        let size = Int32(MemoryLayout<proc_taskinfo>.size)
+        guard proc_pidinfo(pid, PROC_PIDTASKINFO, 0, &info, size) == size else { return nil }
+        return info.pti_resident_size
     }
 
     /// Runs `body` while a 2 ms timer on the main thread notes how late it fires: the longest wait
