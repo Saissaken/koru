@@ -7,6 +7,11 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 354
+_2026-12-22_
+
+- New: Once every profile has a window, ⌘N opens a second window on the profile in front, with its own selected tab and split.
+
 ## 353
 _2026-12-22_
 
