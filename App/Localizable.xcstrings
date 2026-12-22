@@ -1419,6 +1419,9 @@
         }
       }
     },
+    "A newer update is ready. Restart to Update first; if it goes wrong too, go back from there." : {
+
+    },
     "A quiet browser for Mac." : {
 
     },
@@ -13440,6 +13443,12 @@
     "Go Back or Forward To" : {
       "comment" : "A command's name in menus and the command bar."
     },
+    "Go Back to Koru %@" : {
+
+    },
+    "Go Back to Previous Version" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
     "Go Back to Saved Page" : {
       "comment" : "A command's name in menus and the command bar."
     },
@@ -15988,6 +15997,12 @@
         }
       }
     },
+    "Koru couldn't go back: %@" : {
+
+    },
+    "Koru couldn't open the earlier version, so it stayed on this one: %@" : {
+
+    },
     "Koru didn't open this site, so nothing was sent to it." : {
       "localizations" : {
         "de" : {
@@ -16267,6 +16282,9 @@
           }
         }
       }
+    },
+    "Koru stayed on this version." : {
+
     },
     "Koru tried HTTPS first, but the site doesn't support it. Over HTTP, anyone on your network could read or change what you see and send." : {
 
@@ -19486,6 +19504,9 @@
         }
       }
     },
+    "No earlier version is kept on this Mac. Koru keeps one from the next update on." : {
+
+    },
     "No extensions yet." : {
 
     },
@@ -22327,6 +22348,9 @@
     },
     "Previous Tab Used" : {
       "comment" : "A command's name in menus and the command bar."
+    },
+    "Previous Version" : {
+
     },
     "Print…" : {
       "comment" : "A command's name in menus and the command bar.",
@@ -32974,6 +32998,9 @@
           }
         }
       }
+    },
+    "To go back to Koru %@, allow Koru to change the folder it's in." : {
+
     },
     "Today" : {
 
