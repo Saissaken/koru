@@ -77,7 +77,7 @@ extension SmokeTest {
           const handlers = window.webkit && window.webkit.messageHandlers;
           if (!handlers || !handlers[\(PageScriptName.literal(NotificationBridge.handlerName))]) return 'no handler';
           for (let i = 0; i < 20; i++) {
-            try { handlers.koruConsole.postMessage({ level: 'error', message: 'from the ad frame' }); } catch (e) {}
+            try { handlers[\(PageScriptName.literal(ConsoleBridge.handlerName))].postMessage({ level: 'error', message: 'from the ad frame' }); } catch (e) {}
           }
           try { await handlers[\(PageScriptName.literal(NotificationBridge.handlerName))].postMessage({ type: 'request' }); return 'answered'; } catch (e) { return 'refused'; }
         })()`);
@@ -114,7 +114,7 @@ extension SmokeTest {
         let count = 1_000
         let start = ContinuousClock.now
         _ = await page.pageValue("""
-        const bridge = window.webkit.messageHandlers.koruConsole;
+        const bridge = window.webkit.messageHandlers[\(PageScriptName.literal(ConsoleBridge.handlerName))];
         const big = 'x'.repeat(20000);
         for (let i = 0; i < \(count); i++) bridge.postMessage({ level: 'log', message: big, source: big, line: i });
         return 'sent';
