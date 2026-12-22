@@ -93,7 +93,7 @@ public struct SidebarItem: Sendable, Equatable, Identifiable {
 /// One line of the sidebar's list. Each folder's header is one row wherever it sits, so the list
 /// always updates it instead of drawing a second one.
 public enum SidebarRow: Sendable, Equatable, Identifiable {
-    public enum ID: Hashable, Sendable {
+    public enum Key: Hashable, Sendable {
         case folder(String)
         case tab(Tab.ID)
     }
@@ -102,7 +102,7 @@ public enum SidebarRow: Sendable, Equatable, Identifiable {
     /// `index` counts the tab rows only, from 0.
     case tab(Tab, index: Int, depth: Int)
 
-    public var id: ID {
+    public var id: Key {
         switch self {
         case .folder(let header): .folder(header.folder.name)
         case .tab(let tab, _, _): .tab(tab.id)

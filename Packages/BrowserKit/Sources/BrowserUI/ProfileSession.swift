@@ -523,16 +523,6 @@ public final class ProfileSession {
         return true
     }
 
-    /// Pins again what Arc had pinned, with the tabs that come back from the Archive or the recently
-    /// closed ones (`ArcPinRepair`).
-    func apply(_ change: ArcPinRepair.Change) {
-        for id in change.reopened {
-            recentlyClosed.remove(id)
-            tabArchive.remove(id)
-        }
-        tabs = change.tabs
-    }
-
     /// Archives tabs unused for longer than `after`. Favorites' own tabs, tabs playing sound and
     /// `kept` ones stay. A private window never archives: it forgets everything when it closes.
     func archiveIdleTabs(after: ArchiveAfter, protecting kept: Set<Tab.ID> = [], now: Date = Date()) {
@@ -624,5 +614,17 @@ public final class ProfileSession {
             if blockedPopUps.entries.contains(where: { $0.tab == id }) { blockedPopUps.leave(id, to: nil) }
         }
         onPagesChange?()
+    }
+}
+
+extension ProfileSession {
+    /// Pins again what Arc had pinned, with the tabs that come back from the Archive or the recently
+    /// closed ones (`ArcPinRepair`).
+    func apply(_ change: ArcPinRepair.Change) {
+        for id in change.reopened {
+            recentlyClosed.remove(id)
+            tabArchive.remove(id)
+        }
+        tabs = change.tabs
     }
 }

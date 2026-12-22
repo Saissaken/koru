@@ -12,7 +12,9 @@ struct FaviconView: View {
 
     var body: some View {
         let image = FaviconStore.shared.image(for: url, keepsOnDisk: keepsOnDisk)
-        let blends = FaviconStore.shared.tone(for: url) == (colorScheme == .dark ? IconTone.dark : IconTone.light)
+        let isDark = colorScheme == .dark
+        let blends = FaviconStore.shared.tone(for: url) == (isDark ? IconTone.dark : IconTone.light)
+        let plate = isDark ? Color.white.opacity(0.88) : Color.black.opacity(0.72)
         ZStack {
             if let image {
                 Image(nsImage: image)
@@ -21,7 +23,7 @@ struct FaviconView: View {
                     .scaledToFit()
                     .padding(blends ? size * 0.12 : 0)
                     // A black logo on the dark sidebar, or a white one on the light: on a small plate.
-                    .background { if blends { colorScheme == .dark ? Color.white.opacity(0.88) : Color.black.opacity(0.72) } }
+                    .background(blends ? plate : .clear)
                     .clipShape(RoundedRectangle(cornerRadius: size * 0.22, style: .continuous))
                     .transition(.opacity)
             } else {
