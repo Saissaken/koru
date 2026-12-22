@@ -7,6 +7,12 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 306
+_2026-12-22_
+
+- Fixed: The Task Manager's Memory column shows each tab's memory instead of a dash.
+- Fixed: Typing "webrtc" in ⌘T shows Allow WebRTC on This Site first again, ahead of commands that only name the current page.
+
 ## 305
 _2026-12-22_
 

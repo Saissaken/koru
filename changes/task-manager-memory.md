@@ -1,1 +1,0 @@
-- Fixed: The Task Manager's Memory column shows each tab's memory instead of a dash.
