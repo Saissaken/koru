@@ -1,74 +1,6 @@
 import Foundation
 
 extension CommandID {
-    // Tabs
-    public static let tabsNew: CommandID = "tabs.new"
-    public static let tabsOpen: CommandID = "tabs.open"
-    public static let tabsList: CommandID = "tabs.list"
-    public static let tabsSelect: CommandID = "tabs.select"
-    public static let tabsClose: CommandID = "tabs.close"
-    public static let tabsReopen: CommandID = "tabs.reopen"
-    public static let tabsPasteAndGo: CommandID = "tabs.pasteAndGo"
-    public static let tabsRecentlyClosed: CommandID = "tabs.recentlyClosed"
-    public static let tabsNext: CommandID = "tabs.next"
-    public static let tabsPrevious: CommandID = "tabs.previous"
-    public static let tabsCopyLink: CommandID = "tabs.copyLink"
-    public static let tabsEditAddress: CommandID = "tabs.editAddress"
-    public static let tabsSelectPosition: CommandID = "tabs.selectPosition"
-    public static let tabsMove: CommandID = "tabs.move"
-    public static let tabsMute: CommandID = "tabs.mute"
-    public static let tabsDuplicate: CommandID = "tabs.duplicate"
-    public static let tabsCloseOthers: CommandID = "tabs.closeOthers"
-    public static let tabsCloseBelow: CommandID = "tabs.closeBelow"
-    public static let tabsRename: CommandID = "tabs.rename"
-    public static let tabsPin: CommandID = "tabs.pin"
-    public static let tabsUnpin: CommandID = "tabs.unpin"
-    public static let tabsCleanUp: CommandID = "tabs.cleanUp"
-    public static let tabsCloseDuplicates: CommandID = "tabs.closeDuplicates"
-    // Containers
-    public static let tabsOpenInContainer: CommandID = "tabs.openInContainer"
-    public static let containersList: CommandID = "containers.list"
-    public static let containersRemove: CommandID = "containers.remove"
-    // Folders
-    public static let foldersCreate: CommandID = "folders.create"
-    public static let foldersRename: CommandID = "folders.rename"
-    public static let foldersDelete: CommandID = "folders.delete"
-    public static let foldersToggle: CommandID = "folders.toggle"
-    public static let foldersMoveToFolder: CommandID = "folders.moveToFolder"
-    public static let tabsMoveToFolder: CommandID = "tabs.moveToFolder"
-    // Archive
-    public static let tabsArchive: CommandID = "tabs.archive"
-    public static let tabsRestoreArchived: CommandID = "tabs.restoreArchived"
-    public static let settingsArchiveAfter: CommandID = "settings.archiveAfter"
-    // Sleep on demand
-    public static let tabsSleep: CommandID = "tabs.sleep"
-    public static let tabsSleepOthers: CommandID = "tabs.sleepOthers"
-    // Tab keys
-    public static let tabsRecentNext: CommandID = "tabs.recentNext"
-    public static let tabsRecentPrevious: CommandID = "tabs.recentPrevious"
-    // Page
-    public static let pageReload: CommandID = "page.reload"
-    public static let pageBack: CommandID = "page.back"
-    public static let pageForward: CommandID = "page.forward"
-    public static let pageStop: CommandID = "page.stop"
-    public static let pageZoomIn: CommandID = "page.zoomIn"
-    public static let pageZoomOut: CommandID = "page.zoomOut"
-    public static let pageActualSize: CommandID = "page.actualSize"
-    public static let pageInspect: CommandID = "page.inspect"
-    public static let pageConsole: CommandID = "page.console"
-    public static let devShowConsole: CommandID = "dev.showConsole"
-    public static let devEmptyCaches: CommandID = "dev.emptyCaches"
-    public static let devDisableCaches: CommandID = "dev.disableCaches"
-    public static let devResponsive: CommandID = "dev.responsive"
-    public static let devMode: CommandID = "dev.mode"
-    public static let pageNetwork: CommandID = "page.network"
-    // Back and forward history
-    public static let pageHistory: CommandID = "page.history"
-    public static let pageGoToHistory: CommandID = "page.goToHistory"
-    // Media
-    public static let mediaPlayPause: CommandID = "media.playPause"
-    public static let mediaShowPlaying: CommandID = "media.showPlaying"
-    public static let mediaPictureInPicture: CommandID = "media.pictureInPicture"
     // Favorites
     public static let favoritesToggle: CommandID = "favorites.toggle"
     public static let favoritesList: CommandID = "favorites.list"
@@ -142,25 +74,6 @@ extension CommandID {
     public static let pageWait: CommandID = "page.wait"
     public static let pagePress: CommandID = "page.press"
     public static let pageDialog: CommandID = "page.dialog"
-    // Agents
-    public static let agentsStatus: CommandID = "agents.status"
-    public static let agentsFollow: CommandID = "agents.follow"
-    public static let agentsStop: CommandID = "agents.stop"
-    public static let agentsResume: CommandID = "agents.resume"
-    public static let agentsConnect: CommandID = "agents.connect"
-    public static let agentsDisconnect: CommandID = "agents.disconnect"
-    public static let agentsRevoke: CommandID = "agents.revoke"
-    public static let agentsProfile: CommandID = "agents.profile"
-    public static let agentsRemoteStop: CommandID = "agents.remoteStop"
-    public static let agentsRemoteStatus: CommandID = "agents.remoteStatus"
-    // Agents: shared sign-ins
-    public static let agentsShareSignIn: CommandID = "agents.shareSignIn"
-    public static let agentsUnshareSignIn: CommandID = "agents.unshareSignIn"
-    public static let agentsSharedSignIns: CommandID = "agents.sharedSignIns"
-    public static let agentsSyncSignIns: CommandID = "agents.syncSignIns"
-    // Agents: shared tabs
-    public static let agentsShareTab: CommandID = "agents.shareTab"
-    public static let agentsUnshareTab: CommandID = "agents.unshareTab"
     // App
     public static let appWhatsNew: CommandID = "app.whatsNew"
     public static let appReleaseNotes: CommandID = "app.releaseNotes"
@@ -177,22 +90,6 @@ extension CommandID {
     public static let userAgentStatus: CommandID = "userAgent.status"
     public static let userAgentSet: CommandID = "userAgent.set"
     public static let userAgentSetForSite: CommandID = "userAgent.setForSite"
-    // Downloads
-    public static let downloadsShow: CommandID = "downloads.show"
-    public static let downloadsHide: CommandID = "downloads.hide"
-    public static let downloadsList: CommandID = "downloads.list"
-    public static let downloadsStart: CommandID = "downloads.start"
-    public static let downloadsOpen: CommandID = "downloads.open"
-    public static let downloadsReveal: CommandID = "downloads.reveal"
-    public static let downloadsCancel: CommandID = "downloads.cancel"
-    public static let downloadsClear: CommandID = "downloads.clear"
-    // Screenshots
-    public static let screenshotCapture: CommandID = "screenshot.capture"
-    public static let screenshotCopyPage: CommandID = "screenshot.copyPage"
-    // Downloads: resume, and where files go
-    public static let downloadsResume: CommandID = "downloads.resume"
-    public static let settingsDownloadFolder: CommandID = "settings.downloadFolder"
-    public static let settingsAskWhereToSave: CommandID = "settings.askWhereToSave"
     // Undo
     public static let toastUndo: CommandID = "toast.undo"
     // Watched pages
@@ -255,225 +152,12 @@ extension CommandCatalog {
         + sleepingCopyCommands + profileProxyCommands + splitBesideCommands + profileManagementCommands + updateRollbackCommands
         + appResetCommands
 
-    private static let core: [CommandDescriptor] = [
-        // Tabs
-        .init(.tabsNew, title: "New Tab", summary: "Opens a new tab with an address or a search. Without text, opens the command bar.",
-              keywords: ["open", "add"], arguments: [.init("text", required: false, summary: "An address or words to search for.")], symbol: "plus"),
-        .init(.tabsPasteAndGo, title: "Paste and Go", summary: "Opens the address on the clipboard in a new tab, or searches its text.",
-              keywords: ["clipboard", "paste", "open", "url"], symbol: "doc.on.clipboard", availableToAgents: false),
-        .init(.tabsOpen, title: "Open", summary: "Opens an address or a search in the current tab, or in a new one.",
-              keywords: ["go", "navigate", "url"],
-              arguments: [.init("text", summary: "An address or words to search for."),
-                          .init("newTab", .boolean, required: false, summary: "Open in a new tab. Default false.")],
-              symbol: "globe", showsInCommandBar: false),
-        .init(.tabsList, title: "List Tabs", summary: "Lists the tabs of the active profile with their ids, titles and addresses.",
-              symbol: "list.bullet", showsInCommandBar: false),
-        .init(.tabsSelect, title: "Switch to Tab",
-              summary: "Switches to a tab by its id from tabs.list. With add or range, picks several tabs instead: ⌘-click and ⇧-click in the sidebar.",
-              arguments: [.init("id", summary: "The tab id."),
-                          .init("add", .boolean, required: false, summary: "true adds the tab to the picked tabs, or takes it out (⌘-click)."),
-                          .init("range", .boolean, required: false, summary: "true picks every tab from the one picked last to this one (⇧-click).")],
-              symbol: "square.on.square", showsInCommandBar: false),
-        .init(.tabsClose, title: "Close Tab", summary: "Closes a tab by id, or the current tab.",
-              arguments: [.init("id", required: false, summary: "The tab id. Default: the current tab.")], symbol: "xmark", isDestructive: true),
-        .init(.tabsReopen, title: "Reopen Closed Tab", summary: "Reopens a closed tab by its id from tabs.recentlyClosed, or the one closed most recently.",
-              keywords: ["undo", "restore"],
-              arguments: [.init("id", required: false, summary: "A closed tab's id. Default: the latest.")], symbol: "arrow.uturn.backward"),
-        .init(.tabsRecentlyClosed, title: "Recently Closed Tabs", summary: "Lists the tabs closed recently, latest first, to reopen one. Agents get them as JSON.",
-              keywords: ["history", "undo", "restore", "closed"], symbol: "clock.arrow.circlepath"),
-        .init(.tabsArchive, title: "Archive Tab", summary: "Closes a tab into the Archive, to bring back from ⌘T or the sidebar. Default: the current tab.",
-              keywords: ["archive", "put away", "later", "close"],
-              arguments: [.init("id", required: false, summary: "The tab id. Default: the current tab.")],
-              symbol: "archivebox", availableToAgents: false),
-        .init(.tabsRestoreArchived, title: "Archived Tabs", summary: "Opens an archived tab again by its id, or lists the Archive in ⌘T to pick one.",
-              keywords: ["archive", "restore", "unarchive", "old tabs", "closed"],
-              arguments: [.init("id", required: false, summary: "An archived tab's id. Default: show the Archive.")],
-              symbol: "archivebox.fill", availableToAgents: false),
-        .init(.tabsSleep, title: "Sleep Tab",
-              summary: "Puts a tab to sleep now to free its memory; it reloads when you open it. The tab on screen first hands over to the one used last. Default: the current tab.",
-              keywords: ["hibernate", "unload", "discard", "free memory", "suspend"],
-              arguments: [.init("id", required: false, summary: "The tab id. Default: the current tab.")],
-              symbol: "moon.zzz", availableToAgents: false),
-        .init(.tabsSleepOthers, title: "Sleep Other Tabs",
-              summary: "Puts every other tab to sleep now. Tabs on screen, playing media, holding text you typed or used by agents stay awake.",
-              keywords: ["hibernate", "unload", "discard", "free memory", "suspend", "all tabs"],
-              arguments: [.init("id", required: false, summary: "The tab to keep awake. Default: the current tab.")],
-              symbol: "moon.zzz.fill", availableToAgents: false),
-        .init(.tabsNext, title: "Next Tab", summary: "Switches to the tab below.", symbol: "chevron.down", availableToAgents: false),
-        .init(.tabsPrevious, title: "Previous Tab", summary: "Switches to the tab above.", symbol: "chevron.up", availableToAgents: false),
-        .init(.tabsCopyLink, title: "Copy Link", summary: "Copies a tab's address: the tab id, or the current tab.", keywords: ["url", "share"],
-              arguments: [.init("id", required: false, summary: "The tab id. Default: the current tab.")], symbol: "link"),
-        .init(.tabsEditAddress, title: "Edit Address", summary: "Opens the command bar with the current tab's address, to change it.",
-              keywords: ["location", "url", "address bar"], symbol: "character.cursor.ibeam", availableToAgents: false),
-        .init(.tabsSelectPosition, title: "Switch to Tab by Position", summary: "Switches to the tab at a position in the sidebar, from 1; 9 is the last tab.",
-              arguments: [.init("position", .integer, summary: "1 to 9. 9 is the last tab.")], symbol: "number",
-              showsInCommandBar: false, availableToAgents: false),
-        .init(.tabsMove, title: "Move Tab", summary: "Moves a tab to a position in tabs.list, counted from 0. In the sidebar, drag it.",
-              keywords: ["reorder", "drag", "order"],
-              arguments: [.init("id", summary: "The tab id."), .init("index", .integer, summary: "The new position, from 0."),
-                          .init("folder", required: false, summary: "The sidebar folder it lands in; empty: out of folders. Default: its folder now.")],
-              symbol: "arrow.up.arrow.down", showsInCommandBar: false),
-        .init(.tabsMute, title: "Mute or Unmute Tab", summary: "Silences a tab, or lets it play sound again. Click the speaker in its row for the same.",
-              keywords: ["mute", "unmute", "silence", "sound", "audio", "speaker", "quiet"],
-              arguments: [.init("id", required: false, summary: "The tab id. Default: the current tab."),
-                          .init("muted", .boolean, required: false, summary: "true mutes, false unmutes. Default: the opposite of now.")],
-              symbol: "speaker.slash", availableToAgents: false),
-        .init(.tabsDuplicate, title: "Duplicate Tab", summary: "Opens the same page in a new tab right below it: the tab id, or the current tab.",
-              keywords: ["copy", "clone", "again"], arguments: [.init("id", required: false, summary: "The tab id. Default: the current tab.")],
-              symbol: "plus.square.on.square"),
-        .init(.tabsCloseOthers, title: "Close Other Tabs", summary: "Closes every tab in the sidebar's list but this one. Favorites stay; ⌘Z brings the tabs back.",
-              keywords: ["close all", "only this tab", "clean up"], arguments: [.init("id", required: false, summary: "The tab to keep. Default: the current tab.")],
-              symbol: "xmark.square", availableToAgents: false, isDestructive: true),
-        .init(.tabsCloseBelow, title: "Close Tabs Below", summary: "Closes the tabs below this one in the sidebar's list. ⌘Z brings them back.",
-              keywords: ["close all below", "clean up"], arguments: [.init("id", required: false, summary: "The tab id. Default: the current tab.")],
-              symbol: "arrow.down.to.line", availableToAgents: false, isDestructive: true),
-        .init(.tabsRename, title: "Rename Tab",
-              summary: "Gives a tab a name of its own, kept over the page's title. Without a title, edits the name in the sidebar; an empty one goes back to the page's title.",
-              keywords: ["name", "title", "label"],
-              arguments: [.init("id", required: false, summary: "The tab id. Default: the current tab."),
-                          .init("title", required: false, summary: "The new name. Empty: back to the page's title.")],
-              symbol: "pencil"),
-        .init(.tabsPin, title: "Pin Tab",
-              summary: "Keeps a tab above the line at the top of the sidebar, on the page it shows now. A pinned tab is never archived, and closing it takes it back to that page. With a position, moves a pinned tab.",
-              keywords: ["pin", "keep", "stick", "pinned", "arc"],
-              arguments: [.init("id", required: false, summary: "The tab id. Default: the current tab."),
-                          .init("position", .integer, required: false, summary: "Its place among the pinned tabs, from 0. Default: last.")],
-              symbol: "pin", availableToAgents: false),
-        .init(.tabsUnpin, title: "Unpin Tab", summary: "Moves a pinned tab back below the line, as an everyday tab. It stays open.",
-              keywords: ["unpin", "pinned", "remove pin"],
-              arguments: [.init("id", required: false, summary: "The tab id. Default: the current tab.")],
-              symbol: "pin.slash", availableToAgents: false),
-        .init(.tabsCleanUp, title: "Clean Up Tabs",
-              summary: "Closes every tab below the line, keeping pinned tabs, favorites and the tabs agents work in. ⌘Z brings them back.",
-              keywords: ["clear", "close all", "close unpinned", "tidy", "declutter", "arc"],
-              symbol: "sparkles", availableToAgents: false, isDestructive: true),
-        .init(.tabsCloseDuplicates, title: "Close Duplicate Tabs",
-              summary: "Closes the tabs showing a page another tab already shows, keeping the current one, a pinned one or the one used last. ⌘Z brings them back.",
-              keywords: ["duplicates", "same page", "twice", "dedupe", "clean up", "tidy"],
-              symbol: "square.on.square.dashed", availableToAgents: false, isDestructive: true),
-        // Containers
-        .init(.tabsOpenInContainer, title: "Open in New Container",
-              summary: "Opens a page in a tab with sign-ins of its own, apart from the rest of the profile, so a second account of the same site fits beside the first. Default: the current page in a new container.",
-              keywords: ["container", "account", "sign in", "second account", "isolate", "cookies", "session"],
-              arguments: [.init("text", required: false, summary: "An address or a search. Default: the current tab's page."),
-                          .init("container", required: false, summary: "A container's id or name, or new. A name nobody has yet makes that container. Default: new.")],
-              symbol: "square.stack.3d.up", availableToAgents: false),
-        .init(.containersList, title: "List Containers", summary: "The active profile's containers, each with its id, name, color and how many tabs use it.",
-              keywords: ["container", "accounts"], symbol: "square.stack.3d.up", showsInCommandBar: false),
-        .init(.containersRemove, title: "Remove Container", summary: "Closes a container's tabs and deletes its cookies and website data. The rest of the profile keeps its sign-ins.",
-              keywords: ["container", "delete", "sign out"],
-              arguments: [.init("container", summary: "The container's id or name.")],
-              symbol: "square.stack.3d.up.slash", availableToAgents: false, isDestructive: true),
-        // Folders
-        .init(.foldersCreate, title: "New Folder", summary: "Adds a folder to the sidebar. With a tab id, puts that tab in it.",
-              keywords: ["folder", "group", "organize"],
-              arguments: [.init("name", required: false, summary: "The folder's name. Default: \"New Folder\"."),
-                          .init("id", required: false, summary: "A tab to put in the new folder."),
-                          .init("in", required: false, summary: "A folder to make it inside. Default: the top level.")],
-              symbol: "folder.badge.plus", availableToAgents: false),
-        .init(.foldersRename, title: "Rename Folder",
-              summary: "Renames a sidebar folder. Without a new name, edits it in the sidebar.", keywords: ["folder", "name"],
-              arguments: [.init("name", summary: "The folder's name now."), .init("newName", required: false, summary: "Its new name.")],
-              symbol: "pencil", showsInCommandBar: false, availableToAgents: false),
-        .init(.foldersDelete, title: "Delete Folder",
-              summary: "Removes a sidebar folder. Its tabs stay open, one level up.", keywords: ["folder", "remove", "ungroup"],
-              arguments: [.init("name", summary: "The folder's name.")],
-              symbol: "folder.badge.minus", showsInCommandBar: false, availableToAgents: false),
-        .init(.foldersToggle, title: "Collapse or Expand Folder",
-              summary: "Hides a sidebar folder's tabs, or shows them again. Click the folder for the same.", keywords: ["folder", "collapse", "expand"],
-              arguments: [.init("name", summary: "The folder's name."),
-                          .init("collapsed", .boolean, required: false, summary: "true collapses, false expands. Default: the opposite of now.")],
-              symbol: "chevron.down", showsInCommandBar: false, availableToAgents: false),
-        .init(.foldersMoveToFolder, title: "Move Folder to Folder",
-              summary: "Moves a sidebar folder, with its tabs and folders, into another folder, made if it doesn't exist. Without one, to the top level. In the sidebar, drag its header onto another.",
-              keywords: ["folder", "nest", "subfolder", "inside", "organize"],
-              arguments: [.init("name", summary: "The folder's name."),
-                          .init("folder", required: false, summary: "The folder to put it in. Default: the top level.")],
-              symbol: "folder", showsInCommandBar: false, availableToAgents: false),
-        .init(.tabsMoveToFolder, title: "Move Tab to Folder",
-              summary: "Files a tab in a sidebar folder, made if it doesn't exist. Without a folder, takes it out. In the sidebar, drag it.",
-              keywords: ["folder", "group", "organize", "file"],
-              arguments: [.init("id", required: false, summary: "The tab id. Default: the current tab."),
-                          .init("folder", required: false, summary: "The folder's name. Default: out of its folder.")],
-              symbol: "folder", showsInCommandBar: false, availableToAgents: false),
-        // Tab keys
-        .init(.tabsRecentNext, title: "Previous Tab Used",
-              summary: "Switches to the tab used before this one. Hold ⌃ and press Tab again to go further back; let go to switch.",
-              keywords: ["recent", "last tab", "mru"], symbol: "clock.arrow.circlepath", availableToAgents: false),
-        .init(.tabsRecentPrevious, title: "Next Tab Used",
-              summary: "Walks the recently used tabs the other way, from the one used longest ago.",
-              keywords: ["recent", "mru"], symbol: "clock.arrow.circlepath", availableToAgents: false),
-        // Page
-        .init(.pageReload, title: "Reload Page", summary: "Reloads the current page.", keywords: ["refresh"], symbol: "arrow.clockwise"),
-        .init(.pageBack, title: "Back", summary: "Goes back in the current tab.", symbol: "chevron.backward"),
-        .init(.pageForward, title: "Forward", summary: "Goes forward in the current tab.", symbol: "chevron.forward"),
-        .init(.pageStop, title: "Stop Loading", summary: "Stops loading the current page.", keywords: ["cancel", "halt"],
-              symbol: "xmark", availableToAgents: false),
-        .init(.pageZoomIn, title: "Zoom In", summary: "Makes the page bigger.", keywords: ["bigger", "larger"], symbol: "plus.magnifyingglass", availableToAgents: false),
-        .init(.pageZoomOut, title: "Zoom Out", summary: "Makes the page smaller.", keywords: ["smaller"], symbol: "minus.magnifyingglass", availableToAgents: false),
-        .init(.pageActualSize, title: "Actual Size", summary: "Resets the page zoom.", keywords: ["zoom", "reset"], symbol: "1.magnifyingglass", availableToAgents: false),
-        .init(.pageInspect, title: "Inspect Element", summary: "Opens the Web Inspector for the current page: elements, console, network, sources.",
-              keywords: ["inspector", "developer", "devtools", "console", "view source", "html"], symbol: "hammer", availableToAgents: false),
-        .init(.pageConsole, title: "Page Console", summary: "The latest lines a tab wrote to its JavaScript console, with uncaught errors, oldest first, as JSON. Default: the agent's current tab.",
-              arguments: [.init("id", required: false, summary: "The tab id."),
-                          .init("level", required: false, summary: "Only this level and worse: debug, log, warn or error."),
-                          .init("limit", .integer, required: false, summary: "At most this many lines. Default 50, at most 300."),
-                          .init("clear", .boolean, required: false, summary: "Forget the lines after reading them. Default false.")],
-              symbol: "terminal", showsInCommandBar: false),
-        .init(.devShowConsole, title: "Show JavaScript Console", summary: "Opens the Web Inspector at its console for the current page.",
-              keywords: ["console", "javascript", "developer", "devtools", "errors", "log"], symbol: "terminal", availableToAgents: false),
-        .init(.devEmptyCaches, title: "Empty Caches", summary: "Removes cached pages, images and scripts of the active profile. Cookies and sign-ins stay.",
-              keywords: ["cache", "developer", "reload", "clear", "stale"], symbol: "trash", availableToAgents: false),
-        .init(.devDisableCaches, title: "Disable Caches",
-              summary: "Turns caches off or on until you quit: every page loads fresh, as when the Web Inspector ignores the cache. Without on, it switches.",
-              keywords: ["cache", "developer", "fresh", "stale", "no cache", "inspector"],
-              arguments: [.init("on", .boolean, required: false, summary: "true turns caches off, false back on. Default: the other way.")],
-              symbol: "arrow.triangle.2.circlepath", availableToAgents: false),
-        .init(.devMode, title: "Developer Mode for Localhost",
-              summary: "Turns developer mode on or off: pages served from this Mac (localhost) show their full address, a colored border, their console errors, device sizes and a QR code for your phone.",
-              keywords: ["developer", "localhost", "dev server", "qr", "phone", "local"],
-              arguments: [.init("on", .boolean, required: false, summary: "true or false; without it, switches.")],
-              symbol: "hammer.circle", availableToAgents: false),
-        .init(.devResponsive, title: "Responsive Design Mode",
-              summary: "Shows the current page at an iPhone or iPad size, centered; iPhones also get mobile pages. Without arguments, it switches iPhone size on or off.",
-              keywords: ["responsive", "mobile", "iphone", "ipad", "device", "viewport", "screen size", "developer"],
-              arguments: [.init("device", required: false, summary: "iphone, iphone-se, iphone-max, ipad, ipad-landscape, or off."),
-                          .init("width", .integer, required: false, summary: "A size of your own, in points, with height."),
-                          .init("height", .integer, required: false, summary: "A size of your own, in points, with width.")],
-              symbol: "iphone", availableToAgents: false),
-        .init(.pageNetwork, title: "Page Network Requests",
-              summary: "What a tab loaded: each request's address, type, timing, size, cache and status, oldest first, as JSON. Default: the agent's current tab.",
-              arguments: [.init("id", required: false, summary: "The tab id."),
-                          .init("type", required: false, summary: "Only this kind: navigation, script, img, css, fetch, xmlhttprequest, link..."),
-                          .init("contains", required: false, summary: "Only addresses with this text."),
-                          .init("since", .integer, required: false, summary: "Only requests that started after this time, in ms since 1970: the last start you read."),
-                          .init("failed", .boolean, required: false, summary: "Only HTTP errors. Default false."),
-                          .init("limit", .integer, required: false, summary: "At most this many, the newest. Default 50, at most 500.")],
-              symbol: "network", showsInCommandBar: false),
-        // Back and forward history
-        .init(.pageHistory, title: "Back and Forward History",
-              summary: "The current tab's earlier and later pages, nearest first, as JSON. Each has the offset page.goToHistory takes.",
-              keywords: ["back", "forward", "history"], arguments: [.init("id", required: false, summary: "The tab id. Default: the current tab.")],
-              symbol: "clock.arrow.circlepath", showsInCommandBar: false),
-        .init(.pageGoToHistory, title: "Go Back or Forward To",
-              summary: "Jumps several pages back or forward in the current tab: -1 is Back, 1 is Forward. Hold or right-click Back and Forward for the same list; ⌘-click Back or Forward opens the page in a new tab.",
-              keywords: ["back", "forward", "history", "earlier", "previous page", "new tab"],
-              arguments: [.init("offset", .integer, summary: "Steps from the current page, from page.history: negative goes back, positive forward."),
-                          .init("newTab", .boolean, required: false, summary: "true opens that page in a new tab below, in the background, and this tab stays where it is. Default false.")],
-              symbol: "clock.arrow.circlepath"),
-        // Media
-        .init(.mediaPlayPause, title: "Play or Pause Media",
-              summary: "Pauses or resumes the tab that played sound last, even when it isn't in front, like the media keys.",
-              keywords: ["music", "sound", "audio", "video", "pause", "resume", "play", "now playing"],
-              symbol: "playpause", availableToAgents: false),
-        .init(.mediaShowPlaying, title: "Go to Tab Playing Sound",
-              summary: "Switches to the tab that played sound last, in any profile.",
-              keywords: ["music", "sound", "audio", "video", "now playing", "speaker", "noise"],
-              symbol: "speaker.wave.2", availableToAgents: false),
-        .init(.mediaPictureInPicture, title: "Picture in Picture",
-              summary: "Pops the current tab's video out into a floating window that stays on top, or puts it back. With no video in front, the tab that played sound last.",
-              keywords: ["pip", "video", "float", "floating", "pop out", "mini player", "window", "watch"],
-              symbol: "pip", availableToAgents: false),
+    /// The commands of the browser's first areas, in the order ⌘T and the docs list them.
+    private static let core: [CommandDescriptor] = tabsAndFoldersCommands + pageAndMediaCommands + browsingCommands
+        + agentsCommands + appAndSiteCommands + downloadsCommands + toolCommands
+
+    /// Favorites, history, windows, split view, profiles, settings, updates, page content and crash reports.
+    private static let browsingCommands: [CommandDescriptor] = [
         // Favorites
         .init(.favoritesToggle, title: "Add or Remove Favorite", summary: "Adds a tab's site to favorites, or removes it: the tab id, or the current tab.",
               keywords: ["bookmark", "pin", "star"], arguments: [.init("id", required: false, summary: "The tab id. Default: the current tab.")], symbol: "star", availableToAgents: false),
@@ -713,60 +397,10 @@ extension CommandCatalog {
                           .init("text", required: false, summary: "A prompt's answer, with answer=accept. Default: what the prompt suggests."),
                           .init("id", required: false, summary: "The tab id. Default: the agent's current tab.")],
               symbol: "exclamationmark.bubble", showsInCommandBar: false),
-        // Agents
-        .init(.agentsStatus, title: "Agent Status", summary: "Whether an agent is working, paused or followed, and its tabs.",
-              symbol: "sparkles", showsInCommandBar: false),
-        .init(.agentsFollow, title: "Follow Agent", summary: "Shows the agent's tab and keeps showing what it does. Run again to stop following.",
-              keywords: ["watch", "agent", "ai", "claude", "codex"], symbol: "eye", availableToAgents: false),
-        .init(.agentsStop, title: "Pause Agents", summary: "Pauses agents: their commands are refused until you resume.",
-              keywords: ["stop", "pause", "interrupt", "agent", "ai"], symbol: "pause.circle", availableToAgents: false),
-        .init(.agentsResume, title: "Resume Agent", summary: "Lets agents run commands again.", keywords: ["agent", "ai", "continue"],
-              symbol: "play.circle", availableToAgents: false),
-        .init(.agentsConnect, title: "Connect Agent", summary: "Connects an AI app to Koru over MCP: claudeDesktop, claudeCode, codex or chatgpt. ChatGPT connects through a tunnel for an hour; connecting it again keeps the same address for another hour.",
-              keywords: ["mcp", "ai", "claude", "codex", "chatgpt"],
-              arguments: [.init("client", summary: "claudeDesktop, claudeCode, codex or chatgpt.")], symbol: "link.badge.plus", availableToAgents: false),
-        .init(.agentsDisconnect, title: "Disconnect Agents", summary: "Revokes every agent's access and turns the MCP server off.",
-              keywords: ["revoke", "mcp", "ai"], symbol: "link.badge.minus", availableToAgents: false, isDestructive: true),
-        .init(.agentsRevoke, title: "Revoke Agent", summary: "Revokes one connected app's access, by its name or id, like Claude Code. The others stay connected.",
-              keywords: ["revoke", "disconnect", "remove", "mcp", "ai"],
-              arguments: [.init("client", summary: "The app's name or id, as Settings › Agents lists it.")],
-              symbol: "link.badge.minus", availableToAgents: false, isDestructive: true),
-        .init(.agentsProfile, title: "Agent Profile", summary: "Chooses the profile agents work in, so they never touch your tabs: a profile id or name, new for a new one, or active for the one on screen.",
-              keywords: ["agent", "ai", "profile", "mcp", "separate"],
-              arguments: [.init("profile", summary: "A profile id or name, new, or active.")], symbol: "sparkles", availableToAgents: false),
-        .init(.agentsRemoteStop, title: "Disconnect ChatGPT", summary: "Turns off ChatGPT's access over the internet: its connector address stops working at once.",
-              keywords: ["chatgpt", "openai", "remote", "tunnel", "mcp", "revoke"], symbol: "network.slash", availableToAgents: false),
-        .init(.agentsRemoteStatus, title: "Copy ChatGPT Address", summary: "Copies the ChatGPT connector address, and returns whether ChatGPT's access is on, its address and when it turns off, as JSON.",
-              keywords: ["chatgpt", "openai", "remote", "tunnel", "mcp", "connector", "status"], symbol: "network", availableToAgents: false),
-        // Agents: shared sign-ins
-        .init(.agentsShareSignIn, title: "Share Sign-In with Agents",
-              summary: "Copies a site's sign-in (its cookies, subdomains too) from one of your profiles into the agent profile, so agents can use it. Default: the current site, from the active profile.",
-              keywords: ["agent", "ai", "share", "login", "sign in", "cookies", "session"],
-              arguments: [.init("site", required: false, summary: "A site like github.com. Default: the current page's site."),
-                          .init("profile", required: false, summary: "The profile id or name to copy from. Default: the active profile.")],
-              symbol: "person.badge.key", availableToAgents: false),
-        .init(.agentsUnshareSignIn, title: "Stop Sharing Sign-In with Agents",
-              summary: "Stops sharing a site's sign-in and deletes its cookies from the agent profile. Default: the current site.",
-              keywords: ["agent", "ai", "unshare", "login", "sign out", "cookies", "remove"],
-              arguments: [.init("site", required: false, summary: "A site like github.com. Default: the current page's site.")],
-              symbol: "person.badge.minus", availableToAgents: false),
-        .init(.agentsSharedSignIns, title: "List Shared Sign-Ins",
-              summary: "Lists the sites whose sign-ins agents may use, with the profile each comes from. Never includes cookie values.",
-              symbol: "person.2.badge.key", showsInCommandBar: false),
-        .init(.agentsSyncSignIns, title: "Sync Agent Sign-Ins",
-              summary: "Copies the shared sites' sign-ins into the agent profile again, so agents see the same sign-ins as you. Answers with counts only.",
-              keywords: ["agent", "ai", "update", "login", "cookies"], symbol: "arrow.triangle.2.circlepath"),
-        // Agents: shared tabs
-        .init(.agentsShareTab, title: "Share Tab with Agents",
-              summary: "Lets agents read, click and type in one of your tabs. Agents only use the tabs they opened and the ones you share. Default: the current tab.",
-              keywords: ["agent", "ai", "share", "tab", "claude", "allow"],
-              arguments: [.init("id", required: false, summary: "The tab id. Default: the current tab.")],
-              symbol: "rectangle.badge.person.crop", availableToAgents: false),
-        .init(.agentsUnshareTab, title: "Stop Sharing Tab with Agents",
-              summary: "Takes a tab back from agents, also one an agent opened. Default: the current tab.",
-              keywords: ["agent", "ai", "unshare", "tab", "revoke"],
-              arguments: [.init("id", required: false, summary: "The tab id. Default: the current tab.")],
-              symbol: "rectangle.badge.minus", availableToAgents: false),
+    ]
+
+    /// The app, site permissions and web compatibility.
+    private static let appAndSiteCommands: [CommandDescriptor] = [
         // App
         .init(.appWhatsNew, title: "What's New", summary: "Shows what this version of Koru brings, and returns it as text.",
               keywords: ["release notes", "changelog", "version", "update"], symbol: "sparkles.rectangle.stack"),
@@ -820,57 +454,10 @@ extension CommandCatalog {
               arguments: [.init("identity", summary: "safari, chrome, firefox, edge or default."),
                           .init("site", required: false, summary: "A site like example.com. Default: the current page's site.")],
               symbol: "person.text.rectangle", availableToAgents: false),
-        // Downloads
-        .init(.libraryShow, title: "Show Library",
-              summary: "Opens the Library: history by day, part of the day and site, downloads, the Archive and recently closed tabs.",
-              keywords: ["history", "library", "visited", "downloads", "archive", "closed", "past"],
-              arguments: [.init("section", required: false, summary: "history, downloads, archive or closed. Default: the one shown last.")],
-              symbol: "books.vertical", availableToAgents: false),
-        .init(.downloadsShow, title: "Downloads", summary: "Shows or hides the downloads panel.", keywords: ["files", "saved", "progress"],
-              symbol: "arrow.down.circle", availableToAgents: false),
-        .init(.downloadsHide, title: "Hide Downloads", summary: "Closes the downloads panel. Its close button and Esc run this.",
-              keywords: ["close", "dismiss"], symbol: "xmark", showsInCommandBar: false, availableToAgents: false),
-        .init(.downloadsList, title: "List Downloads", summary: "Lists downloads, newest first, with ids, files, progress and state.",
-              symbol: "list.bullet", showsInCommandBar: false),
-        .init(.downloadsStart, title: "Download", summary: "Downloads an address to the Downloads folder. In the command bar: the current page.",
-              keywords: ["save", "file"], arguments: [.init("url", summary: "The address to download.")], symbol: "arrow.down.to.line"),
-        .init(.downloadsOpen, title: "Open Download", summary: "Opens a finished download with its app.", keywords: ["file", "launch"],
-              arguments: [.init("id", summary: "The download id from downloads.list.")], symbol: "doc", availableToAgents: false),
-        .init(.downloadsReveal, title: "Show Download in Finder", summary: "Shows a download's file in Finder.", keywords: ["finder", "folder", "reveal"],
-              arguments: [.init("id", summary: "The download id from downloads.list.")], symbol: "folder", availableToAgents: false),
-        .init(.downloadsCancel, title: "Cancel Download", summary: "Stops a download in progress.", keywords: ["stop", "abort"],
-              arguments: [.init("id", summary: "The download id from downloads.list.")], symbol: "xmark.circle", isDestructive: true),
-        .init(.downloadsClear, title: "Clear Downloads", summary: "Removes finished, failed and cancelled downloads from the list. Files stay.",
-              keywords: ["downloads", "remove", "empty"], symbol: "trash", availableToAgents: false, isDestructive: true),
-        // Screenshots
-        .init(.screenshotCapture, title: "Take Screenshot",
-              summary: "Copies a PNG of part of the page to the clipboard and returns it. Without mode, lets you drag over an area or click an element. mode=area takes x, y, width and height in CSS pixels of the viewport (without them, what the tab shows); mode=element takes a CSS selector; mode=page takes the whole scrolling page.",
-              keywords: ["screenshot", "capture", "snapshot", "picture", "image", "clipboard", "copy", "area", "element", "grab"],
-              arguments: [.init("mode", required: false, summary: "area, element or page. Default: pick on screen."),
-                          .init("selector", required: false, summary: "With mode=element: a CSS selector."),
-                          .init("x", .integer, required: false, summary: "With mode=area: left edge, in CSS pixels of the viewport."),
-                          .init("y", .integer, required: false, summary: "With mode=area: top edge, in CSS pixels of the viewport."),
-                          .init("width", .integer, required: false, summary: "With mode=area: width in CSS pixels."),
-                          .init("height", .integer, required: false, summary: "With mode=area: height in CSS pixels."),
-                          .init("id", required: false, summary: "The tab id. Default: the current tab (an agent's own tab for agents).")],
-              symbol: "camera.viewfinder"),
-        .init(.screenshotCopyPage, title: "Copy Screenshot of Full Page",
-              summary: "Copies a PNG of the whole scrolling page to the clipboard and returns it.",
-              keywords: ["screenshot", "capture", "full page", "whole page", "long", "scrolling", "picture", "image", "clipboard"],
-              arguments: [.init("id", required: false, summary: "The tab id. Default: the current tab (an agent's own tab for agents).")],
-              symbol: "doc.on.clipboard"),
-        // Downloads: resume, and where files go
-        .init(.downloadsResume, title: "Resume Download", summary: "Starts a failed or cancelled download again (Retry), in the profile it was downloaded in, from where it stopped when possible, otherwise from the start.",
-              keywords: ["retry", "restart", "continue", "again"],
-              arguments: [.init("id", summary: "The download id from downloads.list.")], symbol: "arrow.clockwise.circle"),
-        .init(.settingsDownloadFolder, title: "Download Folder…", summary: "Chooses the folder downloads are saved in. Without a path, asks with a folder panel.",
-              keywords: ["downloads", "folder", "save", "location", "destination"],
-              arguments: [.init("path", required: false, summary: "An absolute folder path, or ~/… . Default: choose in a panel.")],
-              symbol: "folder.badge.gearshape", availableToAgents: false),
-        .init(.settingsAskWhereToSave, title: "Ask Where to Save Downloads", summary: "Whether each download asks where to save its file.",
-              keywords: ["downloads", "save as", "ask", "location", "destination"],
-              arguments: [.init("enabled", .boolean, required: false, summary: "On or off. Default: the opposite of now.")],
-              symbol: "questionmark.folder", availableToAgents: false),
+    ]
+
+    /// Undo, watched pages, keys, site security, search, import, help, find and spelling.
+    private static let toolCommands: [CommandDescriptor] = [
         // Undo
         .init(.toastUndo, title: "Undo", summary: "Puts back what was just cleared or closed, while its Undo toast shows. ⌘Z works longer.",
               keywords: ["undo", "restore", "back", "revert"], symbol: "arrow.uturn.backward", availableToAgents: false),
