@@ -7,6 +7,11 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 316
+_2026-12-22_
+
+- Improved: Putting many tabs to sleep at once no longer makes the window stutter.
+
 ## 315
 _2026-12-22_
 
