@@ -42,7 +42,16 @@ extension SmokeTest {
         try await waitUntil("the prompt gets the agent's text") { page.state.title == "name Koru" }
 
         // Going elsewhere answers Cancel instead of leaving the page stuck.
-        _ = try await run(.pageClick, ["text": .string("Delete")])
+        func probe(_ when: String) {
+            let window = page.webView.window.map { String(describing: type(of: $0)) } ?? "none"
+            say("  · [probe \(when)] runsWhileHidden=\(page.runsWhileHidden) window=\(window) waitingDot=\(page.state.hasWaitingDialog) "
+                + "agentDialog=\(page.agentDialog != nil) title=\(page.state.title) selected=\(model.tabs.selectedID == tab) agentsWork=\(model.agents.activity.isWorking())")
+        }
+        probe("before third click")
+        let started = Date()
+        let third = try await run(.pageClick, ["text": .string("Delete")])
+        probe("after third click (\(Int(Date().timeIntervalSince(started)))s): \(third.prefix(400))")
+        defer { probe("at the end") }
         try await waitUntil("a third dialog waits") { page.agentDialog != nil }
         page.reload()
         try expect(page.agentDialog == nil, "reloading answers the waiting dialog")
