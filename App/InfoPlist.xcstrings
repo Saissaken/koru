@@ -65,6 +65,18 @@
             "value" : "אתרים שמאשרים יכולים להשתמש במצלמה."
           }
         },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आपकी अनुमति वाली वेबसाइटें कैमरे का उपयोग कर सकती हैं।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Situs web yang Anda izinkan dapat menggunakan kamera."
+          }
+        },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
@@ -119,6 +131,12 @@
             "value" : "Webbplatser som du tillåter kan använda kameran."
           }
         },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เว็บไซต์ที่คุณอนุญาตสามารถใช้กล้องได้"
+          }
+        },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -129,6 +147,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Дозволені вами вебсайти можуть використовувати камеру."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Các trang web bạn cho phép có thể dùng camera."
           }
         },
         "zh-Hans" : {
@@ -209,6 +233,18 @@
             "value" : "‏Koru ממלא טפסים עם הכרטיס שלך כשמבקשים. שום דבר לא נשמר."
           }
         },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आपके कहने पर Koru आपके अपने कार्ड से फ़ॉर्म भरता है। कुछ भी संग्रहित नहीं होता।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Koru mengisi formulir dengan kartu Anda sendiri saat Anda meminta. Tidak ada yang disimpan."
+          }
+        },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
@@ -263,6 +299,12 @@
             "value" : "Koru fyller i formulär med ditt eget kort när du ber om det. Inget sparas."
           }
         },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Koru กรอกฟอร์มด้วยการ์ดของคุณเองเมื่อคุณขอ ไม่มีการจัดเก็บข้อมูลใด"
+          }
+        },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -273,6 +315,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Koru заповнює форми даними вашої власної картки, коли ви просите. Нічого не зберігається."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Koru điền biểu mẫu bằng thẻ của chính bạn khi bạn yêu cầu. Không có gì được lưu."
           }
         },
         "zh-Hans" : {
@@ -353,6 +401,18 @@
             "value" : "אתרים שמאשרים יכולים להשתמש במיקום שלך."
           }
         },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आपकी अनुमति वाली वेबसाइटें आपकी लोकेशन का उपयोग कर सकती हैं।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Situs web yang Anda izinkan dapat menggunakan lokasi Anda."
+          }
+        },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
@@ -407,6 +467,12 @@
             "value" : "Webbplatser som du tillåter kan använda din plats."
           }
         },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เว็บไซต์ที่คุณอนุญาตสามารถใช้ตำแหน่งของคุณได้"
+          }
+        },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -417,6 +483,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Дозволені вами вебсайти можуть використовувати ваше розташування."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Các trang web bạn cho phép có thể dùng vị trí của bạn."
           }
         },
         "zh-Hans" : {
@@ -497,6 +569,18 @@
             "value" : "אתרים שמאשרים יכולים להשתמש במיקרופון."
           }
         },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आपकी अनुमति वाली वेबसाइटें माइक्रोफ़ोन का उपयोग कर सकती हैं।"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Situs web yang Anda izinkan dapat menggunakan mikrofon."
+          }
+        },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
@@ -551,6 +635,12 @@
             "value" : "Webbplatser som du tillåter kan använda mikrofonen."
           }
         },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เว็บไซต์ที่คุณอนุญาตสามารถใช้ไมโครโฟนได้"
+          }
+        },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
@@ -561,6 +651,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Дозволені вами вебсайти можуть використовувати мікрофон."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Các trang web bạn cho phép có thể dùng micrô."
           }
         },
         "zh-Hans" : {
