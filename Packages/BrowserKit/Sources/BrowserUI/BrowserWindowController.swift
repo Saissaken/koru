@@ -71,7 +71,19 @@ public final class BrowserWindowController: NSWindowController, NSWindowDelegate
             model.endRecentSwitch(commit: false)
             return true
         }
-        return runShortcut(for: event)
+        return runShortcut(for: event) || runFeatureKey(for: event)
+    }
+
+    /// Keys a feature takes after Koru's own shortcuts, like a Chrome extension's (`commands` in its manifest).
+    private func runFeatureKey(for event: NSEvent) -> Bool {
+        guard let window, event.window === window, window.attachedSheet == nil, model.onboarding == nil else { return false }
+        for feature in model.enabledFeatures {
+            if let invocation = feature.invocation(forKey: event) {
+                model.perform(invocation)
+                return true
+            }
+        }
+        return false
     }
 
     /// The modifiers of the ⌃Tab press that started a switch; letting go of them switches tabs.

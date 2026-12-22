@@ -79,6 +79,10 @@ private struct ExtensionRow: View {
                     Text(installed.summary).font(.caption).foregroundStyle(.secondary).lineLimit(2)
                 }
                 Text(installed.accessSummary).font(.caption).foregroundStyle(.secondary)
+                let shortcuts = (state.commands[installed.id] ?? []).compactMap { command in command.shortcut.map { "\($0) \(command.title)" } }
+                if !shortcuts.isEmpty {
+                    Text("Shortcuts: \(shortcuts.joined(separator: ", "))").font(.caption).foregroundStyle(.secondary)
+                }
                 if let error = state.loadErrors[installed.id] {
                     Text(error).font(.caption).foregroundStyle(.red)
                 }

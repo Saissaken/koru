@@ -388,3 +388,27 @@ public enum ExtensionInstaller {
         return destination
     }
 }
+
+/// One of an extension's own commands (`commands` in its manifest), named for `extensions.command`
+/// as `extension/command`: the extension's id or name, a slash, and the command's name.
+public struct ExtensionCommandName: Hashable, Sendable {
+    public var extensionKey: String
+    public var command: String
+
+    public init(extension extensionKey: String, command: String) {
+        self.extensionKey = extensionKey
+        self.command = command
+    }
+
+    /// Splits at the last slash, so an extension name may hold one. Nil without both parts.
+    public init?(parsing text: String) {
+        let trimmed = text.trimmingCharacters(in: .whitespaces)
+        guard let slash = trimmed.lastIndex(of: "/") else { return nil }
+        let key = trimmed[..<slash].trimmingCharacters(in: .whitespaces)
+        let command = trimmed[trimmed.index(after: slash)...].trimmingCharacters(in: .whitespaces)
+        guard !key.isEmpty, !command.isEmpty else { return nil }
+        self.init(extension: key, command: command)
+    }
+
+    public var text: String { "\(extensionKey)/\(command)" }
+}

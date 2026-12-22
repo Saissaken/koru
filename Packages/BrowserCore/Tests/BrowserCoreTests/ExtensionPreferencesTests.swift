@@ -49,3 +49,24 @@ import Testing
         #expect(try JSONDecoder().decode(ExtensionPreferences.self, from: data) == preferences)
     }
 }
+
+@Suite struct ExtensionCommandNameTests {
+    @Test func readsExtensionAndCommand() {
+        let name = ExtensionCommandName(parsing: " abcdefghijklmnopabcdefghijklmnop/_execute_action ")
+        #expect(name?.extensionKey == "abcdefghijklmnopabcdefghijklmnop")
+        #expect(name?.command == "_execute_action")
+        #expect(name?.text == "abcdefghijklmnopabcdefghijklmnop/_execute_action")
+    }
+
+    @Test func splitsAtTheLastSlash() {
+        let name = ExtensionCommandName(parsing: "Read/Write/toggle")
+        #expect(name?.extensionKey == "Read/Write")
+        #expect(name?.command == "toggle")
+    }
+
+    @Test func needsBothParts() {
+        #expect(ExtensionCommandName(parsing: "vimium") == nil)
+        #expect(ExtensionCommandName(parsing: "/toggle") == nil)
+        #expect(ExtensionCommandName(parsing: "vimium/") == nil)
+    }
+}
