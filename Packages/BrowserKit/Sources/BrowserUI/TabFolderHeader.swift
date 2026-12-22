@@ -18,9 +18,7 @@ struct TabFolderHeader: View {
 
     var body: some View {
         HStack(spacing: 6) {
-            Image(systemName: "chevron.right")
-                .font(.system(size: 10, weight: .semibold))
-                .rotationEffect(.degrees(isCollapsed ? 0 : 90))
+            DisclosureChevron(isOpen: !isCollapsed)
                 .frame(width: 10)
             Image(systemName: header.folder.live != nil ? "antenna.radiowaves.left.and.right" : isCollapsed ? "folder" : "folder.fill")
                 .font(.system(size: 11))

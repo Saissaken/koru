@@ -31,10 +31,10 @@ public final class ExtensionsFeature: BrowserFeature {
 
     public func attach(to host: any FeatureHost) {
         self.host = host
-        if let data = try? Data(contentsOf: listURL), let list = try? JSONDecoder.extensions.decode(InstalledExtensions.self, from: data) {
+        if let data = BackgroundFileWriter.shared.contents(of: listURL), let list = try? JSONDecoder.extensions.decode(InstalledExtensions.self, from: data) {
             state.installed = list
         }
-        if let data = try? Data(contentsOf: preferencesURL), let preferences = try? JSONDecoder().decode(ExtensionPreferences.self, from: data) {
+        if let data = BackgroundFileWriter.shared.contents(of: preferencesURL), let preferences = try? JSONDecoder().decode(ExtensionPreferences.self, from: data) {
             state.preferences = preferences
         }
         updateChecks = scheduleUpdateChecks()
@@ -87,15 +87,11 @@ public final class ExtensionsFeature: BrowserFeature {
     private func folder(of id: String) -> URL { packages.appendingPathComponent(id, isDirectory: true) }
 
     private func save() {
-        let encoder = JSONCoding.pretty(isoDates: true)
-        guard let data = try? encoder.encode(state.installed) else { return }
-        try? data.write(to: listURL, options: .atomic)
+        BackgroundFileWriter.shared.write(state.installed, encoder: JSONCoding.pretty(isoDates: true), to: listURL)
     }
 
     func savePreferences() {
-        let encoder = JSONCoding.pretty()
-        guard let data = try? encoder.encode(state.preferences) else { return }
-        try? data.write(to: preferencesURL, options: .atomic)
+        BackgroundFileWriter.shared.write(state.preferences, encoder: JSONCoding.pretty(), to: preferencesURL)
     }
 
     private func refreshState() {

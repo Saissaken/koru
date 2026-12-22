@@ -1,28 +1,42 @@
 import Foundation
 
-/// The ordered tabs of a window and which one is selected.
+/// A profile's ordered tabs and which one is selected.
 /// Value type with pure mutations, so every rule here is unit tested.
 public struct TabList: Codable, Sendable, Equatable {
     public private(set) var tabs: [Tab]
-    public private(set) var selectedID: Tab.ID?
+    /// What the window in front shows of these tabs: its selected tab, split and recently used
+    /// tabs. Other windows on the profile keep their own in `otherWindows` (AR-08,
+    /// `WindowSelection.swift`).
+    var current = WindowSelection(window: 0)
+    var otherWindows: [WindowSelection] = []
+    public private(set) var selectedID: Tab.ID? {
+        get { current.selectedID }
+        set { current.selectedID = newValue }
+    }
     /// Two to four tabs shown side by side. On screen whenever one of them is selected.
-    public private(set) var split: TabSplit?
+    public private(set) var split: TabSplit? {
+        get { current.split }
+        set { current.split = newValue }
+    }
     /// The sidebar's folders in order, with whether each is collapsed. A folder a tab names but
     /// this list doesn't (an older save, an import) is shown too, open (`TabFolders.swift`).
     public internal(set) var folders: [TabFolder] = []
     /// A tab opened in front from the selected one. Closing it before using another tab goes
     /// back to the tab that opened it, like Chrome and Firefox. Not saved.
-    private var returnTarget: (child: Tab.ID, opener: Tab.ID)?
+    var returnTarget: (child: Tab.ID, opener: Tab.ID)?
     /// Tabs from the most recently selected, for ⌃Tab. Closed tabs drop out.
-    private var recentIDs: [Tab.ID] = []
+    private var recentIDs: [Tab.ID] {
+        get { current.recentIDs }
+        set { current.recentIDs = newValue }
+    }
     /// Tabs and folders the saved file had but this version couldn't read, so the caller can keep
     /// a copy of that file before saving over it. Not saved, not compared.
     public private(set) var unreadableOnLoad = 0
 
-    private enum CodingKeys: String, CodingKey { case tabs, selectedID, split, recentIDs, folders }
+    private enum CodingKeys: String, CodingKey { case tabs, windows, folders }
 
     public static func == (lhs: TabList, rhs: TabList) -> Bool {
-        lhs.tabs == rhs.tabs && lhs.selectedID == rhs.selectedID && lhs.split == rhs.split && lhs.recentIDs == rhs.recentIDs
+        lhs.tabs == rhs.tabs && lhs.current == rhs.current && lhs.otherWindows == rhs.otherWindows
             && lhs.folders == rhs.folders
             && lhs.returnTarget?.child == rhs.returnTarget?.child && lhs.returnTarget?.opener == rhs.returnTarget?.opener
     }
@@ -38,17 +52,34 @@ public struct TabList: Codable, Sendable, Equatable {
         // One tab that can't be read is dropped, never the whole session.
         let savedTabs = try container.decodeIfPresent(LossyArray<Tab>.self, forKey: .tabs)
         tabs = savedTabs?.elements ?? []
-        selectedID = try container.decodeIfPresent(Tab.ID.self, forKey: .selectedID)
-        // A split that no longer makes sense is dropped, not the whole list.
-        split = try? container.decodeIfPresent(TabSplit.self, forKey: .split)
-        recentIDs = try container.decodeIfPresent([Tab.ID].self, forKey: .recentIDs) ?? []
+        // Each window's selection (version 2). A backup made before keeps one, at the top level.
+        if let windows = try? container.decodeIfPresent([WindowSelection].self, forKey: .windows), let first = windows.first {
+            var seen: Set<Int> = []
+            let distinct = windows.filter { seen.insert($0.window).inserted }
+            let active = distinct.first { $0.window == 0 } ?? first
+            current = active
+            otherWindows = distinct.filter { $0.window != active.window }
+        } else {
+            current = try WindowSelection(from: decoder)
+        }
         let savedFolders = try container.decodeIfPresent(LossyArray<TabFolder>.self, forKey: .folders)
         folders = savedFolders?.elements ?? []
         unreadableOnLoad = (savedTabs?.skipped ?? 0) + (savedFolders?.skipped ?? 0)
-        normalizeSelection()
-        if let split, split.ids.contains(where: { tab($0) == nil }) {
-            self.split = nil
+        let open = Set(tabs.map(\.id))
+        let first = tabs.first?.id
+        updateEveryWindow { window in
+            if let id = window.selectedID, !open.contains(id) { window.selectedID = nil }
+            if window.selectedID == nil { window.selectedID = first }
+            // A split that no longer makes sense is dropped, not the whole list.
+            if let split = window.split, split.ids.contains(where: { !open.contains($0) }) { window.split = nil }
         }
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(tabs, forKey: .tabs)
+        try container.encode(([current] + otherWindows).sorted { $0.window < $1.window }, forKey: .windows)
+        try container.encode(folders, forKey: .folders)
     }
 
     public var isEmpty: Bool { tabs.isEmpty }
@@ -144,8 +175,13 @@ public struct TabList: Codable, Sendable, Equatable {
     public mutating func close(_ id: Tab.ID, at date: Date = Date()) -> Tab? {
         guard let i = index(of: id) else { return nil }
         let removed = tabs.remove(at: i)
-        recentIDs.removeAll { $0 == id }
-        if split?.contains(id) == true { split = split?.removing(id) }
+        updateEveryWindow { window in
+            window.recentIDs.removeAll { $0 == id }
+            if window.split?.contains(id) == true { window.split = window.split?.removing(id) }
+        }
+        for index in otherWindows.indices where otherWindows[index].selectedID == id {
+            otherWindows[index].selectedID = otherWindows[index].recentIDs.first ?? tabs.max { $0.lastActiveAt < $1.lastActiveAt }?.id
+        }
         if selectedID == id {
             if let target = returnTarget, target.child == id, tab(target.opener) != nil {
                 select(target.opener, at: date)

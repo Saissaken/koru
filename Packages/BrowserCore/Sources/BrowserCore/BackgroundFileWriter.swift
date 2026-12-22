@@ -36,6 +36,32 @@ public final class BackgroundFileWriter: @unchecked Sendable {
     /// Queues the removal of `url`, replacing anything still queued for it.
     public func remove(_ url: URL) { enqueue(.remove, for: url) }
 
+    /// Encodes `value` now and queues it for `url`. A value that can't be encoded writes nothing
+    /// and goes to `SaveProblems`.
+    public func write(_ value: some Encodable, encoder: JSONEncoder, to url: URL) {
+        do {
+            try write(encoder.encode(value), to: url)
+        } catch {
+            SaveProblems.shared.report(.encode, url, error)
+        }
+    }
+
+    /// The bytes of `url` as the last change queued left them: what is still queued, else the file
+    /// on disk. Nil when there is no file, or its removal is queued.
+    public func contents(of url: URL) -> Data? {
+        switch pendingChange(for: url) {
+        case .write(let data): data
+        case .remove: nil
+        case nil: try? Data(contentsOf: url)
+        }
+    }
+
+    /// Writes `data` to `url` now, on the caller's thread, reporting a failure to `SaveProblems`.
+    /// For work already off the main thread that reads the file back at once, like a cache.
+    public static func writeNow(_ data: Data, to url: URL) {
+        apply(.write(data), at: url)
+    }
+
     /// What is still queued for `url`, if anything, so a store can read back a change it hasn't written yet.
     public func pendingChange(for url: URL) -> Change? {
         lock.lock()

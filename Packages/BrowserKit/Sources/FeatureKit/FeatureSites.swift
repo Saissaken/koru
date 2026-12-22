@@ -11,7 +11,7 @@ public struct FeatureSites {
     /// Reads the list the feature saved before, if any.
     public init(in directory: URL) {
         url = directory.appendingPathComponent("Sites.json")
-        if let data = try? Data(contentsOf: url), let stored = try? JSONDecoder().decode(AdBlockSites.self, from: data) {
+        if let data = BackgroundFileWriter.shared.contents(of: url), let stored = try? JSONDecoder().decode(AdBlockSites.self, from: data) {
             list = stored
         }
     }
@@ -21,9 +21,8 @@ public struct FeatureSites {
     /// Adds or removes a site and saves the list.
     public mutating func set(_ site: String, _ isListed: Bool) {
         list.setAllowed(site, isListed)
-        let encoder = JSONCoding.pretty()
-        try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try? encoder.encode(list).write(to: url, options: .atomic)
+        // Written off the main thread and flushed on quit; a failure is logged (`SaveProblems`).
+        BackgroundFileWriter.shared.write(list, encoder: JSONCoding.pretty(), to: url)
     }
 
     /// The site a command names in its `site` argument, else the site of the page on screen.

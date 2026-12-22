@@ -135,7 +135,7 @@ If a new feature fits no extension point, first add a small, generic point to `F
   Features/<feature-id>/... # a feature's files shared by every profile
   Shortcuts.json            # keyboard shortcuts the user changed (the rest are defaults)
   Profiles/<profile-id>/
-    Session.json            # open tabs (compact JSON, written off the main thread)
+    Session.json            # open tabs and each window's selection (compact JSON, written off the main thread)
     TabHistory/<tab-id>.bin # each tab's back/forward list, WebKit's own bytes
     History.json            # pages visited (compact JSON, written off the main thread)
     Library.json            # favorites, spaces, pinned tabs
@@ -145,7 +145,9 @@ If a new feature fits no extension point, first add a small, generic point to `F
 ```
 
 - Writes are atomic. The model encodes on the main thread and `BackgroundFileWriter` writes the
-  bytes off it (one write a file, last one wins); quitting flushes it. A file that can't be read is
+  bytes off it (one write a file, last one wins); quitting flushes it. Features save their own files
+  the same way (`BackgroundFileWriter.shared`); caches built off the main thread are written there
+  at once (`writeNow`). A file that can't be read is
   set aside as `<name>.unreadable-<time>.json`, never overwritten; one saved by a newer Koru is
   copied there too before this one saves over it. Each failed write and each file set aside goes to
   `SaveProblems`, which the app logs with `os.Logger` (category "Persistence").

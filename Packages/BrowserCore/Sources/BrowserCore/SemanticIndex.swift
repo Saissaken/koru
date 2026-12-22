@@ -321,9 +321,15 @@ public struct SemanticIndexStore: Sendable {
     public func load() -> SemanticIndex? {
         guard FileManager.default.fileExists(atPath: url.path) else { return nil }
         if let data = try? Data(contentsOf: url), let index = SemanticIndex(decoding: data) { return index }
+        SaveProblems.shared.report(.setAside, url)
         let aside = url.deletingPathExtension().appendingPathExtension("unreadable-\(Int(Date().timeIntervalSince1970)).bin")
         try? FileManager.default.moveItem(at: url, to: aside)
         return nil
+    }
+
+    /// Encodes `index` on the caller's thread and queues it on `writer` (flushed on quit).
+    public func save(_ index: SemanticIndex, with writer: BackgroundFileWriter) {
+        writer.write(index.encoded(), to: url)
     }
 
     public func save(_ index: SemanticIndex) throws {
