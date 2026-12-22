@@ -1,1 +1,0 @@
-- Improved: Fast downloads wake Koru far less often while they run, which saves battery.
