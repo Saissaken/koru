@@ -39,7 +39,7 @@ import AdBlockRules
     }
 
     @Test func blockedCommandsExist() {
-        let ids = Set(CommandCatalog.builtIn.map(\.id))
+        let ids = Set(CommandCatalog.everyCommand.map(\.id))
         #expect(PrivateBrowsing.blockedCommands.isSubset(of: ids))
     }
 }
