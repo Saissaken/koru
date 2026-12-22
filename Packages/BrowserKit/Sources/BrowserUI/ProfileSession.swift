@@ -682,12 +682,17 @@ public final class ProfileSession {
     /// - Returns: how many went to sleep.
     @discardableResult
     func sleep(_ ids: [Tab.ID], sparingOnScreen: Bool = true, keepingCopies: Bool = true) async -> Int {
-        var slept = 0
+        // Sign-ins some sites keep in the tab itself come back when it wakes. Every tab's storage
+        // is read first, and the pages go only after: one change, so the window redraws once
+        // rather than once a tab between the reads (which made each read wait for a redraw).
+        var leaving: [(id: Tab.ID, page: PageController, snapshot: SessionStorageSnapshot?)] = []
         for id in ids {
             guard let page = pages[id] else { continue }
-            // Sign-ins some sites keep in the tab itself come back when it wakes.
-            let snapshot = await HibernationTrace.measureWait("sessionStorage snapshot") { await page.sessionStorageSnapshot() }
-            // The tab may have closed, or come on screen, while its storage was read.
+            leaving.append((id, page, await HibernationTrace.measureWait("sessionStorage snapshot") { await page.sessionStorageSnapshot() }))
+        }
+        var slept = 0
+        for (id, page, snapshot) in leaving {
+            // The tab may have closed, or come on screen, while storage was read.
             guard pages[id] === page, !(sparingOnScreen && tabs.visibleIDs.contains(id)) else { continue }
             if let snapshot { sessionStorageSnapshots[id] = snapshot }
             discardPage(id)
