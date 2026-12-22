@@ -107,14 +107,6 @@ extension BrowserModel {
             try await Task.sleep(for: .milliseconds(200))
         }
     }
-
-    /// Pages that an agent's tab opens (target=_blank, window.open) belong to the agent and stay
-    /// in the background, unless the user is following or is looking at that tab.
-    func pageOpened(_ newTab: Tab.ID, from opener: Tab.ID, in session: ProfileSession) -> Bool {
-        guard agent.tabs.contains(opener), session.tabs.selectedID != opener else { return true }
-        agent.adopt(newTab, openedFrom: opener)
-        return agent.isFollowing
-    }
 }
 
 struct PageShot: Encodable {

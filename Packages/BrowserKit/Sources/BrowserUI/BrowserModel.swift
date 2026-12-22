@@ -44,9 +44,7 @@ public final class BrowserModel {
     @ObservationIgnored var commandHandlers: [CommandID: CommandHandler] = [:]
     /// The last command that started, for freeze reports (see `MainThreadWatchdog`).
     @ObservationIgnored var lastCommand: CommandID?
-    /// What agents are doing, for the indicator and the Follow and Stop buttons.
-    public internal(set) var agent = AgentActivity()
-    /// Apps allowed to control Koru, ChatGPT's access and agents' downloads.
+    /// Apps allowed to control Koru, ChatGPT's access, agents' downloads and what agents are doing.
     @ObservationIgnored public let agents: AgentController
     /// The version of a downloaded update waiting for a restart; nil when there is none.
     public internal(set) var updateReady: String?
@@ -209,6 +207,7 @@ public final class BrowserModel {
         }
         connectPageWatcher()
         startLiveFolders()
+        agents.host = self
     }
 
     // MARK: Features
@@ -292,7 +291,7 @@ public final class BrowserModel {
         useProxy(of: session.profileID, in: session)
         session.selectsOpenedPage = { [weak self, weak session] newTab, opener in
             guard let self, let session else { return true }
-            return pageOpened(newTab, from: opener, in: session)
+            return agents.pageOpened(newTab, from: opener, selected: session.tabs.selectedID)
         }
         watchDownloads(of: session)
         connectRouting(session)

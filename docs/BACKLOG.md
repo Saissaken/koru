@@ -46,7 +46,8 @@ From [ARCHITECTURE_REVIEW.md](ARCHITECTURE_REVIEW.md) (plans in its section 4) a
 - **Finer observation (AR-05).** Done: progress redraws only the loading bar, a page's change only
   its own row, and the window layout is tracked apart. Left: a title change still redraws the tab list.
 - **Split BrowserModel (AR-09)** (mostly done: `ProfileStore`, `ProfileHistory` and `AgentController` are out, the
-  session owns and saves its tab changes; left: agent activity into `AgentController` after AR-02), then **FeatureKit extension points and ad-block rules out of
+  session owns and saves its tab changes, agent activity and the popup policy are in `AgentController`, and the agent
+  servers depend on it alone; left: the read facades like `favorites` and `listedTabs`), then **FeatureKit extension points and ad-block rules out of
   core (AR-10, AR-11)**, then **more than one window (AR-08)**.
 - **UX audit ([audits/UX_AUDIT.md](audits/UX_AUDIT.md)).** 40 findings ranked P0–P2. UX-01, UX-10,
   UX-17 and UX-18 are done; every finding has a fix (strings go on under "Every language").
