@@ -60,7 +60,8 @@ Honest gaps, tracked in [BACKLOG.md](BACKLOG.md):
 - Fingerprinting protection (canvas and audio noise) is off by default, as it can break some sites:
   turn it on in Settings › Privacy or with `settings.fingerprintingProtection`. Koru looks like this
   Mac's Safari, which helps it blend in either way.
-- No DNS-over-HTTPS of its own; DNS goes through macOS.
+- No DNS-over-HTTPS of its own; DNS goes through macOS. WebKit has no resolver per profile.
+- A profile's proxy doesn't carry HTTP/3, so it doesn't hide your address; a VPN does.
 - Remote agents (ChatGPT) reach Koru through a Cloudflare tunnel you start; Cloudflare can see
   that traffic. Local agents (Claude Code, Codex) reach Koru on your Mac, with no tunnel; what they
   read still goes to their own provider, like any agent.

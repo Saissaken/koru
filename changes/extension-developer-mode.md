@@ -1,2 +1,0 @@
-- New: Extension developer mode in Settings › Extensions. Unsigned folders and .zip files install only while it's on.
-- Improved: Permissions you allow an extension are remembered after Koru restarts.

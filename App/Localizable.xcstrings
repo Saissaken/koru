@@ -10848,6 +10848,9 @@
     "Developer mode is on for pages on this Mac." : {
 
     },
+    "Developer mode: install unsigned folders and .zip files" : {
+
+    },
     "Device sizes" : {
 
     },
@@ -12131,6 +12134,9 @@
           }
         }
       }
+    },
+    "Extension Developer Mode" : {
+      "comment" : "A command's name in menus and the command bar."
     },
     "Extension Settings" : {
       "comment" : "A command's name in menus and the command bar."
@@ -14976,6 +14982,9 @@
       }
     },
     "It may ask you later for: %@. Koru asks you each time." : {
+
+    },
+    "It may ask you later for: %@. Koru asks you first." : {
 
     },
     "It runs in every profile, with each profile's own data." : {
@@ -20120,6 +20129,9 @@
       }
     },
     "On This Mac" : {
+
+    },
+    "On a Chrome Web Store page, ⌘T › Install Extension adds the extension you're looking at. A file can be a .crx, or a folder or .zip in developer mode." : {
 
     },
     "On a Chrome Web Store page, ⌘T › Install Extension adds the extension you're looking at. A file can be a folder, a .zip or a .crx." : {
