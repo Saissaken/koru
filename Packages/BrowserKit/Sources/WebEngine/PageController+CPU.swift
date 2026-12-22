@@ -17,22 +17,26 @@ extension PageController {
     /// Seconds of processor time a web process has used since it started, as Activity Monitor's
     /// CPU Time column shows it, through `proc_pidinfo`. Nil when macOS doesn't tell.
     public static func processorTime(of pid: pid_t) -> TimeInterval? {
-        var info = proc_taskinfo()
-        let size = Int32(MemoryLayout<proc_taskinfo>.size)
-        guard proc_pidinfo(pid, PROC_PIDTASKINFO, 0, &info, size) == size else { return nil }
+        guard let info = taskInfo(of: pid) else { return nil }
         // Mach time units: nanoseconds on Intel, ticks on Apple silicon.
         let ticks = Double(info.pti_total_user + info.pti_total_system)
         return ticks * Self.machTimebase / 1_000_000_000
     }
 
-    /// Bytes of memory a web process uses, as Activity Monitor's Memory column shows it, through
-    /// `proc_pid_rusage`. Nil when macOS doesn't tell.
-    public static func memoryFootprint(of pid: pid_t) -> UInt64? {
-        var usage = rusage_info_current()
-        let result = withUnsafeMutablePointer(to: &usage) { pointer in
-            pointer.withMemoryRebound(to: rusage_info_t?.self, capacity: 1) { proc_pid_rusage(pid, RUSAGE_INFO_CURRENT, $0) }
-        }
-        return result == 0 ? usage.ri_phys_footprint : nil
+    /// Bytes of memory a web process keeps in RAM (its resident size), through `proc_pidinfo`.
+    /// The sandbox lets the app read another process's task info but not its physical footprint:
+    /// `proc_pid_rusage` fails for a web content process (seen on CI). Resident memory also counts
+    /// the pages a process shares with others (WebKit's libraries), so it reads above Activity
+    /// Monitor's Memory column. Nil when macOS doesn't tell, or the process has ended.
+    public static func residentMemory(of pid: pid_t) -> UInt64? {
+        taskInfo(of: pid)?.pti_resident_size
+    }
+
+    private static func taskInfo(of pid: pid_t) -> proc_taskinfo? {
+        var info = proc_taskinfo()
+        let size = Int32(MemoryLayout<proc_taskinfo>.size)
+        guard proc_pidinfo(pid, PROC_PIDTASKINFO, 0, &info, size) == size else { return nil }
+        return info
     }
 
     private static let machTimebase: Double = {

@@ -12,7 +12,7 @@ public struct TaskManager: Sendable {
         public var process: Int32
         /// Seconds of processor time the process has used since it started.
         public var cpuTime: TimeInterval?
-        /// Bytes of memory, as Activity Monitor's Memory column counts them.
+        /// Bytes of memory the web process keeps in RAM (its resident size).
         public var memory: UInt64?
 
         public init(process: Int32, cpuTime: TimeInterval?, memory: UInt64?) {
