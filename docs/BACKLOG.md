@@ -122,9 +122,9 @@ together.
 
 ## Later
 
-- Extensions, next: an "Add to Koru" button on Web Store pages. Native messaging for password
-  managers (1Password, Bitwarden) is blocked: WebKit routes it to Koru, not to their helpers,
-  and the sandbox can't start them (docs/features/extensions.md).
+- Extensions, next: native messaging for password managers (1Password, Bitwarden). Blocked:
+  WebKit routes it to Koru, not to their helpers, and the sandbox can't start them
+  (docs/features/extensions.md).
 - Apple Passwords and passkeys. Needs an Apple Developer account and Apple's browser
   entitlement; blocked until then. Address and card autofill wait for this too: no password or card store
   of Koru's own.
