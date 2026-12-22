@@ -36,6 +36,10 @@
       "median": 0.0357,
       "unit": "ms"
     },
+    "core.history.load.5000": {
+      "median": 19.08,
+      "unit": "ms"
+    },
     "core.mcp.toolsList.100": {
       "median": 5.75,
       "unit": "ms"
@@ -46,6 +50,18 @@
     },
     "core.session.save.500tabs": {
       "median": 1.9512,
+      "unit": "ms"
+    },
+    "core.session.save.500tabs.histories": {
+      "median": 3.27,
+      "unit": "ms"
+    },
+    "core.sidebar.favoriteMarks.500tabs": {
+      "median": 0.33,
+      "unit": "ms"
+    },
+    "core.sidebar.layout.500tabs": {
+      "median": 0.63,
       "unit": "ms"
     },
     "core.tabs.openClose.500": {
