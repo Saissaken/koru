@@ -5,12 +5,13 @@ import Foundation
 extension BrowserModel {
     static let appCommands = [
         CommandRunner([.sidebarToggle, .sidebarSwitchSide, .sidebarSetWidth, .sidebarShowIcons, .appWhatsNew, .appReleaseNotes,
-                       .appMakeDefaultBrowser, .toastUndo, .shortcutsShow, .commandsList]) { model, invocation, _ in
-            try await model.runAppCommand(invocation)
+                       .appMakeDefaultBrowser, .toastUndo, .shortcutsShow, .commandsList]) { model, invocation, source in
+            try await model.runAppCommand(invocation, model.commandContext(for: source))
         },
     ]
 
-    private func runAppCommand(_ invocation: CommandInvocation) async throws -> CommandResult {
+    /// Agents get the release notes as text; nothing opens on screen (AR-02).
+    private func runAppCommand(_ invocation: CommandInvocation, _ context: CommandContext) async throws -> CommandResult {
         switch invocation.id {
         case .sidebarToggle:
             settings.isSidebarVisible.toggle()
@@ -19,9 +20,9 @@ extension BrowserModel {
         case .sidebarSetWidth: return setSidebarWidth(invocation)
         case .sidebarShowIcons: return showSidebarIcons(invocation)
         case .appWhatsNew:
-            return showWhatsNew()
+            return showWhatsNew(onScreen: !context.isAgent)
         case .appReleaseNotes:
-            return showReleaseNotes()
+            return showReleaseNotes(onScreen: !context.isAgent)
         case .appMakeDefaultBrowser:
             return try await makeDefaultBrowser()
         case .toastUndo:

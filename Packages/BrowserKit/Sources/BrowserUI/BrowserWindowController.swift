@@ -307,16 +307,18 @@ public final class BrowserWindowController: NSWindowController, NSWindowDelegate
         }
         registerPageCommands()
         registerSpellingCommands()
-        model.handle(.appFeedback) { [weak self] invocation in
+        model.handle(.appFeedback, inContext: { [weak self] invocation, context in
             guard let self else { return CommandResult() }
+            // Agents get the filled-in address to hand to the person; nothing opens on screen (AR-02).
             if let feedback = try model.feedback(from: invocation) {
-                model.send(feedback)
+                if !context.isAgent { model.send(feedback) }
                 return try .json(FeedbackInfo(feedback))
             }
+            guard !context.isAgent else { throw CommandError.missingArgument("text") }
             let kind = try model.feedbackKind(invocation)
             showFeedbackSheet(kind: kind)
             return CommandResult()
-        }
+        })
     }
 
     private func exportActiveProfile() async throws -> CommandResult {
