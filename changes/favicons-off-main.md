@@ -1,1 +1,0 @@
-- Improved: Site icons load without slowing the window, and one arriving no longer redraws every icon.

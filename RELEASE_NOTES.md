@@ -7,6 +7,12 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 282
+_2026-12-22_
+
+- Improved: Site icons load without slowing the window, and one arriving no longer redraws every icon.
+- New: ⌘T Rename Profile… and Delete Profile…. Deleting asks first, and agents can never delete a profile.
+
 ## 281
 _2026-12-22_
 
