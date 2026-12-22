@@ -4,7 +4,8 @@ import Foundation
 ///
 /// Changes to one file coalesce: only the last one queued for it is written. Files are written in
 /// the order they were first queued, each atomically. `flush()` writes everything still queued
-/// before it returns, for quitting.
+/// before it returns, for quitting. Until a change is on disk, `pendingChange(for:)` and
+/// `contents(of:)` return it, also while it is being written.
 public final class BackgroundFileWriter: @unchecked Sendable {
     public enum Change: Equatable, Sendable {
         case write(Data)
@@ -20,14 +21,19 @@ public final class BackgroundFileWriter: @unchecked Sendable {
     private var pending: [URL: Change] = [:]
     private var order: [URL] = []
     private var isScheduled = false
+    /// The batch `drain()` is writing: taken out of `pending`, not on disk yet.
+    private var inFlight: [URL: Change] = [:]
+    /// Called on the queue before each change is written. Tests use it to stop a batch midway.
+    private let willApply: (@Sendable (URL) -> Void)?
 
     public convenience init(label: String = "com.saissaken.koru.save") {
         self.init(queue: DispatchQueue(label: label, qos: .utility))
     }
 
     /// `queue` must be serial. Tests pass one they can suspend.
-    init(queue: DispatchQueue) {
+    init(queue: DispatchQueue, willApply: (@Sendable (URL) -> Void)? = nil) {
         self.queue = queue
+        self.willApply = willApply
     }
 
     /// Queues `data` for `url`, replacing anything still queued for it.
@@ -62,11 +68,12 @@ public final class BackgroundFileWriter: @unchecked Sendable {
         apply(.write(data), at: url)
     }
 
-    /// What is still queued for `url`, if anything, so a store can read back a change it hasn't written yet.
+    /// What is still queued or being written for `url`, if anything, so a store can read back a
+    /// change that isn't on disk yet.
     public func pendingChange(for url: URL) -> Change? {
         lock.lock()
         defer { lock.unlock() }
-        return pending[url]
+        return pending[url] ?? inFlight[url]
     }
 
     /// The changes waiting to be written, in the order they will be.
@@ -110,11 +117,19 @@ public final class BackgroundFileWriter: @unchecked Sendable {
     private func drain() {
         lock.lock()
         let batch = order.compactMap { url in pending[url].map { (url, $0) } }
+        // Readers see the batch until each change is on disk.
+        inFlight.merge(pending) { _, new in new }
         pending = [:]
         order = []
         isScheduled = false
         lock.unlock()
-        for (url, change) in batch { Self.apply(change, at: url) }
+        for (url, change) in batch {
+            willApply?(url)
+            Self.apply(change, at: url)
+            lock.lock()
+            inFlight[url] = nil
+            lock.unlock()
+        }
     }
 
     /// Failures go to `SaveProblems.shared`, which the app logs.

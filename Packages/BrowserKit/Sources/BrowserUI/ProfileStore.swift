@@ -70,7 +70,7 @@ final class ProfileStore {
     /// whose website data the caller removes with the profile's.
     func delete(_ id: Profile.ID) -> [TabContainer] {
         // An open profile's containers may not be on disk yet: its writes are still queued.
-        var containers = ProfileSession.containersStore(in: folder(of: id)).load()?.containers ?? []
+        var containers = ProfileSession.containersStore(in: folder(of: id)).load(with: .shared)?.containers ?? []
         if let session = sessions.removeValue(forKey: id) {
             containers = session.containers.containers
             session.cancelSave()
