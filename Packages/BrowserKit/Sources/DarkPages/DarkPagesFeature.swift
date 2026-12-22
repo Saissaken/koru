@@ -9,7 +9,8 @@ import WebKit
 /// - Per site (⇧⌘D, `darkPages.toggleForSite`): always dark, or never, remembered for the future.
 /// Runs in its own content world, so pages can't see or tamper with it. `darkpages.js` decides.
 /// Dark Reader is only in pages while one can be dark (the Mac in Dark Mode, or a site set to dark),
-/// so Light Mode pages don't parse it. `darkreader.js` is the npm build minified with
+/// so Light Mode pages don't parse it, and it's read from disk, off the main thread, only the first
+/// time a page can be dark. `darkreader.js` is the npm build minified with
 /// `npx terser darkreader.js -c -m --comments '/Dark Reader v/'`.
 @MainActor
 public final class DarkPagesFeature: BrowserFeature {
@@ -34,10 +35,9 @@ public final class DarkPagesFeature: BrowserFeature {
     /// Whether the last install put Dark Reader in pages.
     private var installedScript = false
 
-    private lazy var source: String? = {
-        guard let engine = Self.resource("darkreader"), let decider = Self.resource("darkpages") else { return nil }
-        return engine + "\n;\n" + decider
-    }()
+    /// Dark Reader and the decider, once `loadSource` has read them.
+    private var source: String?
+    private var sourceLoad: Task<Void, Never>?
 
     public init() {}
 
@@ -58,7 +58,8 @@ public final class DarkPagesFeature: BrowserFeature {
 
     public func install(in content: FeaturePageContent) {
         installedScript = needsScript
-        guard installedScript, let scriptSource else { return }
+        guard installedScript else { return }
+        guard let scriptSource else { return loadSource() }
         content.add(listener, contentWorld: Self.world, name: Self.messageName)
         let script = WKUserScript(
             source: scriptSource,
@@ -222,7 +223,26 @@ public final class DarkPagesFeature: BrowserFeature {
 
     // MARK: Storage
 
-    private static func resource(_ name: String) -> String? {
+    /// Reads Dark Reader and the decider off the main thread, once. When they arrive, pages get them
+    /// as after a switch to Dark Mode: new pages from the start, open ones now.
+    private func loadSource() {
+        guard sourceLoad == nil else { return }
+        sourceLoad = Task { [weak self] in
+            let source = await Task.detached(priority: .userInitiated) { DarkPagesFeature.readSource() }.value
+            guard let self, let source else { return }
+            self.source = source
+            guard isOn, needsScript else { return }
+            host?.reinstallFeatures()
+            if let scriptSource { host?.runInEveryPage("if (window.__koruDarkPages) return;\n" + scriptSource, in: Self.world) }
+        }
+    }
+
+    nonisolated private static func readSource() -> String? {
+        guard let engine = resource("darkreader"), let decider = resource("darkpages") else { return nil }
+        return engine + "\n;\n" + decider
+    }
+
+    nonisolated private static func resource(_ name: String) -> String? {
         Bundle.module.url(forResource: name, withExtension: "js").flatMap { try? String(contentsOf: $0, encoding: .utf8) }
     }
 
