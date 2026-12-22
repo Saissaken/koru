@@ -17,7 +17,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
       FROM: '25'
-      TO: '313'
+      TO: '331'
     steps:
       - name: Download both builds
         run: |
