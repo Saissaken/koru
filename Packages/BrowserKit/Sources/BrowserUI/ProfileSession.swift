@@ -671,7 +671,7 @@ public final class ProfileSession {
             }
             for id in unasked {
                 asked.insert(id)
-                if let page = pages[id], await page.isBusy() { busy.insert(id) }
+                if let page = pages[id], await HibernationTrace.measureWait("busy question", { await page.isBusy() }) { busy.insert(id) }
             }
         }
     }
@@ -686,12 +686,12 @@ public final class ProfileSession {
         for id in ids {
             guard let page = pages[id] else { continue }
             // Sign-ins some sites keep in the tab itself come back when it wakes.
-            let snapshot = await page.sessionStorageSnapshot()
+            let snapshot = await HibernationTrace.measureWait("sessionStorage snapshot") { await page.sessionStorageSnapshot() }
             // The tab may have closed, or come on screen, while its storage was read.
             guard pages[id] === page, !(sparingOnScreen && tabs.visibleIDs.contains(id)) else { continue }
             if let snapshot { sessionStorageSnapshots[id] = snapshot }
             discardPage(id)
-            if keepingCopies { sleepingCopies.take(page, for: id) }
+            if keepingCopies { HibernationTrace.measure("copy enqueue") { sleepingCopies.take(page, for: id) } }
             slept += 1
         }
         return slept
@@ -872,17 +872,21 @@ public final class ProfileSession {
 
     private func discardPage(_ id: Tab.ID) {
         if let page = pages.removeValue(forKey: id) {
-            tabHistories.capture(page.sessionState, for: id)
+            HibernationTrace.measure("history capture") { tabHistories.capture(page.sessionState, for: id) }
             changedPages.remove(id)
-            page.dismissWaitingDialogs()
-            page.stopLoading()
-            page.webView.removeFromSuperview()
+            HibernationTrace.measure("page teardown") {
+                page.dismissWaitingDialogs()
+                page.stopLoading()
+                page.webView.removeFromSuperview()
+            }
         }
-        pageModels[id] = nil
-        sleepingCopies.forget(id)
-        clearConsole(id)
-        quietRequests.leave(id, to: nil)
-        if blockedPopUps.entries.contains(where: { $0.tab == id }) { blockedPopUps.leave(id, to: nil) }
+        HibernationTrace.measure("tab state") {
+            pageModels[id] = nil
+            sleepingCopies.forget(id)
+            clearConsole(id)
+            quietRequests.leave(id, to: nil)
+            if blockedPopUps.entries.contains(where: { $0.tab == id }) { blockedPopUps.leave(id, to: nil) }
+        }
         onPagesChange?()
     }
 
