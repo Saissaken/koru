@@ -7,6 +7,11 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 270
+_2026-12-22_
+
+- Improved: Dragging a tab onto the favorites, pinned tabs, a folder, another profile or the page gives a firmer trackpad tap.
+
 ## 269
 _2026-12-22_
 
