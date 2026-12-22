@@ -7,6 +7,11 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 280
+_2026-12-22_
+
+- New: View › Stop Loading and View › Site Information in the menu bar.
+
 ## 279
 _2026-12-22_
 
