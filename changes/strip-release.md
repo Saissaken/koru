@@ -1,1 +1,0 @@
-- Improved: The Koru download is smaller.
