@@ -7,6 +7,14 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 322
+_2026-12-22_
+
+- New: Reset Koru. Settings › General › Reset Koru… deletes everything and opens Koru like a new install. It asks first, and your update channel stays.
+
+## 321
+_2026-12-22_
+
 ## 317
 _2026-12-22_
 

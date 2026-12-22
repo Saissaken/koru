@@ -225,6 +225,13 @@ private struct SettingsPaneView: View {
             } footer: {
                 Footer("⌘T also finds pages by what they're about, not just their words. Koru reads the pages you visit and keeps an index on this Mac, built while it's plugged in or idle. Turning it off deletes the index.")
             }
+            Section {
+                LabeledContent("Start over") {
+                    Button("Reset Koru…", role: .destructive) { model.perform(CommandInvocation(.appReset)) }
+                }
+            } footer: {
+                Footer("Deletes every profile, tab, sign-in, extension and setting, and opens Koru like a new install. Asks first. Downloaded files stay.")
+            }
         case .appearance:
             Section {
                 Picker("Sidebar position", selection: Binding(
