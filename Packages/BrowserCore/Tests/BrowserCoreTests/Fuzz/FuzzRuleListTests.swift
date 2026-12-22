@@ -1,6 +1,7 @@
+@testable import AdBlockRules
+@testable import BrowserCore
 import Foundation
 import Testing
-@testable import BrowserCore
 
 extension FuzzTests {
     /// Rule lists Koru compiles: filter lists from the internet and the cookie banner rules.

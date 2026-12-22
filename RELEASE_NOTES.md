@@ -7,6 +7,27 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 310
+_2026-12-22_
+
+- Fixed: an agent reading a page that waits for a dialog is told to answer it, instead of getting an empty page.
+- Fixed: page.network gives the page's own HTTP status again once it has loaded.
+- Improved: Over 200 more parts of Koru, like the welcome tour, Reader and page summaries, are translated into all 11 languages.
+- Fixed: the badge that says a call was stopped now shows on pages whose connection waits forever.
+
+## 309
+_2026-12-22_
+
+- Fixed: an agent reading a page that waits for a dialog is told to answer it, instead of getting an empty page.
+- Fixed: page.network gives the page's own HTTP status again once it has loaded.
+- Fixed: the badge that says a call was stopped now shows on pages whose connection waits forever.
+
+## 308
+_2026-12-22_
+
+## 307
+_2026-12-22_
+
 ## 306
 _2026-12-22_
 

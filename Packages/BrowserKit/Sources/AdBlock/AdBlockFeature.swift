@@ -1,3 +1,4 @@
+import AdBlockRules
 import BrowserCore
 import FeatureKit
 import Foundation

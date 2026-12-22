@@ -7,6 +7,8 @@ let package = Package(
     platforms: [.macOS("15.4")],
     products: [
         .library(name: "BrowserCore", targets: ["BrowserCore"]),
+        // The ad blocker's rules: filter lists to WebKit content rules. Only the AdBlock feature uses it.
+        .library(name: "AdBlockRules", targets: ["AdBlockRules"]),
         // The command line and MCP bridge shipped inside the app.
         .executable(name: "koru", targets: ["koru"]),
         // Times the core's hot paths; CI compares the result with benchmarks/core-linux.json.
@@ -14,8 +16,10 @@ let package = Package(
     ],
     targets: [
         .target(name: "BrowserCore"),
+        // A feature's Foundation-only logic lives beside the core, not in it, and is still tested on Linux.
+        .target(name: "AdBlockRules", dependencies: ["BrowserCore"]),
         .executableTarget(name: "koru", dependencies: ["BrowserCore"]),
-        .executableTarget(name: "koru-bench", dependencies: ["BrowserCore"]),
-        .testTarget(name: "BrowserCoreTests", dependencies: ["BrowserCore"]),
+        .executableTarget(name: "koru-bench", dependencies: ["BrowserCore", "AdBlockRules"]),
+        .testTarget(name: "BrowserCoreTests", dependencies: ["BrowserCore", "AdBlockRules"]),
     ]
 )

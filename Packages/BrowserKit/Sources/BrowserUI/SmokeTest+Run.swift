@@ -16,6 +16,7 @@ extension SmokeTest {
         "videoSpeed": { try await checkVideoSpeed(model: $0) },
         "features": { try await checkFeatures(model: $0) },
         "sleepingCopy": { try await checkSleepingCopy(model: $0) },
+        "webRTC": { try await checkWebRTCProtection(model: $0) },
     ]
 
     static func run(model: BrowserModel, agentServer: AgentServer) {

@@ -99,7 +99,8 @@ extension SmokeTest {
     static func checkPermissions(model: BrowserModel) async throws {
         WebNotificationCenter.shared.deliversToSystem = false
         let before = model.tabs.selectedID
-        try await model.run(CommandInvocation(.tabsOpen, ["text": .string("example.com"), "newTab": .boolean(true)]))
+        // An address no earlier check left open: tabs.open goes to a tab already showing the page instead.
+        try await model.run(CommandInvocation(.tabsOpen, ["text": .string("https://example.com/?permissions"), "newTab": .boolean(true)]))
         guard let tab = model.tabs.selectedID, tab != before else { return try expect(false, "a tab for permissions") }
         let page = model.page(for: tab)
         try await waitUntil("example.com loads for permissions") { page.state.title == "Example Domain" && !page.state.isLoading }
