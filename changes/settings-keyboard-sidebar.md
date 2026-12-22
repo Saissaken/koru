@@ -1,0 +1,1 @@
+- Fixed: The Settings sidebar no longer cuts off Keyboard Shortcuts; it says Keyboard, as System Settings does.
