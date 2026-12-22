@@ -7,6 +7,11 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 359
+_2026-12-22_
+
+- New: Koru speaks Croatian, Slovak and Hungarian.
+
 ## 358
 _2026-12-22_
 
