@@ -570,10 +570,8 @@ public enum ContentBlockerJSON {
     /// allowed-sites rule last (WebKit's ignore-previous-rules only applies inside one list, so
     /// exceptions and allowed sites are repeated in every list). Empty input gives no lists.
     public static func lists(from outputs: [FilterListConverter.Output], allowedSites: [String], maxBlockingRules: Int = ContentBlockerJSON.maxBlockingRules) -> [String] {
-        var tail = outputs.flatMap { $0.exceptions }
-        if let allow = allowRule(for: allowedSites) { tail.append(allow) }
-        let encodedTail = encode(tail)
-        return chunks(outputs.flatMap { $0.blocking }, size: maxBlockingRules).map { joined([encode($0), encodedTail]) }
+        let prepared = PreparedRuleLists(outputs, size: maxBlockingRules)
+        return prepared.lists(tail: prepared.exceptions + (allowRule(for: allowedSites).map { [$0] } ?? []))
     }
 
     /// `rules` cut, in order, into runs of at most `size` (at least 1). Empty input gives no runs.
