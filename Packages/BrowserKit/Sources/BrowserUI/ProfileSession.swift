@@ -847,7 +847,7 @@ public final class ProfileSession {
         let own = { (name: String) in !PageScriptSkips.skipsOwn(name) }
         if own("notifications") { userContentController.addUserScript(NotificationBridge.userScript) }
         if own("console") { userContentController.addUserScript(ConsoleBridge.userScript) }
-        for feature in features where !PageScriptSkips.skips(feature.id) { feature.install(in: userContentController) }
+        for feature in features where !PageScriptSkips.skips(feature.id) { feature.install(in: FeaturePageContent(userContentController)) }
         if own("agent") { PageController.installAgentTools(in: userContentController) }
         if own("signals") { PageController.installPageSignals(in: userContentController) }
         PageController.installErrorActions(in: userContentController)

@@ -4,8 +4,8 @@ import Foundation
 import SwiftUI
 import WebKit
 
-/// An optional piece of the browser. Features plug into pages through the profile's
-/// `WKUserContentController` and never import each other or the UI.
+/// An optional piece of the browser. Features plug into pages through `FeaturePageContent`
+/// and never import each other or the UI.
 ///
 /// To add one: create a target under `Sources/<Name>`, conform to this protocol,
 /// and list it in `App/Features.swift`. To remove one, delete both.
@@ -19,9 +19,9 @@ public protocol BrowserFeature: AnyObject {
     var isEnabledByDefault: Bool { get }
 
     /// Adds the feature's scripts, content rules and script message handlers. Called for every profile when
-    /// the feature is on, after the controller was emptied, so it must add everything it needs each time.
-    /// Synchronous, so no page is ever made while a profile's controller is half filled.
-    func install(in controller: WKUserContentController)
+    /// the feature is on, after the profile's pages were emptied, so it must add everything it needs each time.
+    /// Synchronous, so no page is ever made while a profile is half filled.
+    func install(in content: FeaturePageContent)
 
     /// Called once at launch with what the browser lends features. Keep it weakly.
     func attach(to host: any FeatureHost)

@@ -41,9 +41,9 @@ public final class HideElementsFeature: BrowserFeature {
         }
     }
 
-    public func install(in controller: WKUserContentController) {
+    public func install(in content: FeaturePageContent) {
         guard let engine else { return }
-        controller.addUserScript(WKUserScript(
+        content.addUserScript(WKUserScript(
             source: hidden.scriptVariable + engine,
             injectionTime: .atDocumentStart,
             forMainFrameOnly: true,

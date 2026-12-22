@@ -27,10 +27,10 @@ public final class FullScreenInPageFeature: BrowserFeature {
 
     public init() {}
 
-    public func install(in controller: WKUserContentController) {
+    public func install(in content: FeaturePageContent) {
         guard let engine else { return }
         // One function, so the page sees none of the script's own variables.
         let source = "(() => {\nconst NAME = \(PageScriptName.literal(name));\n" + engine + "\n})();\n"
-        controller.addUserScript(WKUserScript(source: source, injectionTime: .atDocumentStart, forMainFrameOnly: false, in: .page))
+        content.addUserScript(WKUserScript(source: source, injectionTime: .atDocumentStart, forMainFrameOnly: false, in: .page))
     }
 }

@@ -86,8 +86,10 @@ public protocol BrowserFeature: AnyObject {
 | `pageContent(for:tabID:)` | a tab's main text, selection and language (the agent's tab for agents) |
 | `present(_:)`, `dismiss(_:)` | a `FeatureCard` over the page: the feature fills it in, BrowserUI draws and animates it |
 
-Today the protocol has `install(in:)` for scripts and content rules (synchronous: a profile's controller
-is emptied and filled in one step, so no page is made while it's half filled), `attach(to:)` for a small
+Today the protocol has `install(in:)` for scripts, script message handlers and content rules, through a
+`FeaturePageContent` that only adds (and takes away the feature's own rule lists), so a feature never gets the
+profile's `WKUserContentController` and can't remove what Koru or another feature added (synchronous: a
+profile is emptied and filled in one step, so no page is made while it's half filled), `attach(to:)` for a small
 `FeatureHost` (current address, reload, reinstall, a storage folder, running a script in the current
 page or in every loaded page, in the feature's world, a badge by the address), `commands` for the
 descriptors a feature declares itself (the browser adds them to its catalog, and MCP reads that live catalog,
