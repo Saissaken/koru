@@ -125,18 +125,7 @@ enum PerformanceRun {
         }
         recorder.record("app.commandBar.open", opens)
 
-        var opened: [Double] = []
-        for i in 20..<30 {
-            opened.append(try await time("commandBar.openURL") {
-                model.newTab()
-                await settle()
-                let typed = site.url(i).absoluteString
-                guard let firstSuggestion = model.suggestions(for: typed).first else { throw Failure("no suggestion for \(typed)") }
-                model.perform(firstSuggestion)
-                try await waitForPage(model, title: LocalSite.title(i))
-            })
-        }
-        recorder.record("app.commandBar.openURL.toLoaded", opened)
+        try await measureOpenURL(model, site, recorder)
 
         model.newTab()
         let phrase = "bench page 12"
@@ -149,39 +138,6 @@ enum PerformanceRun {
         }
         model.dismissCommandBar()
         recorder.record("app.commandBar.keystroke", keystrokes)
-    }
-
-    /// New tab with a page, then the same with every feature off, with each feature off in turn,
-    /// and with the sidebar hidden.
-    /// The differences say what features and the sidebar add to every new tab (docs/PERFORMANCE.md).
-    private static func measureNewTabCost(_ model: BrowserModel, _ site: LocalSite, _ recorder: Recorder) async throws {
-        recorder.record("app.tab.new.toLoaded", try await openAndClose(model, site, from: 300))
-
-        let variants = featureVariants(model)
-        for (index, variant) in variants.enumerated() where !variant.suffix.isEmpty {
-            model.session.install(variant.features)
-            recorder.record("app.tab.new.toLoaded\(variant.suffix)", try await openAndClose(model, site, from: 400 + index * 10))
-        }
-        model.session.install(variants[0].features)
-
-        model.settings.isSidebarVisible = false
-        await settle()
-        recorder.record("app.tab.new.toLoaded.sidebarHidden", try await openAndClose(model, site, from: 340))
-        model.settings.isSidebarVisible = true
-        await settle()
-    }
-
-    /// Ten new tabs, each timed until its page loads, closed again so later flows see the same tabs.
-    private static func openAndClose(_ model: BrowserModel, _ site: LocalSite, from first: Int) async throws -> [Double] {
-        var samples: [Double] = []
-        var opened: [Tab.ID] = []
-        for number in first..<first + 10 {
-            samples.append(try await time("tab.new") { try await openTab(model, site, number) })
-            if let id = model.tabs.selectedID { opened.append(id) }
-        }
-        for id in opened { model.close(id) }
-        await settle()
-        return samples
     }
 
     /// Switch tab: between two loaded tabs, until the frame is drawn.
@@ -219,7 +175,7 @@ enum PerformanceRun {
         }
 
         let awakeBefore = model.awakePageCount
-        HibernationTrace.startRecording()
+        FlowTrace.hibernation.startRecording()
         let (hibernate, waits) = try await watchingMainThread {
             try await time("tab.hibernate") {
                 await model.hibernateIdleTabs(now: Date().addingTimeInterval(24 * 3600))
@@ -231,7 +187,7 @@ enum PerformanceRun {
         logHibernationParts("during")
         try await Task.sleep(for: .seconds(1))
         logHibernationParts("1 s later")
-        HibernationTrace.stopRecording()
+        FlowTrace.hibernation.stopRecording()
         recorder.record("app.memory.20tabs.hibernated", [await settledFootprint()], unit: .megabytes)
         if !contentProcesses.isEmpty {
             let left = contentProcesses.union(webContentProcesses(model))
@@ -253,10 +209,10 @@ enum PerformanceRun {
         recorder.record("app.tab.wake.toLoaded", wakes)
     }
 
-    /// Where hibernation's time went, part by part (`HibernationTrace`): main thread work and
+    /// Where hibernation's time went, part by part (`FlowTrace.hibernation`): main thread work and
     /// waits for web content processes. Only logged.
     private static func logHibernationParts(_ when: String) {
-        let parts = HibernationTrace.recorded().map { "\($0.name) \(PerformanceComparison.format($0.milliseconds)) (\($0.count)x)" }
+        let parts = FlowTrace.hibernation.recorded().map { "\($0.name) \(PerformanceComparison.format($0.milliseconds)) (\($0.count)x)" }
         SmokeTest.say("    hibernation parts \(when), ms: " + parts.joined(separator: ", "))
     }
 
@@ -307,16 +263,23 @@ enum PerformanceRun {
     /// navigation (Koru's policy and tab work), the page's own load, and after its load event until
     /// Koru's state said so. Only logged, to tell where a slow `app.page.load` spends its time.
     private static func logLoadPhases(_ model: BrowserModel, started: Double, command: Double, total: Double) async throws {
-        guard let webView = model.session.selectedPage?.webView else { return }
-        let script = "const n = performance.getEntriesByType('navigation')[0]; "
-            + "return [performance.timeOrigin, n.fetchStart, n.responseEnd, n.domContentLoadedEventEnd, n.loadEventEnd];"
-        guard let values = try await webView.callAsyncJavaScript(script, arguments: [:], in: nil, contentWorld: .page) as? [Double],
-              values.count == 5 else { return }
+        guard let values = try await navigationTiming(model) else { return }
         let before = values[0] - started
         let after = total - before - values[4]
         let parts = [("command", command), ("before navigation", before), ("fetch", values[1]), ("response", values[2]),
                      ("DOMContentLoaded", values[3]), ("load event", values[4]), ("after load", after)]
         SmokeTest.say("    load phases (longest main thread wait \(PerformanceComparison.format(longestPoll.milliseconds))): " + parts.map { "\($0.0) \(PerformanceComparison.format($0.1))" }.joined(separator: ", ") + " ms")
+    }
+
+    /// The selected page's Navigation Timing: its time origin (milliseconds since 1970), then the
+    /// fetch start, response end, DOMContentLoaded end and load event end from that origin.
+    static func navigationTiming(_ model: BrowserModel) async throws -> [Double]? {
+        guard let webView = model.session.selectedPage?.webView else { return nil }
+        let script = "const n = performance.getEntriesByType('navigation')[0]; "
+            + "return [performance.timeOrigin, n.fetchStart, n.responseEnd, n.domContentLoadedEventEnd, n.loadEventEnd];"
+        guard let values = try await webView.callAsyncJavaScript(script, arguments: [:], in: nil, contentWorld: .page) as? [Double],
+              values.count == 5 else { return nil }
+        return values
     }
 
     struct Failure: Error, CustomStringConvertible {
@@ -325,7 +288,7 @@ enum PerformanceRun {
     }
 
     /// Times one sample, and marks it as a signpost interval for Instruments.
-    private static func time(_ name: StaticString, _ body: () async throws -> Void) async throws -> Double {
+    static func time(_ name: StaticString, _ body: () async throws -> Void) async throws -> Double {
         let interval = signposter.beginInterval(name)
         defer { signposter.endInterval(name, interval) }
         let clock = ContinuousClock()
@@ -368,7 +331,7 @@ enum PerformanceRun {
 
     /// The features that are on (no suffix), none (`.featuresOff`), and each one off in turn
     /// (`.without.<id>`): the gaps between a flow's variants are what features cost it.
-    private static func featureVariants(_ model: BrowserModel) -> [(suffix: String, features: [any BrowserFeature])] {
+    static func featureVariants(_ model: BrowserModel) -> [(suffix: String, features: [any BrowserFeature])] {
         let enabled = model.features.filter { model.isEnabled($0) }
         return [("", enabled), (".featuresOff", [])]
             + enabled.map { feature in (".without.\(feature.id)", enabled.filter { $0.id != feature.id }) }
@@ -400,12 +363,12 @@ enum PerformanceRun {
         }
     }
 
-    private static func openTab(_ model: BrowserModel, _ site: LocalSite, _ number: Int) async throws {
+    static func openTab(_ model: BrowserModel, _ site: LocalSite, _ number: Int) async throws {
         try await model.run(CommandInvocation(.tabsOpen, ["text": .string(site.url(number).absoluteString), "newTab": .boolean(true)]))
         try await waitForPage(model, title: LocalSite.title(number))
     }
 
-    private static func waitForPage(_ model: BrowserModel, title: String) async throws {
+    static func waitForPage(_ model: BrowserModel, title: String) async throws {
         try await waitUntil("\(title) loads") {
             guard let id = model.tabs.selectedID, let state = model.state(of: id) else { return false }
             return !state.isLoading && state.title == title
@@ -425,7 +388,7 @@ enum PerformanceRun {
 
     /// The longest a 2 ms poll took to come back since it was reset: far longer means the main
     /// thread was busy, not WebKit.
-    private static var longestPoll: Duration = .zero
+    static var longestPoll: Duration = .zero
 
     /// Milliseconds since the kernel started this process.
     static func timeSinceProcessStart() -> Double? {
@@ -496,10 +459,14 @@ enum PerformanceRun {
 
     private static var mainThreadWaits: (longest: Double, total: Double) = (0, 0)
 
+    /// "release" when the code is optimized, as people run it; "debug" otherwise. A Release build
+    /// keeps the benchmark when it is built with the DEBUG condition (docs/PERFORMANCE.md).
+    static var buildName: String { _isDebugAssertConfiguration() ? "debug" : "release" }
+
     private static func environment() -> [String: String] {
         let os = ProcessInfo.processInfo.operatingSystemVersion
         return [
-            "build": "debug",
+            "build": buildName,
             "cores": String(ProcessInfo.processInfo.activeProcessorCount),
             "memoryGB": String(ProcessInfo.processInfo.physicalMemory / 1_073_741_824),
             "macOS": "\(os.majorVersion).\(os.minorVersion).\(os.patchVersion)",
@@ -516,7 +483,7 @@ enum PerformanceRun {
             .flatMap { Data(base64Encoded: $0) }
             .flatMap { try? PerformanceBaseline.decode($0) } ?? PerformanceBaseline()
         let comparison = PerformanceComparison(report: report, baseline: baseline, tolerance: tolerance)
-        let table = comparison.markdown(title: "Performance: app (macOS, Debug build)")
+        let table = comparison.markdown(title: "Performance: app (macOS, \(buildName.capitalized) build)")
 
         let folder = filesFolder
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)

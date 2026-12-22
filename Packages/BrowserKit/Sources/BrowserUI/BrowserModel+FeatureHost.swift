@@ -142,7 +142,7 @@ extension BrowserModel: FeatureHost {
             guard let self else { return }
             let changed = pendingPageChanges
             pendingPageChanges = []
-            HibernationTrace.measure("features told") {
+            FlowTrace.hibernation.measure("features told") {
                 for id in changed {
                     for feature in features where isEnabled(feature) { feature.pagesDidChange(in: id) }
                 }
