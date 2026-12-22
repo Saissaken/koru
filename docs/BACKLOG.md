@@ -57,8 +57,6 @@ From [ARCHITECTURE_REVIEW.md](ARCHITECTURE_REVIEW.md) (plans in its section 4) a
 - **Every language (AR-04, UX-08).** In progress: 11 languages with every string translated,
   German, right-to-left and double-length screenshots daily, and core messages in the catalog;
   next more languages. Plan in [LOCALIZATION.md](LOCALIZATION.md#plan).
-- **Small fixes that touch no busy files:** left: AR-20 (Dark Reader's source read on the main
-  thread, icons in memory never evicted).
 - **Lint limits for file and type length back to 700 and 450** (SmokeTest is split by area; now
   1190 and 728). Blockers: files BuiltInCommands, PageController, ProfileSession, PageActions,
   BrowserLayoutView, ExtensionPackage, BrowserModel, SettingsView; types BrowserLayoutView,

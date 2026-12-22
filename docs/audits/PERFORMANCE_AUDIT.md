@@ -26,7 +26,7 @@ Status: **Fixed** (merged), **In PR** (open, named), **Planned** (next PRs), **O
 | P8 | Every command run writes the observed `agent` state, which re-renders the sidebar | Main thread | Med-high | Fixed (#75) |
 | P9 | Dark Reader (362 KB, not minified) injected into every page, even in Light Mode | Scripts | Med-high | Fixed (#157) |
 | P10 | Features installed twice at launch; the first page can load before scripts and block rules | Launch, correctness | Medium | Fixed (#156) |
-| P11 | Favicons read from disk inside view bodies, kept full size, one global version invalidates all | Main thread, memory | Medium | Partly (decoded at most 64 px off main since #143; disk read off main, per-site redraw; cache not bounded) |
+| P11 | Favicons read from disk inside view bodies, kept full size, one global version invalidates all | Main thread, memory | Medium | Partly (decoded at most 64 px off main since #143; disk read off main, per-site redraw; memory keeps the 500 sites used last) |
 | P12 | Hibernation pass: 60 s timer with no tolerance, one serial IPC per awake tab before choosing | Energy | Medium | Fixed (#75) |
 | P13 | `AgentStatusBar` `TimelineView` wakes every 2 s for the life of the app | Energy | Medium | Fixed (#75) |
 | P14 | No occlusion or inactive handling for Koru's own timers and animations | Energy | Medium | Open |
@@ -144,8 +144,8 @@ the first sidebar pass after restore), keeps icons up to 512 px decoded in an un
 and bumps one global `version` per arriving icon, redrawing every favicon. Fix: downsample to
 32 px @2x once off main, `NSCache`, per-host observation.
 Status: icons are decoded by the `IconDecoder` service to at most 64 px (#143); the disk cache is
-read off the main thread, and each site's icon is observed on its own. Left: bound the in-memory
-icons (at most 16 KB a site), and a benchmark for a restore with many cached icons.
+read off the main thread, and each site's icon is observed on its own; memory keeps the icons of
+the 500 sites used last (`RecentlyUsed`). Left: a benchmark for a restore with many cached icons.
 
 ### P12. Hibernation pass (medium)
 
