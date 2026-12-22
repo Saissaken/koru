@@ -7,6 +7,11 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 339
+_2026-12-22_
+
+- New: Koru speaks Swedish, Danish, Norwegian and Finnish.
+
 ## 338
 _2026-12-22_
 

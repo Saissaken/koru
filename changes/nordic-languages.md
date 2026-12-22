@@ -1,1 +1,0 @@
-- New: Koru speaks Swedish, Danish, Norwegian and Finnish.
