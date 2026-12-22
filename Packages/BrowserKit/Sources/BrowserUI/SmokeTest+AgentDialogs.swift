@@ -1,5 +1,4 @@
 #if DEBUG
-import AppKit
 import BrowserCore
 import Foundation
 
@@ -8,6 +7,11 @@ extension SmokeTest {
     /// of getting a silent Cancel, and never shows over the user's tab.
     static func checkAgentDialogs(model: BrowserModel) async throws {
         let agent = CommandSource.agent("Smoke")
+        // The user has a tab of their own on screen, even when this area runs alone on a fresh
+        // window: a window with no tab would show the agent's new tab, and its dialog with it.
+        let opened = model.tabs.selectedID == nil ? URL(string: "https://example.com/").flatMap {
+            model.openTab($0, in: model.profiles.activeID, selected: true)?.id
+        } : nil
         let userTab = model.tabs.selectedID
         func run(_ id: CommandID, _ arguments: [String: CommandValue] = [:]) async throws -> String {
             try await model.run(CommandInvocation(id, arguments), from: agent).text
@@ -22,27 +26,20 @@ extension SmokeTest {
             <button onclick="document.title = 'name ' + prompt('Your name?', 'Ann')">Name</button>
             """, baseURL: URL(string: "https://example.com/"))
         try await waitUntil("the dialog page loads") { page.state.title == "Dialogs" && !page.state.isLoading }
-        func probe(_ when: String) {
-            let window = page.webView.window.map { String(describing: type(of: $0)) } ?? "none"
-            say("  · [probe \(when)] runsWhileHidden=\(page.runsWhileHidden) window=\(window) waitingDot=\(page.state.hasWaitingDialog) "
-                + "agentDialog=\(page.agentDialog != nil) title=\(page.state.title) selected=\(model.tabs.selectedID == tab) agentsWork=\(model.agents.activity.isWorking()) "
-                + "windows=\(NSApp.windows.filter(\.isVisible).map { "\(type(of: $0)):\($0.title)" }) inWindow=\(page.webView.window?.title ?? "-")")
-        }
-        func click(_ text: String, until what: String, _ condition: () -> Bool) async throws -> String {
-            probe("before click \(text)")
-            let started = Date()
-            let answer = try await run(.pageClick, ["text": .string(text)])
-            probe("after click \(text) (\(Int(Date().timeIntervalSince(started) * 1000)) ms): \(answer.replacingOccurrences(of: "\n", with: " ").prefix(600))")
+        // A failure says what the page shows instead, and where.
+        func waitForDialog(_ what: String, _ condition: () -> Bool) async throws {
             do {
                 try await waitUntil(what, condition)
             } catch {
-                probe("failed: \(what)")
+                let window = page.webView.window.map { String(describing: type(of: $0)) } ?? "none"
+                say("  · the page's title: \(page.state.title), dot on its tab: \(page.state.hasWaitingDialog), "
+                    + "its window: \(window), selected: \(model.tabs.selectedID == tab), runs hidden: \(page.runsWhileHidden)")
                 throw error
             }
-            return answer
         }
 
-        let clicked = try await click("Delete", until: "the confirm waits for the agent") { page.agentDialog != nil }
+        let clicked = try await run(.pageClick, ["text": .string("Delete")])
+        try await waitForDialog("the confirm waits for the agent") { page.agentDialog != nil }
         say("  · page.click that opens a confirm answers: \(clicked.prefix(300))")
         let waiting = try await run(.pageDialog)
         try expect(waiting.contains("Delete everything?") && waiting.contains("confirm"), "page.dialog says what waits (\(waiting.prefix(300)))")
@@ -55,17 +52,20 @@ extension SmokeTest {
         _ = try await run(.pageDialog, ["answer": .string("accept")])
         try await waitUntil("accepting the confirm runs the page on") { page.state.title == "deleted" }
 
-        _ = try await click("Name", until: "the prompt waits for the agent") { page.agentDialog?.kind == .prompt }
+        _ = try await run(.pageClick, ["text": .string("Name")])
+        try await waitForDialog("the prompt waits for the agent") { page.agentDialog?.kind == .prompt }
         _ = try await run(.pageDialog, ["answer": .string("accept"), "text": .string("Koru")])
         try await waitUntil("the prompt gets the agent's text") { page.state.title == "name Koru" }
 
         // Going elsewhere answers Cancel instead of leaving the page stuck.
-        _ = try await click("Delete", until: "a third dialog waits") { page.agentDialog != nil }
+        _ = try await run(.pageClick, ["text": .string("Delete")])
+        try await waitForDialog("a third dialog waits") { page.agentDialog != nil }
         page.reload()
         try expect(page.agentDialog == nil, "reloading answers the waiting dialog")
 
         try expect(model.tabs.selectedID == userTab, "an agent's dialog never takes the user's tab")
         _ = try await run(.tabsClose, ["id": .string(tab.uuidString)])
+        if let opened { model.close(opened) }
     }
 }
 #endif
