@@ -106,7 +106,6 @@ extension BrowserLayoutView {
         }
     }
 
-
     /// Covers the window at once and takes the keyboard, so typing can't reach the page behind it.
     func showLockCover(_ locked: Bool) {
         guard lockCover.isHidden == locked else { return }
