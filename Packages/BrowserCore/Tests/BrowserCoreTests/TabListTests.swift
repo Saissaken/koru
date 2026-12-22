@@ -34,6 +34,33 @@ import Testing
         #expect(list.selectedID == user)
     }
 
+    @Test func relaunchNeverSelectsAnAgentTab() throws {
+        // Saved with nothing selected: the person's first tab shows, not the agent's before it.
+        var list = TabList()
+        let agent = list.openForAgent(Tab())
+        let popup = list.open(Tab(), openedBy: agent, selecting: false)
+        #expect(list.tab(popup)?.isAgents == true)
+        #expect(list.selectedID == nil)
+        var saved = try #require(try JSONSerialization.jsonObject(with: JSONEncoder().encode(list)) as? [String: Any])
+        saved["windows"] = [["window": 0]]
+        let onlyAgents = try JSONDecoder().decode(TabList.self, from: JSONSerialization.data(withJSONObject: saved))
+        #expect(onlyAgents.tabs.allSatisfy(\.isAgents))
+        #expect(onlyAgents.selectedID == nil)
+
+        let user = list.open(Tab(), selecting: false)
+        saved = try #require(try JSONSerialization.jsonObject(with: JSONEncoder().encode(list)) as? [String: Any])
+        saved["windows"] = [["window": 0], ["window": 1, "selectedID": agent.uuidString]] as [[String: Any]]
+        let mixed = try JSONDecoder().decode(TabList.self, from: JSONSerialization.data(withJSONObject: saved))
+        #expect(mixed.selectedID == user)
+        // A selection the person saved stays, even an agent's tab they were looking at.
+        #expect(mixed.seen(fromWindow: 1).selectedID == agent)
+    }
+
+    @Test func personsTabsAreSavedWithoutAnAgentMark() throws {
+        let object = try #require(try JSONSerialization.jsonObject(with: JSONEncoder().encode(Tab())) as? [String: Any])
+        #expect(object["openedByAgent"] == nil)
+    }
+
     @Test func closingSelectedPicksMostRecentlyUsed() {
         var list = TabList()
         let a = list.open(Tab(), at: t0)

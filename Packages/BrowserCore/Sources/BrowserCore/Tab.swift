@@ -20,6 +20,9 @@ public struct Tab: Identifiable, Hashable, Codable, Sendable {
     /// A note the person wrote on the tab (`tabs.setNote`), shown under its row's name and on
     /// hover. Nil without one. Always `TabNote.cleaned`.
     public var note: String?
+    /// An agent opened it (`TabList.openForAgent`), or a page in an agent's tab did. Saved, so a
+    /// relaunch never puts an agent's tab on screen in place of the person's. Nil for the person's.
+    public var openedByAgent: Bool?
 
     public init(
         id: UUID = UUID(), url: URL? = nil, title: String = "", lastActiveAt: Date = Date(), folder: String? = nil, openerID: UUID? = nil,
@@ -38,6 +41,7 @@ public struct Tab: Identifiable, Hashable, Codable, Sendable {
     }
 
     public var isPinned: Bool { pinnedURL != nil }
+    public var isAgents: Bool { openedByAgent == true }
 
     /// Title to show: the name the person gave it, else the page's title, else the host.
     /// Empty for a blank tab.
