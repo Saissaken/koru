@@ -33,10 +33,13 @@ enum PerformanceRun {
 
     static func run(model: BrowserModel) {
         let launched = timeSinceProcessStart()
-        // A runner that doesn't bring Koru to the front lets App Nap stretch timers and run loop
-        // wakeups to about a second, which made new tabs take ~170 ms or ~1050 ms at random.
-        // People use Koru in front, so the benchmarks measure it that way.
+        // The CI runner starts Koru in the background with its window covered. People use Koru in
+        // front, looking at its pages, so the benchmarks measure it that way: no App Nap, and
+        // pages count as visible (`PageController.ignoresWindowOcclusion`).
         noNap = ProcessInfo.processInfo.beginActivity(options: [.userInitiated, .latencyCritical], reason: "Benchmark")
+        PageController.ignoresWindowOcclusion = true
+        NSApp.activate()
+        for window in NSApp.windows where window.isVisible { window.orderFrontRegardless() }
         SmokeTest.say("Benchmark: Koru active \(NSApp.isActive), windows visible \(NSApp.windows.filter { $0.occlusionState.contains(.visible) }.count) of \(NSApp.windows.filter(\.isVisible).count)")
         Task { @MainActor in
             do {

@@ -130,6 +130,18 @@ public final class PageController: NSObject {
         }
     }
 
+    /// For the benchmarks on CI, whose window is covered: WebKit treats pages in a covered window
+    /// as hidden and aligns their timers to a second, so a new tab took ~170 ms or ~1050 ms at
+    /// random. People look at the window they use, so the benchmarks measure pages as visible.
+    public static var ignoresWindowOcclusion = false
+
+    /// WebKit's switch for that (`_windowOcclusionDetectionEnabled`), set by name; skipped when
+    /// this WebKit doesn't have it.
+    private static func ignoreWindowOcclusion(_ webView: WKWebView) {
+        guard webView.responds(to: NSSelectorFromString("_setWindowOcclusionDetectionEnabled:")) else { return }
+        webView.setValue(false, forKey: "_windowOcclusionDetectionEnabled")
+    }
+
     public init(configuration: WKWebViewConfiguration) {
         let view = PageWebView(frame: .zero, configuration: configuration)
         webView = view
@@ -142,6 +154,7 @@ public final class PageController: NSObject {
         webView.allowsMagnification = true
         webView.isInspectable = true
         webView.underPageBackgroundColor = .windowBackgroundColor
+        if Self.ignoresWindowOcclusion { Self.ignoreWindowOcclusion(webView) }
         observeWebView()
         AgentFrameListener.shared.pages.setObject(self, forKey: webView)
         UserInputTracker.start()
