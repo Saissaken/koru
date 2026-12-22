@@ -15,7 +15,7 @@ extension BrowserModel {
         Task { [weak self] in
             try? await Task.sleep(for: .seconds(60), tolerance: .seconds(15))
             while !Task.isCancelled {
-                guard let sessions = self?.sessions.values else { return }
+                guard let sessions = self?.profileStore.sessions.values else { return }
                 for session in sessions {
                     await self?.refreshLiveFolders(in: session)
                 }

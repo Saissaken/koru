@@ -102,11 +102,11 @@ extension BrowserModel {
         var created: [(profile: Profile, plan: PlannedProfile)] = []
         for planned in plan.profiles {
             let profile = Profile(name: planned.name, symbol: planned.symbol)
-            let folder = filesDirectory(of: profile.id)
+            let folder = profileStore.folder(of: profile.id)
             try JSONFileStore<TabList>(url: folder.appendingPathComponent("Session.json")).save(planned.tabs)
             try JSONFileStore<ProfileLibrary>(url: folder.appendingPathComponent("Library.json")).save(planned.library)
             try JSONFileStore<BrowsingHistory>(url: folder.appendingPathComponent("History.json")).save(planned.history)
-            addImportedProfile(profile)
+            profileStore.profiles.add(profile, activate: false)
             created.append((profile, planned))
         }
 

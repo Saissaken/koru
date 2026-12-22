@@ -37,7 +37,7 @@ extension BrowserModel {
     /// Puts the profile's proxy on its open session, if it has one; a session made later gets it
     /// when it starts.
     func useProxy(of id: Profile.ID, in session: ProfileSession? = nil) {
-        guard let session = session ?? sessions[id] else { return }
+        guard let session = session ?? profileStore.sessions[id] else { return }
         let proxy = profiles.profile(id)?.proxy
         session.useProxy(proxy, password: proxy?.username == nil ? nil : ProxyPasswords.password(for: id))
     }
