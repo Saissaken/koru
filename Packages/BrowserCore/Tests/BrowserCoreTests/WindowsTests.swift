@@ -11,6 +11,15 @@ import Testing
         #expect(WindowProfiles.forNewWindow(order: [work, home], shown: [home, work]) == nil)
     }
 
+    @Test func aTabMovesToTheNextWindowOrTheOneNamed() {
+        #expect(WindowProfiles.target(requested: nil, front: 0, count: 2) == 1)
+        #expect(WindowProfiles.target(requested: nil, front: 2, count: 3) == 0)
+        #expect(WindowProfiles.target(requested: 1, front: 2, count: 3) == 0)
+        #expect(WindowProfiles.target(requested: 3, front: 2, count: 3) == nil)
+        #expect(WindowProfiles.target(requested: 4, front: 0, count: 3) == nil)
+        #expect(WindowProfiles.target(requested: nil, front: 0, count: 1) == nil)
+    }
+
     @Test func restoresEachOtherProfileOnce() {
         let saved = SavedWindows(windows: [
             .init(profileID: work, frame: "{{0, 0}, {800, 600}}"),

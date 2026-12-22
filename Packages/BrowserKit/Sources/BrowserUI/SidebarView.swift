@@ -337,8 +337,9 @@ struct SidebarView: View {
     private var toFavorites: OutsideDrop<Tab.ID> {
         OutsideDrop(group: "tabs", space: FavoritesDrop.space) { id, point in
             guard let tab = shown.tabs.tab(id) else { return false }
-            // The page's edge first: past the sidebar, above the list is the page too.
-            if chrome.trackPageDrop?(id, point) == true {
+            // The page's edge first: past the sidebar, above the list is the page too. Then another
+            // window under the pointer, which takes the tab on release.
+            if chrome.trackPageDrop?(id, point) == true || model.windowUnderPointer() != nil {
                 favoritesDrop.clear()
                 folderDrop.clear()
                 pinDrop.clear()
@@ -365,6 +366,10 @@ struct SidebarView: View {
             pinDrop.clear()
             return !shown.isPrivate && favoritesDrop.track(tab, at: point, favorites: shown.favorites)
         } drop: { id in
+            if let other = model.windowUnderPointer(), let number = model.number(of: other) {
+                run(.tabsMoveToWindow, ["id": .string(id.uuidString), "window": .integer(number)])
+                return true
+            }
             if moveToDroppedProfile(id) { return true }
             if let folder = folderDrop.finish() {
                 run(.tabsMoveToFolder, ["id": .string(id.uuidString), "folder": .string(folder)])

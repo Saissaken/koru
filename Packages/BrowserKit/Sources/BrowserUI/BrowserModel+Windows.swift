@@ -1,5 +1,5 @@
+import AppKit
 import BrowserCore
-import Foundation
 
 /// Browser windows (AR-08). Each window has a `WindowState`; the model keeps the one in front,
 /// which shows the active profile and which commands act on. A profile shows in one window at a
@@ -84,6 +84,35 @@ extension BrowserModel {
         return CommandResult(String(localized: "New window for \(profile.name)."))
     }
 
+    /// `tabs.moveToWindow`: the tab opens again in the profile the other window shows, selected
+    /// there, and that window comes to the front.
+    func moveTabToWindow(_ invocation: CommandInvocation) throws -> CommandResult {
+        let id = try invocation.string("id").map { try tabID($0) } ?? requireSelected()
+        guard let front = frontWindow, let index = windows.firstIndex(where: { $0 === front }) else {
+            throw CommandError.unavailable("No window is open.")
+        }
+        guard let targetIndex = WindowProfiles.target(requested: invocation.integer("window"), front: index, count: windows.count) else {
+            if windows.count < 2 { throw CommandError.unavailable("Open another window first (⌘N).") }
+            throw CommandError.invalidValue("window", "\(invocation.integer("window") ?? 0)")
+        }
+        let target = windows[targetIndex]
+        guard !target.isPrivate else { throw CommandError.unavailable("Tabs can't move into the private window.") }
+        let result = try move([id], toProfile: target.profileID.uuidString, selecting: true)
+        focus(target)
+        return result
+    }
+
+    /// The window under the pointer while a tab is dragged out of this one, if it is another
+    /// browser window that can take it.
+    func windowUnderPointer() -> WindowState? {
+        guard !isPrivate, let window = windowActions?.window(atScreenPoint: NSEvent.mouseLocation),
+              window !== frontWindow, !window.isPrivate else { return nil }
+        return window
+    }
+
+    /// A window's number for `tabs.moveToWindow`: 1 for the oldest.
+    func number(of window: WindowState) -> Int? { windows.firstIndex { $0 === window }.map { $0 + 1 } }
+
     /// The session on screen in `window`: the front window's is `session`.
     func session(shownIn window: WindowState?) -> ProfileSession {
         guard let window, window !== frontWindow else { return session }
@@ -107,6 +136,7 @@ extension BrowserModel {
 
     static let windowCommands = [
         CommandRunner([.windowNew]) { model, invocation, _ in try model.runWindowCommand(invocation) },
+        CommandRunner([.tabsMoveToWindow]) { model, invocation, _ in try model.moveTabToWindow(invocation) },
     ]
 }
 
@@ -116,4 +146,6 @@ protocol WindowActions: AnyObject {
     func open(_ profile: Profile.ID)
     func focus(_ window: WindowState)
     func close(_ window: WindowState)
+    /// The browser window on top at a point on screen.
+    func window(atScreenPoint point: NSPoint) -> WindowState?
 }

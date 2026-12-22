@@ -48,7 +48,7 @@ From [ARCHITECTURE_REVIEW.md](ARCHITECTURE_REVIEW.md) (plans in its section 4) a
   servers depend on it alone; left: the read facades like `favorites` and `listedTabs`), then **FeatureKit extension points
   (AR-10)** (partly done: the ad-block rules are out of the core in `AdBlockRules` (AR-11, done), features declare their
   own commands and MCP reads the live catalog, features install through `FeaturePageContent`; left: the other features'
-  commands, settings sections, events, per-profile storage), then **more than one window (AR-08)** (started: ⌘N opens a window per profile, restored at launch; left: two windows on one profile, moving tabs between windows).
+  commands, settings sections, events, per-profile storage), then **more than one window (AR-08)** (mostly done: ⌘N opens a window per profile, restored at launch, tabs move between windows; left: two windows on one profile).
 - **UX audit ([audits/UX_AUDIT.md](audits/UX_AUDIT.md)).** 40 findings ranked P0–P2. UX-01, UX-10,
   UX-17 and UX-18 are done; every finding has a fix (strings go on under "Every language").
 - **Every language (AR-04, UX-08).** In progress: 11 languages with every string translated,
