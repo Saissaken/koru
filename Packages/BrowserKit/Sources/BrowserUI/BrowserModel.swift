@@ -171,7 +171,7 @@ public final class BrowserModel {
     /// - Parameter downloadsFolder: where downloads go. Default: the user's Downloads folder.
     public init(storageDirectory: URL, features: [any BrowserFeature] = [], downloadsFolder: URL? = nil) {
         self.features = features
-        commands = CommandCatalog(CommandCatalog.builtIn + features.flatMap(\.commands))
+        commands = CommandCatalog(CommandCatalog.builtIn + features.flatMap { $0.commands })
         directory = storageDirectory
         settingsStore = JSONFileStore(url: storageDirectory.appendingPathComponent("Settings.json"))
         let loadedSettings = settingsStore.load() ?? BrowserSettings()
