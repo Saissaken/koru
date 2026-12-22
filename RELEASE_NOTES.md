@@ -7,6 +7,11 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 268
+_2026-12-22_
+
+- New: A proxy for each profile, HTTP or SOCKS5, in Settings › Profiles or ⌘T "Set Profile Proxy". HTTP/3 doesn't use it.
+
 ## 267
 _2026-12-21_
 
