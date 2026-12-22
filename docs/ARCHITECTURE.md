@@ -57,8 +57,9 @@ Dependency rule: each layer only knows the layers below it. **The core never imp
 
 ## How a feature plugs in
 
-**Planned design ([AR-10](ARCHITECTURE_REVIEW.md)).** `FeatureContext`, `static var id` and the extension points below
-don't exist yet. What a feature gets today is in "Today the protocol has" further down.
+**Planned design ([AR-10](ARCHITECTURE_REVIEW.md)).** `FeatureContext`, `static var id`, `events`, `page.navigationPolicy`
+and `sidebar.sections` don't exist yet; `commands`, `settings`, `storage` and the page points do, under the names in
+"Today the protocol has" further down.
 
 ```swift
 @MainActor
@@ -98,7 +99,9 @@ are still in `BuiltInCommands.swift`), `commandIDs` plus `run(_:)` for the comma
 choices shown under the feature in Settings, each one a command. A feature can also
 configure each new page (`configure(_:profileID:)`), follow a profile's tabs (`pagesDidChange(in:)`
 with `FeatureHost.pages(in:)`, `openTab`, `selectTab`, `closeTab`, `load`, `wake`), give ⌘T a
-choice per item (`commandChoices(for:)`) and fill a Settings pane (`settingsPane`, `settingsView()`).
+choice per item (`commandChoices(for:)`), add a section to a Settings pane (`settingsPane`, `settingsView()`: shown at
+the end of that pane while the feature is on; the panes themselves are Koru's) and keep files apart per profile
+(`FeatureHost.storageDirectory(featureID:profileID:)`, inside the profile's folder).
 
 Features are registered in a single file, `App/Features.swift`. Removing a feature means deleting its line and its folder; the rest still builds. Every feature can be turned off in Settings. Turned off, it injects nothing and observes nothing.
 
@@ -129,6 +132,7 @@ If a new feature fits no extension point, first add a small, generic point to `F
   Session.json              # open tabs (moves under Profiles/ with profiles)
   Profiles.json
   Downloads.json            # the downloads panel's list (files live in ~/Downloads)
+  Features/<feature-id>/... # a feature's files shared by every profile
   Shortcuts.json            # keyboard shortcuts the user changed (the rest are defaults)
   Profiles/<profile-id>/
     Session.json            # open tabs (compact JSON, written off the main thread)

@@ -41,6 +41,7 @@ extension BrowserModel {
         // The store is in memory and goes away with its last page; clear it anyway, in case WebKit keeps it a while.
         session.dataStore.removeData(ofTypes: WKWebsiteDataStore.allWebsiteDataTypes(), modifiedSince: .distantPast) {}
         WebEngine.forgetPrivateHTTPFallbacks()
+        try? FileManager.default.removeItem(at: Self.privateStorage(for: session.profileID))
         privateSession = nil
         for window in windows { window.isPrivate = false }
         if tabs.isEmpty { openCommandBar(.newTab) }
