@@ -293,7 +293,7 @@ koru shortcuts.reset command=page.reload
 3. Add a row below, or for a new area its rows in `docs/commands/<area>.md` (see
    [commands/README.md](commands/README.md)). An area's rows live in one place: to grow an area
    still in this table past the limit, move all its rows to its own file first. Add or extend a test in `CommandTests.swift` and, if it touches the page,
-   a check in `SmokeTest.swift`.
+   a check in its area's `SmokeTest+<Area>.swift`.
 
 ## All commands
 

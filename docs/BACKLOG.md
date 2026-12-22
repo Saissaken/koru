@@ -50,8 +50,10 @@ From [ARCHITECTURE_REVIEW.md](ARCHITECTURE_REVIEW.md) (plans in its section 4) a
   core messages, more languages. Plan in [LOCALIZATION.md](LOCALIZATION.md#plan).
 - **Small fixes that touch no busy files:** left: AR-20 (Dark Reader's source read on the main
   thread, icons in memory never evicted).
-- **Split SmokeTest.swift by area** (one file per feature's checks), then lower the lint limits
-  for file and type length back to 700 and 450.
+- **Lint limits for file and type length back to 700 and 450** (SmokeTest is split by area; now
+  1190 and 760). Blockers: files BuiltInCommands, PageController, ProfileSession, PageActions,
+  BrowserLayoutView, ExtensionPackage, BrowserModel, SettingsView; types ProfileSession,
+  BrowserLayoutView, BrowserModel, PageController.
 - **Benchmarks:** Release build for the app run, launch restoring 50 tabs, web content memory,
   scrolling smoothness, signposts in the real flows.
 - **Public benchmarks against every browser** (in progress): Speedometer 3.1, JetStream 3,
