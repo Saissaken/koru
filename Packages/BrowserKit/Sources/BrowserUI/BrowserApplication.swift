@@ -53,7 +53,7 @@ public final class BrowserApplication: NSObject, NSApplicationDelegate {
             model.settings.hasCompletedOnboarding = true
         }
         #endif
-        remoteAgentServer = RemoteAgentServer(model: model)
+        remoteAgentServer = RemoteAgentServer(agents: model.agents)
         NSApp.mainMenu = MainMenu.make(appName: Self.appName)
         MainMenu.apply(model.shortcuts, to: NSApp.mainMenu)
         model.shortcutsDidChange = { MainMenu.apply($0, to: NSApp.mainMenu) }
@@ -68,7 +68,7 @@ public final class BrowserApplication: NSObject, NSApplicationDelegate {
         for link in launchURLs { model.openInNewTab(link.url, fromApp: link.app) }
         launchURLs = []
         NSApp.activate()
-        let agentServer = AgentServer(model: model)
+        let agentServer = AgentServer(agents: model.agents)
         self.agentServer = agentServer
         #if DEBUG
         if PerformanceRun.isRequested { PerformanceRun.run(model: model); return }

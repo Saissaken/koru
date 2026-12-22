@@ -8,7 +8,7 @@ import Network
 /// line is an MCP message. The `koru` helper bridges an agent's stdio to this socket.
 @MainActor
 final class AgentServer {
-    private let model: BrowserModel
+    private let agents: AgentController
     private var listener: NWListener?
     private var connections: [ObjectIdentifier: AgentConnection] = [:]
     private let queue = DispatchQueue(label: "koru.agent-server")
@@ -18,10 +18,10 @@ final class AgentServer {
     /// can't keep putting the question back in front of them.
     private var quietUntil = Date.distantPast
 
-    init(model: BrowserModel) {
-        self.model = model
+    init(agents: AgentController) {
+        self.agents = agents
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"
-        mcp = MCPServer(catalog: model.commands, version: version)
+        mcp = MCPServer(catalog: agents.commands, version: version)
     }
 
     var isListening: Bool { listener != nil }
@@ -30,7 +30,7 @@ final class AgentServer {
 
     /// Starts or stops listening to match whether any app is allowed.
     func update() {
-        if model.agents.access.clients.isEmpty { stop() } else { start() }
+        if agents.access.clients.isEmpty { stop() } else { start() }
     }
 
     func start() {
@@ -89,7 +89,7 @@ final class AgentServer {
             self?.connections[key] = nil
             // The agent is gone; its tabs stay, and its app's next connection picks up there.
             if let self, let connection, let client = connection.client {
-                model.agent.forget(AgentID(client.name, connection: connection.id))
+                agents.activity.forget(AgentID(client.name, connection: connection.id))
             }
         }
         Task { [weak self, weak connection] in
@@ -130,7 +130,7 @@ final class AgentServer {
             connection.requests[id] = Task { [weak self, weak connection] in
                 guard let self else { return }
                 let outcome: Result<CommandResult, any Error>
-                do { outcome = .success(try await model.run(invocation, from: source)) } catch { outcome = .failure(error) }
+                do { outcome = .success(try await agents.run(invocation, from: source)) } catch { outcome = .failure(error) }
                 guard !Task.isCancelled, let connection else { return }
                 connection.requests[id] = nil
                 connection.send(mcp.response(to: id, result: outcome))
@@ -147,7 +147,7 @@ final class AgentServer {
             return refuse(connection, "Expected a hello.")
         }
         if let token = hello.token {
-            guard let client = model.agents.access.client(token: token) else {
+            guard let client = agents.access.client(token: token) else {
                 return refuse(connection, "Koru doesn't know this token. Connect again from Koru: Settings › Agents.")
             }
             connection.client = client
@@ -158,7 +158,7 @@ final class AgentServer {
             guard Date() >= quietUntil else { return refuse(connection, "The user just said no. Try again in a minute.") }
             // A locked window doesn't ask: whoever is at the Mac could allow an app that then
             // reads the profile once it's unlocked (PLK-3).
-            guard !model.isLocked else { return refuse(connection, "Koru is locked. Try again once the user unlocks it.") }
+            guard !agents.isLocked else { return refuse(connection, "Koru is locked. Try again once the user unlocks it.") }
             isAsking = true
             connection.isPairing = true
             let allowed = await askToAllow(name)
@@ -168,7 +168,7 @@ final class AgentServer {
                 quietUntil = Date().addingTimeInterval(60)
                 return refuse(connection, "The user didn't allow it.")
             }
-            let client = model.agents.allow(named: name)
+            let client = agents.allow(named: name)
             connection.client = client
             connection.send(reply(AgentBridge.Reply(ok: true, token: client.token)))
         } else {
@@ -188,7 +188,7 @@ final class AgentServer {
         let alert = NSAlert()
         alert.messageText = String(localized: "Allow “\(name)” to control Koru?")
         // Say where the app will work: the agents' own profile when there is one.
-        alert.informativeText = if let profile = model.agentProfile {
+        alert.informativeText = if let profile = agents.agentProfile {
             String(localized: "It will be able to open, read and close tabs in the profile “\(profile.name)”, with only that profile’s sign-ins. You can stop it at any time, and revoke it in Settings › Agents.")
         } else {
             String(localized: "It will be able to open, read and close tabs in your active profile, with your sign-ins. You can stop it at any time, and revoke it in Settings › Agents.")
