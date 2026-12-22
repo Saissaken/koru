@@ -60,6 +60,12 @@ public final class FaviconStore {
         return slot.image
     }
 
+    /// Whether the icon `image(for:)` gave is only a dark or only a light shape, which needs a plate
+    /// behind it on a background of the same tone.
+    public func tone(for pageURL: URL?) -> IconTone? {
+        Self.host(of: pageURL).flatMap { slots[$0]?.tone }
+    }
+
     private func slot(for host: String) -> FaviconSlot {
         // A dropped site is asked for again from the start: from disk, then the network.
         for old in recent.use(host) {
@@ -82,17 +88,33 @@ public final class FaviconStore {
             }.value
             // Cleared meanwhile, or the page's own icon came first.
             guard attempted.contains(host), let slot = slots[host], slot.image == nil else { return }
-            if let image = pixels.flatMap(Self.makeImage) {
-                slot.image = image
+            if let pixels, let image = Self.makeImage(pixels) {
+                slot.show(image, tone: pixels.tone)
             } else {
                 fetchFallback(host: host, pageURL: pageURL)
             }
         }
     }
 
+    /// Asks the site for its icon without opening the page: `/favicon.ico` first, then the icons its
+    /// front page declares. A tab that hasn't loaded, like an imported one, has nobody else to ask.
     private func fetchFallback(host: String, pageURL: URL?) {
-        guard let url = pageURL, let fallback = Self.fallbackIcon(for: url) else { return }
-        fetch(fallback, host: host, pageURL: url)
+        guard let pageURL, let icon = Self.serverURL(of: pageURL, path: "/favicon.ico"),
+              let front = Self.serverURL(of: pageURL, path: "/") else { return }
+        Task {
+            if let pixels = await load(icon, pageURL: pageURL) { return keep(pixels, host: host, unlessKnown: true) }
+            guard slots[host]?.image == nil else { return }
+            for candidate in await declaredIcons(of: front) {
+                if let pixels = await load(candidate, pageURL: pageURL) { return keep(pixels, host: host, unlessKnown: true) }
+            }
+        }
+    }
+
+    /// The icons a site's front page declares, best first.
+    private func declaredIcons(of page: URL) async -> [URL] {
+        guard let (data, response) = await get(page, pageURL: page) else { return [] }
+        let html = String(decoding: data.prefix(SiteIconLinks.maxPageBytes), as: UTF8.self)
+        return SiteIconLinks.candidates(in: html, page: response.url ?? page)
     }
 
     /// The page told us its best icon. `keepsOnDisk` false: for a private window.
@@ -105,24 +127,39 @@ public final class FaviconStore {
     }
 
     private func fetch(_ iconURL: URL, host: String, pageURL: URL?) {
-        guard FaviconFetchPolicy.allows(iconURL, forPage: pageURL) else { return }
-        let redirectGuard = FaviconRedirectGuard(pageURL: pageURL)
         Task {
-            var request = URLRequest(url: iconURL, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 10)
-            request.httpShouldHandleCookies = false
-            guard let (data, response) = try? await urlSession.data(for: request, delegate: redirectGuard),
-                  (200..<300).contains((response as? HTTPURLResponse)?.statusCode ?? 200), // A refused redirect ends here as a 3xx.
-                  data.count <= IconPixels.maxSourceBytes,
-                  FaviconFormat.isAllowed(data),
-                  let pixels = await decoder.decode(data),
-                  let image = Self.makeImage(pixels) else { return }
-            slot(for: host).image = image
-            guard !memoryOnly.contains(host) else { return }
-            let (directory, file, cached) = (directory, file(for: host), pixels.cacheData)
-            disk.async {
-                try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-                try? cached.write(to: file, options: .atomic)
-            }
+            if let pixels = await load(iconURL, pageURL: pageURL) { keep(pixels, host: host) }
+        }
+    }
+
+    /// Downloads an icon and decodes it in the sandboxed service.
+    private func load(_ iconURL: URL, pageURL: URL?) async -> IconPixels? {
+        guard let (data, _) = await get(iconURL, pageURL: pageURL),
+              data.count <= IconPixels.maxSourceBytes, FaviconFormat.isAllowed(data) else { return nil }
+        return await decoder.decode(data)
+    }
+
+    /// One request like a private page's: no cookies, no cache, only addresses the page may use.
+    private func get(_ url: URL, pageURL: URL?) async -> (data: Data, response: URLResponse)? {
+        guard FaviconFetchPolicy.allows(url, forPage: pageURL) else { return nil }
+        var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 10)
+        request.httpShouldHandleCookies = false
+        guard let (data, response) = try? await urlSession.data(for: request, delegate: FaviconRedirectGuard(pageURL: pageURL)),
+              (200..<300).contains((response as? HTTPURLResponse)?.statusCode ?? 200) else { return nil } // A refused redirect ends here as a 3xx.
+        return (data, response)
+    }
+
+    /// Shows an icon and caches it. `unlessKnown`: the page's own icon, if it came first, stays.
+    private func keep(_ pixels: IconPixels, host: String, unlessKnown: Bool = false) {
+        guard let image = Self.makeImage(pixels) else { return }
+        let slot = slot(for: host)
+        if unlessKnown, slot.image != nil { return }
+        slot.show(image, tone: pixels.tone)
+        guard !memoryOnly.contains(host) else { return }
+        let (directory, file, cached) = (directory, file(for: host), pixels.cacheData)
+        disk.async {
+            try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+            try? cached.write(to: file, options: .atomic)
         }
     }
 
@@ -167,12 +204,12 @@ public final class FaviconStore {
         directory.appendingPathComponent(host.replacingOccurrences(of: "/", with: "_"))
     }
 
-    /// `/favicon.ico` on the page's own server, port included.
-    static func fallbackIcon(for pageURL: URL) -> URL? {
+    /// A path like `/favicon.ico` on the page's own server, port included.
+    static func serverURL(of pageURL: URL, path: String) -> URL? {
         guard var components = URLComponents(url: pageURL, resolvingAgainstBaseURL: false), components.host != nil else { return nil }
         components.user = nil
         components.password = nil
-        components.path = "/favicon.ico"
+        components.path = path
         components.query = nil
         components.fragment = nil
         return components.url
@@ -189,6 +226,12 @@ public final class FaviconStore {
 @Observable
 private final class FaviconSlot {
     var image: NSImage?
+    private(set) var tone: IconTone?
+
+    func show(_ image: NSImage, tone: IconTone?) {
+        self.tone = tone
+        self.image = image
+    }
 }
 
 /// Follows a redirect only to an address the icon itself could have used, so a public icon URL

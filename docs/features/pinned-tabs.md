@@ -7,7 +7,11 @@
   and Close Tabs Below leave pinned tabs alone.
 - Pinned tabs are never archived, and they stay through quitting.
 - Drag pinned tabs to reorder them; drag one below the line, or use Unpin Tab (`tabs.unpin`),
-  and it's an everyday tab again, first in the list.
-- Pinned tabs are one flat list: pinning a tab takes it out of its folder.
+  and it's an everyday tab again, first in the list and out of its folder.
+- Folders go above the line too, and Arc's come in there. A folder is above when pinned tabs are
+  in it: a tab filed in it is pinned, and a pinned tab filed in a folder below the line is an
+  everyday tab again. A new folder made from a pinned tab stays above. Pinning a tab from a
+  folder below takes it out of that folder.
+- A long list of pinned tabs scrolls by itself, so the tabs below the line always have room.
 - Clean Up, at the end of the line, closes every tab below it in one step (`tabs.cleanUp`, also
   in ⌘T). Pinned tabs, favorites and the tabs agents work in stay; ⌘Z brings the rest back.

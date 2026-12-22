@@ -19,7 +19,7 @@ extension BrowserModel {
         case .tabsPin:
             guard session.library.favorite(owning: id) == nil else { throw CommandError.unavailable("Favorites already keep their place.") }
             let wasPinned = tabs.tab(id)?.isPinned == true
-            guard session.pin(id, at: invocation.integer("position")) else { throw CommandError.unavailable("The tab has no page to pin yet.") }
+            guard session.pin(id, at: invocation.integer("position"), folder: invocation.string("folder")) else { throw CommandError.unavailable("The tab has no page to pin yet.") }
             if !wasPinned { return CommandResult(String(localized: "Tab pinned. Closing it takes it back to this page.")) }
         case .tabsUnpin:
             guard session.unpin(id) else { throw CommandError.unavailable("The tab isn't pinned.") }

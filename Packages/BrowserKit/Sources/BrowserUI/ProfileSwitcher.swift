@@ -2,7 +2,7 @@ import BrowserCore
 import SwiftUI
 
 /// Profile icons at the foot of the sidebar. Hovering one shows its name on a glass label above it
-/// (`ProfileNameTip`). Click to switch, ⌃1…⌃9 from the keyboard. "+" asks for a name first. While
+/// (`HoverTip`). Click to switch, ⌃1…⌃9 from the keyboard. "+" asks for a name first. While
 /// browsing privately, a "Private" badge takes their place. A tab dragged onto another profile's
 /// icon moves there (`tabs.moveToProfile`).
 struct ProfileSwitcher: View {
@@ -55,7 +55,7 @@ struct ProfileSwitcher: View {
         .coordinateSpace(.named("profiles"))
         .motion(Motion.standard, value: order)
         // No name over an icon being dragged.
-        .transformPreference(ProfileNameTipKey.self) { [isDragging = reorder.dragging != nil] tip in
+        .transformPreference(HoverTipKey.self) { [isDragging = reorder.dragging != nil] tip in
             if isDragging { tip = nil }
         }
         .padding(.vertical, 1)
@@ -220,10 +220,10 @@ private struct ProfileButton: View {
             .modifier(PlainTooltip(text: tip == nil ? help : nil))
             .onHover { hovering = $0 }
             .onGeometryChange(for: CGPoint.self) { proxy in
-                let frame = proxy.frame(in: .named(ProfileNameTip.space))
+                let frame = proxy.frame(in: .named(HoverTip.space))
                 return CGPoint(x: frame.midX, y: frame.minY)
             } action: { top = $0 }
-            .preference(key: ProfileNameTipKey.self, value: hovering ? tip.map { ProfileNameTip(name: $0.name, keys: $0.keys, top: top) } : nil)
+            .preference(key: HoverTipKey.self, value: hovering ? tip.map { HoverTip(name: $0.name, keys: $0.keys, top: top) } : nil)
             .motion(Motion.quick, value: hovering)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(help)

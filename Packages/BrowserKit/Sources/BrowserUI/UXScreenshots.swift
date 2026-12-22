@@ -98,6 +98,12 @@ enum UXScreenshots {
         let before = Set(model.profiles.profiles.map(\.id))
         SmokeTest.addImportedProfiles(to: model, count: 7)
         await shoot("03d-many-profiles", suffix)
+        // The label of a favorite in the second row, over the tiles around it.
+        if let window = browserWindow, let sidebar = window.contentView?.subviews.lazy.compactMap({ $0 as? NSHostingView<SidebarView> }).first {
+            hover(sidebar, at: sidebar.convert(NSPoint(x: 91, y: sidebar.isFlipped ? 180 : sidebar.bounds.maxY - 180), to: nil), in: window)
+            await shoot("03f-favorite-name", suffix)
+            hover(sidebar, at: sidebar.convert(NSPoint(x: 24, y: sidebar.bounds.midY), to: nil), in: window)
+        }
         if let layout = browserWindow?.contentView as? BrowserLayoutView {
             layout.profileSwipe.holdHalfway(model, step: -1)
             await shoot("03e-profile-swipe-halfway", suffix)

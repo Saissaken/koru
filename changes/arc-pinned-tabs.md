@@ -1,0 +1,4 @@
+- Fixed: Tabs and folders you had pinned in Arc now arrive pinned, above the line and in their folders. Clean Up and the Archive never touch them.
+- New: Folders can hold pinned tabs above the line.
+- Fixed: A favorite's name no longer shows behind the tiles below it.
+- Fixed: Imported tabs show their site's icon in more cases, and black icons can be seen on the dark sidebar.

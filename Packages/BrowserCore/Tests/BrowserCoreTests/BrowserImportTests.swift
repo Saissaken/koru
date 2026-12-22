@@ -219,7 +219,12 @@ import Testing
         let work = plan.profiles[0]
         #expect(work.tabs.tabs.map(\.title) == ["Mail", "Spec", "Tracker", "Left", "News"])
         #expect(work.tabs.tabs.map(\.folder) == [nil, "Projects / Docs", "Projects", nil, nil])
-        #expect(work.tabs.selectedID == work.tabs.tabs.first?.id)
+        // What Arc kept pinned stays pinned, in its folder; the rest are everyday tabs.
+        #expect(work.tabs.tabs.map(\.isPinned) == [true, true, true, true, false])
+        #expect(work.tabs.pinnedTabs.allSatisfy { $0.pinnedURL == $0.url })
+        #expect(work.tabs.allFolders.map(\.name) == ["Projects", "Projects / Docs"])
+        #expect(work.tabs.allFolders.allSatisfy(\.isCollapsed))
+        #expect(work.tabs.selected?.title == "News")
         #expect(work.library.favorites.map(\.title) == ["Calendar"])
         #expect(work.library.bookmarks.map(\.folder) == ["Bookmarks Bar"])
         #expect(work.sourceFolder == "Default")

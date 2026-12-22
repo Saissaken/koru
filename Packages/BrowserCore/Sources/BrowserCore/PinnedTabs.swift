@@ -23,15 +23,17 @@ extension TabList {
     }
 
     /// Pins a tab on the page it shows now, as the pinned tabs' last, or at `position` among them.
-    /// Pinning a pinned tab moves it and keeps its page. It leaves its folder: the pinned tabs are
-    /// one flat list. False when there's no such tab or it has no page yet.
+    /// Pinning a pinned tab moves it and keeps its page and its folder. A tab from below the line
+    /// leaves the folder it was in there. `folder` files it in one ("" for none), made if needed.
+    /// False when there's no such tab or it has no page yet.
     @discardableResult
-    public mutating func pin(_ id: Tab.ID, at position: Int? = nil) -> Bool {
+    public mutating func pin(_ id: Tab.ID, at position: Int? = nil, folder: String? = nil) -> Bool {
         guard let tab = tab(id), let page = tab.pinnedURL ?? tab.url else { return false }
         update(id) {
             $0.pinnedURL = page
-            $0.folder = nil
+            if folder == nil, !tab.isPinned { $0.folder = nil }
         }
+        if let folder { setFolder(of: id, to: folder) }
         let rest = tabs.filter { $0.id != id }
         let pinned = rest.indices.filter { rest[$0].isPinned }
         let place = min(max(position ?? pinned.count, 0), pinned.count)
@@ -41,14 +43,45 @@ extension TabList {
         return true
     }
 
-    /// Unpins a tab: it stays open, first in the list below the line. False if it wasn't pinned.
+    /// Unpins a tab: it stays open, first in the list below the line and out of its folder, which
+    /// stays above. False if it wasn't pinned.
     @discardableResult
     public mutating func unpin(_ id: Tab.ID) -> Bool {
         guard tab(id)?.isPinned == true else { return false }
-        update(id) { $0.pinnedURL = nil }
+        update(id) {
+            $0.pinnedURL = nil
+            $0.folder = nil
+        }
         let rest = tabs.filter { $0.id != id }
         move(id, to: rest.firstIndex { !$0.isPinned } ?? rest.endIndex)
         return true
+    }
+
+    /// The place among the pinned tabs that puts a dragged one at `index` of the rows above the
+    /// line without it (`pinnedLayout(for:)`), for `pin(_:at:folder:)`.
+    public func pinnedPosition(placing id: Tab.ID, at index: Int, in layout: SidebarLayout) -> Int {
+        let stored = storedIndex(placing: id, at: index, in: layout)
+        return tabs.filter { $0.id != id }.prefix(stored).filter(\.isPinned).count
+    }
+
+    /// Whether folder `name` is above the line: true when only pinned tabs are in it or beside it
+    /// in its top-level folder, false when none is, nil when it can't be told (empty, mixed, or a
+    /// live folder, whose tabs come and go). `leaving` out a folder skips what's inside that one.
+    func isPinnedFolder(_ name: String, leaving moved: String? = nil) -> Bool? {
+        guard folder(named: name)?.live == nil else { return nil }
+        let root = TabFolder.root(of: name)
+        let states = Set(tabs.filter { tab in
+            guard let folder = tab.folder, TabFolder.isInside(folder, root) else { return false }
+            return moved.map { !TabFolder.isInside(folder, $0) } ?? true
+        }.map(\.isPinned))
+        return states.count == 1 ? states.first : nil
+    }
+
+    /// Puts a tab on the side of the line its new folder is on: filed in a pinned folder, it's
+    /// pinned on the page it shows; filed in one below the line, it's an everyday tab.
+    mutating func takeSide(_ isPinned: Bool?, for id: Tab.ID) {
+        guard let isPinned else { return }
+        update(id) { $0.pinnedURL = isPinned ? $0.pinnedURL ?? $0.url : nil }
     }
 
     /// What closing a pinned tab does to the list: it stays, leaves the screen (and any split) and

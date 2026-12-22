@@ -90,12 +90,38 @@ public struct SidebarItem: Sendable, Equatable, Identifiable {
     public var id: Tab.ID { tab.id }
 }
 
+/// One line of the sidebar's list. Each folder's header is one row wherever it sits, so the list
+/// always updates it instead of drawing a second one.
+public enum SidebarRow: Sendable, Equatable, Identifiable {
+    public enum ID: Hashable, Sendable {
+        case folder(String)
+        case tab(Tab.ID)
+    }
+
+    case folder(SidebarFolderHeader)
+    /// `index` counts the tab rows only, from 0.
+    case tab(Tab, index: Int, depth: Int)
+
+    public var id: ID {
+        switch self {
+        case .folder(let header): .folder(header.folder.name)
+        case .tab(let tab, _, _): .tab(tab.id)
+        }
+    }
+}
+
 /// The sidebar's tab list: tab rows, then the headers of folders with no row to sit on (empty
 /// ones, and collapsed ones at the end).
 public struct SidebarLayout: Sendable, Equatable {
     public var items: [SidebarItem]
     public var trailing: [SidebarFolderHeader]
     public var tabs: [Tab] { items.map(\.tab) }
+    /// Headers and tabs, top to bottom.
+    public var rows: [SidebarRow] {
+        items.enumerated().flatMap { index, item -> [SidebarRow] in
+            item.headers.map(SidebarRow.folder) + [.tab(item.tab, index: index, depth: item.depth)]
+        } + trailing.map(SidebarRow.folder)
+    }
 }
 
 extension TabList {
@@ -200,11 +226,13 @@ extension TabList {
     }
 
     /// Files a tab in a folder, made if it doesn't exist yet, as the folder's last tab; nil takes
-    /// it out to the top level, right below the folder it was in.
+    /// it out to the top level, right below the folder it was in. It goes to the side of the line
+    /// that folder is on (`isPinnedFolder`).
     public mutating func moveTab(_ id: Tab.ID, toFolder raw: String?) {
         guard let current = tab(id) else { return }
         let name = TabFolder.name(raw)
         guard current.folder != name else { return }
+        if let name { takeSide(isPinnedFolder(name), for: id) }
         if let name, folder(named: name) == nil { folders = allFolders + [TabFolder(name: name)] }
         // A folder's tabs, with the folders inside it, stay together: after its last tab, or
         // after the last one of the top-level folder it came out of.
@@ -270,14 +298,39 @@ extension TabList {
         return result
     }
 
-    /// The sidebar for `listed` tabs: tabs at the top level where they are, each folder's header
+    /// The sidebar below the line for `listed` tabs, the ones not pinned: tabs at the top level where they are, each folder's header
     /// with all of its tabs where its first tab is, and empty folders at the end. Inside a folder,
     /// its own tabs and the folders inside it go the same way, one level in. A collapsed folder
     /// shows only its header, and the selected tab if it's inside.
     public func sidebarLayout(for listed: [Tab]) -> SidebarLayout {
-        var builder = SidebarLayoutBuilder(folders: allFolders, selectedID: selectedID)
+        layout(listed, folders: foldersByLine().below)
+    }
+
+    /// The sidebar above the line for `listed` pinned tabs, laid out like the rest. A folder shows
+    /// here when a pinned tab is in it; an empty one, when its top-level folder is only here.
+    public func pinnedLayout(for listed: [Tab]) -> SidebarLayout {
+        layout(listed, folders: foldersByLine().above)
+    }
+
+    private func layout(_ listed: [Tab], folders: [TabFolder]) -> SidebarLayout {
+        var builder = SidebarLayoutBuilder(folders: folders, selectedID: selectedID)
         builder.build(listed)
         return SidebarLayout(items: builder.items, trailing: builder.pending)
+    }
+
+    /// The folders shown above the line and below it. One with pinned and everyday tabs is in both.
+    private func foldersByLine() -> (above: [TabFolder], below: [TabFolder]) {
+        let all = allFolders
+        let pinned = Set(tabs.filter(\.isPinned).compactMap(\.folder))
+        guard !pinned.isEmpty else { return ([], all) }
+        let roots = Set(pinned.map(TabFolder.root(of:)))
+        let withAncestors = { (names: Set<String>) in names.union(names.flatMap(TabFolder.ancestors(of:))) }
+        let above = withAncestors(pinned)
+        let below = withAncestors(Set(tabs.filter { !$0.isPinned }.compactMap(\.folder)))
+        return (
+            all.filter { above.contains($0.name) || (roots.contains(TabFolder.root(of: $0.name)) && !below.contains($0.name)) },
+            all.filter { below.contains($0.name) || !roots.contains(TabFolder.root(of: $0.name)) }
+        )
     }
 
     /// `folder` with `name` at its start replaced by `newName`; nil when it isn't `name` or inside it.

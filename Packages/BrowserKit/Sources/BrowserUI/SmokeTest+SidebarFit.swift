@@ -28,6 +28,12 @@ extension SmokeTest {
         let width = BrowserSettings.defaultSidebarWidth
         let sliding = needed(width)
         try expect(sliding.width <= width && sliding.height <= height, "the sidebar fits while another profile slides in (needs \(sliding))")
+        swipe.letGo()
+        // The import's pinned tabs outlive Clean Up, folders and all.
+        let kept = model.tabs.pinnedTabs
+        try expect(kept.count == 40 && kept.contains { $0.folder != nil }, "an import from Arc keeps its pinned tabs above the line, in their folders")
+        try await model.run(CommandInvocation(.tabsCleanUp))
+        try expect(model.tabs.pinnedTabs.map(\.id) == kept.map(\.id) && model.unpinnedTabs.isEmpty, "Clean Up leaves every tab Arc had pinned")
         model.switchProfile(to: start)
         for id in model.profiles.profiles.map(\.id) where !before.contains(id) { await model.deleteProfile(id) }
     }

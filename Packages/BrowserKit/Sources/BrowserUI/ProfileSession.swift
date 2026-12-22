@@ -443,8 +443,8 @@ public final class ProfileSession {
     // MARK: Pinned tabs
 
     @discardableResult
-    func pin(_ id: Tab.ID, at position: Int? = nil) -> Bool {
-        tabs.pin(id, at: position)
+    func pin(_ id: Tab.ID, at position: Int? = nil, folder: String? = nil) -> Bool {
+        tabs.pin(id, at: position, folder: folder)
     }
 
     @discardableResult

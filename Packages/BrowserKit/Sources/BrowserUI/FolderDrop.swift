@@ -17,10 +17,12 @@ final class FolderDrop {
     /// The tab list's visible part. Headers the list built but scrolled away sit outside it, maybe
     /// under the favorites, and take nothing.
     @ObservationIgnored var visible: CGRect = .null
+    /// The same for the pinned tabs above the line.
+    @ObservationIgnored var visiblePinned: CGRect = .null
 
     /// A shown header under `point` other than `excluding`.
     func header(at point: CGPoint, excluding: String? = nil) -> String? {
-        guard visible.contains(point) else { return nil }
+        guard visible.contains(point) || visiblePinned.contains(point) else { return nil }
         return frames.first { $0.key != excluding && $0.value.contains(point) }?.key
     }
 

@@ -7,8 +7,9 @@
   bookmarks and sign-ins, with no Keychain prompt (`import.fromBrowser browser=firefox`).
   Orion brings its default profile's history, bookmarks, Reading List and sign-ins.
 - **Arc:** each space becomes a profile (or, with `spacesAs=folders`, one profile per Arc
-  profile with a folder per space; ⌘T "Import Arc Spaces as Folders"). Pinned tabs keep their nested folders, which show as headers
-  in the tab list; open tabs come after them. Favorites (Arc's top grid) go to every profile made
+  profile with a folder per space; ⌘T "Import Arc Spaces as Folders"). What Arc kept pinned arrives pinned: above the
+  line, in its nested folders (collapsed), with the names you gave it, safe from Clean Up and the
+  Archive. Open tabs are everyday tabs below the line. Favorites (Arc's top grid) go to every profile made
   from that Arc profile. History, bookmarks and sign-ins come from the Arc profile the space uses.
   Only Arc's files are read: Arc doesn't need to run or open. Without its spaces file, each Arc
   profile still brings its history, bookmarks and sign-ins.
