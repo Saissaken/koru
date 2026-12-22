@@ -10555,6 +10555,9 @@
         }
       }
     },
+    "Delete %@…" : {
+
+    },
     "Delete All Crash Reports…" : {
 
     },
@@ -10702,7 +10705,13 @@
         }
       }
     },
+    "Delete Profile…" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
     "Delete every crash report on this Mac?" : {
+
+    },
+    "Deleted %@." : {
 
     },
     "Deleted profile" : {
@@ -22761,6 +22770,9 @@
     "Profile Icon" : {
 
     },
+    "Profile Name" : {
+
+    },
     "Profile for %@" : {
 
     },
@@ -24226,16 +24238,28 @@
         }
       }
     },
+    "Rename" : {
+
+    },
+    "Rename %@" : {
+
+    },
     "Rename Folder" : {
       "comment" : "A command's name in menus and the command bar."
     },
     "Rename Folder…" : {
 
     },
+    "Rename Profile…" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
     "Rename Tab" : {
       "comment" : "A command's name in menus and the command bar."
     },
     "Rename Tab…" : {
+
+    },
+    "Renamed the profile to %@." : {
 
     },
     "Reopen" : {
@@ -37092,6 +37116,9 @@
 
     },
     "this page" : {
+
+    },
+    "this profile" : {
 
     },
     "unlock %@" : {
