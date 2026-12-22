@@ -26,6 +26,7 @@ extension BrowserLayoutView {
         } else {
             slideSidebar(shown: shown, peeking: peeking, rounded: visible, constraints: constraints)
         }
+        if window != nil { watchPointerForPeek(!visible) }
         onChromeChange?()
     }
 
@@ -221,6 +222,39 @@ extension BrowserLayoutView {
             guard NSEvent.pressedMouseButtons == 0, self.model.commandBar == nil, let window = self.window else { return }
             let fromEdge = self.distanceFromSidebarEdge(window.mouseLocationOutsideOfEventStream)
             if fromEdge >= 0, fromEdge <= 4 { self.setSidebarPeeking(true) }
+        }
+    }
+
+    /// Every pointer move goes through `peekIfAtEdge` only while the sidebar is hidden (peeking
+    /// included, so moving away ends the peek); with the sidebar on screen nothing watches.
+    func watchPointerForPeek(_ on: Bool) {
+        if on, moveMonitor == nil {
+            moveMonitor = NSEvent.addLocalMonitorForEvents(matching: .mouseMoved) { [weak self] event in
+                MainActor.assumeIsolated { self?.peekIfAtEdge(event) }
+                return event
+            }
+        } else if !on {
+            cancelPeekTimer()
+            if let moveMonitor { NSEvent.removeMonitor(moveMonitor) }
+            moveMonitor = nil
+        }
+    }
+
+    /// Whether the window can be seen: not covered by other windows, minimized or on another
+    /// Space. While it can't, the sidebar's spinners stop (`WindowChrome.isWindowVisible`).
+    func watchOcclusion(of newWindow: NSWindow?) {
+        if let occlusionObserver { NotificationCenter.default.removeObserver(occlusionObserver) }
+        occlusionObserver = nil
+        guard let newWindow else { return }
+        chrome.isWindowVisible = newWindow.occlusionState.contains(.visible)
+        occlusionObserver = NotificationCenter.default.addObserver(
+            forName: NSWindow.didChangeOcclusionStateNotification, object: newWindow, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self, let window = self.window else { return }
+                let visible = window.occlusionState.contains(.visible)
+                if self.chrome.isWindowVisible != visible { self.chrome.isWindowVisible = visible }
+            }
         }
     }
 

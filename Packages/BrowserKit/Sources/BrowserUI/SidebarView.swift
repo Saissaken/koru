@@ -25,6 +25,11 @@ struct SidebarView: View {
     /// The session on screen in this window.
     private var shown: WindowContent { model.content(of: window) }
 
+    /// On screen in a window that can be seen: shown or peeking, and the window not covered.
+    private var sidebarCanBeSeen: Bool {
+        chrome.isWindowVisible && (model.settings.isSidebarVisible || chrome.isSidebarPeeking)
+    }
+
     var body: some View {
         Group {
             if model.settings.sidebarShowsIcons {
@@ -78,7 +83,7 @@ struct SidebarView: View {
     private var profileContent: some View {
         ZStack(alignment: .top) {
             VStack(alignment: .leading, spacing: 10) {
-                FavoritesGrid(model: model, drop: favoritesDrop)
+                FavoritesGrid(model: model, drop: favoritesDrop, spins: sidebarCanBeSeen)
                     .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(FavoritesDrop.space)) } action: { favoritesZone = $0 }
                 pinnedSection
                 // Above the list, so it never scrolls away.
