@@ -7,6 +7,12 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 364
+_2026-12-22_
+
+- Improved: Pages open and respond faster with cookie banner rejection on.
+- Improved: Koru downloads as a disk image now. Open it and drag Koru to Applications.
+
 ## 363
 _2026-12-22_
 
