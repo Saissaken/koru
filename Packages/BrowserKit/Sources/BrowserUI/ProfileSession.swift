@@ -217,12 +217,12 @@ public final class ProfileSession {
     /// while off screen (see `WebEngine.makeConfiguration`).
     func page(for id: Tab.ID, forAgents: Bool = false) -> PageController {
         if let page = pages[id] { return page }
-        let configuration = WebEngine.makeConfiguration(dataStore: dataStore, userContentController: userContentController, forAgents: forAgents)
-        configurePage?(configuration)
+        let configuration = FlowTrace.newTab.measure("configuration") { WebEngine.makeConfiguration(dataStore: dataStore, userContentController: userContentController, forAgents: forAgents) }
+        FlowTrace.newTab.measure("features configure") { configurePage?(configuration) }
         // After the features: extensions start with the profile's own store, then a container's
         // tab swaps in its store, so its sign-ins stay apart.
         if let container = tabs.tab(id)?.containerID { configuration.websiteDataStore = dataStore(forContainer: container) }
-        let page = PageController(configuration: configuration)
+        let page = FlowTrace.newTab.measure("web view") { PageController(configuration: configuration) }
         adopt(page, for: id)
         sleepingCopies.wake(id, onScreen: tabs.visibleIDs.contains(id))
         let url = tabs.tab(id)?.url
@@ -246,7 +246,7 @@ public final class ProfileSession {
         page.onStateChange = { [weak self] state in
             guard let self else { return }
             changedPages.insert(id)
-            pageDidChange(id, state)
+            FlowTrace.newTab.measure("page state") { pageDidChange(id, state) }
         }
         page.onPermissionRequest = { [weak self, weak page] request in
             guard let self, let page else { return false }
@@ -598,15 +598,15 @@ public final class ProfileSession {
             tabs.update(id) { $0.title = title }
         }
         if let page = pages.removeValue(forKey: id) {
-            HibernationTrace.measure("history capture") { tabHistories.capture(page.sessionState, for: id) }
+            FlowTrace.hibernation.measure("history capture") { tabHistories.capture(page.sessionState, for: id) }
             changedPages.remove(id)
-            HibernationTrace.measure("page teardown") {
+            FlowTrace.hibernation.measure("page teardown") {
                 page.dismissWaitingDialogs()
                 page.stopLoading()
                 page.webView.removeFromSuperview()
             }
         }
-        HibernationTrace.measure("tab state") {
+        FlowTrace.hibernation.measure("tab state") {
             pageModels[id] = nil
             sleepingCopies.forget(id)
             clearConsole(id)
