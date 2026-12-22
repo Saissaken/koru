@@ -170,7 +170,7 @@ jobs:
         || (github.event_name == 'workflow_dispatch' && (inputs.smoke_only != '' || inputs.full))
         || github.event.schedule == '23 6 * * *')
     runs-on: macos-26
-    timeout-minutes: 35
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -254,7 +254,8 @@ jobs:
         if: (github.event_name == 'schedule' || inputs.full)
         id: smoke
         continue-on-error: true
-        timeout-minutes: 6
+        # About 6 minutes on a CI Mac in December 2026 (600 checks); 6 was cutting it off mid-run.
+        timeout-minutes: 10
         run: |
           set -o pipefail
           build/Build/Products/Debug/Koru.app/Contents/MacOS/Koru -SmokeTest YES -SmokeScreenshots YES -SmokeBadCertificateURL https://127.0.0.1:8443/ | tee smoke.log
