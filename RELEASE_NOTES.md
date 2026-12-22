@@ -7,6 +7,11 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 295
+_2026-12-22_
+
+- Improved: While a page loads, only its loading bar and its own tab redraw, not the whole sidebar and window.
+
 ## 294
 _2026-12-22_
 
