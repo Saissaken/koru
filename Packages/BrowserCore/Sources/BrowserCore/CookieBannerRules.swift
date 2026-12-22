@@ -8,6 +8,12 @@ import Foundation
 ///
 /// A rule whose address pattern doesn't compile here is sent anyway: Autoconsent checks the pattern
 /// again before using a rule, so sending one too many costs bytes, never a wrong click.
+///
+/// One change to the rules themselves: generic rules don't prehide with `:has()` selectors.
+/// Autoconsent hides every rule's prehide selectors with one stylesheet until it's done, and in
+/// WebKit 160-odd `:has()` selectors make every DOM change and the page's first layout slower
+/// (CI: about 330 ms a new tab, +25% DOM work). Site rules keep theirs, and generic banners are
+/// still found and rejected, only no longer hidden before that.
 public struct CookieBannerRules: Sendable {
     struct Rule: Sendable {
         /// The rule as JSON, exactly as it came.
@@ -61,8 +67,14 @@ public struct CookieBannerRules: Sendable {
               (0...strings.count).contains(index.frameStringEnd), (0...strings.count).contains(index.genericStringEnd) else { throw Failure.malformed("index") }
         self.version = try Self.fragment(version)
         self.strings = try strings.map(Self.fragment)
-        self.rules = try rules.map { rule in
-            guard rule.count >= 10, let runContext = rule[4] as? Int, let prehide = rule[5] as? [Int] else { throw Failure.malformed("rule") }
+        let generic = Self.range(index.genericRuleRange)
+        self.rules = try rules.enumerated().map { position, original in
+            var rule = original
+            guard rule.count >= 10, let runContext = rule[4] as? Int, var prehide = rule[5] as? [Int] else { throw Failure.malformed("rule") }
+            if generic.contains(position) {
+                prehide = prehide.filter { !(strings.indices.contains($0) && strings[$0].contains(":has(")) }
+                rule[5] = prehide
+            }
             let pattern = (rule[3] as? String).flatMap { $0.isEmpty ? nil : Matcher($0) }
             var used = Set(prehide)
             for steps in rule[6...9] { Self.collectStrings(steps, into: &used) }
