@@ -29,9 +29,9 @@ From [ARCHITECTURE_REVIEW.md](ARCHITECTURE_REVIEW.md) (plans in its section 4) a
 - **Faster typing in ⌘T.** Done: tab, history and command text is folded once per open
   (`CommandBarIndex`), about 1.8 ms a keystroke with 500 tabs on Linux CI (was 9 ms; budget 4 ms).
   Left: stop scoring early once the top results can't change, if 5,000 history entries need it.
-- **One structure for docs (with AR-01).** Move the remaining sections of `FEATURES.md` and the
-  areas of the "All commands" table in `COMMANDS.md` to `docs/features/` and `docs/commands/`,
-  one area per change, when few PRs are open. The command specs below do the same for the code.
+- **One structure for docs (with AR-01).** Done: every command row is in `docs/commands/`. Left:
+  move the remaining sections of `FEATURES.md` to `docs/features/`, whole sections, when few PRs
+  are open. The command specs below do the same for the code.
 - **Command specs (AR-01, AR-02, AR-03).** One spec per command with its own `run`; agent rules
   from the context, not a second switch. AR-01, the missing commands and `CommandContext` for page
   commands are done. Left (AR-02): the tab, favorites and download twins in `runForAgent`.
