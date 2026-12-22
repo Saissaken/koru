@@ -27,7 +27,7 @@ are slower and use Debug builds.
 | Switch profile | `app.profile.switch` | app | 50 ms | ⌃1-9 must feel like switching tabs |
 | Hibernate idle tabs | `app.tab.hibernate.20tabs`, `core.hibernation.pick.500tabs` | app, core | 50 ms | Runs every minute; must never hitch |
 | Wake a sleeping tab | `app.tab.wake.toLoaded` | app | 300 ms local | The cost of saving memory |
-| Memory | `app.memory.launch`, `app.memory.10tabs`, `app.memory.20tabs`, `app.memory.20tabs.hibernated` | app | 120 MB at launch, +5 MB a tab | Many open tabs is the normal case |
+| Memory | `app.memory.launch`, `app.memory.10tabs`, `app.memory.20tabs`, `app.memory.20tabs.hibernated`; WebKit's web content processes `app.memory.webContent.20tabs`, `.hibernated` | app | 120 MB at launch, +5 MB a tab | Many open tabs is the normal case; hibernation's saving is mostly in WebKit's processes |
 | Session save and restore | `core.session.save.500tabs`, `core.session.save.500tabs.histories`, `core.session.load.500tabs`, `core.history.load.5000` | core | 5 ms | Saved after every change, read at launch |
 | Tab bookkeeping | `core.tabs.openClose.500`, `core.addressInput.resolve.1000` | core | 5 ms | Scales with open tabs |
 | Cookie banner rules for a frame | `core.cookieBanners.rules.mainFrame.15`, `core.cookieBanners.rules.frame.15`, `core.cookieBanners.rules.load` | core | 1 ms a frame (off the main thread); load 100 ms once | Every frame of every page asks for its rules before Autoconsent starts |
@@ -42,8 +42,10 @@ Quality metrics (search by meaning) count misses, in the `count` unit: a change 
 
 Memory is the app process's physical footprint, the number Activity Monitor shows, read after a
 second idle as the lowest of three readings. It still varies by about 50% between CI runners, so
-its gate (1.6×) only catches large leaks. WebKit's
-web content processes are separate and not counted yet (see "Gaps").
+its gate (1.6×) only catches large leaks. WebKit's web content processes are counted apart
+(`app.memory.webContent.*`): the sum of their footprints, found through the pages that use them
+(they are launchd's XPC services, not the app's children). After hibernation the processes the
+sleeping tabs used still count while they run, since WebKit may keep one for a while.
 
 ## How it's measured
 
@@ -168,8 +170,9 @@ wake a tab 460 ms, 47 MB a second after launch. Runners differ by up to 2× (`ap
   Next, if needed: stop scoring once the top results can't change. Budget: 4 ms.
 - **Hibernation frees little in the app process**: 152 MB with 20 loaded tabs, 144 MB after 19
   hibernate (`app.memory.20tabs.hibernated`, 3 runs between 141 and 208 MB). Most of a tab's memory
-  is in WebKit's content processes, which aren't counted yet, so the real saving is unknown.
-  Hibernating 20 tabs takes about 300 ms on the main thread. Since the performance audit
+  is in WebKit's content processes: `app.memory.webContent.20tabs` and `.hibernated` show the real
+  saving. Hibernating 20 tabs takes about 300 ms; the run logs how much of it the main thread was
+  busy, which says whether moving it off the main thread would help. Since the performance audit
   (`docs/audits/PERFORMANCE_AUDIT.md`) only the tabs about to sleep are asked whether they play sound,
   and memory pressure and a 30-awake-tab cap also put tabs to sleep.
 - **Saving the session** used to run on the main thread about a second after any change: it
@@ -192,7 +195,6 @@ wake a tab 460 ms, 47 MB a second after launch. Runners differ by up to 2× (`ap
 
 - App numbers come from a Debug build. A Release benchmark build would match what people run.
 - Cold launch is one sample per run, from an empty profile. Still to add: launch restoring 50 tabs.
-- Memory of WebKit's web content processes isn't counted.
 - No scrolling or animation smoothness (dropped frames) yet.
 - Signposts exist only in the benchmark run. Adding them around the real flows in `BrowserModel`
   would let anyone record the same intervals in daily use.
