@@ -8,18 +8,20 @@ struct ArchiveSection: View {
     let model: BrowserModel
     @State private var isOpen = false
     @State private var hovering = false
+    @Environment(\.browserWindow) private var window
 
     /// Rows shown when open; the rest are a ⌘T away.
     private static let shownCount = 8
 
     var body: some View {
-        let archived = model.archivedTabs
+        let shown = model.content(of: window)
+        let archived = shown.archivedTabs
         if !archived.isEmpty {
             VStack(alignment: .leading, spacing: 2) {
                 header(count: archived.count)
                 if isOpen {
                     ForEach(archived.prefix(Self.shownCount)) { tab in
-                        ArchivedTabRow(tab: tab, isPrivate: model.isPrivate) {
+                        ArchivedTabRow(tab: tab, isPrivate: shown.isPrivate) {
                             model.perform(CommandInvocation(.tabsRestoreArchived, ["id": .string(tab.id.uuidString)]))
                         }
                         .transition(.row)

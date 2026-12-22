@@ -13,9 +13,10 @@ struct ProfileSwitcher: View {
     @State private var hovering = false
     @State private var reorder = ReorderState<Profile.ID>()
     @State private var naming = false
+    @Environment(\.browserWindow) private var window
 
     var body: some View {
-        if model.isPrivate {
+        if model.content(of: window).isPrivate {
             PrivateBadge(model: model)
         } else {
             profiles
@@ -24,13 +25,14 @@ struct ProfileSwitcher: View {
 
     @ViewBuilder private var profiles: some View {
         let order = model.profiles.profiles.map(\.id)
+        let shownID = model.content(of: window).profileID
         HStack(spacing: 4) {
             HStack(spacing: 4) {
                 ForEach(Array(model.profiles.profiles.enumerated()), id: \.element.id) { index, profile in
                     ProfileButton(
                         profile: profile,
                         keys: model.shortcuts.chords(for: CommandInvocation(.profilesSwitchPosition, ["position": .integer(index + 1)])).first?.symbols,
-                        isActive: profile.id == model.profiles.activeID,
+                        isActive: profile.id == shownID,
                         isAgentProfile: profile.id == model.profiles.agentProfileID,
                         isDropTarget: drop?.target == profile.id
                     ) { model.perform(CommandInvocation(.profilesSwitch, ["profile": .string(profile.id.uuidString)])) }

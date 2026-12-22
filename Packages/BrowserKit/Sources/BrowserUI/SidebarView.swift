@@ -19,14 +19,22 @@ struct SidebarView: View {
     @State private var listHeight: CGFloat = 0
     let chrome: WindowChrome
     let swipe: ProfileSwipe
+    /// The window this sidebar is in: it lists the profile that window shows (AR-08).
+    let window: WindowState
+
+    /// The session on screen in this window.
+    private var shown: WindowContent { model.content(of: window) }
 
     var body: some View {
-        if model.settings.sidebarShowsIcons {
-            IconSidebar(model: model, topRowHeight: chrome.topRowHeight)
-                .background { SidebarTint(model: model) }
-        } else {
-            fullSidebar
+        Group {
+            if model.settings.sidebarShowsIcons {
+                IconSidebar(model: model, topRowHeight: chrome.topRowHeight)
+                    .background { SidebarTint(model: model) }
+            } else {
+                fullSidebar
+            }
         }
+        .environment(\.browserWindow, window)
     }
 
     private var fullSidebar: some View {
@@ -54,8 +62,8 @@ struct SidebarView: View {
         .overlay {
             FavoritesDropOverlay(
                 drop: favoritesDrop,
-                favorites: model.favorites,
-                zone: model.favorites.isEmpty && !FavoritesGrid.showsHint(for: model) ? newTabZone : favoritesZone
+                favorites: shown.favorites,
+                zone: shown.favorites.isEmpty && !FavoritesGrid.showsHint(for: shown) ? newTabZone : favoritesZone
             )
         }
         // Private browsing tints the sidebar, so it's clear at a glance; otherwise the profile's color does.
@@ -106,7 +114,7 @@ struct SidebarView: View {
                 .scrollIndicators(.never)
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { listHeight = $0 }
                 // A tab picked from the keyboard or ⌘T scrolls into view, as little as needed.
-                .onChange(of: model.tabs.selectedID) { _, id in
+                .onChange(of: shown.tabs.selectedID) { _, id in
                     guard let id else { return }
                     withAnimation(Motion.resolved(Motion.standard)) { proxy.scrollTo(id) }
                 }
@@ -122,10 +130,10 @@ struct SidebarView: View {
     /// Pinned tabs, above the line. A tab from the list dropped on them or on the line is pinned;
     /// a pinned tab dragged below the line is unpinned. Favorites take drops only above them.
     private var pinnedSection: some View {
-        let pinned = model.pinnedTabs
+        let pinned = shown.pinnedTabs
         let order = pinned.map(\.id)
         let context = rowContext
-        let hasEveryday = !model.unpinnedTabs.isEmpty
+        let hasEveryday = !shown.unpinnedTabs.isEmpty
         return VStack(spacing: 2) {
             ForEach(pinned) { tab in
                 tabRow(tab, context, hasOtherTabs: hasEveryday, hasTabsBelow: false)
@@ -178,7 +186,8 @@ struct SidebarView: View {
     private var tabRows: some View {
         // Lazy: only rows near the screen are built, so 500 tabs cost what 30 do. Dragging fills in
         // the places of rows it never measured (`ReorderSlots`).
-        let layout = model.tabs.sidebarLayout(for: model.unpinnedTabs)
+        let tabs = shown.tabs
+        let layout = tabs.sidebarLayout(for: shown.unpinnedTabs)
         let listed = layout.tabs
         let order = listed.map(\.id)
         let context = rowContext
@@ -197,8 +206,8 @@ struct SidebarView: View {
                     .padding(.leading, Self.indent * CGFloat(item.depth))
                     .reorderable(tab.id, in: order, state: reorder, outside: toFavorites) { id, index in
                         // A tab dropped under a folder's tab joins that folder; elsewhere it leaves.
-                        let folder = model.tabs.folder(dropping: id, at: index, in: layout) ?? ""
-                        run(.tabsMove, ["id": .string(id.uuidString), "index": .integer(model.tabs.storedIndex(placing: id, at: index, in: layout)),
+                        let folder = tabs.folder(dropping: id, at: index, in: layout) ?? ""
+                        run(.tabsMove, ["id": .string(id.uuidString), "index": .integer(tabs.storedIndex(placing: id, at: index, in: layout)),
                                         "folder": .string(folder)])
                     }
                     .transition(.row)
@@ -210,13 +219,13 @@ struct SidebarView: View {
         // New tabs grow in, closed tabs fade out, the rest slide to close the gap,
         // and the selection glides to the tab you picked.
         .motion(Motion.standard, value: order)
-        .motion(Motion.quick, value: model.tabs.selectedID)
+        .motion(Motion.quick, value: tabs.selectedID)
         .coordinateSpace(.named("tabs"))
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text("Tabs"))
         // Another profile is another list: swap it whole, without animating every row out
         // and in (that made ⌃1/⌃2 cost 240 ms instead of 40).
-        .id(model.profiles.activeID)
+        .id(shown.profileID)
     }
 
     /// What every tab row needs from the model, read once per list instead of once per row.
@@ -229,23 +238,30 @@ struct SidebarView: View {
         let containers: ContainerList
         let pickedCount: Int
         let otherProfiles: [Profile]
+        let selectedID: Tab.ID?
+        let isPrivate: Bool
+        let pages: [Tab.ID: PageModel]
         /// Live folders by name, for the dots of their new items.
         let liveFolders: [String: LiveFolder]
     }
 
     var rowContext: RowContext {
-        let tabSelection = model.session.tabSelection
+        let shown = self.shown
+        let tabSelection = shown.session.tabSelection
         return RowContext(
             closeKeys: model.shortcutSymbols(for: .tabsClose),
-            favoriteSites: model.favoriteSites,
+            favoriteSites: shown.favoriteSites,
             agentTabs: model.agent.tabs,
-            folders: model.tabs.allFolders.map(\.name),
+            folders: shown.tabs.allFolders.map(\.name),
             tabSelection: tabSelection,
-            containers: model.session.containers,
-            pickedCount: tabSelection.ids(in: model.listedTabs.map(\.id)).count,
+            containers: shown.session.containers,
+            pickedCount: tabSelection.ids(in: shown.listedTabs.map(\.id)).count,
             // Private tabs stay in the private window.
-            otherProfiles: model.isPrivate ? [] : model.profiles.profiles.filter { $0.id != model.profiles.activeID },
-            liveFolders: Dictionary(model.tabs.liveFolders.compactMap { folder in folder.live.map { (folder.name, $0) } }, uniquingKeysWith: { first, _ in first })
+            otherProfiles: shown.isPrivate ? [] : model.profiles.profiles.filter { $0.id != shown.profileID },
+            selectedID: shown.tabs.selectedID,
+            isPrivate: shown.isPrivate,
+            pages: shown.session.pageModels,
+            liveFolders: Dictionary(shown.tabs.liveFolders.compactMap { folder in folder.live.map { (folder.name, $0) } }, uniquingKeysWith: { first, _ in first })
         )
     }
 
@@ -254,12 +270,12 @@ struct SidebarView: View {
         let id = CommandValue.string(tab.id.uuidString)
         return TabRow(
             tab: tab,
-            page: model.pageModel(of: tab.id),
-            isSelected: tab.id == model.tabs.selectedID,
+            page: context.pages[tab.id],
+            isSelected: tab.id == context.selectedID,
             isFavorite: context.favoriteSites.contains(tab.url),
             isAgentTab: context.agentTabs.contains(tab.id),
             selection: selection,
-            isPrivate: model.isPrivate,
+            isPrivate: context.isPrivate,
             closeKeys: context.closeKeys,
             select: { run(.tabsSelect, ["id": id]) },
             close: { run(.tabsClose, ["id": id]) },
@@ -304,7 +320,7 @@ struct SidebarView: View {
 
     /// The profiles a tab can be dragged to: every one but this. None in a private window.
     private var otherProfileIDs: [Profile.ID] {
-        model.isPrivate ? [] : model.profiles.profiles.map(\.id).filter { $0 != model.profiles.activeID }
+        shown.isPrivate ? [] : model.profiles.profiles.map(\.id).filter { $0 != shown.profileID }
     }
 
     /// Moves the tab to the profile whose icon it was let go over, if any.
@@ -320,7 +336,7 @@ struct SidebarView: View {
     /// joins the split view there; onto another profile's icon, it moves to that profile.
     private var toFavorites: OutsideDrop<Tab.ID> {
         OutsideDrop(group: "tabs", space: FavoritesDrop.space) { id, point in
-            guard let tab = model.tabs.tab(id) else { return false }
+            guard let tab = shown.tabs.tab(id) else { return false }
             // The page's edge first: past the sidebar, above the list is the page too.
             if chrome.trackPageDrop?(id, point) == true {
                 favoritesDrop.clear()
@@ -347,7 +363,7 @@ struct SidebarView: View {
                 return true
             }
             pinDrop.clear()
-            return !model.isPrivate && favoritesDrop.track(tab, at: point, favorites: model.favorites)
+            return !shown.isPrivate && favoritesDrop.track(tab, at: point, favorites: shown.favorites)
         } drop: { id in
             if moveToDroppedProfile(id) { return true }
             if let folder = folderDrop.finish() {
@@ -376,9 +392,11 @@ private struct TopRow: View {
     let model: BrowserModel
     let chrome: WindowChrome
     @Environment(\.layoutDirection) private var layoutDirection
+    @Environment(\.browserWindow) private var window
 
     var body: some View {
-        let state = model.tabs.selectedID.flatMap(model.state(of:))
+        let shown = model.content(of: window)
+        let state = shown.tabs.selectedID.flatMap(shown.state(of:))
         let side = model.settings.sidebarPosition.side(in: ReadingDirection(layoutDirection))
         let sidebarSymbol = side == .left ? "sidebar.left" : "sidebar.right"
         let loading = state?.isLoading == true
@@ -393,7 +411,7 @@ private struct TopRow: View {
                 symbol: loading ? "xmark" : "arrow.clockwise",
                 help: loading ? "Stop" : "Reload",
                 keys: model.shortcutSymbols(for: loading ? .pageStop : .pageReload),
-                enabled: model.tabs.selectedID != nil
+                enabled: shown.tabs.selectedID != nil
             ) {
                 if loading {
                     run(.pageStop)
@@ -492,9 +510,10 @@ private struct SidebarTint: View {
     /// Read here, not in the sidebar's body, so a change of page color redraws only the tint.
     let model: BrowserModel
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.browserWindow) private var window
 
-    private var tint: BrowserModel.SidebarColor { model.sidebarColor(isDark: colorScheme == .dark) }
-    private var isPrivate: Bool { model.isPrivate }
+    private var tint: BrowserModel.SidebarColor { model.sidebarColor(isDark: colorScheme == .dark, in: window) }
+    private var isPrivate: Bool { model.content(of: window).isPrivate }
     private var color: Color? { tint.color }
 
     private var opacity: Double {

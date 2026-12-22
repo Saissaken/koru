@@ -21,27 +21,30 @@ struct FavoritesGrid: View {
 
     /// Until the profile has a favorite, one dashed tile says how to add one. Not in private
     /// windows, which can't add favorites.
-    static func showsHint(for model: BrowserModel) -> Bool { model.favorites.isEmpty && !model.isPrivate }
+    static func showsHint(for shown: WindowContent) -> Bool { shown.favorites.isEmpty && !shown.isPrivate }
+
+    @Environment(\.browserWindow) private var window
 
     var body: some View {
         Group { content }
-            .motion(Motion.standard, value: model.favorites.isEmpty)
+            .motion(Motion.standard, value: model.content(of: window).favorites.isEmpty)
     }
 
     @ViewBuilder private var content: some View {
-        if !model.favorites.isEmpty {
-            let order = model.favorites.map(\.id)
+        let shown = model.content(of: window)
+        if !shown.favorites.isEmpty {
+            let order = shown.favorites.map(\.id)
             LazyVGrid(columns: columns, spacing: Self.spacing) {
-                ForEach(Array(model.favorites.enumerated()), id: \.element.id) { index, favorite in
-                    let tab = favorite.tabID.flatMap { model.tabs.tab($0) }
+                ForEach(Array(shown.favorites.enumerated()), id: \.element.id) { index, favorite in
+                    let tab = favorite.tabID.flatMap { shown.tabs.tab($0) }
                     FavoriteTile(
                         favorite: favorite,
                         column: TileColumn(index % Self.columnCount, of: Self.columnCount),
                         showsTitleOnHover: reorder.dragging == nil,
-                        isCurrent: model.isShowing(favorite),
+                        isCurrent: shown.isShowing(favorite),
                         isOpen: tab != nil,
-                        isLoading: tab.flatMap { model.state(of: $0.id) }?.isLoading == true,
-                        hasWaitingDialog: tab.flatMap { model.state(of: $0.id) }?.hasWaitingDialog == true,
+                        isLoading: tab.flatMap { shown.state(of: $0.id) }?.isLoading == true,
+                        hasWaitingDialog: tab.flatMap { shown.state(of: $0.id) }?.hasWaitingDialog == true,
                         open: { run(.favoritesOpen, favorite) },
                         remove: { run(.favoritesRemove, favorite) }
                     )
@@ -59,7 +62,7 @@ struct FavoritesGrid: View {
             .accessibilityLabel(Text("Favorites"))
             .motion(Motion.standard, value: order)
             .glassContainer(spacing: Self.spacing)
-        } else if Self.showsHint(for: model) {
+        } else if Self.showsHint(for: shown) {
             FavoritesHint(keys: model.shortcutSymbols(for: .favoritesToggle)) { model.perform(CommandInvocation(.favoritesToggle)) }
                 .transition(.tile)
         }

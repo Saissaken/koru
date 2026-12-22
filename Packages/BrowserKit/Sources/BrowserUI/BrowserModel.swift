@@ -157,6 +157,10 @@ public final class BrowserModel {
     /// The private session the window shows instead of the active profile, while browsing privately.
     /// Never in `profileStore`, so agents, saving and Profiles.json never reach it. See BrowserModel+Private.swift.
     var privateSession: ProfileSession?
+    /// Every open browser window, oldest first. See BrowserModel+Windows.swift.
+    public internal(set) var windows: [WindowState] = []
+    /// The window commands act on: the last browser window that was key. Nil before the first opens.
+    public internal(set) var frontWindow: WindowState?
     @ObservationIgnored let directory: URL
     @ObservationIgnored private let settingsStore: JSONFileStore<BrowserSettings>
     @ObservationIgnored private var hibernationTask: Task<Void, Never>?
