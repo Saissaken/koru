@@ -5,6 +5,12 @@
       "comment" : "Shown by macOS when a website asks for this; the permission belongs to Koru.",
       "extractionState" : "manual",
       "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Websteder, du tillader, kan bruge kameraet."
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -27,6 +33,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Los sitios web que permitas pueden usar la cámara."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sallimasi sivustot voivat käyttää kameraa."
           }
         },
         "fr" : {
@@ -53,6 +65,12 @@
             "value" : "허용한 웹 사이트에서 카메라를 사용할 수 있습니다."
           }
         },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nettsteder du tillater, kan bruke kameraet."
+          }
+        },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -75,6 +93,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Разрешенные вами сайты могут использовать камеру."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Webbplatser som du tillåter kan använda kameran."
           }
         },
         "tr" : {
@@ -107,6 +131,12 @@
       "comment" : "Shown by macOS the first time you fill a form from your Contacts card.",
       "extractionState" : "manual",
       "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Koru udfylder formularer med dit eget kort, når du beder om det. Intet gemmes."
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -129,6 +159,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Koru completa formularios con tu propia tarjeta cuando se lo pides. No se guarda nada."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Koru täyttää lomakkeita omalla kortillasi, kun pyydät. Mitään ei tallenneta."
           }
         },
         "fr" : {
@@ -155,6 +191,12 @@
             "value" : "요청할 때 Koru가 내 카드로 양식을 채웁니다. 아무것도 저장되지 않습니다."
           }
         },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Koru fyller ut skjemaer med ditt eget kort når du ber om det. Ingenting lagres."
+          }
+        },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -177,6 +219,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Koru заполняет формы данными вашей карточки, когда вы просите. Ничего не сохраняется."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Koru fyller i formulär med ditt eget kort när du ber om det. Inget sparas."
           }
         },
         "tr" : {
@@ -209,6 +257,12 @@
       "comment" : "Shown by macOS when a website asks for this; the permission belongs to Koru.",
       "extractionState" : "manual",
       "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Websteder, du tillader, kan bruge din lokalitet."
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -231,6 +285,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Los sitios web que permitas pueden usar tu ubicación."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sallimasi sivustot voivat käyttää sijaintiasi."
           }
         },
         "fr" : {
@@ -257,6 +317,12 @@
             "value" : "허용한 웹 사이트에서 사용자의 위치를 사용할 수 있습니다."
           }
         },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nettsteder du tillater, kan bruke posisjonen din."
+          }
+        },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -279,6 +345,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Разрешенные вами сайты могут использовать вашу геопозицию."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Webbplatser som du tillåter kan använda din plats."
           }
         },
         "tr" : {
@@ -311,6 +383,12 @@
       "comment" : "Shown by macOS when a website asks for this; the permission belongs to Koru.",
       "extractionState" : "manual",
       "localizations" : {
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Websteder, du tillader, kan bruge mikrofonen."
+          }
+        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
@@ -333,6 +411,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Los sitios web que permitas pueden usar el micrófono."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sallimasi sivustot voivat käyttää mikrofonia."
           }
         },
         "fr" : {
@@ -359,6 +443,12 @@
             "value" : "허용한 웹 사이트에서 마이크를 사용할 수 있습니다."
           }
         },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nettsteder du tillater, kan bruke mikrofonen."
+          }
+        },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
@@ -381,6 +471,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Разрешенные вами сайты могут использовать микрофон."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Webbplatser som du tillåter kan använda mikrofonen."
           }
         },
         "tr" : {
