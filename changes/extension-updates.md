@@ -1,0 +1,1 @@
+- New: Extensions from the Chrome Web Store update themselves once a day, keeping their data and settings; Check for Extension Updates runs it now.

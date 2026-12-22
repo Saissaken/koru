@@ -19,8 +19,9 @@ each from the Chrome Web Store, checks its signature, starts it and flags the ru
 
 ## What doesn't work yet
 
-- Unlocking a password manager with its Mac app (native messaging).
+- Unlocking a password manager with its Mac app (native messaging): WebKit sends an extension's
+  native messages to Koru, not to the password manager's helper, and the sandbox doesn't let
+  Koru start that helper ([why](features/extensions.md)).
 - DevTools panels (`devtools_page`).
-- Updates from the Web Store on their own: install the extension again to update it.
 
 To add an extension to the list, add it to `SupportedExtensions.tested` and to this table in the same PR.
