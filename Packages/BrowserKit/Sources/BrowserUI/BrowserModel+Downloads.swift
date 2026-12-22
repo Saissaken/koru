@@ -118,7 +118,7 @@ extension BrowserModel {
     /// Lines for the command bar: one per download for open, reveal and cancel, and the current page.
     func downloadChoices(for id: CommandID) -> [CommandChoice] {
         func choice(_ item: Download) -> CommandChoice {
-            CommandChoice(.string(item.id.uuidString), title: "\(item.fileName) · \(item.statusText)", keywords: [item.fileName])
+            CommandChoice(.string(item.id.uuidString), title: "\(item.fileName) · \(item.localizedStatus)", keywords: [item.fileName])
         }
         switch id {
         case .downloadsOpen: return downloads.items.filter { $0.state == .finished }.prefix(10).map(choice)

@@ -53,9 +53,9 @@ From [ARCHITECTURE_REVIEW.md](ARCHITECTURE_REVIEW.md) (plans in its section 4) a
   commands, settings sections, events, per-profile storage), next **more than one window (AR-08)**.
 - **UX audit ([audits/UX_AUDIT.md](audits/UX_AUDIT.md)).** 40 findings ranked P0–P2. UX-01, UX-10,
   UX-17 and UX-18 are done; every finding has a fix (strings go on under "Every language").
-- **Every language (AR-04, UX-08).** In progress: 11 languages with every string translated, and
-  German, right-to-left and double-length screenshots daily; next core messages, more languages.
-  Plan in [LOCALIZATION.md](LOCALIZATION.md#plan).
+- **Every language (AR-04, UX-08).** In progress: 11 languages with every string translated,
+  German, right-to-left and double-length screenshots daily, and core messages in the catalog;
+  next more languages. Plan in [LOCALIZATION.md](LOCALIZATION.md#plan).
 - **Small fixes that touch no busy files:** left: AR-20 (Dark Reader's source read on the main
   thread, icons in memory never evicted).
 - **Lint limits for file and type length back to 700 and 450** (SmokeTest is split by area; now

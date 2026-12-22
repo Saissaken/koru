@@ -1,0 +1,1 @@
+- Improved: Download sizes and progress use your language's number format, and the reasons a command can't run can be translated.
