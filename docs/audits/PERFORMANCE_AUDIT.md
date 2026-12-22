@@ -16,21 +16,21 @@ Status: **Fixed** (merged), **In PR** (open, named), **Planned** (next PRs), **O
 
 | # | Finding | Area | Impact | Status |
 |---|---|---|---|---|
-| P1 | Cookie-banner script (860 KB, 776 KB of it rules) parsed in every frame of every page | Scripts | High | In progress (architecture thread) |
-| P2 | Every page progress tick rewrites `tabs`, `pageStates`, history and schedules a save; the whole sidebar and window layout re-run | Main thread, energy | High | In PR (perf audit round 1) |
+| P1 | Cookie-banner script (860 KB, 776 KB of it rules) parsed in every frame of every page | Scripts | High | Fixed (#53) |
+| P2 | Every page progress tick rewrites `tabs`, `pageStates`, history and schedules a save; the whole sidebar and window layout re-run | Main thread, energy | High | Fixed (#75; per-tab page model, AR-05) |
 | P3 | Session save encodes every tab's back-forward data (up to 512 KB each) on the main thread about 1 s after any change | Main thread, energy | High | Fixed (#76) |
-| P4 | No memory-pressure response and no cap on awake tabs | Memory | High | In PR (perf audit round 1) |
+| P4 | No memory-pressure response and no cap on awake tabs | Memory | High | Fixed (#75) |
 | P5 | Typing in ⌘T is ~9 ms a keystroke with 500 tabs (budget 4 ms) | Main thread | High | Fixed (#61) |
-| P6 | Sidebar is O(tabs²) per render and not lazy | Main thread, 100+ tabs | High | Planned |
-| P7 | Agents' tabs stay unthrottled for life; popups inherit it | Energy | Med-high | Planned |
-| P8 | Every command run writes the observed `agent` state, which re-renders the sidebar | Main thread | Med-high | In PR (perf audit round 1) |
-| P9 | Dark Reader (362 KB, not minified) injected into every page, even in Light Mode | Scripts | Med-high | Planned |
-| P10 | Features installed twice at launch; the first page can load before scripts and block rules | Launch, correctness | Medium | Planned |
-| P11 | Favicons read from disk inside view bodies, kept full size, one global version invalidates all | Main thread, memory | Medium | Planned |
-| P12 | Hibernation pass: 60 s timer with no tolerance, one serial IPC per awake tab before choosing | Energy | Medium | In PR (perf audit round 1) |
-| P13 | `AgentStatusBar` `TimelineView` wakes every 2 s for the life of the app | Energy | Medium | In PR (perf audit round 1) |
+| P6 | Sidebar is O(tabs²) per render and not lazy | Main thread, 100+ tabs | High | Fixed (#162, #167) |
+| P7 | Agents' tabs stay unthrottled for life; popups inherit it | Energy | Med-high | Fixed (#161) |
+| P8 | Every command run writes the observed `agent` state, which re-renders the sidebar | Main thread | Med-high | Fixed (#75) |
+| P9 | Dark Reader (362 KB, not minified) injected into every page, even in Light Mode | Scripts | Med-high | Fixed (#157) |
+| P10 | Features installed twice at launch; the first page can load before scripts and block rules | Launch, correctness | Medium | Fixed (#156) |
+| P11 | Favicons read from disk inside view bodies, kept full size, one global version invalidates all | Main thread, memory | Medium | Partly (decoded at most 64 px off main since #143; disk read off main, per-site redraw; cache not bounded) |
+| P12 | Hibernation pass: 60 s timer with no tolerance, one serial IPC per awake tab before choosing | Energy | Medium | Fixed (#75) |
+| P13 | `AgentStatusBar` `TimelineView` wakes every 2 s for the life of the app | Energy | Medium | Fixed (#75) |
 | P14 | No occlusion or inactive handling for Koru's own timers and animations | Energy | Medium | Open |
-| P15 | Launch decodes all tab histories and 5,000 history entries synchronously before the first window | Launch | Medium | Partly (#76: tab histories lazy; History.json still read at launch) |
+| P15 | Launch decodes all tab histories and 5,000 history entries synchronously before the first window | Launch | Medium | Fixed (#76: tab histories lazy; History.json read in the background) |
 | P16 | Web content process memory isn't measured, so hibernation's saving is unknown | Measurement | Medium | Planned |
 | P17 | Agent frame script runs in a third content world in every frame, for every user | Scripts | Medium | Open |
 | P18 | Download progress updates the model at KVO rate | Main thread | Med-low | Open |
@@ -38,7 +38,9 @@ Status: **Fixed** (merged), **In PR** (open, named), **Planned** (next PRs), **O
 | P20 | Separate glass shapes with no `GlassEffectContainer`; behind-window material under an opaque page | GPU, energy | Low-med | Open |
 | P21 | Spinners animate in hidden tab rows; window-wide `mouseMoved` monitor | Energy | Low | Open |
 | P22 | Release binary not stripped (`xcodebuild build`, no post-processing) | Size | Low-med | Open |
-| P23 | Freezes only known a day later (MetricKit); no live detection | Main thread | Medium | In PR (freeze watchdog) |
+| P23 | Freezes only known a day later (MetricKit); no live detection | Main thread | Medium | Fixed (#101) |
+| P24 | Pages may draw at 120 Hz on ProMotion displays: double the main-thread and GPU work on heavy pages | Energy | Low-med | Fixed (#104) |
+| P25 | Sleeping a tab lost its `sessionStorage` (Microsoft 365 signs out) and typed, unsent text | Hibernation | High (correctness) | Fixed (#109) |
 
 ## Findings
 
@@ -98,6 +100,9 @@ reused for every keystroke. CI: about 5.7× faster on Linux, `app.commandBar.key
 500 tabs about 250,000 comparisons, many times a second during loads (P2). Fix: precompute a
 favorite-host set and agent-tab set once per render, `LazyVStack` with fixed row height for drop
 math, `Equatable` rows.
+Fixed: favorites and agent tabs are a set read once per render (#162), and the list is a
+`LazyVStack` that fills in the places of rows a drag never measured (#167). Measured by
+`core.sidebar.favoriteMarks.500tabs` and `core.sidebar.layout.500tabs`.
 
 ### P7. Agents' tabs unthrottled for life (med-high)
 
@@ -127,6 +132,10 @@ build; skip pages that already declare a dark `color-scheme`.
 every content process again. `install` awaits between removing and re-adding, so a page created in
 that window has no scripts or block rules. Fix: look up compiled rule lists first, install once,
 add or remove only the changed rule lists.
+Fix (install once): `install(in:)` is synchronous, and `session(for:)` installs before it returns,
+so the controller is never empty when a page is made. AdBlock no longer calls `reinstallFeatures()`
+after restoring or compiling its lists: it adds the new lists to each profile's controller, then
+removes only the old ones whose identifier is gone.
 
 ### P11. Favicons (medium)
 
@@ -134,6 +143,9 @@ add or remove only the changed rule lists.
 the first sidebar pass after restore), keeps icons up to 512 px decoded in an unbounded dictionary,
 and bumps one global `version` per arriving icon, redrawing every favicon. Fix: downsample to
 32 px @2x once off main, `NSCache`, per-host observation.
+Status: icons are decoded by the `IconDecoder` service to at most 64 px (#143); the disk cache is
+read off the main thread, and each site's icon is observed on its own. Left: bound the in-memory
+icons (at most 16 KB a site), and a benchmark for a restore with many cached icons.
 
 ### P12. Hibernation pass (medium)
 
@@ -158,6 +170,9 @@ hidden or on another Space. Fix: pause them while occluded or inactive.
 `ProfileSession.init` decodes TabHistory.json (all tabs' WebKit state) and History.json (5,000
 entries) before the first window; they're only needed when a tab wakes and when ⌘T opens. CI cold
 launch to first frame is 1.2 s (Debug), budget 400 ms. Fix: load both lazily or in the background.
+Status: tab histories are read when a tab's page is created (#76); History.json is read off the
+main thread after launch, and what needs all of it (agent search, clearing, saving, import) reads
+it at once if it hasn't arrived. `app.launch.*` and `core.history.load.5000` measure it.
 
 ### P16. Web content memory not measured (medium)
 
@@ -188,6 +203,13 @@ MetricKit delivers hang reports about a day later, so a freeze caused by a chang
 what the person did. Fix: `MainThreadWatchdog` pings the main thread about once a second (with
 leeway, only while Koru is active); `HangDetector` turns a ping that waited 0.5 s or more into one
 report per freeze, with the command that ran before it, a log line and a "Freeze" signpost.
+
+### P24. Frame pacing on 120 Hz displays (low-med)
+
+WebKit's "Prefer page rendering updates near 60 fps" feature keeps layout, paint and
+`requestAnimationFrame` near 60 Hz while scrolling stays at 120 Hz in the app's process. Safari has
+it on; in a `WKWebView` it's a private feature. Fix: `WebEngine.preferRenderingNear60FPS` turns it on
+by name when present; the smoke test prints and checks its state.
 
 ## What already works
 

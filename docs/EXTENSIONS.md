@@ -1,6 +1,6 @@
 # Supported extensions
 
-Koru runs Chrome extensions with WebKit's extension engine ([FEATURES.md](features/extensions.md)).
+Koru runs Chrome extensions with WebKit's extension engine ([features/extensions.md](features/extensions.md)).
 Most Manifest V2 and V3 extensions work. The ones below are checked on every Mac build: CI installs
 each from the Chrome Web Store, checks its signature, starts it and flags the run with a warning if one doesn't run
 (`-ExtensionCheck YES`, list in `Packages/BrowserCore/Sources/BrowserCore/SupportedExtensions.swift`).
@@ -19,10 +19,9 @@ each from the Chrome Web Store, checks its signature, starts it and flags the ru
 
 ## What doesn't work yet
 
-- Unlocking a password manager with its Mac app (native messaging).
+- Unlocking a password manager with its Mac app (native messaging): WebKit sends an extension's
+  native messages to Koru, not to the password manager's helper, and the sandbox doesn't let
+  Koru start that helper ([why](features/extensions.md)).
 - DevTools panels (`devtools_page`).
-- Updates from the Web Store on their own: install the extension again to update it.
-- Optional permissions you allow are asked again after Koru restarts.
-- Extension keyboard shortcuts (`commands`) and right-click menu items.
 
 To add an extension to the list, add it to `SupportedExtensions.tested` and to this table in the same PR.

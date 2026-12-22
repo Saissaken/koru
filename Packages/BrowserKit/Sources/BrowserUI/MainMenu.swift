@@ -29,6 +29,7 @@ enum MainMenu {
             command("Open Location…", #selector(BrowserWindowController.focusAddressBar(_:)), .tabsEditAddress),
             command("Add to Favorites", #selector(BrowserWindowController.toggleFavorite(_:)), .favoritesToggle),
             .separator(),
+            command("Share…", #selector(BrowserWindowController.sharePage(_:)), .pageShare),
             command("Save as PDF…", #selector(BrowserWindowController.savePageAsPDF(_:)), .pageSavePDF),
             command("Print…", #selector(BrowserWindowController.printPage(_:)), .pagePrint),
             .separator(),
@@ -42,13 +43,16 @@ enum MainMenu {
             item("Cut", #selector(NSText.cut(_:)), "x"),
             item("Copy", #selector(NSText.copy(_:)), "c"),
             item("Paste", #selector(NSText.paste(_:)), "v"),
+            command("Paste and Go", #selector(BrowserWindowController.pasteAndGo(_:)), .tabsPasteAndGo),
             item("Select All", #selector(NSText.selectAll(_:)), "a"),
+            command("Fill Form from My Card", #selector(BrowserWindowController.fillFromContacts(_:)), .autofillFromContacts),
             .separator(),
             submenu("Find", [
                 command("Find…", #selector(BrowserWindowController.findInPage(_:)), .pageFindText),
                 command("Find Next", #selector(BrowserWindowController.findNextInPage(_:)), .pageFindNext),
                 command("Find Previous", #selector(BrowserWindowController.findPreviousInPage(_:)), .pageFindPrevious),
             ]),
+            spellingMenu(),
         ]))
         main.addItem(submenu("View", [
             command("Toggle Sidebar", #selector(BrowserWindowController.toggleBrowserSidebar(_:)), .sidebarToggle),
@@ -59,18 +63,28 @@ enum MainMenu {
             command("Copy Screenshot of Full Page", #selector(BrowserWindowController.copyFullPageScreenshot(_:)), .screenshotCopyPage),
             .separator(),
             command("Split View", #selector(BrowserWindowController.openSplitView(_:)), .splitOpen),
+            command("Add to Split View", #selector(BrowserWindowController.addToSplitView(_:)), .splitAdd),
             command("Close Split View", #selector(BrowserWindowController.closeSplitView(_:)), .splitClose),
             command("Focus Other Side", #selector(BrowserWindowController.focusOtherSplitSide(_:)), .splitFocusOther),
             command("Swap Split Sides", #selector(BrowserWindowController.swapSplitView(_:)), .splitSwap),
             .separator(),
             command("Reload Page", #selector(BrowserWindowController.reloadPage(_:)), .pageReload),
+            command("Stop Loading", #selector(BrowserWindowController.stopLoadingPage(_:)), .pageStop),
             command("Reader Mode", #selector(BrowserWindowController.toggleReaderMode(_:)), .readerToggle),
+            command("Picture in Picture", #selector(BrowserWindowController.togglePictureInPicture(_:)), .mediaPictureInPicture),
+            submenu("Video Speed", [
+                command("Faster", #selector(BrowserWindowController.speedUpVideo(_:)), .mediaSpeedUp),
+                command("Slower", #selector(BrowserWindowController.slowDownVideo(_:)), .mediaSlowDown),
+                command("Normal Speed", #selector(BrowserWindowController.resetVideoSpeed(_:)), .mediaResetSpeed),
+            ]),
             .separator(),
             command("Zoom In", #selector(BrowserWindowController.zoomInPage(_:)), .pageZoomIn),
             command("Zoom Out", #selector(BrowserWindowController.zoomOutPage(_:)), .pageZoomOut),
             command("Actual Size", #selector(BrowserWindowController.actualSizePage(_:)), .pageActualSize),
             .separator(),
+            command("Site Information", #selector(BrowserWindowController.showSiteInformation(_:)), .siteInfo),
             command("Dark Mode for This Site", #selector(BrowserWindowController.toggleDarkModeForSite(_:)), .darkPagesToggleForSite),
+            command("Hide an Element…", #selector(BrowserWindowController.hideElement(_:)), .pageHideElement),
             .separator(),
             item("Enter Full Screen", #selector(NSWindow.toggleFullScreen(_:)), "f", [.command, .control]),
         ]))
@@ -79,6 +93,7 @@ enum MainMenu {
             command("Forward", #selector(BrowserWindowController.goForwardPage(_:)), .pageForward),
             .separator(),
             command("Reopen Closed Tab", #selector(BrowserWindowController.reopenClosedTab(_:)), .tabsReopen),
+            command("Show Library", #selector(BrowserWindowController.showLibrary(_:)), .libraryShow),
             .separator(),
             command("Clear History…", #selector(BrowserWindowController.clearHistory(_:)), .historyClear),
         ]))
@@ -88,6 +103,8 @@ enum MainMenu {
         let window = submenu("Window", [
             item("Minimize", #selector(NSWindow.performMiniaturize(_:)), "m"),
             item("Zoom", #selector(NSWindow.performZoom(_:))),
+            .separator(),
+            command("Task Manager", #selector(BrowserWindowController.showTaskManager(_:)), .tabsTaskManager),
             .separator(),
             item("Bring All to Front", #selector(NSApplication.arrangeInFront(_:))),
         ])
@@ -106,6 +123,19 @@ enum MainMenu {
     }
 
     /// Like Safari's Develop menu. The Web Inspector is WebKit's own, the same as Safari's.
+    /// Edit › Spelling and Grammar. Each item sends the standard action to whatever you're typing
+    /// in (the page or a text field), which checks the toggles, as in Safari.
+    private static func spellingMenu() -> NSMenuItem {
+        submenu("Spelling and Grammar", [
+            command("Show Spelling and Grammar", Selector(("showGuessPanel:")), .spellingShowPanel),
+            command("Check Document Now", Selector(("checkSpelling:")), .spellingCheckNow),
+            .separator(),
+            command("Check Spelling While Typing", Selector(("toggleContinuousSpellChecking:")), .spellingWhileTyping),
+            command("Check Grammar With Spelling", Selector(("toggleGrammarChecking:")), .spellingGrammar),
+            command("Correct Spelling Automatically", Selector(("toggleAutomaticSpellingCorrection:")), .spellingAutocorrect),
+        ])
+    }
+
     private static func developMenu() -> NSMenuItem {
         var identities: [NSMenuItem] = BrowserIdentity.allCases.map { identity in
             let menuItem = item(verbatim(identity.displayName), #selector(BrowserWindowController.presentAsBrowser(_:)))
@@ -119,9 +149,11 @@ enum MainMenu {
         return submenu("Develop", [
             command("Inspect Element", #selector(BrowserWindowController.inspectPage(_:)), .pageInspect),
             command("Show JavaScript Console", #selector(BrowserWindowController.showJavaScriptConsole(_:)), .devShowConsole),
+            command("Responsive Design Mode", #selector(BrowserWindowController.toggleResponsive(_:)), .devResponsive),
             .separator(),
             submenu("User Agent for This Site", identities),
             command("Empty Caches", #selector(BrowserWindowController.emptyCaches(_:)), .devEmptyCaches),
+            command("Disable Caches", #selector(BrowserWindowController.disableCaches(_:)), .devDisableCaches),
             // No key here: View > Reload Page shows ⌘R.
             item("Reload Page", #selector(BrowserWindowController.reloadPage(_:))),
         ])
@@ -131,6 +163,8 @@ enum MainMenu {
         var items: [NSMenuItem] = [
             command("Next Tab", #selector(BrowserWindowController.selectNextTab(_:)), .tabsNext),
             command("Previous Tab", #selector(BrowserWindowController.selectPreviousTab(_:)), .tabsPrevious),
+            command("Previous Tab Used", #selector(BrowserWindowController.selectRecentTab(_:)), .tabsRecentNext),
+            command("Next Tab Used", #selector(BrowserWindowController.selectRecentTabReversed(_:)), .tabsRecentPrevious),
             .separator(),
             command("Copy Link", #selector(BrowserWindowController.copyLink(_:)), .tabsCopyLink),
             .separator(),

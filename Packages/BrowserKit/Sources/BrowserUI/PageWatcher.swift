@@ -1,6 +1,7 @@
 import AppKit
 import BrowserCore
 import Foundation
+import Observation
 import WebEngine
 import WebKit
 #if canImport(FoundationModels)
@@ -15,7 +16,11 @@ import FoundationModels
 /// once in a hidden web view with your profile's sign-ins, gives up after 30 seconds, and is
 /// thrown away. Clear conditions ("price below 80") are read by simple rules; Apple's on-device
 /// model only judges the others, and only when the page changed.
+///
+/// Checks run only while Koru is open. Pages that came due while it was closed are checked a
+/// little after it opens, so nothing waits for the scheduler's first turn.
 @MainActor
+@Observable
 final class PageWatcher {
     private(set) var list: PageWatchList {
         didSet {
@@ -24,13 +29,16 @@ final class PageWatcher {
             scheduleIfNeeded()
         }
     }
-    private let store: JSONFileStore<PageWatchList>
-    private var scheduler: NSBackgroundActivityScheduler?
-    private var isChecking = false
+    @ObservationIgnored private let store: JSONFileStore<PageWatchList>
+    @ObservationIgnored private var scheduler: NSBackgroundActivityScheduler?
+    @ObservationIgnored private var isChecking = false
     /// The web views of a profile, for its sign-ins.
-    var dataStore: ((Profile.ID) -> WKWebsiteDataStore?)?
+    @ObservationIgnored var dataStore: ((Profile.ID) -> WKWebsiteDataStore?)?
     /// Tells you a condition was met.
-    var notify: ((PageWatch, WatchOutcome) -> Void)?
+    @ObservationIgnored var notify: ((PageWatch, WatchOutcome) -> Void)?
+    /// How long after launch the pages that came due while Koru was closed are checked, so the
+    /// first window opens before any hidden page loads.
+    static let catchUpDelay = Duration.seconds(20)
 
     init(directory: URL) {
         store = JSONFileStore(url: directory.appendingPathComponent("PageWatches.json"))
@@ -40,6 +48,16 @@ final class PageWatcher {
     func start(profiles: Set<Profile.ID>) {
         list.prune(keeping: profiles, now: Date())
         scheduleIfNeeded()
+        catchUpIfOverdue()
+    }
+
+    /// Koru can't check while it's closed: pages that came due meanwhile are checked soon after launch.
+    private func catchUpIfOverdue() {
+        guard !list.due(at: Date()).isEmpty else { return }
+        Task { [weak self] in
+            try? await Task.sleep(for: Self.catchUpDelay)
+            await self?.checkDue()
+        }
     }
 
     @discardableResult
@@ -50,14 +68,14 @@ final class PageWatcher {
 
     // MARK: Checking
 
-    /// Checks the pages that are due, or all running ones when `everything`. One at a time, so
-    /// at most one hidden page exists at once.
+    /// Checks the pages that are due, or all running ones when `everything`, among those `include`
+    /// accepts. One at a time, so at most one hidden page exists at once.
     @discardableResult
-    func checkDue(everything: Bool = false) async -> [CheckResult] {
+    func checkDue(everything: Bool = false, where include: (PageWatch) -> Bool = { _ in true }) async -> [CheckResult] {
         guard !isChecking else { return [] }
         isChecking = true
         defer { isChecking = false }
-        let watches = everything ? list.active : list.due(at: Date())
+        let watches = (everything ? list.active : list.due(at: Date())).filter(include)
         var results: [CheckResult] = []
         for watch in watches {
             results.append(await check(watch))

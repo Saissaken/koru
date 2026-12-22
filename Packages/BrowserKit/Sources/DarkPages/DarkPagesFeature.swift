@@ -8,6 +8,9 @@ import WebKit
 ///   is light is darkened; pages that are already dark are left alone.
 /// - Per site (⇧⌘D, `darkPages.toggleForSite`): always dark, or never, remembered for the future.
 /// Runs in its own content world, so pages can't see or tamper with it. `darkpages.js` decides.
+/// Dark Reader is only in pages while one can be dark (the Mac in Dark Mode, or a site set to dark),
+/// so Light Mode pages don't parse it. `darkreader.js` is the npm build minified with
+/// `npx terser darkreader.js -c -m --comments '/Dark Reader v/'`.
 @MainActor
 public final class DarkPagesFeature: BrowserFeature {
     public let id = "dark-pages"
@@ -27,6 +30,9 @@ public final class DarkPagesFeature: BrowserFeature {
     private lazy var listener = DetectionListener(feature: self)
     private var pendingReinstall: Task<Void, Never>?
     private var pendingSave: Task<Void, Never>?
+    private var appearanceObservation: NSKeyValueObservation?
+    /// Whether the last install put Dark Reader in pages.
+    private var installedScript = false
 
     private lazy var source: String? = {
         guard let engine = Self.resource("darkreader"), let decider = Self.resource("darkpages") else { return nil }
@@ -45,10 +51,14 @@ public final class DarkPagesFeature: BrowserFeature {
         if let data = try? Data(contentsOf: detectionsURL), let stored = try? decoder.decode(DarkPagesDetections.self, from: data) {
             detections = stored
         }
+        appearanceObservation = NSApplication.shared.observe(\.effectiveAppearance) { _, _ in
+            Task { @MainActor [weak self] in self?.appearanceChanged() }
+        }
     }
 
-    public func install(in controller: WKUserContentController) async {
-        guard let scriptSource else { return }
+    public func install(in controller: WKUserContentController) {
+        installedScript = needsScript
+        guard installedScript, let scriptSource else { return }
         controller.removeScriptMessageHandler(forName: Self.messageName, contentWorld: Self.world)
         controller.add(listener, contentWorld: Self.world, name: Self.messageName)
         let script = WKUserScript(
@@ -71,6 +81,17 @@ public final class DarkPagesFeature: BrowserFeature {
 
     private var config: DarkPagesPageConfig { DarkPagesPageConfig(settings: settings, detections: detections) }
     private var isOn: Bool { host?.isEnabled(featureID: id) ?? false }
+    private var needsScript: Bool { settings.needsScript(macIsDark: Self.macIsDark) }
+
+    /// Light Mode to Dark Mode or back: new pages get Dark Reader or not, and open pages that
+    /// can be dark now get it without a reload.
+    private func appearanceChanged() {
+        guard isOn, needsScript != installedScript else { return }
+        host?.reinstallFeatures()
+        if needsScript, let source = scriptSource {
+            host?.runInEveryPage("if (window.__koruDarkPages) return;\n" + source, in: Self.world)
+        }
+    }
 
     // MARK: Commands
 
@@ -176,7 +197,7 @@ public final class DarkPagesFeature: BrowserFeature {
         host?.reinstallFeatures()
         let script = "if (!window.__koruDarkPages) return 'missing'; window.__koruDarkPages.update(\(config.json)); return 'ok'"
         // A page loaded before the script was installed (at launch, or with the feature off) gets it now.
-        if await host?.runInCurrentPage(script, in: Self.world) == "missing", let source = scriptSource {
+        if await host?.runInCurrentPage(script, in: Self.world) == "missing", needsScript, let source = scriptSource {
             _ = await host?.runInCurrentPage(source, in: Self.world)
         }
         host?.runInEveryPage(script, in: Self.world)
@@ -226,9 +247,7 @@ public final class DarkPagesFeature: BrowserFeature {
     }
 
     private func save(_ value: some Encodable, to url: URL) {
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-        encoder.dateEncodingStrategy = .iso8601
+        let encoder = JSONCoding.pretty(isoDates: true)
         try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         try? encoder.encode(value).write(to: url, options: .atomic)
     }

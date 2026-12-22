@@ -5,6 +5,7 @@ import WebEngine
 
 /// Back or Forward. A click goes one page; pressing and holding, or a right-click, lists the
 /// tab's earlier or later pages, nearest first, like Safari. Each runs `page.goToHistory`.
+/// ⌘-click opens the page in a new tab instead, like Arc and Safari (`page.goToHistory` with `newTab`).
 struct HistoryButton: View {
     let model: BrowserModel
     let direction: Direction
@@ -25,7 +26,7 @@ struct HistoryButton: View {
     /// The tooltip, with the command's current keys, like ⌘[, so it follows a rebinding.
     private var helpText: Text {
         let keys = model.shortcutSymbols(for: direction == .back ? .pageBack : .pageForward)
-        let base = direction == .back ? Text("Back. Hold for earlier pages.") : Text("Forward. Hold for later pages.")
+        let base = direction == .back ? Text("Back. Hold for earlier pages, ⌘-click for a new tab.") : Text("Forward. Hold for later pages, ⌘-click for a new tab.")
         return keys.map { Text("\(base) (\($0))") } ?? base
     }
 
@@ -33,13 +34,16 @@ struct HistoryButton: View {
         Image(systemName: direction == .back ? "chevron.left" : "chevron.right")
             .font(.system(size: 13, weight: .medium))
             .frame(width: 26, height: 24)
-            .background(RoundedRectangle(cornerRadius: 6).fill(.primary.opacity(hovering && enabled ? 0.08 : 0)))
+            .background(RoundedRectangle(cornerRadius: CornerRadius.row, style: .continuous).fill(.primary.opacity(hovering && enabled ? 0.08 : 0)))
+            .contrastEdge(in: RoundedRectangle(cornerRadius: CornerRadius.row, style: .continuous), strength: hovering && enabled ? .hover : .off)
             .contentShape(Rectangle())
             .foregroundStyle(.secondary)
             .opacity(enabled ? 1 : 0.35)
             .onHover { hovering = $0 }
-            .onTapGesture { if enabled { step() } }
+            .onTapGesture { if enabled { click() } }
             .onLongPressGesture(minimumDuration: 0.4) { if enabled { showMenu() } }
+            // Full Keyboard Access: Return or Space goes one page; the list is in the context menu.
+            .activatesFromKeyboard(activate: step)
             .contextMenu {
                 ForEach(entries, id: \.offset) { entry in
                     Button(entry.title) { go(entry.offset) }
@@ -51,6 +55,16 @@ struct HistoryButton: View {
             .accessibilityAddTraits(.isButton)
             .accessibilityAction { if enabled { step() } }
             .accessibilityAction(named: Text("Show History")) { if enabled { showMenu() } }
+            // Read as dimmed, and out of Tab's way, when there is no page to go to.
+            .disabled(!enabled)
+    }
+
+    private func click() {
+        if NSEvent.modifierFlags.contains(.command) {
+            model.perform(CommandInvocation(.pageGoToHistory, ["offset": .integer(direction == .back ? -1 : 1), "newTab": .boolean(true)]))
+        } else {
+            step()
+        }
     }
 
     private func step() {

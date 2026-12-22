@@ -30,6 +30,19 @@ import Testing
         #expect(list.suggestedName() == "Profile 3")
     }
 
+    @Test func uniqueNameCountsFromTheStart() {
+        #expect(ProfileList.uniqueName("Work", startingAt: 2, notIn: []) == "Work 2")
+        #expect(ProfileList.uniqueName("Work", startingAt: 2, notIn: ["Work", "Work 2", "Work 3"]) == "Work 4")
+        #expect(ProfileList.uniqueName("Profile", startingAt: 5, notIn: ["Profile 2"]) == "Profile 5")
+    }
+
+    @Test func typedNameIsCleaned() {
+        #expect(ProfileList.cleanedName("  Work \n") == "Work")
+        #expect(ProfileList.cleanedName("Side project") == "Side project")
+        #expect(ProfileList.cleanedName(" \n ") == nil)
+        #expect(ProfileList.cleanedName(nil) == nil)
+    }
+
     @Test func blankNameGetsReplaced() {
         var list = ProfileList()
         let id = list.activeID
@@ -59,9 +72,13 @@ import Testing
         #expect(fixed.activeID == fixed.profiles[0].id)
     }
 
-    @Test func emptyFileDecodesToDefault() throws {
-        let list = try JSONDecoder().decode(ProfileList.self, from: Data("{}".utf8))
-        #expect(list.profiles.count == 1)
+    @Test func aListWithoutReadableProfilesIsUnreadable() {
+        // The store sets such a file aside and the app rebuilds the list from the profile folders.
+        #expect(throws: DecodingError.self) { try JSONDecoder().decode(ProfileList.self, from: Data("{}".utf8)) }
+        #expect(throws: DecodingError.self) { try JSONDecoder().decode(ProfileList.self, from: Data(#"{"profiles":[]}"#.utf8)) }
+        #expect(throws: DecodingError.self) {
+            try JSONDecoder().decode(ProfileList.self, from: Data(#"{"profiles":[{"name":"No id"}]}"#.utf8))
+        }
     }
 }
 
@@ -107,5 +124,13 @@ import Testing
         #expect(tabs.tabs.map(\.url) == backup.tabs.tabs.map(\.url))
         #expect(Set(tabs.tabs.map(\.id)).isDisjoint(with: backup.tabs.tabs.map(\.id)))
         #expect(tabs.selected?.title == "B")
+    }
+
+    @Test func importKeepsTabNames() throws {
+        var backup = sample()
+        let first = try #require(backup.tabs.tabs.first?.id)
+        backup.tabs.update(first) { $0.customTitle = "Taxes" }
+        let (_, tabs, _) = backup.importable(existingNames: [])
+        #expect(tabs.tabs.first?.displayTitle == "Taxes")
     }
 }

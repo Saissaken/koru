@@ -71,8 +71,8 @@ public struct CrashReport: Identifiable, Codable, Hashable, Sendable {
         while !pending.isEmpty, result.count < maxFrames {
             let frame = pending.removeFirst()
             let binary = frame["binaryName"]?.stringValue.map(CrashReportRedactor.binaryName) ?? "?"
-            if case .number(let offset)? = frame["offsetIntoBinaryTextSegment"] {
-                result.append("\(binary) +\(Int(offset))")
+            if let offset = frame["offsetIntoBinaryTextSegment"]?.intValue {
+                result.append("\(binary) +\(offset)")
             } else {
                 result.append(binary)
             }
@@ -86,7 +86,7 @@ public struct CrashReport: Identifiable, Codable, Hashable, Sendable {
         case .string(let s):
             return s
         case .number(let n):
-            if n.rounded() == n { return String(Int(n)) }
+            if n.rounded() == n, let whole = value.intValue { return String(whole) }
             return String(n)
         default:
             return nil
@@ -94,7 +94,9 @@ public struct CrashReport: Identifiable, Codable, Hashable, Sendable {
     }
 
     private static func parseDate(_ text: String) -> Date? {
-        // MetricKit writes "2026-12-16 05:30:00 +0000".
+        // MetricKit writes "2026-12-16 05:30:00 +0000". Anything else isn't given to DateFormatter,
+        // which crashes on some text (Foundation on Linux, with tag characters).
+        guard text.utf8.count <= 40, text.utf8.allSatisfy({ $0 >= 0x20 && $0 < 0x7F }) else { return nil }
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.dateFormat = "yyyy-MM-dd HH:mm:ss Z"

@@ -87,19 +87,19 @@ public struct PageFrameLayout: Hashable, Sendable {
         guard let frame = answer?["frame"], let token = frame["token"]?.stringValue else { return nil }
         var path: [Int]?
         if case .array(let items)? = frame["path"] {
-            let indexes = items.compactMap { $0.number.map { Int($0) } }
+            let indexes = items.compactMap(\.intValue)
             path = indexes.count == items.count ? indexes : nil
         }
         var children: [Int: PagePoint] = [:]
         if case .array(let items)? = answer?["children"] {
             for item in items {
-                if let index = item["index"]?.number, let origin = PagePoint(item) { children[Int(index)] = origin }
+                if let index = item["index"]?.intValue, let origin = PagePoint(item) { children[index] = origin }
             }
         }
         self.init(
             token: token, path: path, url: frame["url"]?.stringValue,
             viewportWidth: answer?["viewport"]?["width"]?.number, viewportHeight: answer?["viewport"]?["height"]?.number,
-            children: children, focused: answer?["focused"]?.number.map { Int($0) }
+            children: children, focused: answer?["focused"]?.intValue
         )
     }
 }
@@ -187,7 +187,7 @@ public enum PageFrames {
             guard let answer = answers[frame], answer["ok"] == .bool(true) else { continue }
             let place = placement(of: frame, in: known)
             guard place != .hidden else { continue }
-            count += Int(answer["count"]?.number ?? 0)
+            count += min(max(answer["count"]?.intValue ?? 0, 0), Int(UInt32.max))
             guard case .array(let elements)? = answer["elements"] else { continue }
             for element in elements {
                 found.append((element["score"]?.number ?? 0, adjust(element: element, frame: frame, placement: place, layouts: known)))
@@ -242,18 +242,21 @@ public enum PageFrames {
     }
 
     /// `page.read`'s text: the page's own, then each visible frame's, under its address.
-    public static func text(main: String, answers: [Int: JSONValue]) -> String {
-        combine(main: main, answers: answers, key: "text", refs: false)
+    public static func text(main: String, answers: [Int: JSONValue], marker: String) -> String {
+        combine(main: main, answers: answers, key: "text", refs: false, marker: marker)
     }
 
     /// What `page.read` or `page.snapshot` shows: the page's own answer, then each visible frame's
     /// under its address. A snapshot's refs in a frame become refs that work from the page, like `f2:e12`.
-    public static func content(_ kind: PageReadKind, answers: [Int: JSONValue]) -> String {
+    /// `marker` is the read's code (`PageReading.newMarker()`): a frame's line carries it, so a page
+    /// that writes a frame line of its own can't pass its text off as another site's.
+    public static func content(_ kind: PageReadKind, answers: [Int: JSONValue], marker: String) -> String {
         let main = answers[0]?[kind.rawValue]?.stringValue ?? ""
-        return combine(main: main.trimmingCharacters(in: .whitespacesAndNewlines), answers: answers, key: kind.rawValue, refs: kind == .snapshot)
+        return combine(main: main.trimmingCharacters(in: .whitespacesAndNewlines), answers: answers, key: kind.rawValue,
+                       refs: kind == .snapshot, marker: marker)
     }
 
-    private static func combine(main: String, answers: [Int: JSONValue], key: String, refs: Bool) -> String {
+    private static func combine(main: String, answers: [Int: JSONValue], key: String, refs: Bool, marker: String) -> String {
         let known = layouts(answers)
         var text = main
         for frame in answers.keys.sorted() where frame != 0 {
@@ -261,7 +264,7 @@ public enum PageFrames {
                   var frameText = answers[frame]?[key]?.stringValue?.trimmingCharacters(in: .whitespacesAndNewlines),
                   !frameText.isEmpty else { continue }
             if refs { frameText = frameText.replacingOccurrences(of: "[ref=e", with: "[ref=f\(frame):e") }
-            text += (text.isEmpty ? "" : "\n\n") + "[Frame: \(known[frame]?.url ?? "")]\n" + frameText
+            text += (text.isEmpty ? "" : "\n\n") + PageReading.frameLine(marker, url: known[frame]?.url ?? "") + "\n" + frameText
         }
         return text
     }

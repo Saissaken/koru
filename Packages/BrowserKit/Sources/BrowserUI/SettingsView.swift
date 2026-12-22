@@ -1,6 +1,7 @@
 import BrowserCore
 import FeatureKit
 import SwiftUI
+import WebEngine
 
 /// Which pane Settings shows and what its search field holds. Kept by the window so
 /// `settings.open` can jump to a pane while the window is open.
@@ -56,7 +57,7 @@ struct SettingsView: View {
             List(selection: $navigation.pane) {
                 ForEach(panes) { pane in
                     Label {
-                        Text(pane.title)
+                        Text(pane.sidebarTitle)
                     } icon: {
                         SettingsPaneIcon(pane: pane, size: 22)
                     }
@@ -123,6 +124,7 @@ private struct SettingsPaneIcon: View {
 private struct SettingsPaneView: View {
     @Bindable var model: BrowserModel
     let pane: SettingsPane
+    @Environment(\.layoutDirection) private var layoutDirection
 
     var body: some View {
         Form {
@@ -164,6 +166,7 @@ private struct SettingsPaneView: View {
             } footer: {
                 Footer("Used when what you type in the command bar isn't an address.")
             }
+            SearchShortcutsSection(model: model)
             NaturalLanguageSection(model: model)
             Section {
                 if model.isDefaultBrowser {
@@ -196,7 +199,15 @@ private struct SettingsPaneView: View {
                     set: { model.perform(CommandInvocation(.settingsHTTPSUpgrade, ["enabled": .boolean($0)])) }
                 ))
             } footer: {
-                Footer("If a site has no secure connection, it loads over HTTP until Koru quits.")
+                Footer("If a site has no secure connection, Koru asks before loading it over HTTP.")
+            }
+            Section {
+                Toggle("Handoff to iPhone and iPad", isOn: Binding(
+                    get: { model.settings.handsOffPages },
+                    set: { model.perform(CommandInvocation(.settingsHandoff, ["enabled": .boolean($0)])) }
+                ))
+            } footer: {
+                Footer("The tab in front shows up on your iPhone and iPad, to open there. Private windows never do.")
             }
             Section {
                 Toggle("Ask before quitting", isOn: Binding(
@@ -220,8 +231,10 @@ private struct SettingsPaneView: View {
                     get: { model.settings.sidebarPosition },
                     set: { if $0 != model.settings.sidebarPosition { model.perform(CommandInvocation(.sidebarSwitchSide)) } }
                 )) {
-                    Text("Left").tag(SidebarPosition.leading)
-                    Text("Right").tag(SidebarPosition.trailing)
+                    // The segments mirror in a right-to-left language, so each says the side it puts the sidebar on.
+                    ForEach(SidebarPosition.allCases, id: \.self) { position in
+                        Text(position.side(in: ReadingDirection(layoutDirection)).name).tag(position)
+                    }
                 }
                 .pickerStyle(.segmented)
                 Toggle("Show sidebar", isOn: Binding(
@@ -230,6 +243,14 @@ private struct SettingsPaneView: View {
                 ))
             } footer: {
                 Footer("Show or hide it any time with ⌘S.")
+            }
+            Section {
+                Toggle("Sidebar in the page's color", isOn: Binding(
+                    get: { model.settings.sidebarUsesPageColor },
+                    set: { model.perform(CommandInvocation(.settingsSidebarPageColor, ["enabled": .boolean($0)])) }
+                ))
+            } footer: {
+                Footer("The sidebar takes the color the page in front asks for, when it names one. Otherwise, and in private windows, it shows the profile's color.")
             }
         case .shortcuts:
             ShortcutsSettings(model: model)
@@ -249,7 +270,9 @@ private struct SettingsPaneView: View {
                     Button("Import…") { model.perform(CommandInvocation(.profilesImport)) }
                 }
             }
+            ProfileProxySection(model: model)
             SiteRulesSection(model: model)
+            AppRulesSection(model: model)
         case .performance:
             Section {
                 Picker("Put unused tabs to sleep", selection: Binding(
@@ -262,6 +285,19 @@ private struct SettingsPaneView: View {
                 }
             } footer: {
                 Footer("A sleeping tab frees its memory and reloads when you open it. Tabs playing sound or using the camera stay awake.")
+            }
+            Section {
+                Picker("Archive unused tabs", selection: Binding(
+                    get: { model.settings.archiveAfter },
+                    set: { model.perform(CommandInvocation(.settingsArchiveAfter, ["after": .string($0.rawValue)])) }
+                )) {
+                    Text("Never").tag(ArchiveAfter.never)
+                    Text("After 12 hours").tag(ArchiveAfter.twelveHours)
+                    Text("After a day").tag(ArchiveAfter.day)
+                    Text("After a week").tag(ArchiveAfter.week)
+                }
+            } footer: {
+                Footer("An archived tab closes and waits at the bottom of the sidebar for 30 days. ⌘T still finds it. Favorites and tabs playing sound are never archived.")
             }
         case .features:
             Section {
@@ -288,6 +324,23 @@ private struct SettingsPaneView: View {
         case .websites:
             WebsitesSettingsSection(model: model)
             WebsiteDataSection(model: model)
+            WatchedPagesSection(model: model)
+        case .privacy:
+            Section {
+                Toggle("Protect from fingerprinting", isOn: Binding(
+                    get: { model.settings.protectsFromFingerprinting },
+                    set: { model.perform(CommandInvocation(.settingsFingerprintingProtection, ["enabled": .boolean($0)])) }
+                ))
+                .disabled(!WebEngine.offersFingerprintingProtection)
+            } footer: {
+                if WebEngine.offersFingerprintingProtection {
+                    Footer("Adds noise to what sites read to tell your Mac apart, like Safari's private browsing. Some sites may break, like drawing apps, captchas and sign-ins: turn it off if one misbehaves. Applies to pages you load next.")
+                } else {
+                    Footer("This version of macOS doesn't offer fingerprinting protection.")
+                }
+            }
+            ProfileLockSection(model: model)
+            CrashReportsSection(model: model)
         case .extensions:
             let providers = model.features.filter { $0.settingsPane == .extensions }
             if providers.isEmpty {
@@ -321,6 +374,11 @@ private struct SettingsPaneView: View {
                         Text(Self.version)
                             .textSelection(.enabled)
                         Button("Check for Updates") { model.perform(CommandInvocation(.updatesCheck)) }
+                    }
+                }
+                if let previous = AppRollback.goBackVersion {
+                    LabeledContent("Previous Version") {
+                        Button("Go Back to Koru \(previous)") { model.perform(CommandInvocation(.updatesRollback)) }
                     }
                 }
             } footer: {
@@ -374,6 +432,7 @@ extension SettingsPane {
         case .shortcuts: String(localized: "Keyboard Shortcuts")
         case .profiles: String(localized: "Profiles")
         case .websites: String(localized: "Websites")
+        case .privacy: String(localized: "Privacy")
         case .performance: String(localized: "Performance")
         case .features: String(localized: "Features")
         case .extensions: String(localized: "Extensions")
@@ -382,13 +441,20 @@ extension SettingsPane {
         }
     }
 
+    /// The shorter name the sidebar shows, as System Settings says Keyboard there; the pane's
+    /// header and window keep the full title.
+    var sidebarTitle: String {
+        self == .shortcuts ? String(localized: "Keyboard", comment: "Settings sidebar name of the Keyboard Shortcuts pane") : title
+    }
+
     var summary: String {
         switch self {
         case .general: String(localized: "Search, how websites see Koru, and quitting.")
         case .appearance: String(localized: "Place the sidebar and choose when it shows.")
         case .shortcuts: String(localized: "Give any command the keys you like, or take keys away.")
         case .profiles: String(localized: "Keep work and personal browsing apart, each with its own sign-ins and tabs.")
-        case .websites: String(localized: "Choose which sites may use your camera, microphone, location and notifications, and clear what they stored.")
+        case .websites: String(localized: "Choose which sites may use your camera, microphone, location and notifications, clear what they stored, and see the pages Koru watches.")
+        case .privacy: String(localized: "Protect from fingerprinting, and see the crash reports kept on this Mac.")
         case .performance: String(localized: "Let tabs you aren't using sleep to save memory and battery.")
         case .features: String(localized: "Turn optional parts of Koru on or off.")
         case .extensions: String(localized: "Add Chrome extensions from the Chrome Web Store or from files.")
@@ -408,6 +474,7 @@ extension SettingsPane {
         case "pink": .pink
         case "red": .red
         case "mint": .mint
+        case "cyan": .cyan
         default: .gray
         }
     }
@@ -417,7 +484,6 @@ private struct ProfileSettingsRow: View {
     let model: BrowserModel
     let profile: Profile
     @State private var name = ""
-    @State private var confirmingDelete = false
 
     var body: some View {
         HStack(spacing: 8) {
@@ -432,29 +498,60 @@ private struct ProfileSettingsRow: View {
             .fixedSize()
             .accessibilityLabel(Text("Profile Icon"))
             .help("Profile Icon")
+            ProfileColorMenu(model: model, profile: profile)
             TextField("Name", text: $name)
                 .textFieldStyle(.roundedBorder)
                 .labelsHidden()
                 .onSubmit { commitName() }
-            RemoveRowButton(title: String(localized: "Delete \(profile.name)")) { confirmingDelete = true }
-                .disabled(model.profiles.profiles.count < 2)
+            RemoveRowButton(title: String(localized: "Delete \(profile.name)")) {
+                // Asks first (`CommandConfirmation`), then runs `profiles.delete`.
+                model.confirmThenPerform(CommandInvocation(.profilesDelete, ["profile": .string(profile.id.uuidString)]))
+            }
+            .disabled(model.profiles.profiles.count < 2)
         }
         .onAppear { name = profile.name }
         .onDisappear { commitName() }
-        .confirmationDialog("Delete \(profile.name)?", isPresented: $confirmingDelete) {
-            Button("Delete Profile", role: .destructive) {
-                Task { await model.deleteProfile(profile.id) }
-            }
-        } message: {
-            Text("Its tabs, sign-ins, cookies and website data are removed from this Mac.")
-        }
     }
 
+    /// Runs `profiles.rename`. An empty name keeps the old one.
     private func commitName() {
-        let trimmed = name.trimmingCharacters(in: .whitespaces)
-        if trimmed != profile.name { model.updateProfile(profile.id) { $0.name = trimmed } }
-        // Core may change the name, like an empty one; show what it kept.
-        name = model.profiles.profile(profile.id)?.name ?? trimmed
+        guard let cleaned = ProfileList.cleanedName(name) else { name = profile.name; return }
+        name = cleaned
+        if cleaned != profile.name {
+            model.perform(CommandInvocation(.profilesRename, ["profile": .string(profile.id.uuidString), "name": .string(cleaned)]))
+        }
+    }
+}
+
+/// Picks the color a profile tints the sidebar with (`profiles.setColor`).
+private struct ProfileColorMenu: View {
+    let model: BrowserModel
+    let profile: Profile
+
+    var body: some View {
+        Menu {
+            Button("No Color") { set("none") }
+            Divider()
+            ForEach(ProfileColor.allCases, id: \.self) { color in
+                Button { set(color.rawValue) } label: {
+                    Label { Text(color.displayName) } icon: {
+                        Image(systemName: "circle.fill").foregroundStyle(color.color)
+                    }
+                }
+            }
+        } label: {
+            Image(systemName: profile.color == nil ? "circle.dashed" : "circle.fill")
+                .foregroundStyle(profile.color?.color ?? .secondary)
+        }
+        .menuStyle(.borderlessButton)
+        .fixedSize()
+        .accessibilityLabel(Text("Profile Color"))
+        .accessibilityValue(Text(profile.color?.displayName ?? String(localized: "No Color")))
+        .help("Profile Color")
+    }
+
+    private func set(_ color: String) {
+        model.perform(CommandInvocation(.profilesSetColor, ["color": .string(color), "profile": .string(profile.id.uuidString)]))
     }
 }
 
@@ -509,22 +606,22 @@ private struct AgentSettingsSection: View {
 
     var body: some View {
         Section {
-            HStack {
-                ForEach(AgentClientKind.allCases, id: \.self) { kind in
-                    Button(String(localized: "Connect \(kind.displayName)")) {
-                        model.perform(CommandInvocation(.agentsConnect, ["client": .string(kind.rawValue)]))
-                    }
-                }
+            // Four buttons in a row overflow a narrow Settings window: then one Connect menu.
+            ViewThatFits(in: .horizontal) {
+                HStack { connectButtons }
+                Menu("Connect an App") { connectButtons }.fixedSize()
             }
-            ForEach(model.agentAccess.clients) { client in
+            ForEach(model.agents.access.clients) { client in
                 HStack {
                     Image(systemName: "sparkles").foregroundStyle(.secondary)
                     Text(client.name)
                     Spacer()
-                    Button("Revoke", role: .destructive) { model.revokeAgent(client.id) }
+                    Button("Revoke…", role: .destructive) {
+                        model.confirmThenPerform(CommandInvocation(.agentsRevoke, ["client": .string(client.id.uuidString)]))
+                    }
                 }
             }
-            if model.remoteAccess.isOn {
+            if model.agents.remoteAccess.isOn {
                 RemoteAccessRow(model: model)
             }
             Picker("Agents work in", selection: Binding(
@@ -538,7 +635,7 @@ private struct AgentSettingsSection: View {
                 Divider()
                 Text("New profile for agents").tag(AgentProfileChoice.new.argument)
             }
-            if !model.agentAccess.clients.isEmpty || model.remoteAccess.isOn {
+            if !model.agents.access.clients.isEmpty || model.agents.remoteAccess.isOn {
                 Toggle("Pause agents", isOn: Binding(
                     get: { model.agent.isPaused },
                     set: { $0 ? model.stopAgents() : model.resumeAgents() }
@@ -548,6 +645,14 @@ private struct AgentSettingsSection: View {
             Text("Connected apps work in their own tabs and never take yours. In the active profile they use your sign-ins; in a profile of their own they see none of your tabs or cookies.")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
+        }
+    }
+
+    @ViewBuilder private var connectButtons: some View {
+        ForEach(AgentClientKind.allCases, id: \.self) { kind in
+            Button(String(localized: "Connect \(kind.displayName)")) {
+                model.perform(CommandInvocation(.agentsConnect, ["client": .string(kind.rawValue)]))
+            }
         }
     }
 }
@@ -591,16 +696,16 @@ private struct RemoteAccessRow: View {
                 Image(systemName: "network").foregroundStyle(.secondary)
                 Text("ChatGPT")
                 Spacer()
-                if model.remoteAccess.connectorURL != nil {
+                if model.agents.remoteAccess.connectorURL != nil {
                     Button("Copy Address") { model.perform(CommandInvocation(.agentsRemoteStatus)) }
                 } else {
                     Button("Copy Tunnel Command") {
                         model.perform(CommandInvocation(.agentsConnect, ["client": .string(AgentClientKind.chatGPT.rawValue)]))
                     }
                 }
-                Button("Disconnect", role: .destructive) { model.perform(CommandInvocation(.agentsRemoteStop)) }
+                Button("Disconnect…", role: .destructive) { model.confirmThenPerform(CommandInvocation(.agentsRemoteStop)) }
             }
-            if let url = model.remoteAccess.connectorURL {
+            if let url = model.agents.remoteAccess.connectorURL {
                 Text(url.absoluteString)
                     .font(.callout.monospaced())
                     .textSelection(.enabled)
@@ -614,7 +719,10 @@ private struct RemoteAccessRow: View {
             Text("Anyone with this address can control Koru as an agent, in the agent profile, until you disconnect it.")
                 .font(.footnote)
                 .foregroundStyle(.orange)
-            if let end = model.remoteAccess.expiresAt {
+            Text("The connection goes through Cloudflare's tunnel, so Cloudflare can see what ChatGPT reads and does in Koru, including page text.")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+            if let end = model.agents.remoteAccess.expiresAt {
                 Text("Turns off at \(end.formatted(date: .omitted, time: .shortened)), or when you quit Koru.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)

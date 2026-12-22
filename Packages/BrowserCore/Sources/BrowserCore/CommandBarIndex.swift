@@ -58,6 +58,9 @@ struct FoldedText: Sendable {
     let title: String
     /// The title split into words.
     let words: [Substring]
+    /// How many of `words` are the command's own title; the rest are its choice, like a page's
+    /// title in "Go Back or Forward To". All of them for a page.
+    let ownWordCount: Int
     /// A page's host without "www.".
     let host: String
     /// A page's whole address.
@@ -65,25 +68,39 @@ struct FoldedText: Sendable {
     /// A command's choice title, like a profile name.
     let choice: String
     let keywords: [String]
+    /// For fuzzy matching (`Fuzzy`), worked out with the folding: the title's, host's and keywords' letters.
+    let titleMasks: FuzzyMasks
+    let hostMasks: FuzzyMasks
+    let keywordMasks: [FuzzyMasks]
 
     init(title rawTitle: String, url: URL?) {
         let title = CommandBarSearch.normalize(rawTitle)
         self.title = title
         words = Self.words(of: title)
-        host = CommandBarSearch.normalize(url?.host ?? "").replacingOccurrences(of: "www.", with: "")
+        ownWordCount = words.count
+        let host = HostName.withoutWWW(CommandBarSearch.normalize(url?.host ?? ""))
+        self.host = host
         address = CommandBarSearch.normalize(url?.absoluteString ?? "")
         choice = ""
         keywords = []
+        titleMasks = FuzzyMasks(title)
+        hostMasks = FuzzyMasks(host)
+        keywordMasks = []
     }
 
     init(command entry: CommandEntry) {
         let title = CommandBarSearch.normalize(entry.choiceTitle.map { "\(entry.descriptor.title) \($0)" } ?? entry.descriptor.title)
         self.title = title
         words = Self.words(of: title)
+        ownWordCount = entry.choiceTitle == nil ? words.count : Self.words(of: CommandBarSearch.normalize(entry.descriptor.title)).count
         host = ""
         address = ""
         choice = CommandBarSearch.normalize(entry.choiceTitle ?? "")
-        keywords = entry.keywords.map(CommandBarSearch.normalize)
+        let keywords = entry.keywords.map(CommandBarSearch.normalize)
+        self.keywords = keywords
+        titleMasks = FuzzyMasks(title)
+        hostMasks = FuzzyMasks("")
+        keywordMasks = keywords.map { FuzzyMasks($0) }
     }
 
     private static func words(of title: String) -> [Substring] {
@@ -91,23 +108,38 @@ struct FoldedText: Sendable {
     }
 
     /// How well a page matches folded, non-empty text. Higher is better; nil means no match.
-    func pageScore(_ q: String) -> Int? {
+    /// Letters in order but apart (`Fuzzy`) score 1...39, below every substring.
+    func pageScore(_ q: String, fuzzy: FuzzyQuery) -> Int? {
         if host.hasPrefix(q) { return 120 }
         if title.hasPrefix(q) { return 110 }
         if words.contains(where: { $0.hasPrefix(q) }) { return 90 }
         if host.contains(q) { return 70 }
         if title.contains(q) { return 60 }
         if address.contains(q) { return 40 }
-        return nil
+        let inTitle = Fuzzy.match(fuzzy, in: title, masks: titleMasks)?.quality
+        let inHost = Fuzzy.match(fuzzy, in: host, masks: hostMasks)?.quality
+        guard inTitle != nil || inHost != nil else { return nil }
+        return Fuzzy.band(max(inTitle ?? Int.min, inHost ?? Int.min), letters: fuzzy.scalars.count, ceiling: Fuzzy.pageCeiling)
     }
 
     /// How well a command matches folded, non-empty text of `length` characters. Short text only
-    /// matches the start of a word.
-    func commandScore(_ q: String, length: Int) -> Int? {
+    /// matches the start of a word. A word of the command's own title (85) beats a word of its
+    /// choice (80): "webrtc" finds Allow WebRTC on This Site before Allow Camera on webrtc.example.
+    /// Letters in order but apart (`Fuzzy`) score 1...49, or 100 when they are the first letters of
+    /// every word of the title ("rct" for Reopen Closed Tab).
+    func commandScore(_ q: String, length: Int, fuzzy: FuzzyQuery) -> Int? {
         if title.hasPrefix(q) || (!choice.isEmpty && choice.hasPrefix(q)) { return 105 }
-        if length >= 2, words.contains(where: { $0.hasPrefix(q) }) { return 85 }
+        if length >= 2, words.prefix(ownWordCount).contains(where: { $0.hasPrefix(q) }) { return 85 }
+        if length >= 2, words.dropFirst(ownWordCount).contains(where: { $0.hasPrefix(q) }) { return 80 }
         if length >= 2, keywords.contains(where: { $0.hasPrefix(q) }) { return 75 }
         if length >= 3, title.contains(q) { return 50 }
-        return nil
+        let inTitle = Fuzzy.match(fuzzy, in: title, masks: titleMasks)
+        if inTitle?.isAcronym == true { return Fuzzy.commandAcronymScore }
+        var best = inTitle?.quality
+        for (keyword, masks) in zip(keywords, keywordMasks) {
+            guard let match = Fuzzy.match(fuzzy, in: keyword, masks: masks) else { continue }
+            best = max(best ?? Int.min, match.quality - Fuzzy.keywordPenalty)
+        }
+        return best.map { Fuzzy.band($0, letters: fuzzy.scalars.count, ceiling: Fuzzy.commandCeiling) }
     }
 }

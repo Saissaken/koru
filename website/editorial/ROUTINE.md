@@ -33,7 +33,7 @@ best one only if the honest link to Koru is real (see "Timely posts" in [VOICE.m
 - `timely` row and nothing passes: write the fallback.
 - Any other row: write it. If a story is big enough (most of our readers will search for it
   today), also write a short second post about it the same day.
-- A planned post depends on something that isn't on main yet (check `docs/FEATURES.md` on
+- A planned post depends on something that isn't on main yet (check `docs/features/` on
   main): swap it with a later row whose subject is on main, and say so in the status.
 
 ## 4. Write
@@ -45,7 +45,7 @@ best one only if the honest link to Koru is real (see "Timely posts" in [VOICE.m
   otherwise). When the subject allows, answer one of the questions in `growth/prompts.json`
   (once it is on main) in the first paragraph, in the words people ask it: answer engines
   quote those.
-- Follow [VOICE.md](VOICE.md). Every claim about Koru checked against `docs/FEATURES.md`,
+- Follow [VOICE.md](VOICE.md). Every claim about Koru checked against `docs/features/`,
   `docs/COMMANDS.md` and `RELEASE_NOTES.md` on main. Every claim about anything else linked.
   No number we didn't measure.
 - Don't repeat a published post: read the titles in `website/src/content/journal/` first, and

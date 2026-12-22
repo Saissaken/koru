@@ -64,6 +64,8 @@ jobs:
         run: python3 -I scripts/privacy-check.py
       - name: Everything in English (no Spanish in code, docs or test data)
         run: python3 -I scripts/english-check.py
+      - name: Workflow steps don't fail on a test meant to skip something (bash -e)
+        run: python3 -I scripts/workflow-shell-check.py
       # The merge bot and the release run these scripts on main: a name defined twice (a merge
       # that kept both copies) or a name that doesn't exist breaks them only when they run.
       - name: Repository scripts have no undefined or redefined names (pyflakes)
@@ -145,6 +147,7 @@ jobs:
         run: |
           HOMEBREW_NO_AUTO_UPDATE=1 brew install xcodegen
           xcodegen generate
+          scripts/pin-packages.sh
       - uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
         with:
           languages: swift

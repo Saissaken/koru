@@ -1,10 +1,11 @@
 ---
-title: "Arc shuts down on December 22. Here's how to move to Koru."
+title: "Arc shuts down December 22: how to move to Koru"
 description: Arc stops working on December 22, 2026. How to bring your spaces, pinned tabs, favorites, history, bookmarks and sign-ins into Koru, and what stays behind.
 date: 2026-12-16
+updated: 2026-12-17
 author: The Koru team
 tags: [arc, import, migration, guide]
-draft: true
+draft: false
 ---
 
 Arc stops working on Mac and Windows on December 22, 2026. The Browser Company announced it on
@@ -28,7 +29,7 @@ December 22, so **import before then**, while Arc still works.
 
 - **Each space becomes a profile** in Koru, with its own cookies, sign-ins and tabs. If you
   prefer, Koru can instead make one profile per Arc profile, with a folder for each space
-  (`koru import.arc spacesAs=folders` from Terminal).
+  (press ⌘T and choose **Import Arc Spaces as Folders**).
 - **Pinned tabs**, with their nested folders. Folders show as headers in the tab list.
 - **Tabs in a split view** stay together.
 - **Open tabs** (Arc's Today tabs) come after the pinned ones.
@@ -56,16 +57,17 @@ A name that's already taken gets " (Arc)" added, like "Work (Arc)".
 Arc can stay open while you import. Koru copies Arc's files to a temporary folder before it
 reads them and never changes the originals.
 
-Agents and scripts can run the same import: `import.sources` lists what Koru found, and
-`import.arc` imports. Results give counts only, never cookie values.
+Only you can start an import. Agents and the `koru` command line can't, because an import reads
+your sign-ins. Results give counts only, never cookie values.
 
 ## What doesn't come over
 
 - **Saved passwords.** Koru doesn't import passwords, and it can't fill from Apple Passwords or
   use passkeys yet: that needs an Apple Developer ID the project doesn't have yet. Move your
   passwords to the Passwords app or your password manager before December 22.
-- **Extensions.** Koru doesn't run Chrome extensions yet. Support is in progress. Until then it
-  has its own ad blocker, cookie banner rejection and dark pages.
+- **Extensions.** Arc's extensions don't come over, so install them again. Koru runs Chrome
+  extensions from the Chrome Web Store, but not all of them yet: links to a desktop app (native
+  messaging, which some password managers use) and automatic updates are still missing.
 - **Arc-only features.** Anything that exists only in Arc stays behind.
 - **Sync.** Koru has no sync. Each Mac imports on its own.
 

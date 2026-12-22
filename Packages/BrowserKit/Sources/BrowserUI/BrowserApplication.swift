@@ -13,9 +13,12 @@ public final class BrowserApplication: NSObject, NSApplicationDelegate {
     private var agentServer: AgentServer?
     private var remoteAgentServer: RemoteAgentServer?
     private var crashReporter: CrashReporter?
+    private var handoff: HandoffPublisher?
     private var lastChannel: UpdateChannel?
+    /// True while Koru clears website data before quitting (`privacy.clearOnQuit`).
+    private var isClearingBeforeQuit = false
     /// Links handed over while Koru starts: AppKit delivers them before `applicationDidFinishLaunching`.
-    private var launchURLs: [URL] = []
+    private var launchURLs: [(url: URL, app: String?)] = []
 
     private let features: [any BrowserFeature]
 
@@ -24,6 +27,7 @@ public final class BrowserApplication: NSObject, NSApplicationDelegate {
     }
 
     public static func run(features: [any BrowserFeature] = []) {
+        AppRollback.waitForReplacedProcess()
         let app = NSApplication.shared
         let delegate = BrowserApplication(features: features)
         app.delegate = delegate
@@ -35,8 +39,9 @@ public final class BrowserApplication: NSObject, NSApplicationDelegate {
         var storage = Self.storageDirectory()
         var downloadsFolder: URL?
         #if DEBUG
-        if SmokeTest.isRequested || ExtensionCheck.isRequested {
-            storage = SmokeTest.storageDirectory()
+        if SmokeTest.isRequested || ExtensionCheck.isRequested || PerformanceRun.isRequested {
+            // A restore launch opens the storage the first benchmark run left (PerformanceRun+Restore).
+            storage = PerformanceRun.restoreStorage ?? SmokeTest.storageDirectory()
             downloadsFolder = storage.appendingPathComponent("Downloads", isDirectory: true)
         }
         #endif
@@ -44,9 +49,11 @@ public final class BrowserApplication: NSObject, NSApplicationDelegate {
         self.model = model
         #if DEBUG
         // Test and benchmark runs start from a clean install, but not in the welcome tour.
-        if SmokeTest.isRequested && !UXScreenshots.isRequested { model.settings.hasCompletedOnboarding = true }
+        if (SmokeTest.isRequested || PerformanceRun.isRequested) && !UXScreenshots.isRequested {
+            model.settings.hasCompletedOnboarding = true
+        }
         #endif
-        remoteAgentServer = RemoteAgentServer(model: model)
+        remoteAgentServer = RemoteAgentServer(agents: model.agents)
         NSApp.mainMenu = MainMenu.make(appName: Self.appName)
         MainMenu.apply(model.shortcuts, to: NSApp.mainMenu)
         model.shortcutsDidChange = { MainMenu.apply($0, to: NSApp.mainMenu) }
@@ -55,15 +62,18 @@ public final class BrowserApplication: NSObject, NSApplicationDelegate {
         crashReporter.registerCommands(on: model)
         self.crashReporter = crashReporter
         model.loadReleaseNotes(Self.bundledReleaseNotes, version: Self.version, channel: Self.channel)
+        model.startProfileLocks()
         showMainWindow()
-        for url in launchURLs { model.openInNewTab(url) }
+        handoff = HandoffPublisher(model: model)
+        for link in launchURLs { model.openInNewTab(link.url, fromApp: link.app) }
         launchURLs = []
         NSApp.activate()
-        let agentServer = AgentServer(model: model)
+        let agentServer = AgentServer(agents: model.agents)
         self.agentServer = agentServer
         #if DEBUG
         if PerformanceRun.isRequested { PerformanceRun.run(model: model); return }
         if ExtensionCheck.isRequested { ExtensionCheck.run(model: model); return }
+        if SiteSweepRun.isRequested { SiteSweepRun.run(model: model); return }
         if Walkthrough.isRequested { Walkthrough.run(model: model); return }
         if UXScreenshots.isRequested { UXScreenshots.run(model: model); return }
         if SmokeTest.isRequested { SmokeTest.run(model: model, agentServer: agentServer); return }
@@ -79,6 +89,29 @@ public final class BrowserApplication: NSObject, NSApplicationDelegate {
         return true
     }
 
+    /// With `privacy.clearOnQuit` on, Koru clears website data first, then quits. A store that
+    /// doesn't answer in 10 seconds never keeps Koru open.
+    public func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        guard let model, model.settings.clearsSiteDataOnQuit else { return .terminateNow }
+        guard !isClearingBeforeQuit else { return .terminateLater }
+        isClearingBeforeQuit = true
+        Task { @MainActor [weak self] in
+            await model.clearSiteDataOnQuit()
+            self?.finishQuitting()
+        }
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(10))
+            self?.finishQuitting()
+        }
+        return .terminateLater
+    }
+
+    private func finishQuitting() {
+        guard isClearingBeforeQuit else { return }
+        isClearingBeforeQuit = false
+        NSApp.reply(toApplicationShouldTerminate: true)
+    }
+
     public func applicationWillTerminate(_ notification: Notification) {
         model?.saveNow()
     }
@@ -86,11 +119,14 @@ public final class BrowserApplication: NSObject, NSApplicationDelegate {
     public func applicationSupportsSecureRestorableState(_ app: NSApplication) -> Bool { true }
 
     /// Opens links when the app is the default browser or another app hands one over.
+    /// Links from an app with a profile rule open in that profile.
     public func application(_ application: NSApplication, open urls: [URL]) {
-        guard model != nil else { launchURLs += urls; return }
+        let source = LinkSource.ofCurrentEvent()
+        if let source { LinkSource.last = source }
+        guard model != nil else { launchURLs += urls.map { ($0, source?.bundleID) }; return }
         showMainWindow()
         for url in urls {
-            model?.openInNewTab(url)
+            model?.openInNewTab(url, fromApp: source?.bundleID)
         }
     }
 
@@ -124,11 +160,11 @@ public final class BrowserApplication: NSObject, NSApplicationDelegate {
     /// Starts the MCP server when the first app is connected and stops it when the last is revoked.
     private func observeAgentAccess(model: BrowserModel) {
         withObservationTracking {
-            _ = model.agentAccess
+            _ = model.agents.access
         } onChange: {
             Task { @MainActor [weak self, weak model] in
                 guard let self, let model else { return }
-                agentServer?.dropClients(notIn: model.agentAccess)
+                agentServer?.dropClients(notIn: model.agents.access)
                 agentServer?.update()
                 observeAgentAccess(model: model)
             }
@@ -233,6 +269,10 @@ public final class BrowserApplication: NSObject, NSApplicationDelegate {
             restart()
             return CommandResult()
         }
+        model.handle(.updatesRollback) { [weak self, weak model] _ in
+            guard let model else { throw CommandError.unavailable("Koru isn't ready yet.") }
+            return try await AppRollback.goBack(model: model, window: self?.windowController?.window)
+        }
     }
 
     private func showMainWindow() {
@@ -245,7 +285,8 @@ public final class BrowserApplication: NSObject, NSApplicationDelegate {
     @objc func showSettings(_ sender: Any?) { openSettings(at: nil) }
 
     private func openSettings(at pane: SettingsPane?) {
-        guard let model else { return }
+        // Settings shows the profile's sites and sign-ins: not while it's locked.
+        guard let model, !model.isLocked else { return }
         NSApp.activate()
         let controller = settingsController ?? SettingsWindowController(model: model)
         settingsController = controller

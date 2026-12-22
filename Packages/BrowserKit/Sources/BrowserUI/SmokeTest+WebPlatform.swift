@@ -16,8 +16,10 @@ extension SmokeTest {
         let page = model.page(for: id)
         try expect(page.responds(to: Selector(("_webView:requestDisplayCapturePermissionForOrigin:initiatedByFrame:withSystemAudio:decisionHandler:"))),
                    "pages can ask to share the screen")
+        try expect(PageController.appliesSitePolicies, "pop-up and autoplay rules reach WebKit per site")
         try expect(page.responds(to: Selector(("_webView:printFrame:pdfFirstPageSize:completionHandler:"))), "the page's Print button reaches Koru")
         try await checkSignInPopup(model: model, opener: id)
+        try await checkBlockedPopUp(model: model, opener: id)
         model.close(id)
     }
 
@@ -55,6 +57,24 @@ extension SmokeTest {
         try expect(model.tabs.selectedID == opener, "closing the popup goes back to the page that opened it")
         try expect(NSApp.windows.contains(where: \.isVisible), "the browser window stays open")
         try expect(model.tabs.tab(opener) != nil, "the opener tab stays open")
+    }
+
+    /// A pop-up long after the click (WebKit lets a click count for timers up to a second) is
+    /// blocked, shows by the address, and Open opens it in a new tab.
+    private static func checkBlockedPopUp(model: BrowserModel, opener: Tab.ID) async throws {
+        model.select(opener)
+        let target = URL(string: "https://example.com/?blocked-popup")!
+        let tabCount = model.tabs.tabs.count
+        _ = await model.page(for: opener).pageValue("""
+        setTimeout(() => { window.koruBlocked = window.open('https://example.com/?blocked-popup'); }, 1500);
+        return 'scheduled';
+        """)
+        try await waitUntil("the blocked pop-up shows by the address") { model.blockedPopUps.contains(target) }
+        try expect(model.tabs.tabs.count == tabCount, "a pop-up without a click doesn't open")
+        try await model.run(CommandInvocation(.permissionsOpenBlockedPopUp))
+        try expect(model.blockedPopUps.isEmpty, "opening it takes it off the list")
+        try await waitUntil("Open opens it in a new tab") { model.tabs.selected?.url == target || model.tabs.tabs.count == tabCount + 1 }
+        if let opened = model.tabs.selectedID, opened != opener { model.close(opened) }
     }
 }
 #endif

@@ -4,7 +4,7 @@ cask "koru" do
 
   url "https://github.com/Saissaken/koru/releases/download/v#{version}/Koru.zip"
   name "Koru"
-  desc "Fast, minimal browser for Mac built on WebKit"
+  desc "Quiet browser built on WebKit"
   homepage "https://github.com/Saissaken/koru"
 
   # Koru updates itself with Sparkle, on the channel chosen in Settings › Updates

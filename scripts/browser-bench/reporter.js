@@ -24,11 +24,16 @@
     }, ms);
   }
 
+  const visibleSection = () => document.querySelector("section.selected, main > section:not([hidden])");
+
   // A heartbeat, so a run that stalls says where.
   setInterval(() => {
     const visible = document.visibilityState;
     const button = document.getElementById("start-button");
+    const section = visibleSection();
     const text = (button ? `start ${button.disabled ? "disabled" : "enabled"}; ` : "") +
+      (window.__koruStart ? `startBenchmark ${window.__koruStart}; ` : "") +
+      (section ? `section ${section.id}; ` : "") +
       (document.body && document.body.innerText || "").replace(/\s+/g, " ").trim().slice(0, 120);
     fetch("/__koru-bench/result", { method: "POST", body: JSON.stringify({ suite,
       progress: `${Math.round((Date.now() - started) / 1000)} s, ${location.hash || "no hash"}, ${visible}, "${text}"` }) }).catch(() => {});
@@ -82,7 +87,18 @@
         const button = document.getElementById("start-button");
         const waited = Date.now() - started > 60000;
         if (!window.benchmarkController || (!waited && (!button || button.disabled))) return false;
-        window.benchmarkController.startBenchmark();
+        window.__koruStart = "called";
+        Promise.resolve(window.benchmarkController.startBenchmark())
+          .then(() => { window.__koruStart = "returned"; })
+          .catch(error => post({ error: "MotionMark didn't start: " + String(error && error.stack || error) }));
+        // Safari can stay on the intro after the call: press the button itself then.
+        setTimeout(() => {
+          const section = visibleSection();
+          if (button && section && section.id === "intro") {
+            window.__koruStart += ", clicked";
+            button.click();
+          }
+        }, 15000);
         every(2000, () => {
           const results = window.benchmarkRunnerClient && window.benchmarkRunnerClient.results;
           if (!results || !results._results) return false;

@@ -9,6 +9,12 @@ cues.json: {"duration": 62.0, "bloom": [0.4, 58.0], "whoosh": [4.1, 9.6], "tick"
 - bloom: a deep swell under the logo; whoosh: a transition; tick: a title appearing
 - keys: [start, end] spans of typing on screen, filled with soft key clicks
 - beat_from: the soft pulse starts here; end: the music resolves and fades out after this
+- events: one-shot sounds cued to the frame they belong to (film.py), each
+  {"at": 1.2, "sound": "thock" | "key" | "tap" | "pop" | "chime" | "air" | "bloom", "gain": 1,
+   "pitch": 0 (semitones), "pan": 0 (-1 left .. 1 right), "length": 1.0 (air only)}
+- duck: lower the music by this many dB under each event (3 is gentle), then let it back
+Sound rules (STYLE.md): soft 1-5 ms attacks, energy kept out of the harsh 2-5 kHz band,
+consonant intervals only, a little pitch and gain variation on repeats.
 """
 import json
 import sys
@@ -151,7 +157,163 @@ def reverb(signal, seconds=2.8, mix=0.28):
     return out
 
 
-def music(duration, beat_from, end):
+def mono(sound, pan=0.0):
+    """Mono to stereo with an equal-power pan (-1 left .. 1 right)."""
+    angle = (pan + 1) * np.pi / 4
+    return np.stack([sound * np.cos(angle), sound * np.sin(angle)], axis=1)
+
+
+def modes(freqs, decays, amps, length, attack=0.0015):
+    """A struck object: a few damped sine modes, each with its own decay (physical modelling's
+    simplest form). Real things ring like this; plain noise bursts don't."""
+    n = int(length * RATE)
+    t = np.arange(n) / RATE
+    out = np.zeros(n)
+    for f, d, a in zip(freqs, decays, amps):
+        out += a * np.sin(2 * np.pi * f * t + RNG.uniform(0, 0.3)) * np.exp(-t * d)
+    return out * envelope(n, attack, min(0.02, length / 4))
+
+
+def lowpass(signal, cutoff):
+    spectrum = np.fft.rfft(signal)
+    freqs = np.fft.rfftfreq(len(signal), 1 / RATE)
+    return np.fft.irfft(spectrum / np.sqrt(1 + (freqs / cutoff) ** 4), len(signal))
+
+
+def bandpass(signal, center, width):
+    spectrum = np.fft.rfft(signal)
+    freqs = np.fft.rfftfreq(len(signal), 1 / RATE)
+    gain = np.exp(-0.5 * (np.log2(np.maximum(freqs, 20) / center) / width) ** 2)
+    return np.fft.irfft(spectrum * gain, len(signal)) * 3
+
+
+def burst(length, center, width, decay):
+    """The contact of a strike: a few ms of filtered noise."""
+    n = int(length * RATE)
+    t = np.arange(n) / RATE
+    return bandpass(RNG.standard_normal(n), center, width) * np.exp(-t * decay) * envelope(n, 0.0008, 0.002)
+
+
+def soft_key(pitch=0.0):
+    """A low-profile Mac key: a muted press with a little body, then a quieter release.
+    Modes around 1.4-3 kHz, not a hiss; everything under 6 kHz."""
+    k = 2 ** (pitch / 12)
+    press = modes([1400 * k, 2350 * k, 3100 * k], [160, 220, 300], [0.5, 0.3, 0.15], 0.09) \
+        + modes([210 * k], [70], [0.35], 0.09) + 0.25 * burst(0.09, 2200 * k, 0.8, 500)
+    release = modes([1650 * k, 2700 * k], [220, 320], [0.22, 0.12], 0.05) + 0.1 * burst(0.05, 2600 * k, 0.8, 600)
+    gap = int(RNG.uniform(0.055, 0.075) * RATE)
+    out = np.zeros(len(press) + gap)
+    out[: len(press)] += press
+    out[gap : gap + len(release)] += release
+    return lowpass(out, 6000) * 0.9
+
+
+def thock(pitch=0.0):
+    """Return, or a key cap landing: a deeper, rounder key with a wooden body."""
+    k = 2 ** (pitch / 12)
+    body = modes([115 * k, 290 * k, 720 * k, 1350 * k], [22, 38, 70, 120], [1.0, 0.5, 0.22, 0.1], 0.32, attack=0.002)
+    return lowpass(body + 0.18 * burst(0.32, 1300 * k, 0.9, 260), 4500)
+
+
+def marimba(freq, length=0.9, gain=1.0):
+    """A soft mallet on a wooden bar: fundamental, the bar's 4x and 10x partials, and a felt
+    mallet's short thump."""
+    tone = modes([freq, freq * 3.93, freq * 9.2], [6, 22, 45], [1.0, 0.18, 0.04], length, attack=0.003)
+    return (tone + 0.12 * burst(length, freq * 2, 1.0, 300)) * gain
+
+
+def pop(pitch=0.0):
+    """Something small arrives (a caption): one marimba note, stepping up the scale each time."""
+    return marimba(hz(79 + pitch), 0.7, 0.6)   # G5 and up
+
+
+def epiano(freq, length=1.8):
+    """An electric piano tine: warm fundamental, a little second partial, and the tine's bright
+    strike that fades in a few ms. What keynote sound beds use for "done"."""
+    n = int(length * RATE)
+    t = np.arange(n) / RATE
+    tone = np.sin(2 * np.pi * freq * t) * np.exp(-t * 1.6) \
+        + 0.3 * np.sin(2 * np.pi * freq * 2 * t) * np.exp(-t * 3.2) \
+        + 0.06 * np.sin(2 * np.pi * freq * 3 * t) * np.exp(-t * 6) \
+        + 0.12 * np.sin(2 * np.pi * freq * 7.1 * t) * np.exp(-t * 40)
+    return tone * envelope(n, 0.004, 0.3)
+
+
+def chime(pitch=0.0):
+    """Something done: a rising major triad (C5 E5 G5, in the music's key), 55 ms apart."""
+    notes = [72, 76, 79]
+    out = np.zeros(int(2.0 * RATE))
+    for i, note in enumerate(notes):
+        tone = epiano(hz(note + pitch)) * (1.0 - 0.15 * i)
+        at = int(i * 0.055 * RATE)
+        out[at : at + len(tone)] += tone[: len(out) - at]
+    return out * 0.45
+
+
+def air(length=0.8):
+    """A breath of air that follows a move: soft pink-ish noise whose band rises with the speed
+    of the move and settles as it lands. No hiss above 4 kHz."""
+    n = int(length * RATE)
+    sound = shaped_noise(length, [260, 1100, 420], 1.1, [0, 1, 0.1, 0]) * 1.6
+    return lowpass(sound, 4000)[:n]
+
+
+SOUNDS = {"thock": thock, "key": soft_key, "pop": pop, "chime": chime, "tap": lambda pitch=0.0: thock(pitch + 7) * 0.5}
+
+
+def event_sound(event):
+    kind, pitch = event["sound"], event.get("pitch", 0.0)
+    if kind == "air":
+        # The air moves across the stereo field with the move.
+        sound = air(event.get("length", 0.8)) * event.get("gain", 1.0)
+        sweep = np.linspace(-0.35, 0.35, len(sound))
+        angle = (sweep + 1) * np.pi / 4
+        return np.stack([sound * np.cos(angle), sound * np.sin(angle)], axis=1)
+    if kind == "bloom":
+        return bloom() * event.get("gain", 1.0)
+    sound = SOUNDS[kind](pitch)
+    return mono(sound * event.get("gain", 1.0), max(-0.3, min(0.3, event.get("pan", 0.0))))
+
+
+def room(signal, seconds=1.1, mix=0.18):
+    """A small, warm room: early reflections, then a tail whose highs die first, as in a real
+    space (a plain noise tail sounds grainy and bright)."""
+    n = int(seconds * RATE)
+    t = np.arange(n) / RATE
+    size = 1 << int(np.ceil(np.log2(len(signal) + n)))
+    out = np.zeros_like(signal)
+    for channel in range(2):
+        tail = np.zeros(n)
+        for low, high, decay in ((60, 700, 6.9 / seconds), (700, 3000, 9.5 / seconds), (3000, 9000, 18 / seconds)):
+            band = bandpass(RNG.standard_normal(n), np.sqrt(low * high), np.log2(high / low) / 2.5) * np.exp(-t * decay)
+            tail += band
+        tail[: int(0.018 * RATE)] = 0   # pre-delay
+        for delay, gain in ((0.007, 0.5), (0.011, 0.35), (0.017, 0.3), (0.023, 0.22)):
+            tail[int((delay + 0.003 * channel) * RATE)] += gain * 8
+        tail /= np.sqrt(np.sum(tail ** 2))
+        wet = np.fft.irfft(np.fft.rfft(signal[:, channel], size) * np.fft.rfft(tail, size), size)[: len(signal)]
+        out[:, channel] = signal[:, channel] * (1 - mix) + wet * mix * 2.0
+    return out
+
+
+def glue(mix, threshold_db=-14.0, ratio=2.0):
+    """A gentle bus compressor: 2:1 over a slow RMS, so the hits and the bed sit together."""
+    level = np.sqrt(np.convolve(np.mean(mix ** 2, axis=1), np.ones(int(0.03 * RATE)) / int(0.03 * RATE), mode="same")) + 1e-9
+    level_db = 20 * np.log10(level)
+    over = np.maximum(0, level_db - threshold_db)
+    gain_db = -over * (1 - 1 / ratio)
+    # Smooth the gain: 10 ms down, 250 ms back up.
+    smooth = np.empty_like(gain_db)
+    g = 0.0
+    down, up = np.exp(-1 / (0.01 * RATE)), np.exp(-1 / (0.25 * RATE))
+    for i, target in enumerate(gain_db):
+        coef = down if target < g else up
+        g = target + (g - target) * coef
+        smooth[i] = g
+    return mix * (10 ** (smooth / 20))[:, None]
+
+
+def music(duration, beat_from, end, sub_gain=0.32):
     n = int(duration * RATE)
     bed = np.zeros((n, 2))
     bar = 4 * BEAT
@@ -164,7 +326,7 @@ def music(duration, beat_from, end):
         # Sub bass under the pad.
         length = chord_time + 0.5
         t = np.arange(int(length * RATE)) / RATE
-        sub = np.sin(2 * np.pi * hz(notes[0] - 12) * t) * envelope(len(t), 0.4, 1.0) * 0.32
+        sub = np.sin(2 * np.pi * hz(notes[0] - 12) * t) * envelope(len(t), 0.4, 1.0) * sub_gain
         add(bed, start, np.stack([sub, sub], axis=1))
         if start + 0.01 < beat_from or start > end:
             continue
@@ -191,7 +353,13 @@ def music(duration, beat_from, end):
 def main():
     cues = json.load(open(sys.argv[1], encoding="utf-8"))
     duration = cues["duration"]
-    mix = music(duration, cues.get("beat_from", 4.0), cues.get("end", duration - 3)) * 0.8
+    mix = music(duration, cues.get("beat_from", 4.0), cues.get("end", duration - 3), cues.get("sub", 0.32)) * cues.get("music", 0.8)
+    if cues.get("music_highpass"):
+        # A lighter bed for short films: the pad's low end only muddies the sounds on top.
+        cut = cues["music_highpass"]
+        freqs = np.fft.rfftfreq(len(mix), 1 / RATE)
+        shelf = 1 / np.sqrt(1 + (cut / np.maximum(freqs, 1)) ** 4)
+        mix = np.stack([np.fft.irfft(np.fft.rfft(mix[:, c]) * shelf, len(mix)) for c in range(2)], axis=1)
     effects = np.zeros_like(mix)
     for at in cues.get("bloom", []):
         add(effects, at, bloom() * 0.9)
@@ -204,7 +372,31 @@ def main():
         while at < end:
             add(effects, at, key_click())
             at += RNG.uniform(0.06, 0.12)
-    mix += reverb(effects, seconds=1.6, mix=0.2)
+    events = cues.get("events", [])
+    for event in events:
+        # Lead the picture by 10 ms: a sound a hair early reads as caused by the frame.
+        add(effects, max(0.0, event["at"] - 0.01), event_sound(event))
+    if events and cues.get("duck"):
+        # Music steps back a few dB under each sound: 20 ms down, 450 ms back up.
+        gain = np.ones(len(mix))
+        floor = 10 ** (-cues["duck"] / 20)
+        release = np.linspace(floor, 1, int(0.45 * RATE))
+        for event in events:
+            if event["sound"] == "key":
+                continue   # typing would make the music pump
+            i = int(event["at"] * RATE)
+            a = max(0, i - int(0.02 * RATE))
+            gain[a:i] = np.minimum(gain[a:i], np.linspace(1, floor, i - a) if i > a else 1)
+            hold = i + int(0.12 * RATE)
+            gain[i:hold] = np.minimum(gain[i:hold], floor)
+            end = min(len(gain), hold + len(release))
+            gain[hold:end] = np.minimum(gain[hold:end], release[: end - hold])
+        mix *= gain[:, None]
+    if events:
+        mix += room(effects, seconds=cues.get("room", 1.1))
+        mix = glue(mix)
+    else:
+        mix += reverb(effects, seconds=1.6, mix=0.2)
     # Gentle limiter: soft clip, then normalize to -1 dBFS.
     mix = np.tanh(mix * 1.2)
     mix *= 0.89 / max(1e-6, np.max(np.abs(mix)))

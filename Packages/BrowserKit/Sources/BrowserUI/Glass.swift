@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 
 /// Liquid Glass where the system has it (macOS 26 and later), the closest material before that.
@@ -29,6 +30,10 @@ enum CornerRadius {
     static var card: CGFloat { isGlassAvailable ? 18 : 12 }
     static var row: CGFloat { isGlassAvailable ? 10 : 8 }
     static var tile: CGFloat { isGlassAvailable ? 12 : 10 }
+    /// Key caps, small badges and drop targets inside a row.
+    static var small: CGFloat { isGlassAvailable ? 6 : 5 }
+    /// The page card. The same on every macOS for now, so split views and the loading bar keep their shape.
+    static let page: CGFloat = 10
 
     static var isGlassAvailable: Bool {
         if #available(macOS 26.0, *) { true } else { false }
@@ -83,7 +88,7 @@ struct RowHighlight: View {
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
         shape
             .fill(fill)
-            .overlay(shape.strokeBorder(.primary.opacity(isSelected && contrast == .increased ? 0.45 : 0), lineWidth: 1))
+            .contrastEdge(in: shape, strength: isSelected ? .selected : (hovering ? .hover : .off))
             .shadow(color: .black.opacity(isSelected && colorScheme == .light ? 0.08 : 0), radius: 1, y: 0.5)
     }
 
@@ -92,5 +97,52 @@ struct RowHighlight: View {
             return colorScheme == .dark ? AnyShapeStyle(Color.white.opacity(0.12)) : AnyShapeStyle(.background.opacity(0.85))
         }
         return AnyShapeStyle(.primary.opacity(hovering ? (contrast == .increased ? 0.12 : 0.06) : 0))
+    }
+}
+
+/// How strong an Increase Contrast edge is: a selected surface gets a firm one, a hovered one a lighter one.
+enum ContrastEdgeStrength {
+    case off, hover, selected
+
+    var opacity: Double {
+        switch self {
+        case .off: 0
+        case .hover: 0.25
+        case .selected: 0.45
+        }
+    }
+}
+
+/// With Increase Contrast, an edge around a faint fill, so a selection or a hover never depends on
+/// a 6–12% fill alone. Draws nothing otherwise.
+private struct ContrastEdge<S: InsettableShape>: ViewModifier {
+    let shape: S
+    let strength: ContrastEdgeStrength
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    func body(content: Content) -> some View {
+        content.overlay {
+            shape
+                .strokeBorder(.primary.opacity(contrast == .increased ? strength.opacity : 0), lineWidth: 1)
+                .allowsHitTesting(false)
+        }
+    }
+}
+
+extension View {
+    /// Adds RowHighlight's Increase Contrast edge to any other selected or hovered fill.
+    func contrastEdge<S: InsettableShape>(in shape: S, strength: ContrastEdgeStrength = .selected) -> some View {
+        modifier(ContrastEdge(shape: shape, strength: strength))
+    }
+}
+
+/// The keyboard focus ring of a sidebar row, in RowHighlight's shape, for Full Keyboard Access.
+struct RowFocusRing: View {
+    var radius: CGFloat = CornerRadius.row
+
+    var body: some View {
+        RoundedRectangle(cornerRadius: radius, style: .continuous)
+            .strokeBorder(Color(nsColor: .keyboardFocusIndicatorColor), lineWidth: 2)
+            .allowsHitTesting(false)
     }
 }

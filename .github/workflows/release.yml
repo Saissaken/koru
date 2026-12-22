@@ -100,7 +100,7 @@ jobs:
           OLD=$(cat build/.koru-commit 2>/dev/null || true)
           if [[ -n "$OLD" ]] && git fetch -q --depth 1 origin "$OLD" 2>/dev/null; then
             git ls-files -z | xargs -0 touch -h -t 202001010000
-            git diff --name-only "$OLD" HEAD | while IFS= read -r f; do [[ -e "$f" ]] && touch "$f"; done
+            git diff --name-only "$OLD" HEAD | while IFS= read -r f; do if [[ -e "$f" ]]; then touch "$f"; fi; done
             echo "Incremental build from $OLD: $(git diff --name-only "$OLD" HEAD | wc -l | tr -d ' ') files changed."
           else
             echo "No usable cached build: building everything."
@@ -165,7 +165,7 @@ jobs:
   sign:
     needs: build
     if: ${{ !inputs.promote }}
-    uses: ./.github/workflows/sign.yml
+    uses: ./.github/workflows/sign.yml  # zizmor: ignore[secrets-inherit] environment secrets reach sign.yml only this way
     # A called workflow gets no secrets unless the caller passes them; sign.yml reads only the
     # signing key, from its `release` environment.
     secrets: inherit
@@ -184,7 +184,7 @@ jobs:
       attestations: write  # records that signature as the zip's build provenance
     steps:
       # Keeps the token: the appcast and the notes are pushed with git.
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0  # zizmor: ignore[artipacked]
       - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
         with:
           name: koru-${{ github.run_number }}
@@ -343,7 +343,7 @@ jobs:
   promote-sign:
     needs: promote-build
     if: ${{ inputs.promote }}
-    uses: ./.github/workflows/sign.yml
+    uses: ./.github/workflows/sign.yml  # zizmor: ignore[secrets-inherit] environment secrets reach sign.yml only this way
     # A called workflow gets no secrets unless the caller passes them; sign.yml reads only the
     # signing key, from its `release` environment.
     secrets: inherit
@@ -362,7 +362,7 @@ jobs:
       attestations: write  # records that signature as the zip's build provenance
     steps:
       # Keeps the token: the appcast and the cask are pushed with git.
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0  # zizmor: ignore[artipacked]
       - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
         with:
           name: koru-${{ inputs.promote }}-stable

@@ -2,7 +2,19 @@
 # Subdomains are included. scripts/privacy-check.py fails the build on any other host.
 github.com          # update feed, releases and release notes for this repository
 easylist.to         # ad blocker filter lists (EasyList, EasyPrivacy), when enabled
-google.com          # search engine choice (only your search, when you press Return; no suggestions); Chrome Web Store (clients2.google.com) when you install an extension
+google.com          # search engine choice (only your search, when you press Return; no suggestions); Chrome Web Store (clients2.google.com) when you install an extension, and once a day to check extensions installed from it for updates (their ids and versions only)
 duckduckgo.com      # search engine choice
+search.brave.com    # search engine choice
+kagi.com            # search engine choice
+startpage.com       # search engine choice
+ecosia.org          # search engine choice
 raw.githubusercontent.com  # Sparkle update feed (appcast branch of this repository)
+api.github.com      # live folders from GitHub: public issue search for the login you typed, every 30 minutes, no token
 googleusercontent.com  # Chrome Web Store packages: the store's download address redirects here
+youtube.com         # built-in search shortcut "yt" (only your search, when you press Return)
+wikipedia.org       # built-in search shortcut "wiki" (only your search, when you press Return)
+amazon.com          # built-in search shortcut "amazon" (only your search, when you press Return)
+reddit.com          # built-in search shortcut "reddit" (only your search, when you press Return)
+imdb.com            # built-in search shortcut "imdb" (only your search, when you press Return)
+mozilla.org         # built-in search shortcut "mdn" (only your search, when you press Return)
+npmjs.com           # built-in search shortcut "npm" (only your search, when you press Return)

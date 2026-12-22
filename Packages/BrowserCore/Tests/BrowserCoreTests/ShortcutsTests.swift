@@ -173,8 +173,23 @@ import Testing
         #expect(!catalog.agentMayChangeKeys(of: CommandInvocation("no.suchCommand")))
     }
 
-    @Test func shortcutsPaneIsFound() {
+    @Test func aKeyTheUserGaveStaysTheirsWhenItBecomesADefault() throws {
+        let chord = try #require(KeyChord(parsing: "cmd+y"))
+        let shortcuts = Shortcuts(changed: [ShortcutBinding(CommandInvocation(.splitOpen), [chord])])
+        #expect(shortcuts.invocation(for: chord) == CommandInvocation(.splitOpen))
+        #expect(shortcuts.chords(for: CommandInvocation(.libraryShow)).isEmpty)
+        #expect(Shortcuts().invocation(for: chord) == CommandInvocation(.libraryShow))
+    }
+
+        @Test func shortcutsPaneIsFound() {
         #expect(SettingsPane.matching("hotkeys") == [.shortcuts])
         #expect(SettingsPane.matching("keyboard shortcuts") == [.shortcuts])
+    }
+
+    /// FUZZ-14: a lone combining mark as the key joined the "+" before it, so the saved shortcut read back as nothing.
+    @Test func keysThatJoinThePlusAreRefused() {
+        #expect(KeyChord(parsing: "alt + \u{031F}") == nil)
+        #expect(KeyChord(parsing: "cmd+\u{0301}") == nil)
+        #expect(KeyChord(parsing: "cmd+\u{00E9}")?.text == "cmd+\u{00E9}")
     }
 }

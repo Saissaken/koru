@@ -14,6 +14,7 @@ the same way [PERFORMANCE.md](PERFORMANCE.md) keeps the app fast. How to report 
 | Entitlements of the built app | `scripts/built_entitlements.py` | pull requests that change Mac code, after signing | the signed app or a helper inside it carries an entitlement not in `security/entitlements.txt` |
 | Repository scripts | pyflakes in `security.yml` | every push and PR, daily | a script under `scripts/` defines a name twice or uses one that doesn't exist |
 | Everything in English | `scripts/english-check.py` | every push and PR, daily | a tracked file has Spanish text (Spanish-only letters, punctuation or words); translations belong in String Catalogs |
+| Workflow steps under `bash -e` | `scripts/workflow-shell-check.py` | every push and PR, daily | a `test && command` is the last command of a step or of a piped loop, where a false test fails the step (release 162 stopped this way) |
 | Dependency review | GitHub dependency review | every PR | a dependency added or updated has a known vulnerability (moderate or worse) |
 | Dependency updates | Dependabot (`.github/dependabot.yml`) | weekly | opens a PR for new Sparkle and GitHub Actions versions |
 | Workflow code | CodeQL `actions` | every push and PR, daily | a workflow can be abused, such as script injection from PR titles |
@@ -47,8 +48,9 @@ benchmark tool) and `project.yml`, and fails the build when:
    count; this is about what Koru contacts by itself (updates, filter lists, search).
 3. **A plain `http://` address** appears, other than this Mac or the local network.
 4. **An analytics, crash-reporting or ad SDK** is mentioned in code or in a package manifest.
-5. **App Transport Security is turned off**, or a device permission (camera, microphone,
-   location) has no usage description.
+5. **App Transport Security is turned off**, or a permission listed in
+   `security/usage-descriptions.txt` (camera, microphone, location, Contacts) has no usage
+   description. A new permission adds its line there, so the script itself doesn't change.
 6. **Tracking prevention would turn off** (`NSCrossWebsiteTrackingUsageDescription` in Info.plist
    disables WebKit's tracking prevention on macOS), or update checks would send a system profile
    (`SUEnableSystemProfiling`). See [audits/PRIVACY_AUDIT.md](audits/PRIVACY_AUDIT.md).
@@ -60,7 +62,35 @@ benchmark tool) and `project.yml`, and fails the build when:
 8. **Bundled third-party code changed** without its record: `security/bundled-code.sha256`,
    written by `scripts/update-autoconsent.sh`.
 
-It also warns when a package with remote dependencies has no `Package.resolved`.
+9. **A package with remote dependencies has no `Package.resolved`.** Builds copy
+   `Packages/BrowserKit/Package.resolved` into the generated project (`scripts/pin-packages.sh`)
+   and build with `-onlyUsePackageVersionsFromResolvedFile`, so Sparkle's version changes only in
+   a reviewed PR.
+
+## Fuzz tests
+
+`Packages/BrowserCore/Tests/BrowserCoreTests/Fuzz/` fuzzes every parser in `BrowserCore` that reads
+untrusted input: the remote MCP server's HTTP parser, MCP JSON-RPC, command arguments from agents
+and the command line, typed addresses, local-host and same-site checks, HTTPS first, tracking
+parameters, download names, keyboard shortcuts, page watches, frame answers, filter lists, cookie
+banner rules, files imported from Safari and Chromium browsers, crash reports, release notes and
+error pages. Each test checks invariants, not only that nothing crashes: a download name never
+holds a `/`, starts with a dot or hides control or bidi characters; an error page has one script;
+a request framed two ways is refused; typed text without a scheme only opens http or https.
+
+Inputs come from a seeded generator (SplitMix64), so every run of CI checks the same cases. A
+failure says how to run that case again. Inputs a fuzz test found stay as fixed tests in
+`FuzzRegressionTests.swift`.
+
+```sh
+cd Packages/BrowserCore
+swift test --filter Fuzz                                  # 300 cases per parser, as CI runs it
+FUZZ_ITERATIONS=100000 swift test --filter Fuzz           # a long run, before a release or after a parser change
+FUZZ_SEED=7 FUZZ_ITERATIONS=100000 swift test --filter Fuzz   # other inputs
+```
+
+A broken invariant is a bug: fix the parser, add the input to `FuzzRegressionTests.swift`, and
+never loosen the invariant to make the test pass.
 
 ## Rules for changes
 
@@ -72,19 +102,20 @@ It also warns when a package with remote dependencies has no `Package.resolved`.
 - Agents and the MCP server: loopback only, a token per app, no access to passwords
   ([COMMANDS.md](COMMANDS.md#security)). Changes there get a note in the PR on what an agent can
   newly do.
+- Commands are open to agents unless marked `availableToAgents: false`, so every command agents
+  may run has a line in `security/agent-commands.txt` with its scope (own tabs, things agents
+  made, the agent profile, app info) and why it is safe. `CommandAgentScopeTests` fails a new
+  agent command without one. Anything reaching the user's tabs, data or settings stays user-only.
 
 ## Open items
 
 - Turn on **Dependency graph** in Settings › Code security (repository owner). Until then the
   dependency review job reports instead of failing, and Dependabot can't raise security alerts.
-- Commit `Package.resolved` for `Packages/BrowserKit`, so Sparkle can't change version
-  without a reviewed PR (today `from: "2.8.0"` floats). Then the privacy check fails without one.
 - Sign the appcast (Sparkle 2.9+ signed feeds) and turn on `SURequireSignedFeed`, after checking
   on a Mac that a signed feed updates an installed build.
 - Pin the Docker images CI runs (`swift:6.1`, SwiftLint, gitleaks) by digest.
 - Agent pairing can be started by any local process (AR-14 in
   [ARCHITECTURE_REVIEW.md](ARCHITECTURE_REVIEW.md)).
-- A fuzz test for `FilterListConverter` and the MCP parser, which read untrusted input.
 
 ## Weekly attack run
 

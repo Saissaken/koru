@@ -49,7 +49,7 @@ public enum CommandIntent {
     // MARK: Which commands the model may choose
 
     /// Commands that act on tabs: the model names the tabs in words and Koru fills in their ids.
-    public static let tabCommands: Set<CommandID> = [.tabsClose, .tabsSelect, .splitOpen]
+    public static let tabCommands: Set<CommandID> = [.tabsClose, .tabsSelect, .splitOpen, .splitAdd, .tabsRename]
     /// Always in the prompt: most requests are about tabs.
     static let alwaysOffered: [CommandID] = [.tabsClose, .tabsSelect, .tabsNew]
     /// Not shown in ⌘T but fine to run from a sentence.

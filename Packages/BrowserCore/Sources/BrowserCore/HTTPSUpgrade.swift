@@ -1,11 +1,11 @@
 import Foundation
 
 /// HTTPS first, like Safari and Chrome: an `http://` address Koru loads (typed, opened from ⌘T, a
-/// tab restored) is tried over HTTPS, and only if the connection can't be made does the page load
-/// over HTTP, for that site, until Koru quits. Links a page follows are never re-issued by Koru: that
+/// tab restored) is tried over HTTPS. If no secure connection can be made, Koru says so and asks
+/// first (`PageFailure.httpsUnavailable`); Continue loads it over HTTP, for that site, until Koru quits. Links a page follows are never re-issued by Koru: that
 /// would turn the page's request into the browser's own and send SameSite=Strict cookies with it.
 public enum HTTPSUpgrade {
-    /// Whether a failed HTTPS attempt should fall back to HTTP: only when no secure connection could be
+    /// Whether a failed HTTPS attempt means the site has no HTTPS, so Koru offers HTTP: only when no secure connection could be
     /// made. Certificate errors are shown, not silently downgraded. Codes are `NSURLError…` values.
     public static func fallsBack(afterErrorCode code: Int) -> Bool {
         [
@@ -25,7 +25,10 @@ public enum HTTPSUpgrade {
         guard var parts = URLComponents(url: url, resolvingAgainstBaseURL: false) else { return nil }
         parts.scheme = "https"
         parts.port = nil
-        return parts.url
+        // Only the scheme changes. Foundation can rewrite a host it can't parse (a long run of
+        // "(" did on Linux): then the page loads as it is rather than somewhere else.
+        guard let secure = parts.url, secure.host?.lowercased() == host else { return nil }
+        return secure
     }
 
     /// localhost, `.local`, `.test`, single-label names and IP addresses.

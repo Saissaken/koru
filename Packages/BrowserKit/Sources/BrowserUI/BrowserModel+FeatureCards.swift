@@ -7,13 +7,10 @@ import WebEngine
 /// What features may show and read: a card over the page, a confirmation, a tab's text.
 extension BrowserModel {
     public func pageContent(for source: CommandSource, tabID raw: String?) async throws -> PageContent {
-        let session = source.isAgent ? agentSession : self.session
-        let id: Tab.ID
-        if let raw {
-            id = try tabID(raw, in: session)
-        } else {
-            id = try source.agentID.map(requireAgentFocus) ?? requireSelected()
-        }
+        // ai.summarize, ai.translate and ai.ask take an id: agents read only their own and shared tabs.
+        let context = commandContext(for: source)
+        let session = commandSession(context)
+        let id = try context.tab(raw) { session.tabs.tab($0) != nil }
         let page = session.page(for: id)
         // A page that is still loading has little text yet.
         for _ in 0..<50 where page.state.isLoading || page.state.url == nil { try await Task.sleep(for: .milliseconds(200)) }

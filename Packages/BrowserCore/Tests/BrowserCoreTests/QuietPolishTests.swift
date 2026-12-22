@@ -64,6 +64,21 @@ import Testing
         #expect(back.count == BackForwardMenu.maxItems)
         #expect(back.last?.offset == -BackForwardMenu.maxItems)
     }
+
+    @Test func commandClickOpensThatPageInANewTabBesideThisOne() {
+        let entries = BackForwardMenu.entries(back: [("One", one)], forward: [("Next", two)])
+        let container = UUID()
+        let current = Tab(url: URL(string: "https://now.example/"), title: "Now", folder: "Work", containerID: container)
+        let back = BackForwardMenu.newTab(at: -1, in: entries, from: current)
+        #expect(back?.url == one)
+        #expect(back?.title == "One")
+        #expect(back?.folder == "Work")
+        #expect(back?.containerID == container)
+        #expect(back?.id != current.id)
+        #expect(BackForwardMenu.newTab(at: 1, in: entries, from: current)?.url == two)
+        #expect(BackForwardMenu.newTab(at: -2, in: entries, from: current) == nil)
+        #expect(BackForwardMenu.newTab(at: 0, in: entries, from: current) == nil)
+    }
 }
 
 @Suite struct LinkPreviewTests {

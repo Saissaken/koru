@@ -77,6 +77,11 @@ enum CoreBenchmarks {
                     _ = CommandBarSearch.suggestions(for: String(phrase[...end]), in: index)
                 }
             },
+            CoreBenchmark(name: "core.commandBar.autofill.5000pages", iterations: 10) {
+                // Built on the first key from a full history, then each keystroke of the phrase completes.
+                let completion = AddressCompletion(history: historyPages, openPages: list.tabs.compactMap(\.url))
+                for end in phrase.indices { _ = completion.completion(for: String(phrase[...end])) }
+            },
             CoreBenchmark(name: "core.addressInput.resolve.1000", iterations: 30) {
                 for i in 0..<1000 {
                     _ = AddressInput.resolve(i.isMultiple(of: 3) ? "how to write swift \(i)" : "\(hosts[i % hosts.count])/page/\(i)")
@@ -119,6 +124,10 @@ enum CoreBenchmarks {
         let ids = list.tabs.map(\.id)
         let awake = Set(ids)
         let later = Date(timeIntervalSince1970: 1_800_100_000)
+        var library = ProfileLibrary()
+        for host in hosts.prefix(ProfileLibrary.maxFavorites) {
+            if let url = URL(string: "https://\(host)/") { library.addFavorite(url: url, title: host) }
+        }
         return [
             CoreBenchmark(name: "core.tabs.openClose.500", iterations: 20) {
                 var fresh = TabList()
@@ -130,10 +139,31 @@ enum CoreBenchmarks {
                 var copy = list
                 for id in ids.prefix(100) { copy.select(id, at: later) }
             },
+            CoreBenchmark(name: "core.sidebar.favoriteMarks.500tabs", iterations: 50) {
+                // What every sidebar render asks of each row: is this tab one of the favorites?
+                let sites = library.favoriteSites
+                _ = list.tabs.reduce(0) { $0 + (sites.contains($1.url) ? 1 : 0) }
+            },
             CoreBenchmark(name: "core.hibernation.pick.500tabs", iterations: 50) {
                 _ = Hibernation.tabsToHibernate(in: list, awake: awake, after: 15, now: later)
             },
+            sidebarLayout(list),
         ]
+    }
+
+    /// What every sidebar render does before its rows: group the 500 tabs under their folders.
+    /// 300 tabs sit in 20 folders of 15, every fourth one nested and one collapsed; 200 are at the top.
+    static func sidebarLayout(_ base: TabList) -> CoreBenchmark {
+        var list = base
+        for (i, id) in list.tabs.map(\.id).prefix(300).enumerated() {
+            let group = i / 15
+            list.setFolder(of: id, to: group.isMultiple(of: 4) ? "Group \(group) / Inner" : "Group \(group)")
+        }
+        list.setFolder("Group 5", collapsed: true)
+        let grouped = list
+        return CoreBenchmark(name: "core.sidebar.layout.500tabs", iterations: 50) {
+            _ = grouped.sidebarLayout(for: grouped.tabs)
+        }
     }
 
     // MARK: Session: saved after changes and read at launch.
@@ -141,10 +171,13 @@ enum CoreBenchmarks {
     static var session: [CoreBenchmark] {
         let list = tabs(500)
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent("koru-bench-\(UUID().uuidString)", isDirectory: true)
-        let store = JSONFileStore<TabList>(url: directory.appendingPathComponent("Session.json"))
+        // Same store as the app: compact JSON. The app encodes on the main thread and hands the bytes to
+        // BackgroundFileWriter, so the benchmark times the encode. Timing the atomic write too measured
+        // the runner's disk: one run took 8.5 ms (p95 17.5 ms) on code that takes 3.4 ms.
+        let store = JSONFileStore<TabList>(url: directory.appendingPathComponent("Session.json"), prettyPrinted: false)
         try? store.save(list)
         return [
-            CoreBenchmark(name: "core.session.save.500tabs", iterations: 20) { try? store.save(list) },
+            CoreBenchmark(name: "core.session.save.500tabs", iterations: 20) { _ = try? store.encode(list) },
             CoreBenchmark(name: "core.session.load.500tabs", iterations: 20) { _ = store.load() },
             savingWithHistories(list, in: directory.appendingPathComponent("app", isDirectory: true)),
             loadingHistory(in: directory),
@@ -172,14 +205,19 @@ enum CoreBenchmarks {
         }
     }
 
-    /// History.json with 5,000 pages, read when a profile opens.
-    static func loadingHistory(in directory: URL) -> CoreBenchmark {
+    /// A full history: 5,000 pages over the benchmark hosts.
+    static let historyPages: [HistoryEntry] = {
         let start = Date(timeIntervalSince1970: 1_800_000_000)
-        let history = BrowsingHistory(entries: (0..<BrowsingHistory.maxEntries).compactMap { i -> HistoryEntry? in
+        return (0..<BrowsingHistory.maxEntries).compactMap { i -> HistoryEntry? in
             let host = hosts[i % hosts.count]
             guard let url = URL(string: "https://\(host)/article/\(i)") else { return nil }
             return HistoryEntry(url: url, title: "Article \(i) · \(host)", lastVisitedAt: start.addingTimeInterval(Double(-i) * 60), visitCount: 1 + i % 4)
-        })
+        }
+    }()
+
+    /// History.json with 5,000 pages, read when a profile opens.
+    static func loadingHistory(in directory: URL) -> CoreBenchmark {
+        let history = BrowsingHistory(entries: historyPages)
         let store = JSONFileStore<BrowsingHistory>(url: directory.appendingPathComponent("History.json"), prettyPrinted: false)
         try? store.save(history)
         return CoreBenchmark(name: "core.history.load.5000", iterations: 20) { _ = store.load() }

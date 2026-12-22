@@ -25,6 +25,24 @@ import Testing
         #expect(comparison.regressions.map(\.metric.name) == ["a"])
     }
 
+    @Test func aSlowFlowIsTimedAgainAndKeepsItsMiddleRun() {
+        let baseline = PerformanceBaseline(metrics: ["noisy": .init(median: 2), "slow": .init(median: 2), "fine": .init(median: 2)])
+        let first = report(("noisy", 4.3, .milliseconds), ("slow", 5, .milliseconds), ("fine", 2.1, .milliseconds))
+        var asked: [String] = []
+        var slowRuns: [Double] = [3.1, 5.5]
+        let confirmed = first.confirmingRegressions(against: baseline, tolerance: 1.5) { name in
+            asked.append(name)
+            let value = name == "noisy" ? 2.2 : slowRuns.removeFirst()
+            return PerformanceMetric(name: name, values: [value])
+        }
+        // One slow run out of three is the runner; slow in two of three is a regression, even
+        // when one run came in under the limit.
+        #expect(asked == ["noisy", "noisy", "slow", "slow"])
+        #expect(confirmed.metrics.map(\.median) == [2.2, 5, 2.1])
+        let comparison = PerformanceComparison(report: confirmed, baseline: baseline)
+        #expect(comparison.regressions.map(\.metric.name) == ["slow"])
+    }
+
     @Test func noiseBelowTheFloorNeverFails() {
         // 3x slower, but only 0.2 ms: timer noise, not a regression.
         let baseline = PerformanceBaseline(metrics: ["tiny": .init(median: 0.1), "mem": .init(median: 100, unit: .megabytes)])

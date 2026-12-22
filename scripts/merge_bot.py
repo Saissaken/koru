@@ -15,6 +15,8 @@ Each run merges every pull request that passes, oldest first, then starts one re
 of them (merges made with the Actions token don't start workflows by themselves). If a pull
 request changes Mac code but the macOS build never ran on its head, the bot starts CI for it.
 Pull requests that conflict or fail are skipped; the stuck-work report lists them.
+While main is red, a fix merged since the failure (by hand, which starts no workflow) gets the
+checks on main started again, so main can turn green without waiting for another merge.
 
 Needs GH_TOKEN and GITHUB_REPOSITORY. DRY_RUN=1 only prints.
 """
@@ -84,18 +86,79 @@ def checks(sha):
     latest = {}
     for run in sorted(runs, key=lambda r: r["id"]):
         latest[run["name"]] = run
-    return [(r["name"], r["status"], r["conclusion"]) for r in latest.values()]
+    return [(r["name"], *settled(r)) for r in latest.values()]
+
+
+def settled(run):
+    """A check run's (status, conclusion), trusting what finished over a status GitHub didn't update.
+
+    GitHub sometimes leaves a check run "in_progress" after its job ended: #232 sat green a day on
+    a gitleaks run that had a conclusion and whose workflow run had completed. A run with a
+    conclusion is done; one still running after an hour is done if its check suite is."""
+    status, conclusion = run["status"], run["conclusion"]
+    if status == "completed":
+        return status, conclusion
+    if conclusion:
+        print(f"  {run['name']}: GitHub says {status} but it ended {conclusion}; counting it as done.")
+        return "completed", conclusion
+    started = run.get("started_at")
+    if started and minutes_since(started) > 60 and run.get("check_suite"):
+        suite = api(f"check-suites/{run['check_suite']['id']}")
+        if suite["status"] == "completed":
+            print(f"  {run['name']}: GitHub says {status}, but its workflow ended {suite['conclusion']}; counting that.")
+            return "completed", suite["conclusion"]
+    return status, conclusion
 
 
 def main_is_red():
-    """The latest finished run on main failed, for any of the workflows that check main."""
+    """The latest finished run on main failed, for any of the workflows that check main.
+
+    Scheduled runs don't count: they look for drift (the smoke test, app benchmarks on a Mac) that
+    no merge caused, and holding every merge until someone pushes to main doesn't fix it."""
+    red = False
     for workflow in MAIN_CHECKS:
-        runs = api(f"actions/workflows/{workflow}/runs?branch=main&status=completed&per_page=5")["workflow_runs"]
-        finished = [r for r in runs if r["conclusion"] in ("success", "failure")]
+        runs = api(f"actions/workflows/{workflow}/runs?branch=main&status=completed&per_page=10")["workflow_runs"]
+        finished = [r for r in runs if r["conclusion"] in ("success", "failure") and r["event"] != "schedule"]
         if finished and finished[0]["conclusion"] == "failure":
             print(f"Main is red: {workflow} failed ({finished[0]['html_url']}).")
+            red = True
+            if fixed_since(finished[0]["head_sha"]):
+                restart_main_checks(f"{workflow} failed on {finished[0]['head_sha'][:7]}, and main has changed since")
+    return red
+
+
+def fixed_since(failed_sha):
+    """Main has a real commit after the one that failed: a fix merged by hand, which starts no workflow.
+
+    Commits marked [skip ci] (the release's own notes and strings) don't count, so a release that
+    keeps failing on the same code isn't started again and again."""
+    for commit in api("commits?sha=main&per_page=30"):
+        if commit["sha"] == failed_sha:
+            return False
+        if "[skip ci]" not in commit["commit"]["message"]:
             return True
     return False
+
+
+_RESTARTED = []
+
+
+def restart_main_checks(why):
+    """Start the checks on main again, once per run, unless one of them is already queued or running.
+
+    Merges made by hand with the Actions token, or by a person, don't start them: main stayed red
+    for ten hours after a fix-main PR (release 162, PR 193) because nothing ran on the fix."""
+    if _RESTARTED:
+        return
+    _RESTARTED.append(why)
+    for workflow in MAIN_CHECKS:
+        for status in ("queued", "in_progress"):
+            if api(f"actions/workflows/{workflow}/runs?branch=main&status={status}&per_page=1")["workflow_runs"]:
+                print(f"Not restarting the checks on main: {workflow} is {status.replace('_', ' ')}.")
+                return
+    print(f"Restarting the checks on main: {why}.")
+    for workflow in MAIN_CHECKS:
+        act(f"Start {workflow} on main", f"actions/workflows/{workflow}/dispatches", "POST", ref="main")
 
 
 def ci_pending(sha):
@@ -147,8 +210,12 @@ def hold_minutes(sha):
     started = [r["started_at"] for r in latest.values() if r.get("started_at")]
     if not started:
         return 0
-    first = datetime.fromisoformat(min(started).replace("Z", "+00:00"))
-    return (datetime.now(timezone.utc) - first).total_seconds() / 60
+    return minutes_since(min(started))
+
+
+def minutes_since(stamp):
+    """Minutes from a GitHub timestamp ("2026-12-17T11:26:24Z") to now."""
+    return (datetime.now(timezone.utc) - datetime.fromisoformat(stamp.replace("Z", "+00:00"))).total_seconds() / 60
 
 
 def files_of(number):
@@ -234,6 +301,26 @@ CHECK_ENV = {key: value for key, value in os.environ.items()
              if key not in ("GH_TOKEN", "GITHUB_TOKEN") and not key.startswith("ACTIONS_")}
 
 
+SWIFTLINT = "ghcr.io/realm/swiftlint:0.65.1"  # the version ci.yml runs
+
+
+def lint_errors():
+    """SwiftLint's errors on the working tree, as (file, rule) pairs: line numbers move between PRs."""
+    result = subprocess.run(["docker", "run", "--rm", "-v", f"{os.getcwd()}:/src", "-w", "/src", SWIFTLINT,
+                             "swiftlint", "lint", "--strict", "--quiet", "--reporter", "xcode"],
+                            capture_output=True, text=True)
+    errors = set()
+    for line in result.stdout.splitlines():
+        match = re.match(r"^(\S+?):\d+(?::\d+)?: error: .*\((\w+)\)$", line.strip())
+        if match:
+            errors.add((match.group(1).removeprefix("/src/"), match.group(2)))
+    return errors
+
+
+def touches_swift(number):
+    return any(name.endswith(".swift") or name == ".swiftlint.yml" for name in files_of(number))
+
+
 def gate_checks(core):
     """Runs the cheap checks on the working tree. Returns the names of those that failed."""
     failed = set()
@@ -302,6 +389,26 @@ def build_batch(candidates):
                 kept = [first]
             for pr in rest:
                 print(f"#{pr['number']} waits for the next run (core tests failed on the batch).")
+    # Two pull requests can each pass SwiftLint and fail it together: each adds a few lines to
+    # the same function, and together they pass its length limit. Lint the batch as main will be.
+    if kept and any(touches_swift(pr["number"]) for pr in kept):
+        batch = git("rev-parse", "HEAD").stdout.strip()
+        git("checkout", "--quiet", "--detach", "origin/main")
+        before = lint_errors()
+        git("checkout", "--quiet", batch)
+        added = lint_errors() - before
+        if added:
+            print(f"SwiftLint on the batch adds: {sorted(added)}")
+            first, rest = kept[0], kept[1:]
+            git("checkout", "--quiet", "-B", "merge-queue", "origin/main")
+            git("merge", "--quiet", "--no-edit", first["head"]["sha"])
+            if lint_errors() - before:
+                dropped[first["number"]] = "SwiftLint fails on top of main"
+                kept = []
+            else:
+                kept = [first]
+            for pr in rest:
+                print(f"#{pr['number']} waits for the next run (SwiftLint failed on the batch).")
     return kept, dropped
 
 

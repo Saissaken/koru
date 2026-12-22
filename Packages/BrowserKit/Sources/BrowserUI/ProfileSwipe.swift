@@ -32,7 +32,8 @@ final class ProfileSwipe {
     /// Bumped by each swipe, so a finishing animation never clears a newer one.
     @ObservationIgnored private var generation = 0
 
-    static let width = Double(BrowserLayoutView.sidebarWidth)
+    /// The sidebar's width, which the layout keeps current: one profile is one width away.
+    @ObservationIgnored var width = Double(BrowserLayoutView.defaultSidebarWidth)
 
     /// Feeds one scroll event that started over the sidebar. True: it's the swipe's; don't scroll.
     func handle(_ event: NSEvent, model: BrowserModel) -> Bool {
@@ -59,7 +60,7 @@ final class ProfileSwipe {
         samples = []
         // Mouse wheels have no phases and never get here; private windows don't switch.
         swipe = SidebarSwipe(
-            width: Self.width,
+            width: width,
             hasPrevious: !model.isPrivate && model.profiles.neighbor(-1) != nil,
             hasNext: !model.isPrivate && model.profiles.neighbor(1) != nil
         )
@@ -116,7 +117,7 @@ final class ProfileSwipe {
         var still = Transaction()
         still.disablesAnimations = true
         withTransaction(still) {
-            offset += CGFloat(step) * BrowserLayoutView.sidebarWidth
+            offset += CGFloat(step * Int(width))
             preview = leaving
         }
         animate(.smooth(duration: 0.26), current) { self.offset = 0 }
@@ -151,12 +152,12 @@ final class ProfileSwipe {
 /// A still picture of a profile's favorites and tabs, laid out like the live sidebar, for the swipe.
 struct SidebarPreview: View {
     let preview: ProfileSwipe.Preview
-    private let columns = Array(repeating: GridItem(.flexible(), spacing: 6), count: 4)
+    private let columns = Array(repeating: GridItem(.flexible(), spacing: 8), count: 4)
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             if !preview.favorites.isEmpty {
-                LazyVGrid(columns: columns, spacing: 6) {
+                LazyVGrid(columns: columns, spacing: 8) {
                     ForEach(preview.favorites) { favorite in
                         FaviconView(url: favorite.url, size: 20)
                             .frame(maxWidth: .infinity)
@@ -175,13 +176,10 @@ struct SidebarPreview: View {
                             .lineLimit(1)
                         Spacer(minLength: 0)
                     }
-                    .font(.system(size: 13))
+                    .font(.body)
                     .padding(.horizontal, 8)
                     .frame(height: 32)
-                    .background(
-                        RoundedRectangle(cornerRadius: 8, style: .continuous)
-                            .fill(tab.id == preview.selectedTab ? AnyShapeStyle(.background.opacity(0.85)) : AnyShapeStyle(.clear))
-                    )
+                    .background { RowHighlight(isSelected: tab.id == preview.selectedTab) }
                 }
             }
         }

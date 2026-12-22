@@ -25,6 +25,11 @@ import Testing
         #expect(!state(.pageForward, backOnly).isEnabled)
     }
 
+    @Test func stopNeedsAPageLoading() {
+        #expect(!state(.pageStop, MenuContext()).isEnabled)
+        #expect(state(.pageStop, MenuContext(isLoading: true)).isEnabled)
+    }
+
     // MARK: Split view
 
     @Test func splitCommandsNeedASplit() {
@@ -33,6 +38,7 @@ import Testing
         #expect(!state(.splitSwap, none).isEnabled)
         #expect(!state(.splitFocusOther, none).isEnabled)
         #expect(state(.splitOpen, none).isEnabled)
+        #expect(state(.splitAdd, none).isEnabled)
     }
 
     @Test func focusOtherSideNeedsTheSplitOnScreen() {
@@ -40,8 +46,10 @@ import Testing
         #expect(state(.splitClose, offScreen).isEnabled)
         #expect(state(.splitSwap, offScreen).isEnabled)
         #expect(!state(.splitFocusOther, offScreen).isEnabled)
+        #expect(!state(.splitResize, offScreen).isEnabled)
         let onScreen = MenuContext(isSplitOpen: true, isSplitOnScreen: true, tabCount: 3)
         #expect(state(.splitFocusOther, onScreen).isEnabled)
+        #expect(state(.splitResize, onScreen).isEnabled)
     }
 
     // MARK: Tab by position
@@ -98,7 +106,7 @@ import Testing
     // MARK: Everything else
 
     @Test func otherCommandsStayEnabledAndUnchanged() {
-        for id: CommandID in [.tabsNew, .tabsReopen, .tabsCopyLink, .historyClear, .pageReload, .profilesNew] {
+        for id: CommandID in [.tabsNew, .tabsReopen, .tabsCopyLink, .historyClear, .pageReload, .siteInfo, .profilesNew] {
             #expect(state(id, MenuContext()) == MenuItemState())
         }
     }

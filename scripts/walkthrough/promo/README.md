@@ -25,3 +25,28 @@ about 7 minutes on 4 cores.
   from the edit.
 
 Words on screen follow the site's tone: calm and plain, nothing we can't show in the shot.
+
+## Short films, one feature each
+
+`film.py` cuts a 10 to 20 second film of one feature from the same recording: a title card with
+the promise, the feature in the real app with a camera that moves to what matters, one caption
+at a time, and sound cued to the frame. The workflow makes one per beat sheet in `films/`.
+
+```sh
+python3 scripts/walkthrough/promo/film.py Koru-$BUILD-walkthrough-clean.mp4 Koru-$BUILD-walkthrough-chapters.json \
+  scripts/walkthrough/promo/films/command-bar.json command-bar.mp4 [--stills]
+```
+
+- A beat sheet names the scene, the title card, and its clips. Clips start and end at anchors:
+  `hero1-0.5`, `keys0.end+0.7`, `t12.4`, or `change(keys0.end+1)`, the first frame after that
+  where the window visibly changes (a page painting). `hold` keeps the last frame still;
+  `camera` is `[seconds, focus]` or `[seconds, focus, 0]` for a cut.
+- The recorder starts before its first frame, so log times are a second or two early, the same
+  all along: `film.py` measures that lag at the tour's first letter (the moment suggestions open
+  under the bar). Key clicks come from the frames where the bar's text line changes, and each
+  typing clip ends with Return's sound on the cut.
+- A clip can take `"scene"` to come from another scene of the tour, so one film can tell a
+  story across several (`films/command-bar-tour.json`).
+- It warns when a caption is up for less than its reading time.
+- `--stills` writes a few frames to check before the 2-minute encode.
+- [STYLE.md](STYLE.md): the motion, pacing and sound rules, with their sources.

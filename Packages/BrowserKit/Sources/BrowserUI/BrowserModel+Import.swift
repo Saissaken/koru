@@ -3,21 +3,27 @@ import BrowserCore
 import Foundation
 import WebEngine
 
-/// Moving from Arc, Chrome or Safari: `import.sources`, `import.arc`, `import.chrome`,
-/// `import.safari`, and the card in the sidebar that offers them. Each space or profile of the
+/// Moving from Arc, Chrome, Safari or another Chromium browser: `import.sources`, `import.arc`,
+/// `import.chrome`, `import.safari`, `import.fromBrowser`, and the card in the sidebar that offers them. Each space or profile of the
 /// other browser becomes a Koru profile; its files are written before Koru opens it.
 extension BrowserModel {
     func runImportCommand(_ invocation: CommandInvocation, from source: CommandSource) async throws -> CommandResult {
         let browser: ImportSource
         switch invocation.id {
-        case .importArc: browser = .arc
+        case .importArc, .importArcFolders: browser = .arc
         case .importChrome: browser = .chrome
         case .importSafari: browser = .safari
+        case .importFromBrowser:
+            let raw = invocation.string("browser") ?? ""
+            guard let named = ImportSource(argument: raw) else {
+                throw CommandError.invalidValue(ImportSource.allCases.map(\.rawValue).joined(separator: ", "), raw)
+            }
+            browser = named
         default:
             let sources = await Self.importSources()
             return try .json(sources)
         }
-        var mapping = SpaceMapping.profiles
+        var mapping: SpaceMapping = invocation.id == .importArcFolders ? .folders : .profiles
         if let raw = invocation.string("spacesAs") {
             guard let value = SpaceMapping(rawValue: raw.lowercased()) else { throw CommandError.invalidValue("spacesAs", raw) }
             mapping = value
@@ -56,14 +62,15 @@ extension BrowserModel {
 
     /// The card's buttons: the same command as ⌘T, with the outcome shown in a toast.
     public func importFromCard(_ source: ImportSource) {
-        let id: CommandID = switch source {
-        case .arc: .importArc
-        case .chrome: .importChrome
-        case .safari: .importSafari
+        let invocation = switch source {
+        case .arc: CommandInvocation(.importArc)
+        case .chrome: CommandInvocation(.importChrome)
+        case .safari: CommandInvocation(.importSafari)
+        case .dia, .brave, .edge, .vivaldi, .firefox, .zen, .orion: CommandInvocation(.importFromBrowser, ["browser": .string(source.rawValue)])
         }
         Task {
             do {
-                try await run(CommandInvocation(id))
+                try await run(invocation)
             } catch {
                 showToast(String(describing: error), symbol: "exclamationmark.triangle.fill")
             }
@@ -86,7 +93,7 @@ extension BrowserModel {
             throw CommandError.unavailable(String(describing: error))
         }
         let replaced = onScreen && profiles.profiles.count == 1
-            && BrowserImport.isUntouched(tabs: session.tabs, library: session.library, history: session.history) ? activeProfile : nil
+            && BrowserImport.isUntouched(tabs: session.tabs, library: session.library, history: session.loadedHistory()) ? activeProfile : nil
         var names = Set(profiles.profiles.map(\.name))
         if let replaced { names.remove(replaced.name) }
         let plan = BrowserImport.plan(data, spaces: mapping, existingNames: names)
@@ -95,11 +102,11 @@ extension BrowserModel {
         var created: [(profile: Profile, plan: PlannedProfile)] = []
         for planned in plan.profiles {
             let profile = Profile(name: planned.name, symbol: planned.symbol)
-            let folder = filesDirectory(of: profile.id)
+            let folder = profileStore.folder(of: profile.id)
             try JSONFileStore<TabList>(url: folder.appendingPathComponent("Session.json")).save(planned.tabs)
             try JSONFileStore<ProfileLibrary>(url: folder.appendingPathComponent("Library.json")).save(planned.library)
             try JSONFileStore<BrowsingHistory>(url: folder.appendingPathComponent("History.json")).save(planned.history)
-            addImportedProfile(profile)
+            profileStore.profiles.add(profile, activate: false)
             created.append((profile, planned))
         }
 
@@ -146,4 +153,10 @@ extension BrowserModel {
         guard let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles") else { return }
         NSWorkspace.shared.open(url)
     }
+}
+
+extension BrowserModel {
+    static let importCommands = [
+        CommandRunner([.importSources, .importArc, .importArcFolders, .importChrome, .importSafari, .importFromBrowser]) { model, invocation, source in try await model.runImportCommand(invocation, from: source) },
+    ]
 }

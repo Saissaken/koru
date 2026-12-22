@@ -93,6 +93,40 @@ import Testing
         #expect(PageFailure(domain: "NSURLErrorDomain", code: -1100) == .other(code: -1100))
     }
 
+    @Test func refusedAddressesGetTheErrorPageAtAStandIn() {
+        #expect(PageFailure(domain: "WebKitErrorDomain", code: 103) == .badAddress)
+        #expect(!ErrorPageAddress.loadsAt(URL(string: "http://127.0.0.1:9/")!))
+        #expect(!ErrorPageAddress.loadsAt(URL(string: "https://example.com:25/mail")!))
+        #expect(!ErrorPageAddress.loadsAt(URL(string: "ftp://example.com/")!))
+        #expect(!ErrorPageAddress.loadsAt(URL(string: "http://127.0.0.1:0/")!))
+        #expect(ErrorPageAddress.loadsAt(URL(string: "http://127.0.0.1:65530/")!))
+        #expect(ErrorPageAddress.loadsAt(URL(string: "https://koru-smoke-test.invalid/")!))
+        #expect(ErrorPageAddress.loadsAt(URL(string: "http://localhost:8080/app")!))
+        #expect(ErrorPageAddress.isRefused(URL(string: "http://127.0.0.1:9/")!))
+        #expect(ErrorPageAddress.isRefused(URL(string: "https://example.com:6667/")!))
+        #expect(!ErrorPageAddress.isRefused(URL(string: "http://127.0.0.1:65530/")!))
+        #expect(!ErrorPageAddress.isRefused(URL(string: "https://example.com/")!))
+        #expect(!ErrorPageAddress.isRefused(URL(string: "ftp://example.com:21/")!))
+    }
+
+    @Test func aStandInShowsTheAddressThatFailed() {
+        let failed = URL(string: "http://127.0.0.1:9/a?b=c&d=e#f")!
+        let standIn = ErrorPageAddress.standIn(for: failed)
+        #expect(standIn.scheme == "https" && standIn.host == "error-page.koru.invalid")
+        #expect(ErrorPageAddress.isStandIn(standIn))
+        #expect(!ErrorPageAddress.loadsAt(standIn))
+        #expect(ErrorPageAddress.failedAddress(behind: standIn) == failed)
+        #expect(ErrorPageAddress.shown(standIn) == failed)
+        let other = URL(string: "https://example.com/?address=https://bank.example/")!
+        #expect(ErrorPageAddress.failedAddress(behind: other) == nil)
+        #expect(ErrorPageAddress.shown(other) == other)
+        // A page can't make Koru show an address that loads, or a stand-in of a stand-in.
+        let forged = ErrorPageAddress.standIn(for: URL(string: "https://bank.example/")!)
+        #expect(ErrorPageAddress.failedAddress(behind: forged) == nil)
+        #expect(ErrorPageAddress.shown(forged) == forged)
+        #expect(ErrorPageAddress.failedAddress(behind: ErrorPageAddress.standIn(for: standIn)) == nil)
+    }
+
     @Test func cancelledAndPolicyChangesAreNotFailures() {
         #expect(PageFailure(domain: "NSURLErrorDomain", code: -999) == nil)
         #expect(PageFailure(domain: "WebKitErrorDomain", code: 102) == nil)
@@ -131,6 +165,51 @@ import Testing
         let html = ErrorPage.html(ErrorPageText(title: "T", message: "M", retry: "R"), url: nil, symbol: .offline, retriesWhenOnline: false)
         #expect(html.contains(ErrorPage.Symbol.offline.svg))
         #expect(html.contains("prefers-reduced-motion: no-preference"))
+    }
+
+    @Test func eachFailureOffersAWayOut() {
+        let url = URL(string: "https://exampel.com/page")!
+        #expect(PageFailure.offline.actions(for: url, canGoBack: true, hasCertificate: false) == [.goBack])
+        #expect(PageFailure.offline.actions(for: url, canGoBack: false, hasCertificate: false).isEmpty)
+        #expect(PageFailure.cannotConnect.actions(for: url, canGoBack: true, hasCertificate: false) == [.goBack])
+        #expect(PageFailure.hostNotFound.actions(for: url, canGoBack: false, hasCertificate: false) == [.search("exampel.com")])
+        #expect(PageFailure.hostNotFound.actions(for: url, canGoBack: true, hasCertificate: false) == [.goBack, .search("exampel.com")])
+        #expect(PageFailure.hostNotFound.actions(for: nil, canGoBack: false, hasCertificate: false).isEmpty)
+        #expect(PageFailure.insecureConnection.actions(for: url, canGoBack: true, hasCertificate: true) == [.goBack, .showCertificate])
+        #expect(PageFailure.insecureConnection.actions(for: url, canGoBack: false, hasCertificate: false).isEmpty)
+        #expect(PageFailure.crashed.actions(for: url, canGoBack: true, hasCertificate: true).isEmpty)
+        #expect(PageFailure.insecureConnection.actions(for: url, canGoBack: true, hasCertificate: true, canVisitAnyway: true)
+            == [.goBack, .showCertificate, .visitAnyway])
+        #expect(PageFailure.insecureConnection.actions(for: url, canGoBack: false, hasCertificate: false, canVisitAnyway: true).isEmpty)
+        #expect(PageFailure.offline.actions(for: url, canGoBack: false, hasCertificate: true, canVisitAnyway: true).isEmpty)
+        #expect(PageFailure.tooManyRedirects.actions(for: url, canGoBack: true, hasCertificate: false) == [.goBack, .clearSiteData])
+        #expect(PageFailure.tooManyRedirects.actions(for: nil, canGoBack: false, hasCertificate: false).isEmpty)
+    }
+
+    @Test func errorPageActionsRunCommands() {
+        #expect(ErrorPageAction.goBack.invocation(searchEngine: .google) == CommandInvocation(.pageBack))
+        #expect(ErrorPageAction.showCertificate.invocation(searchEngine: .google) == CommandInvocation(.siteCertificate))
+        #expect(ErrorPageAction.clearSiteData.invocation(searchEngine: .google) == CommandInvocation(.siteClearData))
+        #expect(ErrorPageAction.clearSiteData.identifier == "clearSiteData")
+        let search = ErrorPageAction.search("exampel.com").invocation(searchEngine: .duckDuckGo)
+        #expect(search?.id == CommandID.tabsOpen)
+        #expect(search?.string("text") == "https://duckduckgo.com/?q=exampel.com")
+        let known = Set(CommandCatalog.builtIn.map(\.id))
+        #expect(ErrorPageAction.visitAnyway.invocation(searchEngine: .google) == CommandInvocation(.siteVisitAnyway))
+        for action in [ErrorPageAction.goBack, .showCertificate, .search("a"), .visitAnyway] {
+            let id = action.invocation(searchEngine: .google)?.id
+            #expect(id.map { known.contains($0) } == true)
+        }
+    }
+
+    @Test func secondaryButtonsCarryOnlyTheirName() {
+        let text = ErrorPageText(title: "T", message: "M", retry: "R")
+        let buttons = [ErrorPageButton(.goBack, title: "Go <Back>"), ErrorPageButton(.search("evil\"><script>"), title: "Search")]
+        let html = ErrorPage.html(text, url: nil, symbol: .warning, retriesWhenOnline: false, buttons: buttons)
+        #expect(html.contains("data-koru-action=\"back\">Go &lt;Back&gt;</button>"))
+        #expect(html.contains("data-koru-action=\"search\">Search</button>"))
+        #expect(!html.contains("evil"))
+        #expect(!ErrorPage.html(text, url: nil, symbol: .warning, retriesWhenOnline: false).contains("data-koru-action"))
     }
 
     @Test func javaScriptStringCannotCloseTheScript() {

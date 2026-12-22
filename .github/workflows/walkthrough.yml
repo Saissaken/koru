@@ -59,6 +59,7 @@ jobs:
         run: |
           set -o pipefail
           xcodegen generate
+          scripts/pin-packages.sh
           xcodebuild build -project Koru.xcodeproj -scheme Koru -configuration Debug -destination 'platform=macOS' \
             -derivedDataPath build -skipPackagePluginValidation COMPILER_INDEX_STORE_ENABLE=NO \
             | tee build.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true
@@ -168,10 +169,19 @@ jobs:
         run: |
           python3 -I scripts/walkthrough/promo/promo.py "out/Koru-$BUILD-walkthrough-clean.mp4" "out/Koru-$BUILD-walkthrough-chapters.json" \
             "$BUILD" "out/Koru-$BUILD-promo.mp4" --work "$RUNNER_TEMP/promo"
+      - name: One short film per feature
+        continue-on-error: true
+        run: |
+          for beats in scripts/walkthrough/promo/films/*.json; do
+            NAME=$(basename "$beats" .json)
+            python3 -I scripts/walkthrough/promo/film.py "out/Koru-$BUILD-walkthrough-clean.mp4" "out/Koru-$BUILD-walkthrough-chapters.json" \
+              "$beats" "out/Koru-$BUILD-film-$NAME.mp4" --work "$RUNNER_TEMP/film-$NAME" || echo "::warning::The $NAME film failed."
+          done
       - name: Put the videos on the release
         run: |
           FILES=("out/Koru-$BUILD-walkthrough.mp4" "out/Koru-$BUILD-walkthrough-clean.mp4" "out/Koru-$BUILD-walkthrough-chapters.json")
           [[ -f "out/Koru-$BUILD-promo.mp4" ]] && FILES+=("out/Koru-$BUILD-promo.mp4" "out/Koru-$BUILD-promo-poster.jpg")
+          for film in out/Koru-"$BUILD"-film-*.mp4; do [[ -f "$film" ]] && FILES+=("$film"); done
           gh release upload "v$BUILD" --clobber "${FILES[@]}"
           BASE="https://github.com/$GH_REPO/releases/download/v$BUILD"
           { echo "### Walkthrough of Koru $BUILD"; echo;

@@ -2,6 +2,7 @@
 title: "Koru vs Zen: an honest comparison"
 description: Koru and Zen are both open-source, sidebar-first browsers. How they differ on engine, platforms, extensions, DRM, sync, privacy and agents.
 date: 2026-12-16
+updated: 2026-12-20
 author: The Koru team
 tags: [comparison, zen, firefox, mac, browsers]
 draft: false
@@ -12,11 +13,11 @@ faq:
   - q: "Does Netflix work in Zen or Koru?"
     a: "Zen's FAQ says it lacks DRM support on Windows and macOS because it doesn't have a Widevine license yet, so Netflix, Spotify and similar services don't play. Koru uses Apple's FairPlay through WebKit; many services work, but Netflix often refuses WebKit browsers other than Safari."
   - q: "Does Koru support Firefox or Chrome extensions?"
-    a: "Not yet. Support for Chrome-style extensions through WebKit's web extension API is in progress. Zen runs Firefox extensions today."
+    a: "Chrome extensions, yes: Koru installs them from the Chrome Web Store and runs them through WebKit's web extension API, without automatic updates yet. Firefox extensions, no. Zen runs Firefox extensions."
   - q: "Do Koru and Zen sync between computers?"
     a: "Zen syncs through Firefox Sync with a Mozilla account. Koru has no sync and none is planned; profiles move between Macs with export and import."
   - q: "Is Koru faster than Zen?"
-    a: "We don't know yet, and we won't claim it until we measure it. Head-to-head benchmarks against Zen are coming, and this post will be updated with the results."
+    a: "On most of our tests, yes; on Speedometer, no. On December 20, 2026, Zen scored about 47% higher on Speedometer 3.1. Koru was ahead on JetStream 3, MotionMark 1.3 and launch time, and used about half the memory and energy with 40 tabs open."
 ---
 
 Koru and Zen share a lot: both are free, open source and built around tabs in a sidebar. The main
@@ -39,7 +40,7 @@ computers, or want deep customization of the browser's look.
 |---|---|---|
 | Engine | WebKit, the system engine of macOS | Firefox's engine (Gecko), as a fork of Firefox |
 | Platforms | Mac (macOS 15.4 or later) | Windows, macOS and Linux; no mobile planned |
-| Extensions | Not yet; WebKit web extensions in progress | Firefox extensions |
+| Extensions | Chrome extensions from the Chrome Web Store, through WebKit | Firefox extensions |
 | DRM video | FairPlay through WebKit; Netflix often fails | None on Windows and macOS yet (no Widevine license) |
 | Passwords and passkeys | Not yet; needs an Apple Developer ID | Firefox's saved passwords, synced with a Mozilla account |
 | Sync | None | Firefox Sync, with a Mozilla account |
@@ -73,7 +74,8 @@ pages come with Koru, each optional.
 Zen is a strong browser, and in several ways it is further along than Koru.
 
 - **More platforms.** Zen runs on Windows, macOS and Linux, on Intel and ARM. Koru is Mac only.
-- **Extensions.** Zen runs Firefox extensions today. Koru doesn't run extensions yet.
+- **Extensions.** Zen runs Firefox extensions. Koru runs Chrome extensions, without automatic
+  updates or password managers' desktop apps yet.
 - **Sync.** Zen syncs bookmarks, history, passwords and add-ons with Firefox Sync. Koru has no
   sync.
 - **Passwords.** Zen saves passwords. Koru can't fill from Apple Passwords or use passkeys until
@@ -82,7 +84,7 @@ Zen is a strong browser, and in several ways it is further along than Koru.
   all there. Koru has profiles, split view and a sidebar you can hide, but no tab folders or
   link previews yet.
 - **Maturity.** Zen has had public releases since 2024 and builds on Firefox's long history.
-  Koru is young: find in page, printing and private windows are still in progress.
+  Koru is young.
 - **Signed builds.** Koru builds are signed ad hoc, so macOS warns the first time you open a
   downloaded copy. Homebrew skips that step.
 
@@ -96,10 +98,23 @@ when you search. A check in Koru's build fails if the code contacts any other ho
 
 ## Benchmarks
 
-We haven't measured Koru against Zen yet, so we make no speed claims here. Head-to-head
-benchmarks against Zen, Safari, Chrome and Dia, with standard suites like Speedometer, are
-coming. We will publish the results here and update this post, including the ones Koru loses.
-Until then, Koru's own numbers are on the [benchmarks page](/koru/docs/benchmarks/).
+Measured on December 20, 2026, in one run on a GitHub Actions Mac (Apple M1, virtual), with
+each browser in a fresh profile. Higher is better for the three suites; lower is better for
+launch, memory and energy.
+
+| Test | Koru | Zen |
+| --- | --- | --- |
+| Speedometer 3.1 | 8.1 | **11.9** |
+| JetStream 3 | **119.2** | 74.0 |
+| MotionMark 1.3 | **3942** | 624 |
+| Launch | **4,577 ms** | 5,030 ms |
+| Memory, 40 tabs | **3,981 MB** | 7,319 MB |
+| Energy impact, 40 idle tabs | **57.9** | 115.6 |
+
+Zen is ahead on Speedometer, the suite closest to using web apps. Koru is ahead on the rest:
+JetStream, MotionMark, launch, and it uses about half the memory and energy with 40 tabs.
+Closing the Speedometer gap is Koru's top performance work. One run on a cloud Mac is a first
+look, not a verdict. The [benchmarks page](/koru/docs/browser-benchmarks/) has every browser we test, the method, and a new run every week.
 
 ## Sources
 

@@ -39,10 +39,14 @@ struct ExtensionsSettings: View {
                 Button("Install from File…") { feature.perform(CommandInvocation(.extensionsInstall)) }
                     .disabled(state.busy)
             }
+            Toggle("Developer mode: install unsigned folders and .zip files", isOn: Binding(
+                get: { state.preferences.developerMode },
+                set: { on in feature.perform(CommandInvocation(.extensionsDeveloperMode, ["on": .boolean(on)])) }
+            ))
         } header: {
             Text("Add an Extension")
         } footer: {
-            note("On a Chrome Web Store page, ⌘T › Install Extension adds the extension you're looking at. A file can be a folder, a .zip or a .crx.")
+            note("On a Chrome Web Store page, ⌘T › Install Extension adds the extension you're looking at. A file can be a .crx, or a folder or .zip in developer mode.")
         }
     }
 
@@ -62,6 +66,8 @@ private struct ExtensionRow: View {
     let feature: ExtensionsFeature
     let state: ExtensionsState
     let installed: InstalledExtension
+    @State private var editingSites = false
+    @State private var sitesText = ""
 
     var body: some View {
         HStack(alignment: .top, spacing: 10) {
@@ -75,6 +81,11 @@ private struct ExtensionRow: View {
                     Text(installed.summary).font(.caption).foregroundStyle(.secondary).lineLimit(2)
                 }
                 Text(installed.accessSummary).font(.caption).foregroundStyle(.secondary)
+                let shortcuts = (state.commands[installed.id] ?? []).compactMap { command in command.shortcut.map { "\($0) \(command.title)" } }
+                if !shortcuts.isEmpty {
+                    Text("Shortcuts: \(shortcuts.joined(separator: ", "))").font(.caption).foregroundStyle(.secondary)
+                }
+                siteAccess
                 if let error = state.loadErrors[installed.id] {
                     Text(error).font(.caption).foregroundStyle(.red)
                 }
@@ -97,6 +108,62 @@ private struct ExtensionRow: View {
             .toggleStyle(.switch)
         }
         .padding(.vertical, 2)
+    }
+
+    /// Every site it asks for, only a site you use it on, or only the sites you list. Each runs `extensions.siteAccess`.
+    @ViewBuilder private var siteAccess: some View {
+        let access = state.preferences.siteAccess(of: installed.id)
+        Picker("Site access", selection: Binding(
+            get: { editingSites ? "sites" : Self.tag(of: access) },
+            set: { tag in
+                if tag == "sites" {
+                    if case .sites(let hosts) = access { sitesText = hosts.joined(separator: ", ") }
+                    editingSites = true
+                } else {
+                    editingSites = false
+                    setAccess(tag)
+                }
+            }
+        )) {
+            Text("On all sites it asks for").tag("all")
+            Text("On click").tag("click")
+            Text("On specific sites").tag("sites")
+        }
+        .pickerStyle(.menu)
+        .font(.caption)
+        .fixedSize()
+        if editingSites {
+            HStack {
+                TextField("example.com, news.site", text: $sitesText)
+                    .textFieldStyle(.roundedBorder)
+                    .font(.caption)
+                    .onSubmit(saveSites)
+                Button("Save", action: saveSites)
+                    .disabled(sitesText.trimmingCharacters(in: .whitespaces).isEmpty)
+            }
+        } else if Self.tag(of: access) == "sites" {
+            Text(access.summary).font(.caption).foregroundStyle(.secondary)
+        }
+    }
+
+    private static func tag(of access: ExtensionSiteAccess) -> String {
+        switch access {
+        case .allSites: "all"
+        case .onClick: "click"
+        case .sites: "sites"
+        }
+    }
+
+    private func setAccess(_ tag: String, sites: String? = nil) {
+        var arguments: [String: CommandValue] = ["extension": .string(installed.id), "access": .string(tag)]
+        if let sites { arguments["sites"] = .string(sites) }
+        feature.perform(CommandInvocation(.extensionsSiteAccess, arguments))
+    }
+
+    private func saveSites() {
+        guard !sitesText.trimmingCharacters(in: .whitespaces).isEmpty else { return }
+        setAccess("sites", sites: sitesText)
+        editingSites = false
     }
 
     @ViewBuilder private var icon: some View {

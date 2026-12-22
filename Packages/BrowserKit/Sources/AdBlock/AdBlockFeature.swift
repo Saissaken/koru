@@ -24,13 +24,29 @@ public final class AdBlockFeature: BrowserFeature {
     private var compiled: [WKContentRuleList] = []
     private var state = State()
     /// Converted lists, kept so a site change only needs a compile, not a conversion.
-    private var converted: [FilterListConverter.Output]?
+    private var converted: [FilterListConverter.Output]? {
+        didSet {
+            encodedBlocking = nil
+            conversion += 1
+        }
+    }
+    /// The converted blocking rules, cut into lists and encoded once; a site change re-encodes only the tail.
+    private var encodedBlocking: [String]?
+    /// Counts conversions, so an encoding that finishes after a newer conversion isn't kept.
+    private var conversion = 0
     private var build: Task<Void, Never>?
     /// Estimates what the rules blocked, for the badge and `adblock.status`. WebKit doesn't report its blocks.
     private var matcher: BlockedRequestMatcher?
     /// Requests counted on each page, by web view.
     private var pages: [ObjectIdentifier: PageCount] = [:]
     private lazy var counter = CountingHandler(feature: self)
+    /// The profiles' controllers the rules went into, so new rules replace old ones there
+    /// without reinstalling every feature in every profile.
+    private var controllers: [ObjectIdentifier: WeakController] = [:]
+
+    private struct WeakController {
+        weak var controller: WKUserContentController?
+    }
 
     public init(sources: [FilterListSource] = FilterListSource.builtIn) {
         self.sources = sources
@@ -49,7 +65,9 @@ public final class AdBlockFeature: BrowserFeature {
         }
     }
 
-    public func install(in controller: WKUserContentController) async {
+    public func install(in controller: WKUserContentController) {
+        controllers = controllers.filter { $0.value.controller != nil }
+        controllers[ObjectIdentifier(controller)] = WeakController(controller: controller)
         for list in compiled { controller.add(list) }
         // Adding a handler twice raises an exception, so take any earlier one away first.
         controller.removeScriptMessageHandler(forName: Self.messageName, contentWorld: Self.world)
@@ -146,10 +164,23 @@ public final class AdBlockFeature: BrowserFeature {
             guard let list = await Self.lookUp(identifier) else { return false }
             lists.append(list)
         }
-        compiled = lists
         state.phase = .ready
-        host?.reinstallFeatures()
+        replaceRules(with: lists)
         return true
+    }
+
+    /// Puts new rule lists in every profile in place of the old ones. Synchronous, and each new list
+    /// goes in before the old one with another identifier comes out, so no page loads without rules.
+    /// A list added under an identifier already there replaces it.
+    private func replaceRules(with lists: [WKContentRuleList]) {
+        let old = compiled
+        compiled = lists
+        guard isOn else { return }
+        let kept = Set<String>(lists.map { $0.identifier })
+        for controller in controllers.values.compactMap({ $0.controller }) {
+            for list in lists { controller.add(list) }
+            for list in old where !kept.contains(list.identifier) { controller.remove(list) }
+        }
     }
 
     /// Reads the lists from disk, downloading the ones missing or old, then converts and compiles them.
@@ -159,13 +190,14 @@ public final class AdBlockFeature: BrowserFeature {
         var downloaded = state.downloadedAt
         for source in sources {
             let file = directory.appendingPathComponent("\(source.id).txt")
-            let cached = try? String(contentsOf: file, encoding: .utf8)
+            // Filter lists are megabytes: read and write them off the main thread.
+            let cached = await Task.detached(priority: .utility) { try? String(contentsOf: file, encoding: .utf8) }.value
             if !forceDownload, let cached, let date = state.downloadedAt, Date().timeIntervalSince(date) < Self.refreshInterval {
                 texts.append(cached)
                 continue
             }
             if let fresh = await Self.download(source) {
-                try? fresh.write(to: file, atomically: true, encoding: .utf8)
+                await Task.detached(priority: .utility) { try? fresh.write(to: file, atomically: true, encoding: .utf8) }.value
                 texts.append(fresh)
                 downloaded = Date()
             } else if let cached {
@@ -208,15 +240,23 @@ public final class AdBlockFeature: BrowserFeature {
         tail += allow
 
         var lists: [(String, WKContentRuleList)] = []
-        let size = 40_000
-        for (index, start) in stride(from: 0, to: blocking.count, by: size).enumerated() {
-            let chunk = Array(blocking[start..<min(start + size, blocking.count)])
-            lists += await Self.compileSplitting(chunk, tail: tail, identifier: Self.identifierPrefix + String(index))
+        let chunks = ContentBlockerJSON.chunks(blocking)
+        let encoded = await encodedChunks(chunks)
+        let finalTail = tail
+        let encodedTail = await Task.detached(priority: .utility) { ContentBlockerJSON.encode(finalTail) }.value
+        for (index, chunk) in chunks.enumerated() {
+            let identifier = Self.identifierPrefix + String(index)
+            let body = encoded[index]
+            let json = await Task.detached(priority: .utility) { ContentBlockerJSON.joined([body, encodedTail]) }.value
+            if let list = await Self.compile(json: json, identifier: identifier) {
+                lists.append((identifier, list))
+            } else {
+                lists += await Self.compileHalves(chunk, tail: tail, identifier: identifier)
+            }
         }
         let identifiers = lists.map(\.0)
         for stale in state.identifiers where !identifiers.contains(stale) { await Self.remove(stale) }
 
-        compiled = lists.map(\.1)
         state.identifiers = identifiers
         state.allowedSites = sites.allowed
         state.converterVersion = FilterListConverter.version
@@ -224,7 +264,16 @@ public final class AdBlockFeature: BrowserFeature {
         state.phase = lists.isEmpty ? .failed : .ready
         if lists.isEmpty { state.error = "WebKit couldn't compile the filter lists." } else { state.error = nil }
         save(state, to: stateURL)
-        host?.reinstallFeatures()
+        replaceRules(with: lists.map(\.1))
+    }
+
+    /// The blocking lists' JSON, encoded off the main thread the first time after a conversion.
+    private func encodedChunks(_ chunks: [[ContentBlockerRule]]) async -> [String] {
+        if let encodedBlocking, encodedBlocking.count == chunks.count { return encodedBlocking }
+        let started = conversion
+        let encoded = await Task.detached(priority: .utility) { chunks.map(ContentBlockerJSON.encode) }.value
+        if conversion == started { encodedBlocking = encoded }
+        return encoded
     }
 
     /// Compiles a chunk. If WebKit refuses it, one rule is bad: halves are tried until the bad part is small
@@ -232,6 +281,11 @@ public final class AdBlockFeature: BrowserFeature {
     private static func compileSplitting(_ rules: [ContentBlockerRule], tail: [ContentBlockerRule], identifier: String) async -> [(String, WKContentRuleList)] {
         guard !rules.isEmpty else { return [] }
         if let list = await compile(rules + tail, identifier: identifier) { return [(identifier, list)] }
+        return await compileHalves(rules, tail: tail, identifier: identifier)
+    }
+
+    /// A chunk WebKit refused, tried again in two halves.
+    private static func compileHalves(_ rules: [ContentBlockerRule], tail: [ContentBlockerRule], identifier: String) async -> [(String, WKContentRuleList)] {
         guard rules.count > 500 else { return [] }
         let half = rules.count / 2
         return await compileSplitting(Array(rules[..<half]), tail: tail, identifier: identifier + "a")
@@ -372,6 +426,10 @@ public final class AdBlockFeature: BrowserFeature {
     private static func compile(_ rules: [ContentBlockerRule], identifier: String) async -> WKContentRuleList? {
         // Encoding 40,000 rules takes a moment; keep it off the main thread.
         let json = await Task.detached(priority: .utility) { ContentBlockerJSON.encode(rules) }.value
+        return await compile(json: json, identifier: identifier)
+    }
+
+    private static func compile(json: String, identifier: String) async -> WKContentRuleList? {
         let box = await withCheckedContinuation { (continuation: CheckedContinuation<Box, Never>) in
             WKContentRuleListStore.default().compileContentRuleList(forIdentifier: identifier, encodedContentRuleList: json) { list, _ in
                 continuation.resume(returning: Box(list: list))
@@ -419,9 +477,7 @@ public final class AdBlockFeature: BrowserFeature {
     private var matcherURL: URL { directory.appendingPathComponent("Counting.json") }
 
     private func save(_ value: some Encodable, to url: URL) {
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-        encoder.dateEncodingStrategy = .iso8601
+        let encoder = JSONCoding.pretty(isoDates: true)
         try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         try? encoder.encode(value).write(to: url, options: .atomic)
     }

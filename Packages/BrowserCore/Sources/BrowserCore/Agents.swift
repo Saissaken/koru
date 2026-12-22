@@ -40,6 +40,9 @@ public struct AgentSummary: Equatable, Sendable, Encodable {
 public struct AgentActivity: Equatable, Sendable {
     /// Tabs agents opened. Shown with a badge; never selected for the user unless following.
     public private(set) var tabs: Set<UUID> = []
+    /// The user's own tabs the user handed to agents (`agents.shareTab`). Agents may use only
+    /// their own tabs and these, so a page that injects instructions can't reach the rest.
+    public private(set) var sharedTabs: Set<UUID> = []
     public var isPaused = false
     public var isFollowing = false
 
@@ -114,6 +117,20 @@ public struct AgentActivity: Equatable, Sendable {
         agents[agent, default: State()].focus = tab
     }
 
+    /// Whether agents may read, click or type in this tab.
+    public func mayUse(_ tab: UUID) -> Bool { tabs.contains(tab) || sharedTabs.contains(tab) }
+
+    public mutating func share(_ tab: UUID) { sharedTabs.insert(tab) }
+
+    /// Takes a tab back from agents, whether the user shared it or an agent opened it.
+    public mutating func unshare(_ tab: UUID) {
+        sharedTabs.remove(tab)
+        tabs.remove(tab)
+        owners[tab] = nil
+        lastFocusByClient = lastFocusByClient.filter { $0.value != tab }
+        for (id, state) in agents where state.focus == tab { agents[id]?.focus = nil }
+    }
+
     /// Every agent's tab, so none of them is put to sleep while an agent uses it.
     public var focusedTabs: Set<UUID> { Set(agents.values.compactMap(\.focus)) }
 
@@ -128,6 +145,7 @@ public struct AgentActivity: Equatable, Sendable {
     /// Drops tabs that no longer exist.
     public mutating func keep(only open: Set<UUID>) {
         tabs.formIntersection(open)
+        sharedTabs.formIntersection(open)
         owners = owners.filter { open.contains($0.key) }
         lastFocusByClient = lastFocusByClient.filter { open.contains($0.value) }
         for (id, state) in agents {
@@ -185,6 +203,13 @@ public struct AgentAccess: Codable, Equatable, Sendable {
         return client
     }
 
+    /// The connected app with this id or name, like "Claude Code" (any case).
+    public func client(matching key: String) -> AgentClient? {
+        let text = key.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let id = UUID(uuidString: text), let client = clients.first(where: { $0.id == id }) { return client }
+        return clients.first { $0.name.compare(text, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame }
+    }
+
     public mutating func remove(_ id: UUID) { clients.removeAll { $0.id == id } }
     public mutating func removeAll() { clients.removeAll() }
 }
@@ -197,6 +222,39 @@ public enum AgentBridge {
     public static let port: UInt16 = 47821
     /// Longest line accepted, so a misbehaving client can't exhaust memory.
     public static let maxLineLength = 4 * 1024 * 1024
+
+    /// Longest line accepted before the hello: a hello is a token or a short name.
+    public static let maxHelloLength = 65_536
+
+    /// Whether a first line can be a hello at all. Anything else (an HTTP request from a web page,
+    /// say) is refused, and nothing after it is read.
+    public static func looksLikeHello(_ line: Data) -> Bool {
+        line.first == UInt8(ascii: "{")
+    }
+
+    /// Cuts a byte stream into lines. Each byte is looked at once, so a peer sending many short
+    /// lines can't make it copy the buffer over and over (a cost that grew with the square of the input).
+    public struct LineFramer: Sendable {
+        private var pending = Data()
+
+        public init() {}
+
+        /// Bytes of a line that hasn't ended yet.
+        public var pendingCount: Int { pending.count }
+
+        /// Adds bytes and returns the lines they complete, without the newline. Empty lines are skipped.
+        public mutating func append(_ data: Data) -> [Data] {
+            pending.append(data)
+            var lines: [Data] = []
+            var start = pending.startIndex
+            while let newline = pending[start...].firstIndex(of: UInt8(ascii: "\n")) {
+                if newline > start { lines.append(Data(pending[start..<newline])) }
+                start = pending.index(after: newline)
+            }
+            if start > pending.startIndex { pending.removeSubrange(pending.startIndex..<start) }
+            return lines
+        }
+    }
 
     public struct Hello: Codable, Equatable, Sendable {
         /// Present when connecting with a token.
@@ -281,9 +339,7 @@ public enum AgentClientKind: String, CaseIterable, Sendable, Codable {
                 "env": .object(["KORU_TOKEN": .string(token)]),
             ])
             root["mcpServers"] = .object(servers)
-            let encoder = JSONEncoder()
-            encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
-            return String(decoding: try encoder.encode(JSONValue.object(root)), as: UTF8.self) + "\n"
+            return String(decoding: try JSONCoding.pretty().encode(JSONValue.object(root)), as: UTF8.self) + "\n"
         case .codex:
             var lines = (existing ?? "").components(separatedBy: "\n")
             // Drop the old [mcp_servers.koru] table and its sub-tables.
@@ -341,6 +397,16 @@ public enum CommandLineInput {
             arguments[name] = value(raw, kind: descriptor?.arguments.first { $0.name == name }?.kind)
         }
         return CommandInvocation(id, arguments)
+    }
+
+    /// Text from Koru as it may reach a terminal: without escape and other control characters
+    /// (new lines and tabs stay). Results can carry words a website wrote, and an escape
+    /// sequence printed raw can rewrite the screen, the window title or the clipboard.
+    public static func terminalSafe(_ text: String) -> String {
+        let kept = text.unicodeScalars.filter { scalar in
+            scalar == "\n" || scalar == "\t" || !CharacterSet.controlCharacters.contains(scalar)
+        }
+        return String(String.UnicodeScalarView(kept))
     }
 
     /// Where `koru page.screenshot` saves the picture: `koru-page.screenshot-20261216-041500.jpg`.

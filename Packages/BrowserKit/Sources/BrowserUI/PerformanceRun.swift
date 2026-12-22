@@ -6,6 +6,7 @@ import FeatureKit
 import Foundation
 import Network
 import os
+import WebEngine
 import WebKit
 
 /// Launch with `-Benchmark YES` to time the main flows of docs/PERFORMANCE.md in the real app,
@@ -31,7 +32,9 @@ enum PerformanceRun {
         let launched = timeSinceProcessStart()
         Task { @MainActor in
             do {
-                let report = try await measure(model: model, launched: launched)
+                let report = isRestoreRequested
+                    ? try await measureRestore(model: model, launched: launched)
+                    : try await measure(model: model, launched: launched)
                 exit(finish(report) ? 0 : 1)
             } catch {
                 SmokeTest.say("BENCHMARK FAILED: \(error)")
@@ -49,7 +52,9 @@ enum PerformanceRun {
 
         func record(_ name: String, _ values: [Double], unit: PerformanceUnit = .milliseconds) {
             let metric = PerformanceMetric(name: name, unit: unit, values: values)
-            SmokeTest.say("  \(name): median \(PerformanceComparison.format(metric.median)) \(unit.rawValue) (\(values.count) samples)")
+            let range = values.count > 1
+                ? ", \(PerformanceComparison.format(values.min() ?? 0)) to \(PerformanceComparison.format(values.max() ?? 0))" : ""
+            SmokeTest.say("  \(name): median \(PerformanceComparison.format(metric.median)) \(unit.rawValue) (\(values.count) samples\(range))")
             metrics.append(metric)
         }
     }
@@ -62,6 +67,7 @@ enum PerformanceRun {
         await settle()
         if let interactive = timeSinceProcessStart() { recorder.record("app.launch.toInteractive", [interactive]) }
         recorder.record("app.memory.launch", [await settledFootprint()], unit: .megabytes)
+        try await requireSteadyState(model)
 
         let site = try await LocalSite.start()
         defer { site.stop() }
@@ -74,6 +80,7 @@ enum PerformanceRun {
         try await measurePageOverhead(model, site, recorder)
         await SemanticEval.measure(recorder)
         await measureAsk(model, recorder)
+        try await prepareRestore(model, site)
         return PerformanceReport(suite: "app", metrics: recorder.metrics, environment: environment())
     }
 
@@ -84,14 +91,25 @@ enum PerformanceRun {
             try await waitForPage(model, title: LocalSite.title(0))
         }
         recorder.record("app.page.load.first", [first])
+        recorder.record("app.page.load", try await loadInPlace(model, site, from: 1))
+    }
+
+    /// Ten pages loaded one after another in the selected tab.
+    private static func loadInPlace(_ model: BrowserModel, _ site: LocalSite, from first: Int) async throws -> [Double] {
         var loads: [Double] = []
-        for i in 1...10 {
+        for i in first..<first + 10 {
+            let started = Date().timeIntervalSince1970 * 1000
+            var command = 0.0
+            longestPoll = .zero
             loads.append(try await time("page.load") {
-                try await model.run(CommandInvocation(.tabsOpen, ["text": .string(site.url(i).absoluteString), "newTab": .boolean(false)]))
+                command = try await time("page.load.command") {
+                    try await model.run(CommandInvocation(.tabsOpen, ["text": .string(site.url(i).absoluteString), "newTab": .boolean(false)]))
+                }
                 try await waitForPage(model, title: LocalSite.title(i))
             })
+            try await logLoadPhases(model, started: started, command: command, total: loads[loads.count - 1])
         }
-        recorder.record("app.page.load", loads)
+        return loads
     }
 
     /// ⌘T: opening the bar, typing an address and Enter, and the suggestions for each keystroke.
@@ -141,10 +159,10 @@ enum PerformanceRun {
 
         let variants = featureVariants(model)
         for (index, variant) in variants.enumerated() where !variant.suffix.isEmpty {
-            await model.session.install(variant.features)
+            model.session.install(variant.features)
             recorder.record("app.tab.new.toLoaded\(variant.suffix)", try await openAndClose(model, site, from: 400 + index * 10))
         }
-        await model.session.install(variants[0].features)
+        model.session.install(variants[0].features)
 
         model.settings.isSidebarVisible = false
         await settle()
@@ -181,8 +199,8 @@ enum PerformanceRun {
         recorder.record("app.tab.switch", switches)
     }
 
-    /// Memory with N tabs (the app's own footprint; WebKit's content processes are counted apart),
-    /// then every tab but the visible one goes to sleep, and a few wake up again.
+    /// Memory with N tabs, the app's own footprint and WebKit's web content processes apart, then
+    /// every tab but the visible one goes to sleep, and a few wake up again.
     private static func measureMemoryAndHibernation(_ model: BrowserModel, _ site: LocalSite, _ recorder: Recorder) async throws {
         while model.tabs.tabs.count < 10 { try await openTab(model, site, model.tabs.tabs.count + 100) }
         recorder.record("app.memory.10tabs", [await settledFootprint()], unit: .megabytes)
@@ -192,15 +210,31 @@ enum PerformanceRun {
             await settle()
         }
         recorder.record("app.memory.20tabs", [await settledFootprint()], unit: .megabytes)
+        // The processes of the tabs about to sleep are kept: WebKit may keep one alive for a while
+        // after its page closes, and that memory is still the browser's.
+        let contentProcesses = webContentProcesses(model)
+        SmokeTest.say("  web content processes with 20 tabs: \(contentProcesses.count)")
+        if !contentProcesses.isEmpty {
+            recorder.record("app.memory.webContent.20tabs", [await settledFootprint { webContentFootprint(contentProcesses) }], unit: .megabytes)
+        }
 
         let awakeBefore = model.awakePageCount
-        let hibernate = try await time("tab.hibernate") {
-            await model.hibernateIdleTabs(now: Date().addingTimeInterval(24 * 3600))
+        let (hibernate, waits) = try await watchingMainThread {
+            try await time("tab.hibernate") {
+                await model.hibernateIdleTabs(now: Date().addingTimeInterval(24 * 3600))
+            }
         }
         guard model.awakePageCount < awakeBefore else { throw Failure("idle tabs hibernate") }
         recorder.record("app.tab.hibernate.20tabs", [hibernate])
+        SmokeTest.say("    hibernation: main thread busy \(PerformanceComparison.format(waits.total)) ms of \(PerformanceComparison.format(hibernate)), longest \(PerformanceComparison.format(waits.longest)) ms")
         try await Task.sleep(for: .seconds(1))
         recorder.record("app.memory.20tabs.hibernated", [await settledFootprint()], unit: .megabytes)
+        if !contentProcesses.isEmpty {
+            let left = contentProcesses.union(webContentProcesses(model))
+            let alive = left.filter { PageController.residentMemory(of: $0) != nil }
+            SmokeTest.say("  web content processes after hibernation: \(alive.count)")
+            recorder.record("app.memory.webContent.20tabs.hibernated", [await settledFootprint { webContentFootprint(left) }], unit: .megabytes)
+        }
 
         var wakes: [Double] = []
         for tab in model.tabs.tabs.prefix(5) where model.tabs.selectedID != tab.id {
@@ -235,6 +269,45 @@ enum PerformanceRun {
 
     // MARK: Helpers
 
+    /// Flows are measured as a returning user sees them: no welcome tour on screen, and the ad
+    /// blocker's rules compiled (on a clean install it downloads and compiles them at launch, which
+    /// competes with every page load). The run stops rather than measure behind the tour or next to
+    /// that compile. A failed download only logs: nothing compiles then, and the run must not
+    /// depend on the internet.
+    private static func requireSteadyState(_ model: BrowserModel) async throws {
+        guard model.onboarding == nil else { throw Failure("the welcome tour is on screen: benchmarks measure the browser behind it") }
+        // Left out with -SkipPageScripts, the ad blocker never builds: nothing to wait for.
+        guard !PageScriptSkips.skips("adblock") else { return }
+        struct AdBlockStatus: Decodable { var state: String }
+        let clock = ContinuousClock()
+        let start = clock.now
+        var state = "loading"
+        while state == "loading", clock.now - start < .seconds(150) {
+            let text = try await model.run(CommandInvocation(.adblockStatus)).text
+            state = try JSONDecoder().decode(AdBlockStatus.self, from: Data(text.utf8)).state
+            if state == "loading" { try await Task.sleep(for: .milliseconds(250)) }
+        }
+        SmokeTest.say("  ad blocker \(state) after \(PerformanceComparison.format((clock.now - start).milliseconds)) ms")
+        guard state != "loading" else { throw Failure("the ad blocker is still building its rules after 150 s") }
+        await settle()
+    }
+
+    /// Splits a load the page's own Navigation Timing can see into: before WebKit started the
+    /// navigation (Koru's policy and tab work), the page's own load, and after its load event until
+    /// Koru's state said so. Only logged, to tell where a slow `app.page.load` spends its time.
+    private static func logLoadPhases(_ model: BrowserModel, started: Double, command: Double, total: Double) async throws {
+        guard let webView = model.session.selectedPage?.webView else { return }
+        let script = "const n = performance.getEntriesByType('navigation')[0]; "
+            + "return [performance.timeOrigin, n.fetchStart, n.responseEnd, n.domContentLoadedEventEnd, n.loadEventEnd];"
+        guard let values = try await webView.callAsyncJavaScript(script, arguments: [:], in: nil, contentWorld: .page) as? [Double],
+              values.count == 5 else { return }
+        let before = values[0] - started
+        let after = total - before - values[4]
+        let parts = [("command", command), ("before navigation", before), ("fetch", values[1]), ("response", values[2]),
+                     ("DOMContentLoaded", values[3]), ("load event", values[4]), ("after load", after)]
+        SmokeTest.say("    load phases (longest main thread wait \(PerformanceComparison.format(longestPoll.milliseconds))): " + parts.map { "\($0.0) \(PerformanceComparison.format($0.1))" }.joined(separator: ", ") + " ms")
+    }
+
     struct Failure: Error, CustomStringConvertible {
         let description: String
         init(_ description: String) { self.description = description }
@@ -258,7 +331,7 @@ enum PerformanceRun {
     private static func measurePageOverhead(_ model: BrowserModel, _ site: LocalSite, _ recorder: Recorder) async throws {
         let variants = featureVariants(model)
         for (index, variant) in variants.enumerated() {
-            await model.session.install(variant.features)
+            model.session.install(variant.features)
             var dom: [Double] = []
             var script: [Double] = []
             var frames: [Double] = []
@@ -279,7 +352,7 @@ enum PerformanceRun {
             recorder.record("app.page.script\(variant.suffix)", script)
             recorder.record("app.page.frames20.toLoaded\(variant.suffix)", frames)
         }
-        await model.session.install(variants[0].features)
+        model.session.install(variants[0].features)
     }
 
     /// The features that are on (no suffix), none (`.featuresOff`), and each one off in turn
@@ -304,7 +377,7 @@ enum PerformanceRun {
     }
 
     /// Lets SwiftUI and AppKit apply the change and draw it: one run loop turn, a display, another turn.
-    private static func settle() async {
+    static func settle() async {
         await nextRunLoopTurn()
         for window in NSApp.windows where window.isVisible { window.displayIfNeeded() }
         await nextRunLoopTurn()
@@ -333,12 +406,18 @@ enum PerformanceRun {
         let deadline = ContinuousClock.now + timeout
         while !condition() {
             if ContinuousClock.now > deadline { throw Failure("timed out: \(what)") }
+            let asleep = ContinuousClock.now
             try await Task.sleep(for: .milliseconds(2))
+            longestPoll = max(longestPoll, ContinuousClock.now - asleep)
         }
     }
 
+    /// The longest a 2 ms poll took to come back since it was reset: far longer means the main
+    /// thread was busy, not WebKit.
+    private static var longestPoll: Duration = .zero
+
     /// Milliseconds since the kernel started this process.
-    private static func timeSinceProcessStart() -> Double? {
+    static func timeSinceProcessStart() -> Double? {
         var info = kinfo_proc()
         var size = MemoryLayout<kinfo_proc>.stride
         var mib: [Int32] = [CTL_KERN, KERN_PROC, KERN_PROC_PID, getpid()]
@@ -350,11 +429,11 @@ enum PerformanceRun {
 
     /// Memory after the app has been idle for a second: the lowest of three readings, so a
     /// passing cache or allocation burst doesn't count as a regression.
-    private static func settledFootprint() async -> Double {
+    private static func settledFootprint(_ read: @MainActor () -> Double = { footprint() }) async -> Double {
         try? await Task.sleep(for: .seconds(1))
         var readings: [Double] = []
         for _ in 0..<3 {
-            readings.append(footprint())
+            readings.append(read())
             try? await Task.sleep(for: .milliseconds(250))
         }
         return readings.min() ?? 0
@@ -370,6 +449,42 @@ enum PerformanceRun {
         return Double(usage.ri_phys_footprint) / 1_048_576
     }
 
+    /// The web content processes drawing the active profile's awake tabs. They are XPC services
+    /// that launchd starts for WebKit, not children of the app, so WebKit names them
+    /// (`PageController.webProcessID`, the same reading as the task manager). Empty when this
+    /// Mac's WebKit doesn't say.
+    private static func webContentProcesses(_ model: BrowserModel) -> Set<pid_t> {
+        Set(model.session.awakeIDs.compactMap { model.session.awakePage($0)?.webProcessID })
+    }
+
+    /// The resident memory of the processes still running, in MB. One that ended counts nothing.
+    private static func webContentFootprint(_ processes: Set<pid_t>) -> Double {
+        let bytes = processes.reduce(UInt64(0)) { $0 + (PageController.residentMemory(of: $1) ?? 0) }
+        return Double(bytes) / 1_048_576
+    }
+
+    /// Runs `body` while a 2 ms timer on the main thread notes how late it fires: the longest wait
+    /// and the sum of every wait past 4 ms, in milliseconds. A flow that waits on WebKit leaves the
+    /// main thread free; one that is busy on it shows here.
+    private static func watchingMainThread<T>(_ body: () async throws -> T) async rethrows -> (T, (longest: Double, total: Double)) {
+        mainThreadWaits = (0, 0)
+        let watcher = Task { @MainActor in
+            while !Task.isCancelled {
+                let asleep = ContinuousClock.now
+                try? await Task.sleep(for: .milliseconds(2))
+                let late = (ContinuousClock.now - asleep).milliseconds
+                mainThreadWaits.longest = max(mainThreadWaits.longest, late)
+                if late > 4 { mainThreadWaits.total += late - 2 }
+            }
+        }
+        let result = try await body()
+        watcher.cancel()
+        await watcher.value
+        return (result, mainThreadWaits)
+    }
+
+    private static var mainThreadWaits: (longest: Double, total: Double) = (0, 0)
+
     private static func environment() -> [String: String] {
         let os = ProcessInfo.processInfo.operatingSystemVersion
         return [
@@ -384,7 +499,7 @@ enum PerformanceRun {
     /// Writes the report and summary, compares with the baseline and says whether the run passed.
     /// The app is sandboxed, so the baseline comes in base64 as `-BenchmarkBaseline64`, and the
     /// files go to the app's temporary folder, printed as `BENCHMARK FILES: <folder>` for CI to copy.
-    private static func finish(_ report: PerformanceReport) -> Bool {
+    static func finish(_ report: PerformanceReport) -> Bool {
         let defaults = UserDefaults.standard
         let baseline = defaults.string(forKey: "BenchmarkBaseline64")
             .flatMap { Data(base64Encoded: $0) }
@@ -392,7 +507,7 @@ enum PerformanceRun {
         let comparison = PerformanceComparison(report: report, baseline: baseline, tolerance: tolerance)
         let table = comparison.markdown(title: "Performance: app (macOS, Debug build)")
 
-        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("Benchmark", isDirectory: true)
+        let folder = filesFolder
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         if let data = try? report.encoded() { try? data.write(to: folder.appendingPathComponent("report.json"), options: .atomic) }
         try? Data(table.utf8).write(to: folder.appendingPathComponent("summary.md"), options: .atomic)

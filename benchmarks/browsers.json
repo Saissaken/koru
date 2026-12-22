@@ -1,0 +1,896 @@
+{
+  "date": "2026-12-20T05:42:32+00:00",
+  "quick": false,
+  "machine": {
+    "os": "macOS 26.7.3",
+    "cpu": "Apple M1 (Virtual)",
+    "cores": "3",
+    "memoryGB": 7,
+    "model": "VirtualMac2,1",
+    "where": "GitHub Actions macOS runner (macos26)"
+  },
+  "suites": {
+    "speedometer": {
+      "title": "Speedometer 3.1",
+      "branch": "release/3.1",
+      "commit": "1386415"
+    },
+    "jetstream": {
+      "title": "JetStream 3",
+      "branch": "JetStream3.0",
+      "commit": "06785cf"
+    },
+    "motionmark": {
+      "title": "MotionMark 1.3.1",
+      "branch": "motionmark-release-1.3.1",
+      "commit": "be2a5fe"
+    }
+  },
+  "tabs": 40,
+  "browsers": [
+    {
+      "id": "koru",
+      "name": "Koru",
+      "engine": "WebKit",
+      "version": "0",
+      "build": "0",
+      "bundleId": "com.saissaken.koru",
+      "results": {
+        "speedometer": {
+          "score": 8.08,
+          "detail": "\u00b1 0.90",
+          "seconds": 77,
+          "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15"
+        },
+        "jetstream": {
+          "score": 119.18417554403945,
+          "detail": "77 workloads",
+          "errors": 0,
+          "seconds": 172,
+          "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15"
+        },
+        "motionmark": {
+          "score": 3942.22274822703,
+          "detail": "3787.92\u20134121.38",
+          "seconds": 344,
+          "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15"
+        },
+        "launch": {
+          "coldMs": 4977,
+          "warmMs": 4577,
+          "runs": 5
+        },
+        "memory": {
+          "tabs": 40,
+          "totalMB": 3981,
+          "perTabMB": 99.5,
+          "processes": 21
+        },
+        "energy": {
+          "seconds": 120,
+          "energyImpact": 57.9,
+          "cpuSeconds": 59.4
+        }
+      }
+    },
+    {
+      "id": "safari",
+      "name": "Safari",
+      "engine": "WebKit",
+      "version": "27.2",
+      "build": "21625.2.8.18.4",
+      "bundleId": "com.apple.Safari",
+      "results": {
+        "speedometer": {
+          "score": 18.4,
+          "detail": "\u00b1 3.4",
+          "seconds": 200,
+          "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15"
+        },
+        "jetstream": {
+          "score": 163.94191002839278,
+          "detail": "77 workloads",
+          "errors": 0,
+          "seconds": 124,
+          "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15"
+        },
+        "motionmark": {
+          "error": "no result after 15 minutes; last seen: 887 s, no hash, visible, \"start enabled; section intro; \""
+        },
+        "launch": {
+          "coldMs": 8310,
+          "warmMs": 5284,
+          "runs": 5
+        },
+        "memory": {
+          "tabs": 40,
+          "totalMB": 9348,
+          "perTabMB": 233.7,
+          "processes": 48
+        },
+        "energy": {
+          "seconds": 120,
+          "energyImpact": 68.9,
+          "cpuSeconds": 78.6
+        }
+      }
+    },
+    {
+      "id": "chrome",
+      "name": "Chrome",
+      "engine": "Blink",
+      "version": "159.0.8154.59",
+      "build": "8154.59",
+      "bundleId": "com.google.Chrome",
+      "results": {
+        "speedometer": {
+          "score": 18.8,
+          "detail": "\u00b1 2.6",
+          "seconds": 44,
+          "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
+        },
+        "jetstream": {
+          "score": 197.64599564750807,
+          "detail": "77 workloads",
+          "errors": 0,
+          "seconds": 108,
+          "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
+        },
+        "motionmark": {
+          "score": 2287.833390206381,
+          "detail": "2215.43\u20133014.71",
+          "seconds": 326,
+          "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
+        },
+        "launch": {
+          "coldMs": 3910,
+          "warmMs": 3219,
+          "runs": 5
+        },
+        "memory": {
+          "tabs": 40,
+          "totalMB": 6510,
+          "perTabMB": 162.7,
+          "processes": 100
+        },
+        "energy": {
+          "seconds": 120,
+          "energyImpact": 158.8,
+          "cpuSeconds": 214.6
+        }
+      }
+    },
+    {
+      "id": "firefox",
+      "name": "Firefox",
+      "engine": "Gecko",
+      "version": "162.0",
+      "build": "16226.12.2",
+      "bundleId": "org.mozilla.firefox",
+      "results": {
+        "speedometer": {
+          "score": 18,
+          "detail": "\u00b1 2.6",
+          "seconds": 38,
+          "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:162.0) Gecko/20100101 Firefox/162.0"
+        },
+        "jetstream": {
+          "score": 117.99240985983023,
+          "detail": "77 workloads",
+          "errors": 0,
+          "seconds": 187,
+          "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:162.0) Gecko/20100101 Firefox/162.0"
+        },
+        "motionmark": {
+          "score": 807.6403133949137,
+          "detail": "759.48\u2013857.48",
+          "seconds": 310,
+          "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:162.0) Gecko/20100101 Firefox/162.0"
+        },
+        "launch": {
+          "coldMs": 4696,
+          "warmMs": 4824,
+          "runs": 5
+        },
+        "memory": {
+          "tabs": 40,
+          "totalMB": 5834,
+          "perTabMB": 145.9,
+          "processes": 62
+        },
+        "energy": {
+          "seconds": 120,
+          "energyImpact": 89.2,
+          "cpuSeconds": 116.9
+        }
+      }
+    },
+    {
+      "id": "edge",
+      "name": "Edge",
+      "engine": "Blink",
+      "version": "159.0.4402.55",
+      "build": "159.0.4402.55",
+      "bundleId": "com.microsoft.edgemac",
+      "results": {
+        "speedometer": {
+          "score": 29.8,
+          "detail": "\u00b1 3.2",
+          "seconds": 30,
+          "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0"
+        },
+        "jetstream": {
+          "score": 189.26909877011627,
+          "detail": "77 workloads",
+          "errors": 0,
+          "seconds": 108,
+          "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0"
+        },
+        "motionmark": {
+          "score": 2792.7030219289504,
+          "detail": "2325.26\u20135464.25",
+          "seconds": 329,
+          "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0"
+        },
+        "launch": {
+          "coldMs": 3867,
+          "warmMs": 3669,
+          "runs": 5
+        },
+        "memory": {
+          "tabs": 40,
+          "totalMB": 6863,
+          "perTabMB": 171.6,
+          "processes": 96
+        },
+        "energy": {
+          "seconds": 120,
+          "energyImpact": 141.3,
+          "cpuSeconds": 188.6
+        }
+      }
+    },
+    {
+      "id": "brave",
+      "name": "Brave",
+      "engine": "Blink",
+      "version": "159.1.101.63",
+      "build": "201.63",
+      "bundleId": "com.brave.Browser",
+      "results": {
+        "speedometer": {
+          "score": 13.8,
+          "detail": "\u00b1 2.7",
+          "seconds": 55,
+          "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
+        },
+        "jetstream": {
+          "score": 152.42075935281,
+          "detail": "77 workloads",
+          "errors": 0,
+          "seconds": 132,
+          "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
+        },
+        "motionmark": {
+          "score": 760.6451164806551,
+          "detail": "727.28\u2013969.24",
+          "seconds": 321,
+          "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
+        },
+        "launch": {
+          "coldMs": 3786,
+          "warmMs": 3364,
+          "runs": 5
+        },
+        "memory": {
+          "tabs": 40,
+          "totalMB": 5397,
+          "perTabMB": 134.9,
+          "processes": 56
+        },
+        "energy": {
+          "seconds": 120,
+          "energyImpact": 47.4,
+          "cpuSeconds": 58.7
+        }
+      }
+    },
+    {
+      "id": "arc",
+      "name": "Arc",
+      "engine": "Blink",
+      "version": "1.177.0",
+      "build": "92859",
+      "bundleId": "company.thebrowser.Browser",
+      "results": {
+        "speedometer": {
+          "error": "the page never loaded (10 minutes)"
+        },
+        "jetstream": {
+          "error": "the page never loaded (15 minutes)"
+        },
+        "motionmark": {
+          "error": "the page never loaded (15 minutes)"
+        },
+        "launch": {
+          "error": "the page never loaded (2 minutes)"
+        },
+        "memory": {
+          "tabs": 40,
+          "totalMB": 117,
+          "perTabMB": 2.9,
+          "processes": 4
+        },
+        "energy": {
+          "seconds": 120,
+          "energyImpact": 0.1,
+          "cpuSeconds": 0.1
+        }
+      }
+    },
+    {
+      "id": "dia",
+      "name": "Dia",
+      "engine": "Blink",
+      "results": {},
+      "error": "not installed"
+    },
+    {
+      "id": "zen",
+      "name": "Zen",
+      "engine": "Gecko",
+      "version": "1.26b",
+      "build": "126.12.10",
+      "bundleId": "app.zen-browser.zen",
+      "results": {
+        "speedometer": {
+          "score": 11.9,
+          "detail": "\u00b1 2.8",
+          "seconds": 60,
+          "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:162.0) Gecko/20100101 Firefox/162.0"
+        },
+        "jetstream": {
+          "score": 73.97679737740472,
+          "detail": "77 workloads",
+          "errors": 0,
+          "seconds": 274,
+          "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:162.0) Gecko/20100101 Firefox/162.0"
+        },
+        "motionmark": {
+          "score": 624.0689313632861,
+          "detail": "573.32\u2013680.04",
+          "seconds": 313,
+          "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:162.0) Gecko/20100101 Firefox/162.0"
+        },
+        "launch": {
+          "coldMs": 5926,
+          "warmMs": 5030,
+          "runs": 5
+        },
+        "memory": {
+          "tabs": 40,
+          "totalMB": 7319,
+          "perTabMB": 183.0,
+          "processes": 70
+        },
+        "energy": {
+          "seconds": 120,
+          "energyImpact": 115.6,
+          "cpuSeconds": 162.8
+        }
+      }
+    },
+    {
+      "id": "helium",
+      "name": "Helium",
+      "engine": "Blink",
+      "version": "0.23.1.1",
+      "build": "0.23.1.1",
+      "bundleId": "net.imput.helium",
+      "results": {
+        "speedometer": {
+          "score": 17.7,
+          "detail": "\u00b1 3.8",
+          "seconds": 52,
+          "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
+        },
+        "jetstream": {
+          "score": 152.5803461182876,
+          "detail": "77 workloads",
+          "errors": 0,
+          "seconds": 133,
+          "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
+        },
+        "motionmark": {
+          "score": 3815.191843866761,
+          "detail": "3702.75\u20133961.19",
+          "seconds": 327,
+          "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
+        },
+        "launch": {
+          "coldMs": 3848,
+          "warmMs": 3706,
+          "runs": 5
+        },
+        "memory": {
+          "tabs": 40,
+          "totalMB": 5046,
+          "perTabMB": 126.1,
+          "processes": 59
+        },
+        "energy": {
+          "seconds": 120,
+          "energyImpact": 52.2,
+          "cpuSeconds": 64.1
+        }
+      }
+    },
+    {
+      "id": "orion",
+      "name": "Orion",
+      "engine": "WebKit",
+      "version": "1.1.4",
+      "build": "153",
+      "bundleId": "com.kagi.kagimacOS",
+      "results": {
+        "speedometer": {
+          "error": "couldn't start: Command '['open', '-a', '/Applications/Orion.app', 'http://127.0.0.1:49188/speedometer/index.html?startAutomatically', '--args', '-ApplePersistenceIgnoreState', 'YES']' timed out after 60 seconds"
+        },
+        "jetstream": {
+          "error": "couldn't start: Command '['open', '-a', '/Applications/Orion.app', 'http://127.0.0.1:49188/jetstream/index.html?startAutomatically=true', '--args', '-ApplePersistenceIgnoreState', 'YES']' timed out after 60 seconds"
+        },
+        "motionmark": {
+          "error": "couldn't start: Command '['open', '-a', '/Applications/Orion.app', 'http://127.0.0.1:49188/motionmark/index.html', '--args', '-ApplePersistenceIgnoreState', 'YES']' timed out after 60 seconds"
+        },
+        "launch": {
+          "error": "couldn't start: Command '['open', '-a', '/Applications/Orion.app', 'http://127.0.0.1:49188/__koru-bench/hello.html?run=0', '--args', '-ApplePersistenceIgnoreState', 'YES']' timed out after 60 seconds"
+        },
+        "memory": {
+          "error": "couldn't start: Command '['open', '-a', '/Applications/Orion.app', 'https://en.wikipedia.org/wiki/Web_browser', '--args', '-ApplePersistenceIgnoreState', 'YES']' timed out after 60 seconds"
+        },
+        "energy": {
+          "error": "couldn't start: Command '['open', '-a', '/Applications/Orion.app', 'https://en.wikipedia.org/wiki/Web_browser', '--args', '-ApplePersistenceIgnoreState', 'YES']' timed out after 60 seconds"
+        }
+      }
+    },
+    {
+      "id": "vivaldi",
+      "name": "Vivaldi",
+      "engine": "Blink",
+      "version": "8.3.4191.57",
+      "build": "8.3.4191.57",
+      "bundleId": "com.vivaldi.Vivaldi",
+      "results": {
+        "speedometer": {
+          "score": 18.5,
+          "detail": "\u00b1 3.4",
+          "seconds": 44,
+          "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
+        },
+        "jetstream": {
+          "score": 167.46721801342568,
+          "detail": "77 workloads",
+          "errors": 0,
+          "seconds": 120,
+          "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36"
+        },
+        "motionmark": {
+          "score": 2060.419873106836,
+          "detail": "1992.53\u20132323.27",
+          "seconds": 327,
+          "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36"
+        },
+        "launch": {
+          "coldMs": 8326,
+          "warmMs": 7066,
+          "runs": 5
+        },
+        "memory": {
+          "tabs": 40,
+          "totalMB": 6828,
+          "perTabMB": 170.7,
+          "processes": 60
+        },
+        "energy": {
+          "seconds": 120,
+          "energyImpact": 135.1,
+          "cpuSeconds": 183.6
+        }
+      }
+    },
+    {
+      "id": "opera",
+      "name": "Opera",
+      "engine": "Blink",
+      "version": "142.0",
+      "build": "142.0.6098.32",
+      "bundleId": "com.operasoftware.Opera",
+      "results": {
+        "speedometer": {
+          "score": 28.5,
+          "detail": "\u00b1 3.6",
+          "seconds": 30,
+          "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36 OPR/142.0.0.0"
+        },
+        "jetstream": {
+          "score": 202.16956923003318,
+          "detail": "77 workloads",
+          "errors": 0,
+          "seconds": 101,
+          "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36 OPR/142.0.0.0"
+        },
+        "motionmark": {
+          "score": 4219.5057866258,
+          "detail": "3621.35\u20134819.34",
+          "seconds": 324,
+          "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36 OPR/142.0.0.0"
+        },
+        "launch": {
+          "coldMs": 4312,
+          "warmMs": 14893,
+          "runs": 5
+        },
+        "memory": {
+          "tabs": 40,
+          "totalMB": 6260,
+          "perTabMB": 156.5,
+          "processes": 62
+        },
+        "energy": {
+          "seconds": 120,
+          "energyImpact": 155.3,
+          "cpuSeconds": 220.5
+        }
+      }
+    },
+    {
+      "id": "duckduckgo",
+      "name": "DuckDuckGo",
+      "engine": "WebKit",
+      "version": "1.220.0",
+      "build": "907",
+      "bundleId": "com.duckduckgo.macos.browser",
+      "results": {
+        "speedometer": {
+          "error": "couldn't start: Command '['open', '-a', '/Applications/DuckDuckGo.app', 'http://127.0.0.1:49185/speedometer/index.html?startAutomatically', '--args', '-ApplePersistenceIgnoreState', 'YES']' timed out after 60 seconds"
+        },
+        "jetstream": {
+          "error": "couldn't start: Command '['open', '-a', '/Applications/DuckDuckGo.app', 'http://127.0.0.1:49185/jetstream/index.html?startAutomatically=true', '--args', '-ApplePersistenceIgnoreState', 'YES']' timed out after 60 seconds"
+        },
+        "motionmark": {
+          "error": "couldn't start: Command '['open', '-a', '/Applications/DuckDuckGo.app', 'http://127.0.0.1:49185/motionmark/index.html', '--args', '-ApplePersistenceIgnoreState', 'YES']' timed out after 60 seconds"
+        },
+        "launch": {
+          "error": "couldn't start: Command '['open', '-a', '/Applications/DuckDuckGo.app', 'http://127.0.0.1:49185/__koru-bench/hello.html?run=0', '--args', '-ApplePersistenceIgnoreState', 'YES']' timed out after 60 seconds"
+        },
+        "memory": {
+          "error": "couldn't start: Command '['open', '-a', '/Applications/DuckDuckGo.app', 'https://en.wikipedia.org/wiki/Web_browser', '--args', '-ApplePersistenceIgnoreState', 'YES']' timed out after 60 seconds"
+        },
+        "energy": {
+          "error": "couldn't start: Command '['open', '-a', '/Applications/DuckDuckGo.app', 'https://en.wikipedia.org/wiki/Web_browser', '--args', '-ApplePersistenceIgnoreState', 'YES']' timed out after 60 seconds"
+        }
+      }
+    },
+    {
+      "id": "search",
+      "name": "Search",
+      "engine": "WebKit",
+      "version": "1.0.29",
+      "build": "202612131241",
+      "bundleId": "com.officecommun.search",
+      "results": {
+        "speedometer": {
+          "error": "couldn't start: Command '['open', '-a', '/Applications/Search.app', 'http://127.0.0.1:49186/speedometer/index.html?startAutomatically', '--args', '-ApplePersistenceIgnoreState', 'YES']' timed out after 60 seconds"
+        },
+        "jetstream": {
+          "error": "couldn't start: Command '['open', '-a', '/Applications/Search.app', 'http://127.0.0.1:49186/jetstream/index.html?startAutomatically=true', '--args', '-ApplePersistenceIgnoreState', 'YES']' timed out after 60 seconds"
+        },
+        "motionmark": {
+          "error": "couldn't start: Command '['open', '-a', '/Applications/Search.app', 'http://127.0.0.1:49186/motionmark/index.html', '--args', '-ApplePersistenceIgnoreState', 'YES']' timed out after 60 seconds"
+        },
+        "launch": {
+          "error": "couldn't start: Command '['open', '-a', '/Applications/Search.app', 'http://127.0.0.1:49186/__koru-bench/hello.html?run=0', '--args', '-ApplePersistenceIgnoreState', 'YES']' timed out after 60 seconds"
+        },
+        "memory": {
+          "error": "couldn't start: Command '['open', '-a', '/Applications/Search.app', 'https://en.wikipedia.org/wiki/Web_browser', '--args', '-ApplePersistenceIgnoreState', 'YES']' timed out after 60 seconds"
+        },
+        "energy": {
+          "error": "couldn't start: Command '['open', '-a', '/Applications/Search.app', 'https://en.wikipedia.org/wiki/Web_browser', '--args', '-ApplePersistenceIgnoreState', 'YES']' timed out after 60 seconds"
+        }
+      }
+    },
+    {
+      "id": "crest",
+      "name": "Crest",
+      "engine": "Blink",
+      "version": "0.12.0",
+      "build": "1851",
+      "bundleId": "com.pauldavis.crest",
+      "results": {
+        "speedometer": {
+          "score": 13.5,
+          "detail": "\u00b1 2.7",
+          "seconds": 57,
+          "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+        },
+        "jetstream": {
+          "score": 182.70128797115936,
+          "detail": "77 workloads",
+          "errors": 0,
+          "seconds": 112,
+          "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
+        },
+        "motionmark": {
+          "score": 5144.983253364393,
+          "detail": "4965.22\u20135490.15",
+          "seconds": 329,
+          "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
+        },
+        "launch": {
+          "error": "the page never loaded (2 minutes)"
+        },
+        "memory": {
+          "tabs": 40,
+          "totalMB": 5327,
+          "perTabMB": 133.2,
+          "processes": 50
+        },
+        "energy": {
+          "seconds": 120,
+          "energyImpact": 74.3,
+          "cpuSeconds": 104.1
+        }
+      }
+    },
+    {
+      "id": "nook",
+      "name": "Nook",
+      "engine": "WebKit",
+      "version": "1.7.0",
+      "build": "124",
+      "bundleId": "com.gstudios.nook",
+      "results": {
+        "speedometer": {
+          "error": "couldn't start: Command '['open', '-a', '/Applications/Nook.app', 'http://127.0.0.1:49191/speedometer/index.html?startAutomatically', '--args', '-ApplePersistenceIgnoreState', 'YES']' timed out after 60 seconds"
+        },
+        "jetstream": {
+          "error": "couldn't start: Command '['open', '-a', '/Applications/Nook.app', 'http://127.0.0.1:49191/jetstream/index.html?startAutomatically=true', '--args', '-ApplePersistenceIgnoreState', 'YES']' timed out after 60 seconds"
+        },
+        "motionmark": {
+          "error": "couldn't start: Command '['open', '-a', '/Applications/Nook.app', 'http://127.0.0.1:49191/motionmark/index.html', '--args', '-ApplePersistenceIgnoreState', 'YES']' timed out after 60 seconds"
+        },
+        "launch": {
+          "error": "couldn't start: Command '['open', '-a', '/Applications/Nook.app', 'http://127.0.0.1:49191/__koru-bench/hello.html?run=0', '--args', '-ApplePersistenceIgnoreState', 'YES']' timed out after 60 seconds"
+        },
+        "memory": {
+          "error": "couldn't start: Command '['open', '-a', '/Applications/Nook.app', 'https://en.wikipedia.org/wiki/Web_browser', '--args', '-ApplePersistenceIgnoreState', 'YES']' timed out after 60 seconds"
+        },
+        "energy": {
+          "error": "couldn't start: Command '['open', '-a', '/Applications/Nook.app', 'https://en.wikipedia.org/wiki/Web_browser', '--args', '-ApplePersistenceIgnoreState', 'YES']' timed out after 60 seconds"
+        }
+      }
+    },
+    {
+      "id": "cra",
+      "name": "Cra",
+      "engine": "Blink",
+      "version": "0.1.71",
+      "build": "202612132213",
+      "bundleId": "dk.kildahl.cra",
+      "results": {
+        "speedometer": {
+          "score": 25.8,
+          "detail": "\u00b1 4.1",
+          "seconds": 31,
+          "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
+        },
+        "jetstream": {
+          "score": 179.07584173263447,
+          "detail": "77 workloads",
+          "errors": 0,
+          "seconds": 120,
+          "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
+        },
+        "motionmark": {
+          "score": 6339.230796503707,
+          "detail": "6056.99\u20136716.80",
+          "seconds": 327,
+          "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
+        },
+        "launch": {
+          "error": "the page never loaded (2 minutes)"
+        },
+        "memory": {
+          "tabs": 40,
+          "totalMB": 7634,
+          "perTabMB": 190.9,
+          "processes": 56
+        },
+        "energy": {
+          "seconds": 120,
+          "energyImpact": 129.3,
+          "cpuSeconds": 219.9
+        }
+      }
+    },
+    {
+      "id": "ardia",
+      "name": "Ardia",
+      "engine": "Blink",
+      "version": "0.2.52",
+      "build": "166",
+      "bundleId": "com.ardia.browser",
+      "results": {
+        "speedometer": {
+          "score": 17,
+          "detail": "\u00b1 4.0",
+          "seconds": 50,
+          "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
+        },
+        "jetstream": {
+          "score": 162.72744562772363,
+          "detail": "77 workloads",
+          "errors": 0,
+          "seconds": 124,
+          "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
+        },
+        "motionmark": {
+          "score": 1824.0180270417586,
+          "detail": "1782.23\u20133716.98",
+          "seconds": 323,
+          "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
+        },
+        "launch": {
+          "coldMs": 4803,
+          "warmMs": 3946,
+          "runs": 5
+        },
+        "memory": {
+          "tabs": 40,
+          "totalMB": 6368,
+          "perTabMB": 159.2,
+          "processes": 46
+        },
+        "energy": {
+          "seconds": 120,
+          "energyImpact": 143.7,
+          "cpuSeconds": 192.5
+        }
+      }
+    },
+    {
+      "id": "zigzag",
+      "name": "Zigzag",
+      "engine": "WebKit",
+      "version": "1.0.1",
+      "build": "222",
+      "bundleId": "wang.zigao.zigzag",
+      "results": {
+        "speedometer": {
+          "error": "couldn't start: Command '['open', '-a', '/Applications/Zigzag.app', 'http://127.0.0.1:49189/speedometer/index.html?startAutomatically', '--args', '-ApplePersistenceIgnoreState', 'YES']' timed out after 60 seconds"
+        },
+        "jetstream": {
+          "error": "couldn't start: Command '['open', '-a', '/Applications/Zigzag.app', 'http://127.0.0.1:49189/jetstream/index.html?startAutomatically=true', '--args', '-ApplePersistenceIgnoreState', 'YES']' timed out after 60 seconds"
+        },
+        "motionmark": {
+          "error": "couldn't start: Command '['open', '-a', '/Applications/Zigzag.app', 'http://127.0.0.1:49189/motionmark/index.html', '--args', '-ApplePersistenceIgnoreState', 'YES']' timed out after 60 seconds"
+        },
+        "launch": {
+          "error": "couldn't start: Command '['open', '-a', '/Applications/Zigzag.app', 'http://127.0.0.1:49189/__koru-bench/hello.html?run=0', '--args', '-ApplePersistenceIgnoreState', 'YES']' timed out after 60 seconds"
+        },
+        "memory": {
+          "error": "couldn't start: Command '['open', '-a', '/Applications/Zigzag.app', 'https://en.wikipedia.org/wiki/Web_browser', '--args', '-ApplePersistenceIgnoreState', 'YES']' timed out after 60 seconds"
+        },
+        "energy": {
+          "error": "couldn't start: Command '['open', '-a', '/Applications/Zigzag.app', 'https://en.wikipedia.org/wiki/Web_browser', '--args', '-ApplePersistenceIgnoreState', 'YES']' timed out after 60 seconds"
+        }
+      }
+    },
+    {
+      "id": "yab",
+      "name": "YAB",
+      "engine": "WebKit",
+      "version": "0.63.0",
+      "build": "202612181321",
+      "bundleId": "dev.serafim.fast",
+      "results": {
+        "speedometer": {
+          "error": "couldn't start: Command '['open', '-a', '/Applications/YAB.app', 'http://127.0.0.1:49188/speedometer/index.html?startAutomatically', '--args', '-ApplePersistenceIgnoreState', 'YES']' timed out after 60 seconds"
+        },
+        "jetstream": {
+          "error": "couldn't start: Command ['open', '-a', '/Applications/YAB.app', 'http://127.0.0.1:49188/jetstream/index.html?startAutomatically=true', '--args', '-ApplePersistenceIgnoreState', 'YES'] returned non-zero exit status 1."
+        },
+        "motionmark": {
+          "error": "couldn't start: Command ['open', '-a', '/Applications/YAB.app', 'http://127.0.0.1:49188/motionmark/index.html', '--args', '-ApplePersistenceIgnoreState', 'YES'] returned non-zero exit status 1."
+        },
+        "launch": {
+          "error": "couldn't start: Command ['open', '-a', '/Applications/YAB.app', 'http://127.0.0.1:49188/__koru-bench/hello.html?run=0', '--args', '-ApplePersistenceIgnoreState', 'YES'] returned non-zero exit status 1."
+        },
+        "memory": {
+          "error": "couldn't start: Command ['open', '-a', '/Applications/YAB.app', 'https://en.wikipedia.org/wiki/Web_browser', '--args', '-ApplePersistenceIgnoreState', 'YES'] returned non-zero exit status 1."
+        },
+        "energy": {
+          "error": "couldn't start: Command ['open', '-a', '/Applications/YAB.app', 'https://en.wikipedia.org/wiki/Web_browser', '--args', '-ApplePersistenceIgnoreState', 'YES'] returned non-zero exit status 1."
+        }
+      }
+    },
+    {
+      "id": "phi",
+      "name": "Phi",
+      "engine": "Blink",
+      "version": "2.22.0",
+      "build": "1106",
+      "bundleId": "com.phibrowser.Mac",
+      "results": {
+        "speedometer": {
+          "error": "the page never loaded (10 minutes)"
+        },
+        "jetstream": {
+          "error": "the page never loaded (15 minutes)"
+        },
+        "motionmark": {
+          "error": "the page never loaded (15 minutes)"
+        },
+        "launch": {
+          "error": "the page never loaded (2 minutes)"
+        },
+        "memory": {
+          "tabs": 40,
+          "totalMB": 246,
+          "perTabMB": 6.2,
+          "processes": 8
+        },
+        "energy": {
+          "seconds": 120,
+          "energyImpact": 0.9,
+          "cpuSeconds": 0.9
+        }
+      }
+    },
+    {
+      "id": "meridian",
+      "name": "Meridian",
+      "engine": "Blink",
+      "version": "160.0.8195.80",
+      "build": "8195.80",
+      "bundleId": "dev.meridian.browser",
+      "results": {
+        "speedometer": {
+          "score": 14,
+          "detail": "\u00b1 2.1",
+          "seconds": 48,
+          "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/160.0.0.0 Safari/537.36"
+        },
+        "jetstream": {
+          "score": 139.94401999696836,
+          "detail": "77 workloads",
+          "errors": 0,
+          "seconds": 143,
+          "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/160.0.0.0 Safari/537.36"
+        },
+        "motionmark": {
+          "score": 1390.6246967837926,
+          "detail": "1350.11\u20131433.20",
+          "seconds": 323,
+          "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/160.0.0.0 Safari/537.36"
+        },
+        "launch": {
+          "coldMs": 4298,
+          "warmMs": 3335,
+          "runs": 5
+        },
+        "memory": {
+          "tabs": 40,
+          "totalMB": 7522,
+          "perTabMB": 188.1,
+          "processes": 95
+        },
+        "energy": {
+          "seconds": 120,
+          "energyImpact": 93.2,
+          "cpuSeconds": 127.8
+        }
+      }
+    }
+  ]
+}

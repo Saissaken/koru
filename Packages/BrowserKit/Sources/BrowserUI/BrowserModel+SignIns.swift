@@ -15,6 +15,10 @@ extension BrowserModel {
             guard source.id != profiles.agentProfileID else {
                 throw CommandError.unavailable("\(source.name) is the agents' own profile. Name the profile you're signed in with.")
             }
+            // From another profile's window, a locked profile's sign-ins stay locked (PLK-2).
+            guard !lockedTargets.contains(.profile(source.id)) else {
+                throw CommandError.unavailable("\(source.name) is locked. Unlock it first.")
+            }
             sharedSignIns.share(site, from: source.id)
             guard profiles.agentProfileID != nil else {
                 return CommandResult("\(site) is shared from \(source.name). Agents work in the active profile for now; the sign-in is copied once they have a profile of their own.")
@@ -87,4 +91,10 @@ struct SharedSignInInfo: Encodable {
     /// The profile the sign-in is copied from.
     var profileID: UUID
     var profileName: String?
+}
+
+extension BrowserModel {
+    static let signInCommands = [
+        CommandRunner([.agentsShareSignIn, .agentsUnshareSignIn, .agentsSharedSignIns, .agentsSyncSignIns]) { model, invocation, _ in try await model.runSignInCommand(invocation) },
+    ]
 }

@@ -16,9 +16,14 @@ on:
         description: 'Also run the smoke test and app benchmarks on the Mac (pull requests skip them).'
         type: boolean
         default: false
+      smoke_only:
+        description: 'Run only these smoke areas on the Mac, comma-separated (like cpuWatch,fingerprinting), without the rest of the smoke test and the benchmarks.'
+        type: string
+        default: ''
 
 concurrency:
-  group: ci-${{ github.ref }}-${{ github.event_name }}
+  # Each schedule apart: the 06:23 run must not cancel the 06:17 one, which alone times the core.
+  group: ci-${{ github.ref }}-${{ github.event_name }}-${{ github.event.schedule }}
   cancel-in-progress: true
 
 permissions:
@@ -45,8 +50,11 @@ jobs:
   bench:
     name: Core benchmarks (Linux)
     needs: changes
-    # Only when Swift code, or a file the Swift tests read, changed (scheduled runs always).
-    if: always() && (github.event_name == 'schedule' || needs.changes.outputs.swift == 'true')
+    # Only when Swift code, or a file the Swift tests read, changed. Scheduled: once a day, in the
+    # 06:17 run; the 06:23 run is for the Mac and timing the same commit twice only doubles the noise.
+    if: >-
+      always() && ((github.event_name == 'schedule' && github.event.schedule != '23 6 * * *')
+      || needs.changes.outputs.swift == 'true')
     runs-on: ubuntu-latest
     # The runner already has a Swift toolchain; pulling the swift container cost 30s a job.
     timeout-minutes: 15
@@ -61,7 +69,8 @@ jobs:
         working-directory: Packages/BrowserCore
         run: |
           BENCH=$(swift build -c release --show-bin-path)/koru-bench
-          "$BENCH" run --output "$GITHUB_WORKSPACE/core-report.json"
+          # A flow that looks slower is timed twice more before it counts: runners slow down for seconds.
+          "$BENCH" run --output "$GITHUB_WORKSPACE/core-report.json" --baseline "$GITHUB_WORKSPACE/benchmarks/core-linux.json"
           "$BENCH" compare "$GITHUB_WORKSPACE/core-report.json" "$GITHUB_WORKSPACE/benchmarks/core-linux.json" \
             --summary "$GITHUB_WORKSPACE/core-summary.md"
       - name: Summary
@@ -132,6 +141,7 @@ jobs:
               - 'changes/**'
               - 'RELEASE_NOTES.md'
               - 'docs/COMMANDS.md'
+              - 'docs/commands/**'
               - '.swiftlint.yml'
               - '.jscpd.json'
               - '.github/workflows/ci.yml'
@@ -152,11 +162,12 @@ jobs:
     # There are only 5 macOS runners and the nightly needs one, so pull requests only check that
     # the app builds, launches signed and has its command line helper (a few minutes). The smoke
     # test and the app benchmarks run on main every day. On main, release.yml builds the nightly,
-    # so the Mac build isn't paid twice.
+    # so the Mac build isn't paid twice. A run started by hand for the smoke test always builds.
     if: >-
       always() && (
         ((github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch')
           && github.ref != 'refs/heads/main' && needs.changes.outputs.mac == 'true')
+        || (github.event_name == 'workflow_dispatch' && (inputs.smoke_only != '' || inputs.full))
         || github.event.schedule == '23 6 * * *')
     runs-on: macos-26
     timeout-minutes: 30
@@ -173,7 +184,7 @@ jobs:
       - name: Install XcodeGen
         run: HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1 brew install xcodegen
       - name: Generate project
-        run: xcodegen generate
+        run: xcodegen generate && scripts/pin-packages.sh
       - name: Build
         run: |
           set -o pipefail
@@ -183,6 +194,7 @@ jobs:
             -configuration Debug \
             -destination 'platform=macOS' \
             -derivedDataPath build \
+            -onlyUsePackageVersionsFromResolvedFile \
             -skipPackagePluginValidation \
             -skipMacroValidation \
             -showBuildTimingSummary \
@@ -223,6 +235,16 @@ jobs:
         run: |
           set -o pipefail
           build/Build/Products/Debug/Koru.app/Contents/MacOS/Koru -SmokeTest YES -SmokeScreenshots YES -SmokeBadCertificateURL https://127.0.0.1:8443/ | tee smoke.log
+      # One smoke area alone (SmokeTest.areas), to check a change on a real Mac in a minute. It blocks.
+      - name: One smoke area
+        if: github.event_name == 'workflow_dispatch' && inputs.smoke_only != ''
+        timeout-minutes: 3
+        env:
+          AREA: ${{ inputs.smoke_only }}
+        run: |
+          set -o pipefail
+          build/Build/Products/Debug/Koru.app/Contents/MacOS/Koru -SmokeTest YES -SmokeOnly "$AREA" | tee smoke-area.log
+          grep -q "^SMOKE OK" smoke-area.log
       - name: Smoke test result
         if: (github.event_name == 'schedule' || inputs.full) && steps.smoke.outcome == 'failure'
         run: |
@@ -277,18 +299,32 @@ jobs:
           test -f "$APP/Contents/Resources/Assets.car"
       - name: Benchmarks (runs the real app, compares with benchmarks/app-macos.json)
         if: (github.event_name == 'schedule' || inputs.full)
-        timeout-minutes: 5
+        # About 4 minutes of flows, plus up to 2.5 for the ad blocker's first download and compile,
+        # plus a second launch that restores 50 tabs.
+        timeout-minutes: 9
         run: |
           # The app is sandboxed: the baseline goes in as an argument, results come out of its container.
-          build/Build/Products/Debug/Koru.app/Contents/MacOS/Koru -Benchmark YES \
-            -BenchmarkBaseline64 "$(base64 < benchmarks/app-macos.json | tr -d '\n')" | tee benchmark.log
+          BASELINE=$(base64 < benchmarks/app-macos.json | tr -d '\n')
+          build/Build/Products/Debug/Koru.app/Contents/MacOS/Koru -Benchmark YES -BenchmarkBaseline64 "$BASELINE" | tee benchmark.log
+          # A launch is one per process: the second one restores the 50 tabs the first left, adds
+          # app.launch.restore50.* to the first run's report and compares the whole report.
+          build/Build/Products/Debug/Koru.app/Contents/MacOS/Koru -Benchmark YES -BenchmarkRestore YES \
+            -BenchmarkBaseline64 "$BASELINE" | tee -a benchmark.log
           DIR=$(sed -n 's/^BENCHMARK FILES: //p' benchmark.log | tail -1)
           cp "$DIR/report.json" app-report.json && cp "$DIR/summary.md" app-summary.md
           # On PRs the macOS runners are shared and vary 2-3x, so a slow flow is a warning there.
           # The weekly scheduled run fails on it.
-          if ! grep -q "^BENCHMARK OK" benchmark.log; then
+          # A new runner image can move every flow at once (macos-26 20261215 made page loads ~1 s:
+          # the window server answers slower). Say so next to the failure, so it isn't chased as code.
+          BASE_IMAGE=$(cat benchmarks/app-macos.runner)
+          echo "Runner image: $ImageOS/$ImageVersion (baseline: $BASE_IMAGE)"
+          if [[ "$ImageOS/$ImageVersion" != "$BASE_IMAGE" ]]; then
+            echo "::warning::The baseline was measured on $BASE_IMAGE, this run on $ImageOS/$ImageVersion. If every flow moved together, the runner changed: rerun and update benchmarks/app-macos.json and .runner together."
+          fi
+          # The restore launch's verdict is the last one, and it covers both runs.
+          if [[ "$(grep -E '^BENCHMARK (OK|FAILED)' benchmark.log | tail -1)" != "BENCHMARK OK" ]] || ! grep -q 'app.launch.restore50' app-summary.md; then
             if [[ "${{ github.event_name }}" == "schedule" ]]; then exit 1; fi
-            echo "::warning::App benchmarks are slower than the baseline (see the summary). Not failing on a PR runner."
+            echo "::warning::App benchmarks are slower than the baseline, or the restore launch failed (see the summary and log). Not failing on a PR runner."
           fi
       - name: Benchmark summary
         if: always() && (github.event_name == 'schedule' || inputs.full)
@@ -313,6 +349,17 @@ jobs:
           done
           cp "$(cat ux-dir.txt)"/*.png ux-screenshots/ 2>/dev/null || true
           ls ux-screenshots ux-screenshots/screen
+          # Small copies of the real screen captures in the log too: reviewers and agents that
+          # can't download artifacts decode them (BEGIN-UXSHOT name / base64 / END-UXSHOT).
+          for f in ux-screenshots/screen/*.png; do
+            [ -f "$f" ] || continue
+            sips -Z 1200 -s format jpeg -s formatOptions 60 "$f" --out "${f%.png}.jpg" >/dev/null || continue
+            echo "::group::$(basename "${f%.png}").jpg base64"
+            echo "BEGIN-UXSHOT $(basename "${f%.png}")"
+            base64 -i "${f%.png}.jpg" | fold -w 2000
+            echo "END-UXSHOT"
+            echo "::endgroup::"
+          done
       - name: UX screenshots in other languages (German, right to left, double-length text)
         # Daily and on full runs only. Finds text that isn't translated (German shows it in
         # [CAPITALS]), layouts that cut long text, and anything that doesn't flip right to left.
@@ -340,9 +387,9 @@ jobs:
             name="$(basename "$(dirname "$f")")-$(basename "${f%.png}")"
             sips -Z 800 -s format jpeg -s formatOptions 60 "$f" --out "$RUNNER_TEMP/$name.jpg" >/dev/null
             echo "::group::$name.jpg base64"
-            echo "BEGIN-SCREENSHOT $name"
+            echo "BEGIN-UXSHOT $name"
             base64 -i "$RUNNER_TEMP/$name.jpg" | fold -w 2000
-            echo "END-SCREENSHOT"
+            echo "END-UXSHOT"
             echo "::endgroup::"
           done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -379,3 +426,36 @@ jobs:
         with:
           name: build-log
           path: build.log
+
+  # A run started by hand (workflow_dispatch) reports to nobody: whoever started it doesn't hear
+  # when it ends, and #213 sat green as a draft for six hours. This comments the result on the
+  # branch's pull request, which reaches whoever watches it.
+  report:
+    name: Report a run started by hand
+    needs: [changes, core, bench, lint, duplication, mac]
+    if: always() && github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write  # the comment
+    timeout-minutes: 5
+    steps:
+      - name: Comment the result on the pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.ref_name }}
+          RESULTS: ${{ toJSON(needs) }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          PR=$(gh api "repos/$GITHUB_REPOSITORY/pulls?head=$GITHUB_REPOSITORY_OWNER:$BRANCH&state=open" --jq '.[0].number // empty')
+          if [[ -z "$PR" ]]; then
+            echo "No open pull request for $BRANCH."
+            exit 0
+          fi
+          LINES=$(jq -r 'to_entries | map(select(.key != "changes")) | map("- \(.key): \(.value.result)") | join("\n")' <<< "$RESULTS")
+          if jq -e 'to_entries | any(.value.result == "failure" or .value.result == "cancelled")' <<< "$RESULTS" > /dev/null; then
+            VERDICT="failed"
+          else
+            VERDICT="passed"
+          fi
+          printf -v BODY '<!-- ci-report -->\nCI started by hand %s on %s ([run](%s)):\n%s' "$VERDICT" "${GITHUB_SHA:0:7}" "$RUN_URL" "$LINES"
+          gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" -f body="$BODY" --jq .html_url

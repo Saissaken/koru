@@ -1,27 +1,47 @@
 import Foundation
 
-// Moving from another browser: Arc (it shuts down on 2026-12-22), Chrome and Safari.
+// Moving from another browser: Arc (it shuts down on 2026-12-22), Chrome and the other Chromium
+// browsers (Dia, Brave, Edge, Vivaldi), Firefox and Zen, Orion and Safari.
 // The Mac side reads the files and the Keychain; everything here is pure, so the rules
 // that decide what lands where run in tests on Linux.
 
 /// A browser Koru can import from.
 public enum ImportSource: String, CaseIterable, Codable, Sendable {
-    case arc, chrome, safari
+    case arc, chrome, safari, dia, brave, edge, vivaldi, firefox, zen, orion
 
     public var displayName: String {
         switch self {
         case .arc: "Arc"
         case .chrome: "Google Chrome"
         case .safari: "Safari"
+        case .dia: "Dia"
+        case .brave: "Brave"
+        case .edge: "Microsoft Edge"
+        case .vivaldi: "Vivaldi"
+        case .firefox: "Firefox"
+        case .zen: "Zen"
+        case .orion: "Orion"
         }
     }
 
-    /// Chromium browsers keep the key to their cookies in the login Keychain.
+    /// Built on Chromium: profiles in `Local State`, bookmarks, history and cookies in the same files.
+    public var isChromium: Bool { self != .safari && self != .orion && !isFirefox }
+
+    /// Built on Firefox: profiles in `profiles.ini`, history and bookmarks in `places.sqlite`,
+    /// cookies in plain text in `cookies.sqlite`.
+    public var isFirefox: Bool { self == .firefox || self == .zen }
+
+    /// Chromium browsers keep the key to their cookies in the login Keychain. When the account
+    /// isn't found, the reader tries the service alone.
     public var keychainService: String? {
         switch self {
         case .arc: "Arc Safe Storage"
         case .chrome: "Chrome Safe Storage"
-        case .safari: nil
+        case .safari, .firefox, .zen, .orion: nil
+        case .dia: "Dia Safe Storage"
+        case .brave: "Brave Safe Storage"
+        case .edge: "Microsoft Edge Safe Storage"
+        case .vivaldi: "Vivaldi Safe Storage"
         }
     }
 
@@ -29,7 +49,11 @@ public enum ImportSource: String, CaseIterable, Codable, Sendable {
         switch self {
         case .arc: "Arc"
         case .chrome: "Chrome"
-        case .safari: nil
+        case .safari, .firefox, .zen, .orion: nil
+        case .dia: "Dia"
+        case .brave: "Brave"
+        case .edge: "Microsoft Edge"
+        case .vivaldi: "Vivaldi"
         }
     }
 
@@ -39,16 +63,36 @@ public enum ImportSource: String, CaseIterable, Codable, Sendable {
         case .arc: "Library/Application Support/Arc"
         case .chrome: "Library/Application Support/Google/Chrome"
         case .safari: "Library/Safari"
+        case .dia: "Library/Application Support/Dia"
+        case .brave: "Library/Application Support/BraveSoftware/Brave-Browser"
+        case .edge: "Library/Application Support/Microsoft Edge"
+        case .vivaldi: "Library/Application Support/Vivaldi"
+        case .firefox: "Library/Application Support/Firefox"
+        case .zen: "Library/Application Support/zen"
+        case .orion: "Library/Application Support/Orion"
         }
     }
 
-    /// The folder that holds Chromium's profile folders ("Default", "Profile 1"...).
-    public var chromiumUserData: String? {
+    /// The folders that may hold Chromium's profile folders ("Default", "Profile 1"...), most
+    /// likely first: Arc and Dia keep them in "User Data", the others in the data folder itself.
+    public var chromiumUserDataCandidates: [String] {
+        guard isChromium else { return [] }
+        let userData = dataFolder + "/User Data"
         switch self {
-        case .arc: "Library/Application Support/Arc/User Data"
-        case .chrome: "Library/Application Support/Google/Chrome"
-        case .safari: nil
+        case .arc: return [userData]
+        case .dia: return [userData, dataFolder]
+        default: return [dataFolder]
         }
+    }
+
+    /// The first of `chromiumUserDataCandidates`, for callers that don't look on disk.
+    public var chromiumUserData: String? { chromiumUserDataCandidates.first }
+
+    /// Reads a browser's name as `import.fromBrowser` takes it: its id or its name, ignoring case.
+    public init?(argument: String) {
+        let key = argument.trimmingCharacters(in: .whitespaces).lowercased()
+        guard let match = Self.allCases.first(where: { $0.rawValue == key || $0.displayName.lowercased() == key }) else { return nil }
+        self = match
     }
 }
 

@@ -5,10 +5,13 @@ import WebKit
 /// routers, printers, staging servers, company intranets. WebKit shows nothing by itself, so
 /// without this they only ever showed "401 Unauthorized".
 extension PageController {
-    /// Answers a sign-in challenge from the server. Certificates and anything else keep WebKit's
-    /// own handling.
+    /// Answers a sign-in challenge from the server. A certificate gets WebKit's own handling unless
+    /// it was accepted with Visit Anyway (PageController+CertificateExceptions.swift). A site that
+    /// asks for this Mac's certificate gets one the person picks (PageController+ClientCertificates.swift).
     func answer(_ challenge: URLAuthenticationChallenge) async -> (URLSession.AuthChallengeDisposition, URLCredential?) {
         let method = challenge.protectionSpace.authenticationMethod
+        if method == NSURLAuthenticationMethodServerTrust { return answerServerTrust(challenge) }
+        if method == NSURLAuthenticationMethodClientCertificate { return await answerClientCertificate(challenge) }
         let asksForPassword = [NSURLAuthenticationMethodHTTPBasic, NSURLAuthenticationMethodHTTPDigest, NSURLAuthenticationMethodNTLM].contains(method)
         guard asksForPassword else { return (.performDefaultHandling, nil) }
         if challenge.previousFailureCount == 0, let saved = challenge.proposedCredential, saved.hasPassword {

@@ -21,9 +21,35 @@ public struct Favorite: Identifiable, Hashable, Codable, Sendable {
         return a == b
     }
 
+    /// Whether a tab has wandered off the saved page: another address, ignoring http or https,
+    /// "www.", a trailing slash and the #fragment. A tab with no page yet hasn't.
+    public func hasWandered(_ tabURL: URL?) -> Bool {
+        guard let tabURL else { return false }
+        return Self.pageKey(tabURL) != Self.pageKey(url)
+    }
+
+    static func pageKey(_ url: URL) -> String {
+        guard var parts = URLComponents(url: url, resolvingAgainstBaseURL: false) else { return url.absoluteString }
+        parts.fragment = nil
+        if parts.scheme?.lowercased() == "http" { parts.scheme = "https" }
+        parts.host = siteKey(url)
+        if parts.path.hasSuffix("/") { parts.path.removeLast() }
+        return parts.string ?? url.absoluteString
+    }
+
     static func siteKey(_ url: URL) -> String? {
         guard let host = url.host?.lowercased() else { return nil }
-        return host.hasPrefix("www.") ? String(host.dropFirst(4)) : host
+        return HostName.withoutWWW(host)
+    }
+}
+
+/// The sites of a profile's favorites. `contains` answers like `ProfileLibrary.isFavorite`.
+public struct FavoriteSites: Sendable, Equatable {
+    let keys: Set<String>
+
+    public func contains(_ url: URL?) -> Bool {
+        guard let key = url.flatMap(Favorite.siteKey) else { return false }
+        return keys.contains(key)
     }
 }
 
@@ -84,6 +110,14 @@ public struct ProfileLibrary: Codable, Sendable, Equatable {
 
     public func isFavorite(_ url: URL?) -> Bool { favorites.contains { $0.matches(url) } }
 
+    /// The grid holds `maxFavorites`; adding another needs one removed first.
+    public var isFavoritesFull: Bool { favorites.count >= Self.maxFavorites }
+    public static let favoritesFullMessage = "Favorites are full: they hold \(maxFavorites). Remove one to add this site."
+
+    /// The favorites' sites, for checking many tabs at once (every sidebar row): one hash lookup
+    /// per tab instead of a scan of the tabs and the favorites.
+    public var favoriteSites: FavoriteSites { FavoriteSites(keys: Set(favorites.compactMap { Favorite.siteKey($0.url) })) }
+
     /// Adds a site unless it's already there or the grid is full. Returns whether it was added.
     /// With `tab`, the favorite owns that tab: it leaves the tab list and lives in the tile.
     @discardableResult
@@ -143,14 +177,31 @@ public struct ProfileLibrary: Codable, Sendable, Equatable {
     }
 
     /// What clicking a favorite does: go to its tab, take over an open tab on the same site, or open one.
+    /// Clicking the favorite you're on after its tab wandered off takes it back to the saved page.
     /// Never two tabs for one favorite.
     public func opening(_ id: Favorite.ID, in list: TabList) -> FavoriteOpening? {
         guard let favorite = favorites.first(where: { $0.id == id }) else { return nil }
-        if let tab = favorite.tabID, list.tab(tab) != nil { return .select(tab) }
+        if let tab = favorite.tabID, let open = list.tab(tab) {
+            return tab == list.selectedID && favorite.hasWandered(open.url) ? .goHome(tab) : .select(tab)
+        }
         let owned = Set(favorites.compactMap(\.tabID))
-        let candidates = list.tabs.filter { favorite.matches($0.url) && !owned.contains($0.id) }
+        // A pinned tab keeps its place above the line.
+        let candidates = list.tabs.filter { favorite.matches($0.url) && !owned.contains($0.id) && !$0.isPinned }
         if let open = candidates.max(by: { $0.lastActiveAt < $1.lastActiveAt }) { return .adopt(open.id) }
         return .open(favorite.url)
+    }
+
+    /// What `favorites.resetToSaved` does: like a click, but the favorite's tab always ends on the
+    /// saved page, even when you weren't on it.
+    public func resetting(_ id: Favorite.ID, in list: TabList) -> FavoriteOpening? {
+        guard let favorite = favorites.first(where: { $0.id == id }) else { return nil }
+        let click = opening(id, in: list)
+        switch click {
+        case .select(let tab), .adopt(let tab):
+            return favorite.hasWandered(list.tab(tab)?.url) ? .goHome(tab) : click
+        default:
+            return click
+        }
     }
 
     /// Whether the favorite's tile shows as the current page.
@@ -168,4 +219,6 @@ public enum FavoriteOpening: Equatable, Sendable {
     case adopt(Tab.ID)
     /// Nothing is open: open the site in a new tab owned by the favorite.
     case open(URL)
+    /// The tab wandered off: it becomes (or stays) the favorite's tab, is selected and loads the saved page.
+    case goHome(Tab.ID)
 }

@@ -6,6 +6,8 @@ extension BrowserModel {
     /// Lines for pages related by meaning, to show under ⌘T's other lines. Slower than the
     /// keyword lines (a model reads the text), so the command bar asks for them a moment later.
     public func relatedSuggestions(for text: String) async -> [CommandSuggestion] {
+        // The recently closed list and the Archive show only their own tabs.
+        guard commandBar?.mode != .recentlyClosed, commandBar?.mode != .archived else { return [] }
         let session = session
         let found = await session.semantic.search(text)
         guard !found.hits.isEmpty else { return [] }
@@ -20,7 +22,7 @@ extension BrowserModel {
 
     /// Off deletes every profile's index; on starts building them again.
     func searchByMeaningChanged() {
-        for session in sessions.values {
+        for session in profileStore.sessions.values {
             if settings.searchesByMeaning {
                 session.semantic.start()
             } else {
@@ -50,4 +52,10 @@ extension BrowserModel {
             throw CommandError.unknownCommand(invocation.id)
         }
     }
+}
+
+extension BrowserModel {
+    static let semanticSearchCommands = [
+        CommandRunner([.searchMeaning, .searchMeaningStatus]) { model, invocation, _ in try await model.runSemanticCommand(invocation) },
+    ]
 }

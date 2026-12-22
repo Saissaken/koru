@@ -72,12 +72,12 @@ for name in sorted(set(allowed_entitlements) - requested):
 # 5. ATS and permission prompts
 if "NSAllowsArbitraryLoads" in project:
     errors.append("project.yml turns off App Transport Security (NSAllowsArbitraryLoads).")
-for entitlement, key in [
-    ("com.apple.security.device.camera", "NSCameraUsageDescription"),
-    ("com.apple.security.device.audio-input", "NSMicrophoneUsageDescription"),
-    ("com.apple.security.personal-information.location", "NSLocationUsageDescription"),
-]:
-    if entitlement in requested and key not in project:
+for pair in listed("security/usage-descriptions.txt"):
+    entitlement, _, key = pair.partition(" ")
+    key = key.strip()
+    if not key:
+        errors.append(f"security/usage-descriptions.txt: '{entitlement}' needs its Info.plist key.")
+    elif entitlement in requested and key not in project:
         errors.append(f"project.yml asks for {entitlement} without {key}.")
 
 # 6. Tracking prevention and update privacy (docs/audits/PRIVACY_AUDIT.md, PA-09 and PA-14)
@@ -118,7 +118,7 @@ for relative, text in sources + manifests:
 # Dependencies are pinned by a lockfile, so a build can't pick up a new release unreviewed.
 for manifest in ROOT.glob("Packages/*/Package.swift"):
     if ".package(url:" in manifest.read_text() and not (manifest.parent / "Package.resolved").exists():
-        warnings.append(f"{manifest.relative_to(ROOT)} has remote dependencies but no Package.resolved next to it.")
+        errors.append(f"{manifest.relative_to(ROOT)} has remote dependencies but no Package.resolved next to it.")
 
 # The update signing key lives only in the `release` environment, which runs on main alone. A job
 # that names it must use that environment; without it the job would get nothing on GitHub, and

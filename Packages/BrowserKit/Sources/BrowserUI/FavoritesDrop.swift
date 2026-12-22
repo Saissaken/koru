@@ -30,12 +30,13 @@ final class FavoritesDrop {
         let accepts = tab.url != nil && favorites.count < ProfileLibrary.maxFavorites
             && !favorites.contains { $0.matches(tab.url) }
         guard accepts, point.y < listTop else {
-            if hover != nil { withAnimation(.snappy(duration: 0.18)) { hover = nil } }
+            clear()
             return false
         }
         let index = Self.insertionIndex(of: point, in: favorites.compactMap { tiles[$0.id] })
         if hover == nil {
-            Haptics.tap(.alignment)
+            // Crossing into another section of the sidebar: a firmer tick than a new place.
+            Haptics.tap(.levelChange)
             withAnimation(.snappy(duration: 0.18)) { hover = Hover(tab: tab, point: point, index: index) }
         } else {
             if hover?.index != index { Haptics.tap(.alignment) }
@@ -43,6 +44,11 @@ final class FavoritesDrop {
             hover = Hover(tab: tab, point: point, index: index)
         }
         return true
+    }
+
+    /// Not over the favorites any more, like when the page took the drag.
+    func clear() {
+        if hover != nil { withAnimation(.snappy(duration: 0.18)) { hover = nil } }
     }
 
     /// Ends the drag. Returns where to add the tab when it was let go over the favorites.
@@ -80,7 +86,7 @@ struct FavoritesDropOverlay: View {
                     .overlay {
                         if favorites.isEmpty {
                             Label("Add to Favorites", systemImage: "star")
-                                .font(.system(size: 12, weight: .medium))
+                                .font(.callout.weight(.medium))
                                 .foregroundStyle(Color.accentColor)
                         }
                     }

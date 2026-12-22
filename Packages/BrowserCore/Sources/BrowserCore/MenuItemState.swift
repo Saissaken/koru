@@ -5,6 +5,8 @@ import Foundation
 public struct MenuContext: Sendable, Equatable {
     public var canGoBack: Bool
     public var canGoForward: Bool
+    /// The selected tab's page is loading.
+    public var isLoading: Bool
     /// A split view exists, on screen or not.
     public var isSplitOpen: Bool
     /// The selected tab is one side of the split, so the split is on screen.
@@ -14,25 +16,35 @@ public struct MenuContext: Sendable, Equatable {
     public var profileNames: [String]
     public var activeProfileIndex: Int?
     public var isSidebarVisible: Bool
+    /// Develop › Disable Caches is on.
+    public var areCachesDisabled: Bool
+    /// The selected tab is in responsive design mode.
+    public var isResponsive: Bool
 
     public init(
         canGoBack: Bool = false,
         canGoForward: Bool = false,
+        isLoading: Bool = false,
         isSplitOpen: Bool = false,
         isSplitOnScreen: Bool = false,
         tabCount: Int = 0,
         profileNames: [String] = [],
         activeProfileIndex: Int? = nil,
-        isSidebarVisible: Bool = true
+        isSidebarVisible: Bool = true,
+        areCachesDisabled: Bool = false,
+        isResponsive: Bool = false
     ) {
         self.canGoBack = canGoBack
         self.canGoForward = canGoForward
+        self.isLoading = isLoading
         self.isSplitOpen = isSplitOpen
         self.isSplitOnScreen = isSplitOnScreen
         self.tabCount = tabCount
         self.profileNames = profileNames
         self.activeProfileIndex = activeProfileIndex
         self.isSidebarVisible = isSidebarVisible
+        self.areCachesDisabled = areCachesDisabled
+        self.isResponsive = isResponsive
     }
 }
 
@@ -62,9 +74,11 @@ public struct MenuItemState: Sendable, Equatable {
             return MenuItemState(isEnabled: context.canGoBack)
         case .pageForward:
             return MenuItemState(isEnabled: context.canGoForward)
+        case .pageStop:
+            return MenuItemState(isEnabled: context.isLoading)
         case .splitClose, .splitSwap:
             return MenuItemState(isEnabled: context.isSplitOpen)
-        case .splitFocusOther:
+        case .splitFocusOther, .splitResize:
             return MenuItemState(isEnabled: context.isSplitOnScreen)
         case .sidebarToggle:
             return MenuItemState(title: .english(context.isSidebarVisible ? "Hide Sidebar" : "Show Sidebar"))
@@ -72,6 +86,10 @@ public struct MenuItemState: Sendable, Equatable {
             return tabState(position: invocation.integer("position"), tabCount: context.tabCount)
         case .profilesSwitchPosition:
             return profileState(position: invocation.integer("position"), context: context)
+        case .devDisableCaches:
+            return MenuItemState(isChecked: context.areCachesDisabled)
+        case .devResponsive:
+            return MenuItemState(isChecked: context.isResponsive)
         default:
             return MenuItemState()
         }

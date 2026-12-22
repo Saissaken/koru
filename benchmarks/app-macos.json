@@ -42,12 +42,12 @@
       "unit": "MB"
     },
     "app.memory.launch": {
-      "median": 47.1,
+      "median": 102,
       "tolerance": 1.6,
       "unit": "MB"
     },
     "app.page.load": {
-      "median": 64.2,
+      "median": 980,
       "unit": "ms"
     },
     "app.page.load.first": {

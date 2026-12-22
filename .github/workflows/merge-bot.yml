@@ -3,7 +3,7 @@ name: Merge bot
 # Finished work never waits: green, up-to-date pull requests are merged one at a time,
 # whether or not anyone is around. See scripts/merge_bot.py for the rules.
 on:
-  workflow_run:
+  workflow_run:  # zizmor: ignore[dangerous-triggers] runs main's own code; fork PRs are skipped
     workflows: [CI]
     types: [completed]
   pull_request:
@@ -44,3 +44,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 -I scripts/merge_bot.py
+      # A draft is outside the bot. One that is green and idle gets a comment, which reaches
+      # whoever watches it (a CI run started by hand reports to nobody).
+      - name: Remind finished drafts to mark themselves ready
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -I scripts/draft_nudge.py

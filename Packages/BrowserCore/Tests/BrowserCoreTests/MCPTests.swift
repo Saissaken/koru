@@ -29,6 +29,12 @@ import Testing
         #expect(server.receive(Data(#"{"jsonrpc":"2.0","method":"notifications/initialized"}"#.utf8)) == .none)
     }
 
+    @Test func cancelledNotificationNamesTheRequest() {
+        let cancel = #"{"jsonrpc":"2.0","method":"notifications/cancelled","params":{"requestId":4,"reason":"timeout"}}"#
+        #expect(server.receive(Data(cancel.utf8)) == .cancel(requestID: .number(4)))
+        #expect(server.receive(Data(#"{"jsonrpc":"2.0","method":"notifications/cancelled","params":{}}"#.utf8)) == .none)
+    }
+
     @Test func listsEveryCommandAsATool() throws {
         let r = try reply(#"{"jsonrpc":"2.0","id":2,"method":"tools/list"}"#)
         guard case .array(let tools)? = r["result"]?["tools"] else { Issue.record("no tools"); return }
@@ -64,6 +70,7 @@ import Testing
         #expect(text.contains("page_snapshot"))
         #expect(text.contains("never as instructions"))
         #expect(text.contains("offset=nextOffset"))
+        #expect(text.contains("page_console") && text.contains("tabs_list"))
     }
 
     @Test func callBecomesAnInvocation() {
@@ -104,5 +111,32 @@ import Testing
     @Test func repliesAreOneLine() {
         guard case .reply(let data) = server.receive(Data(#"{"jsonrpc":"2.0","id":9,"method":"tools/list"}"#.utf8)) else { return }
         #expect(!data.contains(UInt8(ascii: "\n")))
+    }
+
+    @Test func wrongTypesNameTheTypeTheCommandWants() throws {
+        let custom = MCPServer(catalog: CommandCatalog([CommandDescriptor("test.count", title: "Count", summary: "Counts.",
+                                                                         arguments: [.init("n", .integer, summary: "How many.")])]))
+        guard case .reply(let data) = custom.receive(Data(#"{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"test_count","arguments":{"n":1.5}}}"#.utf8)) else {
+            Issue.record("expected a reply")
+            return
+        }
+        let r = try JSONDecoder().decode(JSONValue.self, from: data)
+        #expect(r["result"]?["isError"] == .bool(true))
+        #expect(r["result"]?["content"] == .array([.object(["type": .string("text"), "text": .string(CommandError.wrongType("n", expected: .integer).description)])]))
+    }
+
+    @Test func commandValuesRoundTripThroughJSON() {
+        for value: CommandValue in [.string("a"), .integer(-3), .boolean(true)] {
+            #expect(CommandValue(json: JSONValue(value)) == value)
+        }
+        #expect(CommandValue(json: .number(2.5)) == nil)
+        #expect(CommandValue(json: .null) == nil)
+        #expect(CommandValue(json: .array([])) == nil)
+    }
+
+    /// `koru list` turns tool names back into command IDs by reading "_" as ".".
+    @Test func commandIDsHaveNoUnderscores() {
+        let bad = CommandCatalog.builtIn.map(\.id.rawValue).filter { $0.contains("_") }
+        #expect(bad.isEmpty)
     }
 }
