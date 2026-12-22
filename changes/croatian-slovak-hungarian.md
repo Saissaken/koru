@@ -1,0 +1,1 @@
+- New: Koru speaks Croatian, Slovak and Hungarian.

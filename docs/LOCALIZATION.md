@@ -89,5 +89,5 @@ The backlog item "Every language" ([BACKLOG.md](BACKLOG.md)), in order:
    Traditional Chinese, Polish, Turkish, Ukrainian, Swedish, Danish, Norwegian, Finnish, Czech,
    Arabic and Hebrew (right-to-left review: back and forward arrows, and the folder and
    Archive arrows, follow the reading direction), Hindi, Thai, Vietnamese, Indonesian, Catalan,
-   Portuguese (Portugal) and Romanian. Next: Croatian, Slovak, Hungarian, Greek and Malay.
+   Portuguese (Portugal), Romanian, Croatian, Slovak and Hungarian. Next: Greek and Malay.
 4. The website and docs in the same languages.
