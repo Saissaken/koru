@@ -2,6 +2,7 @@
 title: "Arc stops working in five days: what to save tonight"
 description: Arc stops working on December 22, 2026. A checklist of what to export from Arc before then, whichever browser you move to, and what each export leaves out.
 date: 2026-12-17
+updated: 2026-12-22
 author: The Koru team
 tags: [news, timely, arc, migration, guide]
 draft: false
@@ -91,7 +92,8 @@ last month.
 Koru is a native WebKit browser for Mac. It can import from Arc in one step: each Space becomes
 a profile, or you can get one profile per Arc profile with a folder for each Space. Pinned tabs
 keep their nested folders, and open tabs, favorites, history, bookmarks, and sign-ins come
-along. Press ⌘T and choose **Import from Arc**. macOS asks once for the "Arc Safe Storage"
+along. The import is only in the Nightly
+channel for now (Settings › Updates, Apple silicon Macs). Press ⌘T and choose **Import from Arc**. macOS asks once for the "Arc Safe Storage"
 Keychain key. Koru reads Arc's files and never changes them, and only you can start an import,
 not an agent. The [full guide](/koru/journal/leaving-arc/) has the details.
 
