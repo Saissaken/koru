@@ -162,7 +162,7 @@ final class SemanticIndexer {
         isLoaded = true
         saveTask?.cancel()
         isDirty = false
-        try? FileManager.default.removeItem(at: store.url)
+        BackgroundFileWriter.shared.remove(store.url)
     }
 
     private func scheduleSave() {
@@ -175,16 +175,17 @@ final class SemanticIndexer {
             let snapshot = index
             let store = store
             isDirty = false
-            await Task.detached(priority: .utility) { try? store.save(snapshot) }.value
+            // Encoding a large index takes a moment: do it off the main thread too.
+            await Task.detached(priority: .utility) { store.save(snapshot, with: .shared) }.value
         }
     }
 
-    /// Writes pending changes now, at quit.
+    /// Queues pending changes now, at quit; `BrowserModel.saveNow()` then flushes them.
     func saveNow() {
         guard isDirty else { return }
         saveTask?.cancel()
         isDirty = false
-        try? store.save(index)
+        store.save(index, with: .shared)
     }
 }
 

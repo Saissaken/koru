@@ -45,12 +45,12 @@ public final class DarkPagesFeature: BrowserFeature {
 
     public func attach(to host: any FeatureHost) {
         self.host = host
-        if let data = try? Data(contentsOf: settingsURL), let stored = try? JSONDecoder().decode(DarkPagesSettings.self, from: data) {
+        if let data = BackgroundFileWriter.shared.contents(of: settingsURL), let stored = try? JSONDecoder().decode(DarkPagesSettings.self, from: data) {
             settings = stored
         }
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
-        if let data = try? Data(contentsOf: detectionsURL), let stored = try? decoder.decode(DarkPagesDetections.self, from: data) {
+        if let data = BackgroundFileWriter.shared.contents(of: detectionsURL), let stored = try? decoder.decode(DarkPagesDetections.self, from: data) {
             detections = stored
         }
         appearanceObservation = NSApplication.shared.observe(\.effectiveAppearance) { _, _ in
@@ -267,10 +267,9 @@ public final class DarkPagesFeature: BrowserFeature {
         }
     }
 
+    /// Written off the main thread and flushed on quit; a failure is logged (`SaveProblems`).
     private func save(_ value: some Encodable, to url: URL) {
-        let encoder = JSONCoding.pretty(isoDates: true)
-        try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try? encoder.encode(value).write(to: url, options: .atomic)
+        BackgroundFileWriter.shared.write(value, encoder: JSONCoding.pretty(isoDates: true), to: url)
     }
 }
 

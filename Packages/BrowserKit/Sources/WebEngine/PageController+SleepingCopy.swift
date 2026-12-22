@@ -19,10 +19,10 @@ extension PageController {
         let position = await pageValue("return scrollY + ' ' + document.documentElement.scrollHeight", in: .defaultClient, timeout: Self.sleepQuestionTimeout)
         guard position != nil else { return nil }
         // As for a full page screenshot: a tab that isn't on screen is lent a window to draw in.
-        let lent = HibernationTrace.measure("copy lend window") { lendWindow() }
-        defer { HibernationTrace.measure("copy give window back") { giveBack(lent) } }
+        let lent = FlowTrace.hibernation.measure("copy lend window") { lendWindow() }
+        defer { FlowTrace.hibernation.measure("copy give window back") { giveBack(lent) } }
         if lent != nil { try? await Task.sleep(for: .milliseconds(200)) }
-        let pdf = await HibernationTrace.measureWait("copy PDF") { await self.makePDF(timeout: timeout) }
+        let pdf = await FlowTrace.hibernation.measureWait("copy PDF") { await self.makePDF(timeout: timeout) }
         guard let pdf, !pdf.isEmpty, pdf.count <= maxBytes else { return nil }
         return StaticCopy(pdf: pdf, url: url, scrollFraction: SleepingCopy.scrollFraction(fromAnswer: position))
     }

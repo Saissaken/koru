@@ -22,7 +22,7 @@ extension ProfileSession {
             }
             for id in unasked {
                 asked.insert(id)
-                if let page = pages[id], await HibernationTrace.measureWait("busy question", { await page.isBusy() }) { busy.insert(id) }
+                if let page = pages[id], await FlowTrace.hibernation.measureWait("busy question", { await page.isBusy() }) { busy.insert(id) }
             }
         }
     }
@@ -39,7 +39,7 @@ extension ProfileSession {
         var leaving: [(id: Tab.ID, page: PageController, snapshot: SessionStorageSnapshot?)] = []
         for id in ids {
             guard let page = pages[id] else { continue }
-            let snapshot = await HibernationTrace.measureWait("sessionStorage snapshot") { await page.sessionStorageSnapshot() }
+            let snapshot = await FlowTrace.hibernation.measureWait("sessionStorage snapshot") { await page.sessionStorageSnapshot() }
             leaving.append((id, page, snapshot))
         }
         var slept = 0
@@ -48,13 +48,13 @@ extension ProfileSession {
             guard pages[id] === page, !(sparingOnScreen && tabs.visibleInEveryWindow.contains(id)) else { continue }
             if let snapshot { sessionStorageSnapshots[id] = snapshot }
             discardPage(id)
-            if keepingCopies { HibernationTrace.measure("copy enqueue") { sleepingCopies.take(page, for: id) } }
+            if keepingCopies { FlowTrace.hibernation.measure("copy enqueue") { sleepingCopies.take(page, for: id) } }
             slept += 1
         }
         // Each web view is freed on a turn of the main thread of its own (several ms each), so
         // putting many tabs to sleep never makes one long hitch.
         while !leaving.isEmpty {
-            HibernationTrace.measure("page release") { _ = leaving.removeLast() }
+            FlowTrace.hibernation.measure("page release") { _ = leaving.removeLast() }
             await Task.yield()
         }
         return slept

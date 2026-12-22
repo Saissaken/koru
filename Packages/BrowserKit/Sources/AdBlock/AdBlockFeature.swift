@@ -48,12 +48,12 @@ public final class AdBlockFeature: BrowserFeature {
 
     public func attach(to host: any FeatureHost) {
         self.host = host
-        if let data = try? Data(contentsOf: sitesURL), let stored = try? JSONDecoder().decode(AdBlockSites.self, from: data) {
+        if let data = BackgroundFileWriter.shared.contents(of: sitesURL), let stored = try? JSONDecoder().decode(AdBlockSites.self, from: data) {
             sites = stored
         }
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
-        if let data = try? Data(contentsOf: stateURL), let stored = try? decoder.decode(State.self, from: data) {
+        if let data = BackgroundFileWriter.shared.contents(of: stateURL), let stored = try? decoder.decode(State.self, from: data) {
             state = stored
             state.phase = .loading
         }
@@ -189,7 +189,7 @@ public final class AdBlockFeature: BrowserFeature {
                 continue
             }
             if let fresh = await Self.download(source) {
-                await Task.detached(priority: .utility) { try? fresh.write(to: file, atomically: true, encoding: .utf8) }.value
+                await Task.detached(priority: .utility) { BackgroundFileWriter.writeNow(Data(fresh.utf8), to: file) }.value
                 texts.append(fresh)
                 downloaded = Date()
             } else if let cached {
@@ -208,7 +208,7 @@ public final class AdBlockFeature: BrowserFeature {
         let (ready, counting) = await Task.detached(priority: .utility) {
             let outputs = lists.map { FilterListConverter.convert($0) }
             let counting = BlockedRequestMatcher(outputs)
-            try? JSONEncoder().encode(counting).write(to: url, options: .atomic)
+            Self.saveMatcher(counting, to: url)
             return (PreparedRuleLists(outputs), counting)
         }.value
         prepared = ready
@@ -381,6 +381,15 @@ public final class AdBlockFeature: BrowserFeature {
         host?.setBadge(badge, featureID: id, for: webView)
     }
 
+    /// Called off the main thread, where the matcher was built; a failure is logged (`SaveProblems`).
+    private nonisolated static func saveMatcher(_ matcher: BlockedRequestMatcher, to url: URL) {
+        do {
+            try BackgroundFileWriter.writeNow(JSONEncoder().encode(matcher), to: url)
+        } catch {
+            SaveProblems.shared.report(.encode, url, error)
+        }
+    }
+
     private static func loadMatcher(from url: URL) async -> BlockedRequestMatcher? {
         await Task.detached(priority: .utility) {
             guard let data = try? Data(contentsOf: url) else { return nil }
@@ -398,7 +407,7 @@ public final class AdBlockFeature: BrowserFeature {
                 let texts = files.compactMap { try? String(contentsOf: $0, encoding: .utf8) }
                 guard !texts.isEmpty else { return nil }
                 let counting = BlockedRequestMatcher(texts.map { FilterListConverter.convert($0) })
-                try? JSONEncoder().encode(counting).write(to: url, options: .atomic)
+                Self.saveMatcher(counting, to: url)
                 return counting
             }.value
             guard let self, self.matcher == nil else { return }
@@ -466,10 +475,9 @@ public final class AdBlockFeature: BrowserFeature {
     private var stateURL: URL { directory.appendingPathComponent("Rules.json") }
     private var matcherURL: URL { directory.appendingPathComponent("Counting.json") }
 
+    /// Written off the main thread and flushed on quit; a failure is logged (`SaveProblems`).
     private func save(_ value: some Encodable, to url: URL) {
-        let encoder = JSONCoding.pretty(isoDates: true)
-        try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try? encoder.encode(value).write(to: url, options: .atomic)
+        BackgroundFileWriter.shared.write(value, encoder: JSONCoding.pretty(isoDates: true), to: url)
     }
 }
 

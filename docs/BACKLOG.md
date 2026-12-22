@@ -40,8 +40,8 @@ From [ARCHITECTURE_REVIEW.md](ARCHITECTURE_REVIEW.md) (plans in its section 4) a
   history, settings, profiles, library, permissions and the rest) is written by
   `BackgroundFileWriter`, flushed on quit; files carry `schemaVersion` with migrations in core;
   an unreadable `Profiles.json` is set aside and the list rebuilt from the profile folders; a bad
-  tab loses only that tab; downloads, What's New, the import offer, page watches and crash reports
-  too, and every failed write or set-aside file is logged (`SaveProblems`, "Persistence" category).
+  tab loses only that tab; downloads, What's New, the import offer, page watches, crash reports and
+  the features' own files too, and every failed write or set-aside file is logged (`SaveProblems`, "Persistence" category).
 - **Finer observation (AR-05).** Done: progress redraws only the loading bar, a page's change only
   its own row, a title change only its row (the tab list takes it when a load ends or the page sleeps,
   the save from the live page), and the window layout is tracked apart.
@@ -57,9 +57,6 @@ From [ARCHITECTURE_REVIEW.md](ARCHITECTURE_REVIEW.md) (plans in its section 4) a
 - **Every language (AR-04, UX-08).** In progress: 26 languages with every string translated
   (Hindi, Thai, Vietnamese and Indonesian added), German, right-to-left and double-length
   screenshots daily; next the rest macOS offers. Plan in [LOCALIZATION.md](LOCALIZATION.md#plan).
-- **Lint limits for file and type length back to 700 and 450** (SmokeTest is split by area). Type
-  length is back to 450. File length is still 1190 for BuiltInCommands alone (being shrunk); every
-  other file is under 700, so it goes to 700 when that lands.
 - **Benchmarks:** Release build for the app run, scrolling smoothness, signposts in the real flows
   (started: web content memory, above, and launch restoring 50 tabs, `app.launch.restore50.*`).
 - **Public benchmarks against every browser** (in progress): Speedometer 3.1, JetStream 3,
