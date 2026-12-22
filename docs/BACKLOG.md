@@ -35,11 +35,11 @@ From [ARCHITECTURE_REVIEW.md](ARCHITECTURE_REVIEW.md) (plans in its section 4) a
 - **Command specs (AR-01, AR-02, AR-03).** One spec per command with its own `run`; agent rules
   from the context, not a second switch. AR-01, the missing commands and `CommandContext` for page
   commands are done. Left (AR-02): the tab, favorites and download twins in `runForAgent`.
-- **Saving (AR-06).** Done (2026-12): the session, history and tab histories are encoded on the
-  main thread and written by `BackgroundFileWriter` (one write a file, last one wins, flushed on
-  quit); tab histories are one file a tab, written only when they change and read lazily. Left:
-  move settings, profiles, library and permissions to the same writer, a schema version; never
-  replace an unreadable `Profiles.json`; keep the readable tabs when one is bad.
+- **Saving (AR-06).** Done (2026-12): every profile and app file the model changes (session,
+  history, settings, profiles, library, permissions and the rest) is written by
+  `BackgroundFileWriter`, flushed on quit; files carry `schemaVersion` with migrations in core;
+  an unreadable `Profiles.json` is set aside and the list rebuilt from the profile folders; a bad
+  tab loses only that tab. Left: downloads, What's New and import-offer files still save in place.
 - **Finer observation (AR-05).** Page-load progress must not rebuild the window layout or every
   sidebar row.
 - **Split BrowserModel (AR-09)**, then **FeatureKit extension points and ad-block rules out of

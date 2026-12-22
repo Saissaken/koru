@@ -55,7 +55,12 @@ public struct ProfileList: Codable, Sendable, Equatable {
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        let decoded = (try? c.decodeIfPresent([Profile].self, forKey: .profiles)) ?? []
+        // A list with no profiles, or one that can't be read, fails as a whole: the store sets the
+        // file aside and the app rebuilds the list from the profile folders, so none is left behind.
+        let decoded = try c.decode([Profile].self, forKey: .profiles)
+        guard !decoded.isEmpty else {
+            throw DecodingError.dataCorruptedError(forKey: .profiles, in: c, debugDescription: "No profiles.")
+        }
         self.init(profiles: decoded)
         if let id = try? c.decodeIfPresent(Profile.ID.self, forKey: .activeID), profile(id) != nil {
             activeID = id
