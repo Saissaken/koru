@@ -5,6 +5,6 @@
 # Lower a limit when you can; never raise one to fit a change.
 #
 # path                                                              max net lines added
-docs/FEATURES.md                                                    8
+docs/FEATURES.md                                                    0
 docs/COMMANDS.md                                                    6
 docs/BACKLOG.md                                                     6

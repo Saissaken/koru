@@ -64,7 +64,7 @@ A command with one required argument appears once per choice, for example
 With **Search by meaning** on (`search.meaning`), pages that match what you typed by meaning,
 not by its words, arrive a moment later under the other lines, marked with a sparkle: at most
 three, only for two words or one of four letters or more, and never a page already listed. An open
-page shows as its tab. See [FEATURES.md](FEATURES.md#search-by-meaning).
+page shows as its tab. See [Search by meaning](features/search-by-meaning.md).
 
 ## MCP server
 
