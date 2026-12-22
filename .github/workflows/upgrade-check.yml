@@ -1,0 +1,61 @@
+name: Upgrade check (temporary)
+
+# One-off check before promoting a build to stable: data made by the current stable (Koru 25)
+# must still be there after the new build opens it. Runs on pushes to this branch only.
+on:
+  push:
+    branches: [claude/upgrade-check-tmp]
+
+permissions:
+  contents: read
+
+jobs:
+  upgrade:
+    runs-on: macos-26
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      FROM: '25'
+      TO: '313'
+    steps:
+      - name: Download both builds
+        run: |
+          for b in "$FROM" "$TO"; do
+            gh release download "v$b" -p Koru.zip -D "dl$b"
+            ditto -x -k "dl$b/Koru.zip" "app$b"
+            codesign -dv "app$b/Koru.app" 2>&1 | grep -E "Identifier|Signature" || true
+            /usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "app$b/Koru.app/Contents/Info.plist"
+          done
+      - name: Make data with the old build
+        run: |
+          set -x
+          STORE="$HOME/Library/Containers/com.saissaken.koru/Data/Library/Application Support/com.saissaken.koru"
+          defaults write com.saissaken.koru SUEnableAutomaticChecks -bool NO || true
+          open -n "app$FROM/Koru.app"; sleep 20
+          for url in https://example.com/ https://example.org/ https://www.iana.org/help/example-domains; do
+            open -a "$PWD/app$FROM/Koru.app" "$url"; sleep 8
+          done
+          screencapture -x old.png || true
+          osascript -e 'tell application id "com.saissaken.koru" to quit' || true
+          sleep 8; pgrep -x Koru && { pkill -x Koru; sleep 3; } || true
+          find "$STORE" -type f -maxdepth 3 -exec ls -l {} \; | sed "s|$STORE/||"
+          mkdir -p before && cp -R "$STORE/." before/
+          grep -rl "example.org" before | sed 's|^| has example.org: |' || echo "::error::the old build saved no example.org"
+      - name: Open the same data with the new build
+        run: |
+          set -x
+          STORE="$HOME/Library/Containers/com.saissaken.koru/Data/Library/Application Support/com.saissaken.koru"
+          open -n "app$TO/Koru.app"; sleep 30
+          screencapture -x new.png || true
+          osascript -e 'tell application id "com.saissaken.koru" to quit' || true
+          sleep 8; pgrep -x Koru && { pkill -x Koru; sleep 3; } || true
+          find "$STORE" -type f -maxdepth 3 -exec ls -l {} \; | sed "s|$STORE/||"
+          ok=1
+          for url in example.com example.org iana.org; do
+            if grep -rqs "$url" "$STORE"; then echo "kept: $url ($(grep -rls "$url" "$STORE" | sed "s|$STORE/||" | tr '\n' ' '))"; else echo "::error::lost $url"; ok=0; fi
+          done
+          ls "$STORE" | grep -i -E "unreadable|corrupt|backup" && echo "::warning::the new build set a file aside"
+          diff -rq before "$STORE" || true
+          for f in old.png new.png; do [ -f "$f" ] && { sips -Z 900 "$f" --out "s-$f" >/dev/null; echo "BEGIN-SCREENSHOT $f"; base64 -i "s-$f"; echo "END-SCREENSHOT $f"; }; done
+          [ $ok = 1 ]
