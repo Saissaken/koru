@@ -16,7 +16,7 @@ extension BrowserModel {
             case .nothing: break
             case .show(let other): select(other)
             case .leaveSplit(let other):
-                closeSplit()
+                session.editTabs { $0.closeSplit() }
                 select(other)
             case .keepAwake: throw CommandError.unavailable("Open another tab first: the tab on screen stays awake.")
             }

@@ -50,7 +50,7 @@ file_length:
   error: 1500
 
 type_body_length:
-  warning: 755                         # ProfileSession 755, BrowserLayoutView 728, BrowserModel 491, PageController 513; back to 450 as they split
+  warning: 728                         # BrowserLayoutView 728, ProfileSession 673, PageController 513, BrowserModel 451; back to 450 as they split
   error: 1200
 
 function_body_length:

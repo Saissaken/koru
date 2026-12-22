@@ -5,14 +5,14 @@ import Foundation
 extension BrowserModel {
     /// The next or previous tab in the sidebar's list. Tabs a favorite holds aren't in it.
     func selectListedTab(offset: Int) {
-        session.tabs.selectAdjacent(offset: offset, in: sidebarTabIDs)
-        session.scheduleSave()
+        let ids = sidebarTabIDs
+        session.editTabs { $0.selectAdjacent(offset: offset, in: ids) }
     }
 
     /// The tab at a 0-based position in the sidebar's list; 8 or more is the last one.
     func selectListedTab(position: Int) {
-        session.tabs.select(position: position, in: sidebarTabIDs)
-        session.scheduleSave()
+        let ids = sidebarTabIDs
+        session.editTabs { $0.select(position: position, in: ids) }
     }
 
     /// ⌃Tab (`step` 1) and ⌃⇧Tab (`step` -1). While the window holds ⌃, each press moves the pick
