@@ -7,6 +7,12 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 294
+_2026-12-22_
+
+- Improved: Copy Link in a page's right-click menu leaves out tracking parameters too.
+- Fixed: The Settings sidebar no longer cuts off Keyboard Shortcuts; it says Keyboard, as System Settings does.
+
 ## 292
 _2026-12-22_
 
