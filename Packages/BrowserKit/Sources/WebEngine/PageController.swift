@@ -544,6 +544,9 @@ public final class PageController: NSObject {
         }
     }
 
+    /// Draws full-page screenshots' PDFs outside the app (`IconDecoder`).
+    private static let pdfRenderer = IconDecoderClient()
+
     /// A PNG of the whole scrolling page. WebKit makes a PDF of the full page, as it looks on
     /// screen, which is then drawn into a bitmap at the screen's scale (less for very long pages).
     public func fullPagePNG() async throws -> Screenshot {
@@ -557,8 +560,10 @@ public final class PageController: NSObject {
                 MainActor.assumeIsolated { once.finish(result) }
             }
         }
-        guard let shot = Self.png(fromPDF: pdf, preferredScale: scale) else { throw AgentError.emptyPage }
-        return shot
+        // WebKit makes the PDF in the page's process, which a page can take over: it's drawn by the
+        // sandboxed IconDecoder service, not in the app.
+        guard let shot = await Self.pdfRenderer.renderPDF(pdf, preferredScale: scale) else { throw AgentError.emptyPage }
+        return Screenshot(data: shot.png, width: shot.width, height: shot.height)
     }
 
     private static func png(_ image: NSImage) -> Screenshot? {
@@ -566,41 +571,6 @@ public final class PageController: NSObject {
         let rep = NSBitmapImageRep(cgImage: cgImage)
         guard let data = rep.representation(using: .png, properties: [:]) else { return nil }
         return Screenshot(data: data, width: cgImage.width, height: cgImage.height)
-    }
-
-    /// Draws every page of a PDF, top to bottom, into one PNG.
-    private static func png(fromPDF data: Data, preferredScale: Double) -> Screenshot? {
-        guard let pdf = NSPDFImageRep(data: data), pdf.pageCount > 0 else { return nil }
-        var sizes: [CGSize] = []
-        for index in 0..<pdf.pageCount {
-            pdf.currentPage = index
-            sizes.append(pdf.bounds.size)
-        }
-        let width = sizes.map(\.width).max() ?? 0
-        let height = sizes.reduce(0) { $0 + $1.height }
-        guard width >= 1, height >= 1 else { return nil }
-        let scale = ScreenshotGeometry.renderScale(width: Double(width), height: Double(height), preferred: preferredScale)
-        let pixelsWide = Int((Double(width) * scale).rounded(.up)), pixelsHigh = Int((Double(height) * scale).rounded(.up))
-        guard let rep = NSBitmapImageRep(
-            bitmapDataPlanes: nil, pixelsWide: pixelsWide, pixelsHigh: pixelsHigh, bitsPerSample: 8, samplesPerPixel: 4,
-            hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0
-        ) else { return nil }
-        rep.size = NSSize(width: width, height: height)
-        guard let context = NSGraphicsContext(bitmapImageRep: rep) else { return nil }
-        NSGraphicsContext.saveGraphicsState()
-        NSGraphicsContext.current = context
-        NSColor.white.setFill()
-        NSRect(x: 0, y: 0, width: width, height: height).fill()
-        // The bitmap's origin is at the bottom: the first page goes at the top.
-        var top = height
-        for (index, size) in sizes.enumerated() {
-            pdf.currentPage = index
-            top -= size.height
-            pdf.draw(in: NSRect(x: 0, y: top, width: size.width, height: size.height))
-        }
-        NSGraphicsContext.restoreGraphicsState()
-        guard let png = rep.representation(using: .png, properties: [:]) else { return nil }
-        return Screenshot(data: png, width: pixelsWide, height: pixelsHigh)
     }
 
     private static func jpeg(_ image: NSImage, quality: Double) -> Screenshot? {
