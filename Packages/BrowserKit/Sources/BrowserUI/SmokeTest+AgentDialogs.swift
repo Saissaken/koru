@@ -1,4 +1,5 @@
 #if DEBUG
+import AppKit
 import BrowserCore
 import Foundation
 
@@ -24,7 +25,8 @@ extension SmokeTest {
         func probe(_ when: String) {
             let window = page.webView.window.map { String(describing: type(of: $0)) } ?? "none"
             say("  · [probe \(when)] runsWhileHidden=\(page.runsWhileHidden) window=\(window) waitingDot=\(page.state.hasWaitingDialog) "
-                + "agentDialog=\(page.agentDialog != nil) title=\(page.state.title) selected=\(model.tabs.selectedID == tab) agentsWork=\(model.agents.activity.isWorking())")
+                + "agentDialog=\(page.agentDialog != nil) title=\(page.state.title) selected=\(model.tabs.selectedID == tab) agentsWork=\(model.agents.activity.isWorking()) "
+                + "windows=\(NSApp.windows.filter(\.isVisible).map { "\(type(of: $0)):\($0.title)" }) inWindow=\(page.webView.window?.title ?? "-")")
         }
         func click(_ text: String, until what: String, _ condition: () -> Bool) async throws -> String {
             probe("before click \(text)")
