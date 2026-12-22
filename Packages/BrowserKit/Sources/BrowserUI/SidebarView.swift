@@ -426,7 +426,8 @@ private struct TopRow: View {
         HStack(spacing: 2) {
             IconButton(symbol: sidebarSymbol, help: model.settings.isSidebarVisible ? "Hide Sidebar" : "Show Sidebar", keys: model.shortcutSymbols(for: .sidebarToggle)) { run(.sidebarToggle) }
             DownloadsIndicator(model: model)
-            Spacer()
+            // No minimum: at the narrowest sidebar the buttons need every point beside the window's.
+            Spacer(minLength: 0)
             HistoryButton(model: model, window: window, direction: .back, state: state)
             HistoryButton(model: model, window: window, direction: .forward, state: state)
             // One button: the arrow turns into a cross while the page loads, and back.
