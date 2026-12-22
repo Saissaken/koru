@@ -182,11 +182,15 @@ import Testing
             == [.goBack, .showCertificate, .visitAnyway])
         #expect(PageFailure.insecureConnection.actions(for: url, canGoBack: false, hasCertificate: false, canVisitAnyway: true).isEmpty)
         #expect(PageFailure.offline.actions(for: url, canGoBack: false, hasCertificate: true, canVisitAnyway: true).isEmpty)
+        #expect(PageFailure.tooManyRedirects.actions(for: url, canGoBack: true, hasCertificate: false) == [.goBack, .clearSiteData])
+        #expect(PageFailure.tooManyRedirects.actions(for: nil, canGoBack: false, hasCertificate: false).isEmpty)
     }
 
     @Test func errorPageActionsRunCommands() {
         #expect(ErrorPageAction.goBack.invocation(searchEngine: .google) == CommandInvocation(.pageBack))
         #expect(ErrorPageAction.showCertificate.invocation(searchEngine: .google) == CommandInvocation(.siteCertificate))
+        #expect(ErrorPageAction.clearSiteData.invocation(searchEngine: .google) == CommandInvocation(.siteClearData))
+        #expect(ErrorPageAction.clearSiteData.identifier == "clearSiteData")
         let search = ErrorPageAction.search("exampel.com").invocation(searchEngine: .duckDuckGo)
         #expect(search?.id == CommandID.tabsOpen)
         #expect(search?.string("text") == "https://duckduckgo.com/?q=exampel.com")

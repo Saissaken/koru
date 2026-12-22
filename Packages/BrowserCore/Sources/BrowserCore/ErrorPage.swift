@@ -93,7 +93,8 @@ public enum PageFailure: Equatable, Sendable {
     /// before, except after a crash, where Back would only find the same page; a search for an
     /// address that wasn't found; the certificate a site sent, when it sent one, and Visit Anyway
     /// when `canVisitAnyway` (see `CertificateExceptions.offersVisitAnyway`), always last; Continue
-    /// over HTTP for a site without HTTPS.
+    /// over HTTP for a site without HTTPS; Clear Site Data for a redirect loop, which a stale
+    /// cookie usually causes.
     /// `requiresHTTPS`: the site is on the HSTS preload list or asked for HTTPS this session, so
     /// a failed HTTPS attempt never offers plain HTTP (someone may be blocking it to downgrade).
     public func actions(for url: URL?, canGoBack: Bool, hasCertificate: Bool, canVisitAnyway: Bool = false,
@@ -106,6 +107,8 @@ public enum PageFailure: Equatable, Sendable {
         case .insecureConnection:
             if hasCertificate { actions.append(.showCertificate) }
             if hasCertificate, canVisitAnyway { actions.append(.visitAnyway) }
+        case .tooManyRedirects:
+            if url?.host?.isEmpty == false { actions.append(.clearSiteData) }
         case .httpsUnavailable:
             if url?.scheme?.lowercased() == "http", url?.host?.isEmpty == false, !requiresHTTPS { actions.append(.continueOverHTTP) }
         default:
@@ -128,6 +131,8 @@ public enum ErrorPageAction: Equatable, Sendable {
     case visitAnyway
     /// Loads a site that has no HTTPS over HTTP, for this site until Koru quits (`site.continueOverHTTP`).
     case continueOverHTTP
+    /// Deletes the site's cookies and data in this profile, then loads it again (`site.clearData`).
+    case clearSiteData
 
     /// The name the page's button carries. The page never says what to search for: Koru keeps that.
     public var identifier: String {
@@ -137,6 +142,7 @@ public enum ErrorPageAction: Equatable, Sendable {
         case .search: "search"
         case .visitAnyway: "visitAnyway"
         case .continueOverHTTP: "continueOverHTTP"
+        case .clearSiteData: "clearSiteData"
         }
     }
 
@@ -153,6 +159,8 @@ public enum ErrorPageAction: Equatable, Sendable {
             CommandInvocation(.siteVisitAnyway)
         case .continueOverHTTP:
             CommandInvocation(.siteContinueOverHTTP)
+        case .clearSiteData:
+            CommandInvocation(.siteClearData)
         }
     }
 }

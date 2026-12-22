@@ -10,8 +10,9 @@
   error page again without fetching anything.
 - Each error also offers a way out, and each button runs a command, like the command bar:
   **Go Back** (`page.back`) when there is a page before, **Search for** the address that wasn't
-  found (`tabs.open` with a search in your search engine), and **Show Certificate**
-  (`site.certificate`) on a certificate error when the site sent one.
+  found (`tabs.open` with a search in your search engine), **Show Certificate**
+  (`site.certificate`) on a certificate error when the site sent one, and **Clear Site Data**
+  (`site.clearData`) on a redirect loop, which deletes the site's cookies and loads it again.
 - **Visit Anyway** (`site.visitAnyway`) opens a site whose certificate is expired, not yet valid or
   not trusted (a router, a printer, a self-signed test server). It accepts that one certificate for
   that one host until Koru quits, in that profile only; a different certificate is refused again.
