@@ -1,0 +1,2 @@
+- Improved: An agent's requests run side by side, so a slow page doesn't hold up its next step, and an agent can cancel one.
+- Improved: The question to allow a new agent app shows on the window instead of blocking all of Koru, and names the profile it will work in.

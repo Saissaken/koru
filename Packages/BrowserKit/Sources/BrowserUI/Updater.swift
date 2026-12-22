@@ -30,7 +30,11 @@ final class Updater: NSObject, SPUUpdaterDelegate {
     }
 
     nonisolated func allowedChannels(for updater: SPUUpdater) -> Set<String> {
-        MainActor.assumeIsolated { channel() == .nightly ? ["nightly"] : [] }
+        // Sparkle asks on the main thread; should it ever not, hop there instead of trapping.
+        let nightly = Thread.isMainThread
+            ? MainActor.assumeIsolated { channel() == .nightly }
+            : DispatchQueue.main.sync { MainActor.assumeIsolated { channel() == .nightly } }
+        return nightly ? ["nightly"] : []
     }
 
     /// A downloaded update waits for quit. Saying it's handled keeps Sparkle from showing a dialog:

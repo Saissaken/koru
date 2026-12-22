@@ -10,7 +10,7 @@ import Observation
 /// the page's own server when the page is local (`FaviconFetchPolicy`), redirects included.
 /// Icons are decoded only by the sandboxed `IconDecoder` service (`IconDecoderClient`); the disk
 /// keeps the decoded pixels (`IconPixels`), so nothing here parses an image file.
-/// The disk cache is read off the main thread, and each site's icon is observed on its own, so
+/// The disk cache is read and written off the main thread, and each site's icon is observed on its own, so
 /// one arriving redraws only the views showing that site (docs/audits/PERFORMANCE_AUDIT.md, P11).
 @MainActor
 public final class FaviconStore {
@@ -22,6 +22,8 @@ public final class FaviconStore {
     /// Hosts whose icon must not be written to disk (seen only in a private window).
     private var memoryOnly: Set<String> = []
     private let decoder = IconDecoderClient()
+    /// Writes and deletes the disk cache off the main thread, in order, so a clear comes after earlier writes.
+    private let disk = DispatchQueue(label: "koru.favicons", qos: .utility)
     private lazy var urlSession: URLSession = {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.httpCookieAcceptPolicy = .never
@@ -105,8 +107,11 @@ public final class FaviconStore {
                   let image = Self.makeImage(pixels) else { return }
             slot(for: host).image = image
             guard !memoryOnly.contains(host) else { return }
-            try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-            try? pixels.cacheData.write(to: file(for: host), options: .atomic)
+            let (directory, file, data) = (directory, file(for: host), pixels.cacheData)
+            disk.async {
+                try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+                try? data.write(to: file, options: .atomic)
+            }
         }
     }
 
@@ -115,7 +120,7 @@ public final class FaviconStore {
         for slot in slots.values { slot.image = nil }
         attempted = []
         memoryOnly = []
-        try? FileManager.default.removeItem(at: directory)
+        disk.async { [directory] in try? FileManager.default.removeItem(at: directory) }
     }
 
     /// Forgets these pages' sites' icons, in memory and on disk, except sites still among `kept`
@@ -126,7 +131,8 @@ public final class FaviconStore {
         for host in hosts {
             slots[host]?.image = nil
             attempted.remove(host)
-            try? FileManager.default.removeItem(at: file(for: host))
+            let file = file(for: host)
+            disk.async { try? FileManager.default.removeItem(at: file) }
         }
     }
 

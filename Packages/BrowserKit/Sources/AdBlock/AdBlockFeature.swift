@@ -190,13 +190,14 @@ public final class AdBlockFeature: BrowserFeature {
         var downloaded = state.downloadedAt
         for source in sources {
             let file = directory.appendingPathComponent("\(source.id).txt")
-            let cached = try? String(contentsOf: file, encoding: .utf8)
+            // Filter lists are megabytes: read and write them off the main thread.
+            let cached = await Task.detached(priority: .utility) { try? String(contentsOf: file, encoding: .utf8) }.value
             if !forceDownload, let cached, let date = state.downloadedAt, Date().timeIntervalSince(date) < Self.refreshInterval {
                 texts.append(cached)
                 continue
             }
             if let fresh = await Self.download(source) {
-                try? fresh.write(to: file, atomically: true, encoding: .utf8)
+                await Task.detached(priority: .utility) { try? fresh.write(to: file, atomically: true, encoding: .utf8) }.value
                 texts.append(fresh)
                 downloaded = Date()
             } else if let cached {
