@@ -111,10 +111,9 @@ extension BrowserModel {
               let copy = BackForwardMenu.newTab(at: offset, in: page.historyEntries, from: tab) else {
             throw CommandError.invalidValue("offset", String(offset))
         }
-        let opened = session.tabs.open(copy, openedBy: id, selecting: false)
+        let opened = session.editTabs { $0.open(copy, openedBy: id, selecting: false) }
         // Start loading now, not when the window next lays out the new tab.
         _ = session.page(for: opened)
-        session.scheduleSave()
         return try .json(tabInfos(of: session).first { $0.id == opened })
     }
 }

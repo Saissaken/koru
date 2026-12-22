@@ -1,1 +1,0 @@
-- Fixed: Search by meaning covers a profile restored from a backup right away, without restarting Koru.

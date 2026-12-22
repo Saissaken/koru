@@ -46,7 +46,7 @@ extension BrowserModel {
                 throw CommandError.unavailable("Couldn't read \(source.requestURL.absoluteString): \(error.localizedDescription)")
             }
             let target = session
-            let name = target.editFolders { $0.createLiveFolder(named: invocation.string("name"), source: source) }
+            let name = target.editTabs { $0.createLiveFolder(named: invocation.string("name"), source: source) }
             let opened = applyLiveItems(items, to: name, source: source, in: target)
             return CommandResult(String(localized: "\(name): \(opened) items."))
         case .foldersRefresh:
@@ -83,7 +83,7 @@ extension BrowserModel {
                 let items = try await LiveFolderDownload.items(for: source)
                 opened += applyLiveItems(items, to: folder.name, source: source, in: target)
             } catch {
-                target.editFolders { _ = $0.updateLiveFolder(folder.name) { $0.failed(at: Date()) } }
+                target.editTabs { _ = $0.updateLiveFolder(folder.name) { $0.failed(at: Date()) } }
                 failed.append(folder.name)
             }
         }
@@ -96,7 +96,7 @@ extension BrowserModel {
         // Renamed, deleted or pointed elsewhere while downloading: this answer is for nothing now.
         guard target.tabs.folder(named: name)?.live?.source == source else { return 0 }
         var changes = LiveFolder.Changes()
-        target.editFolders { list in
+        target.editTabs { list in
             let current = list.tabsFiled(in: name)
             _ = list.updateLiveFolder(name) { changes = $0.update(with: items, tabs: current, at: Date()) }
             for item in changes.open {

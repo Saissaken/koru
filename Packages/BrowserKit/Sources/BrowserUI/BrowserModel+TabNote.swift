@@ -18,8 +18,7 @@ extension BrowserModel {
         }
         let note = TabNote.cleaned(typed)
         let target = session
-        target.tabs.update(id) { $0.note = note }
-        target.scheduleSave()
+        target.editTabs { $0.update(id) { $0.note = note } }
         return CommandResult(note == nil ? String(localized: "Removed the note.") : String(localized: "Saved the note."))
     }
 

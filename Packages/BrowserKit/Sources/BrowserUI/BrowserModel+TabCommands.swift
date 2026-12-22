@@ -49,7 +49,7 @@ extension BrowserModel {
         case .tabsMove:
             let id = try tabID(invocation.string("id"))
             moveTab(id, to: try index(invocation, count: tabs.tabs.count))
-            if let folder = invocation.string("folder") { session.editFolders { $0.setFolder(of: id, to: folder) } }
+            if let folder = invocation.string("folder") { session.editTabs { $0.setFolder(of: id, to: folder) } }
             return try .json(tabInfos(of: session))
         default:
             throw CommandError.unavailable("\(invocation.id) isn't available here.")

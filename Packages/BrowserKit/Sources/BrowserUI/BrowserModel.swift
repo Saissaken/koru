@@ -425,12 +425,6 @@ public final class BrowserModel {
     public func isFavorite(_ id: Tab.ID) -> Bool { session.library.isFavorite(tabs.tab(id)?.url) }
     /// For many tabs at once, like the sidebar's rows.
     public var favoriteSites: FavoriteSites { session.library.favoriteSites }
-    public func addFavorite(_ id: Tab.ID) { session.addFavorite(id) }
-    public func removeFavorite(_ id: Favorite.ID) { session.removeFavorite(id) }
-    public func moveFavorite(_ id: Favorite.ID, to index: Int) { session.moveFavorite(id, to: index) }
-    public func moveFavorite(_ id: Favorite.ID, before other: Favorite.ID?) { session.moveFavorite(id, before: other) }
-    /// The favorite whose tile holds this tab, if any.
-    public func favorite(owning id: Tab.ID) -> Favorite? { session.library.favorite(owning: id) }
     /// Whether the tile shows as the page on screen.
     public func isShowing(_ favorite: Favorite) -> Bool { session.library.isShowing(favorite, selected: tabs.selected) }
     public func openFavorite(_ favorite: Favorite) {
@@ -452,9 +446,9 @@ public final class BrowserModel {
     /// Adds the tab's site to favorites, or removes it if it's there.
     public func toggleFavorite(_ id: Tab.ID) {
         if let favorite = favorites.first(where: { $0.matches(tabs.tab(id)?.url) }) {
-            removeFavorite(favorite.id)
+            session.removeFavorite(favorite.id)
         } else {
-            addFavorite(id)
+            session.addFavorite(id)
         }
     }
 
@@ -467,8 +461,7 @@ public final class BrowserModel {
         if renamingTabID != id { renamingTabID = nil }
         // A plain click ends picking several tabs, as in Finder.
         if !session.tabSelection.isEmpty { session.tabSelection.clear() }
-        session.tabs.select(id)
-        session.scheduleSave()
+        session.editTabs { $0.select(id) }
     }
 
     /// The tabs in the sidebar's list: every tab except those a favorite holds.
@@ -487,8 +480,6 @@ public final class BrowserModel {
         moveTab(id, before: to + 1 < order.count ? order[to + 1] : nil)
     }
 
-    public func selectAdjacent(_ offset: Int) { session.tabs.selectAdjacent(offset: offset) }
-    public func select(position: Int) { session.tabs.select(position: position) }
     /// Closes a tab. A person's close can be undone with ⌘Z (Edit › Undo Close Tab), like Safari;
     /// typing in a page after it comes first, as the undo stack is the window's.
     public func close(_ id: Tab.ID, undoable: Bool = true) {
@@ -507,52 +498,6 @@ public final class BrowserModel {
     public func reopenClosedTab() { session.reopenClosedTab() }
     /// Whether `tabs.reopen` has a tab to bring back. Read it with `tabs`, which changes with it.
     public var canReopenClosedTab: Bool { session.canReopenClosedTab }
-
-    // MARK: Split view
-
-    /// Shows the selected tab beside `other`, or beside the tab used last. False if there is no second tab.
-    @discardableResult
-    public func openSplit(with other: Tab.ID? = nil) -> Bool {
-        let opened = session.tabs.openSplit(with: other)
-        if opened { session.scheduleSave() }
-        return opened
-    }
-
-    public func closeSplit() {
-        session.tabs.closeSplit()
-        session.scheduleSave()
-    }
-
-    public func swapSplit() {
-        session.tabs.swapSplit()
-        session.scheduleSave()
-    }
-
-    /// Adds `other` (or the tab used last) to the split on screen at `position`, or starts one.
-    /// False when the split already has four tabs or there is no other tab.
-    @discardableResult
-    public func addToSplit(_ other: Tab.ID? = nil, position: Int? = nil) -> Bool {
-        let added = session.tabs.addToSplit(other, position: position)
-        if added { session.scheduleSave() }
-        return added
-    }
-
-    /// Moves divider `divider` (1 is between the first two tabs) to `position` across the page, 0 to 1.
-    public func resizeSplit(divider: Int, to position: Double) {
-        guard session.tabs.resizeSplit(divider: divider, to: position) else { return }
-        session.scheduleSave()
-    }
-
-    /// Every tab of the split the same width.
-    public func equalizeSplit() {
-        session.tabs.equalizeSplit()
-        session.scheduleSave()
-    }
-
-    public func move(_ id: Tab.ID, to index: Int) {
-        session.tabs.move(id, to: index)
-        session.scheduleSave()
-    }
 
     /// Opens what the user typed in the selected tab, or in a new one if there is none.
     public func go(to text: String) {
@@ -796,8 +741,7 @@ extension BrowserModel: FeatureHost {
         let id: Tab.ID
         if selected {
             if profileID != profiles.activeID { switchProfile(to: profileID) }
-            id = session.tabs.open(Tab(url: url), after: session.tabs.selectedID)
-            session.scheduleSave()
+            id = session.editTabs { $0.open(Tab(url: url), after: $0.selectedID) }
         } else {
             id = session.openInBackground(url, after: session.tabs.selectedID)
         }
@@ -808,8 +752,7 @@ extension BrowserModel: FeatureHost {
     public func selectTab(_ id: Tab.ID) {
         guard let held = sessionHolding(id) else { return }
         if held.profileID != profiles.activeID { switchProfile(to: held.profileID) }
-        held.session.tabs.select(id)
-        held.session.scheduleSave()
+        held.session.editTabs { $0.select(id) }
     }
 
     public func closeTab(_ id: Tab.ID) {
