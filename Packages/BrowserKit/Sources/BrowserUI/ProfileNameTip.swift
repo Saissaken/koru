@@ -1,13 +1,13 @@
 import SwiftUI
 
-/// What the pointer is over in the profile switcher: the profile's name, its keys, and where its
-/// icon's middle is across the bottom of the sidebar.
+/// What the pointer is over in the profile switcher: the profile's name, its keys, and the
+/// middle of its icon's top edge in the bottom of the sidebar.
 struct ProfileNameTip: Equatable, Sendable {
     let name: String
     let keys: String?
-    let middle: CGFloat
+    let top: CGPoint
 
-    /// The bottom of the sidebar, which `middle` is measured in.
+    /// The bottom of the sidebar, which `top` is measured in.
     static let space = "profileNameTip"
 }
 
@@ -32,8 +32,8 @@ extension View {
 /// The label waits a moment before the first name, so passing over the icons shows nothing. From
 /// one icon to the next it glides, and it never leaves the sidebar.
 private struct ProfileNameTipLabel: View {
-    /// The switcher's height plus a gap: the label sits just above the icons.
-    private static let lift: CGFloat = 35
+    /// Between the icon and the label above it.
+    private static let gap: CGFloat = 6
 
     let hovered: ProfileNameTip?
     /// Stays while the label fades out, then goes.
@@ -66,10 +66,10 @@ private struct ProfileNameTipLabel: View {
         .floatingGlass(in: Capsule())
         .scaleEffect(isShown || Motion.reducesMotion ? 1 : 0.9, anchor: .bottom)
         .opacity(isShown ? 1 : 0)
-        .visualEffect { [middle = tip.middle, lift = Self.lift] content, proxy in
+        .visualEffect { [top = tip.top, gap = Self.gap] content, proxy in
             let row = proxy.bounds(of: .named(ProfileNameTip.space)) ?? .zero
-            let left = min(max(row.minX + middle - proxy.size.width / 2, row.minX), max(row.minX, row.maxX - proxy.size.width))
-            return content.offset(x: left, y: -lift)
+            let left = min(max(row.minX + top.x - proxy.size.width / 2, row.minX), max(row.minX, row.maxX - proxy.size.width))
+            return content.offset(x: left, y: row.minY + top.y - gap - proxy.size.height)
         }
     }
 

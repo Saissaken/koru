@@ -81,25 +81,28 @@ struct SidebarView: View {
     /// What belongs to the profile: favorites, New Tab and the tabs. A sideways swipe slides it,
     /// with the next or previous profile coming in beside it.
     private var profileContent: some View {
-        ZStack(alignment: .top) {
-            VStack(alignment: .leading, spacing: 10) {
-                FavoritesGrid(model: model, drop: favoritesDrop, spins: sidebarCanBeSeen)
-                    .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(FavoritesDrop.space)) } action: { favoritesZone = $0 }
-                pinnedSection
-                // Above the list, so it never scrolls away.
-                NewTabRow(keys: model.shortcutSymbols(for: .tabsNew)) { model.perform(CommandInvocation(.tabsNew)) }
-                    .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(FavoritesDrop.space)) } action: { newTabZone = $0 }
-                tabList
-                ArchiveSection(model: model)
-            }
-            .offset(x: swipe.offset)
+        VStack(alignment: .leading, spacing: 10) {
+            FavoritesGrid(model: model, drop: favoritesDrop, spins: sidebarCanBeSeen)
+                .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(FavoritesDrop.space)) } action: { favoritesZone = $0 }
+            pinnedSection
+            // Above the list, so it never scrolls away.
+            NewTabRow(keys: model.shortcutSymbols(for: .tabsNew)) { model.perform(CommandInvocation(.tabsNew)) }
+                .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(FavoritesDrop.space)) } action: { newTabZone = $0 }
+            tabList
+            ArchiveSection(model: model)
+        }
+        .offset(x: swipe.offset)
+        // An overlay, which never changes the size of what it's on: a long profile sliding in made
+        // the whole sidebar as tall as its list, and the address and profiles left the window.
+        .overlay(alignment: .top) {
             if let preview = swipe.preview {
-                SidebarPreview(preview: preview)
+                SidebarPreview(model: model, preview: preview)
                     .offset(x: swipe.offset + CGFloat(preview.side) * CGFloat(swipe.width))
             }
         }
-        // Slides stay inside the sidebar; the 8 points of margin keep shadows whole.
-        .mask(Rectangle().padding(.horizontal, -8).padding(.vertical, -40))
+        // Slides stay inside the sidebar; the 8 points of margin keep shadows whole. While one
+        // slides, its list ends where the live one does, above the cards and the profiles.
+        .mask(Rectangle().padding(.horizontal, -8).padding(.top, -40).padding(.bottom, swipe.preview == nil ? -40 : 0))
     }
 
     private var tabList: some View {
@@ -319,7 +322,7 @@ struct SidebarView: View {
     }
 
     /// How far each folder level is indented.
-    private static let indent: CGFloat = 10
+    static let indent: CGFloat = 10
 
     /// A folder's header, one level in for each folder it's in. Tabs and folders drop on it.
     private func folderHeader(_ header: SidebarFolderHeader, folders: [String]) -> some View {

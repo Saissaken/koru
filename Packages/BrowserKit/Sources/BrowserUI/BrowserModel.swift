@@ -349,13 +349,6 @@ public final class BrowserModel {
         return true
     }
 
-    /// What a profile's sidebar lists, for the swipe's preview of the profile coming in.
-    /// Loads that profile's tabs if needed, so switching to it right after is instant too.
-    func sidebarContent(of id: Profile.ID) -> (favorites: [Favorite], tabs: [Tab], selected: Tab.ID?) {
-        let session = session(for: id)
-        return (session.library.favorites, session.listedTabs, session.tabs.selectedID)
-    }
-
     public func addProfile() {
         guard !isPrivate else { return }
         commandBar = nil

@@ -26,53 +26,57 @@ struct ProfileSwitcher: View {
     @ViewBuilder private var profiles: some View {
         let order = model.profiles.profiles.map(\.id)
         let shownID = model.content(of: window).profileID
-        HStack(spacing: 4) {
-            HStack(spacing: 4) {
-                ForEach(Array(model.profiles.profiles.enumerated()), id: \.element.id) { index, profile in
-                    ProfileButton(
-                        profile: profile,
-                        keys: model.shortcuts.chords(for: CommandInvocation(.profilesSwitchPosition, ["position": .integer(index + 1)])).first?.symbols,
-                        isActive: profile.id == shownID,
-                        isAgentProfile: profile.id == model.profiles.agentProfileID,
-                        isDropTarget: drop?.target == profile.id
-                    ) { model.perform(CommandInvocation(.profilesSwitch, ["profile": .string(profile.id.uuidString)])) }
-                    .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(FavoritesDrop.space)) } action: { drop?.icons[profile.id] = $0 }
-                    .reorderable(profile.id, in: order, state: reorder, space: "profiles") { id, index in
-                        model.perform(CommandInvocation(.profilesMove, ["profile": .string(id.uuidString), "index": .integer(index)]))
-                    }
-                    .transition(.tile)
+        // Rows, not one endless row: with six profiles it was wider than the sidebar (`ProfileIconRows`).
+        ProfileIconLayout {
+            ForEach(Array(model.profiles.profiles.enumerated()), id: \.element.id) { index, profile in
+                ProfileButton(
+                    profile: profile,
+                    keys: model.shortcuts.chords(for: CommandInvocation(.profilesSwitchPosition, ["position": .integer(index + 1)])).first?.symbols,
+                    isActive: profile.id == shownID,
+                    isAgentProfile: profile.id == model.profiles.agentProfileID,
+                    isDropTarget: drop?.target == profile.id
+                ) { model.perform(CommandInvocation(.profilesSwitch, ["profile": .string(profile.id.uuidString)])) }
+                .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(FavoritesDrop.space)) } action: { drop?.icons[profile.id] = $0 }
+                .reorderable(profile.id, in: order, state: reorder, space: "profiles") { id, index in
+                    model.perform(CommandInvocation(.profilesMove, ["profile": .string(id.uuidString), "index": .integer(index)]))
                 }
-            }
-            .coordinateSpace(.named("profiles"))
-            .motion(Motion.standard, value: order)
-            // No name over an icon being dragged.
-            .transformPreference(ProfileNameTipKey.self) { [isDragging = reorder.dragging != nil] tip in
-                if isDragging { tip = nil }
+                .transition(.tile)
             }
             if hovering {
                 ProfileButton(symbol: "eye.slash", help: Self.withKeys(String(localized: "Private: nothing is saved, and it's gone when you close it"), model.shortcutSymbols(for: .privateOpen))) {
                     model.perform(CommandInvocation(.privateOpen))
                 }
                 .transition(.tile)
+                .layoutValue(key: ProfileIconRole.self, value: .privateBrowsing)
             }
-            Spacer(minLength: 0)
-            ProfileButton(symbol: "plus", help: Self.withKeys(String(localized: "New Profile"), model.shortcutSymbols(for: .profilesNew))) {
-                naming = true
-            }
-            .popover(isPresented: $naming, arrowEdge: .top) {
-                NewProfilePopover(placeholder: model.profiles.suggestedName(base: String(localized: "Profile"))) { name in
-                    naming = false
-                    var arguments: [String: CommandValue] = [:]
-                    if let name = ProfileList.cleanedName(name) { arguments["name"] = .string(name) }
-                    model.perform(CommandInvocation(.profilesNew, arguments))
-                } cancel: {
-                    naming = false
-                }
-            }
+            newProfileButton
+                .layoutValue(key: ProfileIconRole.self, value: .newProfile)
         }
-        .frame(height: 30)
+        .coordinateSpace(.named("profiles"))
+        .motion(Motion.standard, value: order)
+        // No name over an icon being dragged.
+        .transformPreference(ProfileNameTipKey.self) { [isDragging = reorder.dragging != nil] tip in
+            if isDragging { tip = nil }
+        }
+        .padding(.vertical, 1)
         .contentShape(Rectangle())
         .onHover { inside in withAnimation(Motion.resolved(Motion.quick)) { hovering = inside } }
+    }
+
+    private var newProfileButton: some View {
+        ProfileButton(symbol: "plus", help: Self.withKeys(String(localized: "New Profile"), model.shortcutSymbols(for: .profilesNew))) {
+            naming = true
+        }
+        .popover(isPresented: $naming, arrowEdge: .top) {
+            NewProfilePopover(placeholder: model.profiles.suggestedName(base: String(localized: "Profile"))) { name in
+                naming = false
+                var arguments: [String: CommandValue] = [:]
+                if let name = ProfileList.cleanedName(name) { arguments["name"] = .string(name) }
+                model.perform(CommandInvocation(.profilesNew, arguments))
+            } cancel: {
+                naming = false
+            }
+        }
     }
 
     /// "New Profile (⌥⇧⌘N)": a tooltip and its keys, in one localized string.
@@ -163,8 +167,8 @@ private struct ProfileButton: View {
     private var tip: (name: String, keys: String?)?
     let action: () -> Void
     @State private var hovering = false
-    /// The icon's middle across the bottom of the sidebar, where the label points.
-    @State private var middle: CGFloat = 0
+    /// The middle of the icon's top edge in the bottom of the sidebar, where the label points.
+    @State private var top = CGPoint.zero
 
     init(symbol: String, help: String, isActive: Bool = false, action: @escaping () -> Void) {
         self.symbol = symbol
@@ -189,8 +193,7 @@ private struct ProfileButton: View {
             .contentTransition(.symbolEffect(.replace))
             .font(.system(size: 13, weight: isActive ? .semibold : .regular))
             .foregroundStyle(isActive ? .primary : .secondary)
-            // At least 32 × 28 points, so the icons are easy to hit.
-            .frame(width: 32, height: 28)
+            .frame(width: ProfileIconRows.iconWidth, height: ProfileIconRows.iconHeight)
             .modifier(ProfileBackground(isActive: isActive, hovering: hovering || isDropTarget, tint: tint))
             .overlay {
                 if isDropTarget {
@@ -216,8 +219,11 @@ private struct ProfileButton: View {
             .activatesFromKeyboard(activate: action)
             .modifier(PlainTooltip(text: tip == nil ? help : nil))
             .onHover { hovering = $0 }
-            .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(ProfileNameTip.space)).midX } action: { middle = $0 }
-            .preference(key: ProfileNameTipKey.self, value: hovering ? tip.map { ProfileNameTip(name: $0.name, keys: $0.keys, middle: middle) } : nil)
+            .onGeometryChange(for: CGPoint.self) { proxy in
+                let frame = proxy.frame(in: .named(ProfileNameTip.space))
+                return CGPoint(x: frame.midX, y: frame.minY)
+            } action: { top = $0 }
+            .preference(key: ProfileNameTipKey.self, value: hovering ? tip.map { ProfileNameTip(name: $0.name, keys: $0.keys, top: top) } : nil)
             .motion(Motion.quick, value: hovering)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(help)
