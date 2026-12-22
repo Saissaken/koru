@@ -7,6 +7,15 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 274
+_2026-12-22_
+
+## 273
+_2026-12-22_
+
+- New: Extensions' keyboard shortcuts work, and each extension command is in ⌘T.
+- New: Choose which sites an extension may use: all, on click, or only the sites you list.
+
 ## 272
 _2026-12-22_
 

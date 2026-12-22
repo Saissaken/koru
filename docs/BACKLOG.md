@@ -72,11 +72,11 @@ together.
 
 | # | What | Area | Status |
 |---|------|------|--------|
-| 21 | Clicking the lock shows the connection, the certificate and the site's permissions and settings | Site info | In review (PR 28) |
-| 22 | Clicking the lock must not select the whole page | Site info | In review (PR 28) |
+| 21 | Clicking the lock shows the connection, the certificate and the site's permissions and settings | Site info | Done |
+| 22 | Clicking the lock must not select the whole page | Site info | Done |
 | 24 | Everything looks like current macOS: System Settings layout, Liquid Glass materials, SF Symbols in colored tiles, checked against Apple's own screenshots | Design | Started |
-| 29 | Security page in the docs: WebKit's per-site processes and sandbox, Koru's entitlements, what's next | Production readiness | In review (PR 28) |
-| 31 | Confetti the first time Koru opens after an update; What's New redesigned (lines by kind, full width, build and date) and a Release Notes view with every build | Updates | In review |
+| 29 | Security page in the docs: WebKit's per-site processes and sandbox, Koru's entitlements, what's next | Production readiness | Done |
+| 31 | Confetti the first time Koru opens after an update; What's New redesigned (lines by kind, full width, build and date) and a Release Notes view with every build | Updates | Done |
 | 41 | ⌥-click a tab opens it in split view next to the current one | Split view | Done |
 | 42 | Full-screen video can fill only the page, keeping the window and sidebar (a setting) | Media | Done |
 | 45 | Go back to the previous version when an update goes wrong, data kept (`updates.rollback`) | Updates | Planned |
@@ -99,18 +99,8 @@ together.
 - **Web compatibility fixes, from [audits/COMPAT_AUDIT.md](audits/COMPAT_AUDIT.md):**
   check client certificates on a real site. Passkeys wait for the Developer ID.
 
-5. **Import from Arc, Chrome and Safari.** Favorites, history and cookies, so you stay signed in;
-   macOS asks before Koru reads another browser's data (`import.fromBrowser`).
-6. **Screenshots.** ⇧⌘2: an area, one element, or the whole page (even what's scrolled off), to
-   the clipboard (`screenshot.capture`). Done.
-7. **Profile colors.** Each profile tints the sidebar glass with its own color (`profiles.setColor`). Done.
-8. **Clean links.** Remove tracking parameters (utm_*, fbclid, gclid…) when opening and
-    copying links; off per site (`site.cleanLinks`). Done, except the page's own right-click Copy Link.
-9. **Quiet permission prompts.** A site asking for notifications or location without a click
-    shows a small icon in the address field instead of a prompt (`permissions.reviewRequest`). Done.
-11. **Picture in Picture on demand.** A shortcut and ⌘T command pop the playing video out
-    (`media.pictureInPicture`, ⌃⌘P). Never automatic. Done.
-12. **Tab keys.** Done: ⌘1–⌘9, ⌥⌘↓ / ⌥⌘↑ and ⌃Tab by recent use (see Done).
+8. **Clean links.** Left: the page's own right-click Copy Link also removes tracking parameters
+    (`site.cleanLinks`).
 25. **Watch a page.** "Tell me when the price drops": Koru checks a page in the background and
     sends a notification when a plain-language condition is met; rules for prices, stock and text,
     Apple's on-device model for the rest (`watch.add`, `watch.list`, `watch.remove`, `watch.check`).

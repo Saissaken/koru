@@ -1,1 +1,0 @@
-- New: Extensions' keyboard shortcuts work, and each extension command is in ⌘T.
