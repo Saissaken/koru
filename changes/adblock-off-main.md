@@ -1,1 +1,0 @@
-- Improved: The ad blocker prepares its lists in the background, and allowing ads on a site is quicker.

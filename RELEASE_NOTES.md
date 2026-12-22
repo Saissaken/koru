@@ -7,6 +7,11 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 341
+_2026-12-22_
+
+- Improved: The ad blocker prepares its lists in the background, and allowing ads on a site is quicker.
+
 ## 340
 _2026-12-22_
 
