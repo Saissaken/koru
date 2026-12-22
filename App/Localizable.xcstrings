@@ -49728,6 +49728,9 @@
         }
       }
     },
+    "Click here to show this tab in this window." : {
+
+    },
     "Click in a text field on the page first." : {
       "comment" : "Why a command can't run, shown in a toast.",
       "localizations" : {
@@ -112914,6 +112917,9 @@
         }
       }
     },
+    "Moved the tab to the other window." : {
+
+    },
     "Mute Tab" : {
       "localizations" : {
         "ar" : {
@@ -173019,6 +173025,9 @@
           }
         }
       }
+    },
+    "Shown in Another Window" : {
+
     },
     "Shows articles without clutter, in a clean, readable layout, with ⇧⌘R." : {
       "localizations" : {
