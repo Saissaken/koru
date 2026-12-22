@@ -122,7 +122,6 @@ together.
 
 ## Later
 
-- Tab drag feedback with trackpad haptics (see [DESIGN.md](DESIGN.md)).
 
 - Extensions, next: updates from the Chrome Web Store on their own, an "Add to Koru" button on
   Web Store pages, per-site access (on click, on some sites), native messaging for password

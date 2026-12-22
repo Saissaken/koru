@@ -246,13 +246,6 @@ changes never edit the same lines. Edit a section here only to change that featu
   `mode=element selector=…`, or `mode=page`. They work on the agent's own tab, copy to the
   clipboard too and return the PNG.
 
-## Reordering
-
-- Drag tabs, favorites and profiles in the sidebar to reorder them. The others make room as you
-  drag, and the trackpad taps lightly at each new place and when you drop.
-- The same from agents and the command line: `tabs.move`, `favorites.move`, `profiles.move`.
-- ⌃1…⌃9 follow the profiles' order.
-
 ## Profiles
 
 - Each profile has its own cookies, sign-ins and website data (a separate WebKit data store),

@@ -686,7 +686,7 @@ final class BrowserLayoutView: NSView {
             card.showDropHint(at: nil)
             return false
         }
-        if pageDrop?.index != index { Haptics.tap(.alignment) }
+        if pageDrop?.index != index { Haptics.tap(pageDrop == nil ? .levelChange : .alignment) }
         pageDrop = (id, index)
         card.showDropHint(at: index)
         return true

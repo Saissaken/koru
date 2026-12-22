@@ -7,6 +7,19 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 270
+_2026-12-22_
+
+- Improved: Dragging a tab onto the favorites, pinned tabs, a folder, another profile or the page gives a firmer trackpad tap.
+
+## 269
+_2026-12-22_
+
+## 268
+_2026-12-22_
+
+- New: A proxy for each profile, HTTP or SOCKS5, in Settings › Profiles or ⌘T "Set Profile Proxy". HTTP/3 doesn't use it.
+
 ## 267
 _2026-12-21_
 

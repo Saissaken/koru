@@ -18,7 +18,7 @@ final class PinDrop {
     func track(_ point: CGPoint) -> Bool {
         let hit = !zone.isNull && point.y >= zone.minY && point.y <= zone.maxY
         if hit != isTargeted {
-            if hit { Haptics.tap(.alignment) }
+            if hit { Haptics.tap(.levelChange) }
             isTargeted = hit
         }
         return hit
@@ -28,7 +28,7 @@ final class PinDrop {
     func trackLeaving(_ point: CGPoint) -> Bool {
         let out = !zone.isNull && point.y > zone.maxY
         if out != isLeaving {
-            if out { Haptics.tap(.alignment) }
+            if out { Haptics.tap(.levelChange) }
             isLeaving = out
         }
         return out
