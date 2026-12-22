@@ -7,6 +7,11 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 330
+_2026-12-22_
+
+- Fixed: Going back to the previous version waits for the current one to quit before it opens your profiles.
+
 ## 329
 _2026-12-22_
 

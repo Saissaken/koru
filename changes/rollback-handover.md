@@ -1,1 +1,0 @@
-- Fixed: Going back to the previous version waits for the current one to quit before it opens your profiles.
