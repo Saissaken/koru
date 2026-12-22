@@ -11,6 +11,12 @@
             "value" : "يمكن لمواقع الويب التي تسمح لها استخدام الكاميرا."
           }
         },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Els llocs web que permetis poden fer servir la càmera."
+          }
+        },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
@@ -119,6 +125,18 @@
             "value" : "Os sites que você permitir podem usar a câmera."
           }
         },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os sites que permitir podem usar a câmara."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Site-urile web pe care le permiteți pot folosi camera."
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -177,6 +195,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "يملأ Koru النماذج ببطاقتك الخاصة عندما تطلب ذلك. لا يتم تخزين أي شيء."
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El Koru omple formularis amb la teva pròpia targeta quan li ho demanes. No es desa res."
           }
         },
         "cs" : {
@@ -287,6 +311,18 @@
             "value" : "O Koru preenche formulários com seu próprio cartão quando você pede. Nada é armazenado."
           }
         },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Koru preenche formulários com o seu próprio cartão quando lhe pede. Nada é guardado."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Koru completează formulare cu propria dvs. cartelă când îi cereți. Nu se salvează nimic."
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -345,6 +381,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "يمكن لمواقع الويب التي تسمح لها استخدام موقعك."
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Els llocs web que permetis poden fer servir la teva ubicació."
           }
         },
         "cs" : {
@@ -455,6 +497,18 @@
             "value" : "Os sites que você permitir podem usar sua localização."
           }
         },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os sites que permitir podem usar a sua localização."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Site-urile web pe care le permiteți vă pot folosi localizarea."
+          }
+        },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
@@ -513,6 +567,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "يمكن لمواقع الويب التي تسمح لها استخدام الميكروفون."
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Els llocs web que permetis poden fer servir el micròfon."
           }
         },
         "cs" : {
@@ -621,6 +681,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Os sites que você permitir podem usar o microfone."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os sites que permitir podem usar o microfone."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Site-urile web pe care le permiteți pot folosi microfonul."
           }
         },
         "ru" : {

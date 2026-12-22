@@ -57,9 +57,9 @@ From [ARCHITECTURE_REVIEW.md](ARCHITECTURE_REVIEW.md) (plans in its section 4) a
   `FeaturePageContent`, add a section to any Settings pane and get a folder per profile; left: events), then **more than one window (AR-08)** (done: ⌘N opens a window per profile, then a second one on the profile in front with its own selection, restored at launch, tabs move between windows).
 - **UX audit ([audits/UX_AUDIT.md](audits/UX_AUDIT.md)).** 40 findings ranked P0–P2. UX-01, UX-10,
   UX-17 and UX-18 are done; every finding has a fix (strings go on under "Every language").
-- **Every language (AR-04, UX-08).** In progress: 26 languages with every string translated
-  (Hindi, Thai, Vietnamese and Indonesian added), German, right-to-left and double-length
-  screenshots daily; next the rest macOS offers. Plan in [LOCALIZATION.md](LOCALIZATION.md#plan).
+- **Every language (AR-04, UX-08).** In progress: 29 languages with every string translated
+  (Catalan, Portuguese (Portugal) and Romanian added), German, right-to-left and double-length
+  screenshots daily; next Croatian, Slovak, Hungarian, Greek and Malay. Plan in [LOCALIZATION.md](LOCALIZATION.md#plan).
 - **Benchmarks:** Release build for the app run (started: the run names its build and works in a
   Release build with the DEBUG condition; left: the ci.yml change and baselines from it). Done:
   scrolling smoothness (`app.scroll.*`, baseline after more runs), signposts in the new tab and
