@@ -11,7 +11,7 @@ See also: [ARCHITECTURE.md](ARCHITECTURE.md), [ARCHITECTURE_REVIEW.md](ARCHITECT
 
 Every metric is "lower is better". The **budget** is the goal on an Apple silicon Mac in a
 Release build. CI checks for regressions against a **baseline** instead, because its machines
-are slower and use Debug builds.
+are slower; the app runs there in a Release build too.
 
 | Flow | Metric | Measured by | Budget | Why it matters |
 |---|---|---|---|---|
@@ -66,7 +66,8 @@ swift run -c release koru-bench run --output /tmp/core.json
 swift run -c release koru-bench compare /tmp/core.json ../../benchmarks/core-linux.json
 ```
 
-**App (`-Benchmark YES`, macOS).** The Debug app drives itself, the same way the smoke test
+**App (`-Benchmark YES`, macOS).** A Release build of the app (with the `DEBUG` condition, which
+the benchmark runner needs) drives itself, the same way the smoke test
 does: it opens pages from a small server on 127.0.0.1 (so the network adds no noise), opens ⌘T,
 types, switches tabs and profiles, puts tabs to sleep and wakes them. A flow ends when the
 change is on screen: one run loop turn, a display pass, another turn. Each sample is also an
@@ -217,10 +218,6 @@ wake a tab 460 ms, 47 MB a second after launch. Runners differ by up to 2× (`ap
 
 ## Gaps
 
-- App numbers come from a Debug build. A Release benchmark build would match what people run:
-  the benchmark reports which one it measured (`build` in the report, the summary's title), and a
-  Release build keeps it when built with `SWIFT_ACTIVE_COMPILATION_CONDITIONS=DEBUG`; CI doesn't
-  build one yet.
 - Cold launch is one sample per run, from an empty profile and restoring 50 tabs.
 - Smoothness is measured only for scrolling, driven by the page's script (`window.scrollBy` once
   a frame); trackpad scrolling through wheel events and animations aren't yet.
