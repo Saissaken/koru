@@ -242,7 +242,6 @@ public final class BrowserModel {
         for session in liveSessions { session.install(enabled) }
     }
 
-
     /// Checks about once a minute for tabs idle long enough to sleep, and right away when macOS
     /// says memory is low. The tolerance lets macOS group the wakeup with others to save battery.
     private func startHibernation() {
