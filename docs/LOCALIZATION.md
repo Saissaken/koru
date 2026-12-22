@@ -62,7 +62,7 @@ more times, into the `ux-screenshots` artifact:
 
 - `de/`: German, with `-NSShowNonLocalizedStrings YES`, so any text without a translation shows
   in [CAPITALS]. German is also among the longest languages.
-- `rtl/`: English forced right to left, as Arabic and Hebrew will be. Everything should mirror.
+- `rtl/`: English forced right to left, as Arabic and Hebrew are. Everything should mirror.
 - `long/`: `-NSDoubleLocalizedStrings YES`, every string twice as long, to find cut or
   overlapping text.
 
@@ -86,7 +86,7 @@ The backlog item "Every language" ([BACKLOG.md](BACKLOG.md)), in order:
    every string translated, and core messages shown in the UI (download states, command errors)
    reach the catalog, translated too.
 3. *In progress:* more languages in batches, with Apple's terms for system things. Done:
-   Traditional Chinese, Polish, Turkish, Ukrainian, Swedish, Danish, Norwegian and Finnish.
-   Next: Czech, Arabic, Hebrew (with a right-to-left review), Hindi, Thai, Vietnamese,
-   Indonesian and the rest macOS offers.
+   Traditional Chinese, Polish, Turkish, Ukrainian, Swedish, Danish, Norwegian, Finnish, Czech,
+   Arabic and Hebrew (right-to-left review: back and forward arrows follow the reading
+   direction). Next: Hindi, Thai, Vietnamese, Indonesian and the rest macOS offers.
 4. The website and docs in the same languages.

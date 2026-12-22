@@ -241,8 +241,8 @@ enum Walkthrough {
             // As the first launch after an update: confetti, then the newest build's notes.
             let notes = BrowserApplication.bundledReleaseNotes
             if let newest = notes.releases.first?.title {
-                try model.lastLaunchStore.save(["version": ""])
-                try model.seenNotesStore.save([])
+                model.lastLaunchStore.save(["version": ""], with: .shared)
+                model.seenNotesStore.save([], with: .shared)
                 model.loadReleaseNotes(notes, version: newest, channel: "stable")
             } else {
                 try await model.run(CommandInvocation(.appWhatsNew))

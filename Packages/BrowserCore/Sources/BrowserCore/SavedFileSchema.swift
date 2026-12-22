@@ -86,3 +86,7 @@ extension SiteSearches: VersionedFile {}
 extension TabList: VersionedFile {}
 extension RecentlyClosedTabs: VersionedFile {}
 extension BrowsingHistory: VersionedFile {}
+extension DownloadList: VersionedFile {}
+extension ImportOfferState: VersionedFile {}
+extension PageWatchList: VersionedFile {}
+extension CrashReportLog: VersionedFile {}

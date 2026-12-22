@@ -46,7 +46,9 @@ public protocol BrowserFeature: AnyObject {
     /// Coalesced, so it comes at most once per turn of the run loop. See `FeatureHost.pages(in:)`.
     func pagesDidChange(in profileID: Profile.ID)
 
-    /// The Settings pane this feature fills, if any, and what it shows there.
+    /// The Settings pane this feature adds its own section to, if any, and what that section shows
+    /// (AR-10). Shown at the end of the pane while the feature is on; the Extensions pane is the
+    /// Extensions feature's own and says so when it's off.
     var settingsPane: SettingsPane? { get }
     func settingsView() -> AnyView
 
@@ -135,6 +137,10 @@ public protocol FeatureHost: AnyObject {
     func reinstallFeatures()
     /// A folder of the feature's own, created if needed.
     func storageDirectory(featureID: String) -> URL
+    /// A folder of the feature's own inside a profile's folder, created if needed: for what one
+    /// profile keeps apart from the others. Deleted with the profile. A private window's is a
+    /// temporary folder, removed when the window closes.
+    func storageDirectory(featureID: String, profileID: Profile.ID) -> URL
 
     /// The readable text of a tab: the user's current tab, or for an agent its own tab.
     /// `tabID` picks another tab of the same profile.

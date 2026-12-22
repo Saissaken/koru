@@ -47,4 +47,13 @@ public struct Tab: Identifiable, Hashable, Codable, Sendable {
         if !trimmed.isEmpty { return trimmed }
         return url?.host ?? ""
     }
+
+    /// `displayTitle` with the page's live title, which can be newer than `title`: a title change
+    /// alone isn't written to the tab list at once (AR-05). An empty or missing one keeps `title`.
+    public func displayTitle(live: String?) -> String {
+        guard let live, !live.isEmpty else { return displayTitle }
+        var tab = self
+        tab.title = live
+        return tab.displayTitle
+    }
 }

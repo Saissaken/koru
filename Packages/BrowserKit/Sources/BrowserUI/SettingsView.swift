@@ -84,11 +84,11 @@ struct SettingsView: View {
             .toolbar {
                 // Back and forward through visited panes, as in System Settings.
                 ToolbarItemGroup(placement: .navigation) {
-                    Button { navigation.goBack() } label: { Label("Back", systemImage: "chevron.left") }
+                    Button { navigation.goBack() } label: { Label("Back", systemImage: "chevron.backward") }
                         .disabled(!navigation.canGoBack)
                         .keyboardShortcut("[", modifiers: .command)
                         .help("Back")
-                    Button { navigation.goForward() } label: { Label("Forward", systemImage: "chevron.right") }
+                    Button { navigation.goForward() } label: { Label("Forward", systemImage: "chevron.forward") }
                         .disabled(!navigation.canGoForward)
                         .keyboardShortcut("]", modifiers: .command)
                         .help("Forward")
@@ -146,6 +146,13 @@ private struct SettingsPaneView: View {
                 .padding(.horizontal, 8)
             }
             content
+            // Sections features add to this pane (AR-10). The Extensions pane shows its feature
+            // in `content`, with what to say when it's off.
+            if pane != .extensions {
+                ForEach(model.features.filter { $0.settingsPane == pane && model.isEnabled($0) }, id: \.id) { feature in
+                    feature.settingsView()
+                }
+            }
         }
         .formStyle(.grouped)
         .id(pane)

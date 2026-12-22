@@ -31,7 +31,7 @@ struct HistoryButton: View {
     }
 
     var body: some View {
-        Image(systemName: direction == .back ? "chevron.left" : "chevron.right")
+        Image(systemName: direction == .back ? "chevron.backward" : "chevron.forward")
             .font(.system(size: 13, weight: .medium))
             .frame(width: 26, height: 24)
             .background(RoundedRectangle(cornerRadius: CornerRadius.row, style: .continuous).fill(.primary.opacity(hovering && enabled ? 0.08 : 0)))

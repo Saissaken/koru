@@ -40,6 +40,7 @@ public final class BrowserApplication: NSObject, NSApplicationDelegate {
     }
 
     public func applicationDidFinishLaunching(_ notification: Notification) {
+        SaveProblemLog.start()
         var storage = Self.storageDirectory()
         var downloadsFolder: URL?
         #if DEBUG

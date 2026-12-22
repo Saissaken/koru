@@ -13,9 +13,8 @@ From [ARCHITECTURE_REVIEW.md](ARCHITECTURE_REVIEW.md) (plans in its section 4) a
 [PERFORMANCE.md](PERFORMANCE.md). Big refactors wait until few PRs are open.
 
 - **Performance audit** ([audits/PERFORMANCE_AUDIT.md](audits/PERFORMANCE_AUDIT.md), 25 findings ranked
-  by impact). Round 1 and P3, P6, P7, P9, P14-P16, P18, P21 and P22 are done; P11 is all but its
-  benchmark (a restore with many cached icons). Left: P17 (agent frame script for every user), P19
-  (ad blocker lists on main) and P20 (glass shapes).
+  by impact). All done but half of P20: the behind-window material under the opaque page (the
+  glass is grouped already). Needs a Mac to check how the gaps around the page card look.
 
 - **Opening a page in a new tab got 2× slower** (`app.commandBar.openURL.toLoaded` 311 → 767 ms
   on CI). Started: a new tab's page now starts loading at once instead of when the window next
@@ -41,22 +40,23 @@ From [ARCHITECTURE_REVIEW.md](ARCHITECTURE_REVIEW.md) (plans in its section 4) a
   history, settings, profiles, library, permissions and the rest) is written by
   `BackgroundFileWriter`, flushed on quit; files carry `schemaVersion` with migrations in core;
   an unreadable `Profiles.json` is set aside and the list rebuilt from the profile folders; a bad
-  tab loses only that tab. Left: downloads, What's New and import-offer files still save in place.
+  tab loses only that tab; downloads, What's New, the import offer, page watches and crash reports
+  too, and every failed write or set-aside file is logged (`SaveProblems`, "Persistence" category).
 - **Finer observation (AR-05).** Done: progress redraws only the loading bar, a page's change only
-  its own row, and the window layout is tracked apart. Left: a title change still redraws the tab list.
+  its own row, a title change only its row (the tab list takes it when a load ends or the page sleeps,
+  the save from the live page), and the window layout is tracked apart.
 - **Split BrowserModel (AR-09)** (mostly done: `ProfileStore`, `ProfileHistory` and `AgentController` are out, the
   session owns and saves its tab changes, agent activity and the popup policy are in `AgentController`, and the agent
   servers depend on it alone; the read facades `agent`, `favorites`, `listedTabs` and the like are gone: callers read
   `agents.activity` and the session), then **FeatureKit extension points
   (AR-10)** (partly done: the ad-block rules are out of the core in `AdBlockRules` (AR-11, done), features declare their
   own commands (every feature's left `BuiltInCommands.swift`) and MCP reads the live catalog, features install through
-  `FeaturePageContent`; left: settings sections, events, per-profile storage), then **more than one window (AR-08)** (mostly done: ⌘N opens a window per profile, restored at launch, tabs move between windows; left: two windows on one profile).
+  `FeaturePageContent`, add a section to any Settings pane and get a folder per profile; left: events), then **more than one window (AR-08)** (mostly done: ⌘N opens a window per profile, restored at launch, tabs move between windows; left: two windows on one profile).
 - **UX audit ([audits/UX_AUDIT.md](audits/UX_AUDIT.md)).** 40 findings ranked P0–P2. UX-01, UX-10,
   UX-17 and UX-18 are done; every finding has a fix (strings go on under "Every language").
-- **Every language (AR-04, UX-08).** In progress: 19 languages with every string translated
-  (Swedish, Danish, Norwegian and Finnish added), German, right-to-left and double-length
-  screenshots daily; next Czech, then Arabic and Hebrew with an RTL review, then Hindi, Thai,
-  Vietnamese and Indonesian. Plan in [LOCALIZATION.md](LOCALIZATION.md#plan).
+- **Every language (AR-04, UX-08).** In progress: 22 languages with every string translated
+  (Arabic and Hebrew added, with an RTL review), German, right-to-left and double-length
+  screenshots daily; next Hindi, Thai, Vietnamese and Indonesian. Plan in [LOCALIZATION.md](LOCALIZATION.md#plan).
 - **Lint limits for file and type length back to 700 and 450** (SmokeTest is split by area). Type
   length is back to 450. File length is still 1190 for BuiltInCommands alone (being shrunk); every
   other file is under 700, so it goes to 700 when that lands.

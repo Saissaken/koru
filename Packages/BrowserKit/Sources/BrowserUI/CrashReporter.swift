@@ -50,7 +50,7 @@ final class CrashReporter: NSObject, MXMetricManagerSubscriber {
 
     private func save() {
         model?.crashReports = log.reports
-        try? store.save(log)
+        store.save(log, with: .shared)
     }
 
     func registerCommands(on model: BrowserModel) {

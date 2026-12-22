@@ -55,7 +55,21 @@ extension BrowserModel: FeatureHost {
     }
 
     public func storageDirectory(featureID: String) -> URL {
-        let url = directory.appendingPathComponent("Features", isDirectory: true).appendingPathComponent(featureID, isDirectory: true)
+        Self.featureFolder(featureID, in: directory)
+    }
+
+    public func storageDirectory(featureID: String, profileID: Profile.ID) -> URL {
+        let base = profiles.profile(profileID) != nil ? profileStore.folder(of: profileID) : Self.privateStorage(for: profileID)
+        return Self.featureFolder(featureID, in: base)
+    }
+
+    /// Where a private window's features keep files while it's open (`closePrivate` removes it).
+    static func privateStorage(for profileID: Profile.ID) -> URL {
+        FileManager.default.temporaryDirectory.appendingPathComponent("koru-private-\(profileID.uuidString)", isDirectory: true)
+    }
+
+    private static func featureFolder(_ featureID: String, in base: URL) -> URL {
+        let url = base.appendingPathComponent("Features", isDirectory: true).appendingPathComponent(featureID, isDirectory: true)
         try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
         return url
     }
@@ -66,7 +80,7 @@ extension BrowserModel: FeatureHost {
         guard let session = profileStore.sessions[profileID] else { return [] }
         let selected = session.tabs.selectedID
         return session.tabs.tabs.map { tab in
-            FeaturePage(id: tab.id, url: tab.url, title: tab.displayTitle, isSelected: tab.id == selected,
+            FeaturePage(id: tab.id, url: tab.url, title: tab.displayTitle(live: session.pageModels[tab.id]?.state.title), isSelected: tab.id == selected,
                         isLoading: session.pageModels[tab.id]?.state.isLoading ?? false, webView: session.awakePage(tab.id)?.webView)
         }
     }
