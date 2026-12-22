@@ -37,7 +37,7 @@ Status: **Fixed** (merged), **In PR** (open, named), **Planned** (next PRs), **O
 | P19 | Ad blocker reads and slices lists on main; allowing one site recompiles every chunk | Main thread | Med-low | Open |
 | P20 | Separate glass shapes with no `GlassEffectContainer`; behind-window material under an opaque page | GPU, energy | Low-med | Open |
 | P21 | Spinners animate in hidden tab rows; window-wide `mouseMoved` monitor | Energy | Low | Open |
-| P22 | Release binary not stripped (`xcodebuild build`, no post-processing) | Size | Low-med | Open |
+| P22 | Release binary not stripped (`xcodebuild build`, no post-processing) | Size | Low-med | Fixed (#PR) |
 | P23 | Freezes only known a day later (MetricKit); no live detection | Main thread | Medium | Fixed (#101) |
 | P24 | Pages may draw at 120 Hz on ProMotion displays: double the main-thread and GPU work on heavy pages | Energy | Low-med | Fixed (#104) |
 | P25 | Sleeping a tab lost its `sessionStorage` (Microsoft 365 signs out) and typed, unsent text | Hibernation | High (correctness) | Fixed (#109) |
@@ -196,6 +196,8 @@ footprint of `com.apple.WebKit.WebContent` children from the CI job (outside the
   window-wide `mouseMoved` monitor runs on every pointer move even with the sidebar visible.
 - **P22.** `release.yml` runs `xcodebuild build`, so `STRIP_INSTALLED_PRODUCT` never applies.
   The scripts (1.2 MB raw) and Sparkle (estimate 3-4 MB) are most of the bundle.
+  Fixed: `build-release.sh` builds with `DEPLOYMENT_POSTPROCESSING=YES`, so the binaries are
+  stripped like an archive's, and its log prints the size of the app, its executable and the zip.
 
 ### P23. Live freeze detection (medium)
 
