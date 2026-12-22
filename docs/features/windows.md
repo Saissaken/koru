@@ -15,6 +15,11 @@
 - Private browsing turns one window private; ⌘⇧N in another window brings the private one forward.
   Closing the private window discards it, as before. A locked profile is covered in every window
   that shows it.
+- Move a tab to another window: drag it from the tab list onto that window, or ⌘T **Move Tab to
+  Other Window** (`tabs.moveToWindow`, with `window` as a number, 1 for the oldest, when there are
+  more than two). The other window comes to the front with the tab selected. Since that window shows
+  another profile, the page opens again there with its sign-ins, as
+  [moving a tab to a profile](move-tab-to-profile.md) does. Private tabs stay in the private window.
 - Closing a window keeps its profile's tabs, as quitting does. Koru opens the same windows on the
   same profiles, where they were, at the next launch (Windows.json, with `schemaVersion`;
   Session.json doesn't change, since tabs stay per profile).

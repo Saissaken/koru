@@ -1,1 +1,0 @@
-- New: More than one window. ⌘N opens a window on another profile, each with its own tabs and page, and Koru opens them again at the next launch.

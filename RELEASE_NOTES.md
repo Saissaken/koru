@@ -7,6 +7,11 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 326
+_2026-12-22_
+
+- New: More than one window. ⌘N opens a window on another profile, each with its own tabs and page, and Koru opens them again at the next launch.
+
 ## 324
 _2026-12-22_
 
