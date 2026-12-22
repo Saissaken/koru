@@ -15,10 +15,10 @@ struct LoadingBar: View {
     @State private var generation = 0
 
     var body: some View {
-        let state = model.tabs.selectedID.flatMap(model.state(of:))
-        let loading = state?.isLoading == true
+        let selected = model.tabs.selectedID
+        let loading = selected.flatMap(model.state(of:))?.isLoading == true
         // Never at 0: a sliver shows at once, so a click always looks answered.
-        let progress = max(0.08, state?.progress ?? 0)
+        let progress = max(0.08, selected.flatMap(model.progress(of:)) ?? 0)
         // The card's corners are round with the sidebar or a split: keep the line inside them.
         let rounded = model.settings.isSidebarVisible || model.tabs.visibleSplit != nil
         GeometryReader { proxy in

@@ -283,10 +283,25 @@ final class BrowserLayoutView: NSView {
         }
     }
 
-    /// Re-runs `apply` every time a model property it reads changes.
+    /// Re-runs each part every time a model property it reads changes. The window layout is
+    /// tracked on its own, so a tab or page change never redoes its constraints and its animation,
+    /// and a layout change never shows the pages again (AR-05).
     private func track() {
+        trackLayout()
+        trackContent()
+    }
+
+    private func trackLayout() {
         withObservationTracking {
             applyLayout(settings: model.settings)
+        } onChange: {
+            Task { @MainActor [weak self] in self?.trackLayout() }
+        }
+    }
+
+    /// The pages on screen and everything over them.
+    private func trackContent() {
+        withObservationTracking {
             showPages(model.tabs)
             applySwipe(model.settings.swipesBetweenPages)
             showCommandBar(model.commandBar != nil)
@@ -301,7 +316,7 @@ final class BrowserLayoutView: NSView {
             celebrate(model.celebrations)
             showPermissionPrompt()
         } onChange: {
-            Task { @MainActor [weak self] in self?.track() }
+            Task { @MainActor [weak self] in self?.trackContent() }
         }
     }
 

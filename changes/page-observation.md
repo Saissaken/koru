@@ -1,0 +1,1 @@
+- Improved: While a page loads, only its loading bar and its own tab redraw, not the whole sidebar and window.

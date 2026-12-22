@@ -254,7 +254,7 @@ struct SidebarView: View {
         let id = CommandValue.string(tab.id.uuidString)
         return TabRow(
             tab: tab,
-            state: model.state(of: tab.id),
+            page: model.pageModel(of: tab.id),
             isSelected: tab.id == model.tabs.selectedID,
             isFavorite: context.favoriteSites.contains(tab.url),
             isAgentTab: context.agentTabs.contains(tab.id),
