@@ -13,9 +13,8 @@ From [ARCHITECTURE_REVIEW.md](ARCHITECTURE_REVIEW.md) (plans in its section 4) a
 [PERFORMANCE.md](PERFORMANCE.md). Big refactors wait until few PRs are open.
 
 - **Performance audit** ([audits/PERFORMANCE_AUDIT.md](audits/PERFORMANCE_AUDIT.md), 25 findings ranked
-  by impact). Round 1 and P3, P6, P7, P9, P14-P18, P21 and P22 are done; P11 is all but its
-  benchmark (a restore with many cached icons). Left: P19 (ad blocker lists on main) and P20
-  (glass shapes).
+  by impact). All done but half of P20: the behind-window material under the opaque page (the
+  glass is grouped already). Needs a Mac to check how the gaps around the page card look.
 
 - **Opening a page in a new tab got 2× slower** (`app.commandBar.openURL.toLoaded` 311 → 767 ms
   on CI). Started: a new tab's page now starts loading at once instead of when the window next
