@@ -24,6 +24,10 @@ final class ExtensionProfile: NSObject {
     /// Optional permissions and sites you allowed before, by extension id, and where to keep new answers.
     private let remembered: (String) -> ExtensionGrants
     private let remember: (String, ExtensionGrants) -> Void
+    /// Which sites each extension may reach, as you chose in Settings.
+    private let siteAccess: (String) -> ExtensionSiteAccess
+    /// Sites granted because of your site access choice, by extension id: not remembered as allowed.
+    private var chosenSites: [String: Set<WKWebExtension.MatchPattern>] = [:]
     /// Watches each running extension's permissions, to remember what you allow or it gives back.
     private var permissionObservers: [String: [any NSObjectProtocol]] = [:]
 
@@ -36,11 +40,13 @@ final class ExtensionProfile: NSObject {
 
     /// - Parameter store: the profile's website data store, the same object its pages use.
     init(profileID: Profile.ID, store: WKWebsiteDataStore, host: any FeatureHost,
-         remembered: @escaping (String) -> ExtensionGrants, remember: @escaping (String, ExtensionGrants) -> Void) {
+         remembered: @escaping (String) -> ExtensionGrants, remember: @escaping (String, ExtensionGrants) -> Void,
+         siteAccess: @escaping (String) -> ExtensionSiteAccess) {
         self.profileID = profileID
         self.host = host
         self.remembered = remembered
         self.remember = remember
+        self.siteAccess = siteAccess
         let configuration = WKWebExtensionController.Configuration(identifier: profileID)
         configuration.defaultWebsiteDataStore = store
         configuration.webViewConfiguration.websiteDataStore = store
@@ -68,7 +74,7 @@ final class ExtensionProfile: NSObject {
             let permissions = webExtension.requestedPermissions.subtracting(webExtension.optionalPermissions)
             let patterns = webExtension.allRequestedMatchPatterns.subtracting(webExtension.optionalPermissionMatchPatterns)
             for permission in permissions { context.setPermissionStatus(.grantedExplicitly, for: permission) }
-            for pattern in patterns { context.setPermissionStatus(.grantedExplicitly, for: pattern) }
+            grantSites(patterns, to: installed.id, in: context)
             restoreGrants(of: installed.id, in: context)
             #if DEBUG
             context.isInspectable = true
@@ -91,7 +97,46 @@ final class ExtensionProfile: NSObject {
     func unload(_ id: String) {
         guard let context = contexts.removeValue(forKey: id) else { return }
         for observer in permissionObservers.removeValue(forKey: id) ?? [] { NotificationCenter.default.removeObserver(observer) }
+        chosenSites[id] = nil
         try? controller.unload(context)
+    }
+
+    // MARK: Site access
+
+    /// The sites it asked for, as far as your site access choice lets it: all of them, none until you
+    /// use it (on click), or only the sites you listed, where it asked for them.
+    private func grantSites(_ requested: Set<WKWebExtension.MatchPattern>, to id: String, in context: WKWebExtensionContext) {
+        switch siteAccess(id) {
+        case .allSites:
+            for pattern in requested { context.setPermissionStatus(.grantedExplicitly, for: pattern) }
+        case .onClick:
+            break
+        case .sites(let hosts):
+            var chosen: Set<WKWebExtension.MatchPattern> = []
+            for host in hosts {
+                // The site and its www. name, as pages to check against what it asked for. Nothing is fetched.
+                let urls = [host, "www." + host].compactMap { name -> URL? in
+                    var page = URLComponents()
+                    page.scheme = "https"
+                    page.host = name
+                    page.path = "/"
+                    return page.url
+                }
+                guard urls.contains(where: { url in requested.contains { $0.matches(url) } }),
+                      let pattern = try? WKWebExtension.MatchPattern(string: "*://*.\(host)/*") else { continue }
+                context.setPermissionStatus(.grantedExplicitly, for: pattern)
+                chosen.insert(pattern)
+            }
+            chosenSites[id] = chosen
+        }
+    }
+
+    /// Using an extension that runs on click opens the page's site to it for a while, if it asked for that site.
+    private func grantOnClick(_ id: String, in context: WKWebExtensionContext) {
+        guard siteAccess(id) == .onClick, let url = activeTab?.page.url else { return }
+        let requested = context.webExtension.allRequestedMatchPatterns
+        guard requested.contains(where: { $0.matches(url) }) else { return }
+        context.setPermissionStatus(.grantedExplicitly, for: url, expirationDate: Date().addingTimeInterval(ExtensionSiteAccess.onClickDuration))
     }
 
     // MARK: Optional permissions you allowed
@@ -131,7 +176,8 @@ final class ExtensionProfile: NSObject {
         let required = webExtension.allRequestedMatchPatterns.subtracting(webExtension.optionalPermissionMatchPatterns)
         let lasting = Date().addingTimeInterval(24 * 60 * 60)
         let permissions = context.grantedPermissions.filter { webExtension.optionalPermissions.contains($0.key) && $0.value > lasting }
-        let sites = context.grantedPermissionMatchPatterns.filter { !required.contains($0.key) && $0.value > lasting }
+        let chosen = chosenSites[id] ?? []
+        let sites = context.grantedPermissionMatchPatterns.filter { !required.contains($0.key) && !chosen.contains($0.key) && $0.value > lasting }
         remember(id, ExtensionGrants(permissions: permissions.keys.map(\.rawValue), sites: sites.keys.map(\.string)))
     }
 
@@ -151,6 +197,7 @@ final class ExtensionProfile: NSObject {
     func performAction(_ id: String) throws {
         guard let context = contexts[id] else { throw CommandError.unavailable("That extension isn't running.") }
         let tab = selected.flatMap { tabs[$0] }
+        grantOnClick(id, in: context)
         context.performAction(for: tab)
     }
 
@@ -162,6 +209,7 @@ final class ExtensionProfile: NSObject {
         guard let command = context.commands.first(where: { $0.id == commandID }) else {
             throw CommandError.unavailable("That extension has no command \(commandID).")
         }
+        grantOnClick(id, in: context)
         context.performCommand(command)
     }
 

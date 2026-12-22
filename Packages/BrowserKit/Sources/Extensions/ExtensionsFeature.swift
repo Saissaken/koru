@@ -18,7 +18,7 @@ public final class ExtensionsFeature: BrowserFeature {
     public let isEnabledByDefault = true
     public let commandIDs: Set<CommandID> = [
         .extensionsList, .extensionsInstall, .extensionsRemove, .extensionsToggle, .extensionsUse, .extensionsOptions,
-        .extensionsDeveloperMode, .extensionsCommand,
+        .extensionsDeveloperMode, .extensionsCommand, .extensionsSiteAccess,
     ]
 
     /// What Settings shows. Kept in step with what's installed and running.
@@ -62,7 +62,8 @@ public final class ExtensionsFeature: BrowserFeature {
             remember: { [weak self] id, grants in
                 guard let self, state.preferences.remember(grants, of: id, in: profileID) else { return }
                 savePreferences()
-            }
+            },
+            siteAccess: { [weak self] id in self?.state.preferences.siteAccess(of: id) ?? .allSites }
         )
         profiles[profileID] = profile
         Task {
@@ -127,7 +128,8 @@ public final class ExtensionsFeature: BrowserFeature {
         switch invocation.id {
         case .extensionsList:
             return try .json(state.installed.extensions.map { ExtensionInfo($0, running: state.running.contains($0.id), error: state.loadErrors[$0.id],
-                                                                         warnings: state.loadWarnings[$0.id] ?? [], commands: state.commands[$0.id] ?? []) })
+                                                                         warnings: state.loadWarnings[$0.id] ?? [], commands: state.commands[$0.id] ?? [],
+                                                                         siteAccess: state.preferences.siteAccess(of: $0.id).summary) })
         case .extensionsInstall:
             guard let source = try await chooseSource(invocation.string("source")) else { return CommandResult("Nothing was installed.") }
             let installed = try await install(from: source)
@@ -161,6 +163,8 @@ public final class ExtensionsFeature: BrowserFeature {
             return CommandResult(state.preferences.developerMode
                 ? "Extension developer mode is on: folders and .zip files can be installed."
                 : "Extension developer mode is off: only Web Store extensions and .crx files can be installed.")
+        case .extensionsSiteAccess:
+            return try await setSiteAccess(invocation)
         case .extensionsCommand:
             let text = invocation.string("command") ?? ""
             guard let name = ExtensionCommandName(parsing: text), let installed = state.installed.find(name.extensionKey) else {
@@ -179,6 +183,13 @@ public final class ExtensionsFeature: BrowserFeature {
     public func commandChoices(for id: CommandID) -> [CommandChoice] {
         let all = state.installed.extensions
         switch id {
+        case .extensionsSiteAccess:
+            return all.map { installed in
+                let title = state.preferences.siteAccess(of: installed.id) == .allSites
+                    ? String(localized: "Run \(installed.name) Only on Click")
+                    : String(localized: "Run \(installed.name) on All Sites")
+                return CommandChoice(.string(installed.id), title: title, keywords: ["site access", "permissions"])
+            }
         case .extensionsRemove:
             return all.map { CommandChoice(.string($0.id), title: String(localized: "Remove \($0.name)")) }
         case .extensionsToggle:
@@ -207,6 +218,33 @@ public final class ExtensionsFeature: BrowserFeature {
         let key = invocation.string("extension") ?? ""
         guard let installed = state.installed.find(key) else { throw CommandError.invalidValue("extension", key) }
         return installed
+    }
+
+    /// Which sites an extension may reach; without `access`, switches between all sites and on click.
+    private func setSiteAccess(_ invocation: CommandInvocation) async throws -> CommandResult {
+        let installed = try find(invocation)
+        let current = state.preferences.siteAccess(of: installed.id)
+        let access: ExtensionSiteAccess
+        if let choice = invocation.string("access") {
+            guard let chosen = ExtensionSiteAccess(choice, sites: invocation.string("sites")) else {
+                throw CommandError.invalidValue("access (all, click, or sites with the sites)", choice)
+            }
+            access = chosen
+        } else {
+            access = current == .allSites ? .onClick : .allSites
+        }
+        state.preferences.setSiteAccess(access, of: installed.id)
+        savePreferences()
+        // Loaded again, so it holds only what the new choice gives it.
+        if installed.isEnabled {
+            for profile in profiles.values {
+                profile.unload(installed.id)
+                await profile.load(installed, from: folder(of: installed.id))
+                profile.sync()
+            }
+        }
+        refreshState()
+        return CommandResult("\(installed.name): \(access.summary)")
     }
 
     /// An extension's keyboard shortcut, from `commands` in its manifest. Koru's own shortcuts come first.
@@ -453,8 +491,10 @@ struct ExtensionInfo: Encodable {
     var warnings: [String]
     /// Its own commands and their shortcuts, for `extensions.command`.
     var commands: [ExtensionCommandInfo]
+    /// Which sites it may reach, as you chose (`extensions.siteAccess`).
+    var siteAccess: String
 
-    init(_ installed: InstalledExtension, running: Bool, error: String?, warnings: [String], commands: [ExtensionCommandInfo]) {
+    init(_ installed: InstalledExtension, running: Bool, error: String?, warnings: [String], commands: [ExtensionCommandInfo], siteAccess: String) {
         id = installed.id
         name = installed.name
         version = installed.version
@@ -471,6 +511,7 @@ struct ExtensionInfo: Encodable {
         self.error = error
         self.warnings = warnings
         self.commands = commands
+        self.siteAccess = siteAccess
     }
 }
 

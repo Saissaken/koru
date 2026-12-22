@@ -14,6 +14,11 @@
   what its manifest declared can be allowed. What you allow is remembered for that profile, so
   you aren't asked again after a restart, until the extension gives it back or is removed. Nobody is asked in a profile that isn't on screen
   (like the agents' one), so it's refused there.
+- **Site access** (`extensions.siteAccess`, a menu under each extension in Settings), as in
+  Chrome: **on all sites** it asks for (the default), **on click** (no site until you use it on
+  a page, from ⌘T or its shortcut; then that site for an hour), or **on specific sites** you
+  list (and their subdomains), where it asks for them. Changing it reloads the extension.
+  Kept in `Preferences.json`.
 - An extension installed from one place can't be replaced by a package from another with the
   same id (a zip with a copied `key`): remove it first.
 - Extensions may open or load only web pages, `about:blank` and their own pages, not `file:`
