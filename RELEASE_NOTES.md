@@ -7,6 +7,11 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 300
+_2026-12-22_
+
+- Fixed: Search by meaning covers a profile restored from a backup right away, without restarting Koru.
+
 ## 298
 _2026-12-22_
 
