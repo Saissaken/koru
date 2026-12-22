@@ -7,7 +7,10 @@ import Observation
 @MainActor
 public final class BrowserApplication: NSObject, NSApplicationDelegate {
     private var model: BrowserModel?
-    private var windowController: BrowserWindowController?
+    /// Every browser window, oldest first (AR-08).
+    private var windowControllers: [BrowserWindowController] = []
+    /// Windows.json: the windows to open again at the next launch.
+    private var windowsStore: JSONFileStore<SavedWindows>?
     private var settingsController: SettingsWindowController?
     private var updater: Updater?
     private var agentServer: AgentServer?
@@ -28,6 +31,7 @@ public final class BrowserApplication: NSObject, NSApplicationDelegate {
 
     public static func run(features: [any BrowserFeature] = []) {
         AppRollback.waitForReplacedProcess()
+        AppResetFlow.finishPending()
         let app = NSApplication.shared
         let delegate = BrowserApplication(features: features)
         app.delegate = delegate
@@ -63,7 +67,10 @@ public final class BrowserApplication: NSObject, NSApplicationDelegate {
         self.crashReporter = crashReporter
         model.loadReleaseNotes(Self.bundledReleaseNotes, version: Self.version, channel: Self.channel)
         model.startProfileLocks()
+        model.windowActions = self
+        windowsStore = JSONFileStore(url: storage.appendingPathComponent("Windows.json"))
         showMainWindow()
+        restoreWindows(model: model)
         handoff = HandoffPublisher(model: model)
         for link in launchURLs { model.openInNewTab(link.url, fromApp: link.app) }
         launchURLs = []
@@ -82,6 +89,7 @@ public final class BrowserApplication: NSObject, NSApplicationDelegate {
         model.offerImport()
         agentServer.update()
         observeAgentAccess(model: model)
+        AppResetFlow.reportProblem()
     }
 
     public func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
@@ -113,6 +121,7 @@ public final class BrowserApplication: NSObject, NSApplicationDelegate {
     }
 
     public func applicationWillTerminate(_ notification: Notification) {
+        saveWindows()
         model?.saveNow()
     }
 
@@ -214,6 +223,7 @@ public final class BrowserApplication: NSObject, NSApplicationDelegate {
         guard let model else { return nil }
         let menu = NSMenu()
         menu.addItem(dockItem(String(localized: "New Tab"), CommandInvocation(.tabsNew)))
+        menu.addItem(dockItem(String(localized: "New Window"), CommandInvocation(.windowNew)))
         menu.addItem(.separator())
         for profile in model.profiles.profiles {
             let item = dockItem(profile.name, CommandInvocation(.profilesSwitch, ["profile": .string(profile.id.uuidString)]))
@@ -254,9 +264,9 @@ public final class BrowserApplication: NSObject, NSApplicationDelegate {
             guard let kind = AgentClientKind(rawValue: raw) else { throw CommandError.invalidValue("client", raw) }
             if kind == .chatGPT {
                 guard let remote = self?.remoteAgentServer else { throw CommandError.unavailable("ChatGPT can't connect in this build.") }
-                return await remote.connect(window: self?.windowController?.window)
+                return await remote.connect(window: self?.frontController?.window)
             }
-            return try await AgentConnect.connect(kind, model: model, window: self?.windowController?.window)
+            return try await AgentConnect.connect(kind, model: model, window: self?.frontController?.window)
         }
         model.handle(.updatesCheck) { [weak self] _ in
             guard let updater = self?.updater else { throw CommandError.unavailable("Updates aren't available in this build.") }
@@ -271,15 +281,63 @@ public final class BrowserApplication: NSObject, NSApplicationDelegate {
         }
         model.handle(.updatesRollback) { [weak self, weak model] _ in
             guard let model else { throw CommandError.unavailable("Koru isn't ready yet.") }
-            return try await AppRollback.goBack(model: model, window: self?.windowController?.window)
+            return try await AppRollback.goBack(model: model, window: self?.frontController?.window)
         }
+        model.handle(.appReset) { [weak model] _ in
+            guard let model else { throw CommandError.unavailable("Koru isn't ready yet.") }
+            return try await AppResetFlow.confirmAndRestart(model: model)
+        }
+    }
+
+    /// The window in front, or the first one: where the app's sheets go and what the Dock shows.
+    private var frontController: BrowserWindowController? {
+        windowControllers.first { $0.windowState === model?.frontWindow } ?? windowControllers.last
     }
 
     private func showMainWindow() {
         guard let model else { return }
-        let controller = windowController ?? BrowserWindowController(model: model)
-        windowController = controller
+        if let front = frontController { return front.showWindow(nil) }
+        let controller = BrowserWindowController(model: model)
+        keep(controller)
         controller.showWindow(nil)
+    }
+
+    private func keep(_ controller: BrowserWindowController) {
+        windowControllers.append(controller)
+        controller.onClose = { [weak self] closed in
+            guard let self else { return }
+            windowControllers.removeAll { $0 === closed }
+            // The window in front closed: the next one comes in front, even while Koru isn't active.
+            if let model, model.frontWindow == nil, let next = windowControllers.last {
+                next.window?.makeKeyAndOrderFront(nil)
+                model.bringToFront(next.windowState)
+            }
+            saveWindows()
+        }
+        saveWindows()
+    }
+
+    /// File › New Window (⌘N) without a window open still runs `window.new`.
+    @objc func newWindow(_ sender: Any?) { model?.perform(CommandInvocation(.windowNew)) }
+
+    /// The windows Koru had at quit, behind the main one, each on its own profile.
+    private func restoreWindows(model: BrowserModel) {
+        guard let saved = windowsStore?.load() else { return }
+        let main = frontController
+        for window in saved.toRestore(existing: model.profiles.profiles.map(\.id), active: model.profiles.activeID) {
+            let controller = BrowserWindowController(model: model, profileID: window.profileID, frame: window.frame)
+            keep(controller)
+            controller.window?.orderFront(nil)
+        }
+        main?.window?.makeKeyAndOrderFront(nil)
+    }
+
+    /// Writes Windows.json: the window in front first.
+    private func saveWindows() {
+        guard let model, let windowsStore else { return }
+        let front = windowControllers.filter { $0.windowState === model.frontWindow }
+        let ordered = front + windowControllers.filter { $0.windowState !== model.frontWindow }
+        windowsStore.save(SavedWindows(windows: ordered.map(\.savedWindow)), with: .shared)
     }
 
     @objc func showSettings(_ sender: Any?) { openSettings(at: nil) }
@@ -310,5 +368,31 @@ public final class BrowserApplication: NSObject, NSApplicationDelegate {
     static func storageDirectory() -> URL {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         return base.appendingPathComponent(Bundle.main.bundleIdentifier ?? "Koru", isDirectory: true)
+    }
+}
+
+/// Opening, focusing and closing windows for the model (`window.new`, a profile shown elsewhere).
+extension BrowserApplication: WindowActions {
+    func open(_ profile: Profile.ID) {
+        guard let model else { return }
+        let controller = BrowserWindowController(model: model, profileID: profile)
+        if let front = frontController?.window, let window = controller.window {
+            window.setFrame(front.frame, display: false)
+            window.setFrameTopLeftPoint(window.cascadeTopLeft(from: NSPoint(x: front.frame.minX, y: front.frame.maxY)))
+        }
+        keep(controller)
+        controller.showWindow(nil)
+        controller.window?.makeKeyAndOrderFront(nil)
+        // Key now, so the model shows this profile: an empty one asks what to open.
+        model.bringToFront(controller.windowState)
+        if model.tabs.isEmpty { model.newTab() }
+    }
+
+    func focus(_ window: WindowState) {
+        windowControllers.first { $0.windowState === window }?.window?.makeKeyAndOrderFront(nil)
+    }
+
+    func close(_ window: WindowState) {
+        windowControllers.first { $0.windowState === window }?.window?.close()
     }
 }

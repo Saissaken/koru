@@ -45,20 +45,19 @@ From [ARCHITECTURE_REVIEW.md](ARCHITECTURE_REVIEW.md) (plans in its section 4) a
   its own row, and the window layout is tracked apart. Left: a title change still redraws the tab list.
 - **Split BrowserModel (AR-09)** (mostly done: `ProfileStore`, `ProfileHistory` and `AgentController` are out, the
   session owns and saves its tab changes, agent activity and the popup policy are in `AgentController`, and the agent
-  servers depend on it alone; the read facades `agent`, `favorites`, `listedTabs` and the like are gone; left:
-  `canReopenClosedTab` and `installedScriptCount`, after the ProfileSession split), then **FeatureKit extension points
+  servers depend on it alone; the read facades `agent`, `favorites`, `listedTabs` and the like are gone: callers read
+  `agents.activity` and the session), then **FeatureKit extension points
   (AR-10)** (partly done: the ad-block rules are out of the core in `AdBlockRules` (AR-11, done), features declare their
   own commands and MCP reads the live catalog, features install through `FeaturePageContent`; left: the other features'
-  commands, settings sections, events, per-profile storage), next **more than one window (AR-08)**.
+  commands, settings sections, events, per-profile storage), then **more than one window (AR-08)** (started: ⌘N opens a window per profile, restored at launch; left: two windows on one profile, moving tabs between windows).
 - **UX audit ([audits/UX_AUDIT.md](audits/UX_AUDIT.md)).** 40 findings ranked P0–P2. UX-01, UX-10,
   UX-17 and UX-18 are done; every finding has a fix (strings go on under "Every language").
 - **Every language (AR-04, UX-08).** In progress: 11 languages with every string translated,
   German, right-to-left and double-length screenshots daily, and core messages in the catalog;
   next more languages. Plan in [LOCALIZATION.md](LOCALIZATION.md#plan).
-- **Lint limits for file and type length back to 700 and 450** (SmokeTest is split by area; now
-  1190 and 728). Started: PageController, PageActions and ExtensionPackage split by what each part
-  does. Blockers: files BuiltInCommands, ProfileSession, BrowserLayoutView, BrowserModel,
-  SettingsView; types BrowserLayoutView, ProfileSession.
+- **Lint limits for file and type length back to 700 and 450** (SmokeTest is split by area). Type
+  length is back to 450. File length is still 1190 for BuiltInCommands alone (being shrunk); every
+  other file is under 700, so it goes to 700 when that lands.
 - **Benchmarks:** Release build for the app run, scrolling smoothness, signposts in the real flows
   (started: web content memory, above, and launch restoring 50 tabs, `app.launch.restore50.*`).
 - **Public benchmarks against every browser** (in progress): Speedometer 3.1, JetStream 3,

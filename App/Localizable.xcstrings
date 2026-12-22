@@ -26451,6 +26451,9 @@
         }
       }
     },
+    "Delete Everything and Restart" : {
+
+    },
     "Delete Folder" : {
       "comment" : "A command's name in menus and the command bar.",
       "localizations" : {
@@ -26872,6 +26875,9 @@
           }
         }
       }
+    },
+    "Deletes every profile, tab, sign-in, extension and setting, and opens Koru like a new install. Asks first. Downloaded files stay." : {
+
     },
     "Develop" : {
       "localizations" : {
@@ -40560,6 +40566,12 @@
         }
       }
     },
+    "Koru couldn't restart, so nothing was deleted: %@" : {
+
+    },
+    "Koru deletes everything it keeps on this Mac and opens again like a new install: every profile with its tabs, history, favorites, sign-ins and website data, extensions, connected agents and settings.\n\nDownloaded files stay, and so does your update channel. This can't be undone." : {
+
+    },
     "Koru didn't open this site, so nothing was sent to it." : {
       "localizations" : {
         "de" : {
@@ -41134,6 +41146,9 @@
           }
         }
       }
+    },
+    "Koru wasn't fully reset" : {
+
     },
     "Last Tab" : {
       "localizations" : {
@@ -50361,6 +50376,9 @@
           }
         }
       }
+    },
+    "Nothing was deleted." : {
+
     },
     "Nothing was installed." : {
       "comment" : "Why a command can't run, shown in a toast."
@@ -62660,6 +62678,12 @@
         }
       }
     },
+    "Reset Koru?" : {
+
+    },
+    "Reset Koru…" : {
+
+    },
     "Reset Permissions for This Site" : {
       "comment" : "A command's name in menus and the command bar.",
       "localizations" : {
@@ -72498,6 +72522,9 @@
         }
       }
     },
+    "Some files couldn't be deleted: %@" : {
+
+    },
     "Some images or scripts on this page came over plain HTTP and could be changed on the way." : {
       "localizations" : {
         "de" : {
@@ -73339,6 +73366,9 @@
           }
         }
       }
+    },
+    "Start over" : {
+
     },
     "Stop" : {
       "localizations" : {
@@ -77591,6 +77621,9 @@
     },
     "The Keychain didn't keep the proxy password." : {
       "comment" : "Why a command can't run, shown in a toast."
+    },
+    "The Koru that was open didn't quit, so nothing was deleted. Quit it and try again." : {
+
     },
     "The Last Hour" : {
       "localizations" : {

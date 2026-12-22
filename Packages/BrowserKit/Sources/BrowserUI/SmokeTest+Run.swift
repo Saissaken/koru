@@ -17,6 +17,8 @@ extension SmokeTest {
         "features": { try await checkFeatures(model: $0) },
         "sleepingCopy": { try await checkSleepingCopy(model: $0) },
         "webRTC": { try await checkWebRTCProtection(model: $0) },
+        "windows": { try await checkWindows(model: $0) },
+        "appReset": { _ in try await checkAppReset() },
     ]
 
     static func run(model: BrowserModel, agentServer: AgentServer) {
@@ -43,6 +45,7 @@ extension SmokeTest {
                 try await checkBackgroundDialogs(model: model)
                 try await checkFindAndPDF(model: model)
                 try await checkPrivate(model: model)
+                try await checkWindows(model: model)
                 try await checkHTTPSUpgrade(model: model)
                 try await checkFingerprinting(model: model)
                 try await checkDeveloper(model: model)

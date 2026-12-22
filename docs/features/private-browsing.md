@@ -16,7 +16,7 @@
 - **Close** on the badge, ⌘T **Close Private Window** (`private.close`), ⌘W with no tab left or closing
   the window discards every private tab, cookie and permission and shows your profile again.
   Quitting discards it too: a private window is never restored.
-- Why a mode of the main window rather than a second window: Koru has one window and one model,
-  and the window shows one session. Swapping that session for a temporary one reuses the sidebar,
-  command bar, split view and features unchanged; a second window would need multi-window support
-  first. Your profile's tabs are waiting, untouched, when you leave.
+- Why a mode of a window rather than a window of its own: a window shows one session, and swapping
+  it for a temporary one reuses the sidebar, command bar, split view and features unchanged. With
+  several windows ([Windows](windows.md)), the window that turned private stays private and the
+  others keep their profiles. Your profile's tabs are waiting, untouched, when you leave.

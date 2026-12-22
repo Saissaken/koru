@@ -9,10 +9,13 @@ import WebKit
 /// never in Profiles.json, and agents never see it: their commands keep working in the profiles.
 extension BrowserModel {
     /// True while the window shows the private session.
-    public var isPrivate: Bool { privateSession != nil }
+    /// The private session shows in the window that opened it.
+    public var isPrivate: Bool { privateSession != nil && frontWindow?.isPrivate != false }
 
     /// Starts browsing privately, or goes on if already private, and opens the command bar for a first page.
     public func openPrivate() {
+        // One private session: a window behind that shows it comes in front.
+        if privateSession != nil, let other = windows.first(where: { $0.isPrivate && $0 !== frontWindow }) { return focus(other) }
         if privateSession == nil {
             // The directory is never read or written: an ephemeral session only lives in memory.
             let session = ProfileSession(profileID: UUID(), directory: FileManager.default.temporaryDirectory, isEphemeral: true)
