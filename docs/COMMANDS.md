@@ -1,8 +1,8 @@
 # Commands: one list for the command bar, agents and scripts
 
 Every action in Koru is a **command**. A command is declared once, in
-`Packages/BrowserCore/Sources/BrowserCore/BuiltInCommands.swift`, and runs in one place,
-`BrowserModel.run(_:)`. Three surfaces show the same list:
+`Packages/BrowserCore/Sources/BrowserCore/BuiltInCommands.swift` (or by its feature, through
+`BrowserFeature.commands`), and runs in one place, `BrowserModel.run(_:)`. Three surfaces show the same list:
 
 | Surface | Who uses it | Status |
 |---|---|---|
@@ -285,8 +285,9 @@ koru shortcuts.reset command=page.reload
 
 ## Adding a command
 
-1. Add an id and a descriptor in `BuiltInCommands.swift` (or in the feature, once features
-   contribute commands).
+1. Add an id and a descriptor in `BuiltInCommands.swift`, or for a feature in its own list that the
+   feature returns from `commands`, in a Foundation-only file the core tests can read (like
+   `AdBlockRules/AdBlockCommands.swift`; add the list to `CommandDocsTests`).
 2. Add its id to its group's `CommandRunner` list, in the file that runs it (like `downloadCommands` in
    `BrowserModel+Downloads.swift`). A new group gets a file of its own and one line in `CommandRunner.swift`.
    A command nothing runs fails the smoke test.

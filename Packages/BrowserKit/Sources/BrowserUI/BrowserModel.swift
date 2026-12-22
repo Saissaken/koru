@@ -39,7 +39,8 @@ public final class BrowserModel {
     @ObservationIgnored private var commandBarIndexProfile: Profile.ID?
     /// `activeSearchShortcuts` and what it was merged from: asked for on every keystroke in ⌘T.
     @ObservationIgnored var mergedSearchShortcuts: (settings: SearchShortcutSettings, learned: SiteSearches, merged: SearchShortcutSettings)?
-    /// Every command the app can run. The command bar, the menus and agents all go through it.
+    /// Every command the app can run: the built-in ones and those of the features in the app.
+    /// The command bar, the menus and agents all go through it.
     @ObservationIgnored public private(set) var commands = CommandCatalog()
     @ObservationIgnored var commandHandlers: [CommandID: CommandHandler] = [:]
     /// The last command that started, for freeze reports (see `MainThreadWatchdog`).
@@ -170,6 +171,7 @@ public final class BrowserModel {
     /// - Parameter downloadsFolder: where downloads go. Default: the user's Downloads folder.
     public init(storageDirectory: URL, features: [any BrowserFeature] = [], downloadsFolder: URL? = nil) {
         self.features = features
+        commands = CommandCatalog(CommandCatalog.builtIn + features.flatMap(\.commands))
         directory = storageDirectory
         settingsStore = JSONFileStore(url: storageDirectory.appendingPathComponent("Settings.json"))
         let loadedSettings = settingsStore.load() ?? BrowserSettings()

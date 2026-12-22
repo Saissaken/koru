@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 @testable import BrowserCore
+import AdBlockRules
 
 @Suite struct CommandCatalogTests {
     let catalog = CommandCatalog()
@@ -128,7 +129,7 @@ import Testing
         let groups = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
         let files = [repo.appendingPathComponent("docs/COMMANDS.md")] + groups.filter { $0.pathExtension == "md" }
         let docs = try files.map { try String(contentsOf: $0, encoding: .utf8) }.joined(separator: "\n")
-        let missing = CommandCatalog.builtIn.map(\.id.rawValue).filter { !docs.contains("| `\($0)` |") }
+        let missing = (CommandCatalog.builtIn + AdBlockCommands.descriptors).map(\.id.rawValue).filter { !docs.contains("| `\($0)` |") }
         #expect(missing.isEmpty, "Add these to docs/commands/<area>.md: \(missing)")
     }
 }

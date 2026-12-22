@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 @testable import BrowserCore
+import AdBlockRules
 
 @Suite struct PrivateBrowsingTests {
     @Test func privateCommandsAreForTheUserOnly() throws {

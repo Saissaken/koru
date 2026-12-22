@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Lists the English strings that BrowserCore keeps as data, so the String Catalog gets them.
+"""Lists the English strings that the BrowserCore package keeps as data, so the String Catalog gets them.
 
 Command titles are written once in BuiltInCommands.swift (Foundation only) and looked up at
 run time by the menus, the command bar and Settings › Keyboard Shortcuts. The compiler can't
@@ -14,9 +14,9 @@ import re
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-# BuiltInCommands.swift and the areas that declare their commands in a file of their own,
-# like ProfileLockCommands.swift.
-SOURCES = sorted((ROOT / "Packages/BrowserCore/Sources/BrowserCore").glob("*Commands.swift"))
+# BuiltInCommands.swift, the areas that declare their commands in a file of their own, like
+# ProfileLockCommands.swift, and features' Foundation-only targets, like AdBlockRules/AdBlockCommands.swift.
+SOURCES = sorted((ROOT / "Packages/BrowserCore/Sources").glob("*/*Commands.swift"))
 OUTPUT = ROOT / "Packages/BrowserKit/Sources/BrowserUI/RuntimeStrings.swift"
 TITLE = re.compile(r'\.init\(\.\w+, title: "((?:[^"\\]|\\.)*)"')
 
