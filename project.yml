@@ -118,6 +118,9 @@ targets:
         # The MCP server for agents. It listens on 127.0.0.1 only.
         com.apple.security.network.server: true
         com.apple.security.files.user-selected.read-write: true
+        # Going back to the previous version writes the kept copy of Koru into the folder you allow;
+        # without this macOS would mark it as downloaded and refuse to open it.
+        com.apple.security.files.user-selected.executable: true
         com.apple.security.files.downloads.read-write: true
         # The download folder chosen in Settings stays allowed across launches (security-scoped bookmark).
         com.apple.security.files.bookmarks.app-scope: true
