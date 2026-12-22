@@ -164,6 +164,8 @@ extension BrowserModel {
             agentProfileChoices
         case .profilesSetColor:
             profileColorChoices
+        case .profilesDelete:
+            profileDeleteChoices
         case .containersRemove:
             containerChoices
         case .userAgentSet, .userAgentSetForSite:

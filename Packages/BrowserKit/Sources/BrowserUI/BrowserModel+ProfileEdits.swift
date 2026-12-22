@@ -1,7 +1,8 @@
+import AppKit
 import BrowserCore
 import SwiftUI
 
-/// Profile commands: list, switch, create, and change a profile in place (its position and its color).
+/// Profile commands: list, switch, create, rename, delete, and change a profile in place (its position and its color).
 extension BrowserModel {
     /// Runs one profile command.
     func runProfileCommand(_ invocation: CommandInvocation) throws -> CommandResult {
@@ -108,5 +109,57 @@ extension ProfileColor {
 extension BrowserModel {
     static let profileCommands = [
         CommandRunner([.profilesList, .profilesSwitch, .profilesMove, .profilesSetColor, .profilesNew, .profilesSwitchPosition, .profilesNext, .profilesPrevious]) { model, invocation, _ in try model.runProfileCommand(invocation) },
+        CommandRunner([.profilesRename]) { model, invocation, _ in try await model.runProfileRename(invocation) },
+        CommandRunner([.profilesDelete]) { model, invocation, _ in try await model.runProfileDelete(invocation) },
     ]
+
+    /// `profiles.rename`: a new name for a profile, the active one by default. Without a name, asks in a sheet.
+    private func runProfileRename(_ invocation: CommandInvocation) async throws -> CommandResult {
+        let profile = try invocation.string("profile").map(findProfile) ?? activeProfile
+        var typed = invocation.string("name")
+        if typed == nil {
+            guard let asked = await askForProfileName(profile) else { return CommandResult(String(localized: "Cancelled.")) }
+            typed = asked
+        }
+        guard let name = ProfileList.cleanedName(typed) else { throw CommandError.invalidValue("name", typed ?? "") }
+        updateProfile(profile.id) { $0.name = name }
+        return CommandResult(String(localized: "Renamed the profile to \(name)."))
+    }
+
+    /// `profiles.delete`: the profile with its tabs and website data. The person confirms first
+    /// (`CommandConfirmation`); agents can't run it.
+    private func runProfileDelete(_ invocation: CommandInvocation) async throws -> CommandResult {
+        let profile = try findProfile(invocation.string("profile") ?? "")
+        guard profiles.profiles.count > 1 else { throw CommandError.unavailable("The last profile can't be deleted.") }
+        // The private window sits on the active profile; it can't go away under it.
+        if isPrivate, profile.id == profiles.activeID { throw CommandError.unavailable(PrivateBrowsing.refusal) }
+        await deleteProfile(profile.id)
+        return CommandResult(String(localized: "Deleted \(profile.name)."))
+    }
+
+    /// ⌘T's profiles to delete: every one, while more than one is left.
+    var profileDeleteChoices: [CommandChoice] {
+        guard profiles.profiles.count > 1 else { return [] }
+        return profiles.profiles.map {
+            CommandChoice(.string($0.id.uuidString), title: String(localized: "Delete \($0.name)…"), keywords: [$0.name])
+        }
+    }
+
+    /// The new name, typed in a sheet over the window. Nil when cancelled.
+    private func askForProfileName(_ profile: Profile) async -> String? {
+        let alert = NSAlert()
+        alert.messageText = String(localized: "Rename \(profile.name)")
+        let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 260, height: 24))
+        field.stringValue = profile.name
+        field.placeholderString = String(localized: "Name")
+        field.setAccessibilityLabel(String(localized: "Profile Name"))
+        alert.accessoryView = field
+        alert.addButton(withTitle: String(localized: "Rename"))
+        alert.addButton(withTitle: String(localized: "Cancel"))
+        alert.window.initialFirstResponder = field
+        commandBar = nil
+        NSApp.activate()
+        let response: NSApplication.ModalResponse = if let window = NSApp.keyWindow { await alert.beginSheetModal(for: window) } else { alert.runModal() }
+        return response == .alertFirstButtonReturn ? field.stringValue : nil
+    }
 }

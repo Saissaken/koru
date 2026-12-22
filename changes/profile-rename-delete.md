@@ -1,0 +1,1 @@
+- New: ⌘T Rename Profile… and Delete Profile…. Deleting asks first, and agents can never delete a profile.
