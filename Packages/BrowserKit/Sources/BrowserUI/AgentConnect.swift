@@ -22,7 +22,7 @@ enum AgentConnect {
 
     static func connect(_ kind: AgentClientKind, model: BrowserModel, window: NSWindow?) async throws -> CommandResult {
         guard kind != .chatGPT else { throw CommandError.unavailable("ChatGPT connects through RemoteAgentServer.") }
-        let client = model.allowAgent(named: kind.displayName)
+        let client = model.agents.allow(named: kind.displayName)
         guard let folderName = kind.configFolder, let fileName = kind.configFile else {
             // Claude Code is set up with its own command.
             let command = kind.terminalCommand(helper: helperPath, token: client.token)
@@ -49,11 +49,11 @@ enum AgentConnect {
         NSApp.activate()
         let response: NSApplication.ModalResponse = if let window { await panel.beginSheetModal(for: window) } else { panel.runModal() }
         guard response == .OK, let folder = panel.url else {
-            model.revokeAgent(client.id)
+            model.agents.revoke(client.id)
             return CommandResult("Cancelled.")
         }
         guard folder.standardizedFileURL.path == expected.standardizedFileURL.path else {
-            model.revokeAgent(client.id)
+            model.agents.revoke(client.id)
             await inform(
                 String(localized: "That's a different folder"),
                 String(localized: "Choose the \(expected.lastPathComponent) folder, the one the dialog opens on. If it doesn't exist, open \(kind.displayName) once first."),

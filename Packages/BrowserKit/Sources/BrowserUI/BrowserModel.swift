@@ -46,13 +46,8 @@ public final class BrowserModel {
     @ObservationIgnored var lastCommand: CommandID?
     /// What agents are doing, for the indicator and the Follow and Stop buttons.
     public internal(set) var agent = AgentActivity()
-    /// Apps allowed to control Koru over MCP.
-    public internal(set) var agentAccess: AgentAccess {
-        didSet { if agentAccess != oldValue { agentAccessStore.save(agentAccess, with: .shared) } }
-    }
-    @ObservationIgnored private let agentAccessStore: JSONFileStore<AgentAccess>
-    /// ChatGPT's access over the internet. Never saved, so quitting turns it off.
-    public internal(set) var remoteAccess = RemoteAccess()
+    /// Apps allowed to control Koru, ChatGPT's access and agents' downloads.
+    @ObservationIgnored public let agents: AgentController
     /// The version of a downloaded update waiting for a restart; nil when there is none.
     public internal(set) var updateReady: String?
     @ObservationIgnored var restartToUpdate: (@MainActor () -> Void)?
@@ -153,8 +148,6 @@ public final class BrowserModel {
     @ObservationIgnored let pageWatcher: PageWatcher
     /// Downloads started in a private window: listed until Koru quits, never written to Downloads.json.
     @ObservationIgnored var privateDownloads: Set<Download.ID> = []
-    /// Downloads agents started: the only ones agents may list, cancel or resume.
-    @ObservationIgnored var agentDownloads: Set<Download.ID> = []
 
     /// The profiles, their folders and the sessions opened since launch.
     @ObservationIgnored let profileStore: ProfileStore
@@ -187,8 +180,7 @@ public final class BrowserModel {
         WebEngine.upgradesToHTTPS = loadedSettings.upgradesToHTTPS
         WebEngine.protectsFromFingerprinting = loadedSettings.protectsFromFingerprinting
 
-        agentAccessStore = JSONFileStore(url: storageDirectory.appendingPathComponent("Agents.json"))
-        agentAccess = agentAccessStore.load() ?? AgentAccess()
+        agents = AgentController(directory: storageDirectory)
         seenNotesStore = JSONFileStore(url: storageDirectory.appendingPathComponent("SeenReleaseNotes.json"))
         lastLaunchStore = JSONFileStore(url: storageDirectory.appendingPathComponent("LastLaunchedVersion.json"))
         downloadsStore = JSONFileStore(url: storageDirectory.appendingPathComponent("Downloads.json"))

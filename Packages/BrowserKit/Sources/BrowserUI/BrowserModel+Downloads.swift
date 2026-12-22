@@ -45,7 +45,7 @@ extension BrowserModel {
         case .downloadsHide:
             isShowingDownloads = false
         case .downloadsList:
-            let items = context.isAgent ? downloads.items.filter { agentDownloads.contains($0.id) } : downloads.items
+            let items = context.isAgent ? downloads.items.filter { agents.downloads.contains($0.id) } : downloads.items
             return try .json(items.map { DownloadInfo($0, secondsLeft: downloadSpeed.timeLeft(for: $0, at: Date())) })
         case .downloadsStart:
             let text = invocation.string("url") ?? ""
@@ -56,7 +56,7 @@ extension BrowserModel {
             let from = commandSession(context)
             let newID = UUID()
             if from.isEphemeral { privateDownloads.insert(newID) }
-            if context.isAgent { agentDownloads.insert(newID) }
+            if context.isAgent { agents.downloads.insert(newID) }
             guard let id = await downloadManager.start(url, using: from.downloadWebView, id: newID, attended: showPanel, profileID: from.profileID) else {
                 throw CommandError.unavailable("The download didn't start.")
             }
@@ -255,7 +255,7 @@ extension BrowserModel {
     /// The download a command names by id. Agents may name only the downloads they started.
     private func download(_ raw: String?, _ context: CommandContext) throws -> Download {
         if context.isAgent {
-            guard let id = raw.flatMap({ UUID(uuidString: $0) }), agentDownloads.contains(id) else {
+            guard let id = raw.flatMap({ UUID(uuidString: $0) }), agents.downloads.contains(id) else {
                 throw CommandError.unavailable("Agents can only use the downloads they started.")
             }
         }
