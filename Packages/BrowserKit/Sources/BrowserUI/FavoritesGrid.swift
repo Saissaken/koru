@@ -7,6 +7,9 @@ struct FavoritesGrid: View {
     let model: BrowserModel
     /// Measures the tiles, so a tab dragged up from the list knows where it would land.
     var drop: FavoritesDrop?
+    /// False while the sidebar can't be seen (hidden, or its window covered): loading tiles keep
+    /// their icon instead of a spinner that would turn for nobody.
+    var spins = true
     @State private var reorder = ReorderState<Favorite.ID>()
     /// The grid, in the sidebar's space: a favorite let go below it is removed.
     @State private var gridFrame = CGRect.zero
@@ -44,6 +47,7 @@ struct FavoritesGrid: View {
                         isCurrent: shown.isShowing(favorite),
                         isOpen: tab != nil,
                         isLoading: tab.flatMap { shown.state(of: $0.id) }?.isLoading == true,
+                        spins: spins,
                         hasWaitingDialog: tab.flatMap { shown.state(of: $0.id) }?.hasWaitingDialog == true,
                         open: { run(.favoritesOpen, favorite) },
                         remove: { run(.favoritesRemove, favorite) }
@@ -161,6 +165,8 @@ private struct FavoriteTile: View {
     /// Its tab is open (awake or asleep): a dot under the icon, like an app running in the Dock.
     let isOpen: Bool
     let isLoading: Bool
+    /// Whether a loading tile shows a spinner; off while nobody can see it.
+    let spins: Bool
     let hasWaitingDialog: Bool
     let open: () -> Void
     let remove: () -> Void
@@ -174,7 +180,7 @@ private struct FavoriteTile: View {
         // A tap, not a Button, so letting go after a drag never opens the site.
         icon
             .frame(width: 20, height: 20)
-            .motion(Motion.quick, value: isLoading)
+            .motion(Motion.quick, value: isLoading && spins)
             .frame(maxWidth: .infinity)
             .frame(height: 44)
             .overlay(alignment: .bottom) {
@@ -217,7 +223,7 @@ private struct FavoriteTile: View {
     }
 
     @ViewBuilder private var icon: some View {
-        if isLoading {
+        if isLoading && spins {
             ProgressView().controlSize(.small).transition(.opacity)
         } else {
             FaviconView(url: favorite.url, size: 20).transition(.opacity)

@@ -3,7 +3,8 @@
 - A grid of up to 12 sites above the tabs, per profile. ⌘D adds or removes the current site; with
   the grid full, a toast says to remove one first.
 - Clicking a favorite switches to its open tab if there is one, otherwise opens it. A dot under
-  the icon shows its tab is open, a spinner that it's loading. Resting the pointer on one shows its
+  the icon shows its tab is open, a spinner that it's loading (not while the sidebar is hidden or
+  its window covered, minimized or on another Space). Resting the pointer on one shows its
   title and site above it after 0.3 s, sooner than a tooltip.
 - Favorites go home: once its tab has wandered off to another page, clicking the favorite you're
   on takes it back to the page you saved. ⌘T › Go Back to Saved Page (`favorites.resetToSaved`)

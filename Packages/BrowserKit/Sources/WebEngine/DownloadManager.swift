@@ -1,6 +1,7 @@
 import BrowserCore
 import CoreServices
 import Foundation
+import os
 import WebKit
 
 /// Saves WebKit downloads to the download folder (the Downloads folder unless one is chosen), resumes them and reports their progress.
@@ -56,9 +57,14 @@ public final class DownloadManager: NSObject {
     /// Follows a download's progress and becomes its delegate.
     private func track(_ download: WKDownload, as id: Download.ID) {
         // Progress may change off the main thread: read it here, apply it on the main actor.
+        // Only about 4 reports a second go on (`DownloadProgressPace`); the rest never wake the main thread.
+        let pace = OSAllocatedUnfairLock(initialState: DownloadProgressPace())
         let observation = download.progress.observe(\.fractionCompleted) { @Sendable [weak self] progress, _ in
             let received = progress.completedUnitCount
             let total = progress.totalUnitCount
+            let now = ProcessInfo.processInfo.systemUptime
+            let complete = total > 0 && received >= total
+            guard pace.withLock({ $0.passes(at: now, complete: complete) }) else { return }
             let manager = self
             Task { @MainActor in manager?.list.progress(id, received: received, total: total > 0 ? total : nil) }
         }

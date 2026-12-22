@@ -7,6 +7,17 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 336
+_2026-12-22_
+
+- Improved: Fast downloads wake Koru far less often while they run, which saves battery.
+- Improved: The Koru download is smaller.
+
+## 335
+_2026-12-22_
+
+- Improved: Fast downloads wake Koru far less often while they run, which saves battery.
+
 ## 333
 _2026-12-22_
 

@@ -11,6 +11,8 @@
   5 seconds under a minute and to the minute after; it changes only when the download reports
   progress, so nothing ticks at idle, and goes away when nothing has come in for 5 seconds. `downloads.list` returns it as `secondsLeft`. Toasts show below
   the panel while it's open.
+- WebKit reports a download's progress many times a second; about 4 of them a second reach the
+  panel, the ring and the Dock icon (`DownloadProgressPace`), and the one that completes it always does.
 - While a file downloads and the panel is closed, a small progress ring sits beside the sidebar
   toggle (above "Show Names" with the icon sidebar); a click runs `downloads.show`. It's gone when
   nothing downloads.
