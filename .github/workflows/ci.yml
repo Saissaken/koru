@@ -245,6 +245,11 @@ jobs:
           set -o pipefail
           build/Build/Products/Debug/Koru.app/Contents/MacOS/Koru -SmokeTest YES -SmokeOnly "$AREA" | tee smoke-area.log
           grep -q "^SMOKE OK" smoke-area.log
+      # Some areas (rollbackHandover) open more Koru processes that the sandboxed app can't quit.
+      # Left running, they would still hold the app's bundle for the steps below.
+      - name: Quit every Koru the smoke test opened
+        if: always()
+        run: pkill -x Koru || true
       - name: Smoke test result
         if: (github.event_name == 'schedule' || inputs.full) && steps.smoke.outcome == 'failure'
         run: |
