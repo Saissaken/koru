@@ -35,11 +35,11 @@ From [ARCHITECTURE_REVIEW.md](ARCHITECTURE_REVIEW.md) (plans in its section 4) a
 - **Command specs (AR-01, AR-02, AR-03).** One spec per command with its own `run`; agent rules
   from the context, not a second switch. AR-01, the missing commands and `CommandContext` for page
   commands are done. Left (AR-02): the tab, favorites and download twins in `runForAgent`.
-- **Saving (AR-06).** Done (2026-12): the session, history and tab histories are encoded on the
-  main thread and written by `BackgroundFileWriter` (one write a file, last one wins, flushed on
-  quit); tab histories are one file a tab, written only when they change and read lazily. Left:
-  move settings, profiles, library and permissions to the same writer, a schema version; never
-  replace an unreadable `Profiles.json`; keep the readable tabs when one is bad.
+- **Saving (AR-06).** Done (2026-12): every profile and app file the model changes (session,
+  history, settings, profiles, library, permissions and the rest) is written by
+  `BackgroundFileWriter`, flushed on quit; files carry `schemaVersion` with migrations in core;
+  an unreadable `Profiles.json` is set aside and the list rebuilt from the profile folders; a bad
+  tab loses only that tab. Left: downloads, What's New and import-offer files still save in place.
 - **Finer observation (AR-05).** Page-load progress must not rebuild the window layout or every
   sidebar row.
 - **Split BrowserModel (AR-09)**, then **FeatureKit extension points and ad-block rules out of
@@ -48,8 +48,8 @@ From [ARCHITECTURE_REVIEW.md](ARCHITECTURE_REVIEW.md) (plans in its section 4) a
   UX-17 and UX-18 are done; every finding has a fix (strings go on under "Every language").
 - **Every language (AR-04, UX-08).** In progress: 11 languages; next RTL and long-text screenshots,
   core messages, more languages. Plan in [LOCALIZATION.md](LOCALIZATION.md#plan).
-- **Small fixes that touch no busy files:** AR-14 (pairing still asks app-modal), AR-20 (main-thread
-  file I/O), AR-24 (agent requests one at a time). The rest of the list is done.
+- **Small fixes that touch no busy files:** left: AR-20 (Dark Reader's source read on the main
+  thread, icons in memory never evicted).
 - **Split SmokeTest.swift by area** (one file per feature's checks), then lower the lint limits
   for file and type length back to 700 and 450.
 - **Benchmarks:** Release build for the app run, launch restoring 50 tabs, web content memory,
@@ -77,7 +77,7 @@ together.
 | 31 | Confetti the first time Koru opens after an update; What's New redesigned (lines by kind, full width, build and date) and a Release Notes view with every build | Updates | Done |
 | 41 | ⌥-click a tab opens it in split view next to the current one | Split view | Done |
 | 42 | Full-screen video can fill only the page, keeping the window and sidebar (a setting) | Media | Done |
-| 45 | Go back to the previous version when an update goes wrong, data kept (`updates.rollback`) | Updates | Planned |
+| 45 | Go back to the previous version when an update goes wrong, data kept (`updates.rollback`) | Updates | Done |
 | 46 | Fill forms from your own Contacts card: name, email, phone, address; nothing stored, no cards (`autofill.fromContacts`) | Forms | Done |
 | 51 | Import from Orion. After 50 | Import | Done |
 | 52 | Links from other apps open in the profile you pick for that app: Slack in Work, WhatsApp in Personal, like Arc's Air Traffic Control (`sites.setProfileForApp`) | Profiles | Done |

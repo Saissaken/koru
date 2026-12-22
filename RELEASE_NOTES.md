@@ -7,6 +7,26 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 290
+_2026-12-22_
+
+## 289
+_2026-12-22_
+
+- Improved: Settings, profiles, bookmarks and site permissions save in the background, so changing them never holds up the window.
+- Fixed: A damaged profile list no longer starts over with one empty profile; Koru keeps the file and brings back every profile's tabs and sign-ins.
+
+## 288
+_2026-12-22_
+
+- New: Go back to the previous version when an update goes wrong, with your data: ⌘T "Go Back to Previous Version".
+
+## 286
+_2026-12-22_
+
+## 284
+_2026-12-22_
+
 ## 283
 _2026-12-22_
 

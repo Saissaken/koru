@@ -135,7 +135,12 @@ If a new feature fits no extension point, first add a small, generic point to `F
     Features/<feature-id>/...
 ```
 
-- Writes are atomic and debounced. A file that can't be read is set aside, never overwritten.
+- Writes are atomic. The model encodes on the main thread and `BackgroundFileWriter` writes the
+  bytes off it (one write a file, last one wins); quitting flushes it. A file that can't be read is
+  set aside as `<name>.unreadable-<time>.json`, never overwritten; one saved by a newer Koru is
+  copied there too before this one saves over it.
+- Files holding a JSON object carry `schemaVersion` (`SavedFileSchema.swift`); a file without it is
+  version 1. Older files go through the type's migrations when read.
 - WebKit keeps cookies and site data in each profile's data store.
 - Export is one archive of the profile folder (without cookies unless asked).
 

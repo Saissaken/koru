@@ -34,46 +34,49 @@ extension BrowserModel {
 
     public func showDownloads(_ visible: Bool) { isShowingDownloads = visible }
 
-    /// Runs the `downloads.*` commands. Agents pass their own profile, so its sign-ins apply, and get no panel.
-    func runDownloads(_ invocation: CommandInvocation, in profileSession: ProfileSession? = nil, byAgent: Bool = false) async throws -> CommandResult {
-        let showPanel = !byAgent
+    /// Runs the `downloads.*` commands once for the user and agents (AR-02). Agents download in
+    /// their own profile, so its sign-ins apply, get no panel, and see and touch only the downloads
+    /// they started, never the user's or a private window's.
+    func runDownloads(_ invocation: CommandInvocation, _ context: CommandContext) async throws -> CommandResult {
+        let showPanel = !context.isAgent
         switch invocation.id {
         case .downloadsShow:
             isShowingDownloads.toggle()
         case .downloadsHide:
             isShowingDownloads = false
         case .downloadsList:
-            return try .json(downloads.items.map { DownloadInfo($0, secondsLeft: downloadSpeed.timeLeft(for: $0, at: Date())) })
+            let items = context.isAgent ? downloads.items.filter { agentDownloads.contains($0.id) } : downloads.items
+            return try .json(items.map { DownloadInfo($0, secondsLeft: downloadSpeed.timeLeft(for: $0, at: Date())) })
         case .downloadsStart:
             let text = invocation.string("url") ?? ""
             guard let url = URL(string: text), let scheme = url.scheme?.lowercased(), ["http", "https"].contains(scheme) else {
                 throw CommandError.invalidValue("web address", text)
             }
             commandBar = nil
-            let from = profileSession ?? session
+            let from = commandSession(context)
             let newID = UUID()
             if from.isEphemeral { privateDownloads.insert(newID) }
-            if byAgent { agentDownloads.insert(newID) }
+            if context.isAgent { agentDownloads.insert(newID) }
             guard let id = await downloadManager.start(url, using: from.downloadWebView, id: newID, attended: showPanel, profileID: from.profileID) else {
                 throw CommandError.unavailable("The download didn't start.")
             }
             if showPanel { isShowingDownloads = true }
             return try .json(["id": id.uuidString])
         case .downloadsOpen:
-            let item = try download(invocation.string("id"))
+            let item = try download(invocation.string("id"), context)
             guard item.state == .finished, let file = item.fileURL, FileManager.default.fileExists(atPath: file.path) else {
                 throw CommandError.unavailable("\(item.fileName) isn't on disk.")
             }
             NSWorkspace.shared.open(file)
         case .downloadsReveal:
-            let item = try download(invocation.string("id"))
+            let item = try download(invocation.string("id"), context)
             if let file = item.fileURL, FileManager.default.fileExists(atPath: file.path) {
                 NSWorkspace.shared.activateFileViewerSelecting([file])
             } else {
                 NSWorkspace.shared.open(downloadManager.folder)
             }
         case .downloadsCancel:
-            let item = try download(invocation.string("id"))
+            let item = try download(invocation.string("id"), context)
             guard item.isActive else { throw CommandError.unavailable("\(item.fileName) isn't downloading.") }
             downloadManager.cancel(item.id)
         case .downloadsClear:
@@ -88,10 +91,10 @@ extension BrowserModel {
                 }
             }
         case .downloadsResume:
-            let item = try download(invocation.string("id"))
+            let item = try download(invocation.string("id"), context)
             guard item.canResume else { throw CommandError.unavailable("\(item.fileName) isn't stopped.") }
             let continues = downloadManager.hasResumeData(item.id)
-            let from = try retrySession(for: item, agentSession: profileSession)
+            let from = try retrySession(for: item, agentSession: context.isAgent ? agentSession : nil)
             commandBar = nil
             guard await downloadManager.resume(item.id, using: from.downloadWebView, attended: showPanel) else {
                 throw CommandError.unavailable("\(item.fileName) can't start again: Koru has nothing to resume from and no web address to download it from.")
@@ -249,7 +252,13 @@ extension BrowserModel {
         return session(for: profiles.activeID)
     }
 
-    private func download(_ raw: String?) throws -> Download {
+    /// The download a command names by id. Agents may name only the downloads they started.
+    private func download(_ raw: String?, _ context: CommandContext) throws -> Download {
+        if context.isAgent {
+            guard let id = raw.flatMap({ UUID(uuidString: $0) }), agentDownloads.contains(id) else {
+                throw CommandError.unavailable("Agents can only use the downloads they started.")
+            }
+        }
         guard let raw, let id = UUID(uuidString: raw), let item = downloads.item(id) else {
             throw CommandError.invalidValue("download id", raw ?? "")
         }
@@ -292,6 +301,8 @@ struct DownloadInfo: Encodable {
 
 extension BrowserModel {
     static let downloadCommands = [
-        CommandRunner([.downloadsShow, .downloadsHide, .downloadsList, .downloadsStart, .downloadsOpen, .downloadsReveal, .downloadsCancel, .downloadsClear, .downloadsResume, .settingsDownloadFolder, .settingsAskWhereToSave]) { model, invocation, _ in try await model.runDownloads(invocation) },
+        CommandRunner([.downloadsShow, .downloadsHide, .downloadsList, .downloadsStart, .downloadsOpen, .downloadsReveal, .downloadsCancel, .downloadsClear, .downloadsResume, .settingsDownloadFolder, .settingsAskWhereToSave]) { model, invocation, source in
+            try await model.runDownloads(invocation, model.commandContext(for: source))
+        },
     ]
 }

@@ -10,12 +10,12 @@ import WebKit
 @Observable
 public final class BrowserModel {
     public private(set) var profiles: ProfileList {
-        didSet { if profiles != oldValue { try? profilesStore.save(profiles) } }
+        didSet { if profiles != oldValue { profilesStore.save(profiles, with: .shared) } }
     }
     public var settings: BrowserSettings {
         didSet {
             guard settings != oldValue else { return }
-            try? settingsStore.save(settings)
+            settingsStore.save(settings, with: .shared)
             if settings.features != oldValue.features { applyFeatures() }
             if settings.searchesByMeaning != oldValue.searchesByMeaning { searchByMeaningChanged() }
             WebEngine.userAgentRules = settings.userAgents
@@ -49,7 +49,7 @@ public final class BrowserModel {
     public internal(set) var agent = AgentActivity()
     /// Apps allowed to control Koru over MCP.
     public internal(set) var agentAccess: AgentAccess {
-        didSet { if agentAccess != oldValue { try? agentAccessStore.save(agentAccess) } }
+        didSet { if agentAccess != oldValue { agentAccessStore.save(agentAccess, with: .shared) } }
     }
     @ObservationIgnored private let agentAccessStore: JSONFileStore<AgentAccess>
     /// ChatGPT's access over the internet. Never saved, so quitting turns it off.
@@ -80,7 +80,7 @@ public final class BrowserModel {
     @ObservationIgnored let lastLaunchStore: JSONFileStore<[String: String]>
     /// Sites that always open in a given profile.
     public internal(set) var siteRules: SiteProfileRules {
-        didSet { if siteRules != oldValue { try? siteRulesStore.save(siteRules) } }
+        didSet { if siteRules != oldValue { siteRulesStore.save(siteRules, with: .shared) } }
     }
     @ObservationIgnored private let siteRulesStore: JSONFileStore<SiteProfileRules>
     /// The welcome tour's page while it is open. Nil when it isn't.
@@ -107,7 +107,7 @@ public final class BrowserModel {
     public internal(set) var shortcuts: Shortcuts {
         didSet {
             guard shortcuts != oldValue else { return }
-            try? shortcutsStore.save(shortcuts)
+            shortcutsStore.save(shortcuts, with: .shared)
             shortcutsDidChange?(shortcuts)
         }
     }
@@ -116,7 +116,7 @@ public final class BrowserModel {
     @ObservationIgnored var shortcutsDidChange: (@MainActor (Shortcuts) -> Void)?
     /// Sites whose sign-ins are copied into the agent profile. Empty until the user shares one.
     public internal(set) var sharedSignIns: SharedSignIns {
-        didSet { if sharedSignIns != oldValue { try? sharedSignInsStore.save(sharedSignIns) } }
+        didSet { if sharedSignIns != oldValue { sharedSignInsStore.save(sharedSignIns, with: .shared) } }
     }
     @ObservationIgnored private let sharedSignInsStore: JSONFileStore<SharedSignIns>
 
@@ -209,7 +209,7 @@ public final class BrowserModel {
         // so a damaged Profiles.json never orphans every profile's tabs and sign-ins.
         profiles = loaded ?? ProfileList.recovered(folderNames: Self.profileFolderNames(in: storageDirectory))
         if loaded == nil {
-            try? profilesStore.save(profiles)
+            profilesStore.save(profiles, with: .shared)
             Self.migrateSingleSession(in: storageDirectory, to: profileDirectory(profiles.activeID))
         }
         startHibernation()
@@ -421,11 +421,13 @@ public final class BrowserModel {
     public func deleteProfile(_ id: Profile.ID) async {
         guard profiles.profiles.count > 1 else { return }
         commandBar = nil
+        // An open profile's containers may not be on disk yet: its writes are still queued.
+        var containers = ProfileSession.containersStore(in: profileDirectory(id)).load()?.containers ?? []
         if let session = sessions.removeValue(forKey: id) {
+            containers = session.containers.containers
             session.cancelSave()
             session.discardAllPages()
         }
-        let containers = ProfileSession.containersStore(in: profileDirectory(id)).load()?.containers ?? []
         profiles.remove(id)
         siteRules.removeRules(for: id)
         sharedSignIns.removeSites(from: id)
