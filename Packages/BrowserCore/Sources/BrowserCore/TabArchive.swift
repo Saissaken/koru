@@ -90,7 +90,7 @@ public struct TabArchive: Codable, Sendable, Equatable {
     public static func tabsToArchive(in list: TabList, after: ArchiveAfter, protected: Set<Tab.ID> = [], now: Date = Date()) -> [Tab.ID] {
         guard let interval = after.interval else { return [] }
         let cutoff = now.addingTimeInterval(-interval)
-        let onScreen = Set(list.visibleIDs)
+        let onScreen = list.visibleInEveryWindow
         return list.tabs
             .filter { $0.lastActiveAt < cutoff && !$0.isPinned && !onScreen.contains($0.id) && !protected.contains($0.id) }
             .map(\.id)

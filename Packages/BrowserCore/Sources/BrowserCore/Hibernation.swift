@@ -44,7 +44,7 @@ public enum Hibernation {
         case .warning: cutoff = now.addingTimeInterval(-min(Double(minutes) * 60, warningIdleTime))
         case .critical: cutoff = .distantFuture
         }
-        let onScreen = keepSelected ? Set(tabs.visibleIDs) : []
+        let onScreen = keepSelected ? tabs.visibleInEveryWindow : []
         let candidates = tabs.tabs.filter { awake.contains($0.id) && !onScreen.contains($0.id) && !protected.contains($0.id) }
         var chosen = Set(candidates.filter { $0.lastActiveAt < cutoff }.map(\.id))
         let stillAwake = tabs.tabs.reduce(0) { $0 + (awake.contains($1.id) ? 1 : 0) } - chosen.count

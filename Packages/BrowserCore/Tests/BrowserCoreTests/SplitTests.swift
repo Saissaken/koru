@@ -216,8 +216,7 @@ import Testing
         let (start, _, b, _) = threeTabs()
         var list = start
         list.openSplit(with: b)
-        let data = try JSONEncoder().encode(list)
-        var object = try JSONSerialization.jsonObject(with: data) as! [String: Any]
+        var object = try versionOneObject(list)
         var split = try #require(object["split"] as? [String: Any])
         var ids = try #require(split["ids"] as? [String])
         ids[1] = UUID().uuidString
@@ -233,8 +232,7 @@ import Testing
         let (start, a, b, _) = threeTabs()
         var list = start
         list.openSplit(with: b)
-        let data = try JSONEncoder().encode(list)
-        var object = try JSONSerialization.jsonObject(with: data) as! [String: Any]
+        var object = try versionOneObject(list)
         var split = try #require(object["split"] as? [String: Any])
         split["ids"] = [a.uuidString, a.uuidString]
         object["split"] = split
@@ -245,8 +243,7 @@ import Testing
 
     @Test func oldJSONWithoutSplitDecodes() throws {
         let (list, a, _, _) = threeTabs()
-        let data = try JSONEncoder().encode(list)
-        var object = try JSONSerialization.jsonObject(with: data) as! [String: Any]
+        var object = try versionOneObject(list)
         object.removeValue(forKey: "split")
         let old = try JSONSerialization.data(withJSONObject: object)
         let decoded = try JSONDecoder().decode(TabList.self, from: old)

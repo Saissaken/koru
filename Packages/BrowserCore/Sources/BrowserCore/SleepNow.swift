@@ -5,7 +5,7 @@ import Foundation
 public enum SleepNow {
     /// Every awake tab but `kept`, the ones on screen and the protected ones, in tab order.
     public static func others(than kept: Tab.ID, in tabs: TabList, awake: Set<Tab.ID>, protected: Set<Tab.ID> = []) -> [Tab.ID] {
-        let spared = Set(tabs.visibleIDs).union(protected).union([kept])
+        let spared = tabs.visibleInEveryWindow.union(protected).union([kept])
         return tabs.tabs.filter { awake.contains($0.id) && !spared.contains($0.id) }.map(\.id)
     }
 
