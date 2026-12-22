@@ -268,6 +268,15 @@ jobs:
           set -o pipefail
           build/Build/Products/Debug/Koru.app/Contents/MacOS/Koru -SmokeTest YES -SmokeOnly "$AREA" | tee smoke-area.log
           grep -q "^SMOKE OK" smoke-area.log
+      # Every pull request that touches the Mac app: one row wider than the sidebar pushes all of
+      # it past the window's edge, and only the running app can tell. A few seconds; it blocks.
+      - name: The sidebar's content fits its width
+        if: inputs.smoke_only == ''
+        timeout-minutes: 2
+        run: |
+          set -o pipefail
+          build/Build/Products/Debug/Koru.app/Contents/MacOS/Koru -SmokeTest YES -SmokeOnly sidebarFits | tee sidebar-fits.log
+          grep -q "^SMOKE OK" sidebar-fits.log
       # Some areas (rollbackHandover) open more Koru processes that the sandboxed app can't quit.
       # Left running, they would still hold the app's bundle for the steps below.
       - name: Quit every Koru the smoke test opened

@@ -47,6 +47,7 @@ enum UXScreenshots {
         await open(model, "https://www.apple.com")
         await shoot("03-tabs", suffix)
         await shootProfileName(suffix)
+        await shootManyProfiles(model, suffix)
         await shootPermissionPopover(model, suffix)
         model.openCommandBar(.currentTab)
         await shoot("04-command-bar-address", suffix)
@@ -88,6 +89,22 @@ enum UXScreenshots {
         hover(sidebar, at: sidebar.convert(NSPoint(x: 24, y: bottom), to: nil), in: window)
         await shoot("03c-profile-name", suffix)
         hover(sidebar, at: sidebar.convert(NSPoint(x: 24, y: sidebar.bounds.midY), to: nil), in: window)
+    }
+
+    /// Eight profiles with long lists, as an import from Arc brings: at rest, then halfway through
+    /// a swipe from one to the other.
+    private static func shootManyProfiles(_ model: BrowserModel, _ suffix: String) async {
+        let start = model.activeProfile.id
+        let before = Set(model.profiles.profiles.map(\.id))
+        SmokeTest.addImportedProfiles(to: model, count: 7)
+        await shoot("03d-many-profiles", suffix)
+        if let layout = browserWindow?.contentView as? BrowserLayoutView {
+            layout.profileSwipe.holdHalfway(model, step: -1)
+            await shoot("03e-profile-swipe-halfway", suffix)
+            layout.profileSwipe.letGo()
+        }
+        model.switchProfile(to: start)
+        for id in model.profiles.profiles.map(\.id) where !before.contains(id) { await model.deleteProfile(id) }
     }
 
     /// Moves the pointer there and tells the view, since a warp alone sends no event.

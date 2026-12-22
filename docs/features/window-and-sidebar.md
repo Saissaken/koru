@@ -33,7 +33,8 @@
 - The Dock icon's menu has New Tab and each profile by name (the active one checked); picking one
   runs the same command as the menu bar.
 - Two fingers sideways on the sidebar switch to the next or previous profile, like Arc's spaces.
-  The favorites and tabs follow the fingers with the other profile sliding in beside them; letting
+  The favorites and tabs follow the fingers with the other profile sliding in beside them; the
+  address and the profile icons stay where they are. Letting
   go past about a quarter of the width, or with a flick, switches, and less springs back. The
   trackpad taps once when letting go would switch. At the first or last profile it stretches and
   springs back. Vertical scrolling never switches. ⌥⌘→ and ⌥⌘← do the same

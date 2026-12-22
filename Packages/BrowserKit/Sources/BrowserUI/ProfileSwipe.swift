@@ -15,8 +15,31 @@ final class ProfileSwipe {
         /// Where it sits: 1 to the right of the live content, -1 to the left.
         let side: Int
         let favorites: [Favorite]
-        let tabs: [Tab]
+        /// Above the line.
+        let pinned: [Tab]
+        /// Below it, with folders' headers. Only the rows that fit on screen; the rest appears
+        /// when the profile is live.
+        let rows: [SidebarItem]
+        /// Folders with no row to sit on, at the end of a list that's all on screen.
+        let trailing: [SidebarFolderHeader]
+        let hasEveryday: Bool
         let selectedTab: Tab.ID?
+
+        private static let maxRows = 40
+
+        @MainActor
+        init(side: Int, session: ProfileSession) {
+            self.side = side
+            favorites = session.library.favorites
+            let listed = session.listedTabs
+            let everyday = listed.filter { !$0.isPinned }
+            let layout = session.tabs.sidebarLayout(for: everyday)
+            pinned = Array(listed.filter(\.isPinned).prefix(Self.maxRows))
+            rows = Array(layout.items.prefix(Self.maxRows))
+            trailing = layout.items.count > Self.maxRows ? [] : Array(layout.trailing.prefix(Self.maxRows))
+            hasEveryday = !everyday.isEmpty
+            selectedTab = session.tabs.selectedID
+        }
     }
 
     /// How far the live content is moved sideways.
@@ -138,19 +161,33 @@ final class ProfileSwipe {
 
     private static func preview(of model: BrowserModel, step: Int) -> Preview? {
         guard let profile = model.profiles.neighbor(step) else { return nil }
-        let content = model.sidebarContent(of: profile.id)
-        return Preview(side: step, favorites: content.favorites, tabs: content.tabs, selectedTab: content.selected)
+        // Loads that profile's tabs if needed, so switching to it right after is instant too.
+        return Preview(side: step, session: model.session(for: profile.id))
     }
 
     private static func livePreview(of model: BrowserModel, side: Int) -> Preview {
-        Preview(side: side, favorites: model.session.library.favorites, tabs: model.session.listedTabs, selectedTab: model.tabs.selectedID)
+        Preview(side: side, session: model.session)
     }
+
+    #if DEBUG
+    /// Stops halfway to the profile `step` places away, for the smoke test and the screenshots.
+    func holdHalfway(_ model: BrowserModel, step: Int) {
+        offset = CGFloat(-Double(step) * width / 2)
+        preview = Self.preview(of: model, step: step)
+    }
+
+    func letGo() {
+        offset = 0
+        preview = nil
+    }
+    #endif
 
     private static var reduceMotion: Bool { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
 }
 
 /// A still picture of a profile's favorites and tabs, laid out like the live sidebar, for the swipe.
 struct SidebarPreview: View {
+    let model: BrowserModel
     let preview: ProfileSwipe.Preview
     private let columns = Array(repeating: GridItem(.flexible(), spacing: 8), count: 4)
 
@@ -166,25 +203,39 @@ struct SidebarPreview: View {
                     }
                 }
             }
+            VStack(spacing: 2) {
+                ForEach(preview.pinned) { row($0) }
+                PinLine(isTargeted: false, isEmpty: preview.pinned.isEmpty, cleanUp: preview.hasEveryday ? {} : nil)
+            }
             NewTabRow {}
             VStack(spacing: 2) {
-                // Only what fits on screen; the rest appears when the profile is live.
-                ForEach(preview.tabs.prefix(30)) { tab in
-                    HStack(spacing: 8) {
-                        FaviconView(url: tab.url, size: 16).frame(width: 16, height: 16)
-                        Text(tab.displayTitle.isEmpty ? String(localized: "New Tab") : tab.displayTitle)
-                            .lineLimit(1)
-                        Spacer(minLength: 0)
-                    }
-                    .font(.body)
-                    .padding(.horizontal, 8)
-                    .frame(height: 32)
-                    .background { RowHighlight(isSelected: tab.id == preview.selectedTab) }
+                ForEach(preview.rows) { item in
+                    ForEach(item.headers, id: \.folder.name) { header($0) }
+                    row(item.tab).padding(.leading, SidebarView.indent * CGFloat(item.depth))
                 }
+                ForEach(preview.trailing, id: \.folder.name) { header($0) }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
+    }
+
+    private func row(_ tab: Tab) -> some View {
+        HStack(spacing: 8) {
+            FaviconView(url: tab.url, size: 16).frame(width: 16, height: 16)
+            Text(tab.displayTitle.isEmpty ? String(localized: "New Tab") : tab.displayTitle)
+                .lineLimit(1)
+            Spacer(minLength: 0)
+        }
+        .font(.body)
+        .padding(.horizontal, 8)
+        .frame(height: 32)
+        .background { RowHighlight(isSelected: tab.id == preview.selectedTab) }
+    }
+
+    private func header(_ header: SidebarFolderHeader) -> some View {
+        TabFolderHeader(model: model, header: header)
+            .padding(.leading, SidebarView.indent * CGFloat(header.depth))
     }
 }
