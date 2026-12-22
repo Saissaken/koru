@@ -77,6 +77,18 @@
             "value" : "आपकी अनुमति वाली वेबसाइटें कैमरे का उपयोग कर सकती हैं।"
           }
         },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Web-stranice kojima dopustite mogu upotrebljavati kameru."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Az Ön által engedélyezett webhelyek használhatják a kamerát."
+          }
+        },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
@@ -141,6 +153,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Разрешенные вами сайты могут использовать камеру."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Webové stránky, ktoré povolíte, môžu používať kameru."
           }
         },
         "sv" : {
@@ -263,6 +281,18 @@
             "value" : "आपके कहने पर Koru आपके अपने कार्ड से फ़ॉर्म भरता है। कुछ भी संग्रहित नहीं होता।"
           }
         },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Koru ispunjava obrasce vašom vlastitom karticom kada to zatražite. Ništa se ne sprema."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A Koru kérésre a saját névjegykártyájából tölti ki az űrlapokat. Semmi sem lesz mentve."
+          }
+        },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
@@ -327,6 +357,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Koru заполняет формы данными вашей карточки, когда вы просите. Ничего не сохраняется."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Koru vyplní formuláre vašou vlastnou vizitkou, keď ho o to požiadate. Nič sa neukladá."
           }
         },
         "sv" : {
@@ -449,6 +485,18 @@
             "value" : "आपकी अनुमति वाली वेबसाइटें आपकी लोकेशन का उपयोग कर सकती हैं।"
           }
         },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Web-stranice kojima dopustite mogu upotrebljavati vašu lokaciju."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Az Ön által engedélyezett webhelyek használhatják a tartózkodási helyét."
+          }
+        },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
@@ -513,6 +561,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Разрешенные вами сайты могут использовать вашу геопозицию."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Webové stránky, ktoré povolíte, môžu používať vašu polohu."
           }
         },
         "sv" : {
@@ -635,6 +689,18 @@
             "value" : "आपकी अनुमति वाली वेबसाइटें माइक्रोफ़ोन का उपयोग कर सकती हैं।"
           }
         },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Web-stranice kojima dopustite mogu upotrebljavati mikrofon."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Az Ön által engedélyezett webhelyek használhatják a mikrofont."
+          }
+        },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
@@ -699,6 +765,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Разрешенные вами сайты могут использовать микрофон."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Webové stránky, ktoré povolíte, môžu používať mikrofón."
           }
         },
         "sv" : {
