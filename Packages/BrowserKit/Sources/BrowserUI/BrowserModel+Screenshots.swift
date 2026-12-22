@@ -97,9 +97,12 @@ extension BrowserModel {
 
 extension BrowserModel {
     static let screenshotCommands = [
-        CommandRunner([.screenshotCapture, .screenshotCopyPage]) { model, invocation, _ in
-            let id = try invocation.string("id").map(model.tabID) ?? model.requireSelected()
-            return try await model.runScreenshot(invocation, in: model.session, tab: id, canPick: invocation.string("id") == nil)
+        // One implementation for the user and agents: an agent shoots its own tab and never picks on screen (AR-02).
+        CommandRunner([.screenshotCapture, .screenshotCopyPage]) { model, invocation, source in
+            let context = model.commandContext(for: source)
+            let id = try model.commandTab(invocation, context)
+            return try await model.runScreenshot(invocation, in: model.commandSession(context), tab: id,
+                                                 canPick: !context.isAgent && invocation.string("id") == nil)
         },
     ]
 }

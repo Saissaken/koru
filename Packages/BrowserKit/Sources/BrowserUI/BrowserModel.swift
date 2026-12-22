@@ -42,7 +42,7 @@ public final class BrowserModel {
     /// Every command the app can run: the built-in ones and those of the features in the app.
     /// The command bar, the menus and agents all go through it.
     @ObservationIgnored public private(set) var commands = CommandCatalog()
-    @ObservationIgnored var commandHandlers: [CommandID: CommandHandler] = [:]
+    @ObservationIgnored var commandHandlers: [CommandID: ContextCommandHandler] = [:]
     /// The last command that started, for freeze reports (see `MainThreadWatchdog`).
     @ObservationIgnored var lastCommand: CommandID?
     /// Apps allowed to control Koru, ChatGPT's access, agents' downloads and what agents are doing.
