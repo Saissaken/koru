@@ -72,7 +72,7 @@ public struct CookieBannerRules: Sendable {
             var rule = original
             guard rule.count >= 10, let runContext = rule[4] as? Int, var prehide = rule[5] as? [Int] else { throw Failure.malformed("rule") }
             if generic.contains(position) {
-                prehide = prehide.filter { strings.indices.contains($0) && !strings[$0].contains(":has(") }
+                prehide = prehide.filter { !(strings.indices.contains($0) && strings[$0].contains(":has(")) }
                 rule[5] = prehide
             }
             let pattern = (rule[3] as? String).flatMap { $0.isEmpty ? nil : Matcher($0) }
