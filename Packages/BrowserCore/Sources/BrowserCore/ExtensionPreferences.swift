@@ -26,6 +26,8 @@ public struct ExtensionPreferences: Codable, Equatable, Sendable {
     public private(set) var allowed: [String: [String: ExtensionGrants]] = [:]
     /// Site access you chose, by extension id. Missing: every site it asks for.
     public fileprivate(set) var siteAccess: [String: ExtensionSiteAccess] = [:]
+    /// When Koru last asked the Chrome Web Store for newer versions.
+    public var lastUpdateCheck: Date?
 
     public init(developerMode: Bool = false) { self.developerMode = developerMode }
 
@@ -34,9 +36,10 @@ public struct ExtensionPreferences: Codable, Equatable, Sendable {
         developerMode = try container.decodeIfPresent(Bool.self, forKey: .developerMode) ?? false
         allowed = try container.decodeIfPresent([String: [String: ExtensionGrants]].self, forKey: .allowed) ?? [:]
         siteAccess = try container.decodeIfPresent([String: ExtensionSiteAccess].self, forKey: .siteAccess) ?? [:]
+        lastUpdateCheck = try container.decodeIfPresent(Date.self, forKey: .lastUpdateCheck)
     }
 
-    private enum CodingKeys: String, CodingKey { case developerMode, allowed, siteAccess }
+    private enum CodingKeys: String, CodingKey { case developerMode, allowed, siteAccess, lastUpdateCheck }
 
     public func grants(of extensionID: String, in profileID: UUID) -> ExtensionGrants {
         allowed[profileID.uuidString]?[extensionID] ?? ExtensionGrants()
@@ -60,6 +63,12 @@ public struct ExtensionPreferences: Codable, Equatable, Sendable {
             allowed[key]?[extensionID] = nil
             if allowed[key]?.isEmpty == true { allowed[key] = nil }
         }
+    }
+
+    /// Whether a day has passed since the last update check, or there was none.
+    public func updateCheckIsDue(at date: Date) -> Bool {
+        guard let lastUpdateCheck else { return true }
+        return date.timeIntervalSince(lastUpdateCheck) >= ChromeWebStore.updateInterval || date < lastUpdateCheck
     }
 
     /// Refuses an unsigned package while developer mode is off. A .crx is signed; a folder (`data` nil) or a zip isn't.

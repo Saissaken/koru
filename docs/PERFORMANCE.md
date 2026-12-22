@@ -23,7 +23,7 @@ are slower and use Debug builds.
 | New tab with a page | `app.tab.new.toLoaded`, `.featuresOff`, `.without.<feature>`, `.sidebarHidden` | app | 150 ms local | The variants are diagnostics: the gap to the first says what all features, each feature and the sidebar add to every new tab |
 | Load a page | `app.page.load`, `app.page.load.first` | app | 100 ms local; first one 300 ms | Browser overhead on top of the network |
 | Switch tab | `app.tab.switch`, `core.tabs.switch.500tabs` | app, core | 16 ms | Done hundreds of times a day |
-| Sidebar rows with many tabs | `core.sidebar.favoriteMarks.500tabs` | core | 1 ms | Asked for every row on every sidebar render, many times a second while pages load |
+| Sidebar rows with many tabs | `core.sidebar.favoriteMarks.500tabs`, `core.sidebar.layout.500tabs` (folders grouped) | core | 1 ms | Run on every sidebar render, many times a second while pages load |
 | Switch profile | `app.profile.switch` | app | 50 ms | ⌃1-9 must feel like switching tabs |
 | Hibernate idle tabs | `app.tab.hibernate.20tabs`, `core.hibernation.pick.500tabs` | app, core | 50 ms | Runs every minute; must never hitch |
 | Wake a sleeping tab | `app.tab.wake.toLoaded` | app | 300 ms local | The cost of saving memory |
@@ -181,7 +181,7 @@ wake a tab 460 ms, 47 MB a second after launch. Runners differ by up to 2× (`ap
   Quitting flushes the writer. `core.session.save.500tabs` times encoding the tab list, and
   `core.session.save.500tabs.histories` times that whole main-thread part
   (500 tabs, 64 KB of history each, 20 changed); `core.history.load.5000` times reading
-  History.json at launch, which still happens before the first window.
+  History.json, which since P15 happens off the main thread after the first window is made.
 - **Cold launch** to the first drawn frame is 1.2 s on CI (`app.launch.toInteractive`, Debug), and the
   first page load 1.7 s, most of it starting WebKit's processes. Budget: 400 ms and 300 ms.
 - **Tab switch and ⌘T open** are about 20 ms on CI, just over one frame. Budget: 16 ms.

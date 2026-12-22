@@ -2089,6 +2089,9 @@
         }
       }
     },
+    "Add to Koru" : {
+
+    },
     "Add to Selection" : {
 
     },
@@ -6614,6 +6617,9 @@
         }
       }
     },
+    "Check for Extension Updates" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
     "Check for Updates" : {
       "comment" : "A command's name in menus and the command bar.",
       "localizations" : {
@@ -10549,6 +10555,9 @@
         }
       }
     },
+    "Delete %@…" : {
+
+    },
     "Delete All Crash Reports…" : {
 
     },
@@ -10696,7 +10705,13 @@
         }
       }
     },
+    "Delete Profile…" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
     "Delete every crash report on this Mac?" : {
+
+    },
+    "Deleted %@." : {
 
     },
     "Deleted profile" : {
@@ -12148,6 +12163,9 @@
       "comment" : "A command's name in menus and the command bar."
     },
     "Extension Shortcut" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
+    "Extension Site Access" : {
       "comment" : "A command's name in menus and the command bar."
     },
     "Extensions" : {
@@ -20158,6 +20176,15 @@
     "On a Chrome Web Store page, ⌘T › Install Extension adds the extension you're looking at. A file can be a folder, a .zip or a .crx." : {
 
     },
+    "On all sites it asks for" : {
+
+    },
+    "On click" : {
+
+    },
+    "On specific sites" : {
+
+    },
     "On-Device AI Status" : {
       "comment" : "A command's name in menus and the command bar."
     },
@@ -22743,6 +22770,9 @@
     "Profile Icon" : {
 
     },
+    "Profile Name" : {
+
+    },
     "Profile for %@" : {
 
     },
@@ -24208,16 +24238,28 @@
         }
       }
     },
+    "Rename" : {
+
+    },
+    "Rename %@" : {
+
+    },
     "Rename Folder" : {
       "comment" : "A command's name in menus and the command bar."
     },
     "Rename Folder…" : {
 
     },
+    "Rename Profile…" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
     "Rename Tab" : {
       "comment" : "A command's name in menus and the command bar."
     },
     "Rename Tab…" : {
+
+    },
+    "Renamed the profile to %@." : {
 
     },
     "Reopen" : {
@@ -25314,6 +25356,12 @@
           }
         }
       }
+    },
+    "Run %@ Only on Click" : {
+
+    },
+    "Run %@ on All Sites" : {
+
     },
     "Run %lld Commands" : {
 
@@ -28214,6 +28262,9 @@
           }
         }
       }
+    },
+    "Site access" : {
+
     },
     "Site security" : {
 
@@ -36909,6 +36960,9 @@
         }
       }
     },
+    "example.com, news.site" : {
+
+    },
     "github.com" : {
       "localizations" : {
         "de" : {
@@ -37062,6 +37116,9 @@
 
     },
     "this page" : {
+
+    },
+    "this profile" : {
 
     },
     "unlock %@" : {

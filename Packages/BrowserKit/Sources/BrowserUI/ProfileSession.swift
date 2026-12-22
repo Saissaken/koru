@@ -28,8 +28,14 @@ public final class ProfileSession {
         didSet { if library != oldValue, !isEphemeral { try? libraryStore.save(library) } }
     }
 
-    /// Pages visited in this profile, kept only on this Mac.
-    public private(set) var history: BrowsingHistory
+    /// Pages visited in this profile, kept only on this Mac. Read in the background at launch
+    /// (`startHistoryLoad`), so it's briefly empty; whatever must see all of it calls `loadedHistory()`.
+    public private(set) var history = BrowsingHistory()
+    /// History.json was read, or there's none to read (a private session, a cleared history).
+    @ObservationIgnored private var historyLoaded = false
+    @ObservationIgnored private var historyLoad: Task<Void, Never>?
+    /// Visits recorded before History.json was read, recorded again on top of it.
+    @ObservationIgnored private var visitsWhileLoading: [(url: URL, title: String, date: Date)] = []
 
     @ObservationIgnored private var pages: [Tab.ID: PageController] = [:]
     /// Sleeping tabs' `sessionStorage`, in memory only, put back when they wake.
@@ -146,7 +152,7 @@ public final class ProfileSession {
         siteSearchesStore = JSONFileStore(url: directory.appendingPathComponent("SiteSearches.json"))
         recentlyClosedStore = JSONFileStore(url: directory.appendingPathComponent("RecentlyClosed.json"), prettyPrinted: false)
         if isEphemeral {
-            history = BrowsingHistory()
+            historyLoaded = true
             dataStore = WKWebsiteDataStore.nonPersistent()
             tabs = initial ?? TabList()
             library = initialLibrary ?? ProfileLibrary()
@@ -156,7 +162,6 @@ public final class ProfileSession {
             containers = ContainerList()
             siteSearches = SiteSearches()
         } else {
-            history = historyStore.load() ?? BrowsingHistory()
             dataStore = WKWebsiteDataStore(forIdentifier: profileID)
             let saved = initial ?? sessionStore.load() ?? TabList()
             // Some tabs couldn't be read (a newer Koru's save, a damaged entry): keep the file as it was.
@@ -183,7 +188,7 @@ public final class ProfileSession {
             if entry.level == .error { consoleErrorCounts[tab, default: 0] += 1 }
         }
         PageController.installAgentTools(in: userContentController)
-        semantic.history = { [weak self] in self?.history ?? BrowsingHistory() }
+        semantic.history = { [weak self] in self?.loadedHistory() ?? BrowsingHistory() }
         semantic.openTabs = { [weak self] in self?.tabs.tabs ?? [] }
         PageController.installPageSignals(in: userContentController)
         PageController.installErrorActions(in: userContentController)
@@ -193,6 +198,7 @@ public final class ProfileSession {
             guard let self else { return false }
             return tabs.tab(id) != nil && pages[id] == nil
         }
+        if !isEphemeral { startHistoryLoad() }
     }
 
     func clearConsole(_ id: Tab.ID) {
@@ -324,7 +330,9 @@ public final class ProfileSession {
         let navigated = previous?.url != state.url || previous?.title != state.title || previous?.isLoading != state.isLoading
         if navigated { onPagesChange?() }
         if navigated, !isEphemeral, let url = state.url, !state.isLoading || !state.title.isEmpty {
-            history.record(url, title: state.title)
+            let now = Date()
+            history.record(url, title: state.title, at: now)
+            if !historyLoaded { visitsWhileLoading.append((url: url, title: state.title, date: now)) }
             scheduleHistorySave()
         }
     }
@@ -437,7 +445,41 @@ public final class ProfileSession {
 
     // MARK: History
 
+    /// Reads History.json off the main thread, so launch doesn't decode up to 5,000 pages before
+    /// the first window (docs/audits/PERFORMANCE_AUDIT.md, P15).
+    private func startHistoryLoad() {
+        let store = historyStore
+        historyLoad = Task { [weak self] in
+            let loaded = await Task.detached(priority: .userInitiated) { store.load() }.value
+            guard !Task.isCancelled else { return }
+            self?.finishHistoryLoad(loaded)
+        }
+    }
+
+    private func finishHistoryLoad(_ loaded: BrowsingHistory?) {
+        guard !historyLoaded else { return }
+        historyLoaded = true
+        historyLoad?.cancel()
+        historyLoad = nil
+        var full = loaded ?? BrowsingHistory()
+        for visit in visitsWhileLoading { full.record(visit.url, title: visit.title, at: visit.date) }
+        visitsWhileLoading = []
+        history = full
+    }
+
+    /// The whole history, read from disk here if the background read hasn't finished yet: for
+    /// what would be wrong with part of it (searching it for an agent, clearing, saving, importing).
+    func loadedHistory() -> BrowsingHistory {
+        if !historyLoaded { finishHistoryLoad(historyStore.load()) }
+        return history
+    }
+
     func clearHistory() {
+        // What's on disk goes too: the background read, if still running, is dropped.
+        historyLoaded = true
+        historyLoad?.cancel()
+        historyLoad = nil
+        visitsWhileLoading = []
         history.clear()
         semantic.clear()
         siteSearches.clear()
@@ -453,6 +495,7 @@ public final class ProfileSession {
     /// Forgets the pages last visited at or after `start`, with their searches by meaning and
     /// the site searches learned on their sites. Returns the pages that went.
     func clearHistory(since start: Date) -> [HistoryEntry] {
+        _ = loadedHistory()
         let removed = history.removeVisits(since: start)
         guard !removed.isEmpty else { return [] }
         semantic.forgetPagesNoLongerInHistory()
@@ -466,7 +509,7 @@ public final class ProfileSession {
 
     /// Encodes the history here and writes it off the main thread.
     private func saveHistory() {
-        if let data = try? historyStore.encode(history) { writer.write(data, to: historyStore.url) }
+        if let data = try? historyStore.encode(loadedHistory()) { writer.write(data, to: historyStore.url) }
     }
 
     private func scheduleHistorySave() {
@@ -965,6 +1008,7 @@ public final class ProfileSession {
         saveTask?.cancel()
         historySaveTask?.cancel()
         historySaveTask = nil
+        historyLoad?.cancel()
         writer.discard(under: directory)
     }
 }

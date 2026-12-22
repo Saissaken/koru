@@ -37,7 +37,7 @@ changes never edit the same lines. Edit a section here only to change that featu
 - History menu: Back, Forward, Reopen Closed Tab (⇧⌘T) and Clear History…, which asks first.
   Tabs menu: Copy Link (⇧⌘C).
 - Help › Search Commands… opens the command bar; macOS adds its menu search field to Help.
-- Window › Bring All to Front.
+- Window › Bring All to Front. View › Stop Loading (while a page loads) and Site Information.
 - About Koru shows the build number once, with the copyright and license.
 - The Dock icon's menu has New Tab and each profile by name (the active one checked); picking one
   runs the same command as the menu bar.
@@ -185,6 +185,7 @@ changes never edit the same lines. Edit a section here only to change that featu
 ## History
 
 - Each profile keeps the pages it visited (web pages only) in `History.json`, on this Mac only.
+  It's read in the background at launch, so the first window doesn't wait for it.
 - Up to 5,000 pages, most recent first; a reload within 30 seconds isn't another visit.
 - Clear History… (History menu, ⌘T, Settings › Websites) asks first and forgets the last hour, today,
   today and yesterday, or all. Agents can search history (`history.search`) but not clear it.
@@ -251,7 +252,8 @@ changes never edit the same lines. Edit a section here only to change that featu
 - Each profile has its own cookies, sign-ins and website data (a separate WebKit data store),
   tabs and favorites.
 - ⌃1–⌃9 switch, ⌥⇧⌘N creates one. Settings › Profiles renames, changes the symbol or deletes
-  (deleting removes its website data).
+  (deleting asks first and removes its website data). ⌘T Rename Profile… and Delete Profile…
+  do the same (`profiles.rename`, `profiles.delete`); agents can't run either.
 - Export saves tabs, favorites and the profile's name to a JSON file; import adds it as a new
   profile. Sign-ins and cookies never leave the Mac.
 - Sites that always open in a profile: ⌘T "Always Open Site in Profile" on the site, or

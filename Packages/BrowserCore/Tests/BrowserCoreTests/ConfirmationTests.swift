@@ -58,8 +58,22 @@ import Testing
         #expect(CommandConfirmation.asksFirst(CommandInvocation(.agentsRemoteStop)))
         #expect(CommandConfirmation.asksFirst(CommandInvocation(.privacyClearWebsiteData)))
         #expect(!CommandConfirmation.asksFirst(CommandInvocation(.privacyClearWebsiteData, ["site": .string("example.com")])))
+        #expect(CommandConfirmation.asksFirst(CommandInvocation(.profilesDelete, ["profile": .string("Work")])))
+        #expect(!CommandConfirmation.asksFirst(CommandInvocation(.profilesRename, ["name": .string("Work")])))
         // Closing tabs has Undo instead.
         #expect(!CommandConfirmation.asksFirst(CommandInvocation(.tabsClose)))
+    }
+
+    @Test func onlyThePersonRenamesOrDeletesProfiles() throws {
+        let catalog = CommandCatalog()
+        let delete = try #require(catalog.descriptor(.profilesDelete))
+        let rename = try #require(catalog.descriptor(.profilesRename))
+        #expect(!delete.availableToAgents && delete.isDestructive)
+        #expect(!rename.availableToAgents)
+        // ⌘T lists one Delete entry per profile.
+        #expect(delete.choiceArgument?.name == "profile")
+        #expect(rename.choiceArgument == nil)
+        #expect(!MCPServer(catalog: catalog).tools.contains { $0.id == .profilesDelete })
     }
 
     @Test func agentsAreFoundByNameOrID() throws {

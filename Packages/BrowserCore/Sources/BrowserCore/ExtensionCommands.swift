@@ -5,6 +5,7 @@ extension CommandID {
     public static let extensionsDeveloperMode: CommandID = "extensions.developerMode"
     public static let extensionsCommand: CommandID = "extensions.command"
     public static let extensionsSiteAccess: CommandID = "extensions.siteAccess"
+    public static let extensionsCheckUpdates: CommandID = "extensions.checkUpdates"
 }
 
 extension CommandCatalog {
@@ -26,5 +27,9 @@ extension CommandCatalog {
                           .init("access", required: false, summary: "all, click or sites. Without it: on click if it runs on all sites, else all sites."),
                           .init("sites", required: false, summary: "With sites: links or host names, separated by commas.")],
               symbol: "lock.shield", availableToAgents: false),
+        .init(.extensionsCheckUpdates, title: "Check for Extension Updates",
+              summary: "Asks the Chrome Web Store for newer versions of the extensions installed from it and installs them, keeping their data and what you allowed. Koru also checks once a day.",
+              keywords: ["extension", "update", "upgrade", "web store", "new version"],
+              symbol: "arrow.triangle.2.circlepath", availableToAgents: false),
     ]
 }

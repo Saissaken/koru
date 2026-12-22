@@ -478,7 +478,6 @@ private struct ProfileSettingsRow: View {
     let model: BrowserModel
     let profile: Profile
     @State private var name = ""
-    @State private var confirmingDelete = false
 
     var body: some View {
         HStack(spacing: 8) {
@@ -498,25 +497,23 @@ private struct ProfileSettingsRow: View {
                 .textFieldStyle(.roundedBorder)
                 .labelsHidden()
                 .onSubmit { commitName() }
-            RemoveRowButton(title: String(localized: "Delete \(profile.name)")) { confirmingDelete = true }
-                .disabled(model.profiles.profiles.count < 2)
+            RemoveRowButton(title: String(localized: "Delete \(profile.name)")) {
+                // Asks first (`CommandConfirmation`), then runs `profiles.delete`.
+                model.confirmThenPerform(CommandInvocation(.profilesDelete, ["profile": .string(profile.id.uuidString)]))
+            }
+            .disabled(model.profiles.profiles.count < 2)
         }
         .onAppear { name = profile.name }
         .onDisappear { commitName() }
-        .confirmationDialog("Delete \(profile.name)?", isPresented: $confirmingDelete) {
-            Button("Delete Profile", role: .destructive) {
-                Task { await model.deleteProfile(profile.id) }
-            }
-        } message: {
-            Text("Its tabs, sign-ins, cookies and website data are removed from this Mac.")
-        }
     }
 
+    /// Runs `profiles.rename`. An empty name keeps the old one.
     private func commitName() {
-        let trimmed = name.trimmingCharacters(in: .whitespaces)
-        if trimmed != profile.name { model.updateProfile(profile.id) { $0.name = trimmed } }
-        // Core may change the name, like an empty one; show what it kept.
-        name = model.profiles.profile(profile.id)?.name ?? trimmed
+        guard let cleaned = ProfileList.cleanedName(name) else { name = profile.name; return }
+        name = cleaned
+        if cleaned != profile.name {
+            model.perform(CommandInvocation(.profilesRename, ["profile": .string(profile.id.uuidString), "name": .string(cleaned)]))
+        }
     }
 }
 

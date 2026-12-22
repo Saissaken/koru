@@ -7,6 +7,59 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 283
+_2026-12-22_
+
+## 282
+_2026-12-22_
+
+- Improved: Site icons load without slowing the window, and one arriving no longer redraws every icon.
+- New: ⌘T Rename Profile… and Delete Profile…. Deleting asks first, and agents can never delete a profile.
+
+## 281
+_2026-12-22_
+
+- New: View › Stop Loading and View › Site Information in the menu bar.
+- New: ⌘T Rename Profile… and Delete Profile…. Deleting asks first, and agents can never delete a profile.
+
+## 280
+_2026-12-22_
+
+- New: View › Stop Loading and View › Site Information in the menu bar.
+
+## 279
+_2026-12-22_
+
+- Fixed: A page that keeps redirecting now offers Clear Site Data, which usually fixes the loop.
+- Improved: Koru opens its first window without waiting to read your history.
+
+## 278
+_2026-12-22_
+
+- Fixed: A page that keeps redirecting now offers Clear Site Data, which usually fixes the loop.
+
+## 277
+_2026-12-22_
+
+- New: An "Add to Koru" button on Chrome Web Store extension pages installs the extension.
+
+## 276
+_2026-12-22_
+
+## 275
+_2026-12-22_
+
+- New: Extensions from the Chrome Web Store update themselves once a day, keeping their data and settings; Check for Extension Updates runs it now.
+
+## 274
+_2026-12-22_
+
+## 273
+_2026-12-22_
+
+- New: Extensions' keyboard shortcuts work, and each extension command is in ⌘T.
+- New: Choose which sites an extension may use: all, on click, or only the sites you list.
+
 ## 272
 _2026-12-22_
 

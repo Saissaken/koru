@@ -12,16 +12,17 @@ The Done list is frozen: don't add to it. What shipped is in `changes/` and then
 From [ARCHITECTURE_REVIEW.md](ARCHITECTURE_REVIEW.md) (plans in its section 4) and
 [PERFORMANCE.md](PERFORMANCE.md). Big refactors wait until few PRs are open.
 
-- **Performance audit** ([audits/PERFORMANCE_AUDIT.md](audits/PERFORMANCE_AUDIT.md), 22 findings ranked
-  by impact). Round 1 (in progress): page-load ticks no longer rewrite tabs and history, memory
-  pressure and a 30-awake-tab cap, quieter timers. Next: session save off main (P3), sidebar with
-  500 tabs (P6), agents' tabs throttled again (P7), Dark Reader only in dark mode (P9).
+- **Performance audit** ([audits/PERFORMANCE_AUDIT.md](audits/PERFORMANCE_AUDIT.md), 25 findings ranked
+  by impact). Round 1, P3, P6, P7, P9 and P15 are done; P11 off the main thread (left: bound its
+  cache). Next: web content memory measured (P16), then occlusion (P14) and P17-P22.
 
 - **Opening a page in a new tab got 2× slower** (`app.commandBar.openURL.toLoaded` 311 → 767 ms
   on CI). Started: a new tab's page now starts loading at once instead of when the window next
   lays it out, and `app.tab.new.toLoaded.featuresOff` / `.without.<feature>` / `.sidebarHidden`
   show what features and the sidebar add. Cookie banners were nearly all of it; each frame now gets
-  only its own rules, filtered in Swift. Next: check the CI numbers, lower the baseline toward 350 ms.
+  only its own rules, filtered in Swift. CI numbers checked (daily macOS runs, 2026-12-19 to 21):
+  medians 1114, 1143 and 1301 ms against the 620 ms baseline, so it isn't lowered. Next: find
+  what's slow there (the `.without.<feature>` medians swing 370 to 1140 ms run to run).
 - **Measure web content memory** (WebKit's processes) so hibernation's real saving shows; the app
   process alone goes from 152 to 144 MB when 19 of 20 tabs sleep. Then make hibernation off-main
   (about 300 ms for 20 tabs today).
@@ -32,8 +33,8 @@ From [ARCHITECTURE_REVIEW.md](ARCHITECTURE_REVIEW.md) (plans in its section 4) a
   areas of the "All commands" table in `COMMANDS.md` to `docs/features/` and `docs/commands/`,
   one area per change, when few PRs are open. The command specs below do the same for the code.
 - **Command specs (AR-01, AR-02, AR-03).** One spec per command with its own `run`; agent rules
-  from the context, not a second switch. Then the missing commands (`page.stop`, profile rename
-  and delete, revoke one agent). Start when no command PR is open.
+  from the context, not a second switch. AR-01, the missing commands and `CommandContext` for page
+  commands are done. Left (AR-02): the tab, favorites and download twins in `runForAgent`.
 - **Saving (AR-06).** Done (2026-12): the session, history and tab histories are encoded on the
   main thread and written by `BackgroundFileWriter` (one write a file, last one wins, flushed on
   quit); tab histories are one file a tab, written only when they change and read lazily. Left:
@@ -43,9 +44,8 @@ From [ARCHITECTURE_REVIEW.md](ARCHITECTURE_REVIEW.md) (plans in its section 4) a
   sidebar row.
 - **Split BrowserModel (AR-09)**, then **FeatureKit extension points and ad-block rules out of
   core (AR-10, AR-11)**, then **more than one window (AR-08)**.
-- **UX audit ([audits/UX_AUDIT.md](audits/UX_AUDIT.md)).** 40 findings ranked P0–P2. Next:
-  Import and default browser inside the welcome tour once #55 and #36 land (UX-01), error page actions (UX-10), Help menu
-  and fuller menus (UX-17), fuzzy ⌘T ranking (UX-18).
+- **UX audit ([audits/UX_AUDIT.md](audits/UX_AUDIT.md)).** 40 findings ranked P0–P2. UX-01, UX-10,
+  UX-17 and UX-18 are done; every finding has a fix (strings go on under "Every language").
 - **Every language (AR-04, UX-08).** In progress: 11 languages; next RTL and long-text screenshots,
   core messages, more languages. Plan in [LOCALIZATION.md](LOCALIZATION.md#plan).
 - **Small fixes that touch no busy files:** AR-07, AR-14, AR-15, AR-16, AR-20, AR-23, AR-24,
@@ -72,11 +72,11 @@ together.
 
 | # | What | Area | Status |
 |---|------|------|--------|
-| 21 | Clicking the lock shows the connection, the certificate and the site's permissions and settings | Site info | In review (PR 28) |
-| 22 | Clicking the lock must not select the whole page | Site info | In review (PR 28) |
+| 21 | Clicking the lock shows the connection, the certificate and the site's permissions and settings | Site info | Done |
+| 22 | Clicking the lock must not select the whole page | Site info | Done |
 | 24 | Everything looks like current macOS: System Settings layout, Liquid Glass materials, SF Symbols in colored tiles, checked against Apple's own screenshots | Design | Started |
-| 29 | Security page in the docs: WebKit's per-site processes and sandbox, Koru's entitlements, what's next | Production readiness | In review (PR 28) |
-| 31 | Confetti the first time Koru opens after an update; What's New redesigned (lines by kind, full width, build and date) and a Release Notes view with every build | Updates | In review |
+| 29 | Security page in the docs: WebKit's per-site processes and sandbox, Koru's entitlements, what's next | Production readiness | Done |
+| 31 | Confetti the first time Koru opens after an update; What's New redesigned (lines by kind, full width, build and date) and a Release Notes view with every build | Updates | Done |
 | 41 | ⌥-click a tab opens it in split view next to the current one | Split view | Done |
 | 42 | Full-screen video can fill only the page, keeping the window and sidebar (a setting) | Media | Done |
 | 45 | Go back to the previous version when an update goes wrong, data kept (`updates.rollback`) | Updates | Planned |
@@ -99,18 +99,8 @@ together.
 - **Web compatibility fixes, from [audits/COMPAT_AUDIT.md](audits/COMPAT_AUDIT.md):**
   check client certificates on a real site. Passkeys wait for the Developer ID.
 
-5. **Import from Arc, Chrome and Safari.** Favorites, history and cookies, so you stay signed in;
-   macOS asks before Koru reads another browser's data (`import.fromBrowser`).
-6. **Screenshots.** ⇧⌘2: an area, one element, or the whole page (even what's scrolled off), to
-   the clipboard (`screenshot.capture`). Done.
-7. **Profile colors.** Each profile tints the sidebar glass with its own color (`profiles.setColor`). Done.
-8. **Clean links.** Remove tracking parameters (utm_*, fbclid, gclid…) when opening and
-    copying links; off per site (`site.cleanLinks`). Done, except the page's own right-click Copy Link.
-9. **Quiet permission prompts.** A site asking for notifications or location without a click
-    shows a small icon in the address field instead of a prompt (`permissions.reviewRequest`). Done.
-11. **Picture in Picture on demand.** A shortcut and ⌘T command pop the playing video out
-    (`media.pictureInPicture`, ⌃⌘P). Never automatic. Done.
-12. **Tab keys.** Done: ⌘1–⌘9, ⌥⌘↓ / ⌥⌘↑ and ⌃Tab by recent use (see Done).
+8. **Clean links.** Left: the page's own right-click Copy Link also removes tracking parameters
+    (`site.cleanLinks`).
 25. **Watch a page.** "Tell me when the price drops": Koru checks a page in the background and
     sends a notification when a plain-language condition is met; rules for prices, stock and text,
     Apple's on-device model for the rest (`watch.add`, `watch.list`, `watch.remove`, `watch.check`).
@@ -122,8 +112,9 @@ together.
 
 ## Later
 
-- Extensions, next: updates from the Chrome Web Store on their own, an "Add to Koru" button on
-  Web Store pages, native messaging for password managers (1Password, Bitwarden).
+- Extensions, next: native messaging for password managers (1Password, Bitwarden). Blocked:
+  WebKit routes it to Koru, not to their helpers, and the sandbox can't start them
+  (docs/features/extensions.md).
 - Apple Passwords and passkeys. Needs an Apple Developer account and Apple's browser
   entitlement; blocked until then. Address and card autofill wait for this too: no password or card store
   of Koru's own.

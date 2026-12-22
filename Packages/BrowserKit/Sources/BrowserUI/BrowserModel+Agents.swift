@@ -23,7 +23,7 @@ extension BrowserModel {
         case .tabsList:
             return try .json(tabInfos(of: session).filter { agent.mayUse($0.id) })
         case .tabsSelect:
-            let id = try agentTab(invocation.string("id"), in: session)
+            let id = try agentTab(named: invocation.string("id"), as: agentID)
             agentFocus(id, as: agentID)
             return try .json(tabInfos(of: session).first { $0.id == id })
         case .tabsClose:
@@ -35,7 +35,7 @@ extension BrowserModel {
         case .tabsRecentlyClosed:
             return try .json(closedTabInfos(of: session))
         case .tabsMove:
-            let id = try agentTab(invocation.string("id"), in: session)
+            let id = try agentTab(named: invocation.string("id"), as: agentID)
             session.moveTab(id, to: try index(invocation, count: session.tabs.tabs.count))
             return try .json(tabInfos(of: session).filter { agent.mayUse($0.id) })
         case .tabsRename:
@@ -51,26 +51,10 @@ extension BrowserModel {
             // An agent's copy opens in the background, like its other tabs.
             if invocation.id == .tabsDuplicate { return try agentOpen(url.absoluteString, inNewTab: true, as: agentID) }
             return CommandResult(url.absoluteString)
-        case .pageReload: try agentPage(agentID).reload()
-        case .pageBack: try agentPage(agentID).goBack()
-        case .pageForward: try agentPage(agentID).goForward()
-        case .pageHistory:
-            let id = try agentTab(invocation, as: agentID)
-            return try runHistory(invocation, on: session.page(for: id))
-        case .pageGoToHistory:
-            // An agent opens pages with tabs.open; newTab is ⌘-click on the user's own Back and Forward.
-            guard invocation.boolean("newTab") != true else { throw CommandError.unavailable("Agents open new tabs with tabs.open.") }
-            return try runHistory(invocation, on: agentPage(agentID))
-        case .pageRead, .pageSnapshot:
-            let id = try agentTab(invocation, as: agentID)
-            return try await readPage(invocation, in: id, of: session)
-        case .pageFind, .pageClick, .pageType, .pageScroll, .pageScreenshot, .pageWait, .pagePress:
-            let id = try agentTab(invocation, as: agentID)
-            return try await runPageTool(invocation, in: id, of: session, byAgent: true)
         // Agents read their own profile, never a private session the user has open.
         case .historySearch:
             let limit = min(max(invocation.integer("limit") ?? 20, 1), 100)
-            return try .json(session.history.search(invocation.string("query") ?? "", limit: limit))
+            return try .json(session.loadedHistory().search(invocation.string("query") ?? "", limit: limit))
         case .permissionsList:
             return try .json(session.permissions.infos)
         case .screenshotCapture, .screenshotCopyPage:
@@ -83,9 +67,6 @@ extension BrowserModel {
         case .pageConsole:
             let id = try agentTab(invocation, as: agentID)
             return try readConsole(invocation, in: id, of: session)
-        case .pageDialog:
-            let id = try agentTab(invocation, as: agentID)
-            return try runPageDialog(invocation, in: id, of: session)
         case .pageNetwork:
             let id = try agentTab(invocation, as: agentID)
             return try await readNetwork(invocation, in: id, of: session)
@@ -135,14 +116,33 @@ extension BrowserModel {
         return CommandResult()
     }
 
-    /// A tab agents may use: one they opened, or one the user shared. Others are refused even
-    /// when the id is right, so a prompt-injected agent can't reach the user's signed-in tabs.
-    private func agentTab(_ raw: String?, in session: ProfileSession) throws -> Tab.ID {
-        let id = try tabID(raw, in: session)
-        guard agent.mayUse(id) else {
-            throw CommandError.unavailable("That tab is the user's. Ask them to share it with Share Tab with Agents in \(commandBarKeys).")
-        }
-        return id
+    /// Who runs a command and the tab it means (`CommandContext`): the user's selected tab, or the
+    /// agent's own focused tab in the agent session.
+    func commandContext(for source: CommandSource) -> CommandContext {
+        guard let agentID = source.agentID else { return .user(selected: tabs.selectedID) }
+        return agentContext(agentID)
+    }
+
+    /// The session a command works in: the window's for the user, the agent profile's for agents.
+    func commandSession(_ context: CommandContext) -> ProfileSession { context.isAgent ? agentSession : session }
+
+    /// The tab a command means in its session, by `id` or the default one.
+    func commandTab(_ invocation: CommandInvocation, _ context: CommandContext) throws -> Tab.ID {
+        let session = commandSession(context)
+        return try context.tab(invocation.string("id")) { session.tabs.tab($0) != nil }
+    }
+
+    /// Agents may use only the tabs they opened or the user shared. Others are refused even when
+    /// the id is right, so a prompt-injected agent can't reach the user's signed-in tabs.
+    private func agentContext(_ agentID: AgentID) -> CommandContext {
+        CommandContext(agent: agentID, activity: agent,
+                       refusal: "That tab is the user's. Ask them to share it with Share Tab with Agents in \(commandBarKeys).")
+    }
+
+    /// A tab the command must name, which must be one agents may use.
+    private func agentTab(named raw: String?, as agentID: AgentID) throws -> Tab.ID {
+        let session = agentSession
+        return try agentContext(agentID).namedTab(raw) { session.tabs.tab($0) != nil }
     }
 
     /// A key runs its command as the user, so agents can't give keys to commands only the user may run.
@@ -187,17 +187,13 @@ extension BrowserModel {
     /// The tab a command names with `id`, which must be one agents may use, or the agent's own
     /// focused tab when it names none.
     private func agentTab(_ invocation: CommandInvocation, as agentID: AgentID) throws -> Tab.ID {
-        try invocation.string("id").map { try agentTab($0, in: agentSession) } ?? requireAgentFocus(agentID)
+        try commandTab(invocation, agentContext(agentID))
     }
 
     func requireAgentFocus(_ agentID: AgentID) throws -> Tab.ID {
-        guard let focus = agent.focus(for: agentID), agentSession.tabs.tab(focus) != nil else {
-            throw CommandError.unavailable("No agent tab yet. Open one with tabs_open, or pick one with tabs_select.")
-        }
-        return focus
+        let session = agentSession
+        return try agentContext(agentID).tab(nil) { session.tabs.tab($0) != nil }
     }
-
-    private func agentPage(_ agentID: AgentID) throws -> PageController { agentSession.page(for: try requireAgentFocus(agentID)) }
 
     /// `page.read` or `page.snapshot`: a slice of the page's text or outline, marked as the website's.
     func readPage(_ invocation: CommandInvocation, in id: Tab.ID, of session: ProfileSession? = nil) async throws -> CommandResult {

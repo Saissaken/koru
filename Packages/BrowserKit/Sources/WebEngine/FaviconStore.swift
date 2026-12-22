@@ -10,19 +10,19 @@ import Observation
 /// the page's own server when the page is local (`FaviconFetchPolicy`), redirects included.
 /// Icons are decoded only by the sandboxed `IconDecoder` service (`IconDecoderClient`); the disk
 /// keeps the decoded pixels (`IconPixels`), so nothing here parses an image file.
+/// The disk cache is read off the main thread, and each site's icon is observed on its own, so
+/// one arriving redraws only the views showing that site (docs/audits/PERFORMANCE_AUDIT.md, P11).
 @MainActor
-@Observable
 public final class FaviconStore {
     public static let shared = FaviconStore()
 
-    /// Bumped when an icon arrives from the network, so views showing it refresh.
-    private var version = 0
-    @ObservationIgnored private var images: [String: NSImage] = [:]
-    @ObservationIgnored private var attempted: Set<String> = []
+    /// One observed icon a host, kept once made so views watching it hear when it changes.
+    private var slots: [String: FaviconSlot] = [:]
+    private var attempted: Set<String> = []
     /// Hosts whose icon must not be written to disk (seen only in a private window).
-    @ObservationIgnored private var memoryOnly: Set<String> = []
-    @ObservationIgnored private let decoder = IconDecoderClient()
-    @ObservationIgnored private lazy var urlSession: URLSession = {
+    private var memoryOnly: Set<String> = []
+    private let decoder = IconDecoderClient()
+    private lazy var urlSession: URLSession = {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.httpCookieAcceptPolicy = .never
         configuration.httpShouldSetCookies = false
@@ -30,7 +30,7 @@ public final class FaviconStore {
         configuration.httpAdditionalHeaders = ["User-Agent": WebEngine.userAgent(for: nil)]
         return URLSession(configuration: configuration)
     }()
-    @ObservationIgnored private let directory: URL = {
+    private let directory: URL = {
         let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
         return caches.appendingPathComponent("Favicons", isDirectory: true)
     }()
@@ -38,22 +38,48 @@ public final class FaviconStore {
     /// The icon for a page's site, if known. Reading it starts a lookup the first time.
     /// `keepsOnDisk` false: for a private window; the icon stays in memory only.
     public func image(for pageURL: URL?, keepsOnDisk: Bool = true) -> NSImage? {
-        _ = version
         guard let host = Self.host(of: pageURL) else { return nil }
         if !keepsOnDisk, !attempted.contains(host) { memoryOnly.insert(host) }
-        if let image = images[host] { return image }
+        let slot = slot(for: host)
         if !attempted.contains(host) {
             attempted.insert(host)
-            if keepsOnDisk, let data = try? Data(contentsOf: file(for: host)),
-               let image = IconPixels(cacheData: data).flatMap(Self.makeImage) {
-                images[host] = image
-                return image
-            }
-            if let url = pageURL, let fallback = Self.fallbackIcon(for: url) {
-                fetch(fallback, host: host, pageURL: url)
+            if keepsOnDisk {
+                loadFromDisk(host, pageURL: pageURL)
+            } else {
+                fetchFallback(host: host, pageURL: pageURL)
             }
         }
-        return nil
+        return slot.image
+    }
+
+    private func slot(for host: String) -> FaviconSlot {
+        if let slot = slots[host] { return slot }
+        let slot = FaviconSlot()
+        slots[host] = slot
+        return slot
+    }
+
+    /// Reads the cached pixels off the main thread; without them, asks the site.
+    private func loadFromDisk(_ host: String, pageURL: URL?) {
+        let file = file(for: host)
+        Task {
+            let pixels = await Task.detached(priority: .userInitiated) { () -> IconPixels? in
+                guard let data = try? Data(contentsOf: file) else { return nil }
+                return IconPixels(cacheData: data)
+            }.value
+            // Cleared meanwhile, or the page's own icon came first.
+            guard attempted.contains(host), let slot = slots[host], slot.image == nil else { return }
+            if let image = pixels.flatMap(Self.makeImage) {
+                slot.image = image
+            } else {
+                fetchFallback(host: host, pageURL: pageURL)
+            }
+        }
+    }
+
+    private func fetchFallback(host: String, pageURL: URL?) {
+        guard let url = pageURL, let fallback = Self.fallbackIcon(for: url) else { return }
+        fetch(fallback, host: host, pageURL: url)
     }
 
     /// The page told us its best icon. `keepsOnDisk` false: for a private window.
@@ -77,8 +103,7 @@ public final class FaviconStore {
                   FaviconFormat.isAllowed(data),
                   let pixels = await decoder.decode(data),
                   let image = Self.makeImage(pixels) else { return }
-            images[host] = image
-            version += 1
+            slot(for: host).image = image
             guard !memoryOnly.contains(host) else { return }
             try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
             try? pixels.cacheData.write(to: file(for: host), options: .atomic)
@@ -87,10 +112,9 @@ public final class FaviconStore {
 
     /// Forgets every icon, in memory and on disk. With History › Clear.
     public func clear() {
-        images = [:]
+        for slot in slots.values { slot.image = nil }
         attempted = []
         memoryOnly = []
-        version += 1
         try? FileManager.default.removeItem(at: directory)
     }
 
@@ -100,11 +124,10 @@ public final class FaviconStore {
         let hosts = Set(pageURLs.compactMap { Self.host(of: $0) }).subtracting(kept.compactMap { Self.host(of: $0) })
         guard !hosts.isEmpty else { return }
         for host in hosts {
-            images[host] = nil
+            slots[host]?.image = nil
             attempted.remove(host)
             try? FileManager.default.removeItem(at: file(for: host))
         }
-        version += 1
     }
 
     nonisolated private static func makeImage(_ pixels: IconPixels) -> NSImage? {
@@ -131,6 +154,13 @@ public final class FaviconStore {
         guard let host = url?.host?.lowercased(), !host.isEmpty else { return nil }
         return HostName.withoutWWW(host)
     }
+}
+
+/// One site's icon. Views read it through `FaviconStore.image(for:)` and redraw only when it changes.
+@MainActor
+@Observable
+private final class FaviconSlot {
+    var image: NSImage?
 }
 
 /// Follows a redirect only to an address the icon itself could have used, so a public icon URL

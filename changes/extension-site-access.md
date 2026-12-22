@@ -1,1 +1,0 @@
-- New: Choose which sites an extension may use: all, on click, or only the sites you list.
