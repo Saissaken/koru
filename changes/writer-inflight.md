@@ -1,1 +1,0 @@
-- Fixed: What's New could show the same lines again right after you closed it.

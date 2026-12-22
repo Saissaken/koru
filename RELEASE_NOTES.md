@@ -7,6 +7,11 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 362
+_2026-12-22_
+
+- Fixed: What's New could show the same lines again right after you closed it.
+
 ## 361
 _2026-12-22_
 
