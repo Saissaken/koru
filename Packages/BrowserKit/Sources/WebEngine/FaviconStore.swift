@@ -107,10 +107,10 @@ public final class FaviconStore {
                   let image = Self.makeImage(pixels) else { return }
             slot(for: host).image = image
             guard !memoryOnly.contains(host) else { return }
-            let (directory, file, data) = (directory, file(for: host), pixels.cacheData)
+            let (directory, file, cached) = (directory, file(for: host), pixels.cacheData)
             disk.async {
                 try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-                try? data.write(to: file, options: .atomic)
+                try? cached.write(to: file, options: .atomic)
             }
         }
     }
