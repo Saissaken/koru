@@ -15,7 +15,9 @@ public final class PageAssistantFeature: BrowserFeature {
     public let id = PageAssistantFeature.featureID
     public let displayName = String(localized: "On-device AI")
     public let isEnabledByDefault = true
-    public let commandIDs: Set<CommandID> = [.aiSummarize, .aiTranslate, .aiAsk, .aiStop, .aiCopy, .aiClose, .aiStatus]
+    public let commands = PageAssistantCommands.descriptors
+    /// Kept, not derived each time: ⌘T asks it for every entry.
+    public let commandIDs = Set(PageAssistantCommands.descriptors.map(\.id))
 
     public var summary: String {
         let about = String(localized: "Summarize, translate and ask about pages with Apple Intelligence. It runs on this Mac: nothing is sent anywhere.")

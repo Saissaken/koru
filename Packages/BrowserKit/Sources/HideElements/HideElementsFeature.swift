@@ -17,7 +17,9 @@ public final class HideElementsFeature: BrowserFeature {
     public let displayName = String(localized: "Hide elements")
     public let summary = String(localized: "Hides a banner, popup or box you pick on a page, on that site from then on.")
     public let isEnabledByDefault = true
-    public let commandIDs: Set<CommandID> = [.pageHideElement, .siteHiddenElements, .siteUnhideAll]
+    public let commands = HideElementCommands.descriptors
+    /// Kept, not derived each time: ⌘T asks it for every entry.
+    public let commandIDs = Set(HideElementCommands.descriptors.map(\.id))
 
     static let world = WKContentWorld.world(name: "koru.hide-elements")
 

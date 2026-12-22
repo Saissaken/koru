@@ -287,7 +287,7 @@ koru shortcuts.reset command=page.reload
 
 1. Add an id and a descriptor in `BuiltInCommands.swift`, or for a feature in its own list that the
    feature returns from `commands`, in a Foundation-only file the core tests can read (like
-   `AdBlockRules/AdBlockCommands.swift`; add the list to `CommandDocsTests`).
+   `DarkPagesCommands.swift` or `AdBlockRules/AdBlockCommands.swift`; add it to the tests' `everyCommand`).
 2. Add its id to its group's `CommandRunner` list, in the file that runs it (like `downloadCommands` in
    `BrowserModel+Downloads.swift`). A new group gets a file of its own and one line in `CommandRunner.swift`.
    A command nothing runs fails the smoke test.

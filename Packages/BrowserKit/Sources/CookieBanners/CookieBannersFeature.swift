@@ -13,7 +13,9 @@ public final class CookieBannersFeature: BrowserFeature {
     public let displayName = String(localized: "Cookie banners")
     public let summary = String(localized: "Rejects cookie banners for you, with DuckDuckGo Autoconsent.")
     public let isEnabledByDefault = true
-    public let commandIDs: Set<CommandID> = [.cookieBannersToggleForSite, .cookieBannersStatus]
+    public let commands = CookieBannerCommands.descriptors
+    /// Kept, not derived each time: ⌘T asks it for every entry.
+    public let commandIDs = Set(CookieBannerCommands.descriptors.map(\.id))
 
     static let world = WKContentWorld.world(name: "koru.cookie-banners")
     static let handlerName = "koruCookieBanners"

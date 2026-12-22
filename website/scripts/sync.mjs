@@ -400,28 +400,47 @@ const bySection = (name) => commands.sections.filter((s) => commandPageOf(s.slug
   );
 }
 
-// ---- the registry: titles and who can run each command, read from BuiltInCommands.swift.
+// ---- the registry: titles and who can run each command, read from every core file that
+// declares commands: BuiltInCommands.swift, the areas' and features' own files (like
+// TaskManagerCommands.swift) and features' Foundation-only targets like AdBlockRules.
+
+function commandSources() {
+  const root = path.join(REPO, 'Packages/BrowserCore/Sources');
+  return fs
+    .readdirSync(root, { recursive: true })
+    .filter((f) => f.endsWith('.swift'))
+    .sort()
+    .map((f) => fs.readFileSync(path.join(root, f), 'utf8').replace(/\r\n/g, '\n'))
+    .filter((swift) => swift.includes(': CommandID = "'));
+}
+
+/** Every `static let name: CommandID = "id"` in the command files, by Swift name. */
+function commandIDs(sources) {
+  return new Map(sources.flatMap((swift) => [...swift.matchAll(/static let (\w+): CommandID = "([^"]+)"/g)].map((m) => [m[1], m[2]])));
+}
 
 function parseRegistry() {
   try {
-    const swift = read('Packages/BrowserCore/Sources/BrowserCore/BuiltInCommands.swift');
-    const ids = new Map([...swift.matchAll(/static let (\w+): CommandID = "([^"]+)"/g)].map((m) => [m[1], m[2]]));
-    const start = swift.indexOf('builtIn: [CommandDescriptor]');
-    if (start < 0) return new Map();
-    const list = swift.slice(start);
-    const heads = [...list.matchAll(/\.init\(\.(\w+),/g)];
+    const sources = commandSources();
+    const ids = commandIDs(sources);
     const out = new Map();
-    heads.forEach((m, i) => {
-      const chunk = list.slice(m.index, i + 1 < heads.length ? heads[i + 1].index : undefined);
-      const id = ids.get(m[1]);
-      const title = chunk.match(/title:\s*"((?:[^"\\]|\\.)*)"/)?.[1];
-      if (!id || !title) return;
-      out.set(id, {
-        title: title.replace(/\\"/g, '"'),
-        agents: !/availableToAgents:\s*false/.test(chunk),
-        commandBar: !/showsInCommandBar:\s*false/.test(chunk),
+    for (const swift of sources) {
+      // A descriptor starts with its id and title; it ends where the next one starts or its list ends.
+      const heads = [...swift.matchAll(/\.init\(\.(\w+),\s*title:/g)];
+      heads.forEach((m, i) => {
+        const next = i + 1 < heads.length ? heads[i + 1].index : swift.length;
+        const listEnd = swift.indexOf('\n    ]', m.index);
+        const chunk = swift.slice(m.index, listEnd >= 0 && listEnd < next ? listEnd : next);
+        const id = ids.get(m[1]);
+        const title = chunk.match(/title:\s*"((?:[^"\\]|\\.)*)"/)?.[1];
+        if (!id || !title) return;
+        out.set(id, {
+          title: title.replace(/\\"/g, '"'),
+          agents: !/availableToAgents:\s*false/.test(chunk),
+          commandBar: !/showsInCommandBar:\s*false/.test(chunk),
+        });
       });
-    });
+    }
     return out;
   } catch {
     return new Map();
@@ -431,9 +450,7 @@ function parseRegistry() {
 function parseDefaultShortcuts() {
   try {
     const swift = read('Packages/BrowserCore/Sources/BrowserCore/Shortcuts.swift');
-    const ids = new Map(
-      [...read('Packages/BrowserCore/Sources/BrowserCore/BuiltInCommands.swift').matchAll(/static let (\w+): CommandID = "([^"]+)"/g)].map((m) => [m[1], m[2]]),
-    );
+    const ids = commandIDs(commandSources());
     const start = swift.indexOf('static let defaults');
     const end = swift.indexOf('}()', start);
     if (start < 0 || end < 0) return [];
@@ -548,7 +565,7 @@ function runsFrom(r) {
       editUrl: commandEdit,
       tableOfContents: { minHeadingLevel: 2, maxHeadingLevel: 2 },
     },
-    'docs/COMMANDS.md and BuiltInCommands.swift',
+    'docs/COMMANDS.md and the *Commands.swift files',
     links(`${intro}\n\n${groups.join('\n\n')}`, 'docs/COMMANDS.md'),
   );
   writeJSON(

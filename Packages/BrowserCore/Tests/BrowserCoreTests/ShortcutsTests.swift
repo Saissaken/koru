@@ -57,7 +57,7 @@ import Testing
     let swap = CommandInvocation(.splitSwap)
 
     @Test func defaultsAreValidAndUnique() {
-        let catalog = CommandCatalog()
+        let catalog = CommandCatalog(CommandCatalog.everyCommand)
         var seen = Set<KeyChord>()
         for binding in Shortcuts.defaults {
             #expect(!binding.chords.isEmpty, "\(binding.invocation.id) has a default that didn't parse")

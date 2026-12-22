@@ -50,8 +50,8 @@ From [ARCHITECTURE_REVIEW.md](ARCHITECTURE_REVIEW.md) (plans in its section 4) a
   session owns and saves its tab changes, agent activity and the popup policy are in `AgentController`, and the agent
   servers depend on it alone; left: the read facades like `favorites` and `listedTabs`), then **FeatureKit extension points
   (AR-10)** (partly done: the ad-block rules are out of the core in `AdBlockRules` (AR-11, done), features declare their
-  own commands and MCP reads the live catalog, features install through `FeaturePageContent`; left: the other features'
-  commands, settings sections, events, per-profile storage), next **more than one window (AR-08)**.
+  own commands (every feature's left `BuiltInCommands.swift`) and MCP reads the live catalog, features install through
+  `FeaturePageContent`; left: settings sections, events, per-profile storage), next **more than one window (AR-08)**.
 - **UX audit ([audits/UX_AUDIT.md](audits/UX_AUDIT.md)).** 40 findings ranked P0–P2. UX-01, UX-10,
   UX-17 and UX-18 are done; every finding has a fix (strings go on under "Every language").
 - **Every language (AR-04, UX-08).** In progress: 11 languages with every string translated,

@@ -56,7 +56,7 @@ import Testing
     @Test func ownTitleBeatsAChoiceThatNamesThePage() {
         let site = "webrtc-test.example"
         let page = Tab(url: URL(string: "https://\(site)/"), title: "WebRTC Test", lastActiveAt: Date(timeIntervalSince1970: 40))
-        let commands = CommandCatalog().entries { descriptor -> [CommandChoice] in
+        let commands = CommandCatalog(CommandCatalog.everyCommand).entries { descriptor -> [CommandChoice] in
             switch descriptor.id {
             case .permissionsSet:
                 SitePermission.allCases.map { CommandChoice(.string($0.rawValue), title: "Allow \($0.rawValue) on \(site)", keywords: [$0.rawValue, site]) }
@@ -82,7 +82,7 @@ import Testing
 
     // With no choices at all, nothing found only by scattered letters comes before it.
     @Test func webRTCComesFirstInTheBuiltInCatalog() {
-        let commands = CommandCatalog().entries { _ in [] }
+        let commands = CommandCatalog(CommandCatalog.everyCommand).entries { _ in [] }
         let scored: [(CommandID, Int)] = commands.compactMap { entry in CommandBarSearch.score(entry, query: "webrtc").map { (entry.invocation.id, $0) } }
         let best = scored.max { $0.1 < $1.1 }
         #expect(best?.0 == .webRTCAllowForSite)

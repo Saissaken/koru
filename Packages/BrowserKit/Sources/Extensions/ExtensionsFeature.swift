@@ -16,10 +16,9 @@ public final class ExtensionsFeature: BrowserFeature {
     public let displayName = String(localized: "Chrome extensions")
     public let summary = String(localized: "Runs extensions from the Chrome Web Store, a folder, a .zip or a .crx.")
     public let isEnabledByDefault = true
-    public let commandIDs: Set<CommandID> = [
-        .extensionsList, .extensionsInstall, .extensionsRemove, .extensionsToggle, .extensionsUse, .extensionsOptions,
-        .extensionsDeveloperMode, .extensionsCommand, .extensionsSiteAccess, .extensionsCheckUpdates,
-    ]
+    public let commands = ExtensionCommands.descriptors
+    /// Kept, not derived each time: ⌘T asks it for every entry.
+    public let commandIDs = Set(ExtensionCommands.descriptors.map(\.id))
 
     /// What Settings shows. Kept in step with what's installed and running.
     let state = ExtensionsState()

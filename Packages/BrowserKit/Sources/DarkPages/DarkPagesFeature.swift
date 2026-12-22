@@ -17,7 +17,9 @@ public final class DarkPagesFeature: BrowserFeature {
     public let displayName = String(localized: "Dark pages")
     public let summary = String(localized: "Shows light websites in dark colors. ⇧⌘D chooses for the site you're on.")
     public let isEnabledByDefault = true
-    public let commandIDs: Set<CommandID> = [.darkPagesToggleForSite, .darkPagesResetSite, .darkPagesAuto, .darkPagesStatus]
+    public let commands = DarkPagesCommands.descriptors
+    /// Kept, not derived each time: ⌘T asks it for every entry.
+    public let commandIDs = Set(DarkPagesCommands.descriptors.map(\.id))
 
     static let world = WKContentWorld.world(name: "koru.dark-pages")
     static let messageName = "koruDarkPages"

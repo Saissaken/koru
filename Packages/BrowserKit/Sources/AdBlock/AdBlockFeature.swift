@@ -14,6 +14,8 @@ public final class AdBlockFeature: BrowserFeature {
     public let summary = String(localized: "Blocks ads and trackers with EasyList and EasyPrivacy.")
     public let isEnabledByDefault = true
     public let commands = AdBlockCommands.descriptors
+    /// Kept, not derived each time: ⌘T asks it for every entry.
+    public let commandIDs = Set(AdBlockCommands.descriptors.map(\.id))
 
     /// Lists older than this are downloaded again at launch.
     static let refreshInterval: TimeInterval = 4 * 24 * 60 * 60
