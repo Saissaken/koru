@@ -99,8 +99,6 @@ together.
 - **Web compatibility fixes, from [audits/COMPAT_AUDIT.md](audits/COMPAT_AUDIT.md):**
   check client certificates on a real site. Passkeys wait for the Developer ID.
 
-8. **Clean links.** Left: the page's own right-click Copy Link also removes tracking parameters
-    (`site.cleanLinks`).
 25. **Watch a page.** "Tell me when the price drops": Koru checks a page in the background and
     sends a notification when a plain-language condition is met; rules for prices, stock and text,
     Apple's on-device model for the rest (`watch.add`, `watch.list`, `watch.remove`, `watch.check`).
