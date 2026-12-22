@@ -101,6 +101,10 @@ extension BrowserModel: FeatureHost {
 
     public func wake(_ id: Tab.ID) -> WKWebView? { sessionHolding(id)?.session.page(for: id).webView }
 
+    public func remakePages(in profileID: Profile.ID, where needsRemaking: (WKWebView) -> Bool) async {
+        await profileStore.sessions[profileID]?.remakePages(where: needsRemaking)
+    }
+
     private func sessionHolding(_ tab: Tab.ID) -> (profileID: Profile.ID, session: ProfileSession)? {
         profileStore.sessions.first { $0.value.tabs.tab(tab) != nil }.map { ($0.key, $0.value) }
     }
