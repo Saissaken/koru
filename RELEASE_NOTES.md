@@ -7,6 +7,11 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 272
+_2026-12-22_
+
+- New: Right-click a link › Open Link Beside shows it next to the page in split view, and Sync Scrolling keeps the split's pages scrolled together.
+
 ## 271
 _2026-12-22_
 
