@@ -1,0 +1,1 @@
+- Fixed: In Arabic and Hebrew, folder and Archive arrows in the sidebar point the right way.

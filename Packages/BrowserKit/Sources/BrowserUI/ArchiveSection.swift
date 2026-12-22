@@ -48,9 +48,7 @@ struct ArchiveSection: View {
                 Text("Archive")
                 Spacer()
                 Text(count, format: .number).monospacedDigit()
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 10, weight: .semibold))
-                    .rotationEffect(.degrees(isOpen ? 90 : 0))
+                DisclosureChevron(isOpen: isOpen)
             }
             .font(.callout.weight(.medium))
             .foregroundStyle(.secondary)
