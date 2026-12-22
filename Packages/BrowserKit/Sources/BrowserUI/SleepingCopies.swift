@@ -34,7 +34,8 @@ final class SleepingCopies {
 
     /// Takes a copy of a page that just went to sleep, after the ones already waiting.
     func take(_ page: PageController, for id: Tab.ID) {
-        guard folder != nil, waiting.count < SleepingCopy.maxWaiting else { return }
+        // While a copy is being taken, its page is still first in line: it doesn't count.
+        guard folder != nil, waiting.count - (isTaking ? 1 : 0) < SleepingCopy.maxWaiting else { return }
         // The tab is asleep: what this page does from now on is no longer the tab's.
         page.onStateChange = nil
         page.onBackgroundTermination = nil
