@@ -20459,6 +20459,9 @@
         }
       }
     },
+    "Open Link Beside" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
     "Open Location…" : {
       "localizations" : {
         "de" : {
@@ -30624,6 +30627,9 @@
           }
         }
       }
+    },
+    "Sync Scrolling in Split View" : {
+      "comment" : "A command's name in menus and the command bar."
     },
     "Tab" : {
 
