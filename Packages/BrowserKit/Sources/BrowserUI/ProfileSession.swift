@@ -699,6 +699,7 @@ public final class ProfileSession {
             if keepingCopies { HibernationTrace.measure("copy enqueue") { sleepingCopies.take(page, for: id) } }
             slept += 1
         }
+        HibernationTrace.measure("page release") { leaving.removeAll() }
         return slept
     }
 
