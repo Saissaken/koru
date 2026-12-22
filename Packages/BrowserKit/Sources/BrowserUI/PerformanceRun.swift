@@ -79,6 +79,14 @@ enum PerformanceRun {
 
         let site = try await LocalSite.start()
         defer { site.stop() }
+        if UserDefaults.standard.string(forKey: "BenchmarkOnly") == "newTab" {
+            // For .github/workflows/newtab-stall.yml, which records stacks while these run.
+            SmokeTest.say("NEWTAB-ONLY start \(Date().timeIntervalSince1970)")
+            try await measurePageLoads(model, site, recorder)
+            try await measureNewTabCost(model, site, recorder)
+            SmokeTest.say("NEWTAB-ONLY end \(Date().timeIntervalSince1970)")
+            return PerformanceReport(suite: "app", metrics: recorder.metrics, environment: environment())
+        }
         try await measurePageLoads(model, site, recorder)
         try await measureCommandBar(model, site, recorder)
         try await measureNewTabCost(model, site, recorder)

@@ -139,7 +139,8 @@ extension PerformanceRun {
                 + "longest main thread wait \(median(longestWaits))")
             // In order, to tell a slow first tab from tabs slow at random.
             SmokeTest.say("    new tab samples ms, in order: " + samples.map(format).joined(separator: ", ")
-                + "; before navigation: " + pages.map { format($0.beforeNavigation) }.joined(separator: ", "))
+                + "; before navigation: " + pages.map { format($0.beforeNavigation) }.joined(separator: ", ")
+                + "; longest main thread wait: " + longestWaits.map(format).joined(separator: ", "))
             let koru = FlowTrace.newTab.recorded().map { "\($0.name) \(format($0.milliseconds)) (\($0.count)x, longest \(format($0.longest)))" }
             SmokeTest.say("    new tab parts, totals ms: " + koru.joined(separator: ", "))
         }
