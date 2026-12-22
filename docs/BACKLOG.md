@@ -60,9 +60,9 @@ From [ARCHITECTURE_REVIEW.md](ARCHITECTURE_REVIEW.md) (plans in its section 4) a
 - **Small fixes that touch no busy files:** left: AR-20 (Dark Reader's source read on the main
   thread, icons in memory never evicted).
 - **Lint limits for file and type length back to 700 and 450** (SmokeTest is split by area; now
-  1190 and 728). Blockers: files BuiltInCommands, PageController, ProfileSession, PageActions,
-  BrowserLayoutView, ExtensionPackage, BrowserModel, SettingsView; types BrowserLayoutView,
-  ProfileSession, PageController.
+  1190 and 728). Started: PageController, PageActions, ExtensionPackage, ProfileSession and
+  BrowserLayoutView split by what each part does. Blockers: files BuiltInCommands, BrowserModel,
+  SettingsView; type BrowserModel.
 - **Benchmarks:** Release build for the app run, scrolling smoothness, signposts in the real flows
   (started: web content memory, above, and launch restoring 50 tabs, `app.launch.restore50.*`).
 - **Public benchmarks against every browser** (in progress): Speedometer 3.1, JetStream 3,
