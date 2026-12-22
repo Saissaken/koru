@@ -138,6 +138,15 @@ public final class PageController: NSObject {
     var lastOpenedWindow: Date?
     /// The pointer moved onto a link (its address) or off every link (nil). See PageController+Signals.swift.
     public var onLinkHover: ((URL?) -> Void)?
+    /// Right-click a link › Open Link Beside: the owner shows it beside this page, in split view.
+    /// Without a handler the menu doesn't offer it. See PageWebView.swift.
+    public var onOpenLinkBeside: ((URL) -> Void)?
+    /// The link under the last right-click, for Open Link Beside.
+    var menuLink: URL?
+    /// Split view's synced scrolling: the page reports how far down it is, 0 to 1, and follows
+    /// `scroll(toFraction:)`. See PageController+Signals.swift.
+    public var syncsScroll = false { didSet { if syncsScroll != oldValue { applyScrollSync() } } }
+    public var onScrollFraction: ((Double) -> Void)?
     /// A search sent with the page's own search box, so ⌘T can learn the site's search.
     public var onSearchSubmit: ((SearchFormSubmission) -> Void)?
     /// A page on screen reloaded by itself because its web process ended, so the UI can say why.
@@ -161,6 +170,7 @@ public final class PageController: NSObject {
         webView = view
         super.init()
         view.onWindowChange = { [weak self] in self?.showWaitingDialogs() }
+        view.page = self
         webView.navigationDelegate = self
         webView.uiDelegate = self
         webView.allowsBackForwardNavigationGestures = true
@@ -957,6 +967,7 @@ extension PageController: WKNavigationDelegate {
         if let status = mainFrameStatus, status >= 400 { checkForEmptyErrorPage(status: status) }
         mainFrameStatus = nil
         if succeeded { onLoadFinished?() }
+        if syncsScroll { applyScrollSync() }
     }
 
     public func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: any Error) {
@@ -1137,16 +1148,6 @@ extension PageController: WKUIDelegate {
         // never shown app-modal over whatever the user is doing.
         guard let window = webView.window else { return .abort }
         return await alert.beginSheetModal(for: window)
-    }
-}
-
-/// Tells its page when it goes on or off screen.
-private final class PageWebView: WKWebView {
-    var onWindowChange: (() -> Void)?
-
-    override func viewDidMoveToWindow() {
-        super.viewDidMoveToWindow()
-        onWindowChange?()
     }
 }
 

@@ -24,6 +24,13 @@ extension BrowserModel {
             select(other)
         case .splitResize:
             try resizeSplit(invocation)
+        case .splitOpenLinkBeside:
+            try openLinkBeside(invocation)
+        case .splitSyncScroll:
+            guard session.tabs.setSplitScrollSync(invocation.boolean("on")) != nil else {
+                throw CommandError.unavailable("No split view is on screen.")
+            }
+            session.scheduleSave()
         default:
             break
         }
@@ -38,6 +45,26 @@ extension BrowserModel {
         }
         if other == selected { throw CommandError.unavailable("That tab is already on screen.") }
         guard addToSplit(other, position: invocation.integer("position")) else { throw CommandError.unavailable("Open another tab first.") }
+    }
+
+    private func openLinkBeside(_ invocation: CommandInvocation) throws {
+        let text = invocation.string("url") ?? ""
+        guard let url = URL(string: text), let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https" else {
+            throw CommandError.invalidValue("url", text)
+        }
+        let selected = try requireSelected()
+        let tab = Tab(url: url, containerID: tabs.tab(selected)?.containerID)
+        guard let id = session.tabs.openBeside(tab) else { throw CommandError.unavailable("A split view holds up to four tabs.") }
+        // Start loading now, not when the window next lays out the new tab.
+        _ = page(for: id)
+        session.scheduleSave()
+    }
+
+    /// Right-click a link › Open Link Beside, in a page on screen: beside that page's tab, which
+    /// may not be the focused one in a split.
+    func openLinkBeside(_ url: URL, from tab: Tab.ID) {
+        if tabs.selectedID != tab, tabs.visibleIDs.contains(tab) { select(tab) }
+        perform(CommandInvocation(.splitOpenLinkBeside, ["url": .string(url.absoluteString)]))
     }
 
     /// `position` and `by` are percents of the page's width. Neither evens the tabs out.
@@ -59,7 +86,7 @@ extension BrowserModel {
 
 extension BrowserModel {
     static let splitCommands = [
-        CommandRunner([.splitOpen, .splitAdd, .splitClose, .splitSwap, .splitFocusOther, .splitResize]) { model, invocation, _ in
+        CommandRunner([.splitOpen, .splitAdd, .splitClose, .splitSwap, .splitFocusOther, .splitResize, .splitOpenLinkBeside, .splitSyncScroll]) { model, invocation, _ in
             try model.runSplit(invocation)
             return CommandResult()
         },

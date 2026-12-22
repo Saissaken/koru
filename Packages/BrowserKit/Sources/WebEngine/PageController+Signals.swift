@@ -11,6 +11,10 @@ final class PageSignalListener: NSObject, WKScriptMessageHandler {
               let body = message.body as? [String: Any] else { return }
         if let link = body["link"] as? String {
             page.onLinkHover?(link.isEmpty ? nil : URL(string: link))
+        } else if let link = body["menuLink"] as? String {
+            page.menuLink = link.isEmpty ? nil : URL(string: link)
+        } else if let fraction = body["scroll"] as? Double, message.frameInfo.isMainFrame, page.syncsScroll {
+            page.onScrollFraction?(fraction)
         } else if let sound = body["sound"] as? Bool {
             page.soundChanged(sound, in: message.frameInfo)
         } else if let search = body["search"] as? [String: Any], message.frameInfo.isMainFrame {
@@ -19,9 +23,10 @@ final class PageSignalListener: NSObject, WKScriptMessageHandler {
     }
 }
 
-/// The link under the pointer, for the address at the bottom of the page, whether the page
-/// makes sound, so the media keys and ⌘T control the tab that played last, and searches sent with
-/// the site's own search box (a GET form with one filled text field), so ⌘T learns them.
+/// The link under the pointer, for the address at the bottom of the page, and under a right-click,
+/// for Open Link Beside, whether the page makes sound, so the media keys and ⌘T control the tab
+/// that played last, searches sent with the site's own search box (a GET form with one filled
+/// text field), so ⌘T learns them, and how far down the page is, for split view's synced scrolling.
 /// One small script in every frame, in Koru's own world, so pages can't see or change it.
 extension PageController {
     static let signalsWorld = WKContentWorld.world(name: "koru-signals")
@@ -46,6 +51,35 @@ extension PageController {
       document.addEventListener('mouseout', (event) => { if (!event.relatedTarget) hover(''); }, true);
       document.addEventListener('mousedown', () => hover(''), true);
       window.addEventListener('pagehide', () => hover(''), true);
+      document.addEventListener('contextmenu', (event) => post({ menuLink: linkUnder(event.target) }), true);
+
+      // Synced scrolling, off until Koru turns it on: the main frame reports how far down it is,
+      // at most once a frame, and doesn't report a place it was sent to, so two pages never
+      // send each other back and forth.
+      let syncing = false;
+      let queued = false;
+      let sentTo = null;
+      const scrollRange = () => document.documentElement.scrollHeight - window.innerHeight;
+      if (window.top === window) {
+        window.addEventListener('scroll', () => {
+          if (!syncing || queued) return;
+          queued = true;
+          requestAnimationFrame(() => {
+            queued = false;
+            if (sentTo !== null && Math.abs(window.scrollY - sentTo) <= 2) return;
+            sentTo = null;
+            const range = scrollRange();
+            post({ scroll: range > 0 ? Math.min(Math.max(window.scrollY / range, 0), 1) : 0 });
+          });
+        }, { passive: true });
+      }
+      window.__koruScrollSync = (on) => { syncing = on; sentTo = null; };
+      window.__koruScrollTo = (fraction) => {
+        const range = scrollRange();
+        if (!syncing || range <= 0) return;
+        sentTo = Math.round(fraction * range);
+        window.scrollTo({ top: sentTo, behavior: 'instant' });
+      };
 
       let lastPlayed = null;
       const audible = (media) => !media.paused && !media.ended && !media.muted && media.volume > 0;
@@ -102,6 +136,21 @@ extension PageController {
 
     /// Whether a user script is this one, not a feature's.
     public static func isPageSignalScript(_ script: WKUserScript) -> Bool { script.source == signalsScript }
+
+    /// Starts or stops reporting scrolling, as `syncsScroll` says. Again after each load, since a
+    /// new page starts with it off.
+    func applyScrollSync() {
+        webView.callAsyncJavaScript("if (window.__koruScrollSync) window.__koruScrollSync(on)", arguments: ["on": syncsScroll],
+                                    in: nil, in: Self.signalsWorld, completionHandler: nil)
+    }
+
+    /// Scrolls to `fraction` of the way down the page, 0 to 1, without reporting it back. Only
+    /// while `syncsScroll` is on.
+    public func scroll(toFraction fraction: Double) {
+        guard syncsScroll, fraction.isFinite else { return }
+        webView.callAsyncJavaScript("if (window.__koruScrollTo) window.__koruScrollTo(fraction)",
+                                    arguments: ["fraction": min(max(fraction, 0), 1)], in: nil, in: Self.signalsWorld, completionHandler: nil)
+    }
 
     func searchSubmitted(_ body: [String: Any], on page: URL?) {
         guard let page, let action = (body["action"] as? String).flatMap(URL.init(string:)),

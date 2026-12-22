@@ -122,8 +122,6 @@ together.
 
 ## Later
 
-- Open a link beside in split with synced scrolling.
-
 - Extensions, next: updates from the Chrome Web Store on their own, an "Add to Koru" button on
   Web Store pages, per-site access (on click, on some sites), native messaging for password
   managers (1Password, Bitwarden).
