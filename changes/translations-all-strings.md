@@ -1,1 +1,0 @@
-- Improved: Everything in Koru is translated into all 11 languages, including Library, folders, archived tabs, profile locking and Settings.

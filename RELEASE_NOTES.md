@@ -7,6 +7,11 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 313
+_2026-12-22_
+
+- Improved: Everything in Koru is translated into all 11 languages, including Library, folders, archived tabs, profile locking and Settings.
+
 ## 311
 _2026-12-22_
 
