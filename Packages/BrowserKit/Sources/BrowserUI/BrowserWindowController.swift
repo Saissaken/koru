@@ -19,9 +19,16 @@ public final class BrowserWindowController: NSWindowController, NSWindowDelegate
     private var buttonObservers: [NSObjectProtocol] = []
     private var keyMonitor: Any?
 
-    public init(model: BrowserModel) {
+    /// Called when the window closes, so the app lets it go.
+    var onClose: ((BrowserWindowController) -> Void)?
+
+    /// - Parameters:
+    ///   - profileID: the profile a window opened with `window.new` shows. Nil: the main window,
+    ///     on the active profile, which keeps its place on screen between launches.
+    ///   - frame: where a restored window was (`NSStringFromRect`).
+    public init(model: BrowserModel, profileID: Profile.ID? = nil, frame: String? = nil) {
         self.model = model
-        let windowState = WindowState(profileID: model.profiles.activeID)
+        let windowState = WindowState(profileID: profileID ?? model.profiles.activeID)
         self.windowState = windowState
         model.addWindow(windowState)
         layout = BrowserLayoutView(model: model, chrome: chrome, windowState: windowState)
@@ -39,8 +46,14 @@ public final class BrowserWindowController: NSWindowController, NSWindowDelegate
         window.minSize = NSSize(width: 520, height: 360)
         window.tabbingMode = .disallowed
         window.contentView = layout
-        window.setFrameAutosaveName("BrowserWindow")
-        if !window.setFrameUsingName("BrowserWindow") { window.center() }
+        // The app lets go of a closed window; AppKit must not release it a second time.
+        window.isReleasedWhenClosed = false
+        if profileID == nil {
+            window.setFrameAutosaveName("BrowserWindow")
+            if !window.setFrameUsingName("BrowserWindow") { window.center() }
+        } else if let frame {
+            window.setFrame(NSRectFromString(frame), display: false)
+        }
 
         super.init(window: window)
         window.delegate = self
@@ -50,6 +63,7 @@ public final class BrowserWindowController: NSWindowController, NSWindowDelegate
         updateWindowButtons()
         registerCommands()
         listenForShortcuts()
+        guard profileID == nil else { return }
         if !model.settings.hasCompletedOnboarding {
             model.showOnboarding()
         } else if model.tabs.isEmpty {
@@ -187,8 +201,11 @@ public final class BrowserWindowController: NSWindowController, NSWindowDelegate
     public func windowDidResize(_ notification: Notification) { updateWindowButtons() }
     public func windowDidEnterFullScreen(_ notification: Notification) { updateWindowButtons() }
     public func windowDidExitFullScreen(_ notification: Notification) { updateWindowButtons() }
+    /// The window in front owns the commands that show its sheets and panels, and its undo stack.
     public func windowDidBecomeKey(_ notification: Notification) {
         model.bringToFront(windowState)
+        model.undoManager = window?.undoManager
+        registerCommands()
         updateWindowButtons()
     }
     public func windowDidResignKey(_ notification: Notification) {
@@ -368,7 +385,17 @@ public final class BrowserWindowController: NSWindowController, NSWindowDelegate
     }
 
     public func windowWillClose(_ notification: Notification) {
-        model.closePrivate()
+        if windowState.isPrivate { model.closePrivate() }
         model.saveNow()
+        if let keyMonitor { NSEvent.removeMonitor(keyMonitor) }
+        keyMonitor = nil
+        model.removeWindow(windowState)
+        onClose?(self)
+    }
+
+    /// Where the window is, for Windows.json.
+    var savedWindow: SavedWindows.Window {
+        SavedWindows.Window(profileID: model.isFront(windowState) ? model.profiles.activeID : windowState.profileID,
+                            frame: window.map { NSStringFromRect($0.frame) })
     }
 }

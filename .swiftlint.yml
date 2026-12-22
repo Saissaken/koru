@@ -46,11 +46,11 @@ line_length:
   ignores_interpolated_strings: true
 
 file_length:
-  warning: 1034                        # BuiltInCommands 1034, ProfileSession 941, BrowserLayoutView 897, BrowserModel 794; back to 700 as they split
+  warning: 1034                        # BuiltInCommands 1034, then PerformanceRun 658; back to 700 as they split
   error: 1500
 
 type_body_length:
-  warning: 728                         # BrowserLayoutView 728, ProfileSession 673, PageController 513, BrowserModel 451; back to 450 as they split
+  warning: 450                         # split by what each part does: ProfileSession, BrowserLayoutView and PerformanceRun are the largest
   error: 1200
 
 function_body_length:

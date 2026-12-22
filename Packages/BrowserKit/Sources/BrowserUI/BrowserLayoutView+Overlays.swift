@@ -2,7 +2,8 @@ import AppKit
 import BrowserCore
 
 /// What opens over the page and takes the keyboard while it's open: the command bar, the
-/// welcome tour, Downloads, a feature's card and the Release Notes, plus the confetti.
+/// welcome tour, Downloads, a feature's card, the Release Notes, the screenshot picker and the
+/// lock cover, plus the confetti.
 extension BrowserLayoutView {
     /// Shown with a card, hidden a moment after it goes, once its closing animation has played.
     func showFeatureCard(_ shown: Bool) {
@@ -35,10 +36,10 @@ extension BrowserLayoutView {
         }
     }
 
-    func celebrate(_ count: Int) {
+    func celebrate(_ count: Int, here front: Bool) {
         guard count > shownCelebrations else { return }
         shownCelebrations = count
-        confetti.burst()
+        if front { confetti.burst() }
     }
 
     /// Hidden when closed so it never takes clicks meant for the page.
@@ -91,5 +92,43 @@ extension BrowserLayoutView {
                 self.onboarding.isHidden = true
             }
         }
+    }
+
+    /// The screenshot picker covers the page and takes the keyboard, for Esc, while it's open.
+    func showScreenshotPicker(_ mode: ScreenshotMode?) {
+        let wasOpen = screenshotOverlay.mode != nil
+        screenshotOverlay.mode = mode
+        screenshotOverlay.isHidden = mode == nil
+        if mode != nil, !wasOpen {
+            window?.makeFirstResponder(screenshotOverlay)
+        } else if mode == nil, wasOpen, model.commandBar == nil, let webView = focusedWebView {
+            window?.makeFirstResponder(webView)
+        }
+    }
+
+    /// Covers the window at once and takes the keyboard, so typing can't reach the page behind it.
+    func showLockCover(_ locked: Bool) {
+        guard lockCover.isHidden == locked else { return }
+        lockCover.isHidden = !locked
+        window?.makeFirstResponder(locked ? lockCover : focusedWebView)
+        if locked { Self.closeWindowsShowingProfileData() }
+    }
+
+    /// The Library, the Task Manager and Settings show the profile's history, tabs and sites in
+    /// windows of their own, which the cover doesn't reach. They close when the window locks, and
+    /// their commands can't open them again until it's unlocked (PLK-1).
+    private static func closeWindowsShowingProfileData() {
+        for window in NSApp.windows {
+            let controller = window.windowController
+            if controller is LibraryWindowController || controller is TaskManagerWindowController || controller is SettingsWindowController {
+                window.close()
+            }
+        }
+    }
+
+    /// Whatever else gave the keyboard back to the page meanwhile, the cover takes it again.
+    func keepKeyboardOnLockCover(_ locked: Bool) {
+        guard locked, (window?.firstResponder as? NSView)?.isDescendant(of: lockCover) != true else { return }
+        window?.makeFirstResponder(lockCover)
     }
 }

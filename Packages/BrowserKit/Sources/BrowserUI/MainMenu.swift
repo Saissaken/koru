@@ -25,6 +25,7 @@ enum MainMenu {
         ]))
         main.addItem(submenu("File", [
             command("New Tab", #selector(BrowserWindowController.newTab(_:)), .tabsNew),
+            command("New Window", #selector(BrowserApplication.newWindow(_:)), .windowNew),
             command("New Private Window", #selector(BrowserWindowController.newPrivateWindow(_:)), .privateOpen),
             command("Open Location…", #selector(BrowserWindowController.focusAddressBar(_:)), .tabsEditAddress),
             command("Add to Favorites", #selector(BrowserWindowController.toggleFavorite(_:)), .favoritesToggle),

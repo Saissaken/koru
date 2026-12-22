@@ -6,8 +6,10 @@ name: Pages
 #
 # Pull requests that touch the site or the docs it reads only build it, as a check.
 # The merge bot merges with the workflow token, and pushes made with it start no workflow, so the
-# push trigger only fires for people's own pushes. The site is rebuilt when a release run finishes,
-# whether or not the release succeeded: a failed release must not hold back the website.
+# push trigger only fires for people's own pushes. Every release run ends by starting this workflow
+# (release.yml, job website), whether or not the release succeeded: a failed release must not hold
+# back the website. A workflow_run trigger doesn't work for that: GitHub starts nothing when a
+# release that was itself started with the workflow token finishes, and the merge bot starts most.
 on:
   push:
     branches: [main]
@@ -28,10 +30,6 @@ on:
       - 'Packages/BrowserCore/Sources/*/*Commands.swift'
       - 'Packages/BrowserCore/Sources/BrowserCore/Shortcuts.swift'
       - '.github/workflows/pages.yml'
-  workflow_run:  # zizmor: ignore[dangerous-triggers] builds main after a release; no PR code runs
-    workflows: [Release]
-    types: [completed]
-    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -52,8 +50,6 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
-          # After a release, main has the commit with its notes.
-          ref: ${{ github.event_name == 'workflow_run' && 'main' || '' }}
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
