@@ -13,9 +13,8 @@ From [ARCHITECTURE_REVIEW.md](ARCHITECTURE_REVIEW.md) (plans in its section 4) a
 [PERFORMANCE.md](PERFORMANCE.md). Big refactors wait until few PRs are open.
 
 - **Performance audit** ([audits/PERFORMANCE_AUDIT.md](audits/PERFORMANCE_AUDIT.md), 25 findings ranked
-  by impact). Round 1, P3, P6, P7 and P9 are done. Next: favicons off the main thread (P11),
-  History.json read in the background at launch (P15), web content memory measured (P16), then
-  occlusion (P14) and P17-P22.
+  by impact). Round 1, P3, P6, P7, P9 and P15 are done. Next: favicons off the main thread (P11),
+  web content memory measured (P16), then occlusion (P14) and P17-P22.
 
 - **Opening a page in a new tab got 2× slower** (`app.commandBar.openURL.toLoaded` 311 → 767 ms
   on CI). Started: a new tab's page now starts loading at once instead of when the window next
