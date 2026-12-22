@@ -77,6 +77,7 @@ extension PerformanceRun {
 
         private var pages: [PagePhases] = []
         private var longestWaits: [Double] = []
+        private var samples: [Double] = []
         private var observers: [CFRunLoopObserver] = []
         private var turnStarted: ContinuousClock.Instant?
         private var isSampling = false
@@ -120,6 +121,7 @@ extension PerformanceRun {
             let total = try await PerformanceRun.time(name, body)
             isSampling = false
             longestWaits.append(PerformanceRun.longestPoll.milliseconds)
+            samples.append(total)
             if let timing = try await PerformanceRun.navigationTiming(model) {
                 let before = timing[0] - started
                 pages.append(PagePhases(beforeNavigation: before, pageLoad: timing[4], afterLoad: total - before - timing[4]))
@@ -135,6 +137,9 @@ extension PerformanceRun {
             SmokeTest.say("    new tab parts, medians ms: before navigation \(median(pages.map { $0.beforeNavigation })), "
                 + "page load \(median(pages.map { $0.pageLoad })), after load \(median(pages.map { $0.afterLoad })), "
                 + "longest main thread wait \(median(longestWaits))")
+            // In order, to tell a slow first tab from tabs slow at random.
+            SmokeTest.say("    new tab samples ms, in order: " + samples.map(format).joined(separator: ", ")
+                + "; before navigation: " + pages.map { format($0.beforeNavigation) }.joined(separator: ", "))
             let koru = FlowTrace.newTab.recorded().map { "\($0.name) \(format($0.milliseconds)) (\($0.count)x, longest \(format($0.longest)))" }
             SmokeTest.say("    new tab parts, totals ms: " + koru.joined(separator: ", "))
         }

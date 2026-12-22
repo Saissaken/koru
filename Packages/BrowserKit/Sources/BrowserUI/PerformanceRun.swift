@@ -28,8 +28,16 @@ enum PerformanceRun {
 
     static let signposter = OSSignposter(subsystem: "com.saissaken.koru", category: "Benchmark")
 
+    /// Held for the whole run: keeps App Nap off.
+    private static var noNap: (any NSObjectProtocol)?
+
     static func run(model: BrowserModel) {
         let launched = timeSinceProcessStart()
+        // A runner that doesn't bring Koru to the front lets App Nap stretch timers and run loop
+        // wakeups to about a second, which made new tabs take ~170 ms or ~1050 ms at random.
+        // People use Koru in front, so the benchmarks measure it that way.
+        noNap = ProcessInfo.processInfo.beginActivity(options: [.userInitiated, .latencyCritical], reason: "Benchmark")
+        SmokeTest.say("Benchmark: Koru active \(NSApp.isActive), windows visible \(NSApp.windows.filter { $0.occlusionState.contains(.visible) }.count) of \(NSApp.windows.filter(\.isVisible).count)")
         Task { @MainActor in
             do {
                 let report = isRestoreRequested
