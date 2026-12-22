@@ -7,7 +7,7 @@ extension BrowserModel {
     func runSleepCommand(_ invocation: CommandInvocation, from source: CommandSource) async throws -> CommandResult {
         let id = try invocation.string("id").map(tabID) ?? requireSelected()
         let session = session
-        let agentTabs = profiles.activeID == profiles.agentWorkspaceID ? agent.focusedTabs : []
+        let agentTabs = profiles.activeID == profiles.agentWorkspaceID ? agents.activity.focusedTabs : []
         switch invocation.id {
         case .tabsSleep:
             guard session.isAwake(id) else { return CommandResult(String(localized: "The tab is already asleep.")) }

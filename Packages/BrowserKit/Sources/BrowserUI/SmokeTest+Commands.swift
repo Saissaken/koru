@@ -71,7 +71,7 @@ extension SmokeTest {
 
     /// ⌘1 goes to the first tab in the sidebar; ⌃Tab, tapped, goes back to the tab before and again returns.
     private static func checkTabKeys(model: BrowserModel) async throws {
-        guard let original = model.tabs.selectedID, let first = model.listedTabs.first?.id,
+        guard let original = model.tabs.selectedID, let first = model.session.listedTabs.first?.id,
               let invocation = model.shortcuts.invocation(for: KeyChord(parsing: "cmd+1")!)
         else { return try expect(false, "⌘1 runs a command and the sidebar lists a tab") }
         try await model.run(invocation)

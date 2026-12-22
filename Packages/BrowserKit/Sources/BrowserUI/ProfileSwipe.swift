@@ -143,7 +143,7 @@ final class ProfileSwipe {
     }
 
     private static func livePreview(of model: BrowserModel, side: Int) -> Preview {
-        Preview(side: side, favorites: model.favorites, tabs: model.listedTabs, selectedTab: model.tabs.selectedID)
+        Preview(side: side, favorites: model.session.library.favorites, tabs: model.session.listedTabs, selectedTab: model.tabs.selectedID)
     }
 
     private static var reduceMotion: Bool { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }

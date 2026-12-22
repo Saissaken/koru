@@ -10,7 +10,7 @@ import WebEngine
 extension BrowserModel {
     func watchMedia(of session: ProfileSession) {
         session.onSoundChange = { [weak self] tab, playing in
-            guard let self, !agent.tabs.contains(tab) else { return }
+            guard let self, !agents.activity.tabs.contains(tab) else { return }
             mediaFocus.update(tab, isPlaying: playing)
         }
     }

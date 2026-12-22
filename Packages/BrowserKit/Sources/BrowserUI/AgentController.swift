@@ -75,10 +75,4 @@ protocol AgentHost: AnyObject {
     func run(_ invocation: CommandInvocation, from source: CommandSource) async throws -> CommandResult
 }
 
-extension BrowserModel: AgentHost {
-    /// What agents are doing. `AgentController` keeps it; this reads and changes it there.
-    public internal(set) var agent: AgentActivity {
-        get { agents.activity }
-        set { agents.activity = newValue }
-    }
-}
+extension BrowserModel: AgentHost {}

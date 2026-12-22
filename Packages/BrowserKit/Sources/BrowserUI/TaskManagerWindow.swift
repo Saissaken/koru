@@ -19,7 +19,7 @@ extension BrowserModel {
         var manager = TaskManager()
         _ = taskManagerRows(of: session, with: &manager)
         try? await Task.sleep(for: .seconds(1))
-        return try .json(taskManagerRows(of: session, with: &manager).filter { agent.mayUse($0.id) })
+        return try .json(taskManagerRows(of: session, with: &manager).filter { agents.activity.mayUse($0.id) })
     }
 
     /// A session's rows, read now: tabs in sidebar order, with what macOS says about each awake

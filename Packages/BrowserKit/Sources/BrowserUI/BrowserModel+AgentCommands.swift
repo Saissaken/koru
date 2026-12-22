@@ -9,17 +9,17 @@ extension BrowserModel {
         case .agentsStatus:
             return try .json(agentStatus)
         case .agentsFollow:
-            agent.isFollowing.toggle()
-            if agent.isFollowing, let focus = agent.focus { showAgentTab(focus) }
+            agents.activity.isFollowing.toggle()
+            if agents.activity.isFollowing, let focus = agents.activity.focus { showAgentTab(focus) }
         case .agentsStop:
-            agent.isPaused = true
-            agent.isFollowing = false
+            agents.activity.isPaused = true
+            agents.activity.isFollowing = false
         case .agentsResume:
-            agent.isPaused = false
+            agents.activity.isPaused = false
         case .agentsShareTab:
             return try shareTabWithAgents(invocation)
         case .agentsUnshareTab:
-            agent.unshare(try invocation.string("id").map(tabID) ?? requireSelected())
+            agents.activity.unshare(try invocation.string("id").map(tabID) ?? requireSelected())
             return CommandResult("Agents can no longer use this tab.")
         case .agentsDisconnect:
             agents.disconnectAll()
@@ -53,7 +53,7 @@ extension BrowserModel {
         guard !isPrivate else { throw CommandError.unavailable("Agents never see a private window.") }
         let id = try invocation.string("id").map(tabID) ?? requireSelected()
         guard agentSession === session else { throw CommandError.unavailable("Agents work in another profile, so they can't use this tab.") }
-        agent.share(id)
+        agents.activity.share(id)
         return CommandResult("Agents can use this tab now.")
     }
 }

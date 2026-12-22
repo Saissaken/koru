@@ -12,7 +12,7 @@ extension SmokeTest {
             try await model.run(CommandInvocation(id, arguments), from: agent).text
         }
         _ = try await run(.tabsOpen, ["text": .string("example.com"), "newTab": .boolean(true)])
-        guard let tab = model.agent.focus else { return try expect(false, "the agent has a tab for dialogs") }
+        guard let tab = model.agents.activity.focus else { return try expect(false, "the agent has a tab for dialogs") }
         let page = model.page(for: tab)
         try await waitUntil("the agent's page loads") { page.state.isLoading == false && page.state.url != nil }
         page.webView.loadHTMLString("""

@@ -10,16 +10,16 @@ struct AgentStatusBar: View {
     @State private var now = Date()
 
     var body: some View {
-        let date = max(now, model.agent.lastCommandAt ?? now)
-        let shown = model.agent.isPaused || model.agent.isWorking(now: date) || model.agent.isFollowing
+        let date = max(now, model.agents.activity.lastCommandAt ?? now)
+        let shown = model.agents.activity.isPaused || model.agents.activity.isWorking(now: date) || model.agents.activity.isFollowing
         ZStack {
             Color.clear.frame(width: 0, height: 0)
-            line(model.agent, now: date)
+            line(model.agents.activity, now: date)
         }
         .motion(Motion.standard, value: shown)
-        .task(id: model.agent.lastCommandAt) {
+        .task(id: model.agents.activity.lastCommandAt) {
             now = Date()
-            guard let last = model.agent.lastCommandAt else { return }
+            guard let last = model.agents.activity.lastCommandAt else { return }
             let remaining = last.addingTimeInterval(AgentActivity.workingWindow).timeIntervalSinceNow
             guard remaining > 0 else { return }
             try? await Task.sleep(for: .seconds(remaining), tolerance: .seconds(1))

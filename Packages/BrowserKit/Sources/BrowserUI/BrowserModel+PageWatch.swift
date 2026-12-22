@@ -49,7 +49,7 @@ extension BrowserModel {
         if !source.isAgent, isPrivate { throw CommandError.unavailable("Private windows can't watch pages.") }
         let profileID = source.isAgent ? profiles.agentWorkspaceID : profiles.activeID
         let workspace = session(for: profileID)
-        let focus = source.isAgent ? agent.focus : workspace.tabs.selectedID
+        let focus = source.isAgent ? agents.activity.focus : workspace.tabs.selectedID
         let current = focus.flatMap { workspace.tabs.tab($0) }
         let url: URL
         if let raw = invocation.string("url"), !raw.isEmpty {

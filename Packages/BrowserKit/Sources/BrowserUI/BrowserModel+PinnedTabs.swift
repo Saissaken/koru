@@ -5,9 +5,9 @@ import Foundation
 /// one takes it back to its page (`tabs.pin`, `tabs.unpin`). See docs/features/pinned-tabs.md.
 extension BrowserModel {
     /// The pinned tabs above the line, top to bottom.
-    var pinnedTabs: [Tab] { listedTabs.filter(\.isPinned) }
+    var pinnedTabs: [Tab] { session.listedTabs.filter(\.isPinned) }
     /// The everyday tabs below the line, with their folders.
-    var unpinnedTabs: [Tab] { listedTabs.filter { !$0.isPinned } }
+    var unpinnedTabs: [Tab] { session.listedTabs.filter { !$0.isPinned } }
     /// The rows below the line, top to bottom: folders grouped, collapsed folders' tabs left out.
     var unpinnedSidebarTabIDs: [Tab.ID] { tabs.sidebarLayout(for: unpinnedTabs).tabs.map(\.id) }
 
@@ -32,7 +32,7 @@ extension BrowserModel {
     /// Clean Up, like Arc's: closes every tab below the line as one step, so ⌘Z brings them all back.
     /// Pinned tabs, favorites' tabs and the tabs agents work in stay.
     private func cleanUp() throws -> CommandResult {
-        let closing = TabList.cleanUpIDs(in: listedTabs, keeping: agentTabs)
+        let closing = TabList.cleanUpIDs(in: session.listedTabs, keeping: agentTabs)
         guard !closing.isEmpty else { throw CommandError.unavailable("There are no tabs to clean up.") }
         return closeTabs(closing)
     }

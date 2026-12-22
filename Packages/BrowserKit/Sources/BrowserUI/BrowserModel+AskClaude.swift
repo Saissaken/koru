@@ -30,7 +30,7 @@ extension BrowserModel {
     private func shareWithConnectedClaude(_ id: Tab.ID) -> Tab.ID? {
         let claude = AgentClientKind.claudeDesktop.displayName
         guard agents.access.clients.contains(where: { $0.name == claude }), !isPrivate, agentSession === session else { return nil }
-        agent.share(id)
+        agents.activity.share(id)
         return id
     }
 }

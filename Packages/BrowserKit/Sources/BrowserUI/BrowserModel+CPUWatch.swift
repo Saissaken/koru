@@ -32,7 +32,7 @@ extension BrowserModel {
         var mayBlame: Set<Tab.ID> = []
         let shown = session
         // Agents' pages run in the background on purpose, like the tabs shared with them.
-        let agents = agent.tabs.union(agent.focusedTabs).union(agent.sharedTabs)
+        let agents = self.agents.activity.tabs.union(self.agents.activity.focusedTabs).union(self.agents.activity.sharedTabs)
         for live in liveSessions {
             let onScreen = live === shown ? Set(live.tabs.visibleIDs) : []
             for id in live.awakeIDs {

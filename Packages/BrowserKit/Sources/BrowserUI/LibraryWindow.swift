@@ -121,8 +121,8 @@ struct LibraryView: View {
                 ForEach(model.downloads.items) { item in DownloadRow(item: item, model: model) }
             }
         case .archive:
-            LibraryList(isEmpty: model.archivedTabs.isEmpty, empty: "Tabs you don't use for a while are archived here.") {
-                ForEach(model.archivedTabs) { tab in
+            LibraryList(isEmpty: model.session.archivedTabs.isEmpty, empty: "Tabs you don't use for a while are archived here.") {
+                ForEach(model.session.archivedTabs) { tab in
                     LibraryRow(title: tab.displayTitle, url: tab.url, keepsOnDisk: !model.isPrivate) { state.run(CommandInvocation(.tabsRestoreArchived, ["id": .string(tab.id.uuidString)])) }
                 }
             }
