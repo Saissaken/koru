@@ -247,9 +247,7 @@ public final class DarkPagesFeature: BrowserFeature {
     }
 
     private func save(_ value: some Encodable, to url: URL) {
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-        encoder.dateEncodingStrategy = .iso8601
+        let encoder = JSONCoding.pretty(isoDates: true)
         try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         try? encoder.encode(value).write(to: url, options: .atomic)
     }

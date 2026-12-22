@@ -339,9 +339,7 @@ public enum AgentClientKind: String, CaseIterable, Sendable, Codable {
                 "env": .object(["KORU_TOKEN": .string(token)]),
             ])
             root["mcpServers"] = .object(servers)
-            let encoder = JSONEncoder()
-            encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
-            return String(decoding: try encoder.encode(JSONValue.object(root)), as: UTF8.self) + "\n"
+            return String(decoding: try JSONCoding.pretty().encode(JSONValue.object(root)), as: UTF8.self) + "\n"
         case .codex:
             var lines = (existing ?? "").components(separatedBy: "\n")
             // Drop the old [mcp_servers.koru] table and its sub-tables.

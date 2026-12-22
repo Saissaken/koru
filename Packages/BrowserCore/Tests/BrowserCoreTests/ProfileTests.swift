@@ -30,6 +30,12 @@ import Testing
         #expect(list.suggestedName() == "Profile 3")
     }
 
+    @Test func uniqueNameCountsFromTheStart() {
+        #expect(ProfileList.uniqueName("Work", startingAt: 2, notIn: []) == "Work 2")
+        #expect(ProfileList.uniqueName("Work", startingAt: 2, notIn: ["Work", "Work 2", "Work 3"]) == "Work 4")
+        #expect(ProfileList.uniqueName("Profile", startingAt: 5, notIn: ["Profile 2"]) == "Profile 5")
+    }
+
     @Test func typedNameIsCleaned() {
         #expect(ProfileList.cleanedName("  Work \n") == "Work")
         #expect(ProfileList.cleanedName("Side project") == "Side project")

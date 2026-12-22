@@ -28,7 +28,7 @@ on:
       - 'Packages/BrowserCore/Sources/BrowserCore/BuiltInCommands.swift'
       - 'Packages/BrowserCore/Sources/BrowserCore/Shortcuts.swift'
       - '.github/workflows/pages.yml'
-  workflow_run:
+  workflow_run:  # zizmor: ignore[dangerous-triggers] builds main after a release; no PR code runs
     workflows: [Release]
     types: [completed]
     branches: [main]

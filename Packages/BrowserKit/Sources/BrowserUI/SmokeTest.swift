@@ -1037,17 +1037,16 @@ enum SmokeTest {
             connection.start(queue: .main)
             defer { connection.cancel() }
             var received: [String] = []
-            var buffer = Data()
+            var framer = AgentBridge.LineFramer()
+            var pending: [Data] = []
             for line in lines {
                 try await send(Data((line + "\n").utf8), on: connection)
-                while !buffer.contains(UInt8(ascii: "\n")) {
+                while pending.isEmpty {
                     let chunk = try await receive(on: connection)
                     if chunk.isEmpty { return received }
-                    buffer.append(chunk)
+                    pending += framer.append(chunk)
                 }
-                let newline = buffer.firstIndex(of: UInt8(ascii: "\n"))!
-                received.append(String(decoding: buffer[buffer.startIndex..<newline], as: UTF8.self))
-                buffer = Data(buffer[buffer.index(after: newline)...])
+                received.append(String(decoding: pending.removeFirst(), as: UTF8.self))
             }
             return received
         }

@@ -136,10 +136,7 @@ public enum SiteSweep {
 
     /// The report as JSON, for the workflow's artifact. Dates are ISO 8601, keys sorted.
     public static func json(_ report: Report) throws -> Data {
-        let encoder = JSONEncoder()
-        encoder.dateEncodingStrategy = .iso8601
-        encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
-        return try encoder.encode(report)
+        try JSONCoding.pretty(isoDates: true).encode(report)
     }
 
     public static func decode(_ data: Data) throws -> Report {
