@@ -5,53 +5,6 @@ import WebEngine
 /// How agents' commands differ from the user's: they work on the agent's own tab, open tabs in
 /// the background and never move the user's selection, unless the user is following.
 extension BrowserModel {
-    /// Handles the commands that agents run differently. Nil means: run it as usual.
-    /// Everything here works in the agent's profile (`agentSession`), which is the active
-    /// profile unless Settings › Agents picks one of their own.
-    func runForAgent(_ invocation: CommandInvocation, as agentID: AgentID) async throws -> CommandResult? {
-        let session = agentSession
-        switch invocation.id {
-        case .shortcutsSet, .shortcutsRemove, .shortcutsReset:
-            try refuseUserOnlyKeys(invocation)
-            return nil
-        // Agents read their own profile, never a private session the user has open.
-        case .historySearch:
-            let limit = min(max(invocation.integer("limit") ?? 20, 1), 100)
-            return try .json(session.loadedHistory().search(invocation.string("query") ?? "", limit: limit))
-        case .permissionsList:
-            return try .json(session.permissions.infos)
-        case .screenshotCapture, .screenshotCopyPage:
-            let id = try agentTab(invocation, as: agentID)
-            return try await runScreenshot(invocation, in: session, tab: id, canPick: false)
-        case .pageFindText:
-            let id = try agentTab(invocation, as: agentID)
-            guard let text = invocation.string("text"), !text.isEmpty else { throw CommandError.missingArgument("text") }
-            return try await findText(text, in: id, of: session)
-        case .pageConsole:
-            let id = try agentTab(invocation, as: agentID)
-            return try readConsole(invocation, in: id, of: session)
-        case .pageNetwork:
-            let id = try agentTab(invocation, as: agentID)
-            return try await readNetwork(invocation, in: id, of: session)
-        case .pageSavePDF:
-            let id = try agentTab(invocation, as: agentID)
-            return try await savePDF(of: id, of: session, to: invocation.string("path"), byAgent: true)
-        case .appWhatsNew:
-            return showWhatsNew(onScreen: false)
-        case .appReleaseNotes:
-            return showReleaseNotes(onScreen: false)
-        case .appFeedback:
-            // Agents get the filled-in address to hand to the person; nothing opens on screen.
-            guard let feedback = try feedback(from: invocation) else { throw CommandError.missingArgument("text") }
-            return try .json(FeedbackInfo(feedback))
-        case .siteInfo:
-            let id = try agentTab(invocation, as: agentID)
-            return try .json(await siteInfo(for: id, of: session))
-        default:
-            return nil
-        }
-    }
-
     /// Who runs a command and the tab it means (`CommandContext`): the user's selected tab, or the
     /// agent's own focused tab in the agent session.
     func commandContext(for source: CommandSource) -> CommandContext {
@@ -82,7 +35,8 @@ extension BrowserModel {
     }
 
     /// A key runs its command as the user, so agents can't give keys to commands only the user may run.
-    private func refuseUserOnlyKeys(_ invocation: CommandInvocation) throws {
+    /// Every other agent rule comes from `CommandContext` in the command's own runner (AR-02).
+    func refuseUserOnlyKeys(_ invocation: CommandInvocation) throws {
         if let refusal = commands.agentShortcutRefusal(invocation) { throw CommandError.unavailable(refusal) }
     }
 
@@ -119,12 +73,6 @@ extension BrowserModel {
         guard !isPrivate else { return }
         if profiles.agentsWorkApart { switchProfile(to: profiles.agentWorkspaceID) }
         select(id)
-    }
-
-    /// The tab a command names with `id`, which must be one agents may use, or the agent's own
-    /// focused tab when it names none.
-    private func agentTab(_ invocation: CommandInvocation, as agentID: AgentID) throws -> Tab.ID {
-        try commandTab(invocation, agentContext(agentID))
     }
 
     /// `page.read` or `page.snapshot`: a slice of the page's text or outline, marked as the website's.
