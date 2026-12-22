@@ -34,11 +34,14 @@ enum AppRollback {
     }
 
     /// The version put back waits here until the one it replaces has quit, so they never share
-    /// your profiles. Gives up after 10 seconds.
+    /// your profiles. Gives up after 20 seconds.
     static func waitForReplacedProcess() {
-        guard let pid = UpdateRollback.replacedProcess(in: ProcessInfo.processInfo.arguments) else { return }
-        let deadline = Date.now.addingTimeInterval(10)
-        while kill(pid, 0) == 0, Date.now < deadline { usleep(50_000) }
+        #if DEBUG
+        // Test runs have storage of their own; a handover is for the real one.
+        if SmokeTest.isRequested { return }
+        #endif
+        guard let processID = UpdateRollback.takeHandover(in: BrowserApplication.storageDirectory()) else { return }
+        _ = KoruProcess.waitUntilQuit(processID)
     }
 
     /// Copies the running app before an update replaces it, once per build. The copy is made
@@ -90,20 +93,34 @@ enum AppRollback {
             throw CommandError.unavailable(String(localized: "Koru couldn't go back: \(error.localizedDescription)"))
         }
         model.saveNow()
+        let storage = BrowserApplication.storageDirectory()
+        try? UpdateRollback.handOver(from: ProcessInfo.processInfo.processIdentifier, in: storage)
+        // The version put back waits for this one, so this one never waits long for it.
+        let quitAnyway = Task { @MainActor in
+            try? await Task.sleep(for: .seconds(5))
+            if !Task.isCancelled { finishGoingBack(left: left) }
+        }
         do {
             try await open(app)
         } catch {
+            quitAnyway.cancel()
+            UpdateRollback.cancelHandover(in: storage)
             // The version put back won't open: put this one back and stay.
             try? FileManager.default.removeItem(at: app)
             try? FileManager.default.moveItem(at: left, to: app)
             throw CommandError.unavailable(String(localized: "Koru couldn't open the earlier version, so it stayed on this one: \(error.localizedDescription)"))
         }
+        finishGoingBack(left: left)
+    }
+
+    /// Skips the build left, forgets the kept copy, and quits without the quit dialog or anything
+    /// else that would save over the version now starting, which waits for this process to end
+    /// before it opens your profiles.
+    private static func finishGoingBack(left: URL) -> Never {
         UserDefaults.standard.set(running.build, forKey: skippedBuildKey)
         try? FileManager.default.removeItem(at: left)
         try? FileManager.default.removeItem(at: infoFile)
         try? FileManager.default.removeItem(at: folder)
-        // Quits without the quit dialog or anything else that would save over the version now
-        // starting; it waits for this process to end before it opens your profiles.
         exit(0)
     }
 
@@ -130,11 +147,10 @@ enum AppRollback {
         }
     }
 
-    /// Opens the version now in place as a new process, told to wait for this one.
+    /// Opens the version now in place as a new process. It finds the handover and waits for this one.
     private static func open(_ app: URL) async throws {
         let configuration = NSWorkspace.OpenConfiguration()
         configuration.createsNewApplicationInstance = true
-        configuration.arguments = [UpdateRollback.waitArgument, String(ProcessInfo.processInfo.processIdentifier)]
         _ = try await NSWorkspace.shared.openApplication(at: app, configuration: configuration)
     }
 
