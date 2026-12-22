@@ -138,8 +138,11 @@ public final class PageController: NSObject {
     /// WebKit's switch for that (`_windowOcclusionDetectionEnabled`), set by name; skipped when
     /// this WebKit doesn't have it.
     private static func ignoreWindowOcclusion(_ webView: WKWebView) {
-        guard webView.responds(to: NSSelectorFromString("_setWindowOcclusionDetectionEnabled:")) else { return }
-        webView.setValue(false, forKey: "_windowOcclusionDetectionEnabled")
+        // Called directly: key-value coding would look for `set_windowOcclusion…` and throw.
+        let selector = NSSelectorFromString("_setWindowOcclusionDetectionEnabled:")
+        guard webView.responds(to: selector) else { return }
+        typealias Setter = @convention(c) (AnyObject, Selector, Bool) -> Void
+        unsafeBitCast(webView.method(for: selector), to: Setter.self)(webView, selector, false)
     }
 
     public init(configuration: WKWebViewConfiguration) {
