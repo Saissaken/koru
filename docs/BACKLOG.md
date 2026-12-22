@@ -42,7 +42,8 @@ From [ARCHITECTURE_REVIEW.md](ARCHITECTURE_REVIEW.md) (plans in its section 4) a
   tab loses only that tab. Left: downloads, What's New and import-offer files still save in place.
 - **Finer observation (AR-05).** Done: progress redraws only the loading bar, a page's change only
   its own row, and the window layout is tracked apart. Left: a title change still redraws the tab list.
-- **Split BrowserModel (AR-09)**, then **FeatureKit extension points and ad-block rules out of
+- **Split BrowserModel (AR-09)** (in progress: `ProfileStore` is out; next the session owns its tab
+  changes, then `AgentController`), then **FeatureKit extension points and ad-block rules out of
   core (AR-10, AR-11)**, then **more than one window (AR-08)**.
 - **UX audit ([audits/UX_AUDIT.md](audits/UX_AUDIT.md)).** 40 findings ranked P0–P2. UX-01, UX-10,
   UX-17 and UX-18 are done; every finding has a fix (strings go on under "Every language").
