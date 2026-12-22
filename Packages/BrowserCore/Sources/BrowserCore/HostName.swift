@@ -11,4 +11,13 @@ public enum HostName {
         let rest = host.dropFirst(4)
         return rest.contains(".") ? String(rest) : host
     }
+
+    /// A lowercase ASCII host like `ads.example.com`; nil for wildcards like `google.*`, IPs with ports, etc.
+    @inlinable
+    public static func plainDomain(_ text: Substring) -> String? {
+        let domain = text.lowercased()
+        guard !domain.isEmpty, !domain.hasPrefix("."), !domain.hasSuffix("."), !domain.hasPrefix("-"), !domain.contains("..") else { return nil }
+        guard domain.utf8.allSatisfy({ ($0 >= 0x61 && $0 <= 0x7A) || ($0 >= 0x30 && $0 <= 0x39) || $0 == 0x2E || $0 == 0x2D }) else { return nil }
+        return domain
+    }
 }

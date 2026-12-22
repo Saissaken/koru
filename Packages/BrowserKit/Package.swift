@@ -43,7 +43,7 @@ let package = Package(
         // Features: each one only knows FeatureKit.
         .target(name: "DarkPages", dependencies: ["FeatureKit", "BrowserCore"],
                 resources: [.copy("Resources/darkreader.js"), .copy("Resources/darkpages.js"), .copy("Resources/LICENSE-darkreader.txt")]),
-        .target(name: "AdBlock", dependencies: ["FeatureKit", "BrowserCore"]),
+        .target(name: "AdBlock", dependencies: ["FeatureKit", "BrowserCore", .product(name: "AdBlockRules", package: "BrowserCore")]),
         .target(name: "Extensions", dependencies: ["FeatureKit", "BrowserCore"]),
         .target(name: "Reader", dependencies: ["FeatureKit", "BrowserCore"], resources: [.copy("Resources/Readability.js"), .copy("Resources/LICENSE-readability.md")]),
         .target(name: "CookieBanners", dependencies: ["FeatureKit", "BrowserCore"], resources: [.copy("Resources/autoconsent.js"), .copy("Resources/autoconsent-rules.json"), .copy("Resources/LICENSE-autoconsent.txt")]),

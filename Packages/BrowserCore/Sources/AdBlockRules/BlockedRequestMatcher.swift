@@ -1,3 +1,4 @@
+import BrowserCore
 import Foundation
 
 /// Estimates which requests the ad blocker blocked. WebKit doesn't report its content-rule blocks,
