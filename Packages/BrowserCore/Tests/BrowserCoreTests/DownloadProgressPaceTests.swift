@@ -5,7 +5,8 @@ import Testing
 @Suite struct DownloadProgressPaceTests {
     @Test func firstReportPasses() {
         var pace = DownloadProgressPace()
-        #expect(pace.passes(at: 100))
+        let first = pace.passes(at: 100)
+        #expect(first)
     }
 
     @Test func reportsCloserThanTheIntervalAreDropped() {
