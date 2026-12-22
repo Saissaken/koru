@@ -1,0 +1,1 @@
+- New: An "Add to Koru" button on Chrome Web Store extension pages installs the extension.

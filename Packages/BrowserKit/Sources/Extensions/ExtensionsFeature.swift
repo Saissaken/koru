@@ -23,9 +23,10 @@ public final class ExtensionsFeature: BrowserFeature {
 
     /// What Settings shows. Kept in step with what's installed and running.
     let state = ExtensionsState()
-    private weak var host: (any FeatureHost)?
+    weak var host: (any FeatureHost)?
     private var profiles: [Profile.ID: ExtensionProfile] = [:]
     private var updateChecks: Task<Void, Never>?
+    private lazy var webStoreButton = WebStoreButton(feature: self)
 
     public init() {}
 
@@ -40,7 +41,9 @@ public final class ExtensionsFeature: BrowserFeature {
         updateChecks = scheduleUpdateChecks()
     }
 
-    public func install(in controller: WKUserContentController) {}
+    public func install(in controller: WKUserContentController) {
+        webStoreButton.install(in: controller)
+    }
 
     // MARK: Pages
 

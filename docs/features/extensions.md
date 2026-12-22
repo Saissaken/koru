@@ -6,7 +6,9 @@
 - **Install** (`extensions.install`): a Chrome Web Store link or id, or a folder, a .zip or a
   .crx. Folders and zips aren't signed, so they need **extension developer mode**
   (`extensions.developerMode`, a switch in Settings › Extensions), off by default. In ⌘T, **Install Extension…** on a Web Store page installs that extension; elsewhere it
-  opens a file picker. Settings › Extensions has a field for a Web Store link, **Install from
+  opens a file picker. On a Web Store extension page, an **Add to Koru** button next to "Add to
+  Chrome" runs the same install for that page's extension (a script in the feature's own script
+  world, so the page can't see it or click it for you). Settings › Extensions has a field for a Web Store link, **Install from
   File…** and **Open Chrome Web Store**.
 - Before an extension is added, Koru asks, saying which sites it can read and change, what
   else it uses and what it may ask for later. What it asked for is granted then. Optional
