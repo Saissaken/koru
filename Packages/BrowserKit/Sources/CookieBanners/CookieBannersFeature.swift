@@ -48,18 +48,18 @@ public final class CookieBannersFeature: BrowserFeature {
         sites = FeatureSites(in: host.storageDirectory(featureID: id))
     }
 
-    public func install(in controller: WKUserContentController) {
+    public func install(in content: FeaturePageContent) {
         guard let engine else { return }
         _ = rules
-        controller.addScriptMessageHandler(messages, contentWorld: Self.world, name: Self.handlerName)
+        content.addScriptMessageHandler(messages, contentWorld: Self.world, name: Self.handlerName)
         let script = WKUserScript(
             source: CookieBannerScript.settings(skipping: sites.list) + engine,
             injectionTime: .atDocumentStart,
             forMainFrameOnly: false,
             in: Self.world
         )
-        controller.addUserScript(script)
-        controller.addUserScript(WKUserScript(source: pageScript, injectionTime: .atDocumentStart, forMainFrameOnly: true, in: Self.world))
+        content.addUserScript(script)
+        content.addUserScript(WKUserScript(source: pageScript, injectionTime: .atDocumentStart, forMainFrameOnly: true, in: Self.world))
     }
 
     /// Tells the feature a new page starts, also on sites left alone and on pages back from the cache.

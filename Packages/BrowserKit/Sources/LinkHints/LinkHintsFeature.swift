@@ -31,9 +31,9 @@ public final class LinkHintsFeature: BrowserFeature {
         self.host = host
     }
 
-    public func install(in controller: WKUserContentController) {
+    public func install(in content: FeaturePageContent) {
         guard let engine else { return }
-        controller.addUserScript(WKUserScript(source: engine, injectionTime: .atDocumentEnd, forMainFrameOnly: true, in: Self.world))
+        content.addUserScript(WKUserScript(source: engine, injectionTime: .atDocumentEnd, forMainFrameOnly: true, in: Self.world))
     }
 
     public func run(_ invocation: CommandInvocation) async throws -> CommandResult {

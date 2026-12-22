@@ -38,10 +38,10 @@ public final class WebRTCProtectionFeature: BrowserFeature {
         sites = FeatureSites(in: host.storageDirectory(featureID: id))
     }
 
-    public func install(in controller: WKUserContentController) {
+    public func install(in content: FeaturePageContent) {
         guard let engine else { return }
-        controller.add(messages, contentWorld: .page, name: Self.handlerName)
-        controller.addUserScript(WKUserScript(
+        content.add(messages, contentWorld: .page, name: Self.handlerName)
+        content.addUserScript(WKUserScript(
             // One function, so the page can't read the allowed sites.
             source: "(() => {\n" + WebRTCProtectionScript.handler(named: Self.handlerName)
                 + WebRTCProtectionScript.settings(allowing: sites.list) + engine + "\n})();\n",

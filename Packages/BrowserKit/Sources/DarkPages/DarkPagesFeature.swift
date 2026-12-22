@@ -56,18 +56,17 @@ public final class DarkPagesFeature: BrowserFeature {
         }
     }
 
-    public func install(in controller: WKUserContentController) {
+    public func install(in content: FeaturePageContent) {
         installedScript = needsScript
         guard installedScript, let scriptSource else { return }
-        controller.removeScriptMessageHandler(forName: Self.messageName, contentWorld: Self.world)
-        controller.add(listener, contentWorld: Self.world, name: Self.messageName)
+        content.add(listener, contentWorld: Self.world, name: Self.messageName)
         let script = WKUserScript(
             source: scriptSource,
             injectionTime: .atDocumentStart,
             forMainFrameOnly: true,
             in: Self.world
         )
-        controller.addUserScript(script)
+        content.addUserScript(script)
     }
 
     public var settingsToggles: [FeatureToggle] {
