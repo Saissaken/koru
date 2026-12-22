@@ -146,6 +146,13 @@ private struct SettingsPaneView: View {
                 .padding(.horizontal, 8)
             }
             content
+            // Sections features add to this pane (AR-10). The Extensions pane shows its feature
+            // in `content`, with what to say when it's off.
+            if pane != .extensions {
+                ForEach(model.features.filter { $0.settingsPane == pane && model.isEnabled($0) }, id: \.id) { feature in
+                    feature.settingsView()
+                }
+            }
         }
         .formStyle(.grouped)
         .id(pane)
