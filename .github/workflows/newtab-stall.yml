@@ -1,0 +1,51 @@
+name: New tab stall capture
+
+# Started by hand only. New tabs in the app benchmarks take ~200 ms or ~1050 ms at random on CI
+# (docs/PERFORMANCE.md, "How CI checks it"). This runs only the page-load and new-tab flows in a Release
+# build while spindump records every process, then prints Koru's main thread and WebKit's
+# processes, so the wait can be read instead of guessed.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  capture:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install XcodeGen
+        run: HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1 brew install xcodegen
+      - name: Generate project
+        run: xcodegen generate && scripts/pin-packages.sh
+      - name: Build (Release, with the benchmark runner)
+        run: |
+          set -o pipefail
+          xcodebuild build -project Koru.xcodeproj -scheme Koru -configuration Release \
+            -destination 'platform=macOS' -derivedDataPath build-release \
+            -onlyUsePackageVersionsFromResolvedFile -skipPackagePluginValidation -skipMacroValidation \
+            COMPILER_INDEX_STORE_ENABLE=NO ARCHS=arm64 ONLY_ACTIVE_ARCH=YES DEBUG_INFORMATION_FORMAT=dwarf \
+            SWIFT_COMPILATION_MODE=incremental SWIFT_ACTIVE_COMPILATION_CONDITIONS=DEBUG \
+            | tee build.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true
+          grep -q "BUILD SUCCEEDED" build.log || { tail -60 build.log; exit 1; }
+      - name: Run the new-tab flows under spindump
+        run: |
+          APP=build-release/Build/Products/Release/Koru.app/Contents/MacOS/Koru
+          "$APP" -Benchmark YES -BenchmarkOnly newTab > run.log 2>&1 &
+          KORU=$!
+          for i in $(seq 1 120); do grep -q "NEWTAB-ONLY start" run.log && break; sleep 0.5; done
+          sudo spindump -notarget 60 10 -file "$RUNNER_TEMP/stall.txt" > spindump.log 2>&1 || cat spindump.log
+          wait $KORU || true
+          cat run.log
+      - name: Print the stacks that matter
+        run: |
+          F="$RUNNER_TEMP/stall.txt"
+          ls -la "$F" || exit 0
+          sed -n '1,40p' "$F"
+          # Koru's process, then every WebKit process, each cut to its first lines.
+          awk '/^Process: +Koru \[/{p=1;n=0} /^Process: /&&!/Koru \[/{p=0} p&&n<400{print;n++}' "$F"
+          awk '/^Process: +com\.apple\.WebKit\./{p=1;n=0;print "----"} /^Process: /&&!/com\.apple\.WebKit\./{p=0} p&&n<150{print;n++}' "$F"
