@@ -4,7 +4,9 @@ name: Merge bot
 # whether or not anyone is around. See scripts/merge_bot.py for the rules.
 on:
   workflow_run:  # zizmor: ignore[dangerous-triggers] runs main's own code; fork PRs are skipped
-    workflows: [CI]
+    # Every workflow that checks pull requests: the last one to finish lets the PR merge. GitHub
+    # runs the 15-minute schedule only now and then (2 h 45 min apart on 2026-12-23).
+    workflows: [CI, Pages, Security]
     types: [completed]
   pull_request:
     types: [ready_for_review, labeled, unlabeled]
