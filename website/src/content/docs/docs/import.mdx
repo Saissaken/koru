@@ -3,20 +3,17 @@ title: Import from Arc, Chrome or Safari
 description: How to bring your spaces, tabs, favorites, history, bookmarks and sign-ins into Koru from Arc, Chrome, Safari and other browsers, and what stays behind.
 ---
 
-import { Aside, Steps } from '@astrojs/starlight/components';
+import { Steps } from '@astrojs/starlight/components';
 
-<Aside type="caution" title="Nightly only for now">
-Import is in the Nightly channel, which runs on Apple silicon Macs. The current stable build,
-Koru 25, doesn't have it. Choose Nightly in Settings › Updates.
-</Aside>
+Import works in the Stable and Nightly channels. Stable has it since Koru 331; if yours is older,
+update first with Koru › Check for Updates….
 
 ## How to import
 
 <Steps>
-1. Open Settings › Updates, choose **Nightly**, and let Koru update and restart.
-2. Press ⌘T and choose **Import from Arc**, **Import from Chrome**, **Import from Safari** or
+1. Press ⌘T and choose **Import from Arc**, **Import from Chrome**, **Import from Safari** or
    **Import from Another Browser**. The card at the bottom of the sidebar does the same.
-3. If macOS asks whether Koru may read the other browser's Keychain key, allow it to bring your
+2. If macOS asks whether Koru may read the other browser's Keychain key, allow it to bring your
    sign-ins. The key is used in memory for that import only.
 </Steps>
 

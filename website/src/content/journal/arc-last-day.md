@@ -2,6 +2,7 @@
 title: "Arc's last day: what it got right, and what to do now"
 description: Arc shuts down today, December 22, 2026. What to do if you missed the export, which Arc ideas live on in Koru, and where Koru is not the right choice.
 date: 2026-12-22
+updated: 2026-12-23
 author: The Koru team
 tags: [news, timely, arc, migration]
 draft: false
@@ -11,7 +12,7 @@ faq:
   - q: Will Arc's export still work after the shutdown?
     a: We don't know. Arc says to export before December 22 and gives no hour for the shutdown. If Arc still opens for you, try it now.
   - q: Can Koru import from Arc if Arc no longer opens?
-    a: Koru's import reads only Arc's files on disk, so Arc doesn't need to run. The files have to be there, and we haven't tested an import after the shutdown. The import is in the Nightly channel only, for Apple silicon Macs.
+    a: Koru's import reads only Arc's files on disk, so Arc doesn't need to run. The files have to be there, and we haven't tested an import after the shutdown. The import is in the Stable channel since Koru 331, for Apple silicon and Intel Macs.
   - q: Does Arc Search on iPhone stop working too?
     a: No. Arc says Arc Search for iPhone keeps working as a browser, without sign-in, tab sync, or AI features. On Android, Arc Search leaves the Play Store today.
 ---
@@ -47,15 +48,14 @@ Koru took those ideas, and a few more: a grid of favorites, split view, and link
 
 ## Where Koru fits
 
-Koru is an open-source WebKit browser for Mac. It has a sidebar, pinned tabs above a line, favorites, split view, and tabs that archive after 12 hours. Pinned tabs, folders, the archive, and choosing a profile for an app's links are in Nightly for now.
+Koru is an open-source WebKit browser for Mac. It has a sidebar, pinned tabs above a line, favorites, split view, and tabs that archive after 12 hours.
 
 Its Arc import reads Arc's files on disk, so Arc doesn't need to run or open. It brings spaces, pinned tabs, nested folders, open tabs, favorites, history, bookmarks, and sign-ins. The [import guide](/koru/journal/leaving-arc/) explains how they map to Koru. If the sidebar file is gone, history, bookmarks, and sign-ins still come over.
 
-**The import is only in Nightly.** The current stable build, Koru 25, which the download page and Homebrew give you, doesn't have it. Nightly needs an Apple silicon Mac with macOS 15.4 or later.
+**The import is in Stable now.** Koru 331, which the download page and Homebrew give you, has it. It runs on Apple silicon and Intel Macs with macOS 15.4 or later. When we first published this post on December 22, the import was only in Nightly.
 
 1. [Install Koru](/koru/docs/install/).
-2. Open **Settings › Updates**, choose **Nightly**, and let Koru update and restart.
-3. Press ⌘T and choose **Import from Arc**.
+2. Press ⌘T and choose **Import from Arc**.
 
 macOS asks once whether Koru may use the Keychain key. Our automated tests haven't covered that prompt against a real Arc, and we haven't tested an import after the shutdown.
 
