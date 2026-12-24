@@ -7,6 +7,11 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 374
+_2026-12-24_
+
+- Improved: The Koru.dmg download is now signed with Sigstore too, like Koru.zip, so you can check where it came from.
+
 ## 373
 _2026-12-23_
 
