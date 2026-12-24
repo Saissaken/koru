@@ -23,6 +23,8 @@ python -m sigstore verify github --bundle Koru.zip.sigstore.json \
   --repository saissaken/koru --name Release Koru.zip
 ```
 
+The disk image works the same way: `Koru.dmg` comes with `Koru.dmg.sigstore.json`.
+
 Updates inside the app are checked separately: Sparkle accepts only builds signed with Koru's own
 update key.
 

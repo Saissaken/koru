@@ -1,0 +1,1 @@
+- Improved: The Koru.dmg download is now signed with Sigstore too, like Koru.zip, so you can check where it came from.
