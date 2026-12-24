@@ -227,6 +227,17 @@ jobs:
         env:
           BUNDLE: ${{ steps.provenance.outputs.bundle-path }}
         run: cp "$BUNDLE" Koru.zip.sigstore.json
+      - name: Sign the disk image with Sigstore too
+        id: dmg-provenance
+        if: hashFiles('Koru.dmg') != ''
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: Koru.dmg
+      - name: Keep that signature next to the disk image
+        if: steps.dmg-provenance.outcome == 'success'
+        env:
+          BUNDLE: ${{ steps.dmg-provenance.outputs.bundle-path }}
+        run: cp "$BUNDLE" Koru.dmg.sigstore.json
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
@@ -238,7 +249,7 @@ jobs:
           printf '\n\nNightly. Built from %s.\n' "${GITHUB_SHA::7}" >> notes.md
           ASSETS=(Koru.zip Koru.zip.sha256 Koru.zip.sigstore.json)
           if [[ -s Koru.dmg && -s Koru.dmg.sha256 ]]; then
-            ASSETS=(Koru.dmg Koru.dmg.sha256 "${ASSETS[@]}")
+            ASSETS=(Koru.dmg Koru.dmg.sha256 Koru.dmg.sigstore.json "${ASSETS[@]}")
           else
             echo "::warning::No Koru.dmg for build $BUILD; publishing Koru.zip only."
           fi
@@ -433,6 +444,17 @@ jobs:
         env:
           BUNDLE: ${{ steps.provenance.outputs.bundle-path }}
         run: cp "$BUNDLE" Koru.zip.sigstore.json
+      - name: Sign the disk image with Sigstore too
+        id: dmg-provenance
+        if: hashFiles('Koru.dmg') != ''
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: Koru.dmg
+      - name: Keep that signature next to the disk image
+        if: steps.dmg-provenance.outcome == 'success'
+        env:
+          BUNDLE: ${{ steps.dmg-provenance.outputs.bundle-path }}
+        run: cp "$BUNDLE" Koru.dmg.sigstore.json
       - name: Replace the release's zip and its appcast entry
         env:
           GH_TOKEN: ${{ github.token }}
@@ -443,10 +465,10 @@ jobs:
           # The nightly's disk image is Apple silicon only: replace it, or remove it so the
           # website offers the universal zip.
           if [[ -s Koru.dmg && -s Koru.dmg.sha256 ]]; then
-            gh release upload "v$BUILD" Koru.dmg Koru.dmg.sha256 --clobber
+            gh release upload "v$BUILD" Koru.dmg Koru.dmg.sha256 Koru.dmg.sigstore.json --clobber
           else
             echo "::warning::No universal Koru.dmg for build $BUILD; the release offers Koru.zip."
-            for asset in Koru.dmg Koru.dmg.sha256; do gh release delete-asset "v$BUILD" "$asset" --yes 2>/dev/null || true; done
+            for asset in Koru.dmg Koru.dmg.sha256 Koru.dmg.sigstore.json; do gh release delete-asset "v$BUILD" "$asset" --yes 2>/dev/null || true; done
           fi
           LENGTH=$(stat -c%s Koru.zip)
           URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/v${BUILD}/Koru.zip"

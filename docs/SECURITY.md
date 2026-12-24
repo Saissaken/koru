@@ -85,6 +85,7 @@ Each release's `Koru.zip` also gets `Koru.zip.sigstore.json`: the publish and pr
 that job, no stored key) after checking it is the zip sign.yml signed. It proves which workflow
 and commit built a download, independent of Sparkle; it doesn't replace the update key. Verify:
 `gh attestation verify Koru.zip -R saissaken/koru` (more in [SECURITY.md](../SECURITY.md)).
+`Koru.dmg` gets `Koru.dmg.sigstore.json` the same way when the build makes one.
 
 ## Profile isolation
 
