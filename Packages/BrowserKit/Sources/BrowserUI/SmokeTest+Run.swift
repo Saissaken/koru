@@ -26,6 +26,7 @@ extension SmokeTest {
 
     static func run(model: BrowserModel, agentServer: AgentServer) {
         Task { @MainActor in
+            diagnosticsModel = model
             do {
                 // Some areas alone, to check them on a Mac without the whole run: `-SmokeOnly cpuWatch,fingerprinting`.
                 if let only = UserDefaults.standard.string(forKey: "SmokeOnly") {

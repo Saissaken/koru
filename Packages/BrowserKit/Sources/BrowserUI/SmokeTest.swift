@@ -109,13 +109,32 @@ enum SmokeTest {
         if !condition { throw Failure(description: what) }
     }
 
+    /// The model the run drives, so a wait that times out can say what the pages were doing.
+    static weak var diagnosticsModel: BrowserModel?
+
     static func waitUntil(_ what: String, timeout: Duration = .seconds(30), _ condition: () -> Bool) async throws {
         let deadline = ContinuousClock.now + timeout
         while !condition() {
-            if ContinuousClock.now > deadline { try expect(false, what) }
+            if ContinuousClock.now > deadline {
+                sayPageStates()
+                try expect(false, what)
+            }
             try await Task.sleep(for: .milliseconds(200))
         }
         try expect(true, what)
+    }
+
+    /// Every open tab's address, title and loading state, to tell a slow network from a stuck page.
+    static func sayPageStates() {
+        guard let model = diagnosticsModel else { return }
+        for tab in model.tabs.tabs.prefix(12) {
+            guard let state = model.state(of: tab.id) else {
+                say("    tab \(tab.displayTitle): not loaded")
+                continue
+            }
+            let url = state.url?.absoluteString ?? "none"
+            say("    tab \(url) title \"\(state.title)\" loading \(state.isLoading) progress \(state.progress) failure \(state.failure ?? "none")")
+        }
     }
 }
 #endif
