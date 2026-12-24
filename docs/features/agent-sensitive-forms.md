@@ -8,5 +8,7 @@
   `page.type` with `submit`, and `page.press` Enter in a field or Enter or Space on a button, in
   the page and in its frames. Koru asks every time.
 - With Don't Send, nothing is sent and the tool answers `Refused by the user`, naming the site.
-- You, ⌘T and the `koru` CLI are never asked. Card fields in another site's frame (hosted
-  payment fields) count only when the agent sends from inside that frame.
+- The `koru` CLI is asked too: it connects as an agent named "Terminal". What you do yourself, in
+  the page or from ⌘T, is never asked.
+- Card fields in another site's frame (hosted payment fields) count only when the agent sends from
+  inside that frame.
