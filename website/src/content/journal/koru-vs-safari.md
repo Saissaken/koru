@@ -2,7 +2,7 @@
 title: "Koru vs Safari: an honest comparison"
 description: Koru and Safari share one engine, WebKit. How they differ on commands, agents, passwords, sync, extensions and privacy, and where Safari is ahead.
 date: 2026-12-16
-updated: 2026-12-20
+updated: 2026-12-25
 author: The Koru team
 tags: [comparison, safari, webkit, mac, browsers]
 draft: false
@@ -46,7 +46,7 @@ iPad, Safari extensions, Netflix in Ultra HD, or a browser that is already matur
 | Passwords and passkeys | Not yet; needs an Apple Developer ID | Apple Passwords and passkeys |
 | Sync | None | iCloud: tabs, bookmarks, history, Tab Groups, profiles, Reading List |
 | Privacy | No telemetry, no account; ad and tracker blocker built in | Intelligent Tracking Prevention, third-party cookies blocked by default |
-| AI and agents | No built-in AI; Claude, Codex and ChatGPT connect over MCP | Apple Intelligence summaries in Reader; Siri can organize tabs (macOS 27.3) |
+| AI and agents | Optional, on-device with Apple Intelligence; Claude, Codex and ChatGPT connect over MCP | Apple Intelligence summaries in Reader; Siri can organize tabs (macOS 27.3) |
 | Price and source | Free, open source (Apache 2.0) | Free with macOS; its engine, WebKit, is open source |
 | Status | Early, new builds most days | Mature, ships with macOS |
 
@@ -71,7 +71,12 @@ always open in the profile you choose.
 
 **Open and on your Mac.** The whole app is open source. There is no account and no telemetry.
 By itself, Koru connects only to GitHub for updates, to the ad blocker's filter list site when
-the blocker is on, and to your search engine when you search.
+the blocker is on, to your
+search engine when you search, and to the sites you visit for
+their icons. The [full list](https://github.com/Saissaken/koru/blob/main/docs/PRIVACY.md) is public.
+
+**Page questions, on your Mac.** On macOS 26 with Apple Intelligence, ⌘T can answer questions
+about a page, summarize it or translate it. It is optional and nothing leaves the Mac.
 
 ## Where Safari is ahead
 
@@ -82,7 +87,7 @@ Safari is a very good browser, and we use its engine for a reason. Today it is a
 - **iCloud.** Safari syncs open tabs, bookmarks, history, Tab Groups, profiles and the Reading
   List across Mac, iPhone and iPad. Koru has no sync and runs only on the Mac.
 - **Extensions.** Safari has extensions from the Mac App Store, signed and reviewed by Apple.
-  Koru installs Chrome Web Store extensions instead, without automatic updates yet.
+  Koru installs Chrome Web Store extensions instead, and not all of them work.
 - **Video.** Netflix lists Safari on Mac with up to Ultra HD. In Koru, Netflix often fails.
 - **Vertical tabs and dark pages, too.** Since Safari 27.3, released with macOS 27.3 on
   December 14, 2026, Safari can show tabs in a vertical sidebar and darken light websites with

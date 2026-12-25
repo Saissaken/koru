@@ -2,6 +2,7 @@
 title: Introducing Koru
 description: Koru is a fast, minimal, open-source browser for Mac, written in Swift on WebKit. What it is, why we're building it, and what works today.
 date: 2026-12-16
+updated: 2026-12-25
 author: The Koru team
 tags: [koru, announcement, mac, webkit, open source]
 draft: false
@@ -59,7 +60,8 @@ tabs, marked ✦, so your tab never changes under you. **Follow** shows what an 
 sign-ins, and you choose which sites, if any, they may use signed in. Agents never see what a
 password field holds.
 
-Koru has no AI model inside it. If you use an agent, it is the one you already chose.
+Koru ships no AI model of its own. Its optional page summaries, translation and questions use
+Apple's on-device model on macOS 26. If you use an agent, it is the one you already chose.
 
 ## What works today
 
@@ -68,7 +70,9 @@ Koru has no AI model inside it. If you use an agent, it is the one you already c
 - Profiles, each with its own cookies, sign-ins, tabs and favorites. Sites can always open in a
   chosen profile.
 - Favorites that keep their own tab, so clicking one never opens a duplicate.
-- Split view: two tabs side by side.
+- Split view: two to four tabs side by side.
+- Find in page (⌘F), printing, Save as PDF and private windows.
+- Many Chrome extensions, installed from the Chrome Web Store and updated daily.
 - Tabs that sleep when unused and wake when you return.
 - An ad and tracker blocker (EasyList and EasyPrivacy), cookie banner rejection and dark pages.
   Each can be turned off.
@@ -81,16 +85,14 @@ Koru has no AI model inside it. If you use an agent, it is the one you already c
 
 We would rather you hear this from us than find out on day one.
 
-- **Basics.** Find in page (⌘F), printing and private windows are missing today. They are in
-  progress and first on the roadmap.
 - **Passwords and passkeys.** Koru can't fill from Apple Passwords or use passkeys yet. Apple
   grants that permission only to apps signed with an Apple Developer ID, and the project doesn't
   have one yet. Until then, copy a password from the Passwords app.
 - **Signing.** Builds are signed ad hoc and not notarized, so macOS warns you the first time you
   open a downloaded copy. Installing with Homebrew skips that step. Updates are always checked
   against the project's own signing key.
-- **Extensions.** Chrome-style extensions through WebKit's web extension API are in progress,
-  not shipped.
+- **Extensions.** Not every Chrome extension works in WebKit, and none can talk to a password
+  manager's Mac app.
 - **DRM video.** Many services work, because Koru presents as Safari. Netflix often refuses
   WebKit browsers other than Safari, and there is no public fix.
 - **Sync.** There is none, and none is planned. Profiles move between Macs with export and

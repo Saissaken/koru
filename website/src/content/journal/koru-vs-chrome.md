@@ -2,7 +2,7 @@
 title: "Koru vs Chrome: an honest comparison"
 description: How Koru, a native WebKit browser for Mac, compares with Google Chrome on engine, platforms, extensions, video, passwords, privacy, AI and agents.
 date: 2026-12-16
-updated: 2026-12-20
+updated: 2026-12-25
 author: The Koru team
 tags: [comparison, chrome, chromium, mac, browsers]
 draft: false
@@ -11,7 +11,7 @@ faq:
   - q: "Why use Koru instead of Chrome on a Mac?"
     a: "Koru is a native Mac app on WebKit, the engine that ships with macOS, with no account and no telemetry. Every action is a command that you, the koru command line and AI agents over MCP all share. Chrome is ahead on extensions, platforms, sync and maturity."
   - q: "Does Koru run Chrome extensions?"
-    a: "Yes, many of them. Koru installs extensions from the Chrome Web Store and runs them through WebKit's web extension API. Automatic updates and the apps some password managers use to talk to the browser are not supported yet. Koru also has its own ad and tracker blocker, cookie banner rejection and dark pages."
+    a: "Yes, many of them. Koru installs extensions from the Chrome Web Store and runs them through WebKit's web extension API. Extensions from the store update by themselves. Unlocking a password manager through its Mac app is not supported. Koru also has its own ad and tracker blocker, cookie banner rejection and dark pages."
   - q: "Does Chrome send data to Google by default?"
     a: "Google says Chrome sends usage statistics and crash reports by default, and that you can turn this off in Settings, under You and Google, Google services. Koru has no telemetry; crash reports stay on your Mac unless you choose to send one."
   - q: "Can sites that only work in Chrome work in Koru?"
@@ -32,7 +32,8 @@ and scripts can run too.
 want tabs in a sidebar and a command bar for everything, or want AI agents to work in your
 browser without touching your tabs.
 
-**Choose Chrome if** you rely on extensions that need automatic updates or a desktop app, use Windows, Linux, Android or ChromeOS too,
+**Choose Chrome if** you rely on extensions that talk to a Mac app, use Windows, Linux, Android or
+ChromeOS too,
 want Google's sync for passwords and passkeys, or need a browser with years of polish today.
 
 ## At a glance
@@ -41,11 +42,11 @@ want Google's sync for passwords and passkeys, or need a browser with years of p
 |---|---|---|
 | Engine | WebKit, the system engine of macOS | Blink (Chromium) |
 | Platforms | Mac (macOS 15.4 or later) | Windows, macOS, Linux, ChromeOS, Android, iOS |
-| Extensions | Chrome extensions from the Chrome Web Store, through WebKit; no automatic updates yet | Chrome Web Store (Manifest V3) |
+| Extensions | Chrome extensions from the Chrome Web Store, through WebKit, with automatic updates | Chrome Web Store (Manifest V3) |
 | DRM video | FairPlay through WebKit; Netflix often fails | Netflix on Mac up to Full HD |
 | Passwords and passkeys | Not yet; needs an Apple Developer ID | Google Password Manager, passkeys synced across Chrome devices |
 | Telemetry | None | Usage statistics and crash reports on by default; can be turned off |
-| AI and agents | No built-in AI; Claude, Codex and ChatGPT connect over MCP | Gemini in Chrome; auto browse in preview for some paid US plans |
+| AI and agents | Optional, on-device with Apple Intelligence; Claude, Codex and ChatGPT connect over MCP | Gemini in Chrome; auto browse in preview for some paid US plans |
 | Price and source | Free, open source (Apache 2.0) | Free, proprietary; built mostly from open-source Chromium |
 | Status | Early, new builds most days | Mature, the most used browser |
 
@@ -58,7 +59,9 @@ later it uses Liquid Glass like the rest of the system.
 **No account, no telemetry.** Koru never asks you to sign in, and it sends no usage statistics.
 Crash reports stay on your Mac: ⌘T **Report a Crash** opens a GitHub issue for you to read and
 send yourself. By itself, Koru connects only to GitHub for updates, to the ad blocker's filter
-list site when the blocker is on, and to your search engine when you search. Google says Chrome
+list site when the blocker is on, to your
+search engine when you search, and to the sites you visit for
+their icons. The [full list](https://github.com/Saissaken/koru/blob/main/docs/PRIVACY.md) is public. Google says Chrome
 sends usage statistics and crash reports by default, and lets you turn that off.
 
 **Blocking built in.** Koru blocks ads and trackers with EasyList and EasyPrivacy, applied by
@@ -66,7 +69,11 @@ WebKit before a request is made, and rejects cookie banners. Both are optional a
 off per site. Chrome extensions can block ads too, though critics say Manifest V3 limits the
 rules ad blockers can use.
 
-**Your agent, kept apart.** Koru has no AI inside. Claude, Claude Code and Codex connect from
+**On-device AI, only when asked.** On macOS 26 with Apple Intelligence, ⌘T can summarize or
+translate a page and answer questions about it. Apple's model does the work on your Mac, and you
+can turn it off.
+
+**Your agent, kept apart.** Claude, Claude Code and Codex connect from
 Settings, and ChatGPT through a temporary tunnel. Agents run the same commands you do, minus a
 few kept for you alone, in their own background tabs, so your tab never changes under you. You can watch it, pause it, and
 give it a profile of its own so it never sees your sign-ins. Agents never see what a password
@@ -80,8 +87,8 @@ command bar that opens addresses, finds tabs and history, and runs every command
 Chrome is mature and everywhere, and it does a lot Koru can't yet.
 
 - **Extensions.** Both install from the Chrome Web Store, but Chrome runs every extension as its
-  authors test it. Koru runs them through WebKit, without automatic updates or password
-  managers' desktop apps yet.
+  authors test it. Koru runs them through WebKit, so some don't work, and none can talk to a
+  password manager's Mac app.
 - **Everywhere.** Chrome runs on Windows, macOS, Linux, ChromeOS, Android and iOS. Koru runs only
   on the Mac.
 - **Passwords, passkeys and sync.** Google Password Manager saves passwords and passkeys and syncs
