@@ -2,6 +2,7 @@
 title: "Why we built Koru on WebKit"
 description: "Why Koru draws pages with WebKit, what that gives us, and what it costs today: extensions, DRM video, speed against Safari and Chrome, and what Apple keeps for Safari."
 date: 2026-12-20
+updated: 2026-12-25
 author: The Koru team
 tags: [timely, webkit, engineering, extensions, drm, benchmarks, mac]
 draft: false
@@ -9,7 +10,7 @@ faq:
   - q: "Why does Koru use WebKit?"
     a: "WebKit is the engine that ships with macOS, and apps use it through WKWebView. It lets Koru stay a small, native Swift app instead of shipping and patching its own copy of a huge engine."
   - q: "Does Koru run Chrome extensions?"
-    a: "Many of them. WebKit runs Manifest V2 and V3 extensions through WKWebExtensionController, which needs macOS 15.4. Automatic updates, native messaging, extension keyboard shortcuts and context menu items are not supported yet."
+    a: "Many of them. WebKit runs Manifest V2 and V3 extensions through WKWebExtensionController, which needs macOS 15.4. They update daily, and their keyboard shortcuts and context menu items work. Native messaging and DevTools panels do not."
   - q: "Does Netflix work in Koru?"
     a: "Not reliably. FairPlay video runs in WKWebView, but apps get no API for it. Many services work with the Safari user agent Koru sends, and Netflix often fails in WebKit browsers other than Safari. There is no public fix, and Widevine is not possible."
   - q: "Is Koru the same engine as Safari?"
@@ -55,12 +56,10 @@ Chrome Web Store link or id, a folder, a `.zip` or a `.crx`. To open an extensio
 press ⌘T and type its name. There are
 no permanent toolbar buttons.
 
-Not yet:
+What doesn't work:
 
-- Automatic updates.
 - Native messaging. A password manager's connection to its desktop app doesn't work.
-- Extension keyboard shortcuts.
-- Context menu items.
+- DevTools panels.
 
 The extensions we have checked are listed in `docs/EXTENSIONS.md` in the repository.
 
@@ -112,7 +111,7 @@ machine, so read them as a first look, not a result. The method and the full num
 | Works today | Doesn't work yet, or can't |
 | --- | --- |
 | WebKit through WKWebView, the engine macOS ships | Speed on par with Safari and Chrome |
-| Chrome extensions, Manifest V2 and V3, from ⌘T | Extension updates, native messaging, shortcuts and context menu items |
+| Chrome extensions, Manifest V2 and V3, from ⌘T | Native messaging and DevTools panels for extensions |
 | FairPlay video on many services | Netflix, often; Widevine |
 | Web Inspector, same as Safari's | Web Push with the tab closed |
 | Ad blocking with WebKit content rules | Apple Passwords and passkeys until we have a Developer ID |

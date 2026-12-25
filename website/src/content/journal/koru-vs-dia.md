@@ -1,19 +1,19 @@
 ---
 title: "Koru vs Dia: an honest comparison"
-description: Dia builds an AI assistant into the browser. Koru has none and lets your own agents drive it over MCP. How they compare on privacy, price and more.
+description: Dia builds an AI assistant into the browser. Koru keeps its AI on your Mac and lets your own agents drive it over MCP. Privacy, price and more.
 date: 2026-12-16
-updated: 2026-12-20
+updated: 2026-12-25
 author: The Koru team
 tags: [comparison, dia, ai, agents, mac, browsers]
 draft: false
 compare: dia
 faq:
   - q: "What is the main difference between Koru and Dia?"
-    a: "Where the AI lives. Dia, from The Browser Company, now part of Atlassian, is a Chromium browser with an AI assistant built in. Koru is a WebKit browser with no AI inside; instead, agents you already use, like Claude, Codex or ChatGPT, connect to it over MCP and run the same commands you do."
+    a: "Where the AI lives. Dia, from The Browser Company, now part of Atlassian, is a Chromium browser with an AI assistant built in. Koru is a WebKit browser with optional page summaries, translation and questions that run on Apple's on-device model. For more, agents you already use, like Claude, Codex or ChatGPT, connect over MCP and run Koru's commands."
   - q: "Is Dia free?"
     a: "Dia is free with limits on AI use. Dia Pro costs 20 US dollars a month for unlimited AI chat. Koru is free and open source, with no paid plan."
   - q: "Does Koru send my browsing to an AI service?"
-    a: "Not by itself. Koru has no AI model and no server of its own. If you connect an agent, what it reads, such as pages it opens or history it searches, goes to that agent's service. You can pause it at any time, and give it a profile of its own so it never sees your sign-ins."
+    a: "Not by itself. Koru has no server of its own, and its optional AI commands use Apple's model on your Mac. If you connect an agent, what it reads, such as pages it opens or history it searches, goes to that agent's service. You can pause it at any time, and give it a profile of its own so it never sees your sign-ins."
   - q: "Can I move from Arc to Dia or to Koru?"
     a: "The Browser Company says passwords, bookmarks, extensions and history transfer from Arc to Dia. Koru imports Arc spaces, pinned tabs, folders, history, bookmarks and sign-ins: press ⌘T and choose Import from Arc."
   - q: "Is Koru faster than Dia?"
@@ -22,18 +22,18 @@ faq:
 
 Dia and Koru both think AI will change how people use a browser, and they take opposite paths.
 Dia, from The Browser Company, now owned by Atlassian, builds an AI assistant into a Chromium
-browser: you chat with it about your tabs from the address bar. Koru has no AI inside. It is a
+browser: you chat with it about your tabs from the address bar. Koru has a few optional AI
+commands that run on your Mac with Apple Intelligence, and no chat assistant of its own. It is a
 WebKit browser where every action is a command, and agents you already use, like Claude, Codex or
-ChatGPT, connect over MCP and run those commands in their own tabs. If you want an assistant
-built in, Dia fits. If you want to choose your own agent and keep it on a leash, Koru fits.
+ChatGPT, connect over MCP and run those commands in their own tabs. If you want
+a full assistant built in, Dia fits. If you want to choose your own agent and keep it on a leash, Koru fits.
 
 ## The short verdict
 
-**Choose Koru if** you want no AI inside the browser, want to connect the agent you already
-use, need no account, and want open source code and a native Mac app.
+**Choose Koru if** you want any built-in AI to stay on your Mac, want to connect the agent you
+already use, need no account, and want open source code and a native Mac app.
 
-**Choose Dia if** you want an AI assistant built into the browser, need password manager extensions or
-password autofill today, use Windows too, or are moving from Arc and want the import its maker
+**Choose Dia if** you want an AI assistant built into the browser, need password autofill today, use Windows too, or are moving from Arc and want the import its maker
 built.
 
 ## At a glance
@@ -42,17 +42,17 @@ built.
 |---|---|---|
 | Engine | WebKit, the system engine of macOS | Chromium |
 | Platforms | Mac (macOS 15.4 or later) | Mac (macOS 14 or later, Apple silicon); Windows in an early build |
-| Extensions | Chrome extensions from the Chrome Web Store, through WebKit; no automatic updates yet | Chrome Web Store extensions install and run |
+| Extensions | Chrome extensions from the Chrome Web Store, through WebKit, with automatic updates | Chrome Web Store extensions install and run |
 | DRM video | FairPlay through WebKit; Netflix often fails | Not checked for this post |
 | Passwords and passkeys | Not yet; needs an Apple Developer ID | Saved passwords, imported from Arc |
 | Privacy | No telemetry, no account, no server of its own | Collects pages visited and assistant chats to provide Dia, plus usage and device data |
-| AI and agents | No built-in AI; Claude, Codex and ChatGPT connect over MCP | Built-in assistant: chat about tabs, Skills, optional history context |
+| AI and agents | Optional, on-device with Apple Intelligence; Claude, Codex and ChatGPT connect over MCP | Built-in assistant: chat about tabs, Skills, optional history context |
 | Price and source | Free, open source (Apache 2.0) | Free with AI limits; Pro 20 US dollars a month; proprietary |
 | Status | Early, new builds most days | Public on Mac since October 2025; owned by Atlassian |
 
 ## Where Koru is ahead
 
-**Your agent, your rules.** Koru has no AI model inside it. Claude, Claude Code and Codex connect
+**Your agent, your rules.** Claude, Claude Code and Codex connect
 from Settings, and ChatGPT through a temporary tunnel you start. Agents work in their own
 background tabs, marked ✦, so your tab never changes under you. **Follow** shows what an agent
 does, live, and **Stop** pauses it. You can give agents a profile of their own, so their
@@ -63,8 +63,14 @@ Agents never see what a password field holds.
 chats with its assistant as data it processes, along with usage and device data, and says it
 may use content to improve Dia unless you opt out. Koru has no telemetry, no account and no
 server of its own. By itself it connects only to GitHub for updates, to the ad blocker's filter
-list site when the blocker is on, and to your search engine when you search. If you connect an
+list site when the blocker is on, to your
+search engine when you search, and to the sites you visit for
+their icons. The [full list](https://github.com/Saissaken/koru/blob/main/docs/PRIVACY.md) is public. If you connect an
 agent, what it reads goes to that agent's provider, under that provider's terms.
+
+**On-device AI, only when asked.** On macOS 26 with Apple Intelligence, ⌘T can summarize or
+translate a page and answer questions about it. Apple's model does the work on your Mac, and you
+can turn it off.
 
 **One list of commands.** Agents run the same commands you do, and nothing outside that list.
 A few, like changing what's on your screen or opening downloaded files, stay yours alone. The ⌘T bar, menus, shortcuts, the `koru` command line and MCP all run the same
@@ -81,13 +87,15 @@ or later.
 Dia comes from the team that made Arc, and today it does a lot Koru doesn't.
 
 - **An assistant built in.** Ask about your open tabs, summarize files and draft from what you
-  read, without connecting anything. Koru needs an agent app of your own.
+  read, without connecting anything. Koru's own AI works on
+  one page at a time and needs macOS 26, Apple silicon and Apple Intelligence. For anything more
+  you connect an agent app of your own.
 - **Arc's best ideas, kept.** The Browser Company says Profiles, optional vertical tabs and
   pinned tab groups are in Dia and free, and that passwords, bookmarks, extensions and history
   transfer from Arc. Koru imports Arc spaces, pinned tabs, folders, history, bookmarks and
   sign-ins, but not passwords or extensions.
 - **Extensions.** Chrome Web Store extensions install in both. Koru runs them through WebKit,
-  without automatic updates or password managers' desktop apps yet.
+  so some don't work, and none can talk to a password manager's Mac app.
 - **Passwords.** Dia keeps saved passwords. Koru can't fill from Apple Passwords or use passkeys
   until the project has an Apple Developer ID.
 - **Windows and sync.** Dia has an early Windows build and syncs between Mac and Windows. Koru is

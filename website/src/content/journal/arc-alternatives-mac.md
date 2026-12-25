@@ -2,7 +2,7 @@
 title: "Arc alternatives for Mac, compared honestly"
 description: "Arc stops working on December 22, 2026. Zen, Dia, Safari, Chrome, Helium and Koru: who each one fits, who it doesn't, and where to read more."
 date: 2026-12-18
-updated: 2026-12-23
+updated: 2026-12-25
 author: The Koru team
 tags: [compare, arc, mac, browsers]
 draft: false
@@ -16,7 +16,7 @@ faq:
   - q: "Do any of these browsers have vertical tabs like Arc?"
     a: "Yes. Safari 27.3 has opt-in vertical tabs, Zen and Koru are built around a sidebar, and Helium lists vertical tabs as a layout."
   - q: "Do these browsers run Chrome extensions?"
-    a: "Dia and Helium run Chromium extensions, and Chrome runs its own store's. Koru runs many Chrome extensions through WebKit, but not all: no native messaging, DevTools panels or extension shortcuts yet. Zen runs Firefox add-ons, and Safari uses its own extensions."
+    a: "Dia and Helium run Chromium extensions, and Chrome runs its own store's. Koru runs many Chrome extensions through WebKit, but not all: no native messaging or DevTools panels. Zen runs Firefox add-ons, and Safari uses its own extensions."
 ---
 
 The best Arc alternative for Mac depends on what you used Arc for. If you used it for a sidebar of tabs on the system engine, look at Safari or Koru. If you need Chrome extensions and an Arc import from its makers, look at Dia. If you also use Windows or Linux, look at Zen or Helium. Arc stops working on December 22, 2026, so pick one this week and keep Arc open until you have moved your tabs.

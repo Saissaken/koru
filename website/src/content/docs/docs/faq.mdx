@@ -11,9 +11,9 @@ There is no account, no subscription and nothing to sign up for.
 ## Is it ready for daily use?
 
 It is early work, and a new build ships most days. Tabs, profiles, favorites, split view,
-history, downloads, an ad blocker and site permissions work today. Some basics are still
-missing, among them find in page (⌘F), printing and private windows. They are first on the
-[roadmap](/koru/docs/roadmap/#next).
+history, downloads, find in page, printing, private windows, Chrome extensions, an ad blocker
+and site permissions work today. Passkeys, Apple Passwords and sync don't. What comes next is on
+the [roadmap](/koru/docs/roadmap/#next).
 
 ## Why WebKit and not Chromium?
 
@@ -31,8 +31,12 @@ identity. Only the name changes; the engine is still WebKit.
 
 ## Does Koru run Chrome extensions?
 
-Not yet. WebKit can run web extensions (`WKWebExtensionController`, macOS 15.4), and support
-is planned for later. Until then, Koru has its own optional features: an ad blocker
+Yes, many of them. Koru installs them from the Chrome Web Store, runs them through WebKit and
+checks for updates once a day. Extensions can't talk to a Mac app, so a password manager can't
+unlock through its own app: sign in inside the extension.
+[More on extensions](/koru/docs/features/chrome-extensions/).
+
+Koru also has its own optional features: an ad blocker
 (EasyList and EasyPrivacy), cookie banner rejection and dark pages. Each can be turned off in
 Settings › Features.
 
@@ -58,8 +62,9 @@ and, by itself, to:
 
 - GitHub, for updates and release notes;
 - easylist.to, for the ad blocker's filter lists, when the ad blocker is on;
-- your search engine (Google or DuckDuckGo), when you search, or the site of a search shortcut
-  like "yt cats", when you use one.
+- your search engine (Google, unless you pick another), when you search, or the site of a search shortcut
+  like "yt cats", when you use one;
+- the site you visit, for its icon.
 
 Crash reports stay on your Mac. ⌘T **Report a Crash** opens a GitHub issue filled in with
 one report, for you to read and send yourself; nothing is sent on its own.
