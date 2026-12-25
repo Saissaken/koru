@@ -57,15 +57,17 @@ extension BrowserModel {
                 if await page.isBusy() {
                     cpuWatch.spare(id)
                 } else {
-                    showToast(String(localized: "“\(tab.displayTitle)” is using a lot of energy in the background. It goes to sleep in 2 minutes unless you open it."),
+                    let name = tab.displayTitle(live: page.state.title)
+                    showToast(String(localized: "“\(name)” is using a lot of energy in the background. It goes to sleep in 2 minutes unless you open it."),
                               symbol: "bolt.fill")
                 }
             case .sleep(let id):
                 guard case let (live, page)? = awake(id), let tab = live.tabs.tab(id) else { continue }
                 guard !(await page.isBusy()) else { continue }
+                let name = tab.displayTitle(live: page.state.title)
                 // Another profile's selected tab isn't on screen, so it may sleep, as with hibernation.
                 if await live.sleep([id], sparingOnScreen: live === session) == 1 {
-                    showToast(String(localized: "“\(tab.displayTitle)” went to sleep: it was using a lot of energy. It reloads when you open it."),
+                    showToast(String(localized: "“\(name)” went to sleep: it was using a lot of energy. It reloads when you open it."),
                               symbol: "moon.zzz")
                 }
             }
