@@ -1,1 +1,0 @@
-- Fixed: The notice about a background tab using a lot of energy names the page by its title, not only its address.
