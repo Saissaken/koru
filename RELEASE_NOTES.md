@@ -7,6 +7,11 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 380
+_2026-12-25_
+
+- Fixed: The notice about a background tab using a lot of energy names the page by its title, not only its address.
+
 ## 379
 _2026-12-25_
 
