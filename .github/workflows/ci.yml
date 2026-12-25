@@ -237,10 +237,13 @@ jobs:
           openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj "/CN=127.0.0.1" -keyout key.pem -out cert.pem 2>/dev/null
           cat > serve.py <<'PY'
           import http.server, ssl
-          server = http.server.HTTPServer(("127.0.0.1", 8443), http.server.SimpleHTTPRequestHandler)
+          # One thread per connection, and the TLS handshake in that thread: with the handshake in
+          # accept(), one idle connection (a preconnect, the nc probe below) blocked every other
+          # load and the smoke check timed out (2026-12-25).
+          server = http.server.ThreadingHTTPServer(("127.0.0.1", 8443), http.server.SimpleHTTPRequestHandler)
           context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
           context.load_cert_chain("cert.pem", "key.pem")
-          server.socket = context.wrap_socket(server.socket, server_side=True)
+          server.socket = context.wrap_socket(server.socket, server_side=True, do_handshake_on_connect=False)
           server.serve_forever()
           PY
           nohup python3 -I serve.py > serve.log 2>&1 &
