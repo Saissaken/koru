@@ -246,7 +246,7 @@ jobs:
           server.socket = context.wrap_socket(server.socket, server_side=True, do_handshake_on_connect=False)
           server.serve_forever()
           PY
-          nohup python3 -I serve.py > serve.log 2>&1 &
+          nohup python3 -I -u serve.py > serve.log 2>&1 &
           for i in $(seq 1 20); do nc -z 127.0.0.1 8443 && exit 0; sleep 0.5; done
           cat serve.log; exit 1
       # The smoke test drives ~200 checks through the real app and the network. One flaky check
@@ -292,6 +292,9 @@ jobs:
           failed=$(grep -m1 "SMOKE FAILED" smoke.log || echo "SMOKE FAILED: the app stopped or timed out (see the smoke step)")
           echo "::warning title=Smoke test::$failed"
           { echo "### Smoke test failed (not blocking)"; echo; echo "$failed"; echo; echo "Last lines:"; echo '```'; tail -15 smoke.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          # Did the bad-certificate server see the app's requests, and does it still answer?
+          echo "Bad-certificate server log:"; tail -20 "$RUNNER_TEMP/badcert/serve.log" 2>/dev/null || true
+          curl -sk -o /dev/null -w "Bad-certificate server answers: %{http_code} in %{time_total} s\n" --max-time 5 https://127.0.0.1:8443/ || echo "Bad-certificate server doesn't answer"
       - name: Collect screenshots
         if: always()
         run: |
