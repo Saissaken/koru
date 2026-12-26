@@ -518,7 +518,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          for old in nightly v0.1.0 v0.1.1; do gh release delete "$old" --yes --cleanup-tag 2>/dev/null || true; done
+          for old in nightly v0.1.0 v0.1.1 updates; do gh release delete "$old" --yes --cleanup-tag 2>/dev/null || true; done
 
   # The website shows the release notes, and merges by the merge bot start no website build. So
   # every release run starts one, even after a failure; a cancelled run leaves it to the next one.
