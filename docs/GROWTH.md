@@ -48,3 +48,9 @@ are frozen in [growth/prompts.json](../growth/prompts.json) for the weekly bench
 [growth/README.md](../growth/README.md): every Monday, the same
 frozen questions to Claude, ChatGPT, Perplexity and Gemini, scored the same way, with
 intervals so noise isn't read as progress.
+
+**Downloads.** Once a day `.github/workflows/downloads.yml` saves each build's download totals to
+[`reach/` on the `metrics` branch](https://github.com/Saissaken/koru/blob/metrics/reach/README.md),
+since GitHub deletes a nightly's total with its release. `Koru.dmg` is the website's button;
+`Koru.zip` is Homebrew and the app's updates. They count fetches, not people: scanners, tests and
+updates are included, so read the trend, not the total.
