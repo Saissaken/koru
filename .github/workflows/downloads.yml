@@ -1,0 +1,70 @@
+name: Downloads
+
+# Once a day, saves how many times each Koru download was fetched (scripts/reach/downloads.py).
+# GitHub keeps only running totals, and a nightly's total goes when the release is deleted.
+# Results go to reach/ on the `metrics` branch, so main gets no commits from it.
+on:
+  schedule:
+    - cron: '37 10 * * *'  # Before the day's nightly deletes the oldest one
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'scripts/reach/**'
+      - '.github/workflows/downloads.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: downloads-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Download history tests
+    if: ${{ github.event_name == 'pull_request' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest discover -s scripts/reach
+      - name: Read today's totals, publish nothing
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/reach/downloads.py --history "$RUNNER_TEMP/downloads.jsonl" --report "$RUNNER_TEMP/downloads.md"
+
+  save:
+    name: Save today's downloads
+    if: ${{ github.event_name != 'pull_request' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write  # Pushes results to the metrics branch.
+    steps:
+      # Keeps the token: this job pushes with git.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1  # zizmor: ignore[artipacked]
+      - name: Check out the metrics branch
+        run: |
+          git fetch origin metrics
+          git worktree add metrics origin/metrics
+      - name: Count
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 scripts/reach/downloads.py --history metrics/reach/downloads.jsonl \
+            --report metrics/reach/README.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Save results
+        working-directory: metrics
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A reach
+          git commit -qm "Downloads $(date -u +%F)" || exit 0
+          # Other workflows write their own folders here; take theirs and retry if one just pushed.
+          for attempt in 1 2 3; do
+            git push origin HEAD:metrics && exit 0
+            git pull -q --rebase origin metrics
+          done
+          exit 1
