@@ -17,80 +17,42 @@ The workflow rewrites this section. Don't edit it by hand.
 
 <!-- results:start -->
 
-Last run: 2026-12-20 on GitHub Actions macOS runner (macos26), macOS 26.7.3, Apple M1 (Virtual), 3 cores, 7 GB.
+Last run: 2026-12-27 on GitHub Actions macOS runner (macos26), macOS 26.7.3, Apple M1 (Virtual), 3 cores, 7 GB.
 
 | Browser | Speedometer 3.1 ↑ | JetStream 3 ↑ | MotionMark 1.3.1 ↑ | Launch ↓ | Memory, 40 tabs ↓ | Energy impact, idle ↓ |
 |---|---:|---:|---:|---:|---:|---:|
-| Koru 0 (WebKit) | 8.1 | 119.2 | 3942 | 4,577 ms | 3,981 MB | 57.9 |
-| Safari 27.2 (WebKit) | 18.4 | 163.9 | — | 5,284 ms | 9,348 MB | 68.9 |
-| Chrome 159.0.8154.59 (Blink) | 18.8 | 197.6 | 2288 | **3,219 ms** | 6,510 MB | 158.8 |
-| Firefox 162.0 (Gecko) | 18.0 | 118.0 | 808 | 4,824 ms | 5,834 MB | 89.2 |
-| Edge 159.0.4402.55 (Blink) | **29.8** | 189.3 | 2793 | 3,669 ms | 6,863 MB | 141.3 |
-| Brave 159.1.101.63 (Blink) | 13.8 | 152.4 | 761 | 3,364 ms | 5,397 MB | 47.4 |
-| Arc 1.177.0 (Blink) | — | — | — | — | **117 MB** | **0.1** |
+| Koru 0 (WebKit) | 8.9 | 120.0 | 1265 | 4,444 ms | 4,616 MB | 53.3 |
+| Safari 27.2 (WebKit) | 12.9 | 120.5 | — | 4,423 ms | 8,699 MB | 39.4 |
+| Chrome 159.0.8154.59 (Blink) | 19.9 | 135.0 | 2384 | 3,810 ms | 6,326 MB | 144.2 |
+| Firefox 162.0 (Gecko) | 13.1 | 77.7 | 93 | 4,453 ms | 5,817 MB | 105.5 |
+| Edge 159.0.4402.55 (Blink) | 16.2 | 141.2 | 3177 | 3,743 ms | 6,389 MB | 125.2 |
+| Brave 159.1.101.63 (Blink) | 12.5 | 152.1 | 212 | 3,756 ms | 5,205 MB | 51.9 |
+| Arc  (Blink) | — | — | — | — | — | — |
 | Dia  (Blink) | — | — | — | — | — | — |
-| Zen 1.26b (Gecko) | 11.9 | 74.0 | 624 | 5,030 ms | 7,319 MB | 115.6 |
-| Helium 0.23.1.1 (Blink) | 17.7 | 152.6 | 3815 | 3,706 ms | 5,046 MB | 52.2 |
-| Orion 1.1.4 (WebKit) | — | — | — | — | — | — |
-| Vivaldi 8.3.4191.57 (Blink) | 18.5 | 167.5 | 2060 | 7,066 ms | 6,828 MB | 135.1 |
-| Opera 142.0 (Blink) | 28.5 | **202.2** | 4220 | 14,893 ms | 6,260 MB | 155.3 |
-| DuckDuckGo 1.220.0 (WebKit) | — | — | — | — | — | — |
-| Search 1.0.29 (WebKit) | — | — | — | — | — | — |
-| Crest 0.12.0 (Blink) | 13.5 | 182.7 | 5145 | — | 5,327 MB | 74.3 |
-| Nook 1.7.0 (WebKit) | — | — | — | — | — | — |
-| Cra 0.1.71 (Blink) | 25.8 | 179.1 | **6339** | — | 7,634 MB | 129.3 |
-| Ardia 0.2.52 (Blink) | 17.0 | 162.7 | 1824 | 3,946 ms | 6,368 MB | 143.7 |
-| Zigzag 1.0.1 (WebKit) | — | — | — | — | — | — |
-| YAB 0.63.0 (WebKit) | — | — | — | — | — | — |
-| Phi 2.22.0 (Blink) | — | — | — | — | 246 MB | 0.9 |
-| Meridian 160.0.8195.80 (Blink) | 14.0 | 139.9 | 1391 | 3,335 ms | 7,522 MB | 93.2 |
+| Zen 1.26b (Gecko) | 8.3 | 65.0 | 28 | 6,255 ms | 6,297 MB | 90.5 |
+| Helium 0.23.1.1 (Blink) | **28.5** | **210.6** | 418 | 3,522 ms | 5,508 MB | 33.6 |
+| Orion 1.1.4 (WebKit) | 10.9 | 104.0 | 787 | — | **20 MB** | **0.0** |
+| Vivaldi 8.3.4191.57 (Blink) | 14.8 | 125.4 | 149 | 5,697 ms | 6,763 MB | 54.0 |
+| Opera 142.0 (Blink) | 19.9 | 149.7 | 2303 | 14,151 ms | 7,672 MB | 161.1 |
+| DuckDuckGo 1.220.0 (WebKit) | 11.9 | 105.4 | 2531 | 7,034 ms | 9,879 MB | 85.1 |
+| Search 1.0.29 (WebKit) | 9.6 | 102.8 | 2800 | 4,393 ms | 8,770 MB | 254.2 |
+| Crest 0.12.0 (Blink) | 13.9 | 195.7 | **4713** | — | 5,718 MB | 75.0 |
+| Nook 1.7.0 (WebKit) | 8.9 | 103.9 | 3502 | 4,984 ms | 9,196 MB | 179.8 |
+| Cra 0.1.71 (Blink) | 14.9 | 152.4 | 3576 | — | 6,924 MB | 145.7 |
+| Ardia 0.2.53 (Blink) | 15.6 | 118.4 | 2569 | 4,759 ms | 6,099 MB | 143.4 |
+| Zigzag 1.0.1 (WebKit) | 10.9 | 112.3 | 3332 | 5,065 ms | 10,228 MB | 273.5 |
+| YAB 0.66.0 (WebKit) | 17.8 | 120.1 | 232 | **2,885 ms** | 520 MB | 2.2 |
+| Phi 2.23.0 (Blink) | — | — | — | — | 350 MB | 1.0 |
+| Meridian 160.0.8195.80 (Blink) | 15.1 | 190.7 | 706 | 3,346 ms | 7,477 MB | 47.6 |
 
 Not measured:
 
-- Safari, motionmark: no result after 15 minutes; last seen: 887 s, no hash, visible, "start enabled; section intro; "
-- Arc, speedometer: the page never loaded (10 minutes)
-- Arc, jetstream: the page never loaded (15 minutes)
-- Arc, motionmark: the page never loaded (15 minutes)
-- Arc, launch: the page never loaded (2 minutes)
+- Safari, motionmark: no result after 15 minutes; last seen: 877 s, no hash, visible, "start enabled; startBenchmark returned, clicked; section intro; "
+- Arc: not installed
 - Dia: not installed
-- Orion, speedometer: couldn't start: Command '['open', '-a', '/Applications/Orion.app', 'http://127.0.0.1:49188/speedometer/index.html?startAutomatically', '--args', '-ApplePersistenceIgnoreState', 'YES']' timed out after 60 seconds
-- Orion, jetstream: couldn't start: Command '['open', '-a', '/Applications/Orion.app', 'http://127.0.0.1:49188/jetstream/index.html?startAutomatically=true', '--args', '-ApplePersistenceIgnoreState', 'YES']' timed out after 60 seconds
-- Orion, motionmark: couldn't start: Command '['open', '-a', '/Applications/Orion.app', 'http://127.0.0.1:49188/motionmark/index.html', '--args', '-ApplePersistenceIgnoreState', 'YES']' timed out after 60 seconds
-- Orion, launch: couldn't start: Command '['open', '-a', '/Applications/Orion.app', 'http://127.0.0.1:49188/__koru-bench/hello.html?run=0', '--args', '-ApplePersistenceIgnoreState', 'YES']' timed out after 60 seconds
-- Orion, memory: couldn't start: Command '['open', '-a', '/Applications/Orion.app', 'https://en.wikipedia.org/wiki/Web_browser', '--args', '-ApplePersistenceIgnoreState', 'YES']' timed out after 60 seconds
-- Orion, energy: couldn't start: Command '['open', '-a', '/Applications/Orion.app', 'https://en.wikipedia.org/wiki/Web_browser', '--args', '-ApplePersistenceIgnoreState', 'YES']' timed out after 60 seconds
-- DuckDuckGo, speedometer: couldn't start: Command '['open', '-a', '/Applications/DuckDuckGo.app', 'http://127.0.0.1:49185/speedometer/index.html?startAutomatically', '--args', '-ApplePersistenceIgnoreState', 'YES']' timed out after 60 seconds
-- DuckDuckGo, jetstream: couldn't start: Command '['open', '-a', '/Applications/DuckDuckGo.app', 'http://127.0.0.1:49185/jetstream/index.html?startAutomatically=true', '--args', '-ApplePersistenceIgnoreState', 'YES']' timed out after 60 seconds
-- DuckDuckGo, motionmark: couldn't start: Command '['open', '-a', '/Applications/DuckDuckGo.app', 'http://127.0.0.1:49185/motionmark/index.html', '--args', '-ApplePersistenceIgnoreState', 'YES']' timed out after 60 seconds
-- DuckDuckGo, launch: couldn't start: Command '['open', '-a', '/Applications/DuckDuckGo.app', 'http://127.0.0.1:49185/__koru-bench/hello.html?run=0', '--args', '-ApplePersistenceIgnoreState', 'YES']' timed out after 60 seconds
-- DuckDuckGo, memory: couldn't start: Command '['open', '-a', '/Applications/DuckDuckGo.app', 'https://en.wikipedia.org/wiki/Web_browser', '--args', '-ApplePersistenceIgnoreState', 'YES']' timed out after 60 seconds
-- DuckDuckGo, energy: couldn't start: Command '['open', '-a', '/Applications/DuckDuckGo.app', 'https://en.wikipedia.org/wiki/Web_browser', '--args', '-ApplePersistenceIgnoreState', 'YES']' timed out after 60 seconds
-- Search, speedometer: couldn't start: Command '['open', '-a', '/Applications/Search.app', 'http://127.0.0.1:49186/speedometer/index.html?startAutomatically', '--args', '-ApplePersistenceIgnoreState', 'YES']' timed out after 60 seconds
-- Search, jetstream: couldn't start: Command '['open', '-a', '/Applications/Search.app', 'http://127.0.0.1:49186/jetstream/index.html?startAutomatically=true', '--args', '-ApplePersistenceIgnoreState', 'YES']' timed out after 60 seconds
-- Search, motionmark: couldn't start: Command '['open', '-a', '/Applications/Search.app', 'http://127.0.0.1:49186/motionmark/index.html', '--args', '-ApplePersistenceIgnoreState', 'YES']' timed out after 60 seconds
-- Search, launch: couldn't start: Command '['open', '-a', '/Applications/Search.app', 'http://127.0.0.1:49186/__koru-bench/hello.html?run=0', '--args', '-ApplePersistenceIgnoreState', 'YES']' timed out after 60 seconds
-- Search, memory: couldn't start: Command '['open', '-a', '/Applications/Search.app', 'https://en.wikipedia.org/wiki/Web_browser', '--args', '-ApplePersistenceIgnoreState', 'YES']' timed out after 60 seconds
-- Search, energy: couldn't start: Command '['open', '-a', '/Applications/Search.app', 'https://en.wikipedia.org/wiki/Web_browser', '--args', '-ApplePersistenceIgnoreState', 'YES']' timed out after 60 seconds
+- Orion, launch: the page never loaded (2 minutes)
 - Crest, launch: the page never loaded (2 minutes)
-- Nook, speedometer: couldn't start: Command '['open', '-a', '/Applications/Nook.app', 'http://127.0.0.1:49191/speedometer/index.html?startAutomatically', '--args', '-ApplePersistenceIgnoreState', 'YES']' timed out after 60 seconds
-- Nook, jetstream: couldn't start: Command '['open', '-a', '/Applications/Nook.app', 'http://127.0.0.1:49191/jetstream/index.html?startAutomatically=true', '--args', '-ApplePersistenceIgnoreState', 'YES']' timed out after 60 seconds
-- Nook, motionmark: couldn't start: Command '['open', '-a', '/Applications/Nook.app', 'http://127.0.0.1:49191/motionmark/index.html', '--args', '-ApplePersistenceIgnoreState', 'YES']' timed out after 60 seconds
-- Nook, launch: couldn't start: Command '['open', '-a', '/Applications/Nook.app', 'http://127.0.0.1:49191/__koru-bench/hello.html?run=0', '--args', '-ApplePersistenceIgnoreState', 'YES']' timed out after 60 seconds
-- Nook, memory: couldn't start: Command '['open', '-a', '/Applications/Nook.app', 'https://en.wikipedia.org/wiki/Web_browser', '--args', '-ApplePersistenceIgnoreState', 'YES']' timed out after 60 seconds
-- Nook, energy: couldn't start: Command '['open', '-a', '/Applications/Nook.app', 'https://en.wikipedia.org/wiki/Web_browser', '--args', '-ApplePersistenceIgnoreState', 'YES']' timed out after 60 seconds
 - Cra, launch: the page never loaded (2 minutes)
-- Zigzag, speedometer: couldn't start: Command '['open', '-a', '/Applications/Zigzag.app', 'http://127.0.0.1:49189/speedometer/index.html?startAutomatically', '--args', '-ApplePersistenceIgnoreState', 'YES']' timed out after 60 seconds
-- Zigzag, jetstream: couldn't start: Command '['open', '-a', '/Applications/Zigzag.app', 'http://127.0.0.1:49189/jetstream/index.html?startAutomatically=true', '--args', '-ApplePersistenceIgnoreState', 'YES']' timed out after 60 seconds
-- Zigzag, motionmark: couldn't start: Command '['open', '-a', '/Applications/Zigzag.app', 'http://127.0.0.1:49189/motionmark/index.html', '--args', '-ApplePersistenceIgnoreState', 'YES']' timed out after 60 seconds
-- Zigzag, launch: couldn't start: Command '['open', '-a', '/Applications/Zigzag.app', 'http://127.0.0.1:49189/__koru-bench/hello.html?run=0', '--args', '-ApplePersistenceIgnoreState', 'YES']' timed out after 60 seconds
-- Zigzag, memory: couldn't start: Command '['open', '-a', '/Applications/Zigzag.app', 'https://en.wikipedia.org/wiki/Web_browser', '--args', '-ApplePersistenceIgnoreState', 'YES']' timed out after 60 seconds
-- Zigzag, energy: couldn't start: Command '['open', '-a', '/Applications/Zigzag.app', 'https://en.wikipedia.org/wiki/Web_browser', '--args', '-ApplePersistenceIgnoreState', 'YES']' timed out after 60 seconds
-- YAB, speedometer: couldn't start: Command '['open', '-a', '/Applications/YAB.app', 'http://127.0.0.1:49188/speedometer/index.html?startAutomatically', '--args', '-ApplePersistenceIgnoreState', 'YES']' timed out after 60 seconds
-- YAB, jetstream: couldn't start: Command ['open', '-a', '/Applications/YAB.app', 'http://127.0.0.1:49188/jetstream/index.html?startAutomatically=true', '--args', '-ApplePersistenceIgnoreState', 'YES'] returned non-zero exit status 1.
-- YAB, motionmark: couldn't start: Command ['open', '-a', '/Applications/YAB.app', 'http://127.0.0.1:49188/motionmark/index.html', '--args', '-ApplePersistenceIgnoreState', 'YES'] returned non-zero exit status 1.
-- YAB, launch: couldn't start: Command ['open', '-a', '/Applications/YAB.app', 'http://127.0.0.1:49188/__koru-bench/hello.html?run=0', '--args', '-ApplePersistenceIgnoreState', 'YES'] returned non-zero exit status 1.
-- YAB, memory: couldn't start: Command ['open', '-a', '/Applications/YAB.app', 'https://en.wikipedia.org/wiki/Web_browser', '--args', '-ApplePersistenceIgnoreState', 'YES'] returned non-zero exit status 1.
-- YAB, energy: couldn't start: Command ['open', '-a', '/Applications/YAB.app', 'https://en.wikipedia.org/wiki/Web_browser', '--args', '-ApplePersistenceIgnoreState', 'YES'] returned non-zero exit status 1.
 - Phi, speedometer: the page never loaded (10 minutes)
 - Phi, jetstream: the page never loaded (15 minutes)
 - Phi, motionmark: the page never loaded (15 minutes)
