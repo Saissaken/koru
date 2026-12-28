@@ -31,7 +31,7 @@ extension BrowserModel {
             throw CommandError.unavailable("\(invocation.id) isn't a page tool.")
         }
         if byAgent, let form = await page.sensitiveForm(sentBy: action) {
-            guard allowsAgentToSend(form) else { throw CommandError.unavailable(form.refusal) }
+            try await askBeforeAgentSends(form)
         }
         let before = page.state.url
         let dialogWaited = page.agentDialog != nil
@@ -54,9 +54,20 @@ extension BrowserModel {
         return try .json(JSONValue.object(details))
     }
 
-    /// Asks the person whether an agent may send a payment or sign-in form (security audit AGT-3).
-    /// Koru asks every time: a page an agent reads can tell it to buy or to sign in.
-    private func allowsAgentToSend(_ form: SensitiveForm) -> Bool {
+    /// Asks the person whether an agent may send a payment or sign-in form (security audit AGT-3),
+    /// and throws unless they say yes. One question at a time and none for a minute after a no (AGT4-1).
+    private func askBeforeAgentSends(_ form: SensitiveForm) async throws {
+        if let refusal = agents.formQuestions.refusal() { throw CommandError.unavailable(refusal) }
+        agents.formQuestions.begin()
+        let allowed = await allowsAgentToSend(form)
+        agents.formQuestions.end(allowed: allowed)
+        guard allowed else { throw CommandError.unavailable(form.refusal) }
+    }
+
+    /// The question. Koru comes to the front for it, maybe while the person types in another app,
+    /// so Return answers Don’t Send: only a click on Send sends (AGT4-1). A sheet on the
+    /// window, so the rest of the app keeps working; app-modal only with no window open.
+    private func allowsAgentToSend(_ form: SensitiveForm) async -> Bool {
         let site = form.site.isEmpty ? String(localized: "this page") : form.site
         let alert = NSAlert()
         alert.alertStyle = .warning
@@ -68,10 +79,17 @@ extension BrowserModel {
             alert.messageText = String(localized: "Let the agent sign in on \(site)?")
             alert.informativeText = String(localized: "An agent is about to send a password or a sign-in code on this site. Only allow it if you asked the agent to sign in here.")
         }
-        alert.addButton(withTitle: String(localized: "Send"))
-        alert.addButton(withTitle: String(localized: "Don’t Send"))
+        let send = alert.addButton(withTitle: String(localized: "Send"))
+        let dontSend = alert.addButton(withTitle: String(localized: "Don’t Send"))
+        send.keyEquivalent = ""
+        dontSend.keyEquivalent = "\r"
         NSApp.activate()
-        return alert.runModal() == .alertFirstButtonReturn
+        let response: NSApplication.ModalResponse = if let window = NSApp.keyWindow ?? NSApp.mainWindow {
+            await alert.beginSheetModal(for: window)
+        } else {
+            alert.runModal()
+        }
+        return response == .alertFirstButtonReturn
     }
 
     /// An action's details with the tab it happened in and where that tab is now. The title and

@@ -55,6 +55,7 @@ extension SmokeTest {
                 try await checkFingerprinting(model: model)
                 try await checkDeveloper(model: model)
                 try await checkHostilePage(model: model)
+                try await checkSensitiveForms(model: model)
                 try await checkSiteSecurity(model: model)
                 try await checkWebCompatibility(model: model)
                 try await checkWebPlatform(model: model)

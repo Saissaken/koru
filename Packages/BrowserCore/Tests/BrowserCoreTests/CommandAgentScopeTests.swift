@@ -25,6 +25,37 @@ import Testing
         }
     }
 
+    static var repo: URL {
+        URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent()
+    }
+
+    /// Features declare their own commands now (`BrowserFeature.commands`). The check above sees
+    /// only those in `CommandCatalog.everyCommand`, so a feature's list missing there would give
+    /// agents commands nobody scoped (AGT4-4). Every `commands = X.descriptors` a feature declares
+    /// must be in it.
+    @Test func everyFeaturesCommandsAreChecked() throws {
+        let sources = Self.repo.appendingPathComponent("Packages/BrowserKit/Sources")
+        let all = try String(contentsOf: Self.repo.appendingPathComponent("Packages/BrowserCore/Tests/BrowserCoreTests/AllCommands.swift"), encoding: .utf8)
+        let files = FileManager.default.enumerator(at: sources, includingPropertiesForKeys: nil)?
+            .compactMap { $0 as? URL }.filter { $0.pathExtension == "swift" && !$0.path.contains("/FeatureKit/") } ?? []
+        var declared: [String] = []
+        for file in files {
+            let text = try String(contentsOf: file, encoding: .utf8)
+            for line in text.split(separator: "\n") where line.contains("let commands = ") || line.contains("var commands: [CommandDescriptor] {") {
+                guard let range = line.range(of: "let commands = ") else {
+                    Issue.record("\(file.lastPathComponent) computes its commands; declare them as `let commands = X.descriptors` so agents' scope is checked")
+                    continue
+                }
+                let name = line[range.upperBound...].trimmingCharacters(in: .whitespaces)
+                declared.append(name)
+                #expect(all.contains(name), "\(file.lastPathComponent) declares \(name), which CommandCatalog.everyCommand (AllCommands.swift) leaves out")
+            }
+        }
+        #expect(declared.count >= 10, "found the features' command lists (\(declared))")
+    }
+
     @Test func everyAgentCommandDeclaresItsScope() throws {
         let lines = try Self.listed()
         let open = Set(CommandCatalog.everyCommand.filter(\.availableToAgents).map(\.id.rawValue))

@@ -204,15 +204,26 @@ public enum ContactAutofill {
     """
 
     /// Lists the fields of the form with the focus, or of the whole page when nothing in a form
-    /// has it, and keeps them for `fillScript`. Answers a JSON array of `Field`.
+    /// has it, that show on screen, and keeps them for `fillScript`. Answers a JSON array of `Field`.
     public static let collectScript = """
     \(isEmptyFunction)
     const active = document.activeElement;
     const root = (active && active.form) || document;
+    // Only fields the person can see on screen: a page can't hide fields (see-through, off screen,
+    // a pixel wide, under something else) to get the card's other lines (JSB4-1).
     const visible = (e) => {
       const r = e.getBoundingClientRect();
-      const s = getComputedStyle(e);
-      return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none';
+      if (r.width < 4 || r.height < 4) return false;
+      if (r.right <= 0 || r.bottom <= 0 || r.left >= innerWidth || r.top >= innerHeight) return false;
+      if (getComputedStyle(e).visibility !== 'visible') return false;
+      for (let n = e; n && n.nodeType === 1; n = n.parentElement) {
+        const s = getComputedStyle(n);
+        if (s.display === 'none' || Number(s.opacity) < 0.1) return false;
+      }
+      const x = Math.min(Math.max(r.left + r.width / 2, 0), innerWidth - 1);
+      const y = Math.min(Math.max(r.top + r.height / 2, 0), innerHeight - 1);
+      const hit = document.elementFromPoint(x, y);
+      return !!hit && (hit === e || e.contains(hit) || Array.from(e.labels || []).some((l) => l.contains(hit)));
     };
     const labelOf = (e) => {
       const named = e.labels && e.labels.length ? Array.from(e.labels).map((l) => l.innerText).join(' ') : '';
