@@ -33,7 +33,7 @@ public struct SavedFileSchema: Sendable {
         guard var object = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {
             throw DecodingError.dataCorrupted(.init(codingPath: [], debugDescription: "A versioned file must hold a JSON object."))
         }
-        for step in saved..<max(saved, version) { try migrations[step]?(&object) }
+        for step in max(saved, 1)..<max(saved, version) { try migrations[step]?(&object) }
         object[VersionedValueKey.schemaVersion.rawValue] = version
         return try JSONSerialization.data(withJSONObject: object)
     }
@@ -54,7 +54,9 @@ struct VersionedValue<Value: Codable>: Codable {
 
     init(from decoder: Decoder) throws {
         let keys = try decoder.container(keyedBy: VersionedValueKey.self)
-        version = (try? keys.decodeIfPresent(Int.self, forKey: .schemaVersion)) ?? 1
+        // Versions start at 1. A lower one would run the migrations from there, one step at a time:
+        // from Int.min, about 10^19 steps, and Koru would hang at launch (DATA2-3).
+        version = max(1, (try? keys.decodeIfPresent(Int.self, forKey: .schemaVersion)) ?? 1)
         let current = (Value.self as? any VersionedFile.Type)?.fileSchema.version ?? 1
         if version < current {
             value = nil

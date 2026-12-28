@@ -29,6 +29,12 @@ public struct SleepingCopy: Sendable, Equatable {
     /// `<tab id>.pdf`
     public static func fileName(for tab: UUID) -> String { tab.uuidString + ".pdf" }
 
+    /// The folder of one profile's copies: `SleepingTabs/<profile id>` in the caches folder. It goes
+    /// with the profile when the profile is deleted (DATA2-1).
+    public static func folder(inCaches caches: URL, profile: UUID) -> URL {
+        caches.appendingPathComponent("SleepingTabs", isDirectory: true).appendingPathComponent(profile.uuidString, isDirectory: true)
+    }
+
     /// `scrollY` out of the document's height, from 0 to 1. 0 when the height isn't known.
     public static func scrollFraction(scrollY: Double, documentHeight: Double) -> Double {
         guard documentHeight > 0, scrollY.isFinite, documentHeight.isFinite else { return 0 }

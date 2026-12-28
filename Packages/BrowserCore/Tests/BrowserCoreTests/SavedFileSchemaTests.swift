@@ -75,6 +75,20 @@ private struct RenamedField: VersionedFile, Equatable {
         #expect(try siblings(of: url).contains { $0.hasPrefix("Value.unreadable-") })
     }
 
+    /// DATA2-3: a version below 1 counts as 1, so a hostile file can't make the migrations run
+    /// from Int.min, which hung Koru at launch.
+    @Test func aVersionBelowOneIsVersionOne() throws {
+        for version in [Int.min, -1_000_000_000_000, -1, 0] {
+            let url = tempURL()
+            try write(#"{"schemaVersion":\#(version),"title":"Old"}"#, to: url)
+            #expect(JSONFileStore<RenamedField>(url: url).load() == RenamedField(name: "Old"), "schemaVersion \(version)")
+        }
+        let schema = RenamedField.fileSchema
+        let migrated = try schema.migrated(Data(#"{"title":"Old"}"#.utf8), from: Int.min)
+        let object = try #require(JSONSerialization.jsonObject(with: migrated) as? [String: Any])
+        #expect(object["name"] as? String == "Old" && object["schemaVersion"] as? Int == 2)
+    }
+
     @Test func anUnreadableProfileListIsSetAsideNotReplaced() throws {
         let url = tempURL()
         let damaged = #"{"schemaVersion":1,"profiles":[{"name":"No id"}]}"#

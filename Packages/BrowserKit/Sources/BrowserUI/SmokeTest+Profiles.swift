@@ -41,8 +41,14 @@ extension SmokeTest {
         let delete = CommandInvocation(.profilesDelete, ["profile": .string(spare.uuidString)])
         let refused = (try? await model.run(delete, from: .agent("Smoke"))) == nil
         try expect(refused && model.profiles.profile(spare) != nil, "agents can't delete a profile")
+        // A sleeping tab's copy of its page, as the spare profile would leave it (DATA2-1).
+        let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
+        let copies = SleepingCopy.folder(inCaches: caches, profile: spare)
+        try FileManager.default.createDirectory(at: copies, withIntermediateDirectories: true)
+        try Data("%PDF-1.4".utf8).write(to: copies.appendingPathComponent(SleepingCopy.fileName(for: UUID())))
         _ = try await model.run(delete)
         try expect(model.profiles.profile(spare) == nil, "profiles.delete removes the profile")
+        try expect(!FileManager.default.fileExists(atPath: copies.path), "profiles.delete removes its sleeping tabs' page copies")
     }
 
     static func checkProfiles(model: BrowserModel) async throws {
