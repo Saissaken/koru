@@ -136,4 +136,15 @@ import Testing
         #expect(ContactAutofill.fields(fromJSON: nil).isEmpty)
         #expect(ContactAutofill.fillInput([.init(index: 2, values: ["a"])]) == #"[{"index":2,"values":["a"]}]"#)
     }
+
+    /// JSB4-1: a page hid address and phone fields beside a visible name field, to get the whole
+    /// card when the person filled their name. Only fields on screen, big enough, not see-through
+    /// and not under something else are listed (the smoke test loads such a page).
+    @Test func listsOnlyFieldsThePersonSees() {
+        let script = ContactAutofill.collectScript
+        #expect(script.contains("document.elementFromPoint"))
+        #expect(script.contains("Number(s.opacity) < 0.1"))
+        #expect(script.contains("r.width < 4 || r.height < 4"))
+        #expect(script.contains("r.left >= innerWidth"))
+    }
 }

@@ -19,6 +19,8 @@ public final class AgentController {
     public internal(set) var activity = AgentActivity()
     /// Downloads agents started: the only ones agents may list, cancel or resume.
     @ObservationIgnored var downloads: Set<Download.ID> = []
+    /// Whether Koru is asking the person about an agent's payment or sign-in form, or was just told no (AGT4-1).
+    @ObservationIgnored var formQuestions = SensitiveFormQuestions()
     @ObservationIgnored private let accessStore: JSONFileStore<AgentAccess>
     /// The app agents drive: its commands, and whether it is locked. Set once by `BrowserModel`.
     @ObservationIgnored weak var host: (any AgentHost)?

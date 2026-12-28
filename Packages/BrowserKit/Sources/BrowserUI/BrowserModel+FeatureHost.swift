@@ -17,12 +17,26 @@ extension BrowserModel: FeatureHost {
         return isPrivate ? nil : tabs.selected?.url
     }
 
-    public func reloadCurrentPage() { selectedPage?.reload() }
+    public func reloadCurrentPage() { featureCommandPage?.reload() }
+
+    /// The page "current page" means for a feature: the one on screen, or for an agent's command
+    /// the agent's own tab, so an agent never reads or changes the user's page through a feature
+    /// (AGT4-3). Nil when the agent has no tab, or its tab sleeps.
+    private var featureCommandPage: PageController? {
+        guard let agentID = CommandCaller.agent else { return selectedPage }
+        return agents.activity.focus(for: agentID).flatMap { agentSession.awakePage($0) }
+    }
+
+    /// The tab of `featureCommandPage`.
+    private var featureCommandTab: Tab.ID? {
+        guard let agentID = CommandCaller.agent else { return tabs.selectedID }
+        return agents.activity.focus(for: agentID)
+    }
 
     public func reinstallFeatures() { applyFeatures() }
 
     public func evaluateInCurrentPage(_ functionBody: String, in world: WKContentWorld) async throws -> String? {
-        guard let page = selectedPage else { throw CommandError.unavailable("No page is open.") }
+        guard let page = featureCommandPage else { throw CommandError.unavailable("No page is open.") }
         return try await page.runScript(functionBody, in: world)
     }
 
@@ -35,7 +49,7 @@ extension BrowserModel: FeatureHost {
     }
 
     public func pageBadge(featureID: String) -> PageBadge? {
-        tabs.selectedID.flatMap { pageBadges[$0]?[featureID] }
+        featureCommandTab.flatMap { pageBadges[$0]?[featureID] }
     }
 
     /// The badges of the tab the user is looking at, in a stable order.
@@ -45,7 +59,7 @@ extension BrowserModel: FeatureHost {
     }
 
     public func runInCurrentPage(_ script: String, in world: WKContentWorld) async -> String? {
-        await selectedPage?.pageValue(script, in: world)
+        await featureCommandPage?.pageValue(script, in: world)
     }
 
     public func runInEveryPage(_ script: String, in world: WKContentWorld) {

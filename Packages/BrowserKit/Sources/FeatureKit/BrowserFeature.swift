@@ -131,7 +131,7 @@ public protocol FeatureHost: AnyObject {
     func isEnabled(featureID: String) -> Bool
     /// The address of the page the user is looking at.
     var currentURL: URL? { get }
-    /// Reloads the page the user is looking at, so new rules apply to it.
+    /// Reloads the page the user is looking at (an agent's own tab for an agent's command), so new rules apply to it.
     func reloadCurrentPage()
     /// Installs every feature that's on again, in every profile. For when a feature's rules changed.
     func reinstallFeatures()
@@ -170,20 +170,21 @@ public protocol FeatureHost: AnyObject {
     /// on new pages (a web view takes its configuration only when it's made). Each loads its page again,
     /// as after a reload. Pages holding typed text or playing media, and agents' pages, stay as they are.
     func remakePages(in profileID: Profile.ID, where needsRemaking: (WKWebView) -> Bool) async
-    /// Runs a script (a function body) in the main frame of the page the user is looking at, in the
-    /// given world, and returns its result as text. nil without a page or when the script fails.
+    /// Runs a script (a function body) in the main frame of the page the user is looking at (an
+    /// agent's own tab for an agent's command), in the given world, and returns its result as text.
+    /// nil without a page or when the script fails.
     func runInCurrentPage(_ script: String, in world: WKContentWorld) async -> String?
     /// Runs a script in the main frame of every page that's loaded, in every profile. For choices
     /// that should reach open pages without a reload.
     func runInEveryPage(_ script: String, in world: WKContentWorld)
-    /// Runs a function body (as `callAsyncJavaScript` takes it) in the page the user is looking at,
-    /// in the feature's own content world, and returns its answer when that's a string.
+    /// Runs a function body (as `callAsyncJavaScript` takes it) in the page the user is looking at
+    /// (an agent's own tab for an agent's command), in the feature's own content world, and returns its answer when that's a string.
     /// Throws when no page is open.
     func evaluateInCurrentPage(_ functionBody: String, in world: WKContentWorld) async throws -> String?
     /// Shows a small number next to the address of the tab showing `webView`; nil removes it.
     /// The browser clears it when the feature is turned off.
     func setBadge(_ badge: PageBadge?, featureID: String, for webView: WKWebView)
-    /// The badge the feature set on the page the user is looking at.
+    /// The badge the feature set on the page the user is looking at (an agent's own tab for an agent's command).
     func pageBadge(featureID: String) -> PageBadge?
 }
 

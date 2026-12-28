@@ -280,25 +280,50 @@ extension PageAction {
     };
     // Which form an action would send and its fields, for `sends`. Names and types only, never values.
     const SUBMITS = 'button:not([type]), button[type="submit"], input[type="submit"], input[type="image"]';
+    // The frames in a part of the page: hosted card fields are the payment provider's frames (AGT4-2).
+    const framesIn = (root) => Array.from(root.querySelectorAll('iframe')).slice(0, 50).map((f) => {
+      let host = '';
+      try { host = new URL(f.getAttribute('src') || '', location.href).hostname; } catch (e) {}
+      return { host, name: f.getAttribute('name') || '', title: f.getAttribute('title') || '' };
+    });
+    // A click outside any form: the nearest box around it with fields or frames, which a page
+    // script sends (a checkout or a sign-in built without a form).
+    const boxAround = (c) => {
+      let n = c.parentElement;
+      for (let i = 0; n && n !== document.documentElement && i < 8; i += 1, n = n.parentElement) {
+        if (n.querySelector('input, select, iframe')) return n;
+      }
+      return null;
+    };
+    // What a click outside a form can't send: a field, a choice, or a link that goes elsewhere.
+    const sendsNothing = (c) => editable(c) || c instanceof HTMLLabelElement || c.matches('input[type="checkbox"], input[type="radio"]') ||
+      (c instanceof HTMLAnchorElement && c.hasAttribute('href') && !/^(#|javascript:)/i.test(c.getAttribute('href').trim()));
     const sends = (o) => {
       const none = { fields: [] };
       let el = o.target ? resolve(o.target) : activeDeep();
       if (el instanceof HTMLLabelElement && el.control) el = el.control;
       if (!el || !el.closest) return none;
       const textField = (el instanceof HTMLInputElement && editable(el));
-      let form = null, scope = null;
+      let form = null, scope = null, box = null;
       if (textField && (o.via === 'type' || (o.via === 'press' && o.key && o.key.key === 'Enter'))) {
-        // Return in a field sends its form; a field without one counts on its own.
+        // Return in a field sends its form; a field without one counts with the box around it.
         form = el.form;
-        scope = form ? null : [el];
+        box = form ? null : boxAround(el);
+        scope = form ? null : (box ? Array.from(box.querySelectorAll('input, select')) : [el]);
       } else if (o.via === 'click' || o.via === 'press') {
         const c = el.closest('button, input, [role="button"], a') || el;
         form = c.form || c.closest('form');
-        if (!form) return none;
-        // A submit button sends its form; on a form without one, any button may (scripts send it).
-        const hasSubmit = Array.from(form.elements).some((f) => f.matches(SUBMITS));
-        const buttonLike = c.matches('button, input[type="button"], [role="button"], a');
-        if (!c.matches(SUBMITS) && (hasSubmit || !buttonLike)) return none;
+        if (form) {
+          // A submit button sends its form; on a form without one, any button may (scripts send it).
+          const hasSubmit = Array.from(form.elements).some((f) => f.matches(SUBMITS));
+          const buttonLike = c.matches('button, input[type="button"], [role="button"], a');
+          if (!c.matches(SUBMITS) && (hasSubmit || !buttonLike)) return none;
+        } else {
+          if (sendsNothing(c)) return none;
+          box = boxAround(c);
+          if (!box) return none;
+          scope = Array.from(box.querySelectorAll('input, select'));
+        }
       } else if (o.via === 'type' && el.form && !(el instanceof HTMLTextAreaElement)) {
         form = el.form;
       }
@@ -306,7 +331,8 @@ extension PageAction {
       const fields = list.filter((f) => f instanceof HTMLInputElement || f instanceof HTMLSelectElement).slice(0, 200).map((f) => ({
         type: String(f.type || '').toLowerCase(), autocomplete: f.getAttribute('autocomplete') || '',
         name: f.getAttribute('name') || '', id: f.id || '' }));
-      return { fields, site: location.hostname };
+      const frames = form ? framesIn(form) : box ? framesIn(box) : [];
+      return { fields, frames, site: location.hostname };
     };
     // When the document last changed, watched from the first time an agent asks.
     const quiet = () => {

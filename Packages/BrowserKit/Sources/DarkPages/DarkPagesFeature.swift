@@ -97,6 +97,14 @@ public final class DarkPagesFeature: BrowserFeature {
 
     // MARK: Commands
 
+    /// An agent's status leaves out the sites the user chose: they tell where the user browses (AGT4-3).
+    public func run(_ invocation: CommandInvocation, from source: CommandSource) async throws -> CommandResult {
+        guard invocation.id == .darkPagesStatus, source.isAgent else { return try await run(invocation) }
+        var report = await status()
+        report.sites = [:]
+        return try .json(report)
+    }
+
     public func run(_ invocation: CommandInvocation) async throws -> CommandResult {
         switch invocation.id {
         case .darkPagesStatus:
