@@ -7,6 +7,11 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 390
+_2026-12-28_
+
+- Fixed: Deleting a profile also deletes the saved copies of its sleeping tabs' pages.
+
 ## 389
 _2026-12-28_
 
