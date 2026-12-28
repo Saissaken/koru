@@ -11,6 +11,9 @@
 - Defaults are the usual Mac browser keys (⌘T, ⌘L, ⌘W, ⇧⌘T, ⌘R, ⌘[, ⌘], ⌃⇥, ⌥⌘↓, ⌘1–⌘9, ⌃1–⌃9…),
   plus ⇧⌘C to copy the page address, which shows "Link Copied" over the page, ⇧⌘R for reader
   mode and ⇧⌘2 for a screenshot.
+- Shortcuts work on any keyboard layout. Where a key needs ⌥ or ⇧ (on Spanish, German or French,
+  ⌘[ is pressed as ⌥⌘ plus the key that types "["), Koru reads the character you typed. On French,
+  ⌘1–⌘9 and ⌃1–⌃9 use the number row keys as they are (⌘&, ⌘é…). A key bound as pressed wins.
 - Menus show each command's first key, and ⌘T shows it beside each command.
 - Agents and scripts: `shortcuts.list`, `shortcuts.set`, `shortcuts.remove`, `shortcuts.reset`.
   A key runs its command as you, so agents can only change keys of commands they may run themselves,

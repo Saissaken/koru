@@ -1,0 +1,1 @@
+- Fixed: Keyboard shortcuts like ⌘[, ⌘], ⌘\, ⌘= and ⌘1–⌘9 work on Spanish, Latin American, German and French keyboards.

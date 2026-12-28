@@ -119,7 +119,7 @@ public final class BrowserWindowController: NSWindowController, NSWindowDelegate
     private func runShortcut(for event: NSEvent) -> Bool {
         // The welcome tour takes Return and Escape itself; no command runs behind it.
         guard let window, event.window === window, window.attachedSheet == nil, model.onboarding == nil,
-              let chord = KeyChord(event: event), let shortcut = model.shortcuts.invocation(for: chord)
+              let press = KeyPress(event: event), let shortcut = model.shortcuts.invocation(for: press)
         else { return false }
         let invocation = shortcut.forArrowKeys(in: layout.readingDirection)
         if invocation.id == .tabsRecentNext || invocation.id == .tabsRecentPrevious {
