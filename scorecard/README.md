@@ -1,18 +1,18 @@
-# Koru scorecard, 2026-12-21
+# Koru scorecard, 2026-12-28
 
-**Total: 77.8/100** (+4) (mean of the areas; each area is the weighted mean of its measured metrics).
+**Total: 81.2/100** (+3.4) (mean of the areas; each area is the weighted mean of its measured metrics).
 
 | Area | Score | Measured |
 |---|---:|---:|
-| App performance | 60.0 (-15.9) | 8 of 9 |
-| Code quality | 92.7 (+3.4) | 1 of 2 |
-| Security | 81.7 (+16.7) | 3 of 3 |
+| App performance | 58.6 (-1.4) | 8 of 9 |
+| Code quality | 100.0 (+7.3) | 1 of 2 |
+| Security | 83.3 (+1.6) | 3 of 3 |
 | Privacy | 100.0 | 2 of 2 |
-| Accessibility and UX | 75.3 (+38.6) | 4 of 4 |
+| Accessibility and UX | 85.8 (+10.5) | 4 of 4 |
 | Website and docs | 98.9 | 7 of 7 |
 | Search and answer engines | 75.0 | 3 of 6 |
-| Delivery speed | 77.8 (-11.3) | 4 of 4 |
-| Community and reach | 39.2 (+4.7) | 3 of 4 |
+| Delivery speed | 87.7 (+9.9) | 4 of 4 |
+| Community and reach | 41.8 (+2.6) | 3 of 4 |
 
 ## Chase next
 
@@ -21,35 +21,35 @@ Biggest gain in the total if it reached its target:
 1. **robots.txt at the site's root**: no, target yes (+2.8 total)
 1. **GitHub stars**: 0, target 5,000 (+2.8 total)
 1. **People who contributed (not bots)**: 1, target 50 (+2.3 total)
-1. **OpenSSF Scorecard**: 6.8/10, target 9/10 (+2.0 total)
-1. **Pull requests open more than 2 hours**: 12, target 0 (+1.8 total)
+1. **OpenSSF Scorecard**: 7/10, target 9/10 (+1.8 total)
+1. **Speedometer 3.1, Koru vs Safari**: 69.1%, target 100% (+1.4 total)
 
 ## App performance
 
 | Metric | Value | Target | Score |
 |---|---:|---:|---:|
-| Speedometer 3.1, Koru vs Safari | 43.9% | 100% | 0 |
-| JetStream 3, Koru vs Safari | 72.7% | 100% | 0 |
+| Speedometer 3.1, Koru vs Safari | 69.1% | 100% | 0 |
+| JetStream 3, Koru vs Safari | 99.6% | 100% | 98 (+98) |
 | MotionMark 1.3.1, Koru vs Safari | not measured | 100% | — |
-| Memory with 40 tabs, Koru vs Safari | 42.6% | 100% | 100 |
-| Cold launch to interactive (CI Mac) | 2,037 ms | 400 ms | 37 |
-| Typing in ⌘T, per keystroke (CI Mac) | 2.7 ms | 4 ms | 100 |
-| ⌘T, address, Enter, to loaded (CI Mac) | 620 ms | 150 ms | 44.7 |
-| Switch tab (CI Mac) | 16.7 ms | 16 ms | 97.9 |
-| Memory at launch (CI Mac) | 102 MB | 120 MB | 100 |
+| Memory with 40 tabs, Koru vs Safari | 53.1% | 100% | 100 |
+| Cold launch to interactive (CI Mac) | 2,071 ms | 400 ms | 35.7 (-1.3) |
+| Typing in ⌘T, per keystroke (CI Mac) | 0.5 ms | 4 ms | 100 |
+| ⌘T, address, Enter, to loaded (CI Mac) | 1,338 ms | 150 ms | 0 (-44.7) |
+| Switch tab (CI Mac) | 33.9 ms | 16 ms | 47.4 (-50.5) |
+| Memory at launch (CI Mac) | 136 MB | 120 MB | 87.7 (-12.3) |
 
 ## Code quality
 
 | Metric | Value | Target | Score |
 |---|---:|---:|---:|
 | Architecture score | not measured | 100/100 | — |
-| Main's CI runs that passed, last 7 days | 97.8% | 100% | 92.7 (+3.4) |
+| Main's CI runs that passed, last 7 days | 100% | 100% | 100 (+7.3) |
 
 ## Security
 
 | Metric | Value | Target | Score |
 |---|---:|---:|---:|
-| OpenSSF Scorecard | 6.8/10 | 9/10 | 63.3 (+33.3) |
+| OpenSSF Scorecard | 7/10 | 9/10 | 66.7 (+3.4) |
 | Open code scanning alerts | 0 | 0 | 100 |
 | Secret scan (gitleaks) on main, last run | yes | yes | 100 |
 
@@ -64,10 +64,10 @@ Biggest gain in the total if it reached its target:
 
 | Metric | Value | Target | Score |
 |---|---:|---:|---:|
-| Website WCAG 2.2 AA problems (axe, serious or critical elements) | 0 | 0 | 100 (+95) |
-| Website Lighthouse accessibility, worst page | 98/100 | 100/100 | 93.3 (-6.7) |
-| App UI scorecard, average (reviewed, not automated) | 6.5/10 | 9/10 | 38.3 (+1.6) |
-| UI strings translated, all languages | 45.1% | 100% | 45.1 |
+| Website WCAG 2.2 AA problems (axe, serious or critical elements) | 0 | 0 | 100 |
+| Website Lighthouse accessibility, worst page | 98/100 | 100/100 | 93.3 |
+| App UI scorecard, average (reviewed, not automated) | 6.5/10 | 9/10 | 38.3 |
+| UI strings translated, all languages | 97.2% | 100% | 97.2 (+52.1) |
 
 ## Website and docs
 
@@ -96,17 +96,17 @@ Biggest gain in the total if it reached its target:
 
 | Metric | Value | Target | Score |
 |---|---:|---:|---:|
-| Pull request opened to merged, median, last 7 days | 27 min | 30 min | 100 |
-| CI on a pull request, median wall time | 11.7 min | 8 min | 83.2 (-16.8) |
-| Pull requests open more than 2 hours | 12 | 0 | 20 (-40) |
-| Builds released, last 7 days | 12 | 14 | 85.7 |
+| Pull request opened to merged, median, last 7 days | 26 min | 30 min | 100 |
+| CI on a pull request, median wall time | 7.5 min | 8 min | 100 (+16.8) |
+| Pull requests open more than 2 hours | 6 | 0 | 60 (+40) |
+| Builds released, last 7 days | 11 | 14 | 78.6 (-7.1) |
 
 ## Community and reach
 
 | Metric | Value | Target | Score |
 |---|---:|---:|---:|
 | GitHub stars | 0 | 5,000 | 0 |
-| Downloads of the latest 20 releases | 608 | 10,000 | 69.6 (+9.4) |
+| Downloads of the latest 20 releases | 982 | 10,000 | 74.8 (+5.2) |
 | People who contributed (not bots) | 1 | 50 | 17.6 |
 | Issue opened to first reply, median, last 30 days | not measured | 4 h | — |
 

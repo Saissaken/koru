@@ -1,24 +1,24 @@
 {
   "version": 1,
-  "date": "2026-12-21T13:52:13+00:00",
-  "commit": "b5854549c4ce54ac3d7786cbc47da1dfc90a983b",
-  "score": 77.8,
+  "date": "2026-12-28T13:54:54+00:00",
+  "commit": "8dbd17a1ebef08cc5668544ace3c0ae25630c4db",
+  "score": 81.2,
   "areas": {
     "performance": {
       "title": "App performance",
-      "score": 60.0,
+      "score": 58.6,
       "measured": 8,
       "metrics": 9
     },
     "quality": {
       "title": "Code quality",
-      "score": 92.7,
+      "score": 100.0,
       "measured": 1,
       "metrics": 2
     },
     "security": {
       "title": "Security",
-      "score": 81.7,
+      "score": 83.3,
       "measured": 3,
       "metrics": 3
     },
@@ -30,7 +30,7 @@
     },
     "accessibility": {
       "title": "Accessibility and UX",
-      "score": 75.3,
+      "score": 85.8,
       "measured": 4,
       "metrics": 4
     },
@@ -48,13 +48,13 @@
     },
     "delivery": {
       "title": "Delivery speed",
-      "score": 77.8,
+      "score": 87.7,
       "measured": 4,
       "metrics": 4
     },
     "community": {
       "title": "Community and reach",
-      "score": 39.2,
+      "score": 41.8,
       "measured": 3,
       "metrics": 4
     }
@@ -69,7 +69,7 @@
       "floor": 80,
       "target": 100,
       "source": "benchmarks/browsers.json (weekly browser-bench)",
-      "value": 43.9,
+      "value": 69.1,
       "score": 0
     },
     {
@@ -81,8 +81,8 @@
       "floor": 80,
       "target": 100,
       "source": "benchmarks/browsers.json",
-      "value": 72.7,
-      "score": 0
+      "value": 99.6,
+      "score": 98.0
     },
     {
       "id": "perf.motionmark",
@@ -105,7 +105,7 @@
       "floor": 150,
       "target": 100,
       "source": "benchmarks/browsers.json",
-      "value": 42.6,
+      "value": 53.1,
       "score": 100
     },
     {
@@ -117,8 +117,8 @@
       "floor": 3000,
       "target": 400,
       "source": "benchmarks/app-macos.json app.launch.toInteractive",
-      "value": 2037,
-      "score": 37.0
+      "value": 2071,
+      "score": 35.7
     },
     {
       "id": "perf.keystroke",
@@ -129,7 +129,7 @@
       "floor": 16,
       "target": 4,
       "source": "benchmarks/app-macos.json app.commandBar.keystroke",
-      "value": 2.74,
+      "value": 0.46,
       "score": 100
     },
     {
@@ -141,8 +141,8 @@
       "floor": 1000,
       "target": 150,
       "source": "benchmarks/app-macos.json app.commandBar.openURL.toLoaded",
-      "value": 620,
-      "score": 44.7
+      "value": 1338,
+      "score": 0
     },
     {
       "id": "perf.tabSwitch",
@@ -153,8 +153,8 @@
       "floor": 50,
       "target": 16,
       "source": "benchmarks/app-macos.json app.tab.switch",
-      "value": 16.7,
-      "score": 97.9
+      "value": 33.9,
+      "score": 47.4
     },
     {
       "id": "perf.memoryLaunch",
@@ -165,8 +165,8 @@
       "floor": 250,
       "target": 120,
       "source": "benchmarks/app-macos.json app.memory.launch",
-      "value": 102,
-      "score": 100
+      "value": 136,
+      "score": 87.7
     },
     {
       "id": "quality.architecture",
@@ -190,8 +190,8 @@
       "floor": 70,
       "target": 100,
       "source": "GitHub Actions API, workflow CI on main",
-      "value": 97.8,
-      "score": 92.7
+      "value": 100.0,
+      "score": 100
     },
     {
       "id": "security.openssf",
@@ -203,8 +203,8 @@
       "target": 9,
       "weight": 2,
       "source": "ossf/scorecard (docker), run by the workflow",
-      "value": 6.8,
-      "score": 63.3
+      "value": 7.0,
+      "score": 66.7
     },
     {
       "id": "security.codeScanning",
@@ -301,8 +301,8 @@
       "floor": 0,
       "target": 100,
       "source": "String Catalogs (*.xcstrings)",
-      "value": 45.1,
-      "score": 45.1
+      "value": 97.2,
+      "score": 97.2
     },
     {
       "id": "web.perfMobile",
@@ -476,7 +476,7 @@
       "target": 30,
       "weight": 2,
       "source": "GitHub pulls API",
-      "value": 27,
+      "value": 26,
       "score": 100
     },
     {
@@ -488,8 +488,8 @@
       "floor": 30,
       "target": 8,
       "source": "GitHub Actions API, workflow CI",
-      "value": 11.7,
-      "score": 83.2
+      "value": 7.5,
+      "score": 100
     },
     {
       "id": "delivery.stalePRs",
@@ -500,8 +500,8 @@
       "floor": 15,
       "target": 0,
       "source": "GitHub pulls API",
-      "value": 12,
-      "score": 20.0
+      "value": 6,
+      "score": 60.0
     },
     {
       "id": "delivery.nightlies",
@@ -512,8 +512,8 @@
       "floor": 0,
       "target": 14,
       "source": "GitHub releases API",
-      "value": 12,
-      "score": 85.7
+      "value": 11,
+      "score": 78.6
     },
     {
       "id": "community.stars",
@@ -539,8 +539,8 @@
       "scale": "log",
       "weight": 2,
       "source": "GitHub releases API, asset download counts",
-      "value": 608,
-      "score": 69.6
+      "value": 982,
+      "score": 74.8
     },
     {
       "id": "community.contributors",
