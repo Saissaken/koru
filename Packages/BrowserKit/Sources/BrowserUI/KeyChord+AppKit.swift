@@ -4,12 +4,7 @@ import BrowserCore
 extension KeyChord {
     /// The chord a key press makes. The key is read without Shift, so ⇧⌘] is `shift+cmd+]` on any layout.
     init?(event: NSEvent) {
-        let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
-        var modifiers: Modifiers = []
-        if flags.contains(.control) { modifiers.insert(.control) }
-        if flags.contains(.option) { modifiers.insert(.option) }
-        if flags.contains(.shift) { modifiers.insert(.shift) }
-        if flags.contains(.command) { modifiers.insert(.command) }
+        let modifiers = Self.modifiers(of: event)
         if let name = Self.keyNames[event.keyCode] {
             self.init(name, modifiers)
             return
@@ -20,6 +15,20 @@ extension KeyChord {
         else { return nil }
         self.init(characters, modifiers)
     }
+
+    /// The ⌃⌥⇧⌘ held during a key press.
+    static func modifiers(of event: NSEvent) -> Modifiers {
+        let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
+        var modifiers: Modifiers = []
+        if flags.contains(.control) { modifiers.insert(.control) }
+        if flags.contains(.option) { modifiers.insert(.option) }
+        if flags.contains(.shift) { modifiers.insert(.shift) }
+        if flags.contains(.command) { modifiers.insert(.command) }
+        return modifiers
+    }
+
+    /// Hardware key codes of the number row, 1 to 0, on any layout.
+    static let numberRowDigits: [UInt16: Int] = [18: 1, 19: 2, 20: 3, 21: 4, 23: 5, 22: 6, 26: 7, 28: 8, 25: 9, 29: 0]
 
     /// Keys that type nothing, by hardware key code.
     private static let keyNames: [UInt16: String] = [
@@ -60,5 +69,25 @@ extension KeyChord {
         if modifiers.contains(.shift) { flags.insert(.shift) }
         if modifiers.contains(.command) { flags.insert(.command) }
         return flags
+    }
+}
+
+extension KeyPress {
+    /// A key press read for shortcuts on any keyboard layout. Nil for keys that type nothing printable.
+    init?(event: NSEvent) {
+        let held = event.modifierFlags.intersection([.option, .shift])
+        let typed = held.isEmpty ? nil : event.characters(byApplyingModifiers: held)
+        let base: String
+        if let literal = KeyChord(event: event) {
+            // A named key (tab, left) or the character the key types alone.
+            base = KeyChord.namedKeys[literal.key] != nil
+                ? literal.key : (event.characters(byApplyingModifiers: []) ?? event.charactersIgnoringModifiers ?? literal.key)
+        } else if let typed, typed.count == 1 {
+            base = typed  // A dead key (` on Spanish) types nothing alone: read what ⌥ or ⇧ make it type.
+        } else {
+            return nil
+        }
+        self.init(modifiers: KeyChord.modifiers(of: event), base: base, typed: typed,
+                  numberRowDigit: KeyChord.numberRowDigits[event.keyCode])
     }
 }
