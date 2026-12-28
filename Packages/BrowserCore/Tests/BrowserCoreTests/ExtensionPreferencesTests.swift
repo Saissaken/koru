@@ -95,3 +95,22 @@ import Testing
         #expect(preferences.siteAccess(of: "ext") == .allSites)
     }
 }
+
+/// EXT2-1: a hostile extension's manifest gives its command ⌘C, ⌘V, ⌘Q or ⌘W, so every copy
+/// counts as using it on the page (and opens the page to it when it runs on click).
+@Suite struct ExtensionShortcutTests {
+    @Test func systemKeysAreRefused() {
+        for text in ["cmd+c", "cmd+v", "cmd+x", "cmd+z", "cmd+a", "cmd+q", "cmd+w", "cmd+h", "cmd+m", "cmd+,", "cmd+`",
+                     "shift+cmd+z", "cmd+?", "cmd+tab", "ctrl+space", "opt+shift+space", "y", "shift+y"] {
+            let chord = KeyChord(parsing: text)
+            #expect(chord.map(ExtensionShortcuts.isReserved) == true, "\(text)")
+        }
+    }
+
+    @Test func extensionStyleShortcutsAreKept() {
+        for text in ["shift+cmd+y", "opt+shift+y", "ctrl+shift+k", "shift+cmd+s", "opt+cmd+k", "cmd+y", "ctrl+cmd+c", "opt+c"] {
+            let chord = KeyChord(parsing: text)
+            #expect(chord.map(ExtensionShortcuts.isReserved) == false, "\(text)")
+        }
+    }
+}

@@ -1,6 +1,7 @@
 import AppKit
 import BrowserCore
 import IconDecoding
+import Network
 import Observation
 
 /// Site icons by host: memory, then a disk cache, then the network.
@@ -30,14 +31,47 @@ public final class FaviconStore {
     private let decoder = IconDecoderClient()
     /// Writes and deletes the disk cache off the main thread, in order, so a clear comes after earlier writes.
     private let disk = DispatchQueue(label: "koru.favicons", qos: .utility)
-    private lazy var urlSession: URLSession = {
+    private lazy var urlSession = URLSession(configuration: Self.sessionConfiguration())
+    /// The proxy a site's icon must go through: that of a profile with a proxy that shows the site.
+    /// Set by the app; nil goes straight to the site. Without it, a page seen through a proxy could
+    /// learn your own address from Koru's request for its icon (NAV4-1).
+    public var proxy: @MainActor (_ host: String) -> (setting: ProfileProxy, password: String?)? = { _ in nil }
+    /// A session for each proxy icons went through.
+    private var proxiedSessions: [ProxiedSessionKey: URLSession] = [:]
+
+    private struct ProxiedSessionKey: Hashable {
+        var setting: ProfileProxy
+        var password: String?
+    }
+
+    private static func sessionConfiguration() -> URLSessionConfiguration {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.httpCookieAcceptPolicy = .never
         configuration.httpShouldSetCookies = false
         configuration.urlCache = nil
         configuration.httpAdditionalHeaders = ["User-Agent": WebEngine.userAgent(for: nil)]
-        return URLSession(configuration: configuration)
-    }()
+        return configuration
+    }
+
+    /// The session for a page's icons: through its profile's proxy when it has one. Nil when that
+    /// proxy can't be used: the icon isn't fetched rather than fetched straight.
+    private func session(forPage pageURL: URL?) -> URLSession? {
+        guard let host = Self.host(of: pageURL), let route = proxy(host) else { return urlSession }
+        let key = ProxiedSessionKey(setting: route.setting, password: route.password)
+        if let existing = proxiedSessions[key] { return existing }
+        let proxies = WebEngine.proxyConfigurations(for: route.setting, password: route.password)
+        guard !proxies.isEmpty else { return nil }
+        // A proxy changed: the old sessions go.
+        if proxiedSessions.count >= 8 {
+            for old in proxiedSessions.values { old.finishTasksAndInvalidate() }
+            proxiedSessions = [:]
+        }
+        let configuration = Self.sessionConfiguration()
+        configuration.proxyConfigurations = proxies
+        let session = URLSession(configuration: configuration)
+        proxiedSessions[key] = session
+        return session
+    }
     private let directory: URL = {
         let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
         return caches.appendingPathComponent("Favicons", isDirectory: true)
@@ -141,10 +175,10 @@ public final class FaviconStore {
 
     /// One request like a private page's: no cookies, no cache, only addresses the page may use.
     private func get(_ url: URL, pageURL: URL?) async -> (data: Data, response: URLResponse)? {
-        guard FaviconFetchPolicy.allows(url, forPage: pageURL) else { return nil }
+        guard FaviconFetchPolicy.allows(url, forPage: pageURL), let session = session(forPage: pageURL) else { return nil }
         var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 10)
         request.httpShouldHandleCookies = false
-        guard let (data, response) = try? await urlSession.data(for: request, delegate: FaviconRedirectGuard(pageURL: pageURL)),
+        guard let (data, response) = try? await session.data(for: request, delegate: FaviconRedirectGuard(pageURL: pageURL)),
               (200..<300).contains((response as? HTTPURLResponse)?.statusCode ?? 200) else { return nil } // A refused redirect ends here as a 3xx.
         return (data, response)
     }

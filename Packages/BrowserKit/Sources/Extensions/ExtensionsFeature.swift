@@ -309,7 +309,7 @@ public final class ExtensionsFeature: BrowserFeature {
             }
             if isFolder.boolValue {
                 try state.preferences.checkSigned(nil)
-                try FileManager.default.copyItem(at: url, to: staging)
+                try ExtensionInstaller.copyFolder(url, to: staging)
             } else {
                 let data: Data
                 do { data = try Data(contentsOf: url) } catch {
@@ -333,6 +333,10 @@ public final class ExtensionsFeature: BrowserFeature {
         }
         let installed = InstalledExtension(id: extensionID, manifest: manifest, source: source)
         let current = state.installed.find(extensionID)
+        // An update found by a check never goes back to an older version (EXT2-4).
+        if prompt != .always, let current, installed.isOlder(than: current) {
+            throw CommandError.unavailable("The Chrome Web Store sent \(installed.name) \(installed.version), older than the installed \(current.version).")
+        }
         // An update asking for nothing new goes in without a question, as in Chrome.
         let asksNothingNew = current.map { !installed.asksForMore(than: $0) } ?? false
         if prompt == .always || !asksNothingNew {
@@ -480,14 +484,9 @@ struct ExtensionCommandInfo: Encodable, Hashable {
     init(_ command: WKWebExtension.Command) {
         id = command.id
         title = command.title
-        guard let key = command.activationKey, !key.isEmpty else { return }
-        var modifiers: KeyChord.Modifiers = []
-        let flags = command.modifierFlags
-        if flags.contains(.control) { modifiers.insert(.control) }
-        if flags.contains(.option) { modifiers.insert(.option) }
-        if flags.contains(.shift) { modifiers.insert(.shift) }
-        if flags.contains(.command) { modifiers.insert(.command) }
-        shortcut = KeyChord(key, modifiers).description
+        // A key macOS or a menu keeps never runs the command, so it isn't shown as its shortcut.
+        guard !ExtensionProfile.isReserved(command) else { return }
+        shortcut = ExtensionProfile.chord(of: command)?.description
     }
 }
 

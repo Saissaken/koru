@@ -96,6 +96,15 @@ private func installed(_ id: String, version: String, permissions: [String] = ["
         #expect(moreSites.asksForMore(than: old))
     }
 
+    /// EXT2-4: the update service offers 3.0, and the download is an older signed 1.0 (a stale
+    /// mirror, or a version with a known hole): it must not replace 2.0.
+    @Test func anUpdateNeverGoesBack() throws {
+        let current = try installed(storeID, version: "2.0")
+        #expect(try installed(storeID, version: "1.9.9").isOlder(than: current))
+        #expect(try !installed(storeID, version: "2").isOlder(than: current))
+        #expect(try !installed(storeID, version: "2.0.1").isOlder(than: current))
+    }
+
     @Test func checksOnceADay() {
         let now = Date(timeIntervalSince1970: 1_800_000_000)
         var preferences = ExtensionPreferences()

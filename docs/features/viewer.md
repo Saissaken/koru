@@ -15,6 +15,7 @@
   plain text and files from disk, by its extension. It only formats the browser's own plain text
   view of a file: web pages are never touched, and the script returns at once on them. JSON that
   doesn't parse and files over 5 million characters stay as they are.
-- What a file holds is shown, never run: its HTML is escaped, and its links keep only web, mail
-  and relative addresses.
+- What a file holds is shown, never run: its HTML is escaped, and its links and images keep only
+  web, mail and relative addresses, checked the way the browser reads the address (a control
+  character before `javascript:` doesn't hide it).
 - It's a feature (Settings › Features › File viewer) and runs in Koru's own content world.

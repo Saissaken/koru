@@ -16,6 +16,8 @@ extension SmokeTest {
             "notes.md": "# Notes\n\nSome **bold** text.\n\n- one\n- two\n",
             "table.csv": "name,count\n\"a, b\",1\nc,2\n",
             "main.swift": "let answer = 42 // the answer\n",
+            // A control character before the scheme: the URL parser drops it, so this is javascript: (JSB4-1).
+            "hostile.md": "[a](\u{1}javascript:document.title='owned') [b](\u{1f}JavaScript:void(0)) ![c](\u{1}javascript:x) [ok](https://example.com/)\n",
         ]
         for (name, text) in files { try Data(text.utf8).write(to: folder.appendingPathComponent(name)) }
 
@@ -42,6 +44,8 @@ extension SmokeTest {
         try expect(markdown == "Notes,2", "a Markdown file opens rendered (\(markdown))")
         let csv = try await show("table.csv", probe: "const t = document.querySelector('.kv-grid'); return t ? [t.rows.length, t.rows[1].cells[0].textContent].join(',') : '';")
         try expect(csv == "3,a, b", "a CSV file opens as a table (\(csv))")
+        let links = try await show("hostile.md", probe: "const v = document.querySelector('.kv-markdown'); return v ? [...v.querySelectorAll('a[href], img[src]')].map((e) => new URL(e.href || e.src).protocol).join(',') : '';")
+        try expect(links == "https:", "a Markdown file's links keep only web addresses (\(links))")
         let code = try await show("main.swift", probe: "const k = document.querySelector('.kv-view .kv-keyword'); return k ? k.textContent : '';")
         try expect(code == "let", "a Swift file opens with colored code (\(code))")
 

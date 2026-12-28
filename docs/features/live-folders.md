@@ -16,4 +16,5 @@
   (`folders.refresh`), checks now.
 - Rename, nest, collapse or delete a live folder like any other; its source goes with it. Live
   folders are saved with the profile's tabs. A private window has none.
-- The request carries no cookies and nothing of yours but the login or address you typed.
+- The request carries no cookies and nothing of yours but the login or address you typed. Koru
+  reads at most 5 MB of the answer, and a feed that declares XML entities isn't read.
