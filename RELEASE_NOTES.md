@@ -7,6 +7,13 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 386
+_2026-12-28_
+
+- Fixed: When an agent is about to pay or sign in, Return no longer answers Send, Koru asks about one form at a time and waits a minute after a no.
+- Fixed: Agents now ask before paying with card fields hosted by a payment provider, and before sending sign-in or checkout boxes built without a form.
+- Fixed: Fill Form from My Card fills only fields you can see, so a page can't hide fields to get more of your card.
+
 ## 385
 _2026-12-28_
 
