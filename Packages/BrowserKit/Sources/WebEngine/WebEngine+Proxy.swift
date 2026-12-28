@@ -12,10 +12,13 @@ extension WebEngine {
     /// (WebKit's limits; see `ProfileProxy`).
     @MainActor
     public static func apply(_ proxy: ProfileProxy?, password: String?, to store: WKWebsiteDataStore) {
-        guard let proxy, let port = UInt16(exactly: proxy.port).flatMap(NWEndpoint.Port.init(rawValue:)) else {
-            store.proxyConfigurations = []
-            return
-        }
+        store.proxyConfigurations = proxy.map { proxyConfigurations(for: $0, password: password) } ?? []
+    }
+
+    /// The configuration for `proxy`, without a fallback to a direct connection; Koru's own requests
+    /// for a profile's sites (their icons) use it too. Empty for a port that can't be one.
+    public static func proxyConfigurations(for proxy: ProfileProxy, password: String?) -> [ProxyConfiguration] {
+        guard let port = UInt16(exactly: proxy.port).flatMap(NWEndpoint.Port.init(rawValue:)) else { return [] }
         let endpoint = NWEndpoint.hostPort(host: NWEndpoint.Host(proxy.host), port: port)
         var configuration = switch proxy.kind {
         case .http: ProxyConfiguration(httpCONNECTProxy: endpoint, tlsOptions: nil)
@@ -25,7 +28,7 @@ extension WebEngine {
             configuration.applyCredential(username: username, password: password ?? "")
         }
         configuration.allowFailover = false
-        store.proxyConfigurations = [configuration]
+        return [configuration]
     }
 }
 

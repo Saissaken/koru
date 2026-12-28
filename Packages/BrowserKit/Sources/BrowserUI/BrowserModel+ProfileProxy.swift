@@ -41,4 +41,20 @@ extension BrowserModel {
         let proxy = profiles.profile(id)?.proxy
         session.useProxy(proxy, password: proxy?.username == nil ? nil : ProxyPasswords.password(for: id))
     }
+
+    /// The proxy a site's icon goes through (`FaviconStore.proxy`): that of a profile with a proxy
+    /// that has the site open, else the proxy of the profile on screen, whose lists (history, ⌘T)
+    /// show sites too. Koru's own request for the icon never shows your address to a site you see
+    /// through a proxy (NAV4-1).
+    func faviconProxy(forHost host: String) -> (setting: ProfileProxy, password: String?)? {
+        let proxied = liveSessions.filter { $0.proxy != nil }
+        guard !proxied.isEmpty else { return nil }
+        let showing = proxied.first { candidate in
+            candidate.tabs.tabs.contains { tab in
+                guard let name = tab.url?.host else { return false }
+                return HostName.withoutWWW(name.lowercased()) == host
+            }
+        }
+        return (showing ?? session).proxy
+    }
 }

@@ -90,6 +90,14 @@ extension InstalledExtension {
         return false
     }
 
+    /// Whether this version is older than `previous`, or isn't a version at all: an update never
+    /// installs one, whatever the store answered (EXT2-4).
+    public func isOlder(than previous: InstalledExtension) -> Bool {
+        guard let theirs = ExtensionVersion(previous.version) else { return false }
+        guard let mine = ExtensionVersion(version) else { return true }
+        return mine < theirs
+    }
+
     /// Whether this version asks for permissions or sites `previous` didn't: an update that
     /// does waits for you to agree, as in Chrome.
     public func asksForMore(than previous: InstalledExtension) -> Bool {

@@ -216,6 +216,7 @@ public final class BrowserModel {
         }
         connectPageWatcher()
         startLiveFolders()
+        FaviconStore.shared.proxy = { [weak self] host in self?.faviconProxy(forHost: host) }
         agents.host = self
     }
 

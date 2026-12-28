@@ -7,12 +7,13 @@
 function formatFor(type, path) {
   type = (type || '').split(';')[0].trim().toLowerCase();
   if (type === 'text/html' || type === 'application/xhtml+xml') return null;
-  if (RULES.mime[type]) return { kind: RULES.mime[type] };
+  if (Object.hasOwn(RULES.mime, type)) return { kind: RULES.mime[type] };
   if (type.endsWith('+json')) return { kind: 'json' };
   const name = (path || '').split('/').pop();
   const dot = name.lastIndexOf('.');
   if (dot < 0) return null;
-  const rule = RULES.ext[name.slice(dot + 1).toLowerCase()];
+  const extension = name.slice(dot + 1).toLowerCase();
+  const rule = Object.hasOwn(RULES.ext, extension) ? RULES.ext[extension] : null;
   return rule ? { kind: rule[0], language: rule[1] } : null;
 }
 
@@ -58,7 +59,7 @@ function tokenizer(language) {
 
 // Code as HTML: comments, strings, numbers and keywords in spans, everything else escaped.
 function highlight(code, language) {
-  if (!language || !KEYWORDS[language]) return escapeHTML(code);
+  if (!language || !Object.hasOwn(KEYWORDS, language)) return escapeHTML(code);
   const { regex, keywords } = tokenizer(language);
   const caseless = language === 'sql';
   let html = '';
@@ -82,19 +83,27 @@ function highlight(code, language) {
 // A fence's language name (`py`, `swift`, `bash`) as one the highlighter knows.
 function languageNamed(name) {
   name = (name || '').toLowerCase();
-  if (KEYWORDS[name]) return name;
-  const rule = RULES.ext[name];
+  if (Object.hasOwn(KEYWORDS, name)) return name;
+  const rule = Object.hasOwn(RULES.ext, name) ? RULES.ext[name] : null;
   if (rule && rule[1]) return rule[1];
-  return { typescript: 'javascript', json: 'javascript', console: 'shell', kotlin: 'java', cpp: 'c', objc: 'c', toml: 'yaml' }[name] || null;
+  const aliases = { typescript: 'javascript', json: 'javascript', console: 'shell', kotlin: 'java', cpp: 'c', objc: 'c', toml: 'yaml' };
+  return Object.hasOwn(aliases, name) ? aliases[name] : null;
 }
 
 // ---- Markdown ----
 
+// The address as the browser reads it, or null unless it's http, https, mailto or relative.
+// Checked on the parsed URL, not the text: the parser drops leading control characters and
+// tabs or line breaks anywhere, so "\u0001javascript:" is a javascript: address (JSB4-1).
 function safeURL(url) {
   const trimmed = url.trim().replace(/^<|>$/g, '');
-  const scheme = /^([a-z][a-z0-9+.-]*):/i.exec(trimmed);
-  if (scheme && !['http', 'https', 'mailto'].includes(scheme[1].toLowerCase())) return null;
-  return trimmed;
+  let parsed;
+  try { parsed = new URL(trimmed, document.baseURI); } catch { return null; }
+  const explicit = /^[a-z][a-z0-9+.-]*:/i.test(trimmed);
+  if (['http:', 'https:', 'mailto:'].includes(parsed.protocol)) return parsed.href;
+  // A relative link stays on the file's own kind of address, like another file next to it.
+  if (!explicit && parsed.protocol === location.protocol && parsed.protocol === 'file:') return parsed.href;
+  return null;
 }
 
 function inline(text) {

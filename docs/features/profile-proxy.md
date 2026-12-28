@@ -8,7 +8,7 @@
   leaves the Keychain when the proxy is removed or the profile deleted. Saving with an empty
   password keeps the one already saved.
 - When the proxy can't be reached, pages fail to load: Koru never falls back to a direct
-  connection.
+  connection. Koru's own requests for the icons of the profile's sites go through the proxy too.
 - What it can't do, with WebKit's public API (privacy audit P-4, ZZ-3):
   - HTTP/3 and WebTransport connections go straight to the site, so a proxy doesn't hide your
     address. A VPN, which tunnels everything, is the private option.

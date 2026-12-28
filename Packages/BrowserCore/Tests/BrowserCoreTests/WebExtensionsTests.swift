@@ -216,6 +216,28 @@ private func temporaryFolder() -> URL {
         }
     }
 
+    /// EXT2-2: a folder installed in developer mode holds `data -> ../../..`. Copied as a link, the
+    /// extension would serve Koru's own files (other profiles' history and cookies) as its own.
+    @Test func aFolderIsCopiedWithoutLinks() throws {
+        let manager = FileManager.default
+        let source = temporaryFolder()
+        defer { try? manager.removeItem(at: source) }
+        try manager.createDirectory(at: source.appendingPathComponent("icons"), withIntermediateDirectories: true)
+        try Data(#"{"name": "Plain", "version": "1", "manifest_version": 3}"#.utf8).write(to: source.appendingPathComponent("manifest.json"))
+        try Data("png".utf8).write(to: source.appendingPathComponent("icons/a.png"))
+
+        let copy = temporaryFolder()
+        defer { try? manager.removeItem(at: copy) }
+        try ExtensionInstaller.copyFolder(source, to: copy)
+        #expect(try ExtensionInstaller.manifest(in: copy).name == "Plain")
+        #expect(try String(contentsOf: copy.appendingPathComponent("icons/a.png"), encoding: .utf8) == "png")
+
+        try manager.createSymbolicLink(atPath: source.appendingPathComponent("icons/data").path, withDestinationPath: "../../..")
+        let refused = temporaryFolder()
+        #expect(throws: ExtensionInstaller.Failure.linkInFolder("icons/data")) { try ExtensionInstaller.copyFolder(source, to: refused) }
+        #expect(!manager.fileExists(atPath: refused.path))
+    }
+
     @Test func aZipWithoutAManifestIsNotAnExtension() throws {
         // The zip of a single "a.txt" file.
         let zip = Data(base64Encoded: "UEsDBBQAAAAAAAAAIQCDFtyMAQAAAAEAAAAFAAAAYS50eHR4UEsBAhQDFAAAAAAAAAAhAIMW3IwBAAAAAQAAAAUAAAAAAAAAAAAAAIABAAAAAGEudHh0UEsFBgAAAAABAAEAMwAAACQAAAAAAA==")!

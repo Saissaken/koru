@@ -27,7 +27,9 @@
   or `data:` addresses.
 - Packages are checked like Chrome does: a .crx must be signed by its developer's key, and one
   from the Web Store also by the store's key, and its id must be the one asked for. Zips are
-  read by Koru itself and refused if a name could escape the folder, or holds a link.
+  read by Koru itself and refused if a name could escape the folder, or holds a link. A folder
+  holding a symbolic link is refused too: the extension could serve what the link points to,
+  outside its folder, as its own file.
 - While no extension is on, pages run without an extension controller, so they load as fast as
   before. A web view takes the controller only when it's made, so installing or turning on an
   extension makes the open pages of the profile on screen again (like a reload, keeping their Back
@@ -39,8 +41,9 @@
   the page, as from Chrome's toolbar button. No permanent toolbar buttons.
 - **Shortcuts** (`extensions.command`): the keyboard shortcuts in an extension's manifest
   (`commands`) work in the window, after Koru's own shortcuts: a key Koru already uses stays
-  Koru's. In ⌘T each command is listed as "Extension: what it does (shortcut)"; Settings ›
-  Extensions and `extensions.list` show them.
+  Koru's, and so do typing, the keys of Koru's menus and the ones every Mac app keeps for ⌘
+  (⌘C, ⌘V, ⌘Q, ⌘W, ⌘Z…). Such a command runs only from ⌘T. In ⌘T each command is listed as
+  "Extension: what it does (shortcut)"; Settings › Extensions and `extensions.list` show them.
 - **Right-click menu**: items an extension adds to a page's menu (`chrome.contextMenus`) are
   added by WebKit, on sites the extension may read or with `activeTab`.
 - **Turn on or off** (`extensions.toggle`), **Remove** (`extensions.remove`) and **Extension
@@ -55,7 +58,8 @@
   Store's update service, as Chrome does, for newer versions of the extensions installed from it,
   giving the Chrome version its user agent claims. A newer one is checked like an install (the
   developer's and the store's signatures, the same id) and replaces the old one in place, so it
-  keeps its data, whether it's on and what you allowed. An update that asks for more permissions
+  keeps its data, whether it's on and what you allowed. A check never installs an older version
+  than the one installed, whatever the store sends. An update that asks for more permissions
   or sites waits for you: the daily check leaves it and says so in Settings › Extensions;
   `extensions.checkUpdates` asks you. Extensions from a file or folder aren't updated: install
   them again.

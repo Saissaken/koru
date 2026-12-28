@@ -213,12 +213,49 @@ final class ExtensionProfile: NSObject {
         context.performCommand(command)
     }
 
-    /// The extension command a key press is the shortcut of, if any.
+    /// The extension command a key press is the shortcut of, if any. Never a key macOS or a menu
+    /// keeps (⌘C, ⌘Q…): those stay theirs, and the command still runs from ⌘T (EXT2-1).
     func command(for event: NSEvent) -> ExtensionCommandName? {
         for (id, context) in contexts {
-            if let command = context.command(for: event) { return ExtensionCommandName(extension: id, command: command.id) }
+            if let command = context.command(for: event), !Self.isReserved(command) {
+                return ExtensionCommandName(extension: id, command: command.id)
+            }
         }
         return nil
+    }
+
+    private static let shortcutModifiers: NSEvent.ModifierFlags = [.command, .option, .control, .shift]
+
+    /// A command's shortcut, as Koru writes chords. Nil without one.
+    static func chord(of command: WKWebExtension.Command) -> KeyChord? {
+        guard let key = command.activationKey, !key.isEmpty else { return nil }
+        var modifiers: KeyChord.Modifiers = []
+        let flags = command.modifierFlags
+        if flags.contains(.control) { modifiers.insert(.control) }
+        if flags.contains(.option) { modifiers.insert(.option) }
+        if flags.contains(.shift) { modifiers.insert(.shift) }
+        if flags.contains(.command) { modifiers.insert(.command) }
+        return KeyChord(key, modifiers)
+    }
+
+    /// Whether a command's shortcut is a key macOS, every Mac app or one of Koru's menus keeps.
+    static func isReserved(_ command: WKWebExtension.Command) -> Bool {
+        guard let chord = chord(of: command), let key = command.activationKey?.lowercased() else { return true }
+        let flags = command.modifierFlags.intersection(shortcutModifiers)
+        return ExtensionShortcuts.isReserved(chord) || NSApp.mainMenu.map { menuHasKey($0, key, flags) } == true
+    }
+
+    /// Whether a menu item, in `menu` or below, has this key and these modifiers.
+    private static func menuHasKey(_ menu: NSMenu, _ key: String, _ flags: NSEvent.ModifierFlags) -> Bool {
+        menu.items.contains { item in
+            if let submenu = item.submenu, menuHasKey(submenu, key, flags) { return true }
+            let equivalent = item.keyEquivalent
+            guard !equivalent.isEmpty else { return false }
+            var mask = item.keyEquivalentModifierMask.intersection(shortcutModifiers)
+            // An upper-case key equivalent means ⇧.
+            if equivalent != equivalent.lowercased() { mask.insert(.shift) }
+            return equivalent.lowercased() == key && mask == flags
+        }
     }
 
     // MARK: Tabs

@@ -330,9 +330,13 @@ public enum ExtensionInstaller {
         case notFromWebStore
         case wrongExtension(expected: String, got: String)
         case needsDeveloperMode
+        /// A folder holding a symbolic link (or anything but files and folders), at this path in it.
+        case linkInFolder(String)
 
         public var description: String {
             switch self {
+            case .linkInFolder(let path):
+                "It holds a link (\(path)) to something outside it, so it wasn't installed. Copy the files themselves into the folder."
             case .noManifest: "There's no manifest.json in it, so it isn't an extension."
             case .unsigned: "Its signature doesn't match its contents, so it wasn't installed."
             case .notFromWebStore: "The Chrome Web Store didn't sign it, so it wasn't installed."
@@ -363,6 +367,39 @@ public enum ExtensionInstaller {
         guard atTop || archive.entries.contains(where: { $0.path == "\(prefix ?? "")/manifest.json" }) else { throw Failure.noManifest }
         try archive.extract(to: folder, droppingPrefix: prefix)
         return packageID
+    }
+
+    /// Copies an unpacked extension's folder to `destination`, which must not exist yet: its files and
+    /// folders only. A symbolic link is refused: copied as it is, it would let the extension serve
+    /// files from outside its folder as its own, like Koru's other profiles' data (EXT2-2).
+    public static func copyFolder(_ source: URL, to destination: URL) throws {
+        let fileManager = FileManager.default
+        try fileManager.createDirectory(at: destination, withIntermediateDirectories: false)
+        do {
+            try copyContents(of: source, to: destination, path: "")
+        } catch {
+            try? fileManager.removeItem(at: destination)
+            throw error
+        }
+    }
+
+    private static func copyContents(of source: URL, to destination: URL, path: String) throws {
+        let fileManager = FileManager.default
+        for name in try fileManager.contentsOfDirectory(atPath: source.path).sorted() {
+            let from = source.appendingPathComponent(name)
+            let to = destination.appendingPathComponent(name)
+            let inside = path.isEmpty ? name : "\(path)/\(name)"
+            // Read without following a link.
+            let type = try fileManager.attributesOfItem(atPath: from.path)[.type] as? FileAttributeType
+            if type == .typeDirectory {
+                try fileManager.createDirectory(at: to, withIntermediateDirectories: false)
+                try copyContents(of: from, to: to, path: inside)
+            } else if type == .typeRegular {
+                try fileManager.copyItem(at: from, to: to)
+            } else {
+                throw Failure.linkInFolder(inside)
+            }
+        }
     }
 
     /// Reads the manifest of an unpacked extension, with names from its default locale.
@@ -411,4 +448,30 @@ public struct ExtensionCommandName: Hashable, Sendable {
     }
 
     public var text: String { "\(extensionKey)/\(command)" }
+}
+
+/// Keys an extension's own shortcut (`commands` in its manifest) can't take: typing, and the keys
+/// every Mac app keeps for ⌘ (Quit, Close, Copy, Paste, Undo, Settings…). A shortcut runs before
+/// the page and the menus see the key, so taking one would swallow it, and each press would count
+/// as using the extension on the page, which opens the page to an extension that runs on click
+/// (EXT2-1). Koru's own shortcuts and the menus' keys are checked besides these.
+public enum ExtensionShortcuts {
+    /// With ⌘ alone.
+    static let commandKeys: Set<String> = [
+        "a", "c", "e", "f", "g", "h", "l", "m", "n", "o", "p", "q", "r", "s", "t", "v", "w", "x", "z",
+        ",", ".", "`", "tab", "space",
+    ]
+    /// With ⇧⌘: Redo, Find Previous, Help.
+    static let shiftCommandKeys: Set<String> = ["z", "g", "/"]
+
+    public static func isReserved(_ chord: KeyChord) -> Bool {
+        let modifiers = chord.modifiers
+        // Without ⌘, ⌥ or ⌃ it's typing.
+        if modifiers.isDisjoint(with: [.command, .option, .control]) { return true }
+        // ⌘Tab, ⌘Space and ⌃Space belong to macOS, with any other modifier too.
+        if chord.key == "tab" || chord.key == "space" { return true }
+        if modifiers == .command { return commandKeys.contains(chord.key) }
+        if modifiers == [.command, .shift] { return shiftCommandKeys.contains(chord.key) }
+        return false
+    }
 }

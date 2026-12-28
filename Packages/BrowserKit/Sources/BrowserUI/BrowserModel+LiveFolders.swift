@@ -173,12 +173,19 @@ private enum LiveFolderDownload {
     static func items(for source: LiveFolderSource) async throws -> [LiveItem] {
         var request = URLRequest(url: source.requestURL)
         if case .github = source { request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept") }
-        let (data, response) = try await urlSession.data(for: request)
+        let (bytes, response) = try await urlSession.bytes(for: request)
         guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
             let code = (response as? HTTPURLResponse)?.statusCode ?? 0
             throw CommandError.unavailable(code == 403 || code == 429 ? "GitHub asks to wait a little (rate limit)." : "The server answered \(code).")
         }
-        guard data.count <= maxBytes else { throw CommandError.unavailable("The answer is too large to be a feed.") }
+        // Read only as far as the limit: a server that never stops sending can't fill the memory (NAV4-3).
+        let tooLarge = CommandError.unavailable("The answer is too large to be a feed.")
+        guard http.expectedContentLength <= Int64(maxBytes) else { throw tooLarge }
+        var data = Data()
+        for try await byte in bytes {
+            guard data.count < maxBytes else { throw tooLarge }
+            data.append(byte)
+        }
         return try source.items(from: data)
     }
 }

@@ -65,6 +65,17 @@ import Testing
         #expect(throws: FeedParser.Failure.notAFeed) { try FeedParser.parse(Data("<html><body>Hi</body></html>".utf8)) }
         #expect(throws: FeedParser.Failure.notAFeed) { try FeedParser.parse(Data("not xml at all".utf8)) }
     }
+
+    /// NAV4-2: a billion laughs. Ten entities of ten each would grow the title to a billion "lol"s.
+    @Test func refusesEntityDeclarations() {
+        var dtd = #"<!DOCTYPE rss [<!ENTITY lol0 "lol">"#
+        for level in 1...9 { dtd += "<!ENTITY lol\(level) \"" + String(repeating: "&lol\(level - 1);", count: 10) + "\">" }
+        dtd += "]>"
+        let xml = dtd + "<rss><channel><title>&lol9;</title><item><link>https://example.com/x</link></item></channel></rss>"
+        #expect(throws: FeedParser.Failure.notAFeed) { try FeedParser.parse(Data(xml.utf8)) }
+        let utf16 = Data([0xff, 0xfe]) + Data(xml.utf16.flatMap { [UInt8($0 & 0xff), UInt8($0 >> 8)] })
+        #expect(throws: FeedParser.Failure.notAFeed) { try FeedParser.parse(utf16) }
+    }
 }
 
 @Suite struct LiveFolderSourceTests {

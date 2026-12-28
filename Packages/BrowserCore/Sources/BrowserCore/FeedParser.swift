@@ -21,7 +21,16 @@ public enum FeedParser {
     /// The most entries read from one feed.
     static let maxEntries = 200
 
+    /// `<!ENTITY` in UTF-8 and UTF-16. No feed needs to declare entities; a hostile one declares
+    /// them nested, to grow a few hundred bytes into gigabytes when they're expanded (NAV4-2).
+    private static let entityDeclarations: [Data] = [
+        Data("<!ENTITY".utf8),
+        Data("<!ENTITY".utf16.flatMap { [UInt8($0 & 0xff), UInt8($0 >> 8)] }),
+        Data("<!ENTITY".utf16.flatMap { [UInt8($0 >> 8), UInt8($0 & 0xff)] }),
+    ]
+
     public static func parse(_ data: Data, baseURL: URL? = nil) throws -> ParsedFeed {
+        guard !entityDeclarations.contains(where: { data.range(of: $0) != nil }) else { throw Failure.notAFeed }
         let reader = FeedReader(baseURL: baseURL)
         let parser = XMLParser(data: data)
         parser.shouldProcessNamespaces = false
