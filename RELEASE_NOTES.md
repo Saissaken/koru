@@ -7,6 +7,11 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 384
+_2026-12-28_
+
+- Fixed: Keyboard shortcuts like ⌘[, ⌘], ⌘\, ⌘= and ⌘1–⌘9 work on Spanish, Latin American, German and French keyboards.
+
 ## 383
 _2026-12-27_
 
