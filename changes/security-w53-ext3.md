@@ -1,6 +1,0 @@
-- Fixed: A Markdown file could hide a javascript: link behind an invisible character; the file viewer now drops it.
-- Fixed: An extension's shortcut can no longer take ⌘C, ⌘V, ⌘Q, ⌘W or another key that macOS or a menu uses.
-- Fixed: An extension folder holding a symbolic link is no longer installed.
-- Fixed: An extension update never installs an older version.
-- Fixed: Site icons of a profile with a proxy now load through that proxy.
-- Fixed: Live folders read at most 5 MB of a feed, and skip feeds that declare XML entities.
