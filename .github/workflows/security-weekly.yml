@@ -22,9 +22,14 @@ permissions:
 
 jobs:
   fuzz:
-    name: Long fuzz run (Linux)
+    name: Long fuzz run (Linux, ${{ matrix.part }})
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    # One runner per slow suite: in one job the suites took 59 of its 60 minutes (2026-12-28).
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [FuzzAgentInputTests, FuzzBrowserFilesTests, FuzzImportTests, FuzzPageTextTests, Rest]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -36,7 +41,13 @@ jobs:
           FUZZ_ITERATIONS: ${{ inputs.iterations || '50000' }}
           # A new seed every week, printed on failure so the case can be run again.
           FUZZ_SEED: ${{ github.run_id }}
-        run: swift test --filter Fuzz
+          PART: ${{ matrix.part }}
+        run: |
+          if [[ "$PART" == Rest ]]; then
+            swift test --filter Fuzz --skip 'FuzzAgentInputTests|FuzzBrowserFilesTests|FuzzImportTests|FuzzPageTextTests'
+          else
+            swift test --filter "$PART"
+          fi
 
   workflows:
     name: Workflow security lint (zizmor)
