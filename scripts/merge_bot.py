@@ -80,9 +80,26 @@ def act(what, *args, **kwargs):
         return api(*args, **kwargs)
 
 
+# GitHub keeps at most 1000 check runs per suite; this is far past any head's.
+MAX_CHECK_PAGES = 50
+
+
+def check_runs(sha):
+    """Every check run on a commit, page by page. One page holds 100: a head with more (smoke areas
+    re-run a few times) hid a failed run on a later page (WF-1). Never more pages than GitHub has."""
+    runs = []
+    for page in range(1, MAX_CHECK_PAGES + 1):
+        data = api(f"commits/{sha}/check-runs?per_page=100&page={page}")
+        batch = data["check_runs"]
+        runs += batch
+        if len(batch) < 100 or len(runs) >= data.get("total_count", len(runs) + 1):
+            break
+    return runs
+
+
 def checks(sha):
     """The latest run of each check on a commit: a re-run replaces the cancelled or failed one."""
-    runs = api(f"commits/{sha}/check-runs?per_page=100")["check_runs"]
+    runs = check_runs(sha)
     latest = {}
     for run in sorted(runs, key=lambda r: r["id"]):
         latest[run["name"]] = run
@@ -201,7 +218,7 @@ HOLD_MINUTES = 20
 
 def hold_minutes(sha):
     """How long this head has been testing, or None when it can't hold: a check already failed."""
-    runs = api(f"commits/{sha}/check-runs?per_page=100")["check_runs"]
+    runs = check_runs(sha)
     latest = {}
     for run in sorted(runs, key=lambda r: r["id"]):
         latest[run["name"]] = run
