@@ -1,0 +1,1 @@
+- Fixed: Deleting a profile also deletes the saved copies of its sleeping tabs' pages.

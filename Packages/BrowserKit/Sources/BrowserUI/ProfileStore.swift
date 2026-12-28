@@ -78,6 +78,7 @@ final class ProfileStore {
         }
         profiles.remove(id)
         try? FileManager.default.removeItem(at: folder(of: id))
+        SleepingCopies.removeCopies(of: id)
         return containers
     }
 

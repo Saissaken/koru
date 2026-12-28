@@ -41,6 +41,15 @@ import Testing
         #expect(SleepingCopy.fileName(for: tab) == tab.uuidString + ".pdf")
     }
 
+    /// DATA2-1: each profile's copies have a folder of their own, which goes with the profile.
+    @Test func eachProfileHasItsOwnFolder() {
+        let caches = URL(fileURLWithPath: "/tmp/Caches", isDirectory: true)
+        let profile = UUID()
+        let folder = SleepingCopy.folder(inCaches: caches, profile: profile)
+        #expect(folder.path == "/tmp/Caches/SleepingTabs/\(profile.uuidString)")
+        #expect(folder != SleepingCopy.folder(inCaches: caches, profile: UUID()))
+    }
+
     @Test func showLivePageIsACommandForPeople() throws {
         let descriptor = try #require(CommandCatalog.builtIn.first { $0.id == .tabsShowLivePage })
         #expect(!descriptor.availableToAgents)

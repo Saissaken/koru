@@ -25,11 +25,17 @@ final class SleepingCopies {
             folder = nil
             return
         }
-        let folder = caches.appendingPathComponent("SleepingTabs", isDirectory: true)
-            .appendingPathComponent(profileID.uuidString, isDirectory: true)
+        let folder = SleepingCopy.folder(inCaches: caches, profile: profileID)
         self.folder = folder
         // Copies from an earlier launch belong to pages that are gone.
         Task.detached(priority: .utility) { try? FileManager.default.removeItem(at: folder) }
+    }
+
+    /// Deletes a deleted profile's copies. Its session never opens again, and only an opening
+    /// session clears the copies of an earlier launch, so they would stay on disk (DATA2-1).
+    static func removeCopies(of profileID: Profile.ID) {
+        guard let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first else { return }
+        try? FileManager.default.removeItem(at: SleepingCopy.folder(inCaches: caches, profile: profileID))
     }
 
     /// Takes a copy of a page that just went to sleep, after the ones already waiting.
