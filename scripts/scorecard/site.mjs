@@ -39,6 +39,7 @@ const VIEWPORTS = {
   macbook: { viewport: { width: 1470, height: 956 }, deviceScaleFactor: 2 },
   desktop: { viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 },
 };
+const COUNTER = /^https:\/\/([^/]+\.)?cloudflareinsights\.com\//;
 const CATEGORIES = ['performance', 'accessibility', 'best-practices', 'seo'];
 
 async function text(url) {
@@ -81,6 +82,9 @@ async function browse(paths) {
   const failed = new Set();
   for (const [name, device] of Object.entries(VIEWPORTS)) {
     const context = await browser.newContext(device);
+    // Our own visits must not count: the counter's requests are still listed as third party, but
+    // answered here with an empty script instead of leaving the machine.
+    await context.route(COUNTER, (route) => route.fulfill({ contentType: 'text/javascript', body: '' }));
     for (const path of paths) {
       const page = await context.newPage();
       const errors = [];
@@ -124,7 +128,7 @@ async function lighthouseAll(paths) {
         const samples = [];
         for (let i = 0; i < runs; i += 1) {
           const result = await lighthouse(new URL(path.replace(/^\/koru\//, ''), base).href,
-            { port: chrome.port, output: 'json', logLevel: 'error', onlyCategories: CATEGORIES }, config);
+            { port: chrome.port, output: 'json', logLevel: 'error', onlyCategories: CATEGORIES, blockedUrlPatterns: ['*cloudflareinsights.com*'] }, config);
           samples.push(Object.fromEntries(CATEGORIES.map((c) => [c, Math.round(result.lhr.categories[c].score * 100)])));
         }
         scores[path][mode] = Object.fromEntries(CATEGORIES.map((c) => [c, median(samples.map((s) => s[c]))]));
