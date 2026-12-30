@@ -99,11 +99,21 @@ def check_runs(sha):
 
 def checks(sha):
     """The latest run of each check on a commit: a re-run replaces the cancelled or failed one."""
-    runs = check_runs(sha)
+    latest = latest_runs(check_runs(sha))
+    return [(r["name"], *settled(r)) for r in latest.values()]
+
+
+def latest_runs(runs):
+    """The newest run of each check by name. A skipped run never hides a real one: a push to a
+    claude/** branch adds a skipped "Build app (macOS)" after the PR's real build, and taking it
+    made a green head look untested and started a second full build (PR 440)."""
     latest = {}
     for run in sorted(runs, key=lambda r: r["id"]):
+        earlier = latest.get(run["name"])
+        if run["conclusion"] == "skipped" and earlier and earlier["conclusion"] != "skipped":
+            continue
         latest[run["name"]] = run
-    return [(r["name"], *settled(r)) for r in latest.values()]
+    return latest
 
 
 def settled(run):
@@ -218,10 +228,7 @@ HOLD_MINUTES = 20
 
 def hold_minutes(sha):
     """How long this head has been testing, or None when it can't hold: a check already failed."""
-    runs = check_runs(sha)
-    latest = {}
-    for run in sorted(runs, key=lambda r: r["id"]):
-        latest[run["name"]] = run
+    latest = latest_runs(check_runs(sha))
     if any(r["status"] == "completed" and r["conclusion"] not in OK | {"cancelled"} for r in latest.values()):
         return None
     started = [r["started_at"] for r in latest.values() if r.get("started_at")]
