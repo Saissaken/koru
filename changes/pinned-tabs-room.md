@@ -1,1 +1,0 @@
-- Fixed: Pinned tabs use all the free height in the sidebar and scroll only when they no longer fit.
