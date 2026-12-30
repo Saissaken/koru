@@ -40,6 +40,7 @@ struct TabRow: View {
     @State private var hovering = false
 
     private var state: PageState? { page?.state }
+    private var showsClose: Bool { (hovering || isSelected) && tab.offersClose(isOpen: page != nil || isSelected) }
 
     var body: some View {
         HStack(spacing: 8) {
@@ -80,7 +81,7 @@ struct TabRow: View {
                     .accessibilityHidden(true)
                     .transition(.opacity)
             }
-            if hovering || isSelected {
+            if showsClose {
                 CloseTabButton(keys: closeKeys, action: close)
                     .transition(.opacity.combined(with: .scale(scale: 0.6)))
             }
@@ -108,6 +109,8 @@ struct TabRow: View {
         .background { MiddleClickMonitor(action: close) }
         .onHover { hovering = $0 }
         .motion(Motion.quick, value: hovering)
+        // Closing a pinned tab from its row takes the ✕ away while the pointer is still there.
+        .motion(Motion.quick, value: showsClose)
         // Full Keyboard Access: Tab reaches the row, Return or Space picks it, Delete closes it.
         // While the name is edited, these keys belong to the field.
         .activatesFromKeyboard(keysEnabled: !isRenaming, activate: select, delete: close)

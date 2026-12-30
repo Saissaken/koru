@@ -10,6 +10,10 @@ extension Tab {
         guard let pinnedURL, let url else { return false }
         return Favorite.pageKey(url) != Favorite.pageKey(pinnedURL)
     }
+
+    /// Whether the tab's row offers its close button. A pinned tab that isn't open (no loaded page,
+    /// not on screen) has nothing to close; any other tab always leaves the list when closed.
+    public func offersClose(isOpen: Bool) -> Bool { isOpen || !isPinned }
 }
 
 extension TabList {
