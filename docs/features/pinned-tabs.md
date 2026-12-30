@@ -4,7 +4,7 @@
   the pinned tabs, or use Pin Tab in its menu or ⌘T (`tabs.pin`).
 - It keeps the page it was pinned on. ⌘W, or its close button, doesn't close it: it goes back
   to that page, lets go of the loaded page and shows the tab you used before. Close Other Tabs
-  and Close Tabs Below leave pinned tabs alone.
+  and Close Tabs Below leave pinned tabs alone. The close button shows only while the tab is open.
 - Pinned tabs are never archived, and they stay through quitting.
 - Drag pinned tabs to reorder them. Drag one below the line and it's an everyday tab again, in the
   place you drop it ([reordering](reordering.md)). Unpin Tab (`tabs.unpin`) puts it first in the

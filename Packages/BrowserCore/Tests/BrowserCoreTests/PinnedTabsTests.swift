@@ -26,6 +26,15 @@ import Testing
         #expect(list.tab(tabs[2].id)?.pinnedURL == URL(string: "https://c.example/"))
     }
 
+    @Test func aPinnedTabOffersCloseOnlyWhileOpen() {
+        let page = URL(string: "https://a.example/")
+        let pinned = Tab(url: page, pinnedURL: page)
+        #expect(pinned.offersClose(isOpen: true))
+        #expect(!pinned.offersClose(isOpen: false))
+        // An everyday tab can be closed asleep too.
+        #expect(Tab(url: page).offersClose(isOpen: false))
+    }
+
     @Test func pinningAtAPositionMovesAPinnedTabAndKeepsItsPage() {
         var (list, tabs) = list()
         list.pin(tabs[0].id)
