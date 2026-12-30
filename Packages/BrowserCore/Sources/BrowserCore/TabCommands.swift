@@ -37,6 +37,7 @@ extension CommandID {
     public static let foldersDelete: CommandID = "folders.delete"
     public static let foldersToggle: CommandID = "folders.toggle"
     public static let foldersMoveToFolder: CommandID = "folders.moveToFolder"
+    public static let foldersPlace: CommandID = "folders.place"
     public static let tabsMoveToFolder: CommandID = "tabs.moveToFolder"
     // Archive
     public static let tabsArchive: CommandID = "tabs.archive"
@@ -115,6 +116,7 @@ extension CommandCatalog {
               arguments: [.init("id", summary: "The tab id or the favorite id."),
                           .init("section", summary: "\"favorites\", \"pinned\" or \"tabs\"."),
                           .init("before", required: false, summary: "The id of the tab or favorite it goes before. Default: last."),
+                          .init("beforeFolder", required: false, summary: "The folder it goes before, instead of a tab."),
                           .init("folder", required: false, summary: "The sidebar folder it goes in. Default: out of folders.")],
               symbol: "arrow.up.and.down.and.arrow.left.and.right", showsInCommandBar: false, availableToAgents: false),
         .init(.tabsMute, title: "Mute or Unmute Tab", summary: "Silences a tab, or lets it play sound again. Click the speaker in its row for the same.",
@@ -190,10 +192,19 @@ extension CommandCatalog {
                           .init("collapsed", .boolean, required: false, summary: "true collapses, false expands. Default: the opposite of now.")],
               symbol: "chevron.down", showsInCommandBar: false, availableToAgents: false),
         .init(.foldersMoveToFolder, title: "Move Folder to Folder",
-              summary: "Moves a sidebar folder, with its tabs and folders, into another folder, made if it doesn't exist. Without one, to the top level. In the sidebar, drag its header onto another.",
+              summary: "Moves a sidebar folder, with its tabs and folders, into another folder, made if it doesn't exist. Without one, to the top level.",
               keywords: ["folder", "nest", "subfolder", "inside", "organize"],
               arguments: [.init("name", summary: "The folder's name."),
                           .init("folder", required: false, summary: "The folder to put it in. Default: the top level.")],
+              symbol: "folder", showsInCommandBar: false, availableToAgents: false),
+        .init(.foldersPlace, title: "Place Folder in Sidebar",
+              summary: "Moves a sidebar folder, with its tabs and folders, to an exact place among the pinned tabs or the tabs below the line. In the sidebar, drag its header.",
+              keywords: ["folder", "drag", "drop", "move", "reorder", "pin"],
+              arguments: [.init("name", summary: "The folder's name."),
+                          .init("section", summary: "\"pinned\" or \"tabs\"."),
+                          .init("before", required: false, summary: "The id of the tab it goes before. Default: last."),
+                          .init("beforeFolder", required: false, summary: "The folder it goes before, instead of a tab."),
+                          .init("folder", required: false, summary: "The folder it goes in. Default: the top level.")],
               symbol: "folder", showsInCommandBar: false, availableToAgents: false),
         .init(.tabsMoveToFolder, title: "Move Tab to Folder",
               summary: "Files a tab in a sidebar folder, made if it doesn't exist. Without a folder, takes it out. In the sidebar, drag it.",

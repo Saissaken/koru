@@ -93,6 +93,33 @@ public struct SidebarGeometry: Equatable, Sendable {
         return SidebarRect(x: isRightToLeft ? x : x + inset, y: origin + row.top, width: width - inset, height: SidebarMetrics.rowHeight)
     }
 
+    /// Where something draggable is.
+    public func frame(of item: SidebarMovable, in content: SidebarContent) -> SidebarRect? {
+        switch item {
+        case .tab(let id): frame(of: id, in: content)
+        case .folder(let name): header(name, in: content)
+        }
+    }
+
+    private func header(_ name: String, in content: SidebarContent) -> SidebarRect? {
+        for section in [SidebarSection.pinned, .tabs] {
+            guard let row = Self.header(name, in: content.layout(section).rows) else { continue }
+            let inset = SidebarMetrics.indent * Double(row.depth)
+            let origin = section == .pinned ? pinnedTop - pinnedOffset : listTop - listOffset
+            return SidebarRect(x: isRightToLeft ? x : x + inset, y: origin + row.top, width: width - inset, height: SidebarMetrics.headerHeight)
+        }
+        return nil
+    }
+
+    static func header(_ name: String, in rows: [SidebarRow]) -> (top: Double, depth: Int)? {
+        var top = 0.0
+        for row in rows {
+            if case .folder(let header) = row, header.folder.name == name { return (top, header.depth) }
+            top += SidebarMetrics.height(of: row) + SidebarMetrics.rowSpacing
+        }
+        return nil
+    }
+
     /// The top of a tab's row among some rows, and its depth.
     static func row(of id: Tab.ID, in rows: [SidebarRow]) -> (top: Double, depth: Int)? {
         var top = 0.0
@@ -125,7 +152,7 @@ public enum SidebarLanding: Equatable, Sendable {
 /// Turns the pointer into a place, for one drag. Made when it starts, from the sidebar without
 /// the thing dragged; nothing in it depends on where the gap is now, so places never flicker.
 public struct SidebarDragMap: Sendable {
-    public let id: UUID
+    public let item: SidebarMovable
     private let rest: SidebarContent
     private let pinned: [SidebarSlot]
     private let everyday: [SidebarSlot]
@@ -138,27 +165,39 @@ public struct SidebarDragMap: Sendable {
     /// it; the whole row when no slot stands for it, like the only tab of a folder.
     private var home: (section: SidebarSection, y: Double, reach: Double)?
 
-    /// `allowsFavorites`: false in a private window. Nil when there's no such tab or favorite.
-    public init?(dragging id: UUID, in content: SidebarContent, allowsFavorites: Bool = true) {
-        guard content.favorite(id) != nil || content.tabs.tab(id) != nil else { return nil }
-        self.id = id
-        rest = content.removing(id)
-        pinned = rest.slots(in: .pinned)
-        everyday = rest.slots(in: .tabs)
+    /// `allowsFavorites`: false in a private window. Nil when there's no such tab, favorite or folder.
+    public init?(dragging item: SidebarMovable, in content: SidebarContent, allowsFavorites: Bool = true) {
+        guard content.has(item) else { return nil }
+        self.item = item
+        let rest = content.removing(item)
+        self.rest = rest
+        let slots = { (section: SidebarSection) in rest.slots(in: section).filter { content.accepts(item, at: $0.place) } }
+        pinned = slots(.pinned)
+        everyday = slots(.tabs)
         pinnedHeight = SidebarMetrics.height(of: rest.layout(.pinned).rows)
         everydayHeight = SidebarMetrics.height(of: rest.layout(.tabs).rows)
-        takesFavorite = allowsFavorites && content.accepts(id, in: .favorites)
-        takesPin = content.accepts(id, in: .pinned)
-        guard content.favorite(id) == nil, let tab = content.tabs.tab(id) else { return }
-        let section: SidebarSection = tab.isPinned ? .pinned : .tabs
-        let before = content.layout(section)
-        let hasSlot = (section == .pinned ? pinned : everyday).contains { slot in
-            guard !slot.isIntoFolder, slot.place.folder == tab.folder else { return false }
-            var moved = content
-            return moved.place(id, at: slot.place) && moved.layout(section) == before
+        takesFavorite = allowsFavorites && content.accepts(item, at: SidebarPlace(.favorites))
+        takesPin = content.accepts(item, at: SidebarPlace(.pinned)) || !pinned.isEmpty
+        let shown = content.showing(.home, of: item)
+        for section in [SidebarSection.pinned, .tabs] {
+            let before = shown.layout(section)
+            guard let top = Self.top(of: item, in: before.rows) else { continue }
+            let middle = top + SidebarMetrics.rowHeight / 2
+            // Only the places around it can be its own.
+            let hasSlot = (section == .pinned ? pinned : everyday).contains { slot in
+                !slot.isIntoFolder && abs(slot.anchor - middle) <= SidebarMetrics.rowHeight * 1.5
+                    && content.showing(.place(slot.place), of: item).layout(section) == before
+            }
+            home = (section, middle, hasSlot ? SidebarMetrics.rowHeight / 4 : SidebarMetrics.rowHeight / 2)
+            return
         }
-        guard let row = SidebarGeometry.row(of: id, in: before.rows) else { return }
-        home = (section, row.top + SidebarMetrics.rowHeight / 2, hasSlot ? SidebarMetrics.rowHeight / 4 : SidebarMetrics.rowHeight / 2)
+    }
+
+    private static func top(of item: SidebarMovable, in rows: [SidebarRow]) -> Double? {
+        switch item {
+        case .tab(let id): SidebarGeometry.row(of: id, in: rows)?.top
+        case .folder(let name): SidebarGeometry.header(name, in: rows)?.top
+        }
     }
 
     /// The place for a pointer at (`x`, `y`) holding a row whose middle is at `rowY`, coming from
@@ -199,15 +238,46 @@ public struct SidebarDragMap: Sendable {
 }
 
 extension SidebarContent {
-    /// The sidebar with a drag's landing already done: what it shows while you drag.
-    public func showing(_ landing: SidebarLanding, of id: UUID) -> SidebarContent {
-        switch landing {
-        case .home: return self
-        case .folder, .away: return removing(id)
-        case .place(let place):
-            var content = self
-            content.place(id, at: place)
-            return content
+    func has(_ item: SidebarMovable) -> Bool {
+        switch item {
+        case .tab(let id): favorite(id) != nil || tabs.tab(id) != nil
+        case .folder(let name): tabs.folder(named: name) != nil
         }
+    }
+
+    public func accepts(_ item: SidebarMovable, at place: SidebarPlace) -> Bool {
+        switch item {
+        case .tab(let id): accepts(id, in: place.section)
+        case .folder(let name): accepts(folder: name, at: place)
+        }
+    }
+
+    @discardableResult
+    public mutating func place(_ item: SidebarMovable, at place: SidebarPlace) -> Bool {
+        switch item {
+        case .tab(let id): self.place(id, at: place)
+        case .folder(let name): self.place(folder: name, at: place)
+        }
+    }
+
+    /// The sidebar with a drag's landing already done: what it shows while you drag. A folder is
+    /// only its header until it's let go.
+    public func showing(_ landing: SidebarLanding, of item: SidebarMovable) -> SidebarContent {
+        var content = self
+        switch landing {
+        case .home: return content.lifting(item)
+        case .folder, .away: return removing(item)
+        case .place(let place):
+            guard content.place(item, at: place), case .folder(let name) = item else { return content }
+            return content.lifting(.folder(place.name(of: name)))
+        }
+    }
+
+    private func lifting(_ item: SidebarMovable) -> SidebarContent {
+        guard case .folder(let name) = item else { return self }
+        var content = self
+        content.tabs.setFolder(name, collapsed: true)
+        content.lifted = name
+        return content
     }
 }

@@ -78,7 +78,7 @@ extension TabList {
             guard let folder = tab.folder, TabFolder.isInside(folder, root) else { return false }
             return moved.map { !TabFolder.isInside(folder, $0) } ?? true
         }.map(\.isPinned))
-        return states.count == 1 ? states.first : nil
+        return states.isEmpty ? folder(named: root)?.spot?.isPinned : states.count == 1 ? states.first : nil
     }
 
     /// Puts a tab on the side of the line its new folder is on: filed in a pinned folder, it's

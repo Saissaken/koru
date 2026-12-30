@@ -50,7 +50,7 @@ extension SidebarContent {
     /// folder first and, a little lower, out of it. A collapsed folder also takes drops on its header.
     public func slots(in section: SidebarSection) -> [SidebarSlot] {
         let rows = layout(section).rows
-        let map = FolderRows(rows: rows, tabs: listed.filter { $0.isPinned == (section == .pinned) })
+        let map = FolderRows(rows: rows)
         // The gap above each row, and the one under the last. A collapsed header shares its height
         // with the gap above it: the header takes drops too.
         var top = 0.0
@@ -79,19 +79,13 @@ extension SidebarContent {
 private struct FolderRows {
     let rows: [SidebarRow]
     private let collapsed: Set<String>
-    /// The first tab, in stored order, of each folder and the folders inside it.
-    private var firstTab: [String: Tab.ID] = [:]
 
-    init(rows: [SidebarRow], tabs: [Tab]) {
+    init(rows: [SidebarRow]) {
         self.rows = rows
         collapsed = Set(rows.compactMap { row in
             guard case .folder(let header) = row, header.folder.isCollapsed else { return nil }
             return header.folder.name
         })
-        for tab in tabs {
-            guard let folder = tab.folder else { continue }
-            for name in TabFolder.ancestors(of: folder) + [folder] where firstTab[name] == nil { firstTab[name] = tab.id }
-        }
     }
 
     func collapsedName(of row: SidebarRow) -> String? {
@@ -105,26 +99,29 @@ private struct FolderRows {
         // Between a collapsed folder and its tab on screen: the folder's own business.
         if let next, hiddenFolder(of: next) != nil { return [] }
         let outermost = next.flatMap(folder(around:))
-        var (level, left) = index > 0 ? inside(rows[index - 1]) : (nil, nil)
+        var level = index > 0 ? inside(rows[index - 1]) : nil
         var places: [SidebarPlace] = []
         while true {
             let isLast = level == outermost
-            // An empty folder is drawn after every tab of its level, so nothing can go below it.
-            if left.map({ firstTab[$0] != nil }) ?? true {
-                places.append(SidebarPlace(section, folder: level, before: isLast ? next.flatMap(firstTab(of:)) : nil))
+            var place = SidebarPlace(section, folder: level)
+            if isLast, let next {
+                switch next {
+                case .folder(let header): place.beforeFolder = header.folder.name
+                case .tab(let tab, _, _): place.before = tab.id
+                }
             }
+            places.append(place)
             guard !isLast, let current = level else { return places }
-            left = current
             level = TabFolder.parent(of: current)
         }
     }
 
-    /// The folder right under a row, and the one a drop there leaves behind, if any.
-    private func inside(_ row: SidebarRow) -> (level: String?, left: String?) {
-        if let hidden = collapsedName(of: row) ?? hiddenFolder(of: row) { return (TabFolder.parent(of: hidden), hidden) }
+    /// The folder right under a row.
+    private func inside(_ row: SidebarRow) -> String? {
+        if let hidden = collapsedName(of: row) ?? hiddenFolder(of: row) { return TabFolder.parent(of: hidden) }
         switch row {
-        case .folder(let header): return (header.folder.name, nil)
-        case .tab(let tab, _, _): return (tab.folder, nil)
+        case .folder(let header): return header.folder.name
+        case .tab(let tab, _, _): return tab.folder
         }
     }
 
@@ -132,13 +129,6 @@ private struct FolderRows {
         switch row {
         case .folder(let header): TabFolder.parent(of: header.folder.name)
         case .tab(let tab, _, _): tab.folder
-        }
-    }
-
-    private func firstTab(of row: SidebarRow) -> Tab.ID? {
-        switch row {
-        case .folder(let header): firstTab[header.folder.name]
-        case .tab(let tab, _, _): tab.id
         }
     }
 

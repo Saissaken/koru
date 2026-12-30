@@ -19,11 +19,11 @@ final class SidebarDrag {
     static let space = "sidebar"
 
     struct Item: Equatable {
-        /// The tab, or the favorite when the drag started on a tile.
-        let id: UUID
-        /// The row and the tile it can show as: a tab dragged to the favorites is a tile there.
-        let tabID: Tab.ID
-        let favoriteID: Favorite.ID
+        /// The tab, the favorite when the drag started on one, or the folder.
+        var id: SidebarMovable
+        /// The row and the tile it can show as: a tab dragged to the favorites is a tile there. Nil for a folder.
+        let tabID: Tab.ID?
+        let favoriteID: Favorite.ID?
         let title: String
         let url: URL?
         let startsAsTile: Bool
@@ -32,14 +32,31 @@ final class SidebarDrag {
     /// What the drag needs from its sidebar.
     struct Context {
         let content: @MainActor () -> SidebarContent
-        let geometry: @MainActor (SidebarContent) -> SidebarGeometry
-        let title: @MainActor (SidebarContent, UUID) -> String
-        let allowsFavorites: Bool
+        let title: @MainActor (SidebarMovable, SidebarContent) -> String
+        /// One column of icons, or the favorites with the lists under them.
+        let isIcons: Bool
+        /// Made when a drag starts: turns the pointer, the middle of what it holds and the landing now
+        /// into the next one. Nil when that can't be dragged.
+        let map: @MainActor (SidebarMovable, SidebarContent) -> Map?
+        /// Where something is when the sidebar shows `content`.
+        let frame: @MainActor (SidebarMovable, SidebarContent) -> SidebarRect?
+        /// A favorite's size.
+        let tileSize: @MainActor () -> CGSize
+        /// The list that scrolls under a landing, and the part of the sidebar it's in.
+        let scroller: @MainActor (SidebarLanding, SidebarContent) -> Scroller?
         /// Whether something past the lists takes it at a point: the page, a window or a profile.
         let outside: @MainActor (Item, CGPoint) -> Outside?
         let drop: @MainActor (Item, SidebarLanding, Outside?) async -> Void
         /// The drag was cancelled: the page and the profiles forget it.
         let cancel: @MainActor (Item) -> Void
+    }
+
+    typealias Map = @MainActor (_ pointer: CGPoint, _ middle: Double, _ current: SidebarLanding) -> SidebarLanding
+
+    struct Scroller {
+        let rows: NSView?
+        let top: Double
+        let height: Double
     }
 
     enum Outside {
@@ -65,15 +82,16 @@ final class SidebarDrag {
     @ObservationIgnored var contentFrame = CGRect.zero
     #if DEBUG
     /// Where each row and tile really is, for the smoke test to compare with `SidebarGeometry`.
-    @ObservationIgnored var measured: [UUID: CGRect] = [:]
+    /// One frame for each view drawing it: a row that changes lists fades out of one while it's in the other.
+    @ObservationIgnored var measured: [SidebarMovable: [UUID: CGRect]] = [:]
     /// What happened since the last press, for the smoke test's messages.
     @ObservationIgnored var log: [String] = []
-    @ObservationIgnored var geometryOfSidebar: ((SidebarContent) -> SidebarGeometry)?
-    func geometryForTesting(_ content: SidebarContent) -> SidebarGeometry? { geometryOfSidebar?(content) }
+    /// Where the sidebar on screen says something is.
+    @ObservationIgnored var expectedFrame: ((SidebarMovable, SidebarContent) -> SidebarRect?)?
     #endif
 
     @ObservationIgnored private var context: Context?
-    @ObservationIgnored private var map: SidebarDragMap?
+    @ObservationIgnored private var map: Map?
     @ObservationIgnored private var outside: Outside?
     /// From the pointer to the middle of the row or the tile it holds.
     @ObservationIgnored private var grab = CGSize.zero
@@ -88,9 +106,25 @@ final class SidebarDrag {
     // MARK: What the sidebar shows
 
     /// The row or tile is the empty slot.
-    func isSlot(_ id: UUID) -> Bool { item.map { $0.tabID == id || $0.favoriteID == id } ?? false }
+    func isSlot(_ id: SidebarMovable) -> Bool {
+        guard let item else { return false }
+        switch id {
+        case .tab(let id): return item.tabID == id || item.favoriteID == id
+        case .folder(let name): return folderName == name
+        }
+    }
 
-    /// The collapsed folder the tab would go in.
+    /// What the folder being dragged is called where it shows now: moving it into another renames it.
+    private var folderName: String? {
+        guard case .folder(let name)? = item?.id else { return nil }
+        guard case .place(let place) = landing else { return name }
+        return place.name(of: name)
+    }
+
+    /// The card is only an icon: a favorite's tile, or anything on the sidebar as icons.
+    var isIcon: Bool { isTile || context?.isIcons == true }
+
+    /// The collapsed folder it would go in.
     var folderTarget: String? {
         guard case .folder(let place) = landing else { return nil }
         return place.folder
@@ -113,9 +147,8 @@ final class SidebarDrag {
         if let frame = settledFrame {
             return (CGSize(width: frame.width, height: frame.height), CGSize(width: frame.midX - pointer.x, height: frame.midY - pointer.y))
         }
-        if isTile {
-            let tile = context.map { $0.geometry($0.content()).tile(0) }
-            return (CGSize(width: tile?.width ?? 50, height: SidebarMetrics.tileHeight), item?.startsAsTile == true ? grab : .zero)
+        if isIcon, let context {
+            return (context.tileSize(), context.isIcons || item?.startsAsTile == true ? grab : .zero)
         }
         // A tile that becomes a row spreads across the sidebar, wherever it was taken from.
         let offset = item?.startsAsTile == true ? CGSize(width: contentFrame.midX - pointer.x, height: 0) : grab
@@ -125,33 +158,39 @@ final class SidebarDrag {
     // MARK: The drag
 
     /// The gesture on a row or a tile moved. Starts the drag; the window's events do the rest.
-    func start(_ id: UUID, from start: CGPoint, to point: CGPoint, context: Context) {
+    func start(_ id: SidebarMovable, from start: CGPoint, to point: CGPoint, context: Context) {
         #if DEBUG
         log.append("gesture at \(point)")
         #endif
         guard start != spentStart, item == nil || isSettling else { return }
         if isSettling { end() }
         let content = context.content()
-        guard let map = SidebarDragMap(dragging: id, in: content, allowsFavorites: context.allowsFavorites) else { return }
-        let favorite = content.favorite(id)
-        let tab = content.tabs.tab(favorite?.tabID ?? id)
+        guard let map = context.map(id, content) else { return }
         generation += 1
         spentStart = start
         self.context = context
         self.map = map
-        let frame = context.geometry(content).frame(of: id, in: content)
+        let frame = context.frame(id, content)
         grab = frame.map { CGSize(width: $0.midX - start.x, height: $0.midY - start.y) } ?? .zero
         pointer = point
         landing = .home
-        item = Item(
-            id: favorite?.id ?? id,
-            tabID: favorite.map { $0.tabID ?? SidebarContent.tabID(for: $0.id) } ?? id,
-            favoriteID: favorite?.id ?? SidebarContent.favoriteID(for: id),
-            title: context.title(content, id), url: favorite?.url ?? tab?.url, startsAsTile: favorite != nil
-        )
+        item = Self.item(id, in: content, title: context.title(id, content))
         Haptics.tap(.generic)
         watchEvents()
         move(to: point)
+    }
+
+    private static func item(_ item: SidebarMovable, in content: SidebarContent, title: String) -> Item {
+        guard case .tab(let id) = item else {
+            return Item(id: item, tabID: nil, favoriteID: nil, title: title, url: nil, startsAsTile: false)
+        }
+        let favorite = content.favorite(id)
+        return Item(
+            id: .tab(favorite?.id ?? id),
+            tabID: favorite.map { $0.tabID ?? SidebarContent.tabID(for: $0.id) } ?? id,
+            favoriteID: favorite?.id ?? SidebarContent.favoriteID(for: id),
+            title: title, url: favorite?.url ?? content.tabs.tab(id)?.url, startsAsTile: favorite != nil
+        )
     }
 
     private func move(to point: CGPoint) {
@@ -172,12 +211,10 @@ final class SidebarDrag {
     }
 
     private func landing(at point: CGPoint) -> SidebarLanding {
-        guard let item, let map, let context else { return .home }
+        guard let item, let map else { return .home }
         // Well past the sidebar's side, over nothing that takes it: back where it was.
         guard point.x > -Self.sideReach, point.x < contentFrame.maxX + Self.sideReach else { return .home }
-        let content = context.content()
-        let rowY = point.y + (item.startsAsTile ? 0 : grab.height)
-        return map.landing(x: point.x, y: point.y, rowY: rowY, from: landing) { context.geometry(content.showing($0, of: item.id)) }
+        return map(point, point.y + (item.startsAsTile && context?.isIcons != true ? 0 : grab.height), landing)
     }
 
     private static let sideReach: CGFloat = 48
@@ -192,6 +229,9 @@ final class SidebarDrag {
         Task {
             await context.drop(item, landing, outside)
             guard generation == current else { return }
+            // In another folder, it has another name.
+            if outside == nil, case .folder(let name) = item.id, let new = landing.place?.name(of: name),
+               context.content().tabs.folder(named: new) != nil { self.item?.id = .folder(new) }
             settle()
         }
     }
@@ -208,10 +248,9 @@ final class SidebarDrag {
     /// The card glides into the slot, which is where the sidebar really has the tab now.
     private func settle() {
         guard let item, let context else { return end() }
-        let content = context.content()
-        let geometry = context.geometry(content)
+        let content = context.content().showing(.home, of: item.id)
         let current = generation
-        let frame = geometry.frame(of: item.id, in: content) ?? geometry.frame(of: item.tabID, in: content)
+        let frame = context.frame(item.id, content) ?? item.tabID.flatMap { context.frame(.tab($0), content) }
         withAnimation(Motion.resolved(Motion.standard), completionCriteria: .logicallyComplete) {
             // The command has run, so the sidebar already shows this without the drag.
             landing = .home
@@ -322,13 +361,12 @@ final class SidebarDrag {
     }
 
     private func scrollStep() -> (clip: NSClipView, y: Double)? {
-        guard let item, let context, !isSettling, outside == nil, let section = landing.place?.section, section != .favorites else { return nil }
-        let geometry = context.geometry(context.content().showing(landing, of: item.id))
-        let (rows, top, height) = section == .pinned ? (pinnedRows, geometry.pinnedTop, geometry.pinnedHeight) : (tabRows, geometry.listTop, geometry.listHeight)
-        guard let scroll = rows?.enclosingScrollView, let document = scroll.documentView else { return nil }
+        guard let item, let context, !isSettling, outside == nil,
+              let list = context.scroller(landing, context.content().showing(landing, of: item.id)),
+              let scroll = list.rows?.enclosingScrollView, let document = scroll.documentView else { return nil }
         let clip = scroll.contentView
-        let above = top + Self.scrollEdge - pointer.y
-        let below = pointer.y - (top + height - Self.scrollEdge)
+        let above = list.top + Self.scrollEdge - pointer.y
+        let below = pointer.y - (list.top + list.height - Self.scrollEdge)
         guard max(above, below) > 0 else { return nil }
         let speed = min(max(above, below) / 3, Self.scrollSpeed) * (above > below ? -1 : 1)
         let end = max(0, document.frame.height + scroll.contentInsets.bottom - clip.bounds.height)
@@ -370,16 +408,31 @@ extension View {
     /// Lets a tab's row or a favorite's tile be dragged anywhere in the sidebar. While it is, an
     /// empty slot shows in its place. `move` takes it to an index of its group, for VoiceOver.
     func sidebarDraggable(_ id: UUID, in order: [UUID], radius: CGFloat, source: SidebarDragSource, move: @escaping (UUID, Int) -> Void) -> some View {
-        modifier(SidebarDraggable(id: id, order: order, radius: radius, source: source, move: move))
+        modifier(SidebarDraggable(id: .tab(id), radius: radius, source: source)).modifier(MoveActions(id: id, order: order, move: move))
+    }
+
+    /// Lets a folder's header be dragged, with everything in it. Not while its name is edited:
+    /// dragging selects text then.
+    func sidebarDraggable(folder name: String, isRenaming: Bool, source: SidebarDragSource) -> some View {
+        modifier(SidebarDraggable(id: .folder(name), radius: CornerRadius.small, source: source, isOn: !isRenaming))
+    }
+
+    /// The parts of a sidebar its drags need, around all of it: the space, the view behind it and the card.
+    func hostsSidebarDrags(_ drag: SidebarDrag) -> some View {
+        coordinateSpace(.named(SidebarDrag.space))
+            .background { SidebarAnchor { drag.sidebarView = $0 } }
+            .overlay { SidebarDragCard(drag: drag) }
     }
 }
 
 private struct SidebarDraggable: ViewModifier {
-    let id: UUID
-    let order: [UUID]
+    let id: SidebarMovable
     let radius: CGFloat
     let source: SidebarDragSource
-    let move: (UUID, Int) -> Void
+    var isOn = true
+    #if DEBUG
+    @State private var view = UUID()
+    #endif
 
     func body(content: Content) -> some View {
         let drag = source.drag
@@ -388,14 +441,15 @@ private struct SidebarDraggable: ViewModifier {
             .opacity(isSlot ? 0 : 1)
             .background { if isSlot { DropSlot(radius: radius).opacity(drag.settledFrame == nil ? 1 : 0) } }
             #if DEBUG
-            .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(SidebarDrag.space)) } action: { drag.measured[id] = $0 }
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(SidebarDrag.space)) } action: { drag.measured[id, default: [:]][view] = $0 }
+            .onDisappear { drag.measured[id]?[view] = nil }
             #endif
             .highPriorityGesture(
                 DragGesture(minimumDistance: 4, coordinateSpace: .named(SidebarDrag.space))
                     .onChanged { drag.start(id, from: $0.startLocation, to: $0.location, context: source.context()) }
-                    .onEnded { _ in drag.gestureEnded() }
+                    .onEnded { _ in drag.gestureEnded() },
+                including: isOn ? .all : .subviews
             )
-            .modifier(MoveActions(id: id, order: order, move: move))
     }
 }
 
@@ -412,7 +466,7 @@ private struct DropSlot: View {
     }
 }
 
-/// The tab under the pointer: a row over the lists, a tile over the favorites.
+/// What's under the pointer: a row over the lists, a tile over the favorites, an icon over icons.
 struct SidebarDragCard: View {
     let drag: SidebarDrag
     @Environment(\.layoutDirection) private var layoutDirection
@@ -421,16 +475,20 @@ struct SidebarDragCard: View {
         if let item = drag.item {
             let card = drag.card
             let settles = drag.settledFrame != nil
-            let shape = RoundedRectangle(cornerRadius: drag.isTile ? CornerRadius.tile : CornerRadius.row, style: .continuous)
+            let shape = RoundedRectangle(cornerRadius: drag.isIcon ? CornerRadius.tile : CornerRadius.row, style: .continuous)
             HStack(spacing: 8) {
-                FaviconView(url: item.url, size: drag.isTile ? 20 : 16)
-                    .frame(width: drag.isTile ? 20 : 16, height: drag.isTile ? 20 : 16)
-                if !drag.isTile {
+                if case .folder = item.id {
+                    Image(systemName: "folder.fill").font(.system(size: 12)).foregroundStyle(.secondary).frame(width: 16, height: 16)
+                } else {
+                    FaviconView(url: item.url, size: drag.isIcon ? 20 : 16)
+                        .frame(width: drag.isIcon ? 20 : 16, height: drag.isIcon ? 20 : 16)
+                }
+                if !drag.isIcon {
                     Text(item.title).font(.system(size: 13)).lineLimit(1).truncationMode(.tail).transition(.opacity)
                     Spacer(minLength: 0)
                 }
             }
-            .padding(.horizontal, drag.isTile ? 0 : 8)
+            .padding(.horizontal, drag.isIcon ? 0 : 8)
             .environment(\.layoutDirection, layoutDirection)
             .frame(width: card.size.width, height: card.size.height)
             .background {
@@ -442,7 +500,7 @@ struct SidebarDragCard: View {
             // Gone to a folder, a profile or another window: it shrinks away.
             .opacity(settles && card.size.width <= 40 ? 0 : drag.landing == .away ? 0.75 : 1)
             .offset(card.offset)
-            .motion(Motion.quick, value: drag.isTile)
+            .motion(Motion.quick, value: drag.isIcon)
             .position(drag.pointer)
             // The card is always under the pointer; only its shape and its landing are animated.
             .animation(nil, value: drag.pointer)

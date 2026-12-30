@@ -4,7 +4,7 @@ import BrowserCore
 import SwiftUI
 
 /// Drags in the real window, with the mouse's own events: every group of the sidebar to every
-/// other. The slot must be under the pointer, stay still while the pointer does, and be exactly
+/// other, whole folders, and the sidebar as icons. The slot must be under the pointer, stay still while the pointer does, and be exactly
 /// where the tab ends up.
 extension SmokeTest {
     static func checkSidebarDrag(model: BrowserModel) async throws {
@@ -20,12 +20,31 @@ extension SmokeTest {
         try await mouse.settle()
         try checkPlaces(mouse, "at rest")
 
-        // Each name, and the row or tile it's dropped on.
+        // Each name, and the row or tile it's dropped on. "Bare" is an empty folder.
         let drags = [
             ("Open 2", "Pinned 2"), ("Open 3", "Filed 1"), ("Open 4", "Fav 2"), ("Pinned 1", "Open 5"), ("Pinned 3", "Fav 1"),
             ("Fav 3", "Pinned 2"), ("Fav 2", "Open 5"), ("Filed 2", "Open 1"), ("Open 5", "Open 1"), ("Fav 1", "Open 4"),
+            ("Work", "Open 1"), ("Bare", "Pinned 2"), ("Work", "Pinned 2"), ("Bare", "Open 6"), ("Open 6", "Bare"),
         ]
-        // Every one runs, even after a failure: they tell more together.
+        var failures = try await run(drags, mouse, model)
+        try await checkEscape(mouse, model)
+
+        model.settings.sidebarShowsIcons = true
+        try await mouse.settle()
+        try await mouse.settle()
+        try checkPlaces(mouse, "as icons, at rest")
+        let icons = [("Open 1", "Pinned 2"), ("Pinned 2", "Fav 4"), ("Fav 4", "Open 5"), ("Open 5", "Open 1")]
+        failures += try await run(icons, mouse, model)
+        model.settings.sidebarShowsIcons = false
+        try await mouse.settle()
+        try expect(failures.isEmpty, "all \(drags.count + icons.count) drags work, \(failures.count) failed")
+
+        model.switchProfile(to: start)
+        await model.deleteProfile(profile)
+    }
+
+    /// Runs every drag, even after a failure: they tell more together. What failed.
+    private static func run(_ drags: [(String, String)], _ mouse: SidebarMouse, _ model: BrowserModel) async throws -> [String] {
         var failures: [String] = []
         for (name, target) in drags {
             do {
@@ -38,11 +57,7 @@ extension SmokeTest {
                 try await mouse.settle()
             }
         }
-        try expect(failures.isEmpty, "all \(drags.count) drags work, \(failures.count) failed")
-        try await checkEscape(mouse, model)
-
-        model.switchProfile(to: start)
-        await model.deleteProfile(profile)
+        return failures
     }
 
     private static func check(_ name: String, onto target: String, _ mouse: SidebarMouse, _ model: BrowserModel) async throws {
@@ -61,12 +76,13 @@ extension SmokeTest {
         try await mouse.move(from: to, to: to)
         try expect(mouse.drag.landing == landing, "\(what): a still pointer keeps its place")
         try checkPlaces(mouse, what)
-        let shown = mouse.describe()
+        let shown = mouse.describe(holding: name)
         guard let slot = mouse.slot() else { return try expect(false, "\(what): shows a slot (\(landing))") }
-        try expect(abs(slot.midY - to.y) <= 24 && slot.minX - 8 <= to.x && to.x <= slot.maxX + 8, "\(what): the slot \(slot) is under the pointer \(to)")
+        try expect((abs(slot.midY - to.y) <= 24 || slot.midY < to.y && mouse.isLast(slot)) && slot.minX - 8 <= to.x && to.x <= slot.maxX + 8, "\(what): the slot \(slot) is under the pointer \(to)")
         try await mouse.release(at: to)
         try await waitUntil("\(what): the card settles", timeout: .seconds(3)) { mouse.drag.item == nil }
-        try expect(mouse.describe() == shown, "\(what): lands where the slot was (\(shown) → \(mouse.describe()))")
+        let landed = mouse.describe(holding: name)
+        try expect(landed == shown, "\(what): lands where the slot was (\(shown) → \(landed))")
     }
 
     /// Where the rows and tiles really are matches where the drag thinks they are.
@@ -93,10 +109,11 @@ extension SmokeTest {
             let url = URL(string: "https://\(name.lowercased().replacingOccurrences(of: " ", with: "-")).example.com/")
             return Tab(url: url, title: name, folder: folder, pinnedURL: pinned ? url : nil)
         }
-        let tabs = TabList(tabs: [
+        var tabs = TabList(tabs: [
             tab("Pinned 1", pinned: true), tab("Pinned 2", pinned: true), tab("Filed 1", folder: "Work", pinned: true),
             tab("Filed 2", folder: "Work", pinned: true), tab("Pinned 3", pinned: true),
         ] + (1...6).map { tab("Open \($0)") })
+        tabs.createFolder(named: "Bare")
         let favorites = (1...4).compactMap { number in
             URL(string: "https://fav-\(number).example.com/").map { Favorite(url: $0, title: "Fav \(number)") }
         }
@@ -126,8 +143,11 @@ struct SidebarMouse {
 
     private var content: SidebarContent { drag.showing(SidebarContent(tabs: model.session.tabs, library: model.session.library)) }
 
-    /// Every name the sidebar shows, group by group, folders included.
-    func describe() -> String {
+    /// Every name the sidebar shows, group by group, folders included. `held`, if it's a folder, is
+    /// only its header, as while it's dragged.
+    func describe(holding held: String? = nil) -> String {
+        var content = content
+        if let folder = held.flatMap(item), case .folder = folder { content = content.showing(.home, of: folder) }
         let rows = { (section: SidebarSection) in
             content.layout(section).rows.map { row in
                 switch row {
@@ -140,31 +160,79 @@ struct SidebarMouse {
     }
 
     func middle(of name: String) -> CGPoint? {
-        let id = content.favorites.first { $0.title == name }?.id ?? content.listed.first { $0.title == name }?.id
-        return id.flatMap { drag.measured[$0] }.map { CGPoint(x: $0.midX, y: $0.midY) }
+        item(name).flatMap(frame).map { CGPoint(x: $0.midX, y: $0.midY) }
+    }
+
+    /// A favorite, a tab or a folder by its name. A folder inside another goes by its last level.
+    private func item(_ name: String) -> SidebarMovable? {
+        if let id = content.favorites.first(where: { $0.title == name })?.id ?? content.listed.first(where: { $0.title == name })?.id { return .tab(id) }
+        return content.tabs.allFolders.first { TabFolder.leaf(of: $0.name) == name }.map { .folder($0.name) }
     }
 
     /// Scrolls the row into view when its list is longer than its share.
     func reveal(_ name: String) {
-        guard let tab = content.listed.first(where: { $0.title == name }), let frame = drag.measured[tab.id],
-              let rows = tab.isPinned ? drag.pinnedRows : drag.tabRows else { return }
+        guard let item = item(name), let frame = drag.expectedFrame?(item, content),
+              let rows = isPinned(item) && !model.settings.sidebarShowsIcons ? drag.pinnedRows : drag.tabRows else { return }
         // Clear of the fade at the list's end, and of the edges that scroll it.
-        rows.scrollToVisible(rows.convert(frame.insetBy(dx: 0, dy: -30), from: view))
+        rows.scrollToVisible(rows.convert(CGRect(x: frame.x, y: frame.y - 30, width: frame.width, height: frame.height + 60), from: view))
+    }
+
+    /// Where it's really drawn, once the views leaving are gone.
+    private func frame(_ item: SidebarMovable) -> CGRect? {
+        guard let frames = drag.measured[item]?.values, let expected = drag.expectedFrame?(item, content) else { return nil }
+        return frames.min { abs($0.minY - expected.y) < abs($1.minY - expected.y) }
+    }
+
+    private func isInSight(_ frame: SidebarRect, _ item: SidebarMovable) -> Bool {
+        if case .tab(let id) = item, content.favorite(id) != nil, !model.settings.sidebarShowsIcons { return true }
+        let rows = isPinned(item) && !model.settings.sidebarShowsIcons ? drag.pinnedRows : drag.tabRows
+        guard let clip = rows?.enclosingScrollView?.contentView else { return false }
+        let shown = view.convert(clip.bounds, from: clip)
+        return frame.y >= shown.minY && frame.y + frame.height <= shown.maxY
+    }
+
+    /// Nothing is below it: a pointer past the end of the list is held there too.
+    func isLast(_ slot: CGRect) -> Bool {
+        !shown.compactMap { frame($0.item) }.contains { $0.minY > slot.minY + 1 }
+    }
+
+    private func isPinned(_ item: SidebarMovable) -> Bool {
+        content.layout(.pinned).rows.contains { row in
+            switch (row, item) {
+            case (.tab(let tab, _, _), .tab(let id)): tab.id == id
+            case (.folder(let header), .folder(let name)): header.folder.name == name
+            default: false
+            }
+        }
+    }
+
+    /// Everything drawn now, with its title.
+    private var shown: [(item: SidebarMovable, title: String)] {
+        let favorites = content.favorites.map { (item: SidebarMovable.tab($0.id), title: $0.title) }
+        guard !model.settings.sidebarShowsIcons else {
+            return favorites + content.listed.map { (.tab($0.id), $0.title) }
+        }
+        return favorites + (content.layout(.pinned).rows + content.layout(.tabs).rows).map { row in
+            switch row {
+            case .tab(let tab, _, _): (.tab(tab.id), tab.title)
+            case .folder(let header): (.folder(header.folder.name), header.title)
+            }
+        }
     }
 
     /// The empty slot, where it's really drawn.
     func slot() -> CGRect? {
-        guard let item = drag.item else { return nil }
-        let isTile = content.favorite(item.id) != nil
-        return drag.measured[isTile ? item.favoriteID : item.tabID]
+        shown.first { drag.isSlot($0.item) }.flatMap { frame($0.item) }
     }
 
     /// Rows and tiles drawn more than a point away from their worked out place.
     func misplaced() -> [String] {
-        guard let geometry = drag.geometryForTesting(content) else { return ["no geometry"] }
-        let ids = content.favorites.map { ($0.id, $0.title) } + content.listed.map { ($0.id, $0.title) }
-        return ids.compactMap { id, title in
-            guard let frame = geometry.frame(of: id, in: content), let real = drag.measured[id] else { return "\(title) has no place" }
+        let content = content
+        return shown.compactMap { item, title in
+            guard let frame = drag.expectedFrame?(item, content) else { return "\(title) has no place" }
+            // Rows scrolled out of sight aren't built.
+            guard isInSight(frame, item) else { return nil }
+            guard let real = self.frame(item) else { return "\(title) isn't drawn" }
             let isThere = abs(frame.x - real.minX) <= 1 && abs(frame.y - real.minY) <= 1 && abs(frame.width - real.width) <= 1
             return isThere ? nil : "\(title) at \(real), expected \(frame)"
         }
