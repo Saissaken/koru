@@ -109,12 +109,19 @@ def checks(sha):
     return [(r["name"], *settled(r)) for r in latest.values()]
 
 
+# Jobs that only report on a run. "Report a run started by hand" wakes this bot as its last
+# step, so it is often still running when the bot reads the checks; it says nothing about the code.
+REPORTERS = {"Report a run started by hand"}
+
+
 def latest_runs(runs):
     """The newest run of each check by name. A skipped run never hides a real one: a push to a
     claude/** branch adds a skipped "Build app (macOS)" after the PR's real build, and taking it
     made a green head look untested and started a second full build (PR 440)."""
     latest = {}
     for run in sorted(runs, key=lambda r: r["id"]):
+        if run["name"] in REPORTERS:
+            continue
         earlier = latest.get(run["name"])
         if run["conclusion"] == "skipped" and earlier and earlier["conclusion"] != "skipped":
             continue

@@ -79,6 +79,12 @@ class CheckRunsTests(unittest.TestCase):
         bot.api = FakeChecks(runs)
         self.assertIsNone(bot.hold_minutes("abc"))
 
+    def test_the_hand_run_reporter_still_running_does_not_hold_a_green_head(self):
+        reporter = run(2, "Report a run started by hand")
+        reporter.update(status="in_progress", conclusion=None)
+        bot.api = FakeChecks([run(1, "Build app (macOS)"), reporter])
+        self.assertEqual([name for name, _, _ in bot.checks("abc")], ["Build app (macOS)"])
+
     def test_a_skipped_run_alone_still_counts(self):
         bot.api = FakeChecks([run(1, "Build app (macOS)", "skipped")])
         conclusions = {name: conclusion for name, _, conclusion in bot.checks("abc")}
