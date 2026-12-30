@@ -7,6 +7,11 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 395
+_2026-12-30_
+
+- Fixed: Pinned tabs use all the free height in the sidebar and scroll only when they no longer fit.
+
 ## 394
 _2026-12-30_
 
