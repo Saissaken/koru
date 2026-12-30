@@ -82,7 +82,8 @@ final class SidebarDrag {
     @ObservationIgnored var contentFrame = CGRect.zero
     #if DEBUG
     /// Where each row and tile really is, for the smoke test to compare with `SidebarGeometry`.
-    @ObservationIgnored var measured: [SidebarMovable: CGRect] = [:]
+    /// One frame for each view drawing it: a row that changes lists fades out of one while it's in the other.
+    @ObservationIgnored var measured: [SidebarMovable: [UUID: CGRect]] = [:]
     /// What happened since the last press, for the smoke test's messages.
     @ObservationIgnored var log: [String] = []
     /// Where the sidebar on screen says something is.
@@ -429,6 +430,9 @@ private struct SidebarDraggable: ViewModifier {
     let radius: CGFloat
     let source: SidebarDragSource
     var isOn = true
+    #if DEBUG
+    @State private var view = UUID()
+    #endif
 
     func body(content: Content) -> some View {
         let drag = source.drag
@@ -437,7 +441,8 @@ private struct SidebarDraggable: ViewModifier {
             .opacity(isSlot ? 0 : 1)
             .background { if isSlot { DropSlot(radius: radius).opacity(drag.settledFrame == nil ? 1 : 0) } }
             #if DEBUG
-            .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(SidebarDrag.space)) } action: { drag.measured[id] = $0 }
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(SidebarDrag.space)) } action: { drag.measured[id, default: [:]][view] = $0 }
+            .onDisappear { drag.measured[id]?[view] = nil }
             #endif
             .highPriorityGesture(
                 DragGesture(minimumDistance: 4, coordinateSpace: .named(SidebarDrag.space))

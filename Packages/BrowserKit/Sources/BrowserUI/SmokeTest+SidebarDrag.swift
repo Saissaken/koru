@@ -78,7 +78,7 @@ extension SmokeTest {
         try checkPlaces(mouse, what)
         let shown = mouse.describe(holding: name)
         guard let slot = mouse.slot() else { return try expect(false, "\(what): shows a slot (\(landing))") }
-        try expect(abs(slot.midY - to.y) <= 24 && slot.minX - 8 <= to.x && to.x <= slot.maxX + 8, "\(what): the slot \(slot) is under the pointer \(to)")
+        try expect((abs(slot.midY - to.y) <= 24 || slot.midY < to.y && mouse.isLast(slot)) && slot.minX - 8 <= to.x && to.x <= slot.maxX + 8, "\(what): the slot \(slot) is under the pointer \(to)")
         try await mouse.release(at: to)
         try await waitUntil("\(what): the card settles", timeout: .seconds(3)) { mouse.drag.item == nil }
         let landed = mouse.describe(holding: name)
@@ -160,7 +160,7 @@ struct SidebarMouse {
     }
 
     func middle(of name: String) -> CGPoint? {
-        item(name).flatMap { drag.measured[$0] }.map { CGPoint(x: $0.midX, y: $0.midY) }
+        item(name).flatMap(frame).map { CGPoint(x: $0.midX, y: $0.midY) }
     }
 
     /// A favorite, a tab or a folder by its name. A folder inside another goes by its last level.
@@ -175,6 +175,25 @@ struct SidebarMouse {
               let rows = isPinned(item) && !model.settings.sidebarShowsIcons ? drag.pinnedRows : drag.tabRows else { return }
         // Clear of the fade at the list's end, and of the edges that scroll it.
         rows.scrollToVisible(rows.convert(CGRect(x: frame.x, y: frame.y - 30, width: frame.width, height: frame.height + 60), from: view))
+    }
+
+    /// Where it's really drawn, once the views leaving are gone.
+    private func frame(_ item: SidebarMovable) -> CGRect? {
+        guard let frames = drag.measured[item]?.values, let expected = drag.expectedFrame?(item, content) else { return nil }
+        return frames.min { abs($0.minY - expected.y) < abs($1.minY - expected.y) }
+    }
+
+    private func isInSight(_ frame: SidebarRect, _ item: SidebarMovable) -> Bool {
+        if case .tab(let id) = item, content.favorite(id) != nil, !model.settings.sidebarShowsIcons { return true }
+        let rows = isPinned(item) && !model.settings.sidebarShowsIcons ? drag.pinnedRows : drag.tabRows
+        guard let clip = rows?.enclosingScrollView?.contentView else { return false }
+        let shown = view.convert(clip.bounds, from: clip)
+        return frame.y >= shown.minY && frame.y + frame.height <= shown.maxY
+    }
+
+    /// Nothing is below it: a pointer past the end of the list is held there too.
+    func isLast(_ slot: CGRect) -> Bool {
+        !shown.compactMap { frame($0.item) }.contains { $0.minY > slot.minY + 1 }
     }
 
     private func isPinned(_ item: SidebarMovable) -> Bool {
@@ -203,7 +222,7 @@ struct SidebarMouse {
 
     /// The empty slot, where it's really drawn.
     func slot() -> CGRect? {
-        shown.first { drag.isSlot($0.item) }.flatMap { drag.measured[$0.item] }
+        shown.first { drag.isSlot($0.item) }.flatMap { frame($0.item) }
     }
 
     /// Rows and tiles drawn more than a point away from their worked out place.
@@ -211,9 +230,9 @@ struct SidebarMouse {
         let content = content
         return shown.compactMap { item, title in
             guard let frame = drag.expectedFrame?(item, content) else { return "\(title) has no place" }
-            // Rows scrolled past the end aren't built.
-            guard frame.y + frame.height <= drag.contentFrame.maxY else { return nil }
-            guard let real = drag.measured[item] else { return "\(title) isn't drawn" }
+            // Rows scrolled out of sight aren't built.
+            guard isInSight(frame, item) else { return nil }
+            guard let real = self.frame(item) else { return "\(title) isn't drawn" }
             let isThere = abs(frame.x - real.minX) <= 1 && abs(frame.y - real.minY) <= 1 && abs(frame.width - real.width) <= 1
             return isThere ? nil : "\(title) at \(real), expected \(frame)"
         }
