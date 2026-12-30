@@ -49,6 +49,12 @@ MAIN_CHECKS = ("release.yml", "ci.yml", "security.yml")
 # that holds the signing key. The repository owner merges these by hand.
 UPDATE_TRUST_FILES = (
     ".github/workflows/sign.yml",      # the only job with the signing key
+    ".github/workflows/developer-id.yml",  # the only job with the Developer ID
+    "scripts/developer-id/release.sh",     # what that job runs
+    "scripts/developer-id/sign.sh",
+    "scripts/built_entitlements.py",
+    "scripts/developer-id/setup.sh",       # what makes the Developer ID secret
+    "security/developer-id.txt",           # whether releases use it
     "scripts/sparkle_sign.py",         # what that job runs
     "scripts/publish-appcast.sh",      # writes the feed every install reads
     "scripts/appcast.py",

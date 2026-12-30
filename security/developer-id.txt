@@ -1,0 +1,3 @@
+# Whether releases are signed with the Apple Developer ID and notarized: `on` or `off`.
+# Off: ad hoc, as always. How to turn it on: docs/features/signing.md.
+off

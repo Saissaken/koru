@@ -20,7 +20,7 @@ the same way [PERFORMANCE.md](PERFORMANCE.md) keeps the app fast. How to report 
 | Workflow code | CodeQL `actions` | every push and PR, daily | a workflow can be abused, such as script injection from PR titles |
 | Swift code | CodeQL `swift` | Mondays, and on demand | CodeQL finds a security issue in the app's code |
 | Signatures | `scripts/sign-adhoc.sh`, `scripts/launch-check.sh` | every Mac build and release | a binary inside the app isn't signed like the app |
-| Update trust | `scripts/merge_bot.py` (`UPDATE_TRUST_*`) | every merge-bot run | a PR touches the update key, the feed, Sparkle's package, an environment or secret in a workflow, the signer (`sign.yml`, `sparkle_sign.py`), the appcast scripts or the bot's own rules, or GitHub hides part of its diff: the bot never merges it |
+| Update trust | `scripts/merge_bot.py` (`UPDATE_TRUST_*`) | every merge-bot run | a PR touches the update key, the feed, Sparkle's package, an environment or secret in a workflow, the signers (`sign.yml`, `sparkle_sign.py`, `developer-id.yml`, `scripts/developer-id/`), the appcast scripts or the bot's own rules, or GitHub hides part of its diff: the bot never merges it |
 | Bundled code | `scripts/update-autoconsent.sh` in `security.yml` | every push and PR, daily | `autoconsent.js` isn't byte for byte what the pinned npm package (checked by its integrity hash) builds |
 
 The update signing key is only in `sign.yml`, a job that runs Python's standard library and
@@ -56,8 +56,9 @@ benchmark tool) and `project.yml`, and fails the build when:
    (`SUEnableSystemProfiling`). See [audits/PRIVACY_AUDIT.md](audits/PRIVACY_AUDIT.md).
 7. **A workflow job reads the update signing key** (`SPARKLE_ED_PRIVATE_KEY`) without
    `environment: release`. That environment only runs on main, so a pushed branch can't read it.
-   Any job other than `sign.yml`'s that uses the `release` environment (or an environment named
-   by an expression), any workflow other than `release.yml` that calls `sign.yml`, and any
+   The same goes for the Developer ID (`DEVELOPER_ID_KEYS`). Any job outside `sign.yml` and
+   `developer-id.yml` that uses the `release` environment (or an environment named by an
+   expression), any workflow other than `release.yml` that calls either of them, and any
    `toJSON(secrets)` or `secrets[...]` fail too.
 8. **Bundled third-party code changed** without its record: `security/bundled-code.sha256`,
    written by `scripts/update-autoconsent.sh`.

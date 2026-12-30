@@ -79,10 +79,15 @@ jobs:
     timeout-minutes: 30
     permissions:
       contents: read
+    outputs:
+      developer-id: ${{ steps.signing.outputs.developer-id }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Is Developer ID signing on? (security/developer-id.txt)
+        id: signing
+        run: echo "developer-id=$(grep -v '^#' security/developer-id.txt | tr -d '[:space:]')" >> "$GITHUB_OUTPUT"
       # The last nightly's build folder (packages, objects, products), so only what changed since
       # that build compiles again. Saved under a new key every run, restored from the newest.
       # This job holds no secret, so a cached folder can't reach the signing key.
@@ -178,21 +183,38 @@ jobs:
           retention-days: 3
           if-no-files-found: error
 
-  # Fails, before anything is published, when the release environment has no signing key.
-  sign:
+  # Off (security/developer-id.txt): skipped, and the ad-hoc build goes on as it is. On: nothing
+  # is published unless Apple accepted the build, so a release never falls back to ad hoc.
+  developer-id:
     needs: build
-    if: ${{ !inputs.promote }}
+    if: ${{ !inputs.promote && needs.build.outputs.developer-id == 'on' }}
+    uses: ./.github/workflows/developer-id.yml  # zizmor: ignore[secrets-inherit] environment secrets reach developer-id.yml only this way
+    permissions:
+      contents: read
+    secrets: inherit
+    with:
+      artifact: koru-${{ github.run_number }}
+      dmg: koru-${{ github.run_number }}-dmg
+
+  # Fails, before anything is published, when the release environment has no signing key.
+  # A skipped job would skip the ones after it too, so these name the results they need.
+  sign:
+    needs: [build, developer-id]
+    if: >-
+      ${{ !cancelled() && !inputs.promote && needs.build.result == 'success'
+      && (needs.developer-id.result == 'success'
+      || (needs.developer-id.result == 'skipped' && needs.build.outputs.developer-id == 'off')) }}
     uses: ./.github/workflows/sign.yml  # zizmor: ignore[secrets-inherit] environment secrets reach sign.yml only this way
     # A called workflow gets no secrets unless the caller passes them; sign.yml reads only the
     # signing key, from its `release` environment.
     secrets: inherit
     with:
-      artifact: koru-${{ github.run_number }}
+      artifact: ${{ needs.developer-id.outputs.artifact || format('koru-{0}', github.run_number) }}
 
   # Publishes what the build made and the sign job signed. Runs only repository scripts.
   publish:
-    needs: [build, sign]
-    if: ${{ !inputs.promote }}
+    needs: [build, developer-id, sign]
+    if: ${{ !cancelled() && !inputs.promote && needs.sign.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -204,8 +226,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v4.4.0  # zizmor: ignore[artipacked]
       - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
         with:
-          name: koru-${{ github.run_number }}
+          name: ${{ needs.developer-id.outputs.artifact || format('koru-{0}', github.run_number) }}
+      # The Developer ID job hands its own disk image over with the zip.
       - name: Get the disk image, if the build made one
+        if: needs.developer-id.result == 'skipped'
         continue-on-error: true
         uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
         with:
@@ -338,6 +362,8 @@ jobs:
     timeout-minutes: 30
     permissions:
       contents: read
+    outputs:
+      developer-id: ${{ steps.signing.outputs.developer-id }}
     env:
       GH_TOKEN: ${{ github.token }}
       BUILD: ${{ inputs.promote }}
@@ -345,6 +371,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Is Developer ID signing on? (security/developer-id.txt)
+        id: signing
+        run: echo "developer-id=$(grep -v '^#' security/developer-id.txt | tr -d '[:space:]')" >> "$GITHUB_OUTPUT"
       - name: Check out the build being promoted
         run: |
           [[ "$BUILD" =~ ^[0-9]+$ ]] || { echo "::error::Give a build number, like 21."; exit 1; }
@@ -396,20 +425,34 @@ jobs:
           retention-days: 3
           if-no-files-found: error
 
-  promote-sign:
+  promote-developer-id:
     needs: promote-build
-    if: ${{ inputs.promote }}
+    if: ${{ inputs.promote && needs.promote-build.outputs.developer-id == 'on' }}
+    uses: ./.github/workflows/developer-id.yml  # zizmor: ignore[secrets-inherit] environment secrets reach developer-id.yml only this way
+    permissions:
+      contents: read
+    secrets: inherit
+    with:
+      artifact: koru-${{ inputs.promote }}-stable
+      dmg: koru-${{ inputs.promote }}-stable-dmg
+
+  promote-sign:
+    needs: [promote-build, promote-developer-id]
+    if: >-
+      ${{ !cancelled() && inputs.promote && needs.promote-build.result == 'success'
+      && (needs.promote-developer-id.result == 'success'
+      || (needs.promote-developer-id.result == 'skipped' && needs.promote-build.outputs.developer-id == 'off')) }}
     uses: ./.github/workflows/sign.yml  # zizmor: ignore[secrets-inherit] environment secrets reach sign.yml only this way
     # A called workflow gets no secrets unless the caller passes them; sign.yml reads only the
     # signing key, from its `release` environment.
     secrets: inherit
     with:
-      artifact: koru-${{ inputs.promote }}-stable
+      artifact: ${{ needs.promote-developer-id.outputs.artifact || format('koru-{0}-stable', inputs.promote) }}
 
   # Publishes what promote-build made and promote-sign signed. Runs only repository scripts.
   promote:
-    needs: [promote-build, promote-sign]
-    if: ${{ inputs.promote }}
+    needs: [promote-build, promote-developer-id, promote-sign]
+    if: ${{ !cancelled() && inputs.promote && needs.promote-sign.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -421,8 +464,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v4.4.0  # zizmor: ignore[artipacked]
       - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
         with:
-          name: koru-${{ inputs.promote }}-stable
+          name: ${{ needs.promote-developer-id.outputs.artifact || format('koru-{0}-stable', inputs.promote) }}
       - name: Get the disk image, if the build made one
+        if: needs.promote-developer-id.result == 'skipped'
         continue-on-error: true
         uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
         with:
