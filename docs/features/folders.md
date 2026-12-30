@@ -2,8 +2,8 @@
 
 - Right-click a tab › New Folder with Tab, or ⌘T › New Folder (`folders.create`), adds a folder
   to the sidebar. Folders brought over from Arc work the same way.
-- Drag a tab onto a folder's header, or under one of its tabs, to put it in that folder; drag it
-  above the folder, or among tabs outside folders, to take it out. Right-click › Move to Folder
+- Drag a tab between a folder's tabs, or onto a collapsed folder, to put it in that folder; drag it
+  anywhere else to take it out ([reordering](reordering.md)). Right-click › Move to Folder
   does the same (`tabs.moveToFolder`).
 - Folders go inside folders, at any depth. Drag a folder's header onto another folder's header to
   put it inside, with its tabs and folders; drag a nested folder off its place onto no folder to

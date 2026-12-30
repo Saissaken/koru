@@ -345,29 +345,12 @@ public final class ProfileSession {
         siteSearches.forget(keyword)
     }
 
-    // MARK: Containers
-
-    /// Opens a tab in a container, below the current one, and starts loading it.
-    func open(_ url: URL, inContainer container: TabContainer.ID) -> Tab.ID {
-        let id = tabs.open(Tab(url: url, containerID: container), after: tabs.selectedID)
-        _ = page(for: id)
-        return id
-    }
-
     /// The hidden web view `downloads.start` uses.
     var downloadWebView: WKWebView {
         if let downloader { return downloader }
         let webView = WKWebView(frame: .zero, configuration: WebEngine.makeConfiguration(dataStore: dataStore, userContentController: WKUserContentController()))
         downloader = webView
         return webView
-    }
-
-    /// Reloads the open pages whose host passes `matches`, after their site data was cleared.
-    func reloadPages(where matches: (String) -> Bool) {
-        for page in pages.values {
-            guard let host = page.webView.url?.host?.lowercased(), matches(host) else { continue }
-            page.webView.reload()
-        }
     }
 
     // MARK: History
@@ -542,6 +525,17 @@ public final class ProfileSession {
         guard !isEphemeral, let tab = tabs.tab(id), let url = tab.url else { return }
         // A favorite holds its tab in its tile: the tab leaves the pinned tabs.
         if library.addFavorite(url: url, title: tab.displayTitle, tab: id) { tabs.unpin(id) }
+    }
+
+    /// Moves a tab or a favorite to an exact place in the sidebar (`tabs.place`).
+    @discardableResult
+    func place(_ id: UUID, at place: SidebarPlace) -> Bool {
+        var content = SidebarContent(tabs: tabs, library: library)
+        guard content.place(id, at: place) else { return false }
+        // The favorites first: a tab that joins them never shows twice.
+        if library != content.library { library = content.library }
+        if tabs != content.tabs { tabs = content.tabs }
+        return true
     }
 
     func removeFavorite(_ id: Favorite.ID) { library.removeFavorite(id) }

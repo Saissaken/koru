@@ -13,6 +13,7 @@
 | `tabs.editAddress` | | Opens the command bar on the current address (⌘L) |
 | `tabs.selectPosition` | `position` | Switches to tab 1–9 in the sidebar; 9 is the last (⌘1–⌘9) |
 | `tabs.move` | `id`, `index`, `folder?` | Moves a tab to a position in `tabs.list`, into `folder` if given (empty: out of folders); in the sidebar, drag it |
+| `tabs.place` | `id`, `section`, `before?`, `folder?` | Moves a tab or a favorite to an exact place: `section` is `favorites`, `pinned` or `tabs`, before another tab or favorite (default: last), in `folder` if given; in the sidebar, drag it (you only) |
 | `tabs.mute` | `id?`, `muted?` | Mutes or unmutes a tab, default the current one, toggled; or click its speaker (you only) |
 | `tabs.duplicate` | `id?` | Opens the same page in a new tab right below (agents: in the background); ⌘-click Reload does it too |
 | `tabs.closeOthers` | `id?` | Closes the sidebar's other tabs; favorites stay, ⌘Z brings them back (you only) |

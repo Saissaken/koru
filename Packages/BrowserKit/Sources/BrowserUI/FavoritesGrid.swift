@@ -1,44 +1,33 @@
 import BrowserCore
 import SwiftUI
 
-/// Favorite sites as tiles above the tabs, like a dock for the profile. A favorite dragged down out
-/// of the grid, into the tabs, stops being one and its tab goes back to the list, like Arc.
+/// Favorite sites as tiles above the tabs, like a dock for the profile. A favorite dragged down
+/// into the tabs stops being one and its tab takes the place it's dropped on (`SidebarDrag`).
 struct FavoritesGrid: View {
     let model: BrowserModel
-    /// Measures the tiles, so a tab dragged up from the list knows where it would land.
-    var drop: FavoritesDrop?
+    /// The favorites to show: while something is dragged, the ones there will be after the drop.
+    let favorites: [Favorite]
+    let dragSource: SidebarDragSource
     /// False while the sidebar can't be seen (hidden, or its window covered): loading tiles keep
     /// their icon instead of a spinner that would turn for nobody.
     var spins = true
-    @State private var reorder = ReorderState<Favorite.ID>()
-    /// The grid, in the sidebar's space: a favorite let go below it is removed.
-    @State private var gridFrame = CGRect.zero
-    /// The favorite dragged below the grid, so letting go removes it.
-    @State private var removing: Favorite.ID?
     /// On the 8 pt grid, like the rest of the sidebar.
-    private static let spacing: CGFloat = 8
-    private static let columnCount = 4
-    /// How far below the grid a favorite has to go before letting go removes it.
-    private static let removeMargin: CGFloat = 12
-    private let columns = Array(repeating: GridItem(.flexible(), spacing: Self.spacing), count: Self.columnCount)
-
-    /// Until the profile has a favorite, one dashed tile says how to add one. Not in private
-    /// windows, which can't add favorites.
-    static func showsHint(for shown: WindowContent) -> Bool { shown.favorites.isEmpty && !shown.isPrivate }
+    private static let spacing: CGFloat = SidebarMetrics.tileSpacing
+    private let columns = Array(repeating: GridItem(.flexible(), spacing: Self.spacing), count: SidebarMetrics.columns)
 
     @Environment(\.browserWindow) private var window
 
     var body: some View {
         Group { content }
-            .motion(Motion.standard, value: model.content(of: window).favorites.isEmpty)
+            .motion(Motion.standard, value: favorites.isEmpty)
     }
 
     @ViewBuilder private var content: some View {
         let shown = model.content(of: window)
-        if !shown.favorites.isEmpty {
-            let order = shown.favorites.map(\.id)
+        if !favorites.isEmpty {
+            let order = favorites.map(\.id)
             LazyVGrid(columns: columns, spacing: Self.spacing) {
-                ForEach(shown.favorites) { favorite in
+                ForEach(favorites) { favorite in
                     let tab = favorite.tabID.flatMap { shown.tabs.tab($0) }
                     FavoriteTile(
                         favorite: favorite,
@@ -50,25 +39,23 @@ struct FavoritesGrid: View {
                         open: { run(.favoritesOpen, favorite) },
                         remove: { run(.favoritesRemove, favorite) }
                     )
-                    .opacity(removing == favorite.id ? 0.6 : 1)
-                    .reorderable(favorite.id, in: order, state: reorder, outside: removal) { id, index in
+                    .sidebarDraggable(favorite.id, in: order, radius: CornerRadius.tile, source: dragSource) { id, index in
                         model.perform(CommandInvocation(.favoritesMove, ["id": .string(id.uuidString), "index": .integer(index)]))
                     }
-                    .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(FavoritesDrop.space)) } action: { drop?.tiles[favorite.id] = $0 }
                     .transition(.tile)
                 }
             }
-            .coordinateSpace(.named("favorites"))
             // No name over a tile being dragged.
-            .transformPreference(HoverTipKey.self) { [isDragging = reorder.dragging != nil] tip in
+            .transformPreference(HoverTipKey.self) { [isDragging = dragSource.drag.item != nil] tip in
                 if isDragging { tip = nil }
             }
-            .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(FavoritesDrop.space)) } action: { gridFrame = $0 }
             .accessibilityElement(children: .contain)
             .accessibilityLabel(Text("Favorites"))
             .motion(Motion.standard, value: order)
             .glassContainer(spacing: Self.spacing)
-        } else if Self.showsHint(for: shown) {
+        } else if !shown.isPrivate {
+            // Until the profile has a favorite, one dashed tile says how to add one. Not in private
+            // windows, which can't add favorites.
             FavoritesHint(keys: model.shortcutSymbols(for: .favoritesToggle)) { model.perform(CommandInvocation(.favoritesToggle)) }
                 .transition(.tile)
         }
@@ -80,25 +67,6 @@ struct FavoritesGrid: View {
 
     private func run(_ id: CommandID, _ favorite: Favorite.ID) {
         model.perform(CommandInvocation(id, ["id": .string(favorite.uuidString)]))
-    }
-
-    /// A favorite dragged down below the grid fades; letting go there removes it
-    /// (`favorites.remove`) and its tab goes back to the list.
-    private var removal: OutsideDrop<Favorite.ID> {
-        OutsideDrop(group: "favorites", space: FavoritesDrop.space) { id, point in
-            let out = point.y > gridFrame.maxY + Self.removeMargin
-            let next = out ? id : nil
-            if next != removing {
-                if out { Haptics.tap(.levelChange) }
-                removing = next
-            }
-            return out
-        } drop: { id in
-            guard removing == id else { return false }
-            removing = nil
-            withAnimation(Motion.resolved(Motion.standard)) { run(.favoritesRemove, id) }
-            return true
-        }
     }
 }
 
@@ -120,7 +88,7 @@ private struct FavoritesHint: View {
             .font(.system(size: 12, weight: .medium))
             .foregroundStyle(.secondary)
             .frame(maxWidth: .infinity)
-            .frame(height: 36)
+            .frame(height: SidebarMetrics.hintHeight)
             .background {
                 RoundedRectangle(cornerRadius: CornerRadius.tile, style: .continuous)
                     .fill(.primary.opacity(hovering ? 0.06 : 0))
@@ -163,7 +131,7 @@ private struct FavoriteTile: View {
             .frame(width: 20, height: 20)
             .motion(Motion.quick, value: isLoading && spins)
             .frame(maxWidth: .infinity)
-            .frame(height: 44)
+            .frame(height: SidebarMetrics.tileHeight)
             .overlay(alignment: .bottom) {
                 if isOpen {
                     Circle()

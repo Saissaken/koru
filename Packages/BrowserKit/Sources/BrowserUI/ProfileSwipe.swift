@@ -222,7 +222,7 @@ struct SidebarPreview: View {
                     .frame(height: room, alignment: .top)
                     .clipped()
                 }
-                PinLine(isTargeted: false, isEmpty: preview.pinned.isEmpty, cleanUp: preview.hasEveryday ? {} : nil)
+                PinLine(cleanUp: preview.hasEveryday ? {} : nil)
             }
             NewTabRow {}
             VStack(spacing: 2) {
@@ -238,9 +238,9 @@ struct SidebarPreview: View {
         switch row {
         case .folder(let header):
             TabFolderHeader(model: model, header: header)
-                .padding(.leading, SidebarView.indent * CGFloat(header.depth))
+                .padding(.leading, SidebarMetrics.indent * CGFloat(header.depth))
         case let .tab(tab, _, depth):
-            tabRow(tab).padding(.leading, SidebarView.indent * CGFloat(depth))
+            tabRow(tab).padding(.leading, SidebarMetrics.indent * CGFloat(depth))
         }
     }
 

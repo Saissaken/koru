@@ -2,7 +2,7 @@ import BrowserCore
 import SwiftUI
 
 /// Dragging a tab onto another profile's icon at the foot of the sidebar moves it there, like Arc
-/// (`tabs.moveToProfile`). The icons report their frames in the sidebar's space (`FavoritesDrop.space`);
+/// (`tabs.moveToProfile`). The icons report their frames in the sidebar's space (`SidebarDrag.space`);
 /// the one under the pointer lights up.
 @MainActor
 @Observable

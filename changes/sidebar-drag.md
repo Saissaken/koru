@@ -1,0 +1,1 @@
+- Improved: Drag a tab anywhere in the sidebar: favorites, pinned tabs, folders and open tabs. A slot shows exactly where it will land, long lists scroll by themselves and Esc cancels.

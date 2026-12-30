@@ -5,22 +5,16 @@ import WebEngine
 
 struct SidebarView: View {
     @Bindable var model: BrowserModel
-    @State private var reorder = ReorderState<Tab.ID>()
     @Namespace private var selection
-    @State var favoritesDrop = FavoritesDrop()
     @State var folderDrop = FolderDrop()
-    @State var pinnedReorder = ReorderState<Tab.ID>()
-    @State var pinDrop = PinDrop()
     @State var profileDrop = ProfileDrop()
-    /// Where the favorites are, or the New Tab row when there are none: the drop zone's highlight.
-    @State private var favoritesZone = CGRect.zero
-    @State private var newTabZone = CGRect.zero
     /// The tab list's visible height, so its empty space below the tabs can take a double-click.
-    @State private var listHeight: CGFloat = 0
+    @State var listHeight: CGFloat = 0
     /// The height the favorites, the pinned tabs and the tabs share.
     @State var contentHeight: CGFloat = 600
     /// The Archive's height while there is one: more when it's open.
     @State var archiveHeight: CGFloat = 28
+    @Environment(\.layoutDirection) var layoutDirection
     let chrome: WindowChrome
     let swipe: ProfileSwipe
     /// The window this sidebar is in: it lists the profile that window shows (AR-08).
@@ -28,6 +22,8 @@ struct SidebarView: View {
 
     /// The session on screen in this window.
     var shown: WindowContent { model.content(of: window) }
+    /// A tab or favorite on its way to another place.
+    var drag: SidebarDrag { chrome.sidebarDrag }
 
     /// On screen in a window that can be seen: shown or peeking, and the window not covered.
     private var sidebarCanBeSeen: Bool {
@@ -67,15 +63,13 @@ struct SidebarView: View {
         .padding(.bottom, 8)
         .frame(maxWidth: .infinity)
         .frame(maxHeight: .infinity, alignment: .top)
-        .coordinateSpace(.named(FavoritesDrop.space))
+        .coordinateSpace(.named(SidebarDrag.space))
         .opensDroppedItems(model)
-        .overlay {
-            FavoritesDropOverlay(
-                drop: favoritesDrop,
-                favorites: shown.favorites,
-                zone: shown.favorites.isEmpty && !FavoritesGrid.showsHint(for: shown) ? newTabZone : favoritesZone
-            )
-        }
+        .background { SidebarAnchor { drag.sidebarView = $0 } }
+        #if DEBUG
+        .onAppear { drag.geometryOfSidebar = dragContext.geometry }
+        #endif
+        .overlay { SidebarDragCard(drag: drag) }
         // Private browsing tints the sidebar, so it's clear at a glance; otherwise the profile's color does.
         .background { SidebarTint(model: model) }
         .motion(Motion.standard, value: model.whatsNew)
@@ -86,20 +80,23 @@ struct SidebarView: View {
     /// What belongs to the profile: favorites, New Tab and the tabs. A sideways swipe slides it,
     /// with the next or previous profile coming in beside it.
     private var profileContent: some View {
-        let everyday = shown.tabs.sidebarLayout(for: shown.unpinnedTabs)
+        // While something is dragged, the sidebar as it will be after the drop.
+        let content = drag.showing(liveContent)
+        let everyday = content.layout(.tabs)
         return VStack(alignment: .leading, spacing: PinnedRoom.gap) {
-            FavoritesGrid(model: model, drop: favoritesDrop, spins: sidebarCanBeSeen)
-                .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(FavoritesDrop.space)) } action: { favoritesZone = $0 }
+            FavoritesGrid(model: model, favorites: content.favorites, dragSource: dragSource, spins: sidebarCanBeSeen)
             // Its height first, up to its share; the list below takes what's left.
-            pinnedSection(everyday: PinnedRoom.height(of: everyday.rows)).layoutPriority(1)
+            pinnedSection(content, everyday: PinnedRoom.height(of: everyday.rows)).layoutPriority(1)
             // Above the list, so it never scrolls away.
             NewTabRow(keys: model.shortcutSymbols(for: .tabsNew)) { model.perform(CommandInvocation(.tabsNew)) }
-                .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(FavoritesDrop.space)) } action: { newTabZone = $0 }
             tabList(everyday)
             ArchiveSection(model: model)
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { archiveHeight = $0 }
         }
-        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
+        .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(SidebarDrag.space)) } action: { frame in
+            contentHeight = frame.height
+            drag.contentFrame = frame
+        }
         .offset(x: swipe.offset)
         // An overlay, which never changes the size of what it's on: a long profile sliding in made
         // the whole sidebar as tall as its list, and the address and profiles left the window.
@@ -144,18 +141,18 @@ struct SidebarView: View {
                     withAnimation(Motion.resolved(Motion.standard)) { proxy.scrollTo(TabFolderHeader.scrollID(name)) }
                 }
         }
-        .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(FavoritesDrop.space)) } action: { folderDrop.visible = $0 }
+        .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(SidebarDrag.space)) } action: { folderDrop.visible = $0 }
     }
 
     private func tabRows(_ layout: SidebarLayout) -> some View {
-        // Lazy: only rows near the screen are built, so 500 tabs cost what 30 do. Dragging fills in
-        // the places of rows it never measured (`ReorderSlots`).
+        // Lazy: only rows near the screen are built, so 500 tabs cost what 30 do. Dragging works
+        // out the places of the others (`SidebarGeometry`).
         let tabs = shown.tabs
         let listed = layout.tabs
         let order = listed.map(\.id)
         let context = rowContext
         let folderNames = context.folders
-        return LazyVStack(spacing: 2) {
+        return LazyVStack(spacing: SidebarMetrics.rowSpacing) {
             // One flat list: a header keeps its identity when it moves from a tab's row to the end.
             ForEach(layout.rows) { row in
                 switch row {
@@ -164,16 +161,14 @@ struct SidebarView: View {
                 case let .tab(tab, index, depth):
                     tabRow(tab, context, hasOtherTabs: listed.count > 1, hasTabsBelow: index < listed.count - 1)
                         .id(tab.id)
-                        // Over the favorites, the row fades: the tile under the pointer is the tab now.
-                        .opacity(favoritesDrop.hover?.tab.id == tab.id ? 0.3 : 1)
-                        // Tabs in a folder sit a little to the right of its header.
-                        .padding(.leading, Self.indent * CGFloat(depth))
-                        .reorderable(tab.id, in: order, state: reorder, outside: toFavorites) { id, index in
+                        .sidebarDraggable(tab.id, in: order, radius: CornerRadius.row, source: dragSource) { id, index in
                             // A tab dropped under a folder's tab joins that folder; elsewhere it leaves.
                             let folder = tabs.folder(dropping: id, at: index, in: layout) ?? ""
                             run(.tabsMove, ["id": .string(id.uuidString), "index": .integer(tabs.storedIndex(placing: id, at: index, in: layout)),
                                             "folder": .string(folder)])
                         }
+                        // Tabs in a folder sit a little to the right of its header.
+                        .padding(.leading, SidebarMetrics.indent * CGFloat(depth))
                         .transition(.row)
                 }
             }
@@ -182,7 +177,7 @@ struct SidebarView: View {
         // and the selection glides to the tab you picked.
         .motion(Motion.standard, value: order)
         .motion(Motion.quick, value: tabs.selectedID)
-        .coordinateSpace(.named("tabs"))
+        .background { SidebarAnchor { drag.tabRows = $0 } }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text("Tabs"))
         // Another profile is another list: swap it whole, without animating every row out
@@ -269,90 +264,12 @@ struct SidebarView: View {
         model.perform(CommandInvocation(id, arguments))
     }
 
-    /// How far each folder level is indented.
-    static let indent: CGFloat = 10
-
-    /// A folder's header, one level in for each folder it's in. Tabs and folders drop on it.
+    /// A folder's header, one level in for each folder it's in. Folders drop on it, and tabs while it's collapsed.
     func folderHeader(_ header: SidebarFolderHeader, folders: [String]) -> some View {
         TabFolderHeader(model: model, header: header, folders: folders)
-            .folderDropTarget(header.folder.name, drop: folderDrop, model: model)
-            .padding(.leading, Self.indent * CGFloat(header.depth))
+            .folderDropTarget(header.folder.name, drop: folderDrop, isTabTarget: drag.folderTarget == header.folder.name, model: model)
+            .padding(.leading, SidebarMetrics.indent * CGFloat(header.depth))
             .id(TabFolderHeader.scrollID(header.folder.name))
-    }
-
-    /// The profiles a tab can be dragged to: every one but this. None in a private window.
-    var otherProfileIDs: [Profile.ID] {
-        shown.isPrivate ? [] : model.profiles.profiles.map(\.id).filter { $0 != shown.profileID }
-    }
-
-    /// Moves the tab to the other window it was let go over, if any (`tabs.moveToWindow`).
-    func moveToWindowUnderPointer(_ id: Tab.ID) -> Bool {
-        guard let other = model.windowUnderPointer(), let number = model.number(of: other) else { return false }
-        run(.tabsMoveToWindow, ["id": .string(id.uuidString), "window": .integer(number)])
-        return true
-    }
-
-    /// Moves the tab to the profile whose icon it was let go over, if any.
-    func moveToDroppedProfile(_ id: Tab.ID) -> Bool {
-        guard let profile = profileDrop.finish() else { return false }
-        withAnimation(Motion.resolved(Motion.standard)) {
-            run(.tabsMoveToProfile, ["id": .string(id.uuidString), "profile": .string(profile.uuidString)])
-        }
-        return true
-    }
-
-    /// A tab dragged up out of the list lands in the favorites; dragged onto the page's edge, it
-    /// joins the split view there; onto another profile's icon, it moves to that profile.
-    private var toFavorites: OutsideDrop<Tab.ID> {
-        OutsideDrop(group: "tabs", space: FavoritesDrop.space) { id, point in
-            guard let tab = shown.tabs.tab(id) else { return false }
-            // The page's edge first: past the sidebar, above the list is the page too. Then another
-            // window under the pointer, which takes the tab on release.
-            if chrome.trackPageDrop?(id, point) == true || model.windowUnderPointer() != nil {
-                favoritesDrop.clear()
-                folderDrop.clear()
-                pinDrop.clear()
-                profileDrop.clear()
-                return true
-            }
-            if profileDrop.track(point, among: otherProfileIDs) {
-                favoritesDrop.clear()
-                folderDrop.clear()
-                pinDrop.clear()
-                return true
-            }
-            // On a folder's header: into that folder. Its own folder's header is just a place.
-            if folderDrop.track(point, accepts: { $0 != tab.folder }) != nil {
-                favoritesDrop.clear()
-                pinDrop.clear()
-                return true
-            }
-            // Above the line: pinned.
-            if tab.url != nil, pinDrop.track(point) {
-                favoritesDrop.clear()
-                return true
-            }
-            pinDrop.clear()
-            return !shown.isPrivate && favoritesDrop.track(tab, at: point, favorites: shown.favorites)
-        } drop: { id in
-            if moveToWindowUnderPointer(id) { return true }
-            if moveToDroppedProfile(id) { return true }
-            if let folder = folderDrop.finish() {
-                run(.tabsMoveToFolder, ["id": .string(id.uuidString), "folder": .string(folder)])
-                return true
-            }
-            if chrome.finishPageDrop?(id) == true { return true }
-            if pinDrop.finish() {
-                withAnimation(Motion.resolved(Motion.standard)) { run(.tabsPin, ["id": .string(id.uuidString)]) }
-                return true
-            }
-            guard let index = favoritesDrop.finish(id) else { return false }
-            withAnimation(Motion.resolved(Motion.standard)) {
-                model.session.addFavorite(id)
-                if let favorite = model.session.library.favorite(owning: id) { model.session.moveFavorite(favorite.id, to: index) }
-            }
-            return true
-        }
     }
 }
 

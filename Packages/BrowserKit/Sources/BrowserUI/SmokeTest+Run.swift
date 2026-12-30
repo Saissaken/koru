@@ -18,6 +18,7 @@ extension SmokeTest {
         "sleepingCopy": { try await checkSleepingCopy(model: $0) },
         "webRTC": { try await checkWebRTCProtection(model: $0) },
         "sidebarFits": { try await checkSidebarFits(model: $0) },
+        "sidebarDrag": { try await checkSidebarDrag(model: $0) },
         "windows": { try await checkWindows(model: $0) },
         "appReset": { _ in try await checkAppReset() },
         "rollbackHandover": { _ in try await checkRollbackHandover() },
@@ -49,6 +50,7 @@ extension SmokeTest {
                 try await checkBackgroundDialogs(model: model)
                 try await checkFindAndPDF(model: model)
                 try await checkSidebarFits(model: model)
+                try await checkSidebarDrag(model: model)
                 try await checkPrivate(model: model)
                 try await checkWindows(model: model)
                 try await checkHTTPSUpgrade(model: model)

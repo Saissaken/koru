@@ -121,10 +121,10 @@ public struct ProfileLibrary: Codable, Sendable, Equatable {
     /// Adds a site unless it's already there or the grid is full. Returns whether it was added.
     /// With `tab`, the favorite owns that tab: it leaves the tab list and lives in the tile.
     @discardableResult
-    public mutating func addFavorite(url: URL, title: String, tab: Tab.ID? = nil) -> Bool {
+    public mutating func addFavorite(url: URL, title: String, tab: Tab.ID? = nil, id: Favorite.ID = UUID()) -> Bool {
         guard favorites.count < Self.maxFavorites, !isFavorite(url), Favorite.siteKey(url) != nil else { return false }
         if let tab { unbind(tab) }
-        favorites.append(Favorite(url: url, title: title, tabID: tab))
+        favorites.append(Favorite(id: id, url: url, title: title, tabID: tab))
         return true
     }
 

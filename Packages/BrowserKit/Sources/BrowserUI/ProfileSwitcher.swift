@@ -36,7 +36,7 @@ struct ProfileSwitcher: View {
                     isAgentProfile: profile.id == model.profiles.agentProfileID,
                     isDropTarget: drop?.target == profile.id
                 ) { model.perform(CommandInvocation(.profilesSwitch, ["profile": .string(profile.id.uuidString)])) }
-                .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(FavoritesDrop.space)) } action: { drop?.icons[profile.id] = $0 }
+                .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(SidebarDrag.space)) } action: { drop?.icons[profile.id] = $0 }
                 .reorderable(profile.id, in: order, state: reorder, space: "profiles") { id, index in
                     model.perform(CommandInvocation(.profilesMove, ["profile": .string(id.uuidString), "index": .integer(index)]))
                 }
