@@ -1,1 +1,0 @@
-- Improved: Drag a whole folder, even an empty one, to any place in the sidebar. The sidebar as icons drags the same way.

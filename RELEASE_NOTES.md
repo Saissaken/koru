@@ -7,6 +7,11 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 397
+_2026-12-30_
+
+- Improved: Drag a whole folder, even an empty one, to any place in the sidebar. The sidebar as icons drags the same way.
+
 ## 396
 _2026-12-30_
 
