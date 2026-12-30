@@ -183154,6 +183154,9 @@
         }
       }
     },
+    "Place in Sidebar" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
     "Place the sidebar and choose when it shows." : {
       "localizations" : {
         "ar" : {
@@ -189200,6 +189203,9 @@
           }
         }
       }
+    },
+    "Private windows can't add favorites." : {
+      "comment" : "Why a command can't run, shown in a toast."
     },
     "Private windows can't watch pages." : {
       "comment" : "Why a command can't run, shown in a toast.",
