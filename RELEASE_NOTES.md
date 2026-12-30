@@ -7,6 +7,11 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 393
+_2026-12-30_
+
+- Fixed: A pinned tab shows its ✕ only while it's open.
+
 ## 392
 _2026-12-30_
 
