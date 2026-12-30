@@ -98,7 +98,7 @@ extension SidebarView {
                 case let .tab(tab, _, depth):
                     tabRow(tab, context, hasOtherTabs: hasEveryday, hasTabsBelow: false)
                         .id(tab.id)
-                        .draggable(tab.id, in: order, drag: drag, radius: CornerRadius.row, context: { dragContext }) { id, index in
+                        .sidebarDraggable(tab.id, in: order, radius: CornerRadius.row, source: dragSource) { id, index in
                             // As below the line: under a folder's tab is in that folder.
                             let folder = tabs.folder(dropping: id, at: index, in: layout) ?? ""
                             run(.tabsPin, ["id": .string(id.uuidString), "position": .integer(tabs.pinnedPosition(placing: id, at: index, in: layout)),

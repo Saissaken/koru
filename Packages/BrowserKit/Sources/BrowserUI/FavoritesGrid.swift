@@ -7,8 +7,7 @@ struct FavoritesGrid: View {
     let model: BrowserModel
     /// The favorites to show: while something is dragged, the ones there will be after the drop.
     let favorites: [Favorite]
-    let drag: SidebarDrag
-    let dragContext: () -> SidebarDrag.Context
+    let dragSource: SidebarDragSource
     /// False while the sidebar can't be seen (hidden, or its window covered): loading tiles keep
     /// their icon instead of a spinner that would turn for nobody.
     var spins = true
@@ -40,14 +39,14 @@ struct FavoritesGrid: View {
                         open: { run(.favoritesOpen, favorite) },
                         remove: { run(.favoritesRemove, favorite) }
                     )
-                    .draggable(favorite.id, in: order, drag: drag, radius: CornerRadius.tile, context: dragContext) { id, index in
+                    .sidebarDraggable(favorite.id, in: order, radius: CornerRadius.tile, source: dragSource) { id, index in
                         model.perform(CommandInvocation(.favoritesMove, ["id": .string(id.uuidString), "index": .integer(index)]))
                     }
                     .transition(.tile)
                 }
             }
             // No name over a tile being dragged.
-            .transformPreference(HoverTipKey.self) { [isDragging = drag.item != nil] tip in
+            .transformPreference(HoverTipKey.self) { [isDragging = dragSource.drag.item != nil] tip in
                 if isDragging { tip = nil }
             }
             .accessibilityElement(children: .contain)

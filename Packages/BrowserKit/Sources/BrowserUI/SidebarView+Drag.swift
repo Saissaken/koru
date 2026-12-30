@@ -5,6 +5,8 @@ import SwiftUI
 extension SidebarView {
     var liveContent: SidebarContent { SidebarContent(tabs: shown.tabs, library: shown.session.library) }
 
+    var dragSource: SidebarDragSource { SidebarDragSource(drag: drag) { dragContext } }
+
     var dragContext: SidebarDrag.Context {
         SidebarDrag.Context(
             content: { liveContent },

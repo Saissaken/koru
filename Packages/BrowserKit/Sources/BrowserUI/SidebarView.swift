@@ -84,7 +84,7 @@ struct SidebarView: View {
         let content = drag.showing(liveContent)
         let everyday = content.layout(.tabs)
         return VStack(alignment: .leading, spacing: PinnedRoom.gap) {
-            FavoritesGrid(model: model, favorites: content.favorites, drag: drag, dragContext: { dragContext }, spins: sidebarCanBeSeen)
+            FavoritesGrid(model: model, favorites: content.favorites, dragSource: dragSource, spins: sidebarCanBeSeen)
             // Its height first, up to its share; the list below takes what's left.
             pinnedSection(content, everyday: PinnedRoom.height(of: everyday.rows)).layoutPriority(1)
             // Above the list, so it never scrolls away.
@@ -161,7 +161,7 @@ struct SidebarView: View {
                 case let .tab(tab, index, depth):
                     tabRow(tab, context, hasOtherTabs: listed.count > 1, hasTabsBelow: index < listed.count - 1)
                         .id(tab.id)
-                        .draggable(tab.id, in: order, drag: drag, radius: CornerRadius.row, context: { dragContext }) { id, index in
+                        .sidebarDraggable(tab.id, in: order, radius: CornerRadius.row, source: dragSource) { id, index in
                             // A tab dropped under a folder's tab joins that folder; elsewhere it leaves.
                             let folder = tabs.folder(dropping: id, at: index, in: layout) ?? ""
                             run(.tabsMove, ["id": .string(id.uuidString), "index": .integer(tabs.storedIndex(placing: id, at: index, in: layout)),

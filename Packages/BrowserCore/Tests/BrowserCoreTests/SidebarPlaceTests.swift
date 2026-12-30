@@ -149,7 +149,7 @@ import Testing
                     for slot in slots where !slot.isIntoFolder {
                         var moved = content
                         expect(moved.place(id, at: slot.place), true)
-                        let shown = moved.listed.map(\.id).filter { !content.listed.map(\.id).contains($0) }.first ?? id
+                        let shown = moved.listed.map(\.id).first { !content.listed.map(\.id).contains($0) } ?? id
                         let tab = moved.favorite(id)?.tabID ?? shown
                         let row = try #require(SidebarGeometry.row(of: tab, in: moved.layout(section).rows))
                         #expect(row.depth == slot.place.folder.map { TabFolder.ancestors(of: $0).count + 1 } ?? 0)

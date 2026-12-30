@@ -2,7 +2,8 @@ import BrowserCore
 import SwiftUI
 
 /// Dragging a folder's header onto another folder's: it goes inside it (`folders.moveToFolder`).
-/// Tabs drag anywhere on their own (`SidebarDrag`). Headers report their frames in the sidebar's space (`SidebarDrag.space`); the one under the pointer lights up.
+/// Tabs drag anywhere on their own (`SidebarDrag`). Headers report their frames in the sidebar's
+/// space (`SidebarDrag.space`); the one under the pointer lights up.
 @MainActor
 @Observable
 final class FolderDrop {

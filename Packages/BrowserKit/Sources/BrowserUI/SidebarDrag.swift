@@ -310,7 +310,7 @@ final class SidebarDrag {
         }
     }
 
-    private func scrollStep() -> (clip: NSClipView, y: CGFloat)? {
+    private func scrollStep() -> (clip: NSClipView, y: Double)? {
         guard let item, let context, !isSettling, outside == nil, let section = landing.place?.section, section != .favorites else { return nil }
         let geometry = context.geometry(context.content().showing(landing, of: item.id))
         let (rows, top, height) = section == .pinned ? (pinnedRows, geometry.pinnedTop, geometry.pinnedHeight) : (tabRows, geometry.listTop, geometry.listHeight)
@@ -349,24 +349,29 @@ struct SidebarAnchor: NSViewRepresentable {
     }
 }
 
+/// What a row or a tile needs to start a drag.
+struct SidebarDragSource {
+    let drag: SidebarDrag
+    let context: () -> SidebarDrag.Context
+}
+
 extension View {
     /// Lets a tab's row or a favorite's tile be dragged anywhere in the sidebar. While it is, an
     /// empty slot shows in its place. `move` takes it to an index of its group, for VoiceOver.
-    func draggable(_ id: UUID, in order: [UUID], drag: SidebarDrag, radius: CGFloat, context: @escaping () -> SidebarDrag.Context,
-                   move: @escaping (UUID, Int) -> Void) -> some View {
-        modifier(SidebarDraggable(id: id, order: order, drag: drag, radius: radius, context: context, move: move))
+    func sidebarDraggable(_ id: UUID, in order: [UUID], radius: CGFloat, source: SidebarDragSource, move: @escaping (UUID, Int) -> Void) -> some View {
+        modifier(SidebarDraggable(id: id, order: order, radius: radius, source: source, move: move))
     }
 }
 
 private struct SidebarDraggable: ViewModifier {
     let id: UUID
     let order: [UUID]
-    let drag: SidebarDrag
     let radius: CGFloat
-    let context: () -> SidebarDrag.Context
+    let source: SidebarDragSource
     let move: (UUID, Int) -> Void
 
     func body(content: Content) -> some View {
+        let drag = source.drag
         let isSlot = drag.isSlot(id)
         content
             .opacity(isSlot ? 0 : 1)
@@ -376,7 +381,7 @@ private struct SidebarDraggable: ViewModifier {
             #endif
             .highPriorityGesture(
                 DragGesture(minimumDistance: 4, coordinateSpace: .named(SidebarDrag.space))
-                    .onChanged { drag.start(id, from: $0.startLocation, to: $0.location, context: context()) }
+                    .onChanged { drag.start(id, from: $0.startLocation, to: $0.location, context: source.context()) }
                     .onEnded { _ in drag.gestureEnded() }
             )
             .modifier(MoveActions(id: id, order: order, move: move))

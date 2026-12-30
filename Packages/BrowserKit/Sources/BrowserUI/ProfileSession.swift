@@ -345,29 +345,12 @@ public final class ProfileSession {
         siteSearches.forget(keyword)
     }
 
-    // MARK: Containers
-
-    /// Opens a tab in a container, below the current one, and starts loading it.
-    func open(_ url: URL, inContainer container: TabContainer.ID) -> Tab.ID {
-        let id = tabs.open(Tab(url: url, containerID: container), after: tabs.selectedID)
-        _ = page(for: id)
-        return id
-    }
-
     /// The hidden web view `downloads.start` uses.
     var downloadWebView: WKWebView {
         if let downloader { return downloader }
         let webView = WKWebView(frame: .zero, configuration: WebEngine.makeConfiguration(dataStore: dataStore, userContentController: WKUserContentController()))
         downloader = webView
         return webView
-    }
-
-    /// Reloads the open pages whose host passes `matches`, after their site data was cleared.
-    func reloadPages(where matches: (String) -> Bool) {
-        for page in pages.values {
-            guard let host = page.webView.url?.host?.lowercased(), matches(host) else { continue }
-            page.webView.reload()
-        }
     }
 
     // MARK: History

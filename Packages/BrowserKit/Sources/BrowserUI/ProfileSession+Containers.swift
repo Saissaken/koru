@@ -6,6 +6,21 @@ import WebKit
 /// Containers: sign-ins of their own inside the profile, each with its own WebKit store, and the
 /// profile's proxy on every store.
 extension ProfileSession {
+    /// Opens a tab in a container, below the current one, and starts loading it.
+    func open(_ url: URL, inContainer container: TabContainer.ID) -> Tab.ID {
+        let id = editTabs { $0.open(Tab(url: url, containerID: container), after: $0.selectedID) }
+        _ = page(for: id)
+        return id
+    }
+
+    /// Reloads the open pages whose host passes `matches`, after their site data was cleared.
+    func reloadPages(where matches: (String) -> Bool) {
+        for page in pages.values {
+            guard let host = page.webView.url?.host?.lowercased(), matches(host) else { continue }
+            page.webView.reload()
+        }
+    }
+
     static func containersStore(in directory: URL) -> JSONFileStore<ContainerList> {
         JSONFileStore(url: directory.appendingPathComponent("Containers.json"))
     }
