@@ -5,23 +5,24 @@ scanners, tests and updates are included. About one fetch per new file is automa
 
 | Date | Koru.dmg, stable | Koru.dmg, nightly | Koru.zip, stable | Koru.zip, nightly |
 |---|---:|---:|---:|---:|
+| 2026-12-30 | 0 | 13 | 17 | 17 |
 | 2026-12-29 | 0 | 2 | 2 | 2 |
 | 2026-12-28 | 0 | 7 | 6 | 7 |
 | 2026-12-27 | first day | | | |
 
-## Totals on 2026-12-29
+## Totals on 2026-12-30
 
 | Build | Channel | Koru.dmg | Koru.zip |
 |---|---|---:|---:|
-| v391 | Nightly | 2 | 1 |
-| v390 | Nightly | 1 | 2 |
-| v389 | Nightly | 1 | 1 |
-| v388 | Nightly | 1 | 1 |
-| v386 | Nightly | 1 | 1 |
-| v385 | Nightly | 1 | 1 |
-| v384 | Nightly | 1 | 1 |
-| v383 | Nightly | 1 | 1 |
-| v382 | Nightly | 2 | 1 |
-| v381 | Nightly | 1 | 1 |
-| v331 | Stable | – | 108 |
+| v401 | Nightly | 1 | 1 |
+| v400 | Nightly | 1 | 1 |
+| v399 | Nightly | 1 | 2 |
+| v398 | Nightly | 1 | 1 |
+| v397 | Nightly | 1 | 1 |
+| v396 | Nightly | 4 | 6 |
+| v395 | Nightly | 1 | 1 |
+| v394 | Nightly | 1 | 1 |
+| v393 | Nightly | 1 | 1 |
+| v392 | Nightly | 1 | 2 |
+| v331 | Stable | – | 125 |
 | v25 | Stable | – | 804 |
