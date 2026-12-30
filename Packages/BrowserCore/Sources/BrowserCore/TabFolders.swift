@@ -355,9 +355,9 @@ extension TabList {
 
     /// A tab closed: the empty folders right above it are now above the next one.
     mutating func keepSpots(before closed: Tab, at index: Int) {
-        for i in folders.indices where folders[i].spot?.before == closed.id {
-            folders[i].spot?.before = tabs[index...].first { $0.isPinned == closed.isPinned }?.id
-        }
+        guard folders.contains(where: { $0.spot?.before == closed.id }) else { return }
+        let next = tabs[index...].first { $0.isPinned == closed.isPinned }?.id
+        for i in folders.indices where folders[i].spot?.before == closed.id { folders[i].spot?.before = next }
     }
 }
 
