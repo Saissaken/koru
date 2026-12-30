@@ -22,6 +22,9 @@ final class ProfileSwipe {
         /// Below it. Only the rows that fit on screen; the rest appears when the profile is live.
         let rows: [SidebarRow]
         let hasEveryday: Bool
+        /// How tall every row below the line is together.
+        let everydayHeight: CGFloat
+        let hasArchive: Bool
         let selectedTab: Tab.ID?
 
         private static let maxRows = 40
@@ -35,7 +38,10 @@ final class ProfileSwipe {
             let above = session.tabs.pinnedLayout(for: listed.filter(\.isPinned)).rows
             pinned = Array(above.prefix(Self.maxRows))
             pinnedHeight = PinnedRoom.height(of: above)
-            rows = Array(session.tabs.sidebarLayout(for: everyday).rows.prefix(Self.maxRows))
+            let below = session.tabs.sidebarLayout(for: everyday).rows
+            rows = Array(below.prefix(Self.maxRows))
+            everydayHeight = PinnedRoom.height(of: below)
+            hasArchive = !session.archivedTabs.isEmpty
             hasEveryday = !everyday.isEmpty
             selectedTab = session.tabs.selectedID
         }
@@ -190,6 +196,8 @@ struct SidebarPreview: View {
     let preview: ProfileSwipe.Preview
     /// The height the live content has, which decides how much of it the pinned tabs get.
     let height: CGFloat
+    /// The live Archive's height: it stays as open in the next profile.
+    let archiveHeight: CGFloat
     private let columns = Array(repeating: GridItem(.flexible(), spacing: 8), count: 4)
 
     var body: some View {
@@ -206,11 +214,12 @@ struct SidebarPreview: View {
             }
             VStack(spacing: 2) {
                 if !preview.pinned.isEmpty {
-                    let room = PinnedRoom.height(in: height, favorites: preview.favorites.count, hasEveryday: preview.hasEveryday)
+                    let room = PinnedRoom.height(for: preview.pinnedHeight, in: height, favorites: preview.favorites.count,
+                                                 everyday: preview.everydayHeight, archive: preview.hasArchive ? archiveHeight : 0)
                     VStack(spacing: 2) {
                         ForEach(preview.pinned) { row($0) }
                     }
-                    .frame(height: min(preview.pinnedHeight, room), alignment: .top)
+                    .frame(height: room, alignment: .top)
                     .clipped()
                 }
                 PinLine(isTargeted: false, isEmpty: preview.pinned.isEmpty, cleanUp: preview.hasEveryday ? {} : nil)
