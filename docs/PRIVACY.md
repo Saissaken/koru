@@ -32,6 +32,17 @@ enforced in CI):
 
 Also, through WebKit like Safari: Apple's Safe Browsing check of addresses (hash prefixes).
 
+## The website
+
+The claims above are about the app. The website, `saissaken.github.io/koru`, counts page views with
+[Cloudflare Web Analytics](https://developers.cloudflare.com/web-analytics/), so we know which pages
+get read. It sets no cookies and stores nothing in your browser. Cloudflare gets the page (it says
+it doesn't log anything after a `?`), the page you came from, load times, and your browser, system and country; it
+says it discards your IP address and doesn't follow you across sites.
+
+*Check:* `website/src/lib/analytics.ts` is all the code that loads it. An ad blocker
+may stop it, and the site works the same.
+
 ## What Koru does against tracking
 
 5. **Third-party cookies are blocked and third-party storage is partitioned**, by WebKit's

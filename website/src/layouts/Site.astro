@@ -1,6 +1,7 @@
 ---
 // Layout for the landing page and the Journal. The docs use Starlight's own layout.
 import '../styles/site.css';
+import { analytics } from '../lib/analytics';
 import { organization, website } from '../lib/seo';
 
 interface Props {
@@ -49,6 +50,7 @@ const nav = [
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:image" content={ogImage} />
     {[organization, website, ...jsonLd].map((data) => <script type="application/ld+json" set:html={JSON.stringify(data)} />)}
+    <script is:inline type="module" set:html={analytics} />
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
