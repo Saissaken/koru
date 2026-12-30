@@ -1,4 +1,5 @@
 #if DEBUG
+import AppKit
 import BrowserCore
 import SwiftUI
 
@@ -34,8 +35,37 @@ extension SmokeTest {
         try expect(kept.count == 40 && kept.contains { $0.folder != nil }, "an import from Arc keeps its pinned tabs above the line, in their folders")
         try await model.run(CommandInvocation(.tabsCleanUp))
         try expect(model.tabs.pinnedTabs.map(\.id) == kept.map(\.id) && model.unpinnedTabs.isEmpty, "Clean Up leaves every tab Arc had pinned")
+        try await checkPinnedTabsUseFreeHeight(model: model, window: window)
         model.switchProfile(to: start)
         for id in model.profiles.profiles.map(\.id) where !before.contains(id) { await model.deleteProfile(id) }
+    }
+
+    /// Forty pinned tabs and none open: in a tall window every one shows, though they take more
+    /// than half of it; in a short one their list scrolls and stays inside the window.
+    private static func checkPinnedTabsUseFreeHeight(model: BrowserModel, window: WindowState) async throws {
+        let width = BrowserSettings.defaultSidebarWidth
+        for (height, fits) in [(2400.0, true), (800.0, false)] {
+            let host = NSHostingView(rootView: SidebarView(model: model, chrome: WindowChrome(), swipe: ProfileSwipe(), window: window))
+            let panel = NSWindow(contentRect: CGRect(x: 0, y: 0, width: width, height: height), styleMask: .borderless, backing: .buffered, defer: false)
+            panel.isReleasedWhenClosed = false
+            panel.contentView = host
+            defer { panel.close() }
+            // The height it measures comes back into the layout a moment later.
+            for _ in 0..<10 {
+                host.layoutSubtreeIfNeeded()
+                try await Task.sleep(for: .milliseconds(50))
+            }
+            // Both lists are scroll views; the pinned one is on top.
+            let lists = scrollViews(in: host).sorted { $0.convert($0.bounds, to: nil).maxY > $1.convert($1.bounds, to: nil).maxY }
+            guard lists.count >= 2, let rows = lists[0].documentView else { return try expect(false, "the sidebar has its two lists (found \(lists.count))") }
+            let shown = lists[0].frame.height
+            try expect((rows.frame.height <= shown + 1) == fits,
+                       "40 pinned tabs \(fits ? "all show" : "scroll") in a sidebar \(Int(height)) tall (rows \(rows.frame.height), room \(shown))")
+        }
+    }
+
+    private static func scrollViews(in view: NSView) -> [NSScrollView] {
+        view.subviews.flatMap { child in ((child as? NSScrollView).map { [$0] } ?? []) + scrollViews(in: child) }
     }
 
     /// Profiles like the ones a big import from Arc makes: long names, folders and long lists of

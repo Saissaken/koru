@@ -18,7 +18,9 @@ struct SidebarView: View {
     /// The tab list's visible height, so its empty space below the tabs can take a double-click.
     @State private var listHeight: CGFloat = 0
     /// The height the favorites, the pinned tabs and the tabs share.
-    @State private var contentHeight: CGFloat = 600
+    @State var contentHeight: CGFloat = 600
+    /// The Archive's height while there is one: more when it's open.
+    @State var archiveHeight: CGFloat = 28
     let chrome: WindowChrome
     let swipe: ProfileSwipe
     /// The window this sidebar is in: it lists the profile that window shows (AR-08).
@@ -84,15 +86,18 @@ struct SidebarView: View {
     /// What belongs to the profile: favorites, New Tab and the tabs. A sideways swipe slides it,
     /// with the next or previous profile coming in beside it.
     private var profileContent: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        let everyday = shown.tabs.sidebarLayout(for: shown.unpinnedTabs)
+        return VStack(alignment: .leading, spacing: PinnedRoom.gap) {
             FavoritesGrid(model: model, drop: favoritesDrop, spins: sidebarCanBeSeen)
                 .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(FavoritesDrop.space)) } action: { favoritesZone = $0 }
-            pinnedSection(room: PinnedRoom.height(in: contentHeight, favorites: shown.favorites.count, hasEveryday: !shown.unpinnedTabs.isEmpty))
+            // Its height first, up to its share; the list below takes what's left.
+            pinnedSection(everyday: PinnedRoom.height(of: everyday.rows)).layoutPriority(1)
             // Above the list, so it never scrolls away.
             NewTabRow(keys: model.shortcutSymbols(for: .tabsNew)) { model.perform(CommandInvocation(.tabsNew)) }
                 .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(FavoritesDrop.space)) } action: { newTabZone = $0 }
-            tabList
+            tabList(everyday)
             ArchiveSection(model: model)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { archiveHeight = $0 }
         }
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
         .offset(x: swipe.offset)
@@ -100,7 +105,7 @@ struct SidebarView: View {
         // the whole sidebar as tall as its list, and the address and profiles left the window.
         .overlay(alignment: .top) {
             if let preview = swipe.preview {
-                SidebarPreview(model: model, preview: preview, height: contentHeight)
+                SidebarPreview(model: model, preview: preview, height: contentHeight, archiveHeight: archiveHeight)
                     .offset(x: swipe.offset + CGFloat(preview.side) * CGFloat(swipe.width))
             }
         }
@@ -109,10 +114,10 @@ struct SidebarView: View {
         .mask(Rectangle().padding(.horizontal, -8).padding(.top, -40).padding(.bottom, swipe.preview == nil ? -40 : 0))
     }
 
-    private var tabList: some View {
+    private func tabList(_ layout: SidebarLayout) -> some View {
         ScrollViewReader { proxy in
             ScrollView {
-                tabRows
+                tabRows(layout)
                     .frame(maxWidth: .infinity, minHeight: max(0, listHeight - ListFade.height), alignment: .top)
                     // Double-click the empty space under the tabs for a new tab, as on Safari's tab bar.
                     // Behind the rows, so a click on a tab stays the tab's.
@@ -142,11 +147,10 @@ struct SidebarView: View {
         .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(FavoritesDrop.space)) } action: { folderDrop.visible = $0 }
     }
 
-    private var tabRows: some View {
+    private func tabRows(_ layout: SidebarLayout) -> some View {
         // Lazy: only rows near the screen are built, so 500 tabs cost what 30 do. Dragging fills in
         // the places of rows it never measured (`ReorderSlots`).
         let tabs = shown.tabs
-        let layout = tabs.sidebarLayout(for: shown.unpinnedTabs)
         let listed = layout.tabs
         let order = listed.map(\.id)
         let context = rowContext

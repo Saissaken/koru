@@ -12,6 +12,8 @@
   in it: a tab filed in it is pinned, and a pinned tab filed in a folder below the line is an
   everyday tab again. A new folder made from a pinned tab stays above. Pinning a tab from a
   folder below takes it out of that folder.
-- A long list of pinned tabs scrolls by itself, so the tabs below the line always have room.
+- Every pinned tab shows while there's room for it. Only when the pinned tabs and the tabs below
+  the line don't fit together does a list scroll: the shorter one stays whole if it takes less
+  than half, and two long lists get half each.
 - Clean Up, at the end of the line, closes every tab below it in one step (`tabs.cleanUp`, also
   in ⌘T). Pinned tabs, favorites and the tabs agents work in stay; ⌘Z brings the rest back.

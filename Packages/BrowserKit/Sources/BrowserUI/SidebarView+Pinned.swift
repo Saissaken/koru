@@ -1,17 +1,23 @@
 import BrowserCore
 import SwiftUI
 
-/// How tall the pinned tabs may be before they scroll by themselves, so the tabs below the line
-/// always keep room.
+/// How tall the pinned tabs are, by themselves and next to the tabs below the line
+/// (`SidebarRoom` decides who gets what).
 enum PinnedRoom {
     private static let spacing: CGFloat = 2
+    /// Between the sidebar's parts.
+    static let gap: CGFloat = 10
+    /// What the open tabs keep even with none open: one row, to drop a tab on or double-click.
+    private static let leastEveryday: CGFloat = 32
 
-    /// `content` is the height the favorites, the pinned tabs and the tabs share.
-    static func height(in content: CGFloat, favorites: Int, hasEveryday: Bool) -> CGFloat {
+    /// `content` is the height the favorites, both lists and the Archive share; `everyday` is what
+    /// the rows below the line need, and `archive` the Archive's height, 0 without one.
+    static func height(for pinned: CGFloat, in content: CGFloat, favorites: Int, everyday: CGFloat, archive: CGFloat) -> CGFloat {
         let tileRows = CGFloat((favorites + 3) / 4)
-        // The tiles with their gaps, then the line, New Tab and the gaps around them.
-        let taken = max(36, tileRows * 52 - 8) + 100
-        return max(96, (content - taken) * (hasEveryday ? 0.5 : 0.85))
+        // The tiles, then the line (18), New Tab (32) and the gaps around them.
+        let taken = max(36, tileRows * 52 - 8) + 50 + 3 * gap + (archive > 0 ? archive + gap : 0)
+        // The open tabs scroll clear of the fade at their end, so they need that much more.
+        return SidebarRoom.pinned(needs: pinned, everyday: max(leastEveryday, everyday) + ListFade.height, free: content - taken)
     }
 
     /// What the rows need: 32 points a tab, 28 a folder's header.
@@ -45,11 +51,14 @@ struct ListFade: ViewModifier {
 extension SidebarView {
     /// Pinned tabs with their folders, above the line. A tab from the list dropped on them or on the
     /// line is pinned; a pinned tab dragged below the line is unpinned. Favorites take drops only
-    /// above them. A long list scrolls by itself inside `room`.
-    func pinnedSection(room: CGFloat) -> some View {
+    /// above them. The list scrolls by itself only when the sidebar has no room left for all of it;
+    /// `everyday` is what the rows below the line need.
+    func pinnedSection(everyday: CGFloat) -> some View {
         let layout = shown.tabs.pinnedLayout(for: shown.pinnedTabs)
         let rows = layout.rows
         let needed = PinnedRoom.height(of: rows)
+        let room = PinnedRoom.height(for: needed, in: contentHeight, favorites: shown.favorites.count, everyday: everyday,
+                                     archive: shown.archivedTabs.isEmpty ? 0 : archiveHeight)
         let hasEveryday = !shown.unpinnedTabs.isEmpty
         return VStack(spacing: 2) {
             if !rows.isEmpty {
@@ -59,7 +68,8 @@ extension SidebarView {
                         .scrollDisabled(needed <= room)
                         .scrollClipDisabled(needed <= room)
                         .contentMargins(.bottom, needed <= room ? 0 : ListFade.height, for: .scrollContent)
-                        .frame(height: min(needed, room))
+                        // Up to its share, less when the window shrinks at once: nothing is pushed out of it.
+                        .frame(minHeight: 0, maxHeight: room)
                         .modifier(ListFade(isOn: needed > room))
                         .onChange(of: shown.tabs.selectedID) { _, id in
                             guard let id, layout.tabs.contains(where: { $0.id == id }) else { return }
@@ -82,6 +92,8 @@ extension SidebarView {
             }
         }
         .motion(Motion.standard, value: rows.map(\.id))
+        // Tabs opened or closed below move the line smoothly when they change its share.
+        .motion(Motion.standard, value: everyday)
         .motion(Motion.quick, value: pinDrop.isTargeted)
         .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(FavoritesDrop.space)) } action: { zone in
             pinDrop.zone = zone
