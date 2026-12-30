@@ -66,6 +66,8 @@ final class SidebarDrag {
     #if DEBUG
     /// Where each row and tile really is, for the smoke test to compare with `SidebarGeometry`.
     @ObservationIgnored var measured: [UUID: CGRect] = [:]
+    /// What happened since the last press, for the smoke test's messages.
+    @ObservationIgnored var log: [String] = []
     @ObservationIgnored var geometryOfSidebar: ((SidebarContent) -> SidebarGeometry)?
     func geometryForTesting(_ content: SidebarContent) -> SidebarGeometry? { geometryOfSidebar?(content) }
     #endif
@@ -124,6 +126,9 @@ final class SidebarDrag {
 
     /// The gesture on a row or a tile moved. Starts the drag; the window's events do the rest.
     func start(_ id: UUID, from start: CGPoint, to point: CGPoint, context: Context) {
+        #if DEBUG
+        log.append("gesture at \(point)")
+        #endif
         guard start != spentStart, item == nil || isSettling else { return }
         if isSettling { end() }
         let content = context.content()
@@ -223,6 +228,9 @@ final class SidebarDrag {
     }
 
     private func end() {
+        #if DEBUG
+        log.append("end")
+        #endif
         stopWatching()
         generation += 1
         item = nil
@@ -276,6 +284,9 @@ final class SidebarDrag {
 
     /// The gesture ended, with its row still there. The window's event normally came first.
     func gestureEnded() {
+        #if DEBUG
+        log.append("gesture ended")
+        #endif
         spentStart = nil
         drop()
     }

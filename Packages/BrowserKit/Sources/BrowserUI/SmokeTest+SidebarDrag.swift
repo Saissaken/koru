@@ -31,7 +31,7 @@ extension SmokeTest {
         guard let from = mouse.middle(of: name), let to = mouse.middle(of: target) else { return try expect(false, "\(what): both are in the sidebar") }
         try await mouse.press(at: from)
         try await mouse.move(from: from, to: to)
-        try expect(mouse.drag.item != nil, "\(what): the drag started")
+        try expect(mouse.drag.item != nil, "\(what): the drag started (\(mouse.explain(from)))")
         try await mouse.settle()
         let landing = mouse.drag.landing
         // The pointer is still: moved by nothing, the place must not change.
@@ -139,9 +139,28 @@ struct SidebarMouse {
         }
     }
 
+    /// Why a press may have started nothing.
+    func explain(_ point: CGPoint) -> String {
+        let place = view.convert(point, to: nil)
+        var hit = window.contentView?.superview?.hitTest(place)
+        var chain: [String] = []
+        while let view = hit, chain.count < 6 {
+            chain.append("\(type(of: view))")
+            hit = view.superview
+        }
+        return "active \(NSApp.isActive), key \(window.isKeyWindow), at \(place), over \(chain), log \(drag.log)"
+    }
+
     // MARK: Events
 
     func press(at point: CGPoint) async throws {
+        // A click in a window that isn't in front only brings it there.
+        if !window.isKeyWindow {
+            NSApp.activate(ignoringOtherApps: true)
+            window.makeKeyAndOrderFront(nil)
+            try await Task.sleep(for: .milliseconds(200))
+        }
+        drag.log = []
         post(.leftMouseDown, at: point)
         try await Task.sleep(for: .milliseconds(40))
     }
