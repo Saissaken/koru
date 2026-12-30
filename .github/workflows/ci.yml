@@ -481,6 +481,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       pull-requests: write  # the comment
+      actions: write        # wakes the merge bot
     timeout-minutes: 5
     steps:
       - name: Comment the result on the pull request
@@ -503,3 +504,11 @@ jobs:
           fi
           printf -v BODY '<!-- ci-report -->\nCI started by hand %s on %s ([run](%s)):\n%s' "$VERDICT" "${GITHUB_SHA:0:7}" "$RUN_URL" "$LINES"
           gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" -f body="$BODY" --jq .html_url
+      - name: Wake the merge bot
+        # A run the merge bot started itself runs as github-actions, and GitHub sends no
+        # workflow_run event when it ends, so the bot would wait for its next 15-minute schedule,
+        # which GitHub often skips (PR 444 waited 12 minutes, 2026-12-30). Start it directly.
+        if: github.triggering_actor == 'github-actions[bot]'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/merge-bot.yml/dispatches" -f ref=main
