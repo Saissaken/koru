@@ -10,4 +10,6 @@ regexes = [
   '''SUPublicEDKey:\s*\S+''',
   # Security framework constants such as kSecOIDX509V1ValidityNotAfter.
   '''=\s*kSec[A-Za-z0-9]+''',
+  # The website's Cloudflare Web Analytics site token: every visitor's page has it.
+  '''9fe503f7ab0f447183bdf801da766e88''',
 ]
