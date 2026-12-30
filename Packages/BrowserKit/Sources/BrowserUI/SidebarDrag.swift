@@ -406,8 +406,8 @@ private struct DropSlot: View {
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
         shape
-            .fill(Color.accentColor.opacity(0.14))
-            .overlay { shape.strokeBorder(Color.accentColor.opacity(0.55), lineWidth: 1) }
+            .fill(Color.accentColor.opacity(0.18))
+            .overlay { shape.strokeBorder(Color.accentColor.opacity(0.8), lineWidth: 1) }
             .accessibilityHidden(true)
     }
 }
