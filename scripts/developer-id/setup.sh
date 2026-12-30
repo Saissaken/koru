@@ -51,7 +51,8 @@ ssl pkcs12 -export -inkey key.pem -in certificate.pem -certfile authority.pem \
 echo "Step 2 of 3: the key for Apple's malware check (notarization)"
 until ls AuthKey_*.p8 >/dev/null 2>&1; do
   open "https://appstoreconnect.apple.com/access/integrations/api"
-  echo "On the page that opened: Team Keys, +, name it Koru, access Developer, Generate, Download."
+  echo "On the page that opened (press Request Access first if it asks): Team Keys, +, name it"
+  echo "Koru, access Developer, Generate, Download."
   pause "Do that."
   FOUND=$(newest 'AuthKey_*.p8')
   if [[ -z "$FOUND" ]]; then echo "No AuthKey file in Downloads yet."; continue; fi
@@ -63,17 +64,16 @@ until [[ -s issuer ]]; do
 done
 
 echo "Step 3 of 3: hand it to GitHub"
-/usr/bin/python3 -I - <<'PY' | pbcopy
-import base64, glob, json, os
-def text(path): return open(path).read().strip()
-def packed(path): return base64.b64encode(open(path, "rb").read()).decode()
-key = sorted(glob.glob("AuthKey_*.p8"))[-1]
-keys = {"certificate": packed("certificate.p12"), "password": text("password"), "notary_key": packed(key),
-        "key_id": key[len("AuthKey_"):-len(".p8")], "issuer": text("issuer")}
-if os.path.exists("profile"):
-    keys["profile"] = packed("profile")
-print(base64.b64encode(json.dumps(keys).encode()).decode(), end="")
-PY
+# Plain bash: /usr/bin/python3 asks to install developer tools on a Mac without them. Every value
+# is base64, hex or an identifier, so none needs escaping.
+packed() { base64 < "$1" | tr -d '\n'; }
+KEY=$(ls -t AuthKey_*.p8 | head -1)
+KEY_ID=${KEY#AuthKey_}
+PROFILE=
+if [[ -s profile ]]; then PROFILE=",\"profile\":\"$(packed profile)\""; fi
+printf '{"certificate":"%s","password":"%s","notary_key":"%s","key_id":"%s","issuer":"%s"%s}' \
+  "$(packed certificate.p12)" "$(cat password)" "$(packed "$KEY")" "${KEY_ID%.p8}" "$(cat issuer)" "$PROFILE" \
+  | base64 | tr -d '\n' | pbcopy
 open "$SECRET_PAGE"
 echo "On the page that opened: release, Add environment secret, name DEVELOPER_ID_KEYS,"
 echo "paste into Value (it's in your clipboard) and save."
