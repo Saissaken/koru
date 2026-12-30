@@ -21,6 +21,7 @@ on:
       - 'Packages/BrowserCore/Sources/**/*Commands.swift'
       - 'Packages/BrowserCore/Sources/BrowserCore/Shortcuts.swift'
       - '.github/workflows/pages.yml'
+      - 'scripts/playwright-chromium.sh'
   pull_request:
     paths:
       - 'website/**'
@@ -30,6 +31,7 @@ on:
       - 'Packages/BrowserCore/Sources/**/*Commands.swift'
       - 'Packages/BrowserCore/Sources/BrowserCore/Shortcuts.swift'
       - '.github/workflows/pages.yml'
+      - 'scripts/playwright-chromium.sh'
   workflow_dispatch:
 
 permissions:
@@ -75,19 +77,8 @@ jobs:
         run: node scripts/journal-check.mjs
       - name: Check the layout on phone, tablet, laptop and desktop
         working-directory: website
-        # The apt mirror sometimes trickles the browser's font packages for 10 minutes (PR 444,
-        # 2026-12-30) where it normally takes 20 seconds: give each try 2 minutes, three tries.
         run: |
-          for try in 1 2 3; do
-            if timeout --kill-after=10 120 npx playwright install --with-deps chromium; then
-              break
-            fi
-            if [[ "$try" == 3 ]]; then
-              echo "::error::Installing Chromium for Playwright timed out three times."
-              exit 1
-            fi
-            echo "::warning::Installing Chromium for Playwright took over 2 minutes; trying again."
-          done
+          ../scripts/playwright-chromium.sh
           npm run check:layout
       - name: Accessibility (axe, WCAG 2.2 AA, every page)
         working-directory: website
