@@ -53,7 +53,7 @@ jobs:
         run: |
           npm ci --no-audit --no-fund
           npm run build
-          npx playwright install --with-deps chromium
+          ../scripts/playwright-chromium.sh
           node scripts/layout-check.mjs --json "$RUNNER_TEMP/layout.json" || true
           node scripts/seo-check.mjs --json "$RUNNER_TEMP/seo.json" > /dev/null || true
       - name: Live website on iPhone, iPad, MacBook and desktop
