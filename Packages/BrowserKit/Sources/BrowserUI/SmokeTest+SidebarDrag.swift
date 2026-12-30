@@ -171,10 +171,10 @@ struct SidebarMouse {
 
     /// Scrolls the row into view when its list is longer than its share.
     func reveal(_ name: String) {
-        guard let item = item(name), let frame = drag.measured[item],
+        guard let item = item(name), let frame = drag.expectedFrame?(item, content),
               let rows = isPinned(item) && !model.settings.sidebarShowsIcons ? drag.pinnedRows : drag.tabRows else { return }
         // Clear of the fade at the list's end, and of the edges that scroll it.
-        rows.scrollToVisible(rows.convert(frame.insetBy(dx: 0, dy: -30), from: view))
+        rows.scrollToVisible(rows.convert(CGRect(x: frame.x, y: frame.y - 30, width: frame.width, height: frame.height + 60), from: view))
     }
 
     private func isPinned(_ item: SidebarMovable) -> Bool {
@@ -210,7 +210,10 @@ struct SidebarMouse {
     func misplaced() -> [String] {
         let content = content
         return shown.compactMap { item, title in
-            guard let frame = drag.expectedFrame?(item, content), let real = drag.measured[item] else { return "\(title) has no place" }
+            guard let frame = drag.expectedFrame?(item, content) else { return "\(title) has no place" }
+            // Rows scrolled past the end aren't built.
+            guard frame.y + frame.height <= drag.contentFrame.maxY else { return nil }
+            guard let real = drag.measured[item] else { return "\(title) isn't drawn" }
             let isThere = abs(frame.x - real.minX) <= 1 && abs(frame.y - real.minY) <= 1 && abs(frame.width - real.width) <= 1
             return isThere ? nil : "\(title) at \(real), expected \(frame)"
         }
