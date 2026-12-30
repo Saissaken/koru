@@ -67,7 +67,6 @@ extension SidebarView {
                             withAnimation(Motion.resolved(Motion.standard)) { proxy.scrollTo(id) }
                         }
                 }
-                .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(SidebarDrag.space)) } action: { folderDrop.visiblePinned = $0 }
                 // Another profile starts at the top of its own list.
                 .id(shown.profileID)
             }

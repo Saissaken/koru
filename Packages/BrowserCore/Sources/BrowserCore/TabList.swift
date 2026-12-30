@@ -190,6 +190,7 @@ public struct TabList: Codable, Sendable, Equatable {
     public mutating func close(_ id: Tab.ID, at date: Date = Date()) -> Tab? {
         guard let i = index(of: id) else { return nil }
         let removed = tabs.remove(at: i)
+        keepSpots(before: removed, at: i)
         updateEveryWindow { window in
             window.recentIDs.removeAll { $0 == id }
             if window.split?.contains(id) == true { window.split = window.split?.removing(id) }
@@ -225,6 +226,9 @@ public struct TabList: Codable, Sendable, Equatable {
         rest.tabs.removeAll { $0.id == id }
         return rest
     }
+
+    /// The same tabs in another order, changed on the way (`SidebarOrder`).
+    mutating func rearrange(_ arranged: [Tab]) { tabs = arranged }
 
     public mutating func move(_ id: Tab.ID, to destination: Int) {
         guard let from = index(of: id) else { return }

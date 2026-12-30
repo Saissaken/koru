@@ -4,13 +4,13 @@ import Testing
 
 /// Dragging anywhere in the sidebar: favorites, pinned tabs, folders and the tabs below the line.
 @Suite struct SidebarPlaceTests {
-    private static func tab(_ name: String, folder: String? = nil, pinned: Bool = false) -> Tab {
+    static func tab(_ name: String, folder: String? = nil, pinned: Bool = false) -> Tab {
         let url = URL(string: "https://\(name).example/")
         return Tab(url: url, title: name, folder: folder, pinnedURL: pinned ? url : nil)
     }
 
     /// Favorites f1, f2 (open, holds tab f2). Pinned: p1, Work with p2 and p3, p4. Below: a, b, Read with c, d.
-    private static func content() -> SidebarContent {
+    static func content() -> SidebarContent {
         let held = tab("f2")
         let tabs = TabList(tabs: [
             tab("p1", pinned: true), tab("p2", folder: "Work", pinned: true), tab("p3", folder: "Work", pinned: true), tab("p4", pinned: true),
@@ -23,7 +23,7 @@ import Testing
         return SidebarContent(tabs: tabs, library: library)
     }
 
-    private static func id(_ name: String, in content: SidebarContent) throws -> UUID {
+    static func id(_ name: String, in content: SidebarContent) throws -> UUID {
         try #require(content.favorites.first { $0.title == name }?.id ?? content.tabs.tabs.first { $0.title == name }?.id)
     }
 
@@ -31,7 +31,7 @@ import Testing
     private func expect(_ placed: Bool, _ expected: Bool) { #expect(placed == expected) }
 
     /// "f1 f2 | p1 [Work] p2 | a": the whole sidebar in one line.
-    private static func describe(_ content: SidebarContent) -> String {
+    static func describe(_ content: SidebarContent) -> String {
         let rows = { (section: SidebarSection) in
             content.layout(section).rows.map { row in
                 switch row {
@@ -115,7 +115,7 @@ import Testing
             for place in [SidebarPlace(.favorites), SidebarPlace(.pinned, folder: "Work"), SidebarPlace(.tabs, before: try Self.id("d", in: start))] {
                 var once = start
                 once.place(id, at: place)
-                let shown = once.showing(.place(place), of: id)
+                let shown = once.showing(.place(place), of: .tab(id))
                 #expect(Self.describe(shown) == Self.describe(once), "\(name) to \(place)")
             }
         }
@@ -123,7 +123,7 @@ import Testing
 
     // MARK: Places
 
-    private static func layouts() -> [SidebarContent] {
+    static func layouts() -> [SidebarContent] {
         var nested = TabList(tabs: [
             tab("p1", folder: "One", pinned: true), tab("p2", folder: "One / In", pinned: true), tab("p3", folder: "Two", pinned: true),
             tab("a", folder: "Big"), tab("b"), tab("c", folder: "Big / Mid"), tab("d", folder: "Big / Mid / Low"), tab("e", folder: "Shut"), tab("f"),
@@ -153,9 +153,6 @@ import Testing
                         let tab = moved.favorite(id)?.tabID ?? shown
                         let row = try #require(SidebarGeometry.row(of: tab, in: moved.layout(section).rows))
                         #expect(row.depth == slot.place.folder.map { TabFolder.ancestors(of: $0).count + 1 } ?? 0)
-                        // Filing something in an empty folder brings that folder above the other empty ones.
-                        let wasEmpty = slot.place.folder.map { name in !rest.listed.contains { $0.isPinned == (section == .pinned) && $0.folder.map { TabFolder.isInside($0, name) } == true } } ?? false
-                        guard !wasEmpty else { continue }
                         #expect(abs(slot.anchor - (row.top + 16)) <= 34, "\(slot) shows at \(row.top) in \(Self.describe(moved))")
                         let others = moved.layout(section).rows.filter { $0.id != .tab(tab) }.map(\.id)
                         #expect(others == rest.layout(section).rows.map(\.id), "\(slot) moved something else: \(Self.describe(moved))")
@@ -185,13 +182,13 @@ import Testing
 
     // MARK: The pointer
 
-    private static func geometry(_ content: SidebarContent) -> SidebarGeometry {
+    static func geometry(_ content: SidebarContent) -> SidebarGeometry {
         SidebarGeometry(x: 8, top: 80, width: 224, favoritesHeight: content.favorites.isEmpty ? SidebarMetrics.hintHeight : SidebarMetrics.gridHeight(content.favorites.count),
                         pinnedHeight: SidebarMetrics.height(of: content.layout(.pinned).rows), listHeight: 600)
     }
 
-    private static func settle(_ map: SidebarDragMap, _ content: SidebarContent, x: Double, y: Double, from landing: SidebarLanding) -> SidebarLanding {
-        map.landing(x: x, y: y, rowY: y, from: landing) { geometry(content.showing($0, of: map.id)) }
+    static func settle(_ map: SidebarDragMap, _ content: SidebarContent, x: Double, y: Double, from landing: SidebarLanding) -> SidebarLanding {
+        map.landing(x: x, y: y, rowY: y, from: landing) { geometry(content.showing($0, of: map.item)) }
     }
 
     /// Making room for the tab moves the groups under a still pointer. The place must not change
@@ -199,7 +196,7 @@ import Testing
     @Test func aStillPointerKeepsItsPlace() throws {
         for content in Self.layouts() {
             for id in content.tabs.tabs.map(\.id) + content.favorites.map(\.id) {
-                let map = try #require(SidebarDragMap(dragging: id, in: content))
+                let map = try #require(SidebarDragMap(dragging: .tab(id), in: content))
                 for direction in [Array(stride(from: 60.0, to: 900, by: 7)), Array(stride(from: 900.0, to: 60, by: -7))] {
                     var landing = SidebarLanding.home
                     for y in direction {
@@ -217,11 +214,11 @@ import Testing
     @Test func aRowLandsBackWhereItStarted() throws {
         for content in Self.layouts() {
             for id in content.listed.map(\.id) + content.favorites.map(\.id) {
-                let map = try #require(SidebarDragMap(dragging: id, in: content))
+                let map = try #require(SidebarDragMap(dragging: .tab(id), in: content))
                 let geometry = Self.geometry(content)
                 guard let frame = geometry.frame(of: id, in: content) else { continue }
                 let landing = map.landing(x: frame.midX, y: frame.midY, rowY: frame.midY, in: geometry)
-                #expect(Self.describe(content.showing(landing, of: id)) == Self.describe(content) || landing.place?.folder.map { content.tabs.isHidden($0) } == true, "\(landing) for \(frame) in \(Self.describe(content))")
+                #expect(Self.describe(content.showing(landing, of: .tab(id))) == Self.describe(content) || landing.place?.folder.map { content.tabs.isHidden($0) } == true, "\(landing) for \(frame) in \(Self.describe(content))")
             }
         }
     }
@@ -230,7 +227,7 @@ import Testing
         let content = Self.content()
         for name in ["f1", "f2", "p1", "p2", "a", "c"] {
             let id = try Self.id(name, in: content)
-            let map = try #require(SidebarDragMap(dragging: id, in: content))
+            let map = try #require(SidebarDragMap(dragging: .tab(id), in: content))
             var landing = SidebarLanding.home
             var seen: [SidebarPlace] = []
             for y in stride(from: 80.0, to: 700, by: 2) {
@@ -249,18 +246,18 @@ import Testing
         let copy = Self.tab("f1")
         content.tabs.append(copy)
         let geometry = Self.geometry(content)
-        let map = try #require(SidebarDragMap(dragging: copy.id, in: content))
+        let map = try #require(SidebarDragMap(dragging: .tab(copy.id), in: content))
         #expect(map.landing(x: 40, y: 90, rowY: 90, in: geometry).place == SidebarPlace(.pinned, before: try Self.id("p1", in: content)))
         let blank = Tab()
         content.tabs.append(blank)
-        let empty = try #require(SidebarDragMap(dragging: blank.id, in: content))
+        let empty = try #require(SidebarDragMap(dragging: .tab(blank.id), in: content))
         #expect(empty.landing(x: 40, y: 90, rowY: 90, in: geometry).place?.section == .tabs)
     }
 
     @Test func scrolledRowsTakeTheDropUnderThePointer() throws {
         let tabs = (0..<60).map { Self.tab("t\($0)") }
         let content = SidebarContent(tabs: TabList(tabs: tabs), library: ProfileLibrary())
-        let map = try #require(SidebarDragMap(dragging: tabs[0].id, in: content))
+        let map = try #require(SidebarDragMap(dragging: .tab(tabs[0].id), in: content))
         var geometry = Self.geometry(content)
         geometry.listHeight = 200
         geometry.listOffset = 34 * 20

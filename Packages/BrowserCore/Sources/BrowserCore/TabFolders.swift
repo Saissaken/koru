@@ -8,6 +8,15 @@ public struct TabFolder: Codable, Sendable, Hashable {
     public var isCollapsed: Bool
     /// Where a live folder gets its tabs (`LiveFolders.swift`). Nil for a folder you fill yourself.
     public var live: LiveFolder?
+    /// Where it shows while it's empty. Nil: after the tabs, below the line.
+    public var spot: Spot?
+
+    /// A place for a folder with no tab of its own to say where it is.
+    public struct Spot: Codable, Sendable, Hashable {
+        public var isPinned: Bool
+        /// The tab right below it; nil: the last place of its level.
+        public var before: Tab.ID?
+    }
 
     public init(name: String, isCollapsed: Bool = false, live: LiveFolder? = nil) {
         self.name = name
@@ -303,17 +312,19 @@ extension TabList {
     /// its own tabs and the folders inside it go the same way, one level in. A collapsed folder
     /// shows only its header, and the selected tab if it's inside.
     public func sidebarLayout(for listed: [Tab]) -> SidebarLayout {
-        layout(listed, folders: foldersByLine().below)
+        layout(for: listed, isPinned: false)
     }
 
     /// The sidebar above the line for `listed` pinned tabs, laid out like the rest. A folder shows
     /// here when a pinned tab is in it; an empty one, when its top-level folder is only here.
     public func pinnedLayout(for listed: [Tab]) -> SidebarLayout {
-        layout(listed, folders: foldersByLine().above)
+        layout(for: listed, isPinned: true)
     }
 
-    private func layout(_ listed: [Tab], folders: [TabFolder]) -> SidebarLayout {
-        var builder = SidebarLayoutBuilder(folders: folders, selectedID: selectedID)
+    /// `showsSelected`: whether a collapsed folder shows the selected tab.
+    func layout(for listed: [Tab], isPinned: Bool, showsSelected: Bool = true) -> SidebarLayout {
+        let folders = foldersByLine()
+        var builder = SidebarLayoutBuilder(folders: isPinned ? folders.above : folders.below, selectedID: showsSelected ? selectedID : nil)
         builder.build(listed)
         return SidebarLayout(items: builder.items, trailing: builder.pending)
     }
@@ -322,8 +333,10 @@ extension TabList {
     private func foldersByLine() -> (above: [TabFolder], below: [TabFolder]) {
         let all = allFolders
         let pinned = Set(tabs.filter(\.isPinned).compactMap(\.folder))
-        guard !pinned.isEmpty else { return ([], all) }
-        let roots = Set(pinned.map(TabFolder.root(of:)))
+        let filled = Set(tabs.compactMap { $0.folder.map(TabFolder.root(of:)) })
+        let emptyAbove = Set(all.filter { $0.spot?.isPinned == true && TabFolder.root(of: $0.name) == $0.name && !filled.contains($0.name) }.map(\.name))
+        guard !pinned.isEmpty || !emptyAbove.isEmpty else { return ([], all) }
+        let roots = Set(pinned.map(TabFolder.root(of:))).union(emptyAbove)
         let withAncestors = { (names: Set<String>) in names.union(names.flatMap(TabFolder.ancestors(of:))) }
         let above = withAncestors(pinned)
         let below = withAncestors(Set(tabs.filter { !$0.isPinned }.compactMap(\.folder)))
@@ -340,6 +353,12 @@ extension TabList {
         return newName + folder.dropFirst(name.count)
     }
 
+    /// A tab closed: the empty folders right above it are now above the next one.
+    mutating func keepSpots(before closed: Tab, at index: Int) {
+        for i in folders.indices where folders[i].spot?.before == closed.id {
+            folders[i].spot?.before = tabs[index...].first { $0.isPinned == closed.isPinned }?.id
+        }
+    }
 }
 
 /// Lays out the sidebar's rows, folder by folder (`TabList.sidebarLayout(for:)`).
@@ -352,6 +371,13 @@ private struct SidebarLayoutBuilder {
     /// Headers waiting for the next row; those left at the end are the trailing ones.
     var pending: [SidebarFolderHeader] = []
     var shown = Set<String>()
+    /// The folder of each tab an empty folder is right above.
+    private var marks: [Tab.ID: String?] = [:]
+
+    private enum Element: Hashable {
+        case tab(Tab.ID)
+        case folder(String)
+    }
 
     init(folders: [TabFolder], selectedID: Tab.ID?) {
         byName = Dictionary(folders.map { ($0.name, $0) }, uniquingKeysWith: { first, _ in first })
@@ -362,15 +388,22 @@ private struct SidebarLayoutBuilder {
     }
 
     mutating func build(_ listed: [Tab]) {
+        let wanted = Set(byName.values.compactMap { $0.spot?.before })
+        if !wanted.isEmpty { for tab in listed where wanted.contains(tab.id) { marks[tab.id] = .some(tab.folder) } }
         var byRoot: [String: [Tab]] = [:]
         for tab in listed { if let folder = tab.folder { byRoot[TabFolder.root(of: folder), default: []].append(tab) } }
+        let empty = emptyFolders(in: nil) { byRoot[$0] == nil }
         for tab in listed {
             guard let folder = tab.folder else {
+                addEmpty(empty[.tab(tab.id)], depth: 0)
                 row(tab, depth: 0)
                 continue
             }
             let root = TabFolder.root(of: folder)
-            if !shown.contains(root) { add(root, depth: 0, tabs: byRoot[root] ?? []) }
+            if !shown.contains(root) {
+                addEmpty(empty[.folder(root)], depth: 0)
+                add(root, depth: 0, tabs: byRoot[root] ?? [])
+            }
         }
         for name in children[""] ?? [] where !shown.contains(name) { add(name, depth: 0, tabs: []) }
     }
@@ -389,15 +422,43 @@ private struct SidebarLayoutBuilder {
             guard let inner = tab.folder, inner != name else { continue }
             byChild[TabFolder.child(of: name, toward: inner), default: []].append(tab)
         }
+        let empty = emptyFolders(in: name) { byChild[$0] == nil }
         for tab in tabs {
             guard let inner = tab.folder, inner != name else {
+                addEmpty(empty[.tab(tab.id)], depth: depth + 1)
                 row(tab, depth: depth + 1)
                 continue
             }
             let child = TabFolder.child(of: name, toward: inner)
-            if !shown.contains(child) { add(child, depth: depth + 1, tabs: byChild[child] ?? []) }
+            if !shown.contains(child) {
+                addEmpty(empty[.folder(child)], depth: depth + 1)
+                add(child, depth: depth + 1, tabs: byChild[child] ?? [])
+            }
         }
         for child in children[name] ?? [] where !shown.contains(child) { add(child, depth: depth + 1, tabs: []) }
+    }
+
+    /// The empty folders right inside `level` that have a place of their own, by what's below them there.
+    private func emptyFolders(in level: String?, isEmpty: (String) -> Bool) -> [Element: [String]] {
+        guard !marks.isEmpty else { return [:] }
+        var result: [Element: [String]] = [:]
+        for name in children[level ?? ""] ?? [] where isEmpty(name) {
+            guard let mark = byName[name]?.spot?.before, let folder = marks[mark], let below = element(of: mark, in: folder, at: level) else { continue }
+            result[below, default: []].append(name)
+        }
+        return result
+    }
+
+    /// What holds a tab at a level: itself or the folder it's in there; nil when it isn't in that level.
+    private func element(of tab: Tab.ID, in folder: String?, at level: String?) -> Element? {
+        guard folder != level else { return .tab(tab) }
+        guard let folder else { return nil }
+        guard let level else { return .folder(TabFolder.root(of: folder)) }
+        return TabFolder.isInside(folder, level) ? .folder(TabFolder.child(of: level, toward: folder)) : nil
+    }
+
+    private mutating func addEmpty(_ names: [String]?, depth: Int) {
+        for name in names ?? [] where !shown.contains(name) { add(name, depth: depth, tabs: []) }
     }
 
     private mutating func row(_ tab: Tab, depth: Int) {

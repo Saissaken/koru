@@ -119,19 +119,28 @@ enum UXScreenshots {
         let start = model.activeProfile.id
         let profile = SmokeTest.addDragProfile(to: model)
         try? await Task.sleep(for: .milliseconds(600))
-        for (shot, name, target) in [("1-to-pinned", "Open 2", "Pinned 2"), ("2-to-folder", "Open 2", "Filed 2"), ("3-to-favorites", "Open 2", "Fav 2"), ("4-favorite-to-tabs", "Fav 3", "Open 3")] {
-            guard let mouse = SidebarMouse(model: model), let from = mouse.middle(of: name), let to = mouse.middle(of: target) else { continue }
-            // Held a little aside, so the slot shows under the card.
-            let held = CGPoint(x: to.x + 14, y: to.y + 9)
-            try? await mouse.press(at: from)
-            try? await mouse.move(from: from, to: held)
-            await shoot("03g-drag-\(shot)", suffix)
-            mouse.escape()
-            try? await mouse.release(at: held)
-            try? await mouse.settle()
+        for (shot, name, target) in [("1-to-pinned", "Open 2", "Pinned 2"), ("2-to-folder", "Open 2", "Filed 2"), ("3-to-favorites", "Open 2", "Fav 2"), ("4-favorite-to-tabs", "Fav 3", "Open 3"), ("5-folder", "Work", "Open 3")] {
+            await shootDrag(shot, name, onto: target, model, suffix)
         }
+        model.settings.sidebarShowsIcons = true
+        try? await Task.sleep(for: .milliseconds(900))
+        await shootDrag("6-icons", "Open 2", onto: "Pinned 2", model, suffix)
+        model.settings.sidebarShowsIcons = false
+        try? await Task.sleep(for: .milliseconds(900))
         model.switchProfile(to: start)
         await model.deleteProfile(profile)
+    }
+
+    private static func shootDrag(_ shot: String, _ name: String, onto target: String, _ model: BrowserModel, _ suffix: String) async {
+        guard let mouse = SidebarMouse(model: model), let from = mouse.middle(of: name), let to = mouse.middle(of: target) else { return }
+        // Held a little aside, so the slot shows under the card.
+        let held = CGPoint(x: to.x + 14, y: to.y + 9)
+        try? await mouse.press(at: from)
+        try? await mouse.move(from: from, to: held)
+        await shoot("03g-drag-\(shot)", suffix)
+        mouse.escape()
+        try? await mouse.release(at: held)
+        try? await mouse.settle()
     }
 
     /// Moves the pointer there and tells the view, since a warp alone sends no event.

@@ -6,7 +6,6 @@ import WebEngine
 struct SidebarView: View {
     @Bindable var model: BrowserModel
     @Namespace private var selection
-    @State var folderDrop = FolderDrop()
     @State var profileDrop = ProfileDrop()
     /// The tab list's visible height, so its empty space below the tabs can take a double-click.
     @State var listHeight: CGFloat = 0
@@ -33,12 +32,16 @@ struct SidebarView: View {
     var body: some View {
         Group {
             if model.settings.sidebarShowsIcons {
-                IconSidebar(model: model, topRowHeight: chrome.topRowHeight)
+                IconSidebar(model: model, topRowHeight: chrome.topRowHeight, content: drag.showing(liveContent), source: dragSource)
                     .background { SidebarTint(model: model) }
             } else {
                 fullSidebar
             }
         }
+        .hostsSidebarDrags(drag)
+        #if DEBUG
+        .onAppear { drag.expectedFrame = { dragContext.frame($0, $1) } }
+        #endif
         .environment(\.browserWindow, window)
     }
 
@@ -63,13 +66,7 @@ struct SidebarView: View {
         .padding(.bottom, 8)
         .frame(maxWidth: .infinity)
         .frame(maxHeight: .infinity, alignment: .top)
-        .coordinateSpace(.named(SidebarDrag.space))
         .opensDroppedItems(model)
-        .background { SidebarAnchor { drag.sidebarView = $0 } }
-        #if DEBUG
-        .onAppear { drag.geometryOfSidebar = dragContext.geometry }
-        #endif
-        .overlay { SidebarDragCard(drag: drag) }
         // Private browsing tints the sidebar, so it's clear at a glance; otherwise the profile's color does.
         .background { SidebarTint(model: model) }
         .motion(Motion.standard, value: model.whatsNew)
@@ -141,7 +138,6 @@ struct SidebarView: View {
                     withAnimation(Motion.resolved(Motion.standard)) { proxy.scrollTo(TabFolderHeader.scrollID(name)) }
                 }
         }
-        .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(SidebarDrag.space)) } action: { folderDrop.visible = $0 }
     }
 
     private func tabRows(_ layout: SidebarLayout) -> some View {
@@ -264,10 +260,16 @@ struct SidebarView: View {
         model.perform(CommandInvocation(id, arguments))
     }
 
-    /// A folder's header, one level in for each folder it's in. Folders drop on it, and tabs while it's collapsed.
+    /// A folder's header, one level in for each folder it's in. It drags with everything in it, and
+    /// lights up when something would go in it while it's collapsed.
     func folderHeader(_ header: SidebarFolderHeader, folders: [String]) -> some View {
         TabFolderHeader(model: model, header: header, folders: folders)
-            .folderDropTarget(header.folder.name, drop: folderDrop, isTabTarget: drag.folderTarget == header.folder.name, model: model)
+            .background(
+                RoundedRectangle(cornerRadius: CornerRadius.small, style: .continuous)
+                    .fill(Color.accentColor.opacity(drag.folderTarget == header.folder.name ? 0.2 : 0))
+            )
+            .motion(Motion.quick, value: drag.folderTarget == header.folder.name)
+            .sidebarDraggable(folder: header.folder.name, isRenaming: model.renamingFolder == header.folder.name, source: dragSource)
             .padding(.leading, SidebarMetrics.indent * CGFloat(header.depth))
             .id(TabFolderHeader.scrollID(header.folder.name))
     }

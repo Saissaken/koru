@@ -12,11 +12,20 @@ public struct SidebarPlace: Equatable, Sendable {
     public var folder: String?
     /// The tab (or favorite) right after this place; nil: the last place of the folder or the section.
     public var before: UUID?
+    /// The folder right after this place, when it's a folder and not a tab.
+    public var beforeFolder: String?
 
-    public init(_ section: SidebarSection, folder: String? = nil, before: UUID? = nil) {
+    public init(_ section: SidebarSection, folder: String? = nil, before: UUID? = nil, beforeFolder: String? = nil) {
         self.section = section
         self.folder = folder
         self.before = before
+        self.beforeFolder = beforeFolder
+    }
+
+    /// What folder `name` is called once it's here: "Docs" in "Work" is "Work / Docs".
+    public func name(of name: String) -> String {
+        let leaf = TabFolder.leaf(of: name)
+        return folder.map { $0 + TabFolder.separator + leaf } ?? leaf
     }
 }
 
@@ -26,6 +35,8 @@ public struct SidebarPlace: Equatable, Sendable {
 public struct SidebarContent: Equatable, Sendable {
     public var tabs: TabList
     public var library: ProfileLibrary
+    /// The folder being dragged: only its header shows, not even the selected tab in it.
+    var lifted: String?
 
     public init(tabs: TabList, library: ProfileLibrary) {
         self.tabs = tabs
@@ -40,7 +51,8 @@ public struct SidebarContent: Equatable, Sendable {
     public func layout(_ section: SidebarSection) -> SidebarLayout {
         let isPinned = section == .pinned
         let shown = listed.filter { $0.isPinned == isPinned }
-        return isPinned ? tabs.pinnedLayout(for: shown) : tabs.sidebarLayout(for: shown)
+        let hidesSelected = lifted.map { lifted in tabs.selected?.folder.map { TabFolder.isInside($0, lifted) } ?? false } ?? false
+        return tabs.layout(for: shown, isPinned: isPinned, showsSelected: !hidesSelected)
     }
 
     /// The favorite `id` names: by its own id, or by the tab it holds.
@@ -69,23 +81,78 @@ public struct SidebarContent: Equatable, Sendable {
         guard accepts(id, in: place.section) else { return false }
         if place.section == .favorites { return placeInFavorites(id, before: place.before) }
         guard let tab = takeOutOfFavorites(id) else { return false }
-        let isPinned = place.section == .pinned
-        tabs.update(tab) { $0.pinnedURL = isPinned ? $0.pinnedURL ?? $0.url : nil }
-        tabs.setFolder(of: tab, to: place.folder)
-        tabs.move(tab, to: storedIndex(of: place, moving: tab))
+        var order = SidebarOrder(self)
+        order.move(.tab(tab), to: place)
+        order.apply(to: &tabs)
+        return true
+    }
+
+    /// Whether a folder can go in a section with everything in it. Not to the favorites; pinned only
+    /// when each of its tabs has a page and none of it is live, since a live folder's tabs come and go.
+    public func accepts(folder name: String, in section: SidebarSection) -> Bool {
+        guard tabs.folder(named: name) != nil else { return false }
+        switch section {
+        case .favorites: return false
+        case .tabs: return true
+        case .pinned:
+            let isInside = { (folder: String?) in folder.map { TabFolder.isInside($0, name) } ?? false }
+            return !tabs.allFolders.contains { isInside($0.name) && $0.live != nil }
+                && listed.allSatisfy { !isInside($0.folder) || $0.url != nil || $0.isPinned }
+        }
+    }
+
+    /// Whether a folder can go to `place`: not into itself, nor next to another with its name.
+    public func accepts(folder name: String, at place: SidebarPlace) -> Bool {
+        guard accepts(folder: name, in: place.section) else { return false }
+        if let parent = place.folder, TabFolder.isInside(parent, name) { return false }
+        let new = place.name(of: name)
+        return new == name || tabs.folder(named: new) == nil
+    }
+
+    /// Moves a folder, with its tabs and the folders in it, to `place`. False, and nothing changes,
+    /// when it can't go there.
+    @discardableResult
+    public mutating func place(folder name: String, at place: SidebarPlace) -> Bool {
+        guard accepts(folder: name, at: place) else { return false }
+        var order = SidebarOrder(self)
+        order.move(.folder(name), to: place)
+        order.apply(to: &tabs)
         return true
     }
 
     /// The content without a tab or favorite: what's left while it's dragged over another place.
     public func removing(_ id: UUID) -> SidebarContent {
         var rest = self
+        // A folder it leaves empty stays where it is.
+        var order = SidebarOrder(self)
+        order.remove(.tab(id))
+        order.apply(to: &rest.tabs)
         if let favorite = favorite(id) {
             rest.library.removeFavorite(favorite.id)
-            if let tab = favorite.tabID { rest.tabs = tabs.removing(tab) }
+            if let tab = favorite.tabID { rest.tabs = rest.tabs.removing(tab) }
         } else {
-            rest.tabs = tabs.removing(id)
+            rest.tabs = rest.tabs.removing(id)
         }
         return rest
+    }
+
+    /// The content without a folder and everything in it.
+    func removing(folder name: String) -> SidebarContent {
+        let isInside = { (folder: String?) in folder.map { TabFolder.isInside($0, name) } ?? false }
+        var order = SidebarOrder(self)
+        order.remove(.folder(name))
+        var rest = self
+        rest.tabs.folders = tabs.allFolders.filter { !isInside($0.name) }
+        for tab in tabs.tabs where isInside(tab.folder) { rest.tabs = rest.tabs.removing(tab.id) }
+        order.apply(to: &rest.tabs)
+        return rest
+    }
+
+    public func removing(_ item: SidebarMovable) -> SidebarContent {
+        switch item {
+        case .tab(let id): removing(id)
+        case .folder(let name): removing(folder: name)
+        }
     }
 
     private mutating func placeInFavorites(_ id: UUID, before other: UUID?) -> Bool {
@@ -94,10 +161,13 @@ public struct SidebarContent: Equatable, Sendable {
             return true
         }
         guard let tab = tabs.tab(id), let url = tab.url else { return false }
+        var order = SidebarOrder(self)
+        order.remove(.tab(id))
         let new = Self.unused(Self.favoriteID(for: id), among: favorites.map(\.id))
         guard library.addFavorite(url: url, title: tab.displayTitle, tab: id, id: new) else { return false }
         // Its tile holds it now: it leaves the pinned tabs.
         tabs.unpin(id)
+        order.apply(to: &tabs)
         library.moveFavorite(new, before: other)
         return true
     }
@@ -115,25 +185,6 @@ public struct SidebarContent: Equatable, Sendable {
         let new = Tab(id: Self.unused(Self.tabID(for: favorite.id), among: tabs.tabs.map(\.id)), url: favorite.url, title: favorite.title)
         tabs.append(new)
         return new.id
-    }
-
-    /// Where in every tab, without `id`, the place is.
-    private func storedIndex(of place: SidebarPlace, moving id: Tab.ID) -> Int {
-        let others = tabs.tabs.filter { $0.id != id }
-        if let before = place.before, let index = others.firstIndex(where: { $0.id == before }) { return index }
-        let isPinned = place.section == .pinned
-        let shown = Set(listed.map(\.id))
-        // After the last tab of the folder, or of the nearest folder around it that has any.
-        var folder = place.folder
-        while let name = folder {
-            let last = others.lastIndex { tab in
-                tab.isPinned == isPinned && shown.contains(tab.id) && tab.folder.map { TabFolder.isInside($0, name) } == true
-            }
-            if let last { return last + 1 }
-            folder = TabFolder.parent(of: name)
-        }
-        guard isPinned else { return others.endIndex }
-        return others.lastIndex(where: \.isPinned).map { $0 + 1 } ?? 0
     }
 
     // MARK: Ids
