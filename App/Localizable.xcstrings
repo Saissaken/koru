@@ -183154,6 +183154,9 @@
         }
       }
     },
+    "Place Folder in Sidebar" : {
+      "comment" : "A command's name in menus and the command bar."
+    },
     "Place in Sidebar" : {
       "comment" : "A command's name in menus and the command bar."
     },
@@ -256630,6 +256633,9 @@
       }
     },
     "The file viewer is off. Turn it on in Settings › Features." : {
+      "comment" : "Why a command can't run, shown in a toast."
+    },
+    "The folder can't go there." : {
       "comment" : "Why a command can't run, shown in a toast."
     },
     "The folder fills itself and checks again every 30 minutes. For GitHub, type your login: Koru reads GitHub's public search, with no token. For a feed, type its address." : {
