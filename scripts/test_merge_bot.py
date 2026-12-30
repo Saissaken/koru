@@ -67,6 +67,23 @@ class CheckRunsTests(unittest.TestCase):
         conclusions = {name: conclusion for name, _, conclusion in bot.checks("abc")}
         self.assertEqual(conclusions["Core tests"], "success")
 
+    def test_a_later_skipped_run_does_not_hide_a_green_build(self):
+        # PR 440: a push to a claude/** branch adds a skipped macOS build after the real one.
+        runs = [run(1, "Build app (macOS)"), run(2, "Build app (macOS)", "skipped"), run(3, "Core tests")]
+        bot.api = FakeChecks(runs)
+        conclusions = {name: conclusion for name, _, conclusion in bot.checks("abc")}
+        self.assertEqual(conclusions["Build app (macOS)"], "success")
+
+    def test_a_later_skipped_run_does_not_hide_a_failure_from_hold(self):
+        runs = [run(1, "Build app (macOS)", "failure"), run(2, "Build app (macOS)", "skipped")]
+        bot.api = FakeChecks(runs)
+        self.assertIsNone(bot.hold_minutes("abc"))
+
+    def test_a_skipped_run_alone_still_counts(self):
+        bot.api = FakeChecks([run(1, "Build app (macOS)", "skipped")])
+        conclusions = {name: conclusion for name, _, conclusion in bot.checks("abc")}
+        self.assertEqual(conclusions["Build app (macOS)"], "skipped")
+
     def test_hold_sees_a_failure_on_a_later_page(self):
         runs = [run(n, f"Smoke area {n}") for n in range(1, 120)] + [run(120, "Privacy check", "failure")]
         bot.api = FakeChecks(runs)
