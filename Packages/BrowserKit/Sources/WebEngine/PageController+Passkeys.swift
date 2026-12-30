@@ -1,4 +1,5 @@
 import BrowserCore
+import Security
 import WebKit
 
 /// Hears passkey requests that failed, and tells their page.
@@ -24,10 +25,15 @@ final class PasskeyListener: NSObject, WKScriptMessageHandler {
 ///
 /// The script runs in the page's own world, where `navigator.credentials` lives. Its message name
 /// is random per launch, like the pop-up watch's, so sites can't tell Koru from Safari by it.
-/// When Koru gets the entitlement, `passkeysWork` turns all of this off.
+/// A build signed with the entitlement turns all of this off by itself (`passkeysWork`).
 extension PageController {
-    /// Whether this build can use passkeys. False until Apple grants the entitlement.
-    public static let passkeysWork = false
+    /// Whether this build can use passkeys: its signature carries Apple's browser entitlement
+    /// (docs/features/signing.md).
+    public static let passkeysWork: Bool = {
+        guard let task = SecTaskCreateFromSelf(nil) else { return false }
+        let entitlement = "com.apple.developer.web-browser.public-key-credential" as CFString
+        return SecTaskCopyValueForEntitlement(task, entitlement, nil) as? Bool ?? false
+    }()
 
     static let passkeyMessage = PageScriptName.random()
 

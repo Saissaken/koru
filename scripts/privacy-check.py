@@ -7,8 +7,8 @@
 4. No analytics, crash-reporting or ad SDKs.
 5. App Transport Security stays on, and every device permission says why it's needed.
 6. WebKit's tracking prevention stays on and updates send no system profile.
-7. Only jobs in the `release` environment (main only) read the update signing key, and only the
-   sign job in sign.yml uses that environment.
+7. Only jobs in the `release` environment (main only) read the update signing key and the
+   Developer ID, and only sign.yml and developer-id.yml use that environment.
 8. Bundled third-party code matches its record in security/bundled-code.sha256.
 
 Run: python3 scripts/privacy-check.py [REPOSITORY_ROOT]. The merge bot runs main's copy of this
@@ -123,7 +123,7 @@ for manifest in ROOT.glob("Packages/*/Package.swift"):
 # The update signing key lives only in the `release` environment, which runs on main alone. A job
 # that names it must use that environment; without it the job would get nothing on GitHub, and
 # this keeps anyone from moving the key back to a plain repository secret unnoticed.
-SIGNING_SECRETS = ("SPARKLE_ED_PRIVATE_KEY",)
+SIGNING_SECRETS = ("SPARKLE_ED_PRIVATE_KEY", "DEVELOPER_ID_KEYS")
 for workflow in sorted(ROOT.glob(".github/workflows/*.y*ml")):
     relative = workflow.relative_to(ROOT).as_posix()
     # Split into jobs: a job starts at two spaces of indent under `jobs:`.
@@ -131,12 +131,12 @@ for workflow in sorted(ROOT.glob(".github/workflows/*.y*ml")):
     for job in jobs:
         if any(f"secrets.{name}" in job for name in SIGNING_SECRETS) and not re.search(r"(?m)^    environment:\s*release\s*$", job):
             name = job.split(":", 1)[0].strip()
-            errors.append(f"{relative}: job '{name}' reads the update signing key outside the `release` environment.")
+            errors.append(f"{relative}: job '{name}' reads a signing key outside the `release` environment.")
 
-# Environments are where secrets live: `release` holds the update signing key. Only the sign job
-# of sign.yml may use it, and Pages its own. Anything else, including an expression that could
+# Environments are where secrets live: `release` holds the update signing key and the
+# Developer ID. Only sign.yml and developer-id.yml may use it, and Pages its own. Anything else, including an expression that could
 # turn into `release`, fails.
-ALLOWED_ENVIRONMENTS = {("sign.yml", "release"), ("pages.yml", "github-pages")}
+ALLOWED_ENVIRONMENTS = {("sign.yml", "release"), ("developer-id.yml", "release"), ("pages.yml", "github-pages")}
 for workflow in sorted(ROOT.glob(".github/workflows/*.y*ml")):
     lines = workflow.read_text().splitlines()
     for number, line in enumerate(lines, 1):
@@ -149,12 +149,13 @@ for workflow in sorted(ROOT.glob(".github/workflows/*.y*ml")):
             value = name.group(1).strip("'\"") if name else ""
         if (workflow.name, value) not in ALLOWED_ENVIRONMENTS:
             errors.append(f"{workflow.relative_to(ROOT).as_posix()}:{number}: uses the environment '{value}'. "
-                          "Only sign.yml may use `release` (it holds the update signing key).")
+                          "Only sign.yml and developer-id.yml may use `release` (it holds the signing keys).")
 for workflow in sorted(ROOT.glob(".github/workflows/*.y*ml")):
     text = workflow.read_text()
-    # sign.yml signs whatever it is handed: only the release may call it.
-    if workflow.name != "release.yml" and re.search(r"uses:\s*['\"]?\./\.github/workflows/sign\.ya?ml", text):
-        errors.append(f"{workflow.relative_to(ROOT).as_posix()}: calls sign.yml; only release.yml may.")
+    # They sign whatever they are handed: only the release may call them.
+    called = re.search(r"uses:\s*['\"]?\./\.github/workflows/((?:sign|developer-id)\.ya?ml)", text)
+    if workflow.name != "release.yml" and called:
+        errors.append(f"{workflow.relative_to(ROOT).as_posix()}: calls {called.group(1)}; only release.yml may.")
     if re.search(r"toJSON\(\s*secrets\s*\)|secrets\s*\[", text):
         errors.append(f"{workflow.relative_to(ROOT).as_posix()}: reads secrets by expression; name each secret instead.")
 

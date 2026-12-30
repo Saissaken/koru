@@ -1,0 +1,42 @@
+name: Developer ID rehearsal
+
+# Runs the Developer ID scripts with a throwaway certificate, and updates the published ad-hoc
+# Koru to the result through Sparkle: the update installs, macOS asks nothing and the tabs stay.
+# No secret, so a pull request can run it. See docs/features/signing.md.
+on:
+  pull_request:
+    paths:
+      - 'scripts/developer-id/**'
+      - '.github/workflows/developer-id-rehearsal.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: developer-id-rehearsal-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  rehearse:
+    name: Ad hoc to signed, with a throwaway certificate
+    runs-on: macos-26
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Get the newest published build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=1" --jq '.[0].tag_name')
+          gh release download "$TAG" --pattern Koru.zip --pattern Koru.dmg
+      - name: Rehearse
+        run: scripts/developer-id/rehearse.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: upgrade-shots
+          path: upgrade-shots
+          if-no-files-found: ignore
