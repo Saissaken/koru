@@ -23,7 +23,7 @@ extension BrowserModel {
             downloadCommands, privateCommands, userAgentCommands, pageWatchCommands, shortcutCommands,
             siteSecurityCommands, semanticSearchCommands, importCommands, signInCommands, permissionCommands,
             profileCommands, siteRuleCommands, settingCommands, searchShortcutCommands,
-            tabSelectionCommands, pinnedTabCommands, libraryCommands, archiveCommands, sleepCommands, folderCommands,
+            tabSelectionCommands, pinnedTabCommands, sidebarPlaceCommands, libraryCommands, archiveCommands, sleepCommands, folderCommands,
             tabMenuCommands, containerCommands, soundAndZoomCommands, mediaCommands, splitCommands, agentControlCommands,
             tabCommands, pageCommands, libraryItemCommands, profileLockCommands, appCommands, screenshotCommands, askCommands,
             taskManagerCommands, developerCommands, contactAutofillCommands, askClaudeCommands, liveFolderCommands, tabLinkCommands, siteDataOnQuitCommands, tabNoteCommands, profileProxyCommands, windowCommands,

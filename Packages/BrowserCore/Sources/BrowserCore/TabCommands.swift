@@ -17,6 +17,7 @@ extension CommandID {
     public static let tabsEditAddress: CommandID = "tabs.editAddress"
     public static let tabsSelectPosition: CommandID = "tabs.selectPosition"
     public static let tabsMove: CommandID = "tabs.move"
+    public static let tabsPlace: CommandID = "tabs.place"
     public static let tabsMute: CommandID = "tabs.mute"
     public static let tabsDuplicate: CommandID = "tabs.duplicate"
     public static let tabsCloseOthers: CommandID = "tabs.closeOthers"
@@ -108,6 +109,14 @@ extension CommandCatalog {
               arguments: [.init("id", summary: "The tab id."), .init("index", .integer, summary: "The new position, from 0."),
                           .init("folder", required: false, summary: "The sidebar folder it lands in; empty: out of folders. Default: its folder now.")],
               symbol: "arrow.up.arrow.down", showsInCommandBar: false),
+        .init(.tabsPlace, title: "Place in Sidebar",
+              summary: "Moves a tab or a favorite to an exact place in the sidebar: the favorites, the pinned tabs or the tabs below the line. In the sidebar, drag it.",
+              keywords: ["drag", "drop", "move", "reorder", "favorite", "pin", "folder"],
+              arguments: [.init("id", summary: "The tab id or the favorite id."),
+                          .init("section", summary: "\"favorites\", \"pinned\" or \"tabs\"."),
+                          .init("before", required: false, summary: "The id of the tab or favorite it goes before. Default: last."),
+                          .init("folder", required: false, summary: "The sidebar folder it goes in. Default: out of folders.")],
+              symbol: "arrow.up.and.down.and.arrow.left.and.right", showsInCommandBar: false, availableToAgents: false),
         .init(.tabsMute, title: "Mute or Unmute Tab", summary: "Silences a tab, or lets it play sound again. Click the speaker in its row for the same.",
               keywords: ["mute", "unmute", "silence", "sound", "audio", "speaker", "quiet"],
               arguments: [.init("id", required: false, summary: "The tab id. Default: the current tab."),

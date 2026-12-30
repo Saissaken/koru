@@ -48,6 +48,7 @@ enum UXScreenshots {
         await shoot("03-tabs", suffix)
         await shootProfileName(suffix)
         await shootManyProfiles(model, suffix)
+        await shootDrag(model, suffix)
         await shootPermissionPopover(model, suffix)
         model.openCommandBar(.currentTab)
         await shoot("04-command-bar-address", suffix)
@@ -111,6 +112,26 @@ enum UXScreenshots {
         }
         model.switchProfile(to: start)
         for id in model.profiles.profiles.map(\.id) where !before.contains(id) { await model.deleteProfile(id) }
+    }
+
+    /// An open tab held over the pinned tabs, a folder and the favorites, then a favorite over the tabs.
+    private static func shootDrag(_ model: BrowserModel, _ suffix: String) async {
+        let start = model.activeProfile.id
+        let profile = SmokeTest.addDragProfile(to: model)
+        try? await Task.sleep(for: .milliseconds(600))
+        for (shot, name, target) in [("1-to-pinned", "Open 2", "Pinned 2"), ("2-to-folder", "Open 2", "Filed 2"), ("3-to-favorites", "Open 2", "Fav 2"), ("4-favorite-to-tabs", "Fav 3", "Open 3")] {
+            guard let mouse = SidebarMouse(model: model), let from = mouse.middle(of: name), let to = mouse.middle(of: target) else { continue }
+            // Held a little aside, so the slot shows under the card.
+            let held = CGPoint(x: to.x + 14, y: to.y + 9)
+            try? await mouse.press(at: from)
+            try? await mouse.move(from: from, to: held)
+            await shoot("03g-drag-\(shot)", suffix)
+            mouse.escape()
+            try? await mouse.release(at: held)
+            try? await mouse.settle()
+        }
+        model.switchProfile(to: start)
+        await model.deleteProfile(profile)
     }
 
     /// Moves the pointer there and tells the view, since a warp alone sends no event.

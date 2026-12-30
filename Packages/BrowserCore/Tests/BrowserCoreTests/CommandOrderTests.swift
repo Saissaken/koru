@@ -21,6 +21,6 @@ import Testing
         for (last, first) in seams {
             #expect(pairs.contains([last, first]), "\(last) then \(first)")
         }
-        #expect(ids.firstIndex(of: .privateClose) == 203)
+        #expect(ids.firstIndex(of: .privateClose) == 204)
     }
 }

@@ -21,6 +21,8 @@ final class WindowChrome {
     @ObservationIgnored var trackPageDrop: ((Tab.ID, CGPoint) -> Bool)?
     /// The drag ended: whether the page took the tab.
     @ObservationIgnored var finishPageDrop: ((Tab.ID) -> Bool)?
+    /// A tab or favorite on its way to another place in the sidebar.
+    @ObservationIgnored let sidebarDrag = SidebarDrag()
     /// Where the address pill is, for the permission popover to point at; nil without the full sidebar.
     @ObservationIgnored weak var addressAnchor: NSView?
     /// The address pill came or went: the window's layout points its popover again.

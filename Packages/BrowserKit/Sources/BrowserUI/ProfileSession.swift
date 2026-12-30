@@ -544,6 +544,17 @@ public final class ProfileSession {
         if library.addFavorite(url: url, title: tab.displayTitle, tab: id) { tabs.unpin(id) }
     }
 
+    /// Moves a tab or a favorite to an exact place in the sidebar (`tabs.place`).
+    @discardableResult
+    func place(_ id: UUID, at place: SidebarPlace) -> Bool {
+        var content = SidebarContent(tabs: tabs, library: library)
+        guard content.place(id, at: place) else { return false }
+        // The favorites first: a tab that joins them never shows twice.
+        if library != content.library { library = content.library }
+        if tabs != content.tabs { tabs = content.tabs }
+        return true
+    }
+
     func removeFavorite(_ id: Favorite.ID) { library.removeFavorite(id) }
     func moveFavorite(_ id: Favorite.ID, to index: Int) { library.moveFavorite(id, to: index) }
     func moveFavorite(_ id: Favorite.ID, before other: Favorite.ID?) { library.moveFavorite(id, before: other) }

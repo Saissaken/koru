@@ -215,6 +215,17 @@ public struct TabList: Codable, Sendable, Equatable {
         return close(id, at: date).map { ClosedTab(tab: $0, index: i, previousID: previousID) }
     }
 
+    /// Adds a sleeping tab at the end, without selecting it.
+    mutating func append(_ tab: Tab) { tabs.append(tab) }
+
+    /// The list as the sidebar shows it without a tab that's being dragged away. Not a close: the
+    /// selection stays, and it's never saved.
+    func removing(_ id: Tab.ID) -> TabList {
+        var rest = self
+        rest.tabs.removeAll { $0.id == id }
+        return rest
+    }
+
     public mutating func move(_ id: Tab.ID, to destination: Int) {
         guard let from = index(of: id) else { return }
         let tab = tabs.remove(at: from)

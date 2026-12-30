@@ -1,9 +1,8 @@
 import BrowserCore
 import SwiftUI
 
-/// Dropping on a folder's header in the sidebar: a dragged tab goes in that folder
-/// (`tabs.moveToFolder`), a dragged folder goes inside it (`folders.moveToFolder`). Headers report
-/// their frames in the sidebar's space (`FavoritesDrop.space`); the one under the pointer lights up.
+/// Dragging a folder's header onto another folder's: it goes inside it (`folders.moveToFolder`).
+/// Tabs drag anywhere on their own (`SidebarDrag`). Headers report their frames in the sidebar's space (`SidebarDrag.space`); the one under the pointer lights up.
 @MainActor
 @Observable
 final class FolderDrop {
@@ -37,8 +36,6 @@ final class FolderDrop {
         return hit
     }
 
-    func clear() { target = nil }
-
     /// Ends a drop: the target it lands on, if any.
     func finish() -> String? {
         defer { target = nil }
@@ -66,35 +63,38 @@ extension View {
     /// A folder header that takes drops and can itself be dragged onto another folder's header.
     /// Released over no header, a nested folder goes back to the top level; over its own place,
     /// nothing changes.
-    func folderDropTarget(_ name: String, drop: FolderDrop, model: BrowserModel) -> some View {
-        modifier(FolderDropTarget(name: name, drop: drop, model: model))
+    /// `isTabTarget`: a dragged tab would go in it.
+    func folderDropTarget(_ name: String, drop: FolderDrop, isTabTarget: Bool, model: BrowserModel) -> some View {
+        modifier(FolderDropTarget(name: name, drop: drop, isTabTarget: isTabTarget, model: model))
     }
 }
 
 private struct FolderDropTarget: ViewModifier {
     let name: String
     let drop: FolderDrop
+    let isTabTarget: Bool
     let model: BrowserModel
     /// About a header's height: released closer to where it started, a folder stays put.
     private static let leaveDistance: CGFloat = 24
 
     func body(content: Content) -> some View {
         let lifted = drop.dragging == name
+        let isTarget = isTabTarget || drop.target == name
         content
             .background(
                 RoundedRectangle(cornerRadius: CornerRadius.small, style: .continuous)
-                    .fill(Color.accentColor.opacity(drop.target == name ? 0.2 : 0))
+                    .fill(Color.accentColor.opacity(isTarget ? 0.2 : 0))
             )
-            .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(FavoritesDrop.space)) } action: { drop.frames[name] = $0 }
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(SidebarDrag.space)) } action: { drop.frames[name] = $0 }
             .onDisappear { drop.frames[name] = nil }
             .scaleEffect(lifted ? 1.03 : 1)
             .shadow(color: .black.opacity(lifted ? 0.16 : 0), radius: lifted ? 6 : 0, y: lifted ? 2 : 0)
             .offset(lifted ? drop.offset : .zero)
             .zIndex(lifted ? 1 : 0)
             .transaction { if lifted { $0.animation = nil } }
-            .motion(Motion.quick, value: drop.target == name)
+            .motion(Motion.quick, value: isTarget)
             .gesture(
-                DragGesture(minimumDistance: 4, coordinateSpace: .named(FavoritesDrop.space))
+                DragGesture(minimumDistance: 4, coordinateSpace: .named(SidebarDrag.space))
                     .onChanged { value in
                         drop.drag(name, by: value.translation)
                         drop.track(value.location) { model.tabs.canMoveFolder(name, into: $0) }

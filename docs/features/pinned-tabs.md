@@ -1,13 +1,14 @@
 ## Pinned tabs
 
-- Pin a tab and it sits above the line at the top of the sidebar, like Arc: drag it onto the
-  line or the pinned tabs, or use Pin Tab in its menu or ⌘T (`tabs.pin`).
+- Pin a tab and it sits above the line at the top of the sidebar, like Arc: drag it among
+  the pinned tabs, or use Pin Tab in its menu or ⌘T (`tabs.pin`).
 - It keeps the page it was pinned on. ⌘W, or its close button, doesn't close it: it goes back
   to that page, lets go of the loaded page and shows the tab you used before. Close Other Tabs
   and Close Tabs Below leave pinned tabs alone.
 - Pinned tabs are never archived, and they stay through quitting.
-- Drag pinned tabs to reorder them; drag one below the line, or use Unpin Tab (`tabs.unpin`),
-  and it's an everyday tab again, first in the list and out of its folder.
+- Drag pinned tabs to reorder them. Drag one below the line and it's an everyday tab again, in the
+  place you drop it ([reordering](reordering.md)). Unpin Tab (`tabs.unpin`) puts it first in the
+  list, out of its folder.
 - Folders go above the line too, and Arc's come in there. A folder is above when pinned tabs are
   in it: a tab filed in it is pinned, and a pinned tab filed in a folder below the line is an
   everyday tab again. A new folder made from a pinned tab stays above. Pinning a tab from a
