@@ -1,0 +1,1 @@
+- Fixed: A pinned tab shows its ✕ only while it's open.
