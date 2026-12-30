@@ -120,8 +120,11 @@ jobs:
             xattr -w com.apple.quarantine "0081;00000000;Safari;" "$file"
             xcrun stapler validate "$file"
           done
-          spctl --assess --type execute -vv new/Koru.app
-          spctl --assess --type open --context context:primary-signature -vv signed/Koru.dmg
+          # The reason counts, not only the exit code: a CI Mac may have Gatekeeper off.
+          { spctl --assess --type execute -vv new/Koru.app
+            spctl --assess --type open --context context:primary-signature -vv signed/Koru.dmg; } > verdict.txt 2>&1 || true
+          cat verdict.txt
+          [[ "$(grep -c 'Notarized Developer ID' verdict.txt)" == 2 ]] || { echo "::error::Gatekeeper doesn't see both as notarized."; exit 1; }
           xattr -d com.apple.quarantine new/Koru.app
       - name: Replace the ad-hoc build with it, and go back
         run: scripts/developer-id/upgrade-test.sh swap old/Koru.app new/Koru.app

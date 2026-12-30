@@ -97,7 +97,10 @@ if [[ -z "${REHEARSAL:-}" ]]; then
   notarize notarize.zip
   rm -f notarize.zip
   xcrun stapler staple "$APP"
-  spctl --assess --type execute -vv "$APP"
+  # Read the reason, not only the exit code: a CI Mac may have Gatekeeper off, which accepts all.
+  VERDICT=$(spctl --assess --type execute -vv "$APP" 2>&1 || true)
+  echo "$VERDICT"
+  [[ "$VERDICT" == *"Notarized Developer ID"* ]] || { echo "::error::Gatekeeper doesn't see a notarized app."; exit 1; }
 fi
 rm -f Koru.zip Koru.zip.sha256
 ditto -c -k --keepParent "$APP" Koru.zip
@@ -132,7 +135,7 @@ if [[ -f Koru.dmg ]]; then
   if ! swap_app; then
     rm -f Koru.dmg Koru.dmg.sha256
     echo "::warning::Couldn't sign the disk image; this build ships Koru.zip only."
-    [[ -z "${REHEARSAL:-}" ]] || exit 1
+    if [[ -n "${REHEARSAL:-}" ]]; then exit 1; fi
   fi
   rm -f adhoc.dmg writable.dmg
 fi
