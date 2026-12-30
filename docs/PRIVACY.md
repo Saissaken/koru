@@ -26,6 +26,8 @@ enforced in CI):
 |---|---|---|
 | `raw.githubusercontent.com`, `github.com` | update check and download | hourly check, version in the user agent, no system profile |
 | `easylist.to` | ad and tracker filter lists | every 4 days while the ad blocker is on |
+| `clients2.google.com` (Chrome Web Store), `googleusercontent.com` | newer versions of the extensions you installed from the store: their ids and versions, and the Chrome version Koru claims | once a day, only if you installed any from the store |
+| `api.github.com`, or your feed's host | [live folders](features/live-folders.md): the GitHub login or feed address you typed, without cookies | every 30 minutes while Koru runs, only if you made a live folder |
 | the site you visit | its icon | once per site, without cookies, with Safari's user agent; never saved from a private window |
 | your search engine | your search | when you press Return |
 | a page you asked Koru to watch | to see whether your condition is met | every 15 minutes to a day, as you chose (default hourly), only while Koru runs; with that profile's cookies, like a visit |
