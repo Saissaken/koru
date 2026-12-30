@@ -11,6 +11,12 @@ extension SmokeTest {
         let start = model.activeProfile.id
         let profile = addDragProfile(to: model)
         guard let mouse = SidebarMouse(model: model) else { return try expect(false, "a sidebar to drag in") }
+        // As tall as the screen allows, so most rows show without scrolling.
+        let frame = mouse.window.frame
+        if let screen = mouse.window.screen?.visibleFrame {
+            mouse.window.setFrame(CGRect(x: frame.minX, y: screen.minY, width: frame.width, height: screen.height), display: true)
+        }
+        defer { mouse.window.setFrame(frame, display: true) }
         try await mouse.settle()
         try checkPlaces(mouse, "at rest")
 
@@ -19,7 +25,20 @@ extension SmokeTest {
             ("Open 2", "Pinned 2"), ("Open 3", "Filed 1"), ("Open 4", "Fav 2"), ("Pinned 1", "Open 5"), ("Pinned 3", "Fav 1"),
             ("Fav 3", "Pinned 2"), ("Fav 2", "Open 5"), ("Filed 2", "Open 1"), ("Open 5", "Open 1"), ("Fav 1", "Open 4"),
         ]
-        for (name, target) in drags { try await check(name, onto: target, mouse, model) }
+        // Every one runs, even after a failure: they tell more together.
+        var failures: [String] = []
+        for (name, target) in drags {
+            do {
+                try await check(name, onto: target, mouse, model)
+            } catch let failure as Failure {
+                failures.append(failure.description)
+                mouse.escape()
+                if let point = mouse.middle(of: name) { try await mouse.release(at: point) }
+                try await mouse.settle()
+                try await mouse.settle()
+            }
+        }
+        try expect(failures.isEmpty, "all \(drags.count) drags work, \(failures.count) failed")
         try await checkEscape(mouse, model)
 
         model.switchProfile(to: start)
@@ -28,6 +47,10 @@ extension SmokeTest {
 
     private static func check(_ name: String, onto target: String, _ mouse: SidebarMouse, _ model: BrowserModel) async throws {
         let what = "\(name) dragged onto \(target)"
+        for row in [target, name] {
+            mouse.reveal(row)
+            try await mouse.settle()
+        }
         guard let from = mouse.middle(of: name), let to = mouse.middle(of: target) else { return try expect(false, "\(what): both are in the sidebar") }
         try await mouse.press(at: from)
         try await mouse.move(from: from, to: to)
@@ -119,6 +142,14 @@ struct SidebarMouse {
     func middle(of name: String) -> CGPoint? {
         let id = content.favorites.first { $0.title == name }?.id ?? content.listed.first { $0.title == name }?.id
         return id.flatMap { drag.measured[$0] }.map { CGPoint(x: $0.midX, y: $0.midY) }
+    }
+
+    /// Scrolls the row into view when its list is longer than its share.
+    func reveal(_ name: String) {
+        guard let tab = content.listed.first(where: { $0.title == name }), let frame = drag.measured[tab.id],
+              let rows = tab.isPinned ? drag.pinnedRows : drag.tabRows else { return }
+        // Clear of the fade at the list's end, and of the edges that scroll it.
+        rows.scrollToVisible(rows.convert(frame.insetBy(dx: 0, dy: -30), from: view))
     }
 
     /// The empty slot, where it's really drawn.
