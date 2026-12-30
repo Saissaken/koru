@@ -7,6 +7,11 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 396
+_2026-12-30_
+
+- Improved: Drag a tab anywhere in the sidebar: favorites, pinned tabs, folders and open tabs. A slot shows exactly where it will land, long lists scroll by themselves and Esc cancels.
+
 ## 395
 _2026-12-30_
 
