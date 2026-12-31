@@ -45,7 +45,7 @@ what was in the news, and never repeating a published topic.
 | 2026-12-28 | `weekly` | This week in Koru | `RELEASE_NOTES.md` | published: this-week-in-koru-2026-12-28.md |
 | 2026-12-29 | `guide` | Keep work and home apart with profiles | `docs/features/profiles.md` | published: work-and-home-profiles.md |
 | 2026-12-30 | `timely` | Fallback: What "no telemetry" means in Koru | News of the week; fallback walks through `docs/PRIVACY.md` and how to check it yourself | published: what-no-telemetry-means.md |
-| 2026-12-31 | `engineering` | Koru's roadmap for 2027 | `docs/BACKLOG.md`, in plain words, with what is uncertain | planned |
+| 2026-12-31 | `engineering` | Koru's roadmap for 2027 | `docs/BACKLOG.md`, in plain words, with what is uncertain | published: koru-roadmap-2027.md |
 | 2027-01-01 | `compare` | Koru vs Firefox on a Mac | Engine, extensions, privacy defaults, sync; Mozilla sources | planned |
 | 2027-01-02 | `tip` | A New Year tab cleanup | Close duplicates, sleep old tabs, favorites; real commands only | planned |
 | 2027-01-03 | `timely` | Fallback: The browser as an agent's tool | News on AI agents and browsers; fallback is how MCP in Koru works and what it can't do | planned |
