@@ -7,6 +7,11 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 402
+_2026-12-31_
+
+- Fixed: A page could stay stuck loading after choosing which browser a site sees, or after Koru removed tracking parameters from a link.
+
 ## 401
 _2026-12-30_
 

@@ -1,1 +1,0 @@
-- Fixed: A page could stay stuck loading after choosing which browser a site sees, or after Koru removed tracking parameters from a link.
