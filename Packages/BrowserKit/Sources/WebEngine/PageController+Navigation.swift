@@ -68,7 +68,7 @@ extension PageController: WKNavigationDelegate {
             var request = navigationAction.request
             request.url = clean
             if url == koruLoad { koruLoad = clean }
-            webView.load(request)
+            reissue(request)
             return .cancel
         }
         // Present as the browser chosen for this site. The user agent is part of the request,
@@ -79,7 +79,7 @@ extension PageController: WKNavigationDelegate {
             let request = navigationAction.request
             if mayReissue, (request.httpMethod ?? "GET") == "GET", navigationAction.navigationType != .backForward,
                url.scheme?.lowercased().hasPrefix("http") == true {
-                webView.load(request)
+                reissue(request)
                 return .cancel
             }
         }
@@ -304,5 +304,14 @@ extension PageController {
             isAskingToOpenApp = false
             if answer == .alertFirstButtonReturn { NSWorkspace.shared.open(url) }
         }
+    }
+}
+
+extension PageController {
+    /// Loads a request again in place of the one being decided. The load starts after the cancel
+    /// is answered: started inside the decision, it sometimes never left the ground (the page sat
+    /// at progress 0 for 30 s after presenting as Chrome, smoke test 2026-12-24 and 2026-12-31).
+    func reissue(_ request: URLRequest) {
+        Task { @MainActor [weak self] in self?.webView.load(request) }
     }
 }
