@@ -116,7 +116,12 @@ extension SmokeTest {
 
     private static func checkEscape(_ mouse: SidebarMouse, _ model: BrowserModel) async throws {
         let before = mouse.describe()
-        guard let from = mouse.middle(of: "Open 1"), let to = mouse.middle(of: "Filed 1") else { return try expect(false, "rows for Escape") }
+        // The list is longer than the sidebar: two rows that fit in it together, both in sight.
+        for row in ["Fav 2", "Open 1"] {
+            mouse.reveal(row)
+            try await mouse.settle()
+        }
+        guard let from = mouse.middle(of: "Open 1"), let to = mouse.middle(of: "Fav 2") else { return try expect(false, "rows for Escape") }
         try await mouse.press(at: from)
         try await mouse.move(from: from, to: to)
         mouse.escape()
