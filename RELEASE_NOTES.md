@@ -7,6 +7,11 @@ Koru shows these lines after an update; the website will use them too.
 
 ## Unreleased
 
+## 404
+_2027-01-01_
+
+- Fixed: dragging in a long sidebar with folders shows the exact place where the tab lands.
+
 ## 403
 _2026-12-31_
 
