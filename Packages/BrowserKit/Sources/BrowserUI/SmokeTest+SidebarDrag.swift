@@ -41,6 +41,30 @@ extension SmokeTest {
 
         model.switchProfile(to: start)
         await model.deleteProfile(profile)
+        try await checkLongList(mouse, model)
+        model.switchProfile(to: start)
+    }
+
+    /// Tabs and folders in a list much longer than the sidebar: the rows never built, far above the
+    /// ones in sight, must take the height the drag counts for them.
+    private static func checkLongList(_ mouse: SidebarMouse, _ model: BrowserModel) async throws {
+        let tabs = (1...120).map { number in
+            Tab(url: URL(string: "https://long-\(number).example.com/"), title: "Long \(number)", folder: number % 4 == 0 ? "Folder \(number)" : nil)
+        }
+        let profile = Profile(name: "Long", symbol: Profile.symbols[0])
+        model.profileStore.add(profile, tabs: TabList(tabs: tabs), library: ProfileLibrary())
+        model.switchProfile(to: profile.id)
+        try await mouse.settle()
+        var off: [String] = []
+        // To the end at once, so what's between is never built, then back up in jumps.
+        for part in [1, 0.6, 0.3, 0.9, 0.1, 0] {
+            mouse.scrollTabs(to: part)
+            try await mouse.settle()
+            say("  long list at \(part): \(mouse.misplaced().prefix(3)) \(mouse.listHeights())")
+            off += mouse.misplaced()
+        }
+        await model.deleteProfile(profile)
+        try expect(off.isEmpty, "a long list with folders, scrolled: every row is where the drag expects it \(off.prefix(3))")
     }
 
     /// Runs every drag, even after a failure: they tell more together. What failed.
@@ -218,6 +242,19 @@ struct SidebarMouse {
             case .folder(let header): (.folder(header.folder.name), header.title)
             }
         }
+    }
+
+    /// Jumps to a part of the list below the line: 0 is its top and 1 its end.
+    func scrollTabs(to part: Double) {
+        guard let scroll = drag.tabRows?.enclosingScrollView, let document = scroll.documentView else { return }
+        let end = max(0, document.frame.height + scroll.contentInsets.bottom - scroll.contentView.bounds.height)
+        scroll.contentView.scroll(to: CGPoint(x: 0, y: end * part))
+        scroll.reflectScrolledClipView(scroll.contentView)
+    }
+
+    /// How tall the list's rows are drawn, and how tall the drag counts them.
+    func listHeights() -> String {
+        "rows \(drag.tabRows?.bounds.height ?? 0), counted \(SidebarMetrics.height(of: content.layout(.tabs).rows))"
     }
 
     /// The empty slot, where it's really drawn.
