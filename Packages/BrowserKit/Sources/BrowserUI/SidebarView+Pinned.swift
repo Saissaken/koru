@@ -42,6 +42,12 @@ struct ListFade: ViewModifier {
     }
 }
 
+extension View {
+    /// The space under a row, part of the row: a lazy list that spaces its rows itself counts one
+    /// space too many when it jumps to its end. The list takes back the one under its last row.
+    func sidebarRowGap() -> some View { padding(.bottom, SidebarMetrics.rowSpacing) }
+}
+
 extension SidebarView {
     /// Pinned tabs with their folders, above the line. The list scrolls by itself only when the
     /// sidebar has no room left for all of it; `everyday` is what the rows below the line need.
@@ -89,11 +95,11 @@ extension SidebarView {
         let tabs = shown.tabs
         let order = layout.tabs.map(\.id)
         let context = rowContext
-        return LazyVStack(spacing: SidebarMetrics.rowSpacing) {
+        return LazyVStack(spacing: 0) {
             ForEach(rows) { row in
                 switch row {
                 case .folder(let header):
-                    folderHeader(header, folders: context.folders)
+                    folderHeader(header, folders: context.folders).sidebarRowGap()
                 case let .tab(tab, _, depth):
                     tabRow(tab, context, hasOtherTabs: hasEveryday, hasTabsBelow: false)
                         .id(tab.id)
@@ -104,10 +110,12 @@ extension SidebarView {
                                            "folder": .string(folder)])
                         }
                         .padding(.leading, SidebarMetrics.indent * CGFloat(depth))
+                        .sidebarRowGap()
                         .transition(.row)
                 }
             }
         }
+        .padding(.bottom, -SidebarMetrics.rowSpacing)
         .background { SidebarAnchor { drag.pinnedRows = $0 } }
     }
 }
