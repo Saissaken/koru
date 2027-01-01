@@ -63,7 +63,7 @@ extension SmokeTest {
             say("  long list at \(part): \(mouse.misplaced().prefix(3)) \(mouse.listHeights())")
             off += mouse.misplaced()
         }
-        await model.deleteProfile(profile)
+        await model.deleteProfile(profile.id)
         try expect(off.isEmpty, "a long list with folders, scrolled: every row is where the drag expects it \(off.prefix(3))")
     }
 
