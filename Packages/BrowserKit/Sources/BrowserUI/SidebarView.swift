@@ -148,12 +148,12 @@ struct SidebarView: View {
         let order = listed.map(\.id)
         let context = rowContext
         let folderNames = context.folders
-        return LazyVStack(spacing: SidebarMetrics.rowSpacing) {
+        return LazyVStack(spacing: 0) {
             // One flat list: a header keeps its identity when it moves from a tab's row to the end.
             ForEach(layout.rows) { row in
                 switch row {
                 case .folder(let header):
-                    folderHeader(header, folders: folderNames)
+                    folderHeader(header, folders: folderNames).sidebarRowGap()
                 case let .tab(tab, index, depth):
                     tabRow(tab, context, hasOtherTabs: listed.count > 1, hasTabsBelow: index < listed.count - 1)
                         .id(tab.id)
@@ -165,10 +165,12 @@ struct SidebarView: View {
                         }
                         // Tabs in a folder sit a little to the right of its header.
                         .padding(.leading, SidebarMetrics.indent * CGFloat(depth))
+                        .sidebarRowGap()
                         .transition(.row)
                 }
             }
         }
+        .padding(.bottom, -SidebarMetrics.rowSpacing)
         // New tabs grow in, closed tabs fade out, the rest slide to close the gap,
         // and the selection glides to the tab you picked.
         .motion(Motion.standard, value: order)

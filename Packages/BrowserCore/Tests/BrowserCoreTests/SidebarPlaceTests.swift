@@ -166,7 +166,7 @@ import Testing
         let content = Self.content()
         let rest = content.removing(try Self.id("a", in: content))
         // b, [Read], c, d
-        let under = rest.slots(in: .tabs).filter { $0.anchor >= 2 * 34 + 30 && $0.anchor < 3 * 34 + 30 }
+        let under = rest.slots(in: .tabs).filter { $0.anchor >= 3 * 34 && $0.anchor < 4 * 34 }
         #expect(under.map(\.place.folder) == ["Read", nil])
         #expect(under.last?.place.before == (try Self.id("d", in: content)))
     }

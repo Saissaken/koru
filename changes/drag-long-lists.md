@@ -1,0 +1,1 @@
+- Fixed: dragging in a long sidebar with folders shows the exact place where the tab lands.

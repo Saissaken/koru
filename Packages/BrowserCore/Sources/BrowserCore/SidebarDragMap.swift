@@ -106,7 +106,7 @@ public struct SidebarGeometry: Equatable, Sendable {
             guard let row = Self.header(name, in: content.layout(section).rows) else { continue }
             let inset = SidebarMetrics.indent * Double(row.depth)
             let origin = section == .pinned ? pinnedTop - pinnedOffset : listTop - listOffset
-            return SidebarRect(x: isRightToLeft ? x : x + inset, y: origin + row.top, width: width - inset, height: SidebarMetrics.headerHeight)
+            return SidebarRect(x: isRightToLeft ? x : x + inset, y: origin + row.top, width: width - inset, height: SidebarMetrics.rowHeight)
         }
         return nil
     }
@@ -115,7 +115,7 @@ public struct SidebarGeometry: Equatable, Sendable {
         var top = 0.0
         for row in rows {
             if case .folder(let header) = row, header.folder.name == name { return (top, header.depth) }
-            top += SidebarMetrics.height(of: row) + SidebarMetrics.rowSpacing
+            top += SidebarMetrics.rowHeight + SidebarMetrics.rowSpacing
         }
         return nil
     }
@@ -125,7 +125,7 @@ public struct SidebarGeometry: Equatable, Sendable {
         var top = 0.0
         for row in rows {
             if case let .tab(tab, _, depth) = row, tab.id == id { return (top, depth) }
-            top += SidebarMetrics.height(of: row) + SidebarMetrics.rowSpacing
+            top += SidebarMetrics.rowHeight + SidebarMetrics.rowSpacing
         }
         return nil
     }

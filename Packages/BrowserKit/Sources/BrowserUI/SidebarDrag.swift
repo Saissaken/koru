@@ -425,13 +425,21 @@ extension View {
     }
 }
 
+#if DEBUG
+/// Where one view of a row or a tile was last, for the smoke test.
+private final class MeasuredPlace {
+    let view = UUID()
+    var frame: CGRect?
+}
+#endif
+
 private struct SidebarDraggable: ViewModifier {
     let id: SidebarMovable
     let radius: CGFloat
     let source: SidebarDragSource
     var isOn = true
     #if DEBUG
-    @State private var view = UUID()
+    @State private var place = MeasuredPlace()
     #endif
 
     func body(content: Content) -> some View {
@@ -441,8 +449,13 @@ private struct SidebarDraggable: ViewModifier {
             .opacity(isSlot ? 0 : 1)
             .background { if isSlot { DropSlot(radius: radius).opacity(drag.settledFrame == nil ? 1 : 0) } }
             #if DEBUG
-            .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(SidebarDrag.space)) } action: { drag.measured[id, default: [:]][view] = $0 }
-            .onDisappear { drag.measured[id]?[view] = nil }
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(SidebarDrag.space)) } action: {
+                place.frame = $0
+                drag.measured[id, default: [:]][place.view] = $0
+            }
+            // Back in sight in the same place as before, its frame doesn't change.
+            .onAppear { if let frame = place.frame { drag.measured[id, default: [:]][place.view] = frame } }
+            .onDisappear { drag.measured[id]?[place.view] = nil }
             #endif
             .highPriorityGesture(
                 DragGesture(minimumDistance: 4, coordinateSpace: .named(SidebarDrag.space))
