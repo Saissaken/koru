@@ -18,7 +18,7 @@ enum PinnedRoom {
         return SidebarRoom.pinned(needs: pinned, everyday: max(leastEveryday, everyday) + ListFade.height, free: content - taken)
     }
 
-    /// What the rows need: 32 points a tab, 28 a folder's header.
+    /// What the rows need: the same for a tab and a folder's header.
     static func height(of rows: [SidebarRow]) -> CGFloat { SidebarMetrics.height(of: rows) }
 }
 

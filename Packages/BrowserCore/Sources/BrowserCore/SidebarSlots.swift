@@ -11,8 +11,9 @@ public struct SidebarSlot: Equatable, Sendable {
 
 /// The measures of the sidebar's rows and tiles, one for the views and the drag.
 public enum SidebarMetrics {
+    /// A tab's row and a folder's header alike. The lists are lazy: SwiftUI guesses the height of the
+    /// rows it hasn't built from the ones it has, so with two heights everything below a guess is off.
     public static let rowHeight = 32.0
-    public static let headerHeight = 28.0
     public static let rowSpacing = 2.0
     /// How far each folder level is indented.
     public static let indent = 10.0
@@ -27,13 +28,9 @@ public enum SidebarMetrics {
     /// Between the favorites, the pinned tabs, New Tab and the tabs.
     public static let gap = 10.0
 
-    public static func height(of row: SidebarRow) -> Double {
-        if case .folder = row { headerHeight } else { rowHeight }
-    }
-
     /// What some rows need, with the space between them.
     public static func height(of rows: [SidebarRow]) -> Double {
-        rows.reduce(rows.isEmpty ? 0 : -rowSpacing) { $0 + height(of: $1) + rowSpacing }
+        max(0, Double(rows.count) * (rowHeight + rowSpacing) - rowSpacing)
     }
 
     /// What a grid of `count` tiles needs.
@@ -55,7 +52,7 @@ extension SidebarContent {
         // with the gap above it: the header takes drops too.
         var top = 0.0
         let gaps = (rows.map(Optional.some) + [nil]).map { row -> (top: Double, anchor: Double, collapsed: String?) in
-            defer { top += (row.map(SidebarMetrics.height(of:)) ?? SidebarMetrics.rowHeight) + SidebarMetrics.rowSpacing }
+            defer { top += SidebarMetrics.rowHeight + SidebarMetrics.rowSpacing }
             let collapsed = row.flatMap(map.collapsedName(of:))
             return (top, collapsed == nil ? top + SidebarMetrics.rowHeight / 2 : top, collapsed)
         }

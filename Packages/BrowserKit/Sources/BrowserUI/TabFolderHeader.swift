@@ -44,7 +44,8 @@ struct TabFolderHeader: View {
         .font(.subheadline.weight(.medium))
         .foregroundStyle(.secondary)
         .padding(.horizontal, 8)
-        .frame(height: 24)
+        // As tall as a tab's row (`SidebarMetrics.rowHeight`), a little closer to its tabs.
+        .frame(height: SidebarMetrics.rowHeight - 4)
         .padding(.top, 4)
         .contentShape(Rectangle())
         // While its name is edited, a click places the cursor instead.

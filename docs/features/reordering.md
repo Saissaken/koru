@@ -25,4 +25,5 @@
 - The rules are in BrowserCore: `SidebarPlace` and `SidebarOrder` move the tab
   or the folder, `SidebarSlots` (`SidebarIconColumn` for the icons) lists the places and
   `SidebarDragMap` turns the pointer into one. Places are worked out from the rows' heights, never
-  measured, so rows sliding can't move them. `-SmokeOnly sidebarDrag` drags in the real window.
+  measured, so rows sliding can't move them. Tabs and folder headers are all 32 points tall: the
+  lists are lazy, and with two heights SwiftUI guesses wrong where the rows out of sight end. `-SmokeOnly sidebarDrag` drags in the real window.
