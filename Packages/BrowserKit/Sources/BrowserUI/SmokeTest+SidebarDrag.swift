@@ -48,7 +48,7 @@ extension SmokeTest {
     /// ones in sight, must take the height the drag counts for them.
     private static func checkLongList(_ mouse: SidebarMouse, _ model: BrowserModel) async throws {
         let tabs = (1...120).map { number in
-            Tab(url: URL(string: "https://long-\(number).example.com/"), title: "Long \(number)", folder: number % 4 == 0 ? "Folder \(number)" : nil)
+            Tab(url: URL(string: "https://long-\(number).example.com/"), title: "Long \(number)", folder: number.isMultiple(of: 4) ? "Folder \(number)" : nil)
         }
         let profile = Profile(name: "Long", symbol: Profile.symbols[0])
         model.profileStore.add(profile, tabs: TabList(tabs: tabs), library: ProfileLibrary())
