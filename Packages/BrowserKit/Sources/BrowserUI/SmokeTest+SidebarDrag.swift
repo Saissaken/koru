@@ -37,12 +37,11 @@ extension SmokeTest {
         failures += try await run(icons, mouse, model)
         model.settings.sidebarShowsIcons = false
         try await mouse.settle()
-        try expect(failures.isEmpty, "all \(drags.count + icons.count) drags work, \(failures.count) failed")
-
         model.switchProfile(to: start)
         await model.deleteProfile(profile)
         try await checkLongList(mouse, model)
         model.switchProfile(to: start)
+        try expect(failures.isEmpty, "all \(drags.count + icons.count) drags work, \(failures.count) failed")
     }
 
     /// Tabs and folders in a list much longer than the sidebar: the rows never built, far above the
@@ -112,7 +111,7 @@ extension SmokeTest {
     /// Where the rows and tiles really are matches where the drag thinks they are.
     private static func checkPlaces(_ mouse: SidebarMouse, _ when: String) throws {
         let off = mouse.misplaced()
-        try expect(off.isEmpty, "\(when): every row and tile is where the drag expects it \(off)")
+        try expect(off.isEmpty, "\(when): every row and tile is where the drag expects it \(off)\(off.isEmpty ? "" : mouse.listHeights())")
     }
 
     private static func checkEscape(_ mouse: SidebarMouse, _ model: BrowserModel) async throws {
@@ -254,7 +253,7 @@ struct SidebarMouse {
 
     /// How tall the list's rows are drawn, and how tall the drag counts them.
     func listHeights() -> String {
-        "rows \(drag.tabRows?.bounds.height ?? 0), counted \(SidebarMetrics.height(of: content.layout(.tabs).rows))"
+        " scrolled \(SidebarDrag.scrollOffset(of: drag.tabRows)), rows \(drag.tabRows?.bounds.height ?? 0), counted \(SidebarMetrics.height(of: content.layout(.tabs).rows))"
     }
 
     /// The empty slot, where it's really drawn.
