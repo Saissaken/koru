@@ -134,6 +134,10 @@ enum SmokeTest {
             }
             let url = state.url?.absoluteString ?? "none"
             say("    tab \(url) title \"\(state.title)\" loading \(state.isLoading) progress \(state.progress) failure \(state.failure ?? "none")")
+            if let page = model.session.pages[tab.id] {
+                say("      webView loading \(page.webView.isLoading) progress \(page.webView.estimatedProgress) in window \(page.webView.window != nil)")
+                for event in page.navigationTrace { say("      \(event)") }
+            }
         }
     }
 }

@@ -7,6 +7,10 @@ import WebKit
 public final class PageController: NSObject {
     public let webView: WKWebView
     public private(set) var state = PageState()
+    #if DEBUG
+    /// See `trace(_:)`.
+    public internal(set) var navigationTrace: [String] = []
+    #endif
 
     /// Called whenever `state` changes.
     public var onStateChange: ((PageState) -> Void)?

@@ -14,6 +14,9 @@ extension PageController: WKNavigationDelegate {
         preferences: WKWebpagePreferences
     ) async -> (WKNavigationActionPolicy, WKWebpagePreferences) {
         let policy = await navigationPolicy(for: navigationAction, in: webView)
+        if navigationAction.targetFrame?.isMainFrame ?? true {
+            trace("decide \(navigationAction.request.url?.absoluteString ?? "none"): \(policy == .allow ? "allow" : policy == .cancel ? "cancel" : "other")")
+        }
         if policy == .allow, navigationAction.targetFrame?.isMainFrame ?? true {
             applySitePolicies(to: preferences, for: navigationAction.request.url)
             lastPrivacyPolicy = WebEngine.applyFingerprintingProtection(to: preferences)
@@ -157,10 +160,12 @@ extension PageController: WKNavigationDelegate {
     }
 
     public func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
+        trace("start \(webView.url?.absoluteString ?? "none")")
         if let navigation { provisionalLoads[ObjectIdentifier(navigation)] = allowedLoads }
     }
 
     public func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
+        trace("commit")
         // A new page: its frames will say hello again.
         agentFrames.removeAll()
         if let navigation { provisionalLoads[ObjectIdentifier(navigation)] = nil }
@@ -186,6 +191,7 @@ extension PageController: WKNavigationDelegate {
     }
 
     public func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        trace("finish")
         if navigation === errorNavigation {
             errorNavigation = nil
             attachErrorActions()
@@ -201,6 +207,7 @@ extension PageController: WKNavigationDelegate {
     }
 
     public func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: any Error) {
+        trace("fail before commit: \((error as NSError).code)")
         // A load that gave way to a newer one (a page starting a second load right after a first)
         // doesn't end the wait: otherwise the newer, still pending address would show.
         let startedUnder = navigation.flatMap { provisionalLoads.removeValue(forKey: ObjectIdentifier($0)) }
@@ -210,6 +217,7 @@ extension PageController: WKNavigationDelegate {
     }
 
     public func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: any Error) {
+        trace("fail after commit: \((error as NSError).code)")
         handleLoadFailure(error, afterCommit: true)
     }
 
@@ -219,6 +227,7 @@ extension PageController: WKNavigationDelegate {
     /// says so. Reloading without a limit used to hammer heavy sites with requests until they
     /// rate-limited the browser.
     public func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        trace("web process ended")
         webProcessTerminations += 1
         if webView.window == nil, let onBackgroundTermination {
             onBackgroundTermination()
@@ -312,6 +321,20 @@ extension PageController {
     /// is answered: started inside the decision, it sometimes never left the ground (the page sat
     /// at progress 0 for 30 s after presenting as Chrome, smoke test 2026-12-24 and 2026-12-31).
     func reissue(_ request: URLRequest) {
+        trace("reissue \(request.url?.absoluteString ?? "none")")
         Task { @MainActor [weak self] in self?.webView.load(request) }
+    }
+}
+
+extension PageController {
+    /// The last main-frame navigation events, for the smoke test to print when a page never
+    /// loads: it tells a load that never started from one that started and never answered.
+    /// Only Debug builds keep them.
+    func trace(_ event: String) {
+        #if DEBUG
+        let time = Date().formatted(.dateTime.hour(.twoDigits(amPM: .omitted)).minute().second().secondFraction(.fractional(2)))
+        navigationTrace.append("\(time) \(event)")
+        if navigationTrace.count > 8 { navigationTrace.removeFirst(navigationTrace.count - 8) }
+        #endif
     }
 }
